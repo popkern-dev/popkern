@@ -98,3 +98,45 @@ fn exact_samples_fit_without_end_ringing() {
         fit.curve_3d.control_points.len()
     );
 }
+
+/// A march creeping in beside a chart's singular point repeats a
+/// sample exactly (a step whose Newton returned the previous point):
+/// a rippled run whose least-squares rungs miss the residual target,
+/// so the ladder climbs to interpolation, with one sample doubled near
+/// its end. The doubled sample takes the same chord-length parameter
+/// and the interpolating system is singular; the run must fit, through
+/// every sample, rather than be dropped (measured: a plane × cone
+/// parabola passing 5e-6 from the apex lost one arm, PK-1292).
+#[test]
+fn a_repeated_march_sample_does_not_decline_the_fit() {
+    let mut samples: Vec<MarchSample> = (0..1500)
+        .map(|i| {
+            let x = i as f64 * 1.0e-3;
+            MarchSample {
+                u1: x,
+                v1: 0.0,
+                u2: x,
+                v2: 0.0,
+                point: Point3::new(x, RIPPLE * (WAVES * 40.0 * x).sin(), 0.0),
+            }
+        })
+        .collect();
+    let repeated = samples[1495].clone();
+    samples.insert(1496, repeated);
+    let fit = fit_march_samples(&samples, false).expect("the run is fitted");
+    let (lo, hi) = fit.curve_3d.parameter_range();
+    let total: f64 = samples
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    let mut acc = 0.0;
+    let mut worst = 0.0_f64;
+    for (i, s) in samples.iter().enumerate() {
+        if i > 0 {
+            acc += s.point.distance_to(&samples[i - 1].point);
+        }
+        let t = lo + (hi - lo) * acc / total;
+        worst = worst.max(fit.curve_3d.point_at(t).distance_to(&s.point));
+    }
+    assert!(worst < 1.0e-9, "worst sample residual {worst:.3e}");
+}

@@ -26,6 +26,13 @@ pub(crate) fn fit_march_samples(
             "Too few samples to fit".into(),
         ));
     }
+    let distinct = distinct_samples(samples);
+    let samples = distinct.as_slice();
+    if samples.len() < 2 {
+        return Err(CoreError::PreconditionFailed(
+            "Degenerate curve (zero length)".into(),
+        ));
+    }
 
     // Chord-length parameterization
     let mut params = vec![0.0];
@@ -107,6 +114,36 @@ pub(crate) fn fit_march_samples(
         curve_uv2,
         is_closed,
     })
+}
+
+/// The samples less any coincident with the one before it (within
+/// 1e-12 of the run's length), the run's ends kept exactly: two samples
+/// at one point take one chord-length parameter, and the interpolating
+/// rung's system is then singular (measured: a march creeping beside a
+/// cone's apex, where a step's Newton returned the previous sample
+/// exactly, declined the whole arm of a plane × cone parabola passing
+/// 5e-6 from the apex; PK-1292). Of a coincident pair the later is kept,
+/// but at the run's start the earlier (a seam-split segment ends on its
+/// pinned crossing, carrying that branch's chart coordinates, at both).
+fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
+    let length: f64 = samples
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    let floor = 1e-12 * length;
+    let mut out: Vec<MarchSample> = Vec::with_capacity(samples.len());
+    for s in samples {
+        let kept = out.len();
+        match out.last_mut() {
+            Some(last) if last.point.distance_to(&s.point) <= floor => {
+                if kept > 1 {
+                    *last = s.clone();
+                }
+            }
+            _ => out.push(s.clone()),
+        }
+    }
+    out
 }
 
 /// Weld a marched closed loop: drop trailing samples within half an
