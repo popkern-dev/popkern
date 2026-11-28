@@ -21,6 +21,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::validation::FaceUvContainment;
 
 use crate::error::BoolOperation;
 
@@ -36,6 +37,10 @@ pub enum SubToleranceKind {
     /// The result was thinner than the tolerance everywhere (a lens a
     /// tolerance deep): it is empty.
     ResultVanished,
+    /// A piece of the result was thinner than the tolerance everywhere
+    /// (a lens shell between two records running within it): it was
+    /// dropped and the rest served.
+    PieceVanished,
     /// Facing faces of the operands lay a gap at or under the tolerance
     /// apart: the union fused them across it.
     SlotClosed,
@@ -72,6 +77,12 @@ impl std::fmt::Display for SubToleranceFeature {
                 f,
                 "the result is {:.1e} thick at {:?}, under the linear tolerance {:.1e}: \
                  it has no inside and is empty (tighten the tolerance to keep it)",
+                self.measured_width, self.location, self.tolerance
+            ),
+            SubToleranceKind::PieceVanished => write!(
+                f,
+                "a piece of the result is {:.1e} thick at {:?}, under the linear tolerance \
+                 {:.1e}: it has no inside and was dropped (tighten the tolerance to keep it)",
                 self.measured_width, self.location, self.tolerance
             ),
             SubToleranceKind::SlotClosed => write!(
@@ -226,6 +237,10 @@ pub fn take_sub_tolerance_events() -> Vec<SubToleranceFeature> {
 /// Boundary samples per edge for a face's trimmed distance.
 const EDGE_SAMPLES: usize = 32;
 
+/// The near-zero parametric band that makes the trim classifier answer
+/// even-odd (`BRep::face_point_trim_containment_within`).
+const EVEN_ODD_BAND: f64 = 1e-12;
+
 /// Where an operand thinner than the tolerance was found, and how thick
 /// it is there at most.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -254,11 +269,25 @@ pub(crate) fn thin_operand_in(
     )],
     tolerance: &Tolerance,
 ) -> Option<ThinOperand> {
+    thin_faces_in(brep, brep.faces.keys().collect(), face_boxes, tolerance)
+}
+
+/// [`thin_operand_in`] over `faces` alone, a closed set of `brep`'s
+/// faces (one shell of a served result: `postprocess::thin_pieces`),
+/// each probe measured to the others of the set.
+pub(crate) fn thin_faces_in(
+    brep: &BRep,
+    mut faces: Vec<FaceHandle>,
+    face_boxes: &[(
+        FaceHandle,
+        popkern_core::geometry::intersection::surface_subdivision::Aabb,
+    )],
+    tolerance: &Tolerance,
+) -> Option<ThinOperand> {
     // At the tolerance, allowing its rounding (walls placed 1e-6 apart
     // at x = 5 measure 1.00000000014e-6, faces 1e-6 apart on a turned
     // block 1.0000000018e-6): `Tolerance::within_linear`.
     let within = |d: f64| tolerance.within_linear(d);
-    let mut faces: Vec<FaceHandle> = brep.faces.keys().collect();
     if faces.len() < 2 {
         return None;
     }
@@ -342,6 +371,21 @@ fn trimmed_distance(brep: &BRep, g: FaceHandle, p: &Point3, tolerance: &Toleranc
             uv,
             tolerance.linear_reach(),
         )
+    {
+        return p.distance_to(&q);
+    }
+    // The classifier's boundary band is ten tolerances in the chart: a
+    // foot inside a face narrower than that (a lens between two arms of
+    // a tangent crossing, 1.6e-5 wide on a cylinder, its foot 7.6e-6
+    // from either arm) reads `Boundary` and lies past the reach of the
+    // boundary, though the face holds it. The even-odd answer decides
+    // such a foot: inside the trim polygon it is on the face (measured:
+    // 963, every probe of the cone's lens fell back to the boundary
+    // samples, 7.3e-6 away, while the cylinder's lens lay 3.4e-7 below).
+    if let Some((q, _)) = crate::postprocess::shell_contact::foot(&surface.geometry, p)
+        && brep
+            .face_point_trim_containment_within(g, &q, EVEN_ODD_BAND)
+            .is_some_and(|c| c.containment == FaceUvContainment::Interior)
     {
         return p.distance_to(&q);
     }

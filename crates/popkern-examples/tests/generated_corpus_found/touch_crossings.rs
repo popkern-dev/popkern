@@ -158,3 +158,20 @@ fn two_cylinders_crossing_beside_a_seam_split_the_seam_at_the_arms() {
         r#"{"cell":{"a":"Y","b":"Y","config":"V"},"seed":1,"index":17158,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.7293880422698524,-0.6840998655202145,-0.0006766010471870083,0.3996829663852828],[-0.3989543107215397,-0.426168553732875,0.811921068679666,0.3806069162719515],[-0.555723439986522,-0.5919355858574938,-0.583766837397511,-0.29956077401375314],[0.0,0.0,0.0,1.0]],"scene":[[0.9057336996434773,-0.2234976819294158,0.36013226945431753,0.20285220252393055],[0.1836935130154468,-0.5587404008249708,-0.8087433818968752,-1.055136624036749],[0.38197271971461966,0.7986600970739235,-0.4650149360350567,1.728389557959356],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":{"Seam":0.001},"steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[1.280092700550568,-0.8141177126257689,2.1997136651997224],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// Failed at 7236bb0e (W3 V cells, PK-1131 per shell): a cylinder
+/// crossing a cone at their touch, a millimetre across. Two arms of the
+/// crossing close again 3.8e-5 on, and B − A kept the lens between them
+/// on both faces, a shell of its own (signed volume −4.7e-17) touching
+/// the body at the touch and the second crossing: the general policy
+/// served it and failed validity, the split policy declined on the
+/// invalid piece. The lens's faces lie at most 3.4e-7 apart: it has no
+/// inside, is dropped (`postprocess::thin_pieces`, its probes read on
+/// the cylinder's lens by the even-odd trim, which is 1.6e-5 wide,
+/// inside the classifier's boundary band), and nothing pinches.
+#[test]
+fn a_lens_wedge_under_the_tolerance_leaves_no_pinch_at_the_touch() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"C","config":"V"},"seed":1,"index":10111190,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[-0.9055163763978684,0.020171811643804494,0.42383155862946426,0.17640733428336974],[-0.2208686540004439,0.8304671060873738,-0.5114112077251486,-0.8988675667302306],[-0.36229425851827446,-0.5567023295459341,-0.7475462437353453,-1.525987290798864],[0.0,0.0,0.0,1.0]],"scene":[[0.00023192764302517216,0.0007332964500143652,-0.0006391290048160216,-0.0023302275463820514],[-0.0009615269037147537,0.00027227068454555335,-0.00003653337884476149,-0.0008407478272279016],[0.00014722629464028288,0.0006230128335222525,0.0007682313632188333,0.00013061380054471926],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.5,"rung":{"offset":0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.002062475542152417,-0.0016130137948088858,0.00009309668858683911],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

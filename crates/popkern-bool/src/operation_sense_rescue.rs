@@ -107,7 +107,7 @@ pub(crate) fn answer_contacts(
     // boundary one loop through the vertex twice: canonical form, so the
     // neighbourhoods below read the pinch use as the manifold it is
     // (PK-1129).
-    let mut served = served;
+    let mut served = crate::postprocess::thin_pieces::drop_thin_shells(served, tolerance);
     served.join_loops_sharing_vertices();
     crate::postprocess::zero_thickness::repair_identity_copies(&mut served, tolerance);
     if popkern_core::trace::trace_enabled("contacts") {

@@ -21,6 +21,7 @@ mod coincident;
 mod contacts;
 mod error;
 mod face_region;
+mod face_set_removal;
 mod glue_edge;
 mod glue_face;
 mod glue_vertex;

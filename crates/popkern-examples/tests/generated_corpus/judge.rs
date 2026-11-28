@@ -272,8 +272,10 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
         Err(e) => format!("{e}"),
     };
     for op in super::judge::OPS {
-        let expect = want(scene, op, va, vb);
+        let _ = popkern_bool::sub_tolerance::take_sub_tolerance_events();
         let result = run(&placed, op, NonManifoldPolicy::Decline, tol);
+        let expect =
+            super::judge_contact::unless_wedge_vanished(want(scene, op, va, vb), &placed, scene);
         if op == Op::Union {
             union_sig = Some(sig(&result));
         }

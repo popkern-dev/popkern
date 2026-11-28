@@ -25,6 +25,7 @@ pub mod slit_seam;
 pub mod sliver_removal;
 pub(crate) mod split_pieces;
 pub mod spur_edge;
+pub(crate) mod thin_pieces;
 pub(crate) mod zero_thickness;
 
 #[cfg(test)]
