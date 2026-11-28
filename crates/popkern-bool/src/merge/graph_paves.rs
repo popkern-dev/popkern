@@ -103,3 +103,99 @@ pub(crate) fn split_operand_edges_at_paves(
     }
     splits
 }
+
+/// Whether an operand edge took a vertex (`split_operand_edge_at`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EdgeAtVertex {
+    /// A piece of the edge was split at it.
+    Split,
+    /// A piece of the edge already ends at its node.
+    Already,
+    /// No piece of the edge holds it within the tolerance.
+    Off,
+}
+
+/// Split operand edge `edge` of `operand` at `at`: its node is the node
+/// at `at` exactly or within `tolerance`, minted at `at` when none is
+/// and a piece holds it; the piece holding it by the graph's on-edge test
+/// is split there with its pcurves cut (`breps`).
+pub(crate) fn split_operand_edge_at(
+    graph: &mut IntersectionGraph,
+    (operand, edge): (usize, EdgeHandle),
+    at: Point3,
+    tolerance: f64,
+    breps: Option<(&[&popkern_core::topology::BRep], f64)>,
+) -> EdgeAtVertex {
+    let of_edge = |he: &super::graph::GraphHalfEdge| match he.source {
+        EdgeSource::Original(o, e)
+        | EdgeSource::Split {
+            operand: o,
+            original: e,
+        } => operand == o.index() && e == edge,
+        EdgeSource::Shared { .. } => false,
+    };
+    let found = graph
+        .find_node_exact(&at)
+        .or_else(|| graph.find_node(&at, tolerance));
+    if let Some(n) = found
+        && graph
+            .half_edges
+            .iter()
+            .any(|he| of_edge(he) && he.origin == n)
+    {
+        return EdgeAtVertex::Already;
+    }
+    let pos = found.map_or(at, |n| graph.nodes[n].position);
+    let piece = (0..graph.half_edges.len()).find(|&i| {
+        let he = &graph.half_edges[i];
+        of_edge(he)
+            && i < he.twin
+            && super::graph_split_shared::node_on_edge(graph, i, pos, tolerance)
+    });
+    let Some(i) = piece else {
+        return EdgeAtVertex::Off;
+    };
+    let node = found.unwrap_or_else(|| graph.add_node(at, NodeSource::Intersection));
+    if super::graph_split_node::split_at_existing_node_with_pcurves(graph, i, node, breps) {
+        EdgeAtVertex::Split
+    } else {
+        EdgeAtVertex::Off
+    }
+}
+
+/// Split operand edges at the vertex table's hits: each of `paves`
+/// names the operand, the edge, the hit's group anchor and the hit's own
+/// place. The edge takes the anchor where it holds it within
+/// `tolerance` (one node for the vertex), else the hit's own place (a
+/// group spread past the snap, a step of 1.5 tolerances bridged by a
+/// record end's ball: moving the edge onto the anchor would carry it
+/// off its faces). Returns the splits made.
+pub(crate) fn split_operand_edges_at_hits(
+    graph: &mut IntersectionGraph,
+    paves: &[(usize, EdgeHandle, Point3, Point3)],
+    tolerance: f64,
+    breps: Option<(&[&popkern_core::topology::BRep], f64)>,
+) -> usize {
+    let mut splits = 0;
+    for &(operand, edge, anchor, own) in paves {
+        if anchor != own
+            && split_operand_edge_at(graph, (operand, edge), anchor, tolerance, breps)
+                != EdgeAtVertex::Off
+        {
+            splits += 1;
+            continue;
+        }
+        // At its own place as the graph's identity splits a hit: the
+        // piece holding it unless it lies on a node.
+        let cls = super::graph_split::classify_endpoint(graph, &own, tolerance);
+        if let super::graph_split::EndpointClass::OnEdge(he, _) = cls {
+            super::graph_split::split_graph_edge_with_pcurves(graph, he, own, breps);
+            splits += 1;
+        }
+    }
+    splits
+}
+
+#[cfg(test)]
+#[path = "graph_paves_tests.rs"]
+mod tests;

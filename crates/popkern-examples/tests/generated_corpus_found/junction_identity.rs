@@ -56,3 +56,17 @@ fn a_cylinder_wall_spanning_its_period_by_a_junctions_slop_walks_its_chart() {
         r#"{"cell":{"a":"Y","b":"F","config":"X"},"seed":1,"index":10106144,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[-0.5465478800088641,0.5800071131499173,0.6040506299585453,1.765317359307774],[0.364175158588279,-0.4849216377568426,0.7951273225731985,-0.7629984703015329],[0.7540967237198541,0.6545553864500089,0.053808710672727744,-1.2702362383859271],[0.0,0.0,0.0,1.0]],"scene":[[0.00030738662621504053,0.0006270106274807048,0.0007158010443205489,0.001079033053354661],[0.0009282470622775168,-0.000363144883438056,-0.00008051822778676348,0.0006302415942564732],[0.0002094537022764117,0.0006891904429539153,-0.0006936466535230243,-0.0017367456848948284],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// Failed at 4b053d98 (generated corpus PF-X 417): the operand edges
+/// were split at their edge-face hits' own places while the vertex table
+/// put the records ending there at the vertex it decided, so the edge
+/// and the record met at two nodes and the walk found no loop successor.
+/// A vertex sits at its member on the most operand edges
+/// (`tolerance_zone::anchor`), and a hit splits its edge there where
+/// the edge holds it within the snap.
+#[test]
+fn an_operand_edge_meets_the_vertex_the_table_decided_for_its_hit() {
+    passes(
+        r#"{"cell":{"a":"P","b":"F","config":"X"},"seed":1,"index":10111189,"variant_a":1,"variant_b":1,"b_scale":1.0,"place_b":[[0.18615989808101638,0.8821472573357654,0.43262074467303674,0.18019623654700245],[0.08347294576829545,0.4245257045008848,-0.9015598668656403,0.4121921775927655],[-0.9789671902935404,0.2039464208879741,0.005394231711417535,-0.1351056617025791],[0.0,0.0,0.0,1.0]],"scene":[[0.0006283256725071333,0.00031458425846192707,-0.0007115079715621033,0.002606783514215941],[-0.0005943591261286966,-0.0003959847745786655,-0.0006999523465846913,-0.001589864890177313],[-0.0005019403136389739,0.0008626892851020251,-0.00006183137483645052,0.0024195628224099393],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

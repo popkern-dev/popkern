@@ -156,12 +156,7 @@ pub(crate) fn cellular_graph_merge(
         scopes.and_then(|s| s.b.as_ref()),
         Some(anchors_b),
     );
-    crate::merge::graph_split_node::split_edges_at_face_hits(
-        &mut graph,
-        &identity.hits,
-        snap_tol,
-        breps,
-    );
+    identity.split_edges_at_hits(&mut graph, snap_tol, breps);
     insert_intersection_curves_at(&mut graph, &rotated, snap_tol, identity.ends.as_deref());
     super::vertex_reach::record_node_zones(&mut graph, &identity.reaches, snap_tol);
     // Split SHARED edges at record×record T-junctions: one record's

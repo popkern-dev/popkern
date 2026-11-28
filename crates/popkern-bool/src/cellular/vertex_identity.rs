@@ -20,8 +20,12 @@ use crate::tolerance_zone::table::{RecordEdgeBlock, RecordEnds};
 /// The table's decisions, or none of them under graph identity.
 #[derive(Default)]
 pub(super) struct VertexIdentity {
-    /// The edge-face hits the graph splits operand edges at.
+    /// The edge-face hits the graph splits operand edges at, under
+    /// graph identity; the table splits them at `hit_paves`.
     pub hits: Vec<EdgeFaceHit>,
+    /// The operand edges the table's hits lie on: (operand, edge, the
+    /// group's anchor, the hit's own place).
+    pub hit_paves: Vec<(usize, EdgeHandle, Point3, Point3)>,
     /// Each record's ends and paves; `None` under graph identity.
     pub ends: Option<Vec<RecordEnds>>,
     /// Where each operand's table-held vertices sit.
@@ -42,6 +46,29 @@ impl VertexIdentity {
     /// declined, and the graph's split passes and snaps run.
     pub(super) fn graph_identity(&self) -> bool {
         self.ends.is_none()
+    }
+
+    /// Split the operand edges in `graph` at their hits: under the table
+    /// at the vertices it decided where an edge holds them (`hit_paves`),
+    /// else at the hits' own places.
+    pub(super) fn split_edges_at_hits(
+        &self,
+        graph: &mut crate::merge::graph::IntersectionGraph,
+        snap_tol: f64,
+        breps: Option<(&[&BRep], f64)>,
+    ) {
+        if self.graph_identity() {
+            crate::merge::graph_split_node::split_edges_at_face_hits(
+                graph, &self.hits, snap_tol, breps,
+            );
+        } else {
+            crate::merge::graph_paves::split_operand_edges_at_hits(
+                graph,
+                &self.hit_paves,
+                snap_tol,
+                breps,
+            );
+        }
     }
 }
 
@@ -122,6 +149,7 @@ pub(super) fn decide(
     let identity = VertexIdentity {
         vertex_anchors: table.operand_vertex_anchors(),
         operand_paves: table.operand_edge_paves(),
+        hit_paves: table.hit_edge_paves(),
         common_blocks: if partial_overlaps {
             table.record_edge_blocks([a, b], &records, linear)
         } else {

@@ -94,7 +94,7 @@ pub(crate) fn build(
         operands: [a, b],
         records,
     };
-    let resolution = resolve(
+    let mut resolution = resolve(
         &cands,
         &ctx,
         ResolutionOptions {
@@ -102,6 +102,9 @@ pub(crate) fn build(
             exact_limit: EXACT_PARTITION_LIMIT,
         },
     );
+    if let Ok(res) = &mut resolution {
+        super::anchor::anchor_on_most_edges(&cands, [a, b], linear, res);
+    }
     if resolution.is_err() {
         emit_decline_artifact(&cands, &resolution, records);
     }
@@ -406,6 +409,21 @@ impl VertexTable {
             }
         }
         out
+    }
+
+    /// Where each edge-face hit splits the operand edges it lies on:
+    /// (operand, edge, its group's anchor, the hit's own place), one per
+    /// group and edge. The graph splits the edge at the anchor where that
+    /// lies within its snap of the edge (the vertex every other entity of
+    /// the group takes), else at the hit's own place: a hit split at its
+    /// own place one rounding off the anchor left two nodes for one
+    /// vertex, and the walk found no loop successor. Empty when the
+    /// resolution declined.
+    pub(crate) fn hit_edge_paves(&self) -> Vec<(usize, EdgeHandle, Point3, Point3)> {
+        self.resolution.as_ref().map_or_else(
+            |_| Vec::new(),
+            |res| super::anchor::hit_edge_paves(&self.cands, res),
+        )
     }
 
     /// Every common block of a record with an operand edge: whole
