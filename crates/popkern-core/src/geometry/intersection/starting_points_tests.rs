@@ -263,3 +263,44 @@ fn queue_cap_prevents_oom_on_overlapping_surfaces() {
     );
     assert!(r.len() <= MAX_CANDIDATE_PAIRS);
 }
+
+/// Failed before the seeding cull read the surfaces' own boxes (scene
+/// 1030): a cone 1e-2 into a cylinder of radius 0.8 crosses it in a
+/// closed loop inside both windows, but both sampled nets lie inside
+/// their surfaces (the cone's patch boxes began at x = 0.830, the cone
+/// reaching 0.777), no patch pair overlapped and the pair met in no
+/// curve.
+#[test]
+fn a_shallow_lens_inside_both_windows_is_seeded() {
+    let cylinder = SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, 0.0, -1.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        radius: 0.8,
+    };
+    let cone = SurfaceGeometry::Cone {
+        apex: Point3::new(0.8090271830290336, 2.1702023566317137, -1.9558880567501176),
+        axis: Vec3::new(0.2950763923513458, -0.6930366293031296, 0.6577462680403983),
+        half_angle: 0.30587887140485215,
+    };
+    let tolerance = Tolerance::default();
+    let points = find_starting_points(
+        &cylinder,
+        (0.0, std::f64::consts::TAU),
+        (-1.0, 3.0),
+        &cone,
+        (0.0, std::f64::consts::TAU),
+        (0.9, 4.8),
+        &tolerance,
+    );
+    let on_both = points.iter().filter(|sp| {
+        let p = cylinder.point_at(sp.sample.u1, sp.sample.v1);
+        let q = cone.point_at(sp.sample.u2, sp.sample.v2);
+        p.distance_to(&q) <= 10.0 * tolerance.linear()
+            && (p - Point3::new(0.8, 0.0, 0.118)).length() < 0.3
+    });
+    assert!(
+        on_both.count() > 0,
+        "no seed on the lens: {} seeds",
+        points.len()
+    );
+}

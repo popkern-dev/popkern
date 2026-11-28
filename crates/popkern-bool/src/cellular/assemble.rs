@@ -224,6 +224,9 @@ pub(crate) fn cellular_assemble(
                 frag.outer_loop
             );
         }
+        if super::assemble_edge_geometry::encloses_nothing(graph, &edge_he_map, frag) {
+            continue;
+        }
         assemble_material_audit::trace_material_sides(graph, frag, sel, operands);
         let face_h = builder.add_face(shell);
         carry.face(frag.face, face_h, sel.flip, carried);

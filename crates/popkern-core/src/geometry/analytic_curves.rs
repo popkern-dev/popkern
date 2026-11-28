@@ -9,6 +9,7 @@ mod analytic_curve_primitives;
 
 #[path = "analytic_curve_box.rs"]
 mod analytic_curve_box;
+pub(crate) use analytic_curve_box::trig_curve_box;
 
 #[cfg(test)]
 pub(crate) use analytic_curve_primitives::arbitrary_perpendicular;

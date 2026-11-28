@@ -20,6 +20,8 @@ use crate::merge::graph::IntersectionGraph;
 mod chart_walk_next;
 #[path = "chart_walk_seam_side.rs"]
 mod chart_walk_seam_side;
+#[path = "chart_walk_tangent_rays.rs"]
+mod chart_walk_tangent_rays;
 pub(crate) use chart_walk_next::next_in_chart;
 
 /// Enumerate the permutation's orbits, ascending from the lowest

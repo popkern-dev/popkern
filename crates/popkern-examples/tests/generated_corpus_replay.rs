@@ -5,12 +5,20 @@
 //!   CORPUS_SCENE='<json>' cargo test -p popkern-examples --test generated_corpus_replay -- --nocapture
 //!
 //! `CORPUS_TRIAGE=1` judges without the determinism reruns and the mesh
-//! volume, for iteration replays (a commit's gate replays in full).
+//! volume, for iteration replays (a commit's gate replays in full);
+//! `CORPUS_OCC=1` adds the OCC oracle where the full tier samples it.
+//!
+//! `CORPUS_DUMP=<file>` (test `dump`) writes the full tier's scenes, one
+//! descriptor a line, every feasible cell of every kind pair in the
+//! tier's order (`CORPUS_SEED`, `CORPUS_RANDOM` as the tier reads them):
+//! the tier replayed scene by scene in separate processes, each under
+//! its own time bound (PK-1269), regenerated from today's generator
+//! (PK-1227).
 
 #[path = "generated_corpus/mod.rs"]
 mod generated_corpus;
 
-use generated_corpus::judge::{judge, judge_triage};
+use generated_corpus::judge::{judge, judge_triage, judge_with};
 use generated_corpus::scene::Scene;
 
 #[test]
@@ -27,6 +35,8 @@ fn replay() {
     }
     let verdict = if std::env::var("CORPUS_TRIAGE").is_ok_and(|v| v == "1") {
         judge_triage(&scene)
+    } else if std::env::var("CORPUS_OCC").is_ok_and(|v| v == "1") {
+        judge_with(&scene, generated_corpus::cells::occ_sampled(&scene))
     } else {
         judge(&scene)
     };
@@ -38,4 +48,36 @@ fn replay() {
         "{} oracle failures",
         verdict.failures.len()
     );
+}
+
+#[test]
+fn dump() {
+    use std::io::Write as _;
+    let Ok(path) = std::env::var("CORPUS_DUMP") else {
+        return;
+    };
+    let mut out = std::fs::File::create(&path).expect("the dump file");
+    let (seed, random) = (
+        generated_corpus::report::seed(),
+        generated_corpus::report::random_count(300),
+    );
+    // The full tier's pair order (`generated_corpus_full.rs`).
+    use generated_corpus::operand::Kind::*;
+    let kinds = [P, Y, C, F, S, T, R, Q, B, W, L, G];
+    for (i, &a) in kinds.iter().enumerate() {
+        for &b in &kinds[i..] {
+            for cell in generated_corpus::report::pair_cells(a, b) {
+                if !generated_corpus::feasible::FEASIBLE.contains(&cell.name().as_str()) {
+                    continue;
+                }
+                let mut run = generated_corpus::cells::CellRun::default();
+                for (scene, _) in
+                    generated_corpus::cells::cell_scenes(cell, seed, random, false, &mut run)
+                {
+                    let line = serde_json::to_string(&scene).expect("a descriptor");
+                    writeln!(out, "{line}").expect("the dump file");
+                }
+            }
+        }
+    }
 }

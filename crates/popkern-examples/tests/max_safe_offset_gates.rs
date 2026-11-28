@@ -173,3 +173,24 @@ fn slider_consistency_serve_at_max_decline_or_trim_past_it() {
         "slider pin must exercise a real spread of fixtures, got {checked}"
     );
 }
+
+/// The countersink's top rim moves as the edge of the offset flank and
+/// the offset top face (√2 − 1 toward the side wall, not the flank's
+/// 1/√2), so the rim reaches the side wall 0.2 away at 0.2/√2. Failed
+/// at e9ca09c1: a shield excluding gaps a third face passes near
+/// dropped this wall, the query reported the bore's 0.15 and the skin
+/// self-intersected at that maximum (`max_safe_wall`).
+#[test]
+fn a_countersink_rim_closes_on_the_side_wall_as_its_offset_edge() {
+    let f = popkern_examples::offset_corpus::bracket_bore_countersink(tol()).expect("bracket");
+    let report = max_safe_offset(&f.brep, ShellDirection::Inward, tol()).expect("a bound");
+    let want = 0.99 * 0.2 / 2.0_f64.sqrt();
+    assert!(
+        (report.max_distance - want).abs() < 2e-3,
+        "{report}: want {want}"
+    );
+    assert!(
+        matches!(report.binding, OffsetConstraint::ThinWall { .. }),
+        "{report}"
+    );
+}

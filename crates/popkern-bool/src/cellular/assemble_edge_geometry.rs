@@ -306,3 +306,66 @@ pub(super) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
         }
     }
 }
+
+/// Whether `ring` (graph half-edges) uses each of its result edges once
+/// in each direction, through the edges they map to (`edge_he_map`, after
+/// coincident spans share one edge): a ring running out and back
+/// encloses nothing. A sliver between a record and a boundary piece the
+/// span unification gave one edge closes such a ring, and wiring it put
+/// the edge's two directions on three fragments, the resolver minting
+/// curveless edges for the conflicts (measured: 963, a cylinder crossing
+/// a cone at their tangency, B − A; the record ran 1.2e-4 along the
+/// cone's seam from the crossing). At the resolution the sliver is one
+/// place (PK-1131), and the fragments on either side meet across the
+/// edge.
+fn ring_runs_out_and_back(
+    graph: &IntersectionGraph,
+    edge_he_map: &popkern_math::hash::FastHashMap<
+        usize,
+        (
+            popkern_core::topology::HalfEdgeHandle,
+            popkern_core::topology::HalfEdgeHandle,
+        ),
+    >,
+    ring: &[usize],
+) -> bool {
+    let mut uses: popkern_math::hash::FastHashMap<popkern_core::topology::HalfEdgeHandle, i32> =
+        popkern_math::hash::FastHashMap::default();
+    for &ghe in ring {
+        let twin = graph.half_edges[ghe].twin;
+        let key = ghe.min(twin);
+        if is_degenerate_key(graph, key) {
+            continue;
+        }
+        let Some(&(fwd, _)) = edge_he_map.get(&key) else {
+            return false;
+        };
+        // The edge's two directions count against each other.
+        *uses.entry(fwd).or_insert(0) += if ghe == key { 1 } else { -1 };
+    }
+    !uses.is_empty() && uses.values().all(|&n| n == 0)
+}
+
+/// Whether the fragment `frag` holds no hole and its outer ring runs out
+/// and back (`ring_runs_out_and_back`): such a fragment is retired.
+pub(super) fn encloses_nothing(
+    graph: &IntersectionGraph,
+    edge_he_map: &popkern_math::hash::FastHashMap<
+        usize,
+        (
+            popkern_core::topology::HalfEdgeHandle,
+            popkern_core::topology::HalfEdgeHandle,
+        ),
+    >,
+    frag: &crate::merge::walk::Fragment,
+) -> bool {
+    let empty =
+        frag.inner_loops.is_empty() && ring_runs_out_and_back(graph, edge_he_map, &frag.outer_loop);
+    if empty && popkern_core::trace::trace_enabled("boolean") {
+        eprintln!(
+            "  [assemble] fragment {:?} encloses nothing: retired",
+            frag.face
+        );
+    }
+    empty
+}

@@ -223,18 +223,50 @@ fn draw_retrying(
     None
 }
 
-/// Run a cell: its ladder (the smoke ladder when `smoke`) and `random`
-/// random scenes.
+/// A cell's scenes as a run judges them, in order: its ladder (the
+/// smoke ladder when `smoke`) then `random` random scenes, each with
+/// whether it is a ladder rung; rejected draws are counted in `run`.
+pub fn cell_scenes(
+    cell: Cell,
+    seed: u64,
+    random: usize,
+    smoke: bool,
+    run: &mut CellRun,
+) -> Vec<(Scene, bool)> {
+    let mut out = Vec::new();
+    let rungs = if smoke {
+        smoke_ladder(cell)
+    } else {
+        ladder(cell)
+    };
+    for (i, rung) in rungs.into_iter().enumerate() {
+        if let Some(scene) = draw_retrying(cell, seed, i as u64, rung, 24, run) {
+            out.push((scene, true));
+        }
+    }
+    for k in 0..random as u64 {
+        let rung = random_rung(cell, k ^ seed);
+        if let Some(scene) = draw_retrying(cell, seed, 10_000 + k, rung, 24, run) {
+            out.push((scene, false));
+        }
+    }
+    out
+}
+
+/// Whether the full tier judges `scene` with the OCC oracle: a
+/// deterministic tenth of its scenes, by cell and index.
+pub fn occ_sampled(scene: &Scene) -> bool {
+    super::rng::stream_id(&format!("{}-{}", scene.cell.name(), scene.index)).is_multiple_of(10)
+}
+
+/// Run a cell: its scenes (`cell_scenes`), each judged.
 pub fn run_cell(cell: Cell, seed: u64, random: usize, smoke: bool) -> CellRun {
     let mut run = CellRun {
         cell: Some(cell),
         ..CellRun::default()
     };
-    let record = |scene: Scene, run: &mut CellRun, ladder: bool| {
-        // The OCC oracle on a deterministic tenth of the full tier.
-        let occ = !smoke
-            && super::rng::stream_id(&format!("{}-{}", cell.name(), scene.index))
-                .is_multiple_of(10);
+    for (scene, ladder) in cell_scenes(cell, seed, random, smoke, &mut run) {
+        let occ = !smoke && occ_sampled(&scene);
         let verdict = judge_with(&scene, occ);
         if ladder {
             run.ladder_run += 1;
@@ -246,22 +278,6 @@ pub fn run_cell(cell: Cell, seed: u64, random: usize, smoke: bool) -> CellRun {
             run.passed += 1;
         } else {
             run.failed.push(Judged { scene, verdict });
-        }
-    };
-    let rungs = if smoke {
-        smoke_ladder(cell)
-    } else {
-        ladder(cell)
-    };
-    for (i, rung) in rungs.into_iter().enumerate() {
-        if let Some(scene) = draw_retrying(cell, seed, i as u64, rung, 24, &mut run) {
-            record(scene, &mut run, true);
-        }
-    }
-    for k in 0..random as u64 {
-        let rung = random_rung(cell, k ^ seed);
-        if let Some(scene) = draw_retrying(cell, seed, 10_000 + k, rung, 24, &mut run) {
-            record(scene, &mut run, false);
         }
     }
     run

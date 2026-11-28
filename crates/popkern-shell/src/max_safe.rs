@@ -42,7 +42,8 @@ use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use crate::body_distance::FaceTrimEntry;
 use crate::classify::classify_faces;
 use crate::error::ShellError;
-use crate::max_safe_motion::{thin_wall_candidates, vertex_velocities};
+use crate::max_safe_motion::vertex_velocities;
+use crate::max_safe_wall::thin_wall_candidates;
 use crate::types::ShellDirection;
 use popkern_blend::offset::analytic::radial_normal_sign;
 

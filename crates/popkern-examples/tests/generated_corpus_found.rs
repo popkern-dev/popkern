@@ -17,6 +17,8 @@ mod boundary_junctions;
 mod cone_apex_sweep;
 #[path = "generated_corpus_found/junction_identity.rs"]
 mod junction_identity;
+#[path = "generated_corpus_found/shallow_lenses.rs"]
+mod shallow_lenses;
 #[path = "generated_corpus_found/tangent_curves.rs"]
 mod tangent_curves;
 #[path = "generated_corpus_found/thousandfold.rs"]

@@ -1,6 +1,7 @@
 //! Curve-curve intersection algorithms.
 
 pub(crate) mod adaptive_step;
+mod analytic_patch_box;
 mod bezier_clipping;
 mod circle_circle;
 mod circle_cylinder;
