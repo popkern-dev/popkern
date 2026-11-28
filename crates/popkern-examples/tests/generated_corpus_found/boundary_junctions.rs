@@ -26,3 +26,17 @@ fn a_pave_splits_its_record_at_the_point_nearest_its_node() {
         r#"{"cell":{"a":"S","b":"W","config":"V"},"seed":1,"index":10090003,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.6376943165683445,0.16268196495410442,0.7529146943014884,0.7656263127041572],[-0.5793281661307904,0.7454833539735719,0.3295958811572889,0.21160835227467162],[-0.5076660659764128,-0.6463661092809445,0.5696367423446688,0.1919811874615851],[0.0,0.0,0.0,1.0]],"scene":[[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[0.4347128742552636,0.36911947774329024,1.2785834067855126],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// Failed at 72b712e4 (W3 E cells): a cylinder two tolerances into a
+/// cone's rim crosses the cone's cap along a lens 1.78e-6 deep between
+/// two crossings of the rim; the trim and the tuned polygon abstain
+/// there, and the rim's side test refused a midpoint under two
+/// tolerances off the edge, so the cap lost its piece of the ellipse
+/// and every operation's loop broke (`same_edge_side_verdict` decides
+/// past the linear reach).
+#[test]
+fn a_lens_past_the_tolerance_inside_a_rim_keeps_its_piece_of_the_cap() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"C","config":"E"},"seed":1,"index":10114217,"variant_a":1,"variant_b":1,"b_scale":1.0,"place_b":[[0.14248136680837176,0.2860125320889889,-0.9475736866336376,-1.0667106599481317],[0.9034108520285923,0.35357131733049263,0.24256165401430005,-1.773564995812721],[0.40441054950308986,-0.8906088676008257,-0.2080095007478833,0.17872543888561487],[0.0,0.0,0.0,1.0]],"scene":[[0.8943736417031719,0.28353511484408744,0.34598212045849464,2.861875337770308],[-0.2598357875469849,0.9588845404445574,-0.11413063395192415,1.8108831191838908],[-0.36411694898266445,0.01217689397096526,0.9312736282730095,1.7831754350472586],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[2.964840819802648,0.758682353796206,2.1761928014761494],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

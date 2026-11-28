@@ -357,8 +357,13 @@ pub(super) fn resolve_contact_runs_in_frame(
 /// edge's curve (PK-1054): the same side as at `back` (a point of the
 /// preceding interval, whose verdict is `before`) is the same verdict,
 /// the other side the other. `None` unless both ends are crossings of
-/// one edge and the interval's middle and `back` both lie more than
-/// two linear tolerances off the edge in 3D — closer, a side is noise.
+/// one edge and the interval's middle and `back` both lie farther off
+/// the edge in 3D than the linear reach: within it the record is on the
+/// edge (PK-1131), past it its side is read off the edge's pcurve,
+/// fitted within a ten-thousandth of the tolerance (measured: a
+/// cylinder 2 tolerances into a cone's rim crosses its cap along a
+/// lens 1.78e-6 deep; under the old two-tolerance band the lens read
+/// outside and the cap lost its piece of the ellipse, scene 938).
 ///
 /// The face's trim query abstains within ten tolerances of the trim
 /// (its on-boundary band), and its tuned polygon within a chord's sag:
@@ -410,7 +415,7 @@ pub(super) fn same_edge_side_verdict(
             .distance_to(&surface.point_at(p.x, p.y));
         Some((s, d))
     };
-    let band = 2.0 * tolerance.linear();
+    let band = tolerance.linear_reach();
     let (s_mid, d_mid) = side(0.5 * (a + b))?;
     let (s_back, d_back) = side(back)?;
     if d_mid <= band || d_back <= band || s_mid == 0.0 || s_back == 0.0 {
