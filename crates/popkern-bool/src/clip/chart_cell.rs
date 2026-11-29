@@ -17,6 +17,9 @@ pub(crate) struct RingRun {
     t0: f64,
     t1: f64,
     samples: Vec<(f64, f64)>,
+    /// The boundary pcurve the samples chord, for polishing a window
+    /// end onto it (`chart_cell_crossings::polish_crossing`).
+    pcurve: popkern_core::geometry::pcurve::Pcurve,
 }
 
 /// One face's chart cell: its continuous boundary ring in a single
@@ -136,6 +139,7 @@ pub(crate) fn face_chart_cell(
             t0,
             t1,
             samples: run,
+            pcurve: pcurve.clone(),
         });
     }
     if ring.is_empty() || !u_lo.is_finite() || !v_lo.is_finite() {
@@ -309,7 +313,23 @@ pub(crate) fn cell_windows(
         if now_in != prev_in {
             // A transition at a riding stretch's end refines on the
             // stretch's own (nudged) verdict.
-            let cross = refine(ts[i - 1], ts[i], prev_in, nudges[i - 1].or(nudges[i]));
+            let nudge = nudges[i - 1].or(nudges[i]);
+            let mut cross = refine(ts[i - 1], ts[i], prev_in, nudge);
+            if nudge.is_none() {
+                // A chord's sag moves its crossing along a shallow
+                // record by sag / sin(angle): sixteen sampling intervals
+                // either side (a u-circle of radius 2200 chorded in 32
+                // steps sags 10, and its crossing stood 1.4e-3 of the
+                // record short of the pcurve's; scene 557).
+                // Never past the transition before it, so windows keep
+                // their order.
+                let before = inside_since.or(windows.last().map(|w| w.1));
+                let lo = before.map_or(ts[i.saturating_sub(17)], |b| {
+                    ts[i.saturating_sub(17)].max(b)
+                });
+                let hi = ts[(i + 16).min(n)];
+                cross = cell.polish_crossing(curve_uv, cross, (lo, hi));
+            }
             if prev_in {
                 if let Some(start) = inside_since.take() {
                     windows.push((start, cross));
