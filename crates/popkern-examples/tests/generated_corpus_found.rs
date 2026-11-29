@@ -27,6 +27,8 @@ mod thousandfold;
 mod touch_bands;
 #[path = "generated_corpus_found/touch_crossings.rs"]
 mod touch_crossings;
+#[path = "generated_corpus_found/trim_residues.rs"]
+mod trim_residues;
 
 fn passes(json: &str) {
     let scene: Scene = serde_json::from_str(json).expect("a scene descriptor");

@@ -16,6 +16,7 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use super::clip_residue_reach::residue_ends_on_owner_boundary;
 use super::clip_uv::{UvClipResult, clip_curve_to_crossings, clip_curve_wrapped, uv_clip_one_face};
 
 #[path = "clip_window_sets.rs"]
@@ -202,85 +203,19 @@ fn clip_curve_uv_space_tuned(
                 name(&clip_b)
             );
         }
-        // DROPPED-SIDE RESIDUES (PK-465): a record fully outside ONE
-        // face's trim still partitions the OTHER face wherever that
-        // side produced real windows — the record's surface keeps
-        // crossing it. Measured on the angled tap: the thread tool's
-        // ridge-root band runs flush along the drilled bore wall and
-        // exits the plate through the mouth opening; its plate-top
-        // crossing records clip to A=Outside (they lie inside the
-        // mouth ellipse), the band kept walking top-to-bottom as one
-        // region, classified whole from a below-plate sample, and
-        // the served body carried the band's above-plate flap as a
-        // masked ghost weave (55 self-twinned strands). Emit the
-        // windowed side's spans as single-face residues instead of
-        // discarding the partition outright. Same gating as the
-        // joint-window residue block below.
-        // Scope: only records whose Outside verdict is the IN-HOLE
-        // shape — inside the face's OUTER trim but inside an inner
-        // loop (the other operand's surface exits through the
-        // opening; the mouth of a drilled hole is the measured
-        // case). A record truly outside the outer trim partitions
-        // nothing real on the other face's material — emitting those
-        // as slits wove phantom boundaries through a flush union
-        // (measured: the project-box boss union's serve deviated
-        // 7.8e-3 with unscoped emission).
-        let outside_is_in_hole = |outside_a: bool| -> bool {
-            use popkern_core::geometry::curve::CurveEval as _;
-            let (brep, face, uv) = if outside_a {
-                (brep_a, face_a, &curve.curve_uv1)
-            } else {
-                (brep_b, face_b, &curve.curve_uv2)
-            };
-            let (t0, t1) = uv.parameter_range();
-            let q = uv.point_at(0.5 * (t0 + t1));
-            crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
-                && !crate::split_inner_loop::point_inside_face_region_uv(
-                    brep,
-                    face,
-                    q,
-                    &brep.tolerance,
-                )
-        };
+        // DROPPED-SIDE RESIDUES (PK-465): see `dropped_side_residues`.
         if let Some(res) = residues
             && EMIT_TRIM_RESIDUES
             && open_windows_allowed
             && pierce_scope
-            && outside_is_in_hole(matches!(clip_a, UvClipResult::Outside))
         {
-            let (t_min, t_max) = curve.curve_3d.parameter_range();
-            let span_eps = (t_max - t_min).abs().max(1e-12) * 1e-6;
-            let mut push_windows = |ws: &[(f64, f64)], owner_is_a: bool| {
-                for &(t_enter, t_exit) in ws {
-                    if t_exit - t_enter < span_eps || t_exit > t_max + 1e-12 {
-                        continue;
-                    }
-                    let (Some(clipped_3d), Some(clipped_uv1), Some(clipped_uv2)) = (
-                        clip_curve_to_crossings(&curve.curve_3d, t_enter, t_exit),
-                        clip_curve_to_crossings(&curve.curve_uv1, t_enter, t_exit),
-                        clip_curve_to_crossings(&curve.curve_uv2, t_enter, t_exit),
-                    ) else {
-                        continue;
-                    };
-                    res.push((
-                        owner_is_a,
-                        CurveOnSurface {
-                            curve_3d: clipped_3d,
-                            curve_uv1: clipped_uv1,
-                            curve_uv2: clipped_uv2,
-                            is_closed: false,
-                        },
-                        // No kept sibling on the dropped-side path —
-                        // no shared cut bound to keep consistent.
-                        (false, false),
-                    ));
-                }
-            };
-            match (&clip_a, &clip_b) {
-                (UvClipResult::Windows(wa), UvClipResult::Outside) => push_windows(wa, true),
-                (UvClipResult::Outside, UvClipResult::Windows(wb)) => push_windows(wb, false),
-                _ => {}
-            }
+            super::clip_residue_reach::dropped_side_residues(
+                (brep_a, face_a),
+                (brep_b, face_b),
+                curve,
+                (&clip_a, &clip_b),
+                res,
+            );
         }
         return Vec::new();
     }
@@ -391,13 +326,8 @@ fn clip_curve_uv_space_tuned(
     // and in-material parts around each z-plane record endpoint and
     // classified them with one verdict). Scoped to transversal OPEN
     // records, the same contract as decisive windows.
-    // STAGED (PK-465): residue extraction is built end to end
-    // (emission here, op-aware kept-flank filtering at insertion,
-    // single-face registration, walk slit handling) and measurably
-    // completes the angled tap's flank partition — but discard-flank
-    // slits still destabilize one tuned flush fixture's face walk
-    // (half_wiring self-twins), so emission stays OFF until the slit
-    // walk contract is finished. Flip this gate to re-enable.
+    // A span from the record's own domain end that stops inside the
+    // owner face partitions nothing (`clip_residue_reach`).
     if let Some(res) = residues
         && EMIT_TRIM_RESIDUES
         && open_windows_allowed
@@ -406,8 +336,20 @@ fn clip_curve_uv_space_tuned(
     {
         let span_eps = (t_max - t_min).abs().max(1e-12) * 1e-6;
         let mut push_residues = |mine: &[(f64, f64)], owner_is_a: bool| {
+            let (owner, face) = if owner_is_a {
+                (brep_a, face_a)
+            } else {
+                (brep_b, face_b)
+            };
             for (t_enter, t_exit) in subtract_window_sets(mine, &joint) {
-                if t_exit - t_enter < span_eps {
+                if t_exit - t_enter < span_eps
+                    || !residue_ends_on_owner_boundary(
+                        owner,
+                        face,
+                        &curve.curve_3d,
+                        (t_enter, t_exit),
+                    )
+                {
                     continue;
                 }
                 let (Some(clipped_3d), Some(clipped_uv1), Some(clipped_uv2)) = (

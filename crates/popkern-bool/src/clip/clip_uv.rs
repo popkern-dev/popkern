@@ -509,7 +509,22 @@ pub(super) fn uv_clip_one_face(
                     ) {
                         return UvClipResult::Windows(vec![window]);
                     }
-                    UvClipResult::Windows(vec![(t_enter, t_exit)])
+                    if is_closed {
+                        return UvClipResult::Windows(vec![(t_enter, t_exit)]);
+                    }
+                    let hull = super::clip_hull_ends::extend_over_inside_ends(
+                        brep,
+                        face,
+                        curve_uv,
+                        (t_enter, t_exit),
+                    );
+                    if trace && hull != (t_enter, t_exit) {
+                        eprintln!(
+                            "    [uvclip-hull-ends] {face:?} hull ({t_enter:.3},{t_exit:.3}) -> ({:.3},{:.3})",
+                            hull.0, hull.1
+                        );
+                    }
+                    UvClipResult::Windows(vec![hull])
                 }
                 None => {
                     if trace {

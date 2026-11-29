@@ -17,7 +17,11 @@
 //! samples, falling back to projected edge-curve samples, with
 //! periodic axes unwrapped to the query's branch), voted over points
 //! spread round the hole: a hole the split's new edge crosses goes to
-//! the side holding most of it. One probe (its first edge's middle)
+//! the side holding most of it. A side whose outer loop does not chart
+//! (it winds once round a cone's apex, so its polygon does not close in
+//! the cover) is read as the complement of the other side: the two part
+//! one face (scene 222, a cone face parted at a lens touching its rim
+//! at both ends kept its hole on the wrong piece). One probe (its first edge's middle)
 //! read a fillet's foot circle running 0.01 past a plate edge round's
 //! rail on the round's side, half the time by where the circle started,
 //! and the foot was bound to the round (PK-1189). A hole that neither
@@ -93,12 +97,22 @@ impl BRep {
                 }
             };
             let (_, outline_a, outline_b) = &outlines[index];
-            let (Some(outline_a), Some(outline_b)) = (outline_a, outline_b) else {
-                continue;
+            // A side whose outline does not chart (a loop winding once
+            // round a cone's apex shifts by a period) reads as the
+            // complement of the other: the two sides part one face.
+            let inside = |outline: &Option<Outline>, other: &Option<Outline>, q| match outline {
+                Some(o) => Some(o.contains(q)),
+                None => other.as_ref().map(|o| !o.contains(q)),
             };
             let (mut votes_a, mut votes_b) = (0usize, 0usize);
             for query in self.loop_probe_uvs(hole, &surface) {
-                match (outline_a.contains(query), outline_b.contains(query)) {
+                let (Some(in_a), Some(in_b)) = (
+                    inside(outline_a, outline_b, query),
+                    inside(outline_b, outline_a, query),
+                ) else {
+                    break;
+                };
+                match (in_a, in_b) {
                     (true, false) => votes_a += 1,
                     (false, true) => votes_b += 1,
                     _ => {}

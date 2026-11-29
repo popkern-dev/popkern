@@ -26,13 +26,13 @@ use crate::geometry::{Point3, PortableMath, Vec3};
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 /// The chord distance, as a fraction of the shortest chord to a middle.
-const CUT_FRACTION: f64 = 1e-2;
+pub(super) const CUT_FRACTION: f64 = 1e-2;
 
 /// Angles this close to a bounding fin are on it, not inside.
-const ANGLE_MARGIN: f64 = 1e-9;
+pub(super) const ANGLE_MARGIN: f64 = 1e-9;
 
 /// A curve traversed from parameter `from` (at the vertex) towards `to`.
-struct Run<'a> {
+pub(super) struct Run<'a> {
     curve: &'a CurveOnEdge,
     from: f64,
     to: f64,
@@ -40,7 +40,7 @@ struct Run<'a> {
 
 impl Run<'_> {
     /// The distance from `p` to the run's middle.
-    fn reach(&self, p: &Point3) -> f64 {
+    pub(super) fn reach(&self, p: &Point3) -> f64 {
         self.curve
             .geometry
             .point_at(0.5 * (self.from + self.to))
@@ -49,7 +49,7 @@ impl Run<'_> {
 
     /// The first point of the run at distance `s` from `p`: the run is
     /// scanned outward from the vertex in halvings, then bisected.
-    fn cut(&self, p: &Point3, s: f64) -> Option<Point3> {
+    pub(super) fn cut(&self, p: &Point3, s: f64) -> Option<Point3> {
         let at = |f: f64| {
             self.curve
                 .geometry
@@ -172,7 +172,7 @@ impl BRep {
 
     /// Fin `h`'s edge curve run from its origin (`from_origin`) or back
     /// from its end, in the fin's sense.
-    fn fin_run(&self, h: HalfEdgeHandle, from_origin: bool) -> Option<Run<'_>> {
+    pub(super) fn fin_run(&self, h: HalfEdgeHandle, from_origin: bool) -> Option<Run<'_>> {
         let c = self
             .edges
             .get(self.half_edges.get(h)?.edge)?
