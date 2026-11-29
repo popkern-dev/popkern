@@ -97,7 +97,7 @@ impl ChartCell {
     /// chord fraction and distance at the closest approach.
     fn nearest_chord(&self, fu: f64, fv: f64) -> Option<(&super::RingRun, usize, f64, f64)> {
         let mut best: Option<(&super::RingRun, usize, f64, f64)> = None;
-        for run in &self.ring {
+        for run in self.runs() {
             for (i, w) in run.samples.windows(2).enumerate() {
                 let (a, b) = (w[0], w[1]);
                 let (dx, dy) = (b.0 - a.0, b.1 - a.1);

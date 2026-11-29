@@ -39,7 +39,7 @@ impl ChartCell {
     /// that segment's unit interior normal.
     fn nearest_segment(&self, fu: f64, fv: f64) -> Option<(f64, (f64, f64))> {
         let mut best: Option<(f64, (f64, f64))> = None;
-        for run in &self.ring {
+        for run in self.runs() {
             for w in run.samples.windows(2) {
                 let (a, b) = (w[0], w[1]);
                 let (dx, dy) = (b.0 - a.0, b.1 - a.1);
