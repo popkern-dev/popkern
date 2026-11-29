@@ -16,7 +16,7 @@ use crate::tolerance::Tolerance;
 
 /// True when probes offset to either side of the traced curve land on
 /// opposite sides of the analytic operand (implicit signed distance
-/// changes sign with margin). Returns false — keeping the pair on the
+/// changes sign, each side past the linear reach). Returns false — keeping the pair on the
 /// tangency-silent contract — when neither operand is analytic, when
 /// the offsets cannot be constructed, or when no probe shows a
 /// definite sign change (the near-contact-blob signature).
@@ -113,9 +113,17 @@ pub(super) fn tangential_crossing_certificate(
         ) else {
             continue;
         };
-        if d_pos * d_neg < 0.0 && d_pos.abs().min(d_neg.abs()) > 2.0 * linear {
+        // Each side is decided past the linear reach (PK-1131), the
+        // reach at which the overlap rescue already took the loop for
+        // one: inside a loop two tolerances deep the gap never passes a
+        // margin of two (scene 791, its probe 7.3e-7 inside).
+        if d_pos * d_neg < 0.0 && !tolerance.within_linear(d_pos.abs().min(d_neg.abs())) {
             return true;
         }
     }
     false
 }
+
+#[cfg(test)]
+#[path = "surface_surface_tangential_tests.rs"]
+mod tests;

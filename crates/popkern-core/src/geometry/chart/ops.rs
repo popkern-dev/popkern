@@ -408,3 +408,18 @@ pub fn forward_offset(a: f64, b: f64, period: f64) -> f64 {
 pub fn reduce(x: f64, period: f64) -> f64 {
     popkern_math::periodic::modulo(x, period)
 }
+
+/// Whether the sphere point of colatitude `theta` and longitude `phi`
+/// has a chart parameter inside the window `u` × `v`. A window padded
+/// past a pole runs v below 0 or above π, where the chart reaches the
+/// point also as (φ + π, −θ) and, every representation repeating a period
+/// on in either parameter, as (φ + π, 2π − θ). At a pole every longitude
+/// is the point.
+pub fn sphere_point_in_window(theta: f64, phi: f64, u: (f64, f64), v: (f64, f64)) -> bool {
+    use popkern_math::PortableMath;
+    use std::f64::consts::{PI, TAU};
+    let pole = theta.psin().abs() <= 1e-12;
+    [(theta, phi), (-theta, phi + PI)]
+        .into_iter()
+        .any(|(vv, uu)| wrap_into(vv, v.0, TAU) <= v.1 && (pole || wrap_into(uu, u.0, TAU) <= u.1))
+}

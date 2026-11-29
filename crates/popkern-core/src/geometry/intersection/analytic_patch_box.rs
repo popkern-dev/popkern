@@ -18,9 +18,10 @@
 //! two end arcs. A sphere patch's coordinate extremes lie on its four
 //! boundary arcs or at the sphere's own extreme points inside it.
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, PI};
 
 use crate::geometry::analytic_curves::trig_curve_box;
+use crate::geometry::chart::ops::sphere_point_in_window;
 use crate::geometry::intersection::surface_subdivision::Aabb;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
@@ -86,8 +87,7 @@ fn sphere_patch_box(
                 let e = Vec3::new(d[0], d[1], d[2]);
                 let colatitude = (e.dot(&axis_tip) / (r * r)).clamp(-1.0, 1.0).pacos();
                 let longitude = e.dot(&e2).patan2(e.dot(&e1));
-                let longitude = crate::geometry::chart::ops::wrap_into(longitude, u_lo, TAU);
-                if (v_lo..=v_hi).contains(&colatitude) && longitude <= u_hi {
+                if sphere_point_in_window(colatitude, longitude, (u_lo, u_hi), (v_lo, v_hi)) {
                     let q = center + e;
                     boxes.push(Aabb { min: q, max: q });
                 }

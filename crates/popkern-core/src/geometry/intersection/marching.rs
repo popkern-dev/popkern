@@ -341,19 +341,8 @@ pub(crate) fn march_one_direction(
                     let exits_v2 = exits_window(sample.v2, v2_range, period_v2);
                     if exits_u1 || exits_v1 || exits_u2 || exits_v2 {
                         termination = "domain-exit";
-                        if crate::trace::trace_enabled("march") {
-                            eprintln!(
-                                "      [march-exit] u1={:.6} v1={:.6} u2={:.6} v2={:.6} flags {}{}{}{} w1={u1_range:?} {v1_range:?} w2={u2_range:?} {v2_range:?}",
-                                sample.u1,
-                                sample.v1,
-                                sample.u2,
-                                sample.v2,
-                                exits_u1 as u8,
-                                exits_v1 as u8,
-                                exits_u2 as u8,
-                                exits_v2 as u8
-                            );
-                        }
+                        let flags = [exits_u1, exits_v1, exits_u2, exits_v2];
+                        trace_march_exit(&sample, flags, [u1_range, v1_range, u2_range, v2_range]);
                         // Exited domain; stop marching in this
                         // direction. The exiting sample IS emitted:
                         // window trimming downstream refines the
@@ -371,13 +360,15 @@ pub(crate) fn march_one_direction(
                         return (samples, MarchEnd::Open);
                     }
 
-                    // Closure: back within a step of the start, the gap under
-                    // a quarter of the arc so far (a chord falls that short of
-                    // its arc only where the trace turned back), the arc past
-                    // the ball, arriving the start's way. A step count closed a
-                    // loop in 15 on lap two (1392); the ball alone, a third of a
-                    // small loop under the near-tangent floor (1043, 935); a
-                    // thin loop's far branch passed its start 8.6e-4 off (375).
+                    // Closure: back within a step of the start, the gap under a
+                    // quarter of the arc (a chord falls that short only where the
+                    // trace turned back), the arc past the ball, arriving the
+                    // start's way. A step count closed in 15 on lap two (1392);
+                    // the ball alone, a third of a small loop under the
+                    // near-tangent floor (1043, 935); a thin loop's far branch
+                    // passed its start 8.6e-4 off (375). A loop closing through
+                    // a tangent crossing ends at it, as its march back from the
+                    // departure did (1060: 4.8e-5 short, the record dangled).
                     let min_steps_before_closure_check = 20;
                     let closure_tol = step_size * 1.5;
                     let dist_to_start = sample.point.distance_to(&start.point);
@@ -389,6 +380,10 @@ pub(crate) fn march_one_direction(
                         && alignment > 0.0
                     {
                         samples.push(sample);
+                        if crossing.closes_at_crossing(&mut samples, step_size) {
+                            termination = "tangent-crossing";
+                            break 'march;
+                        }
                         trace_march_termination("closure", &samples);
                         return (samples, MarchEnd::Closed);
                     }
@@ -484,7 +479,7 @@ pub(crate) fn march_one_direction(
 #[path = "marching_bidirectional.rs"]
 mod marching_bidirectional;
 pub(crate) use marching_bidirectional::march;
-use marching_bidirectional::{trace_march_exhaustion, trace_march_termination};
+use marching_bidirectional::{trace_march_exhaustion, trace_march_exit, trace_march_termination};
 
 #[cfg(test)]
 #[path = "marching_tests.rs"]

@@ -127,6 +127,43 @@ impl<'a> Crossing<'a> {
 }
 
 impl Crossing<'_> {
+    /// When a loop closes (`samples`' last back at its start) beside a
+    /// crossing: the trace ends at the crossing, `true`. The start was a
+    /// departure beside it, so the closing stretch has already run
+    /// through the crossing toward the start: the samples within reach of
+    /// it are dropped (the march back from the departure covers that
+    /// stretch) and the trace approaches the crossing from the last
+    /// sample outside. Searched whatever the normals' sine, once per
+    /// closing trace: arriving along the fourth arm, the march closed on
+    /// its start's ball 4.8e-5 past the crossing where the sine was
+    /// 0.055, past the per-step gate, and its record dangled (scene
+    /// 1055; 1060 within the gate).
+    pub(super) fn closes_at_crossing(&self, samples: &mut Vec<MarchSample>, step: f64) -> bool {
+        let Some(last) = samples.last().cloned() else {
+            return false;
+        };
+        let Some((contact, zone, _)) =
+            crossing_near(self.s1, self.s2, &last, (64.0 * step, 1.0), self.tolerance)
+        else {
+            return false;
+        };
+        let reach = (4.0 * step).max(2.0 * zone);
+        if contact.point.distance_to(&last.point) > reach {
+            return false;
+        }
+        let outside = samples
+            .iter()
+            .rposition(|s| s.point.distance_to(&contact.point) > reach);
+        let Some(keep) = outside.filter(|k| *k > 0) else {
+            return false;
+        };
+        samples.truncate(keep + 1);
+        let at = sample_at(&contact);
+        self.approach(samples, &at, zone, step);
+        samples.push(at);
+        true
+    }
+
     /// Samples on the intersection from `samples`' last to the crossing
     /// `at` (its zone `zone`), one march step apart: the crossing is
     /// accepted up to four steps ahead, and pushed straight after the
@@ -230,10 +267,10 @@ fn crossing_near(
     (s1, w1): (&SurfaceGeometry, Window),
     (s2, w2): (&SurfaceGeometry, Window),
     sample: &MarchSample,
-    extent: f64,
+    (extent, near_tangent): (f64, f64),
     tolerance: &Tolerance,
 ) -> Option<(SurfaceContact, f64, Vec<Vec3>)> {
-    if normals_sine(s1, s2, sample)? >= NEAR_TANGENT {
+    if normals_sine(s1, s2, sample)? >= near_tangent {
         return None;
     }
     let width = |w: Window| (w.0.1 - w.0.0).abs().max((w.1.1 - w.1.0).abs());
@@ -268,7 +305,7 @@ fn crossing_ahead(
     step: f64,
     tolerance: &Tolerance,
 ) -> Option<(MarchSample, f64)> {
-    let (contact, zone, _) = crossing_near(s1, s2, sample, 64.0 * step, tolerance)?;
+    let (contact, zone, _) = crossing_near(s1, s2, sample, (64.0 * step, NEAR_TANGENT), tolerance)?;
     let ahead = contact.point - sample.point;
     if ahead.length() > (4.0 * step).max(2.0 * zone)
         || ahead.dot(&travel) < -10.0 * tolerance.linear()
@@ -324,7 +361,9 @@ fn crossing_departures(
     extent: f64,
     tolerance: &Tolerance,
 ) -> Vec<MarchSample> {
-    let Some((contact, zone, branches)) = crossing_near(s1, s2, end, extent, tolerance) else {
+    let Some((contact, zone, branches)) =
+        crossing_near(s1, s2, end, (extent, NEAR_TANGENT), tolerance)
+    else {
         return Vec::new();
     };
     if contact.point.distance_to(&end.point) > 10.0 * tolerance.linear() {
@@ -353,3 +392,7 @@ fn crossing_departures(
     }
     seeds
 }
+
+#[cfg(test)]
+#[path = "marching_crossing_tests.rs"]
+mod tests;

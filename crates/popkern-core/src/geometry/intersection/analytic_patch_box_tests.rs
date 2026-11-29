@@ -1,4 +1,5 @@
 use super::*;
+use std::f64::consts::TAU;
 
 /// The surface over the rectangle at a dense grid lies in the box, and
 /// each face of the box is reached by a sample within `slack` (a sample
@@ -87,6 +88,24 @@ fn a_sphere_patch_box_holds_the_surface_and_its_inner_extremes() {
     assert_exact(&s, (0.0, TAU), (0.0, PI), 1e-4);
     assert_exact(&s, (0.3, 2.2), (0.4, 2.1), 1e-4);
     assert_exact(&s, (5.5, 6.9), (1.2, 2.9), 1e-4);
+}
+
+/// A seeding window padded past a pole runs the colatitude below 0 or
+/// above π: the chart reaches a point of colatitude θ at longitude L also
+/// as (L + π, −θ) and (L + π, 2π − θ), so the sphere's extremes over the
+/// pole are inside such a patch though no (L, θ) of theirs is (scene 791:
+/// a sphere's patch culled, its closed curve with a NURBS face lost).
+#[test]
+fn a_sphere_patch_past_a_pole_holds_the_extremes_over_it() {
+    let s = SurfaceGeometry::Sphere {
+        center: Point3::new(1.0, -2.0, 0.5),
+        radius: 1.5,
+        axis: tilted(),
+    };
+    assert_exact(&s, (0.3, 2.2), (-0.8, 0.5), 1e-4);
+    assert_exact(&s, (1.0, 1.6), (2.5, 3.9), 1e-4);
+    assert_exact(&s, (-1.0, 0.4), (-1.5, 4.6), 1e-4);
+    assert_exact(&s, (4.0, 7.5), (-0.4, 3.6), 1e-4);
 }
 
 #[test]

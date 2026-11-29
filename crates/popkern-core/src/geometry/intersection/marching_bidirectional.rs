@@ -133,6 +133,20 @@ pub(super) fn trace_march_exhaustion(
     }
 }
 
+/// The `march` trace line of a sample leaving the windows: its
+/// parameters, which axes it left (`flags`: u1, v1, u2, v2) and the
+/// windows.
+pub(super) fn trace_march_exit(sample: &MarchSample, flags: [bool; 4], windows: [(f64, f64); 4]) {
+    if crate::trace::trace_enabled("march") {
+        let [a, b, c, d] = flags.map(u8::from);
+        let [w0, w1, w2, w3] = windows;
+        eprintln!(
+            "      [march-exit] u1={:.6} v1={:.6} u2={:.6} v2={:.6} flags {a}{b}{c}{d} w1={w0:?} {w1:?} w2={w2:?} {w3:?}",
+            sample.u1, sample.v1, sample.u2, sample.v2
+        );
+    }
+}
+
 pub(super) fn trace_march_termination(termination: &str, samples: &[MarchSample]) {
     if crate::trace::trace_enabled("march") {
         let last = &samples[samples.len() - 1].point;
