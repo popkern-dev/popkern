@@ -7,6 +7,7 @@
 // Index loops follow the coefficient-grid index algebra (PK-795).
 #![allow(clippy::needless_range_loop)]
 
+use super::nurbs_nurbs_span_tree::{self as span_tree, SpanTree};
 use crate::geometry::Point3;
 use crate::geometry::curve::{CurveEval, CurveGeometry};
 use crate::geometry::intersection::{CurveIntersection, bezier_clipping, newton, overlap};
@@ -55,13 +56,22 @@ pub(crate) fn intersect_nurbs_nurbs(
     // 2. Bezier decomposition
     let segments1 = decompose_to_bezier(curve1, t1_range);
 
-    // 3 & 4. Bounding box culling + Bezier clipping
+    // 3 & 4. Bounding box culling + Bezier clipping: the span pairs
+    // whose control boxes overlap, through a box tree over curve2's
+    // spans (PK-1302: records of tens of thousands of spans).
     let mut candidates: Vec<(f64, f64)> = Vec::new();
+    let tree2 = SpanTree::new(
+        segments2
+            .iter()
+            .map(|(seg, _)| span_tree::control_box(&seg.control_points))
+            .collect(),
+    );
     for (seg1, range1) in &segments1 {
-        for (seg2, range2) in &segments2 {
-            if !aabb_overlap(&seg1.control_points, &seg2.control_points) {
-                continue;
-            }
+        let Some(box1) = span_tree::control_box(&seg1.control_points) else {
+            continue;
+        };
+        tree2.for_each_overlap(&box1, |k| {
+            let (seg2, range2) = &segments2[k];
             bezier_clipping::bezier_intersect(
                 &seg1.control_points,
                 &seg1.weights,
@@ -73,7 +83,7 @@ pub(crate) fn intersect_nurbs_nurbs(
                 50,
                 &mut candidates,
             );
-        }
+        });
     }
 
     // Supplement with sampling-based candidates to handle cases where

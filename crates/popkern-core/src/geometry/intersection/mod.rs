@@ -29,6 +29,7 @@ mod line_torus;
 pub mod marching;
 mod newton;
 mod nurbs_nurbs;
+mod nurbs_nurbs_span_tree;
 mod overlap;
 mod plane_circle;
 pub(crate) mod plane_cone;
