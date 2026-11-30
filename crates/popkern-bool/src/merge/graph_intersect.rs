@@ -185,6 +185,9 @@ pub(crate) fn insert_pair_curves(
         // ARE their end control points, so snapping the end CPs to
         // the node positions closes the gap with sub-tolerance shape
         // deviation confined to the last span.
+        // A node farther than `tolerance` from its end, on the record or
+        // its end span's continuation, is reached along the record
+        // (`record_end_retrim`); the drag then closes rounding.
         let mut healed = curve_3d.clone();
         {
             let n_cp = healed.control_points.len();
@@ -193,6 +196,18 @@ pub(crate) fn insert_pair_curves(
                 let ep = graph.nodes[end_node].position;
                 let (c0, c1) = (healed.control_points[0], healed.control_points[n_cp - 1]);
                 let start_is_first = c0.distance_to(&start_pt) <= c1.distance_to(&start_pt);
+                let (first, last) = if start_is_first { (sp, ep) } else { (ep, sp) };
+                for (at_start, node) in [(true, first), (false, last)] {
+                    let (a, b) = healed.parameter_range();
+                    let end = healed.point_at(if at_start { a } else { b });
+                    if end.distance_to(&node) > tolerance
+                        && let Some(moved) =
+                            super::record_end_retrim::retrim_end(&healed, at_start, node, tolerance)
+                    {
+                        healed = moved;
+                    }
+                }
+                let n_cp = healed.control_points.len();
                 if start_is_first {
                     healed.control_points[0] = sp;
                     healed.control_points[n_cp - 1] = ep;
@@ -202,6 +217,8 @@ pub(crate) fn insert_pair_curves(
                 }
             }
         }
+        // A moved end changes the range, never a parameter inside it.
+        let (t_start, t_end) = healed.parameter_range();
         let curve_on_edge = CurveOnEdge {
             geometry: CurveGeometry::Nurbs(healed),
             t_start,

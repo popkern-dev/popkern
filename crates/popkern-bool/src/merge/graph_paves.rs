@@ -191,9 +191,35 @@ pub(crate) fn split_operand_edges_at_hits(
         if let super::graph_split::EndpointClass::OnEdge(he, _) = cls {
             super::graph_split::split_graph_edge_with_pcurves(graph, he, own, breps);
             splits += 1;
+            continue;
+        }
+        // A tolerant edge: its curve lies up to its own tolerance off
+        // its faces, and the hit, refined onto the faces, as far off
+        // the curve. The edge is known, so its pieces are tested within
+        // that tolerance, past the snap.
+        let reach = edge_tolerance(breps, operand, edge).max(tolerance);
+        if reach > tolerance
+            && split_operand_edge_at(graph, (operand, edge), own, reach, breps) != EdgeAtVertex::Off
+        {
+            splits += 1;
         }
     }
     splits
+}
+
+/// The tolerance `edge` of `operand` records (zero when unknown): an
+/// edge fitted through a surface intersection carries its fit
+/// deviation, scaled with the body.
+pub(crate) fn edge_tolerance(
+    breps: Option<(&[&popkern_core::topology::BRep], f64)>,
+    operand: usize,
+    edge: EdgeHandle,
+) -> f64 {
+    breps
+        .and_then(|(bodies, _)| bodies.get(operand))
+        .and_then(|body| body.edges.get(edge))
+        .and_then(|e| e.tolerance)
+        .unwrap_or(0.0)
 }
 
 #[cfg(test)]

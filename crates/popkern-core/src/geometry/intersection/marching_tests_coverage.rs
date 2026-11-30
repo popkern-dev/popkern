@@ -345,3 +345,46 @@ fn march_tangent_during_march_robust_handler_recovers() {
 }
 
 // Torus-plane marching tests live in `marching_tests_torus.rs`.
+
+/// A loop long enough for the march to reach its step cap closes: the
+/// march ramps its step up from a fraction of the tolerance, so its
+/// first twenty samples stay inside the orbit guard's near band, and
+/// that departure counted as the first return to the start; coming back
+/// round, the guard cut the loop 0.19 short of closing (scene 119, two
+/// cones a thousand across; negative control: with the last return taken
+/// at -inf rather than the start this loop ends open).
+#[test]
+fn a_long_loop_closes_rather_than_reading_its_departure_as_an_orbit() {
+    let cylinder = SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        radius: 200.0,
+    };
+    let plane = SurfaceGeometry::Plane {
+        origin: Point3::new(0.0, 0.0, 50.0),
+        normal: Vec3::new(0.3, 0.0, 1.0).normalized().expect("unit"),
+        u_axis: Vec3::new(1.0, 0.0, -0.3).normalized().expect("unit"),
+        v_axis: Vec3::new(0.0, 1.0, 0.0),
+    };
+    let p = Point3::new(0.0, 200.0, 50.0);
+    let (u2, v2) = plane.closest_point(&p).expect("plane foot");
+    let start = MarchSample {
+        u1: std::f64::consts::FRAC_PI_2,
+        v1: 50.0,
+        u2,
+        v2,
+        point: p,
+    };
+    let (samples, is_closed) = march(
+        &cylinder,
+        (0.0, std::f64::consts::TAU),
+        (-1000.0, 1000.0),
+        &plane,
+        (-1000.0, 1000.0),
+        (-1000.0, 1000.0),
+        &start,
+        &Tolerance::default(),
+        &DefaultDegeneracyHandler,
+    );
+    assert!(is_closed, "open after {} samples", samples.len());
+}

@@ -229,6 +229,27 @@ fn gauss_newton_over_starts(
             } else {
                 break;
             };
+            // Active set: an axis held at its bound with the step leaving
+            // the domain stays there and the other moves alone. The joint
+            // step's other component assumes the pinned axis moves, so a
+            // foot on a strip's edge stalled off its nearest point (the
+            // residual 2% along the edge) after every iteration, and each
+            // warm projection there fell back to the cold multi-start.
+            let pinned = |x: f64, d: f64, lo: f64, hi: f64, free: bool| {
+                !free
+                    && lo.is_finite()
+                    && hi.is_finite()
+                    && ((x <= lo && d < 0.0) || (x >= hi && d > 0.0))
+            };
+            let (du, dv) = match (
+                pinned(u, du, u0, u1, periodic.0),
+                pinned(v, dv, v0, v1, periodic.1),
+            ) {
+                (false, false) => (du, dv),
+                (true, false) if a11 > 1e-30 => (0.0, -b1 / a11),
+                (false, true) if a00 > 1e-30 => (-b0 / a00, 0.0),
+                _ => (0.0, 0.0),
+            };
             let du = du.clamp(-du_cap, du_cap);
             let dv = dv.clamp(-dv_cap, dv_cap);
 
@@ -422,3 +443,7 @@ pub(super) fn sample_to_nurbs(
         weights,
     }
 }
+
+#[cfg(test)]
+#[path = "surface_helpers_tests.rs"]
+mod tests;

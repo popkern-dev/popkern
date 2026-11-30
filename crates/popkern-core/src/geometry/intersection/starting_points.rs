@@ -232,28 +232,12 @@ pub(crate) fn find_starting_points(
 
 /// Choose a march direction for Newton convergence.
 ///
-/// The natural march direction is N1 × N2 (intersection curve tangent).
-/// If the normals are nearly parallel (tangent intersection or coincident surfaces),
-/// fall back to the first non-degenerate partial derivative of surface 1.
-#[allow(dead_code)]
+/// The unit tangent N1 × N2 of the intersection; where the normals are
+/// parallel (sine under 1e-8: a tangency or coincident surfaces), the
+/// first non-degenerate partial of surface 1 (`advancing_direction`).
 fn pick_march_dir(n1: Vec3, n2: Vec3, surface1: &SurfaceGeometry, u1: f64, v1: f64) -> Vec3 {
-    let cross = n1.cross(&n2);
-    if cross.length() > 1e-8 {
-        return cross;
-    }
-
-    // Fallback: use a surface partial (guaranteed non-degenerate for regular surfaces).
-    let du = surface1.partial_u(u1, v1);
-    if du.length() > 1e-8 {
-        return du;
-    }
-    let dv = surface1.partial_v(u1, v1);
-    if dv.length() > 1e-8 {
-        return dv;
-    }
-
-    // Last resort: cardinal X axis.
-    Vec3::new(1.0, 0.0, 0.0)
+    let partials = [surface1.partial_u(u1, v1), surface1.partial_v(u1, v1)];
+    super::marching::marching_newton::advancing_direction(n1, n2, 1e-8, &partials)
 }
 
 /// Remove duplicate samples: keep first occurrence, skip any within `tolerance.linear()`.

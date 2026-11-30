@@ -43,6 +43,53 @@ pub(super) fn newton_critical(
     Some((uv, walk.g(uv.0, uv.1)?))
 }
 
+/// Whether a foot `c` on the edge of `s2`'s domain, residual `r`, is
+/// the nearest point there: square to each free direction within `1e-9`
+/// of `bound`, the residual pointing out of the domain across each
+/// constrained one, and a free direction of length (a pole's collapsed
+/// row is not an edge: a foot crawling to it stops short). A ball read
+/// against a fillet strip found every foot on the strip's edge, the
+/// interior test refused them all (their residual all tangential) and
+/// 95% of a march's gap readings fell back to the cold projection, which
+/// answered the same feet.
+fn edge_foot_stationary(
+    s2: &crate::geometry::nurbs_surface::NurbsSurface,
+    c: (f64, f64),
+    r: crate::geometry::Vec3,
+    bound: f64,
+) -> bool {
+    let ((u0, u1), (v0, v1)) = s2.parameter_range();
+    let at = |x: f64, lo: f64, hi: f64| {
+        let eps = 1e-12 * (hi - lo).abs().max(1e-300);
+        if (x - lo).abs() <= eps {
+            -1.0
+        } else if (x - hi).abs() <= eps {
+            1.0
+        } else {
+            0.0
+        }
+    };
+    let (side_u, side_v) = (at(c.0, u0, u1), at(c.1, v0, v1));
+    if side_u == 0.0 && side_v == 0.0 {
+        return false;
+    }
+    let (su, sv) = (s2.partial_u(c.0, c.1), s2.partial_v(c.0, c.1));
+    let gate = |d: crate::geometry::Vec3| 1e-9 * bound * d.length() + 1e-300;
+    let mut free = false;
+    for (side, d) in [(side_u, su), (side_v, sv)] {
+        if side == 0.0 {
+            if r.dot(&d).abs() > gate(d) || d.length() <= 1e-12 * su.length().max(sv.length()) {
+                return false;
+            }
+            free = true;
+        } else if side * r.dot(&d) < -gate(d) {
+            return false;
+        }
+    }
+    // A corner holds no free direction: its own outward cone decides.
+    free || (side_u != 0.0 && side_v != 0.0)
+}
+
 /// One Newton walk's surroundings.
 struct Walk<'a> {
     s1: &'a SurfaceGeometry,
@@ -89,13 +136,16 @@ impl Walk<'_> {
         // stands square to the surface (at a revolved chart's pole it
         // crawls along the one usable direction and stops short; a cup's
         // tip on a ball was located 1.4e-4 off) and lies within the bound.
+        // A foot on the domain's edge is a constrained minimum: square to
+        // the edge, the residual leaving across it (`edge_foot_stationary`).
         let converged = |c: &(f64, f64)| {
             let r = p - s2.point_at(c.0, c.1);
             let Some(n) = s2.normal_at(c.0, c.1).normalized() else {
                 return false;
             };
             let tangential = (r - n * r.dot(&n)).length();
-            r.length() <= bound * (1.0 + 1e-9) + 1e-300 && tangential <= 1e-9 * bound + 1e-300
+            r.length() <= bound * (1.0 + 1e-9) + 1e-300
+                && (tangential <= 1e-9 * bound + 1e-300 || edge_foot_stationary(s2, *c, r, bound))
         };
         let near = s2.closest_point_near(&p, a.foot).filter(converged);
         match near.and_then(|c| self.gap.reading(&p, c)) {
@@ -221,3 +271,7 @@ impl Walk<'_> {
         Some((u, v))
     }
 }
+
+#[cfg(test)]
+#[path = "contact_discovery_newton_tests.rs"]
+mod tests;

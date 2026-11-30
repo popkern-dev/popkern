@@ -307,12 +307,14 @@ fn split_at_node(
 
 /// Split original edges at edge-face pierce hits, preserving pcurves,
 /// and return the created/adopted node indices. Shared by the
-/// cellular and graph-merge pipelines.
+/// cellular and graph-merge pipelines. `pair` names the operands of
+/// the hits' A and B sides (their indices in `breps` and the graph).
 pub(crate) fn split_edges_at_face_hits(
     graph: &mut IntersectionGraph,
     hits: &[crate::intersect_edge_face::EdgeFaceHit],
     snap_tol: f64,
     breps: Option<(&[&popkern_core::topology::BRep], f64)>,
+    pair: [usize; 2],
 ) -> Vec<usize> {
     let mut nodes = Vec::new();
     for hit in hits {
@@ -321,6 +323,20 @@ pub(crate) fn split_edges_at_face_hits(
             nodes.push(super::graph_split::split_graph_edge_with_pcurves(
                 graph, he_idx, hit.point, breps,
             ));
+            continue;
+        }
+        // A tolerant edge holds the hit within its own tolerance, past
+        // the snap (`graph_paves::split_operand_edges_at_hits`).
+        let operand = if hit.edge_of_a { pair[0] } else { pair[1] };
+        let reach = super::graph_paves::edge_tolerance(breps, operand, hit.edge).max(snap_tol);
+        if reach > snap_tol {
+            super::graph_paves::split_operand_edge_at(
+                graph,
+                (operand, hit.edge),
+                hit.point,
+                reach,
+                breps,
+            );
         }
     }
     nodes

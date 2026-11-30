@@ -59,7 +59,11 @@ impl VertexIdentity {
     ) {
         if self.graph_identity() {
             crate::merge::graph_split_node::split_edges_at_face_hits(
-                graph, &self.hits, snap_tol, breps,
+                graph,
+                &self.hits,
+                snap_tol,
+                breps,
+                [0, 1],
             );
         } else {
             crate::merge::graph_paves::split_operand_edges_at_hits(

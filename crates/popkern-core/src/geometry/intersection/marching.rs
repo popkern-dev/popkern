@@ -82,9 +82,11 @@ pub(crate) fn march_one_direction(
     let mut phantom_retries = 0u32;
     let mut phantom_cache: Vec<Point3> = Vec::new();
     // ORBIT GUARD state (see the near-return check after the strict closure
-    // test): arc so far, at the last near-return, and the near-returns.
+    // test): arc so far, at the last near-return (the start: a march ramping
+    // its step up stays in the band past 20 samples, and its departure is no
+    // return; scene 119), and the near-returns.
     let mut arc_acc = 0.0_f64;
-    let mut last_near_arc = f64::NEG_INFINITY;
+    let mut last_near_arc = 0.0_f64;
     let mut near_returns = 0u32;
     let mut stalls = 0u32; // STALL GUARD run length
     // A tangent crossing ends the trace (`marching_crossing`).

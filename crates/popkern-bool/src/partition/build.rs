@@ -120,6 +120,7 @@ pub(super) fn build(
                 &ix.edge_face_hits,
                 snap,
                 breps,
+                [i, j],
             );
             crate::merge::graph_intersect::insert_pair_curves(
                 &mut graph,

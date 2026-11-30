@@ -93,3 +93,89 @@ fn a_closed_record_whose_closure_gap_holds_a_seam_keeps_its_edge_crossing() {
         r#"{"cell":{"a":"C","b":"C","config":"X3"},"seed":1,"index":1009,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.2076408463731636,0.8679201095501718,0.45122052519345146,-0.22152693121508138],[0.5830719524419541,0.2605609216788729,-0.7695031542296524,-0.0005543336926242429],[-0.7854376978430334,0.4228743188374935,-0.4519567825298805,-1.3768198818320765],[0.0,0.0,0.0,1.0]],"scene":[[-0.00033109028768944684,-0.0001356775589570107,-0.000933793778836198,-0.0013676688526539848],[-0.0004758967868245361,-0.0008305209033309152,0.0002894084957641755,0.0021488875611976603],[-0.0008148014909705319,0.0005402098010272191,0.00021040889046409472,0.0021332900153697406],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":2,"scale":0.6,"place":[[-0.22935453518587168,-0.10649576435584512,-0.967499431195666,-0.39555640059197483],[-0.31699800778364173,-0.9316312501519781,0.17769489807381825,0.3568180835740086],[-0.9202764585986511,0.34745052297345413,0.17991490720504033,-0.1676884997377228],[0.0,0.0,0.0,1.0]]}}"#,
     );
 }
+
+/// Failed at ed27e923 (W3 X3 cells, PK-1298): a ball against a block
+/// domed by a bicubic sheet, a thousand across. The block's walls meet
+/// the dome along its boundary rows as fitted curves, their 7e-7 sag
+/// scaled with the body to edges 9e-4 tolerant. The seeding Newton
+/// read its advancing plane along the chart normals' cross product,
+/// 4e12 long at that scale, so no seed converged near two of the
+/// ball's four arcs across the dome; with them found, the ball's hits
+/// on the tolerant edges, refined onto both faces, lay 5e-4 off the
+/// edge curves, and the edges were not split there (the hit's own edge
+/// tested within its tolerance, `graph_paves::edge_tolerance`).
+#[test]
+fn a_ball_across_a_domed_block_splits_its_tolerant_edges_at_the_hits() {
+    passes(
+        r#"{"cell":{"a":"S","b":"W","config":"X3"},"seed":1,"index":2018,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.8315704170364769,-0.06446003761422417,0.5516661536296686,-0.12859938395758586],[0.11814047859263635,-0.9499857188171311,-0.28908469582702145,0.0808597738952544],[0.5427093778696691,0.3055683844809072,-0.782364680681615,0.10503496979371396],[0.0,0.0,0.0,1.0]],"scene":[[-832.4712482171966,-153.10401056902887,-532.4948664911063,-754.2980758779274],[184.24055750961162,829.882677966903,-526.6404444960805,-849.0912642818182],[522.5390299874738,-536.5201792646392,-662.6455005367422,-928.4405815212971],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Failed with the tolerant edges split at their hits (W3 X3 cells,
+/// PK-1298): the second ball of scene 872 against the domed block. Its
+/// record on the block's wall ended at the wall's tolerant edge, whose
+/// curve lies off the dome, while its vertex sat where ball, wall and
+/// dome meet, 4.6e-4 further along the record's circle; record
+/// insertion dragged the end control point there and the circle bent
+/// 6.2e-5 off the ball, so validation declined every operation (the end
+/// moves along the record, `record_end_retrim`).
+#[test]
+fn a_record_end_short_of_its_vertex_moves_along_its_circle() {
+    b_and_third_serve(
+        r#"{"cell":{"a":"S","b":"W","config":"X3"},"seed":1,"index":2018,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.8315704170364769,-0.06446003761422417,0.5516661536296686,-0.12859938395758586],[0.11814047859263635,-0.9499857188171311,-0.28908469582702145,0.0808597738952544],[0.5427093778696691,0.3055683844809072,-0.782364680681615,0.10503496979371396],[0.0,0.0,0.0,1.0]],"scene":[[-832.4712482171966,-153.10401056902887,-532.4948664911063,-754.2980758779274],[184.24055750961162,829.882677966903,-526.6404444960805,-849.0912642818182],[522.5390299874738,-536.5201792646392,-662.6455005367422,-928.4405815212971],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":2,"scale":0.6,"place":[[0.8476840493126698,0.1287010185164442,-0.5146530874032583,0.9016137329886909],[0.1200007051971868,-0.9914990107545864,-0.05029455661256575,-0.15878609449025444],[-0.5167509877039945,-0.01912484001257538,-0.8559221093075231,0.19093203376268875],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// B and the third body of a three-body scene, every operation served
+/// and valid.
+fn b_and_third_serve(json: &str) {
+    let scene: super::generated_corpus::scene::Scene =
+        serde_json::from_str(json).expect("a scene descriptor");
+    let placed = super::generated_corpus::scene::place(&scene);
+    let sim = popkern_core::geometry::Transform3 {
+        matrix: scene.scene,
+    };
+    let third = scene.third.as_ref().expect("a third body");
+    let (body_c, _) = super::generated_corpus::three::third_body(scene.cell.a, third, &sim);
+    let tol = popkern_core::tolerance::Tolerance::default();
+    for op in [
+        popkern_bool::BoolOperation::Union,
+        popkern_bool::BoolOperation::Intersection,
+        popkern_bool::BoolOperation::Subtraction,
+    ] {
+        let body = popkern_bool::boolean(op, placed.b.clone(), body_c.clone(), tol, None)
+            .unwrap_or_else(|e| panic!("{op:?}: {e}"));
+        let issues = body.validate_all();
+        assert!(issues.is_empty(), "{op:?}: {issues:?}");
+    }
+}
+
+/// Failed with the tolerant edges split at their hits and record ends
+/// moved along themselves (W3 X3 cells, PK-1298): a cylinder across
+/// the domed block, a thousand across. Its record on a wall ended
+/// where it crossed the wall's tolerant edge curve, 7e-4 off the dome:
+/// at the shallow crossing that lay 1.5e-3 along the record from where
+/// cylinder, wall and dome meet, the edge's hit and the record on the
+/// dome ended there, and the wall's record dangled (the clip end's
+/// junction refined onto the three surfaces, `clip_endpoint_refine`).
+#[test]
+fn a_record_crossing_a_tolerant_edge_ends_on_the_three_surfaces() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"W","config":"X3"},"seed":1,"index":2018,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.6868521803891743,0.7120741526830652,-0.1455489037242532,0.7568875853984375],[0.36284741322152847,0.16244042872998876,-0.9175809838005923,1.4421084566999203],[-0.6297426752357526,-0.683054542620655,-0.369946826979507,-1.3345026946357597],[0.0,0.0,0.0,1.0]],"scene":[[932.7809006868972,39.65741909295639,358.25560766668633,-1033.6445570726455],[359.8269636657197,-160.5796367421084,-919.0966959373106,-1656.340790349682],[21.07955248220239,986.2258713776769,-164.05542689131607,-1296.1344168918683],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Failed at ed27e923 (W3 X3 cells, PK-1298): scene 119's second and
+/// third bodies, two cones a thousand across meeting in one closed curve
+/// 1201 long. The march ramps its step up from a fraction of the
+/// tolerance, so its first twenty samples stayed inside the orbit
+/// guard's near band and counted as a return to the start; coming back
+/// round, the guard ended both directions 0.19 short of closing, 0.38
+/// apart with nothing between, and the loop broke (a return counts once
+/// the trace has left the band, `marching`).
+#[test]
+fn a_long_closed_record_between_two_cones_closes() {
+    b_and_third_serve(
+        r#"{"cell":{"a":"C","b":"C","config":"X3"},"seed":1,"index":10115235,"variant_a":0,"variant_b":1,"b_scale":1.0,"place_b":[[-0.4224478834857541,0.6316406211271263,-0.6500522375013759,-0.5363790872790155],[0.8682051053497523,0.07602466744424585,-0.4903469638782503,0.0025178722295998387],[-0.2603030556544286,-0.7715247084067565,-0.5805100718633891,-0.6491139350402367],[0.0,0.0,0.0,1.0]],"scene":[[519.0363981434459,-334.31761017000485,-786.6593627056727,1231.1841086834745],[209.68627348315817,-842.4111701848244,496.3618509319396,-209.857647599339],[-828.6331420568602,-422.58153754991656,-367.1402456921932,-1271.1660728799425],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9223599439627453,0.3722696775037833,-0.10328320765870255,0.06362236877251748],[-0.2586937655823987,0.39658800528521626,-0.8807925350005485,0.02257316202893544],[-0.2869314716475704,0.8391264751365688,0.46210073501676785,0.5569524098199725],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}

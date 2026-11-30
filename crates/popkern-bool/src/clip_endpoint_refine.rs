@@ -362,7 +362,14 @@ fn refine_against_face(
                             if accept
                                 && best.is_none_or(|b| point.distance_to(p) < b.distance_to(p))
                             {
-                                best = Some(*point);
+                                // On the three surfaces, as its hit (PK-1298).
+                                best = Some(crate::clip_triple_junction::refine_to_triple_point(
+                                    brep,
+                                    eh,
+                                    other_surface,
+                                    *point,
+                                    tolerance,
+                                ));
                             }
                         }
                     }
