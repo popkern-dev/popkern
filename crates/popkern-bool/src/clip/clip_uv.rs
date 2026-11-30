@@ -1,4 +1,5 @@
 use super::clip_boundary_riding::rides_boundary_everywhere;
+use super::clip_crossing_side::certified_clip;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -401,6 +402,9 @@ pub(super) fn uv_clip_one_face(
                 } else {
                     UvClipResult::Windows(ws)
                 };
+            }
+            if let Some(r) = certified_clip(brep, face, curve_uv, &crossings, is_closed) {
+                return r;
             }
             // DEGENERATE-HULL rescue (PK-465): an OPEN record whose
             // crossings all cluster at ONE boundary junction touched

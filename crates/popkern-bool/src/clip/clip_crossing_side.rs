@@ -194,6 +194,192 @@ impl<'a> EdgeSides<'a> {
     }
 }
 
+/// Doublings of the step beyond a crossing looking for a decisive side.
+const SIDE_STEPS: usize = 48;
+
+/// An open record's windows when its crossings certify their own
+/// alternation (PK-1311): with three or more crossings and a record not
+/// measured transversal the clip kept the hull from the first to the
+/// last, on the premise that the record runs inside between them. A
+/// record leaving a cap's rim, running 1.4 outside it and rejoining it
+/// tangentially (a V crossing on the rim, scene 93) kept that excursion,
+/// and the walk turned back on it at the rim. Here each crossing is a
+/// side flip of its own edge's pcurve, read stepping from it toward each
+/// neighbour (no farther than halfway) at the first point beyond the
+/// linear reach of the edge in space: then the record changes in/out at
+/// every crossing and nowhere else, and the dense banded containment of
+/// the intervals' interior points says which alternation holds. Any
+/// crossing unread or not flipping (a graze, a record along the edge:
+/// the boundary-running traces the hull serves, PK-114), no decisive
+/// verdict, or one contradicting the alternation keeps the old arms
+/// (`None`). Closed records and periodic charts are left to them.
+pub(super) fn certified_clip(
+    brep: &BRep,
+    face: FaceHandle,
+    curve_uv: &NurbsCurve,
+    crossings: &[UvCrossing],
+    is_closed: bool,
+) -> Option<super::clip_uv::UvClipResult> {
+    if is_closed || crossings.len() < 3 {
+        return None;
+    }
+    let sides = EdgeSides::new(brep, face, curve_uv, crossings, &brep.tolerance)?;
+    let (t0, t1) = curve_uv.parameter_range();
+    let mut ts: Vec<f64> = vec![t0];
+    for (k, c) in crossings.iter().enumerate() {
+        let prev = ts[ts.len() - 1];
+        let next = crossings.get(k + 1).map_or(t1, |n| n.t_curve);
+        if !(prev < c.t_curve && c.t_curve < next) {
+            return None;
+        }
+        let step = (t1 - t0) * 1e-9;
+        let before = sides.decisive_side(c.boundary_he, c.t_curve, prev, step)?;
+        let after = sides.decisive_side(c.boundary_he, c.t_curve, next, step)?;
+        if before == after {
+            return None;
+        }
+        ts.push(c.t_curve);
+    }
+    ts.push(t1);
+    // Interval k is inside iff k % 2 == parity; the decisive verdicts
+    // of its interior points vote, and none may contradict.
+    let verdict = Containment::new(brep, face, sides.surface, curve_uv)?;
+    let mut parity: Option<usize> = None;
+    for (k, w) in ts.windows(2).enumerate() {
+        for f in [0.25, 0.5, 0.75] {
+            let q = curve_uv.point_at(w[0] + (w[1] - w[0]) * f);
+            let Some(inside) = verdict.inside(q) else {
+                continue;
+            };
+            let p = if inside { k % 2 } else { (k + 1) % 2 };
+            if parity.is_some_and(|q| q != p) {
+                return None;
+            }
+            parity = Some(p);
+        }
+    }
+    let parity = parity?;
+    let windows: Vec<(f64, f64)> = ts
+        .windows(2)
+        .enumerate()
+        .filter(|(k, _)| k % 2 == parity)
+        .map(|(_, w)| (w[0], w[1]))
+        .collect();
+    if popkern_core::trace::trace_enabled("clip") {
+        eprintln!(
+            "    [uvclip-certified] {face:?} {} crossings certified as flips -> windows {windows:?}",
+            crossings.len()
+        );
+    }
+    Some(if windows.is_empty() {
+        super::clip_uv::UvClipResult::Outside
+    } else {
+        super::clip_uv::UvClipResult::Windows(windows)
+    })
+}
+
+/// Polygon containment trusted only where the point stands off every
+/// boundary edge, read on its tight pcurve in space, by more than the
+/// clip's band and twice the containment polygon's own deviation from
+/// the edges: the sampled band reads a point on a rim between samples
+/// (0.054 from the nearest on a radius 1.1) as off it, and the polygon's
+/// sagitta (1.3e-3 there) swallows a lens a few 1e-6 deep.
+struct Containment<'a> {
+    brep: &'a BRep,
+    face: FaceHandle,
+    surface: &'a SurfaceGeometry,
+    edges: Vec<NurbsCurve>,
+    margin: f64,
+}
+
+/// Samples per edge of the containment polygon.
+const POLYGON_DENSITY: usize = 64;
+
+impl<'a> Containment<'a> {
+    fn new(
+        brep: &'a BRep,
+        face: FaceHandle,
+        surface: &'a SurfaceGeometry,
+        curve_uv: &NurbsCurve,
+    ) -> Option<Self> {
+        let boundary = crate::clip::face_uv_boundary(brep, face)?;
+        let mut deviation: f64 = 0.0;
+        let mut edges = Vec::with_capacity(boundary.len());
+        for (_, pc) in &boundary {
+            let (a, b) = pc.parameter_range();
+            if !(a.is_finite() && b.is_finite()) {
+                return None;
+            }
+            let at = |i: usize| pc.point_at(a + (b - a) * i as f64 / POLYGON_DENSITY as f64);
+            for i in 0..POLYGON_DENSITY {
+                let (p, q) = (at(i), at(i + 1));
+                let m = pc.point_at(a + (b - a) * (i as f64 + 0.5) / POLYGON_DENSITY as f64);
+                let chord = surface.point_at(0.5 * (p.x + q.x), 0.5 * (p.y + q.y));
+                deviation = deviation.max(surface.point_at(m.x, m.y).distance_to(&chord));
+            }
+            edges.push(super::clip_crossing_reports::tight_nurbs(
+                pc,
+                &brep.tolerance,
+            ));
+        }
+        let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
+        Some(Self {
+            brep,
+            face,
+            surface,
+            edges,
+            margin: band.length.max(2.0 * deviation),
+        })
+    }
+
+    /// Whether `q` lies inside the face; `None` within the margin of
+    /// its boundary.
+    fn inside(&self, q: popkern_core::geometry::Point3) -> Option<bool> {
+        let at = self.surface.point_at(q.x, q.y);
+        for pc in &self.edges {
+            let tb = crate::curve_projection::project_onto_curve_dense(pc, &q)?;
+            let b = pc.point_at(tb);
+            if at.distance_to(&self.surface.point_at(b.x, b.y)) <= self.margin {
+                return None;
+            }
+        }
+        Some(
+            crate::split_inner_loop::point_inside_face_region_uv_with_density(
+                self.brep,
+                self.face,
+                q,
+                &self.brep.tolerance,
+                POLYGON_DENSITY,
+            ),
+        )
+    }
+}
+
+impl EdgeSides<'_> {
+    /// The record's side of edge `he` stepping from `from` toward
+    /// `limit` (no farther than halfway), at the first point beyond the
+    /// linear reach of the edge in space.
+    fn decisive_side(&self, he: HalfEdgeHandle, from: f64, limit: f64, step: f64) -> Option<f64> {
+        let reach = self.tolerance.linear_reach();
+        let room = 0.5 * (limit - from);
+        let mut h = step.copysign(room);
+        for _ in 0..SIDE_STEPS {
+            if h.abs() > room.abs() {
+                h = room;
+            }
+            let (s, d, _) = self.side(he, from + h)?;
+            if d > reach {
+                return (s != 0.0).then_some(s.signum());
+            }
+            if h == room {
+                return None;
+            }
+            h *= 2.0;
+        }
+        None
+    }
+}
+
 #[cfg(test)]
 #[path = "clip_crossing_side_tests.rs"]
 mod tests;
