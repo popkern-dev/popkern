@@ -185,3 +185,18 @@ fn an_external_touch_holding_the_other_inside_fails_its_check() {
         Err(generated_corpus::scene::Reject::WrongSide)
     ));
 }
+
+/// A cone's apex 9.8e-7 off a cylinder, 1.7e-4 from a touch of the two
+/// at a thousandth scale (the baseline's scene 928 of YC-E): inside the
+/// ball the check spares about the touch, a second contact at the
+/// resolution (PK-1131), so the scene is no single touch. Passed the
+/// check before operand vertices on the other body were read there.
+#[test]
+fn a_touch_beside_a_vertex_on_the_other_body_fails_its_check() {
+    let scene: generated_corpus::scene::Scene =
+        serde_json::from_str(r#"{"cell":{"a":"Y","b":"C","config":"E"},"seed":1,"index":10102110,"variant_a":1,"variant_b":1,"b_scale":1.0,"place_b":[[0.37050184456549745,0.5291975004105237,0.7633337335221195,-0.7017064754327565],[0.8981668363312405,0.005303212783828426,-0.43962280428669775,1.4750102570398123],[-0.23669541036592728,0.8484821044037544,-0.47334279461958867,0.41147252107021304],[0.0,0.0,0.0,1.0]],"scene":[[-0.000012368990739092366,0.000481041363905926,0.0008766106400675403,-0.00036504570964523975],[0.00011906547236680774,-0.0008697318696465968,0.00047894664443036243,-0.002446655151426948],[0.0009928093580129898,0.00011029814655088982,-0.0000465177117802803,0.0015076015444664508],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":-10.0,"rung":{"offset":-10.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.00010119785214422007,-0.0033256704783590787,0.001608783541539493],"curve":[],"curve_closed":false,"third":null}"#).expect("a scene descriptor");
+    assert!(matches!(
+        generated_corpus::scene_check::check(&scene),
+        Err(generated_corpus::scene::Reject::SecondApproach(_))
+    ));
+}

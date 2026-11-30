@@ -88,6 +88,44 @@ fn exact_outward_normal(
     found
 }
 
+/// The distance from the nearest vertex of `of` farther than `spare`
+/// from `c` to a face of `to` (its surface's closest point inside the
+/// face's trim), when it is at most `band`.
+fn vertex_on_other(
+    of: &popkern_core::topology::BRep,
+    to: &popkern_core::topology::BRep,
+    c: Point3,
+    spare: f64,
+    band: f64,
+) -> Option<f64> {
+    use popkern_core::geometry::surface::SurfaceEval as _;
+    let mut nearest: Option<f64> = None;
+    for (_, v) in of.vertices.iter() {
+        let p = v.position;
+        if p.distance_to(&c) <= spare {
+            continue;
+        }
+        for (fh, f) in to.faces.iter() {
+            let Some(s) = f.surface.as_ref() else {
+                continue;
+            };
+            let Some((u, w)) = s.geometry.closest_point(&p) else {
+                continue;
+            };
+            let d = s.geometry.point_at(u, w).distance_to(&p);
+            if d <= band
+                && !matches!(
+                    to.face_uv_trim_containment(fh, &s.geometry, u, w),
+                    None | Some(popkern_core::validation::FaceUvContainment::Outside)
+                )
+            {
+                nearest = Some(nearest.map_or(d, |n: f64| n.min(d)));
+            }
+        }
+    }
+    nearest
+}
+
 /// The scene's independent check (design §6.1), on the placed meshes.
 pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
     let tol = Tolerance::default().linear();
@@ -107,6 +145,19 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
             if scene.cell.config != Config::V
                 && let Some(d) =
                     closest_approach(&placed.a_mesh, &placed.b_mesh, margin, Some((c, ball)))
+            {
+                return Err(Reject::SecondApproach(d));
+            }
+            // Nor an operand vertex on the other body inside the ball:
+            // the ball spares the touch's own smooth neighbourhood, and a
+            // vertex within two tolerances of the other body there is a
+            // second contact at the resolution (PK-1131; measured: a cone
+            // apex 9.8e-7 off a cylinder, 1.7e-4 from a YC-E touch at a
+            // thousandth scale, scene 928).
+            let patch = (2.0 * tol * scene.scale).sqrt();
+            if scene.cell.config != Config::V
+                && let Some(d) = vertex_on_other(&placed.a, &placed.b, c, patch, 2.0 * tol)
+                    .or_else(|| vertex_on_other(&placed.b, &placed.a, c, patch, 2.0 * tol))
             {
                 return Err(Reject::SecondApproach(d));
             }
