@@ -62,9 +62,15 @@ impl BRep {
         if rows.iter().any(|v| (v - row_v).abs() > 1.0e-6) {
             return None; // two rows: no far side
         }
-        // The boundary point farthest from the pole in v, on a
-        // non-seam use with a curve.
-        let mut far: Option<(f64, HalfEdgeHandle, f64)> = None;
+        // The boundary point farthest from the pole in v where the
+        // boundary runs across v (its left step points mostly along v),
+        // on a non-seam use with a curve. Where the boundary runs toward
+        // the pole (a meridian) the left step is sideways and its sign
+        // in v is noise: a corner ball's octant cut by a ball sags toward
+        // its pole between its meridians, and the farthest station sat
+        // on a meridian beside the corner (generated corpus SL-X 673,
+        // PK-1307).
+        let mut far: Option<(f64, bool)> = None;
         for &he in &members {
             let h = self.half_edges.get(he)?;
             if self
@@ -75,49 +81,68 @@ impl BRep {
             {
                 continue; // seam: both sides are this face
             }
-            let Some(curve) = self.edges.get(h.edge).and_then(|e| e.curve.as_ref()) else {
+            let Some(edge) = self.edges.get(h.edge) else {
                 continue;
+            };
+            let Some(curve) = edge.curve.as_ref() else {
+                continue;
+            };
+            // The use's 3-D direction: endpoints on an open edge, the
+            // canonical bit on a closed one.
+            let (a, b) = (
+                curve.geometry.point_at(curve.t_start),
+                curve.geometry.point_at(curve.t_end),
+            );
+            let forward = if a.distance_to(&b) <= self.tolerance.linear() {
+                edge.half_edge == he
+            } else {
+                let o = self.vertices.get(h.origin)?.position;
+                o.distance_to(&a) <= o.distance_to(&b)
             };
             for k in 1..EDGE_STATIONS {
                 let t =
                     curve.t_start + (curve.t_end - curve.t_start) * k as f64 / EDGE_STATIONS as f64;
-                let (_, v) = surface.closest_point(&curve.geometry.point_at(t))?;
-                let gap = (v - row_v).abs();
-                if far.is_none_or(|(g, _, _)| gap > g) {
-                    far = Some((gap, he, t));
+                // A step along the use, 1e-4 of the edge's span.
+                let dt = (curve.t_end - curve.t_start) * 1.0e-4 * if forward { 1.0 } else { -1.0 };
+                let Some((gap, toward)) =
+                    self.left_step(surface, orientation, &curve.geometry, (t, dt), row_v)
+                else {
+                    continue;
+                };
+                if far.is_none_or(|(g, _)| gap > g) {
+                    far = Some((gap, toward));
                 }
             }
         }
-        let (gap, he, t) = far?;
-        if gap <= 1.0e-9 {
-            return None;
-        }
-        let h = self.half_edges.get(he)?;
-        let edge = self.edges.get(h.edge)?;
-        let curve = edge.curve.as_ref()?;
-        let p = curve.geometry.point_at(t);
-        // The use's 3-D direction: endpoints on an open edge, the
-        // canonical bit on a closed one.
-        let (a, b) = (
-            curve.geometry.point_at(curve.t_start),
-            curve.geometry.point_at(curve.t_end),
-        );
-        let forward = if a.distance_to(&b) <= self.tolerance.linear() {
-            edge.half_edge == he
-        } else {
-            let o = self.vertices.get(h.origin)?.position;
-            o.distance_to(&a) <= o.distance_to(&b)
-        };
-        let dt = (curve.t_end - curve.t_start) * 1.0e-4 * if forward { 1.0 } else { -1.0 };
-        let tangent = (curve.geometry.point_at(t + dt) - p).normalized()?;
+        let (gap, toward) = far?;
+        (gap > 1.0e-9).then_some(toward)
+    }
+
+    /// At the boundary point `curve(t)` walked by the step `dt`: its
+    /// distance from the pole row `row_v` in v, and whether the left
+    /// step (flag-folded normal up) moves toward the row; `None` where
+    /// the left step does not point mostly along v (within 60 degrees),
+    /// so its sign in v decides nothing.
+    fn left_step(
+        &self,
+        surface: &SurfaceGeometry,
+        orientation: bool,
+        curve: &crate::geometry::CurveGeometry,
+        (t, dt): (f64, f64),
+        row_v: f64,
+    ) -> Option<(f64, bool)> {
+        let p = curve.point_at(t);
         let (u, v) = surface.closest_point(&p)?;
+        let step = curve.point_at(t + dt) - p;
+        let tangent = step.normalized()?;
         let normal = surface.normal_at(u, v).normalized()? * if orientation { 1.0 } else { -1.0 };
-        let reach = (curve.geometry.point_at(t + dt) - p)
-            .length()
-            .max(self.tolerance.linear());
+        let reach = step.length().max(self.tolerance.linear());
         let (_, v_left) = surface.closest_point(&(p + normal.cross(&tangent) * reach))?;
+        // The left step's run along v, in space.
+        let along_v = (v_left - v).abs() * surface.partial_v(u, v).length();
         let toward_row = (v_left - v) * (row_v - v);
-        (toward_row.abs() > 0.0).then_some(toward_row > 0.0)
+        (along_v >= 0.5 * reach && toward_row.abs() > 0.0)
+            .then_some(((v - row_v).abs(), toward_row > 0.0))
     }
 
     /// The half-edges of the loop starting at `start`, in order.

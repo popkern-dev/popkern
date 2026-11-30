@@ -38,11 +38,19 @@ pub(super) fn window_crossings(
     else {
         return Vec::new();
     };
+    // On a chart periodic in v as well (a torus), lifts by whole v periods
+    // too: a record winding once round the tube spans a whole v period,
+    // and no single branch holds all of it (PK-1305).
+    let v_lifts = surface
+        .and_then(|s| popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(s).1)
+        .filter(|p| *p > 0.0)
+        .map_or_else(|| vec![0.0], |p| v_lifts(boundary, query, p));
     let mut crossings: Vec<UvCrossing> = Vec::new();
-    for k in k_min..=k_max {
+    for (k, shift_v) in (k_min..=k_max).flat_map(|k| v_lifts.iter().map(move |s| (k, *s))) {
         let mut lift = query.clone();
         for p in &mut lift.control_points {
             p.x += k as f64 * period;
+            p.y += shift_v;
         }
         let mut found =
             super::clip_lift_crossings::lift_crossings(brep, boundary, &lift, period, tolerance);
@@ -340,3 +348,44 @@ fn merge_one_pass(
         }
     }
 }
+
+/// The whole-period v shifts of `query` whose v extent overlaps the
+/// boundary's (chart period `period_v`), the identity first: the lifts on
+/// which a record meets a face of a v-periodic chart. A record within the
+/// face's v window gets the identity alone; one winding round the tube
+/// (its v extent a whole period) also meets the face on its neighbours.
+fn v_lifts(
+    boundary: &[(HalfEdgeHandle, NurbsCurve)],
+    query: &NurbsCurve,
+    period_v: f64,
+) -> Vec<f64> {
+    let extent = |it: &mut dyn Iterator<Item = f64>| {
+        it.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| {
+            (lo.min(v), hi.max(v))
+        })
+    };
+    let (b_lo, b_hi) = extent(
+        &mut boundary
+            .iter()
+            .flat_map(|(_, pc)| pc.control_points.iter().map(|p| p.y)),
+    );
+    let (q_lo, q_hi) = extent(&mut query.control_points.iter().map(|p| p.y));
+    let mut shifts = vec![0.0];
+    if !(b_lo.is_finite() && b_hi.is_finite() && q_lo.is_finite() && q_hi.is_finite()) {
+        return shifts;
+    }
+    let slack = 1e-9 * period_v;
+    let k_min = ((b_lo - q_hi) / period_v).floor() as i64;
+    let k_max = ((b_hi - q_lo) / period_v).ceil() as i64;
+    for k in (k_min..=k_max).filter(|k| *k != 0) {
+        let s = k as f64 * period_v;
+        if (q_hi + s).min(b_hi) - (q_lo + s).max(b_lo) > slack {
+            shifts.push(s);
+        }
+    }
+    shifts
+}
+
+#[cfg(test)]
+#[path = "clip_window_crossings_tests.rs"]
+mod tests;

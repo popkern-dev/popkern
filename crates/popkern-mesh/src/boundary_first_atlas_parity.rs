@@ -3,8 +3,8 @@
 //! point-in-face authority onto the chart service, PK-1273).
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::chart::Axis;
 use popkern_core::geometry::chart::atlas::along_offset;
+use popkern_core::geometry::chart::{Axis, ChartDescriptor};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_math::PortableMath;
 
@@ -32,29 +32,30 @@ fn along_step(cut: &Cut, a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
 pub(super) fn row_in_face_by_parity(
     cut: &Cut,
     surface: &SurfaceGeometry,
-    built: &[BoundaryRing],
+    (built, descriptor, reach): (&[BoundaryRing], &ChartDescriptor, f64),
     orientation: bool,
 ) -> bool {
+    let unfolded: Vec<Unfolded> = built
+        .iter()
+        .map(|r| rows_unfolded(r, descriptor, reach))
+        .collect();
     let coordinate_of =
         |uv: (f64, f64), p: &Point3| cut.coordinate(surface.closest_point(p).unwrap_or(uv));
     let in_band = |c: f64| (c - cut.cap.at) * cut.toward_band > cut.eps;
     // The reference: the band sample of the longest ring segment (a
     // well-conditioned left side), offset a thousandth of its length.
     let mut reference: Option<((f64, f64), f64)> = None;
-    for ring in built {
-        let n = ring.uv.len();
+    for (uv, pos) in &unfolded {
+        let n = uv.len();
         for i in 0..n {
             // The step on one branch: across the seam a raw step runs back
             // nearly a period (a dome's rim: it was the longest, its left
             // the wrong pole).
-            let (a, b) = (
-                ring.uv[i],
-                along_step(cut, ring.uv[i], ring.uv[(i + 1) % n]),
-            );
+            let (a, b) = (uv[i], along_step(cut, uv[i], uv[(i + 1) % n]));
             let len = (b.0 - a.0).phypot(b.1 - a.1);
             if len > 0.0
-                && in_band(coordinate_of(a, &ring.pos[i]))
-                && in_band(coordinate_of(b, &ring.pos[(i + 1) % n]))
+                && in_band(coordinate_of(a, &pos[i]))
+                && in_band(coordinate_of(b, &pos[(i + 1) % n]))
                 && reference.is_none_or(|(_, l)| len > l)
             {
                 let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
@@ -72,8 +73,8 @@ pub(super) fn row_in_face_by_parity(
     let (lo, hi) = (rc.min(cut.cap.at), rc.max(cut.cap.at));
     let period = cut.period;
     let mut crossings = 0usize;
-    for ring in built {
-        let n = ring.uv.len();
+    for (uv, _) in &unfolded {
+        let n = uv.len();
         // Each sample's along coordinate unwrapped once round the ring
         // (each step to the branch nearest the last): a sample two
         // segments share is one number, so the half-open test counts a
@@ -81,11 +82,11 @@ pub(super) fn row_in_face_by_parity(
         // differed by a rounding and the ray through it counted both (a
         // dome's inner face read the lower row as in the face).
         let mut along = Vec::with_capacity(n + 1);
-        if let Some(first) = ring.uv.first() {
+        if let Some(first) = uv.first() {
             along.push(cut.along(*first));
         }
         for i in 0..n {
-            let (prev, next) = (along[i], cut.along(ring.uv[(i + 1) % n]));
+            let (prev, next) = (along[i], cut.along(uv[(i + 1) % n]));
             along.push(match period {
                 Some(p) => {
                     let d = popkern_core::geometry::chart::atlas::along_offset(
@@ -100,10 +101,7 @@ pub(super) fn row_in_face_by_parity(
             });
         }
         for i in 0..n {
-            let (ac, bc) = (
-                cut.coordinate(ring.uv[i]),
-                cut.coordinate(ring.uv[(i + 1) % n]),
-            );
+            let (ac, bc) = (cut.coordinate(uv[i]), cut.coordinate(uv[(i + 1) % n]));
             let (aa, ba) = (along[i], along[i + 1]);
             let shifts: Vec<f64> = match period {
                 Some(p) => {
@@ -132,4 +130,50 @@ pub(super) fn row_in_face_by_parity(
         }
     }
     crossings.is_multiple_of(2)
+}
+
+/// A ring's chart samples and their places.
+type Unfolded = (Vec<(f64, f64)>, Vec<Point3>);
+
+/// A ring's samples (and their places) with each sample at a chart
+/// singularity unfolded into its row: the row's points at the along
+/// coordinates of the samples either side. A pole sample carries one
+/// along coordinate, so the ring's two steps to it are chords across the
+/// chart; the face runs along the row between them. A corner ball's
+/// sliver at its pole (two meridians and a rim close to the row) read its
+/// chord to the pole as its longest segment, the reference left of it
+/// fell outside the sliver, and the far cap's row read as in the face
+/// (generated corpus SL-X 688, PK-1308).
+fn rows_unfolded(ring: &BoundaryRing, descriptor: &ChartDescriptor, reach: f64) -> Unfolded {
+    let n = ring.uv.len();
+    let mut uv = Vec::with_capacity(n + 2);
+    let mut pos = Vec::with_capacity(n + 2);
+    for i in 0..n {
+        let singular = (n >= 3)
+            .then(|| {
+                popkern_core::geometry::chart::ops::singular_point_near(
+                    descriptor,
+                    &ring.pos[i],
+                    reach,
+                )
+            })
+            .flatten();
+        match singular {
+            Some((row, collapses_u)) => {
+                let (prev, next) = (ring.uv[(i + n - 1) % n], ring.uv[(i + 1) % n]);
+                let (a, b) = if collapses_u {
+                    ((prev.0, row.at), (next.0, row.at))
+                } else {
+                    ((row.at, prev.1), (row.at, next.1))
+                };
+                uv.extend([a, b]);
+                pos.extend([ring.pos[i], ring.pos[i]]);
+            }
+            None => {
+                uv.push(ring.uv[i]);
+                pos.push(ring.pos[i]);
+            }
+        }
+    }
+    (uv, pos)
 }

@@ -179,3 +179,50 @@ fn a_long_closed_record_between_two_cones_closes() {
         r#"{"cell":{"a":"C","b":"C","config":"X3"},"seed":1,"index":10115235,"variant_a":0,"variant_b":1,"b_scale":1.0,"place_b":[[-0.4224478834857541,0.6316406211271263,-0.6500522375013759,-0.5363790872790155],[0.8682051053497523,0.07602466744424585,-0.4903469638782503,0.0025178722295998387],[-0.2603030556544286,-0.7715247084067565,-0.5805100718633891,-0.6491139350402367],[0.0,0.0,0.0,1.0]],"scene":[[519.0363981434459,-334.31761017000485,-786.6593627056727,1231.1841086834745],[209.68627348315817,-842.4111701848244,496.3618509319396,-209.857647599339],[-828.6331420568602,-422.58153754991656,-367.1402456921932,-1271.1660728799425],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9223599439627453,0.3722696775037833,-0.10328320765870255,0.06362236877251748],[-0.2586937655823987,0.39658800528521626,-0.8807925350005485,0.02257316202893544],[-0.2869314716475704,0.8391264751365688,0.46210073501676785,0.5569524098199725],[0.0,0.0,0.0,1.0]]}}"#,
     );
 }
+
+/// Failed at cfe01f54 (W3 X3 cells, PK-1305): three bodies a thousandth
+/// across round a torus; a plane cut the tube in a loop winding once
+/// round it, authored on v in [-0.8, 5.5], and a torus face on the half
+/// tube v in [π, 2π] met it on one crossing only (the other lay on the
+/// loop's stretch below v = 0, a v period off), so the face dropped its
+/// piece, the neighbouring face's record dangled at their shared edge and
+/// the union's loop broke (`clip_window_crossings::v_lifts`: a
+/// v-periodic chart's lifts by whole v periods).
+#[test]
+fn a_loop_winding_round_a_torus_tube_keeps_its_piece_of_a_half_tube_face() {
+    passes(
+        r#"{"cell":{"a":"P","b":"T","config":"X3"},"seed":1,"index":10091009,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[0.88476346751032,0.31441941461658407,0.34399714863829833,-0.8340348412257499],[0.4207993002669589,-0.2217235080930242,-0.8796400598277458,0.011019084201295382],[-0.20030365811425588,0.9230271489350068,-0.328480329509942,0.6314498539926506],[0.0,0.0,0.0,1.0]],"scene":[[0.00030273180011440424,0.0006950613090746032,0.000652106765665709,0.00037062684766087984],[-0.0001523604799945914,-0.000640119708686622,0.0007530159644302186,-0.002382466475403916],[0.0009408186548614513,-0.000327317178251392,-0.00008788471702313339,0.0008343536365230842],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":2,"scale":0.6,"place":[[-0.3479333380817823,-0.5643729606211703,0.7486157582972477,0.58314497067619],[-0.26579634291654586,-0.706362219779699,-0.6560523748604881,-0.05413571696770503],[0.89905210991547,-0.42724182354679563,0.09575869604871756,0.6791416805992937],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// Failed at cfe01f54 (W3 X3 cells, PK-1306): three blocks a thousandth
+/// across; the union of the first two has a face with a narrow neck, a
+/// vertex 6.2e-5 from the edge across it, and the third block's plane
+/// crosses the neck's near edge 4.4e-5 from that vertex. The record of
+/// that face ending there was taken for a dead end and its node pulled
+/// onto the edge across the neck, 8.6e-5 away; the face's walk carried
+/// the records beside it as a slit and the union's loop broke
+/// (`complete_dead_end_cuts`: a record ending on another boundary edge
+/// of its face is joined there).
+#[test]
+fn a_record_ending_on_one_side_of_a_narrow_neck_keeps_off_the_other() {
+    passes(
+        r#"{"cell":{"a":"P","b":"P","config":"X3"},"seed":1,"index":10116234,"variant_a":2,"variant_b":2,"b_scale":1.0,"place_b":[[0.5308753763070561,0.42949109183992185,-0.7305537193533365,1.0529276957525577],[-0.15929766738185838,0.8972684113137683,0.41174464322582915,1.8260912415885582],[0.832343431521833,-0.10220958902479926,0.5447546345960181,-0.19347794774128801],[0.0,0.0,0.0,1.0]],"scene":[[0.00042206293053278035,-0.000375597543561356,-0.0008250996109202553,-0.0023639452799163606],[0.0008087223797452566,0.0005672763989297149,0.0001554528858416718,0.0012187958314134448],[0.0004096718139794955,-0.0007328874214284281,0.0005431804786097707,0.0017708947438293593],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[0.9760236253622911,-0.21095209711229415,-0.05363856316658035,0.97864420760718],[0.20904786152127788,0.8398276183736321,0.5009875876808262,0.7196226539775732],[-0.06063723549132685,-0.5001887485147963,0.863790681549165,0.5432101899851776],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// Failed at cfe01f54 (W3 X3 cells, PK-1309): a cylinder and a cone
+/// crossing (and a third block); the cone meets the cylinder's rim 0.05
+/// rad before the rim circle's closure. The split's nearest-parameter
+/// search sampled the closed rim, tied its two end samples (one point),
+/// refined from t = 0 away from the hit and stopped at the vertex 0.065
+/// off; the split declined its window, the piece kept no curve and served
+/// as a chord 4.4e-4 off the cylinder, and A ∪ B failed its curve-surface
+/// check (`graph_split_nearest`: a closed curve's other end is refined
+/// too).
+#[test]
+fn a_rim_split_just_before_its_closure_keeps_its_arc() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"C","config":"X3"},"seed":1,"index":10090000,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[0.4500054582939972,-0.5015341981330469,0.7388900700433395,1.0273977376417394],[-0.8914423637686003,-0.30153054413492686,0.3382452409603796,-0.4583626646041763],[0.053156369178679164,-0.8108901152787205,-0.5827792217975889,1.222340788494959],[0.0,0.0,0.0,1.0]],"scene":[[0.3295351572921968,0.8675815853731373,0.37243626680257785,0.00720439540366824],[0.2727070001745239,0.29019198925720663,-0.9172892136217223,-1.8921472968877877],[-0.9039012513345801,0.4038450223691992,-0.14096710872895676,0.17785587814017578],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[0.6819404316395161,-0.4176239797902678,0.600456042687097,-0.5113174553603107],[-0.5740905858570333,0.2030445020813958,0.7932168237026032,-0.6229746096176904],[-0.4531856649604432,-0.8856427844671102,-0.10128973983432298,1.063411677305307],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}

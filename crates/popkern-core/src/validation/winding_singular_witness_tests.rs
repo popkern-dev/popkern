@@ -82,3 +82,38 @@ fn the_pole_side_witness_flags_the_pre_pk881_cone() {
     );
     assert!(!cone.validate_winding_honesty_all().is_empty());
 }
+
+/// The left step decides only where the boundary runs across v: walking
+/// a ball's meridian (toward its pole) the left step is sideways in u and
+/// gives no verdict; walking a latitude it points along v, and the two
+/// directions disagree. Without the gate the meridian gave a verdict from
+/// noise, and a corner ball's octant cut by a ball (its farthest station
+/// on a meridian beside the corner) read dishonest (SL-X 673, PK-1307).
+#[test]
+fn the_left_step_decides_only_across_v() {
+    use crate::geometry::CurveGeometry;
+    use crate::geometry::surface::SurfaceEval;
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, 0.0),
+        radius: 1.0,
+        axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+    };
+    let body = BRep::new(Tolerance::default());
+    let chord = |a: Point3, b: Point3| CurveGeometry::Line {
+        origin: a,
+        direction: b - a,
+    };
+    let meridian = chord(ball.point_at(1.0, 0.60), ball.point_at(1.0, 0.59));
+    assert_eq!(
+        body.left_step(&ball, true, &meridian, (0.5, 1e-4), 0.0),
+        None
+    );
+    let latitude = chord(ball.point_at(1.00, 0.6), ball.point_at(1.01, 0.6));
+    let ahead = body.left_step(&ball, true, &latitude, (0.5, 1e-4), 0.0);
+    let back = body.left_step(&ball, true, &latitude, (0.5, -1e-4), 0.0);
+    let (Some((gap, a)), Some((_, b))) = (ahead, back) else {
+        panic!("a latitude decides: {ahead:?} {back:?}");
+    };
+    assert!((gap - 0.6).abs() < 1e-3, "gap {gap}");
+    assert_ne!(a, b, "the two directions disagree");
+}

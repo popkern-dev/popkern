@@ -238,7 +238,9 @@ pub(super) fn tessellate_on_atlas(
     // ring crossings puts the row in the face. Not the trim classifier,
     // which answers Outside on a row inside a dome holding both poles
     // (PK-1273, until W2c moves it onto the chart service).
-    let row_in_face = |cut: &Cut| row_in_face_by_parity(cut, surface, built, orientation);
+    let reach = brep.tolerance.linear();
+    let row_in_face =
+        |cut: &Cut| row_in_face_by_parity(cut, surface, (built, descriptor, reach), orientation);
     let reached: Vec<bool> = cuts
         .iter()
         .enumerate()

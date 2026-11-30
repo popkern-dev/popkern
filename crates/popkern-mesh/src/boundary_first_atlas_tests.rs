@@ -90,3 +90,80 @@ fn a_segment_along_a_row_carries_no_edge() {
         }
     }
 }
+
+/// A sliver at a ball's pole (a sample on the pole, two meridians and a
+/// rim close to the pole row between them) holds neither cap's row of the
+/// far pole: its ring's two steps to the pole sample are chords across
+/// the chart, and read as boundary the longest of them put the parity
+/// reference outside the sliver and the far row in the face, so the atlas
+/// charted the sliver's complement and declined (SL-X 688, PK-1308).
+/// Negative control: the ring without its pole sample unfolded reads the
+/// far row in the face.
+#[test]
+fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
+    let brep = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let (_, face) = brep.faces.iter().next().unwrap();
+    let on_face = face.surface.as_ref().unwrap();
+    let (surface, orientation) = (&on_face.geometry, on_face.orientation);
+    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let cuts: Vec<Cut> = descriptor
+        .singular_rows
+        .iter()
+        .filter(|row| row.kind == SingularKind::Chart)
+        .map(|row| {
+            cut_at(
+                &descriptor,
+                cap_row_at(&descriptor, surface, row, CAP_TURNS[0]).unwrap(),
+            )
+        })
+        .collect();
+    // The pole at the row nearer v = π, the sliver below it.
+    let (k_far, k_near) = if cuts[0].cap.singular.at < cuts[1].cap.singular.at {
+        (0, 1)
+    } else {
+        (1, 0)
+    };
+    let pole = cuts[k_near].cap.singular.at;
+    let toward = -cuts[k_near].toward_band;
+    // Counter-clockwise in the chart about the sliver (the ball's face
+    // lies left of its loops when its flag is set): the pole, down the
+    // meridian at 3.4374, along the rim, up the meridian at 5.0082.
+    let mut uv = vec![
+        (3.4374, pole),
+        (3.4374, pole - toward * 0.0116),
+        (4.8227, pole - toward * 0.0312),
+        (5.0082, pole - toward * 0.0612),
+    ];
+    if !orientation {
+        uv.reverse();
+    }
+    let ring = |uv: Vec<(f64, f64)>| BoundaryRing {
+        pos: uv.iter().map(|&(u, v)| surface.point_at(u, v)).collect(),
+        sources: Vec::new(),
+        uv,
+    };
+    let reach = brep.tolerance.linear();
+    let sliver = [ring(uv.clone())];
+    assert!(
+        !parity::row_in_face_by_parity(
+            &cuts[k_far],
+            surface,
+            (&sliver, &descriptor, reach),
+            orientation
+        ),
+        "the far row lies outside the sliver"
+    );
+    // Negative control: no singular row to unfold (a descriptor of a
+    // plane), the chords read as boundary.
+    let plane = popkern_core::geometry::SurfaceGeometry::Plane {
+        origin: popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
+        normal: popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
+        u_axis: popkern_core::geometry::Vec3::new(1.0, 0.0, 0.0),
+        v_axis: popkern_core::geometry::Vec3::new(0.0, 1.0, 0.0),
+    };
+    let flat = ChartDescriptor::of(&plane, &brep.tolerance);
+    assert!(
+        parity::row_in_face_by_parity(&cuts[k_far], surface, (&sliver, &flat, reach), orientation),
+        "with the chords as boundary the far row reads in the face"
+    );
+}

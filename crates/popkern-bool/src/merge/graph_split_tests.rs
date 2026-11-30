@@ -292,3 +292,36 @@ fn split_workhorse_resolves_the_correct_turn_on_a_coiled_curve() {
         );
     }
 }
+
+/// A point on a closed circle just before its closure is found there:
+/// the coarse samples at the two ends are one place and tie, and the
+/// first (t = 0) won, so the refinement ran from the closure toward the
+/// wrong side and stopped at the vertex 0.06 off (YC-X3 982: the rim's
+/// split declined its window and the piece served as a chord, PK-1309).
+/// Negative control: the same point mirrored past the closure (just
+/// after t = 0) was always found.
+#[test]
+fn a_point_before_a_closed_curves_closure_is_found_there() {
+    use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
+    // A rim circle as a boolean carries it: rational quadratic, its
+    // closure one control point at both ends (the tie is exact).
+    let nurbs = CurveGeometry::Circle {
+        center: Point3::new(0.0, 0.0, 0.0),
+        normal: popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
+        radius: 1.2,
+    }
+    .to_nurbs_in_range((0.0, std::f64::consts::TAU));
+    let (t0, t1) = nurbs.parameter_range();
+    let circle = popkern_core::geometry::CurveOnEdge {
+        geometry: CurveGeometry::Nurbs(nurbs),
+        t_start: t0,
+        t_end: t1,
+    };
+    assert_eq!(circle.geometry.point_at(t0), circle.geometry.point_at(t1));
+    for t in [t1 - 0.008 * (t1 - t0), t0 + 0.008 * (t1 - t0)] {
+        let p = circle.geometry.point_at(t);
+        let (found, d) = nearest_param_on_curve(&circle, &p);
+        assert!(d < 1e-9, "t {t}: found {found} at {d:e}");
+        assert!((found - t).abs() < 1e-6, "t {t}: found {found}");
+    }
+}

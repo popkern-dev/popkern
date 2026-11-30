@@ -229,14 +229,19 @@ pub(crate) fn complete_dead_end_cuts(
                 // fuses two distinct points (PK-790: a stadium box's
                 // corner sat 1e-3 inside the rod rim, inside the 2e-3
                 // gate; the rim was split at the corner and its arc
-                // piece served 1e-3 off the wall).
+                // piece served 1e-3 off the wall). Nor does a record
+                // ending on another boundary edge of the face: it is
+                // joined there (scene 441: a record ending on one edge
+                // of a narrow neck was pulled onto the edge across the
+                // neck, 8.6e-5 away, PK-1306).
                 let twin = &graph.half_edges[he.twin];
                 if [he.face.as_ref(), twin.face.as_ref()]
                     .into_iter()
                     .flatten()
                     .any(|f| {
                         (f.face == rec_fa || f.face == rec_fb)
-                            && chain_degree(graph, node_idx, f) >= 2
+                            && (chain_degree(graph, node_idx, f) >= 2
+                                || on_face_boundary(graph, node_idx, f))
                     })
                 {
                     i += 2;
@@ -314,3 +319,20 @@ fn chain_degree(graph: &IntersectionGraph, node: usize, face: &super::graph::Fac
         })
         .count()
 }
+
+/// Whether `node` already lies on a boundary edge of `face`: an operand
+/// edge piece leaving it with `face` on either side.
+fn on_face_boundary(graph: &IntersectionGraph, node: usize, face: &super::graph::FaceRef) -> bool {
+    graph.nodes[node].outgoing.iter().any(|&h| {
+        let he = &graph.half_edges[h];
+        !matches!(he.source, EdgeSource::Shared { .. })
+            && [he.face.as_ref(), graph.half_edges[he.twin].face.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|f| f == face)
+    })
+}
+
+#[cfg(test)]
+#[path = "graph_split_shared_tests.rs"]
+mod tests;
