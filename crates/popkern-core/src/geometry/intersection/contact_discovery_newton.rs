@@ -50,15 +50,71 @@ struct Walk<'a> {
     w: ParamWindow,
 }
 
+/// A gap read by the full projection: where on `s1`, how far from
+/// `s2`, and the foot there.
+struct Anchor {
+    p: Point3,
+    dist: f64,
+    foot: (f64, f64),
+}
+
 impl Walk<'_> {
     fn g(&self, u: f64, v: f64) -> Option<f64> {
         self.gap.at(self.s1, (u, v)).map(|(x, _)| x)
     }
 
+    /// The gap at `(u, v)` by the full projection, kept as the anchor
+    /// of the readings beside it.
+    fn anchor(&self, u: f64, v: f64) -> Option<(f64, Anchor)> {
+        let p = self.s1.point_at(u, v);
+        let (g, foot) = self.gap.at(self.s1, (u, v))?;
+        let q = self.gap.s2.point_at(foot.0, foot.1);
+        let dist = p.distance_to(&q);
+        Some((g, Anchor { p, dist, foot }))
+    }
+
+    /// The gap at `(u, v)`, a stencil point beside `a`'s: on a NURBS
+    /// surface its foot is refined from `a`'s alone (PK-1301: every
+    /// reading a cold multi-start projection held a slow scene's walk
+    /// 700 s). The nearest point lies within `a`'s distance plus the
+    /// step between the two points of `s1`; a foot past that bound is
+    /// another sheet's local minimum and the full projection answers.
+    fn g_from(&self, u: f64, v: f64, a: &Anchor) -> Option<f64> {
+        let SurfaceGeometry::Nurbs(s2) = self.gap.s2 else {
+            return self.g(u, v);
+        };
+        let p = self.s1.point_at(u, v);
+        let bound = a.dist + p.distance_to(&a.p);
+        // A foot is kept where Gauss-Newton converged: the residual
+        // stands square to the surface (at a revolved chart's pole it
+        // crawls along the one usable direction and stops short; a cup's
+        // tip on a ball was located 1.4e-4 off) and lies within the bound.
+        let converged = |c: &(f64, f64)| {
+            let r = p - s2.point_at(c.0, c.1);
+            let Some(n) = s2.normal_at(c.0, c.1).normalized() else {
+                return false;
+            };
+            let tangential = (r - n * r.dot(&n)).length();
+            r.length() <= bound * (1.0 + 1e-9) + 1e-300 && tangential <= 1e-9 * bound + 1e-300
+        };
+        let near = s2.closest_point_near(&p, a.foot).filter(converged);
+        match near.and_then(|c| self.gap.reading(&p, c)) {
+            Some((x, _)) => Some(x),
+            None => self.g(u, v),
+        }
+    }
+
     /// The gradient at `(u, v)` by central differences of steps `hu`,
-    /// `hv`, of the fourth order when `fine`.
-    fn gradient(&self, u: f64, v: f64, hu: f64, hv: f64, fine: bool) -> Option<(f64, f64)> {
-        let g = |u: f64, v: f64| self.g(u, v);
+    /// `hv`, of the fourth order when `fine`, each reading refined from
+    /// the anchor at `(u, v)`.
+    fn gradient(
+        &self,
+        (u, v): (f64, f64),
+        (hu, hv): (f64, f64),
+        fine: bool,
+        a: &Anchor,
+    ) -> Option<(f64, f64)> {
+        let g = |u: f64, v: f64| self.g_from(u, v, a);
         let d = |f: &dyn Fn(f64) -> Option<f64>, h: f64| -> Option<f64> {
             let (p, m) = (f(h)?, f(-h)?);
             if !fine {
@@ -81,7 +137,6 @@ impl Walk<'_> {
         fine: bool,
     ) -> Option<(f64, f64)> {
         let (s1, w) = (self.s1, self.w);
-        let g = |u: f64, v: f64| self.g(u, v);
         // A step leaving the window wraps across a whole period, else
         // stops at the edge (a contact at a pole lies on it).
         let (wrap_u, wrap_v) = full_periods(s1, w);
@@ -95,8 +150,10 @@ impl Walk<'_> {
         };
         let (mut u, mut v) = start;
         let mut mu = 1e-6;
+        let mut here = self.anchor(u, v)?;
         for _ in 0..steps {
-            let c = g(u, v)?;
+            let (c, a) = (here.0, &here.1);
+            let g = |u: f64, v: f64| self.g_from(u, v, a);
             let (e, wv, n, s) = (g(u + hu, v)?, g(u - hu, v)?, g(u, v + hv)?, g(u, v - hv)?);
             let (ne, nw, se, sw) = (
                 g(u + hu, v + hv)?,
@@ -104,7 +161,7 @@ impl Walk<'_> {
                 g(u + hu, v - hv)?,
                 g(u - hu, v - hv)?,
             );
-            let (gu, gv) = self.gradient(u, v, hu, hv, fine)?;
+            let (gu, gv) = self.gradient((u, v), (hu, hv), fine, a)?;
             let huu = (e - 2.0 * c + wv) / (hu * hu);
             let hvv = (n - 2.0 * c + s) / (hv * hv);
             let huv = (ne - nw - se + sw) / (4.0 * hu * hv);
@@ -144,10 +201,12 @@ impl Walk<'_> {
             // read as worse (the damping then crawled, stalling with the
             // gap 2.5).
             let grad_now = (gu / su).phypot(gv / sv);
-            let next = self.gradient(nu, nv, hu, hv, fine)?;
+            let there = self.anchor(nu, nv)?;
+            let next = self.gradient((nu, nv), (hu, hv), fine, &there.1)?;
             let grad_next = (next.0 / su).phypot(next.1 / sv);
             if grad_next <= grad_now {
                 (u, v) = (nu, nv);
+                here = there;
                 mu = (mu * 0.3).max(1e-12);
                 if du.abs() <= 1e-6 * hu.max(1e-12) && dv.abs() <= 1e-6 * hv.max(1e-12) {
                     break;

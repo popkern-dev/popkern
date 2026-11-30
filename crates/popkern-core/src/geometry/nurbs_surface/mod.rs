@@ -38,6 +38,21 @@ pub struct NurbsSurface {
 }
 
 impl NurbsSurface {
+    /// The foot of `point` on the surface by Gauss-Newton from `seed`
+    /// alone: a local projection for a point near one whose foot is
+    /// known (a contact walk's stencil beside its centre). Axes clamp as
+    /// [`SurfaceEval::closest_point`]'s refinement does. The foot is a
+    /// local minimum of the distance, not certified the nearest: the
+    /// caller bounds it (PK-1301).
+    pub fn closest_point_near(&self, point: &Point3, seed: (f64, f64)) -> Option<(f64, f64)> {
+        let periodic = if self.projection_seed_field().is_some() {
+            (false, false)
+        } else {
+            (true, true)
+        };
+        crate::geometry::surface::closest_point_from_seeds(self, point, &[seed], periodic, 1)
+    }
+
     /// Knot-span-midpoint + chart-border projection seeds for
     /// multi-sheet closest-point queries (PK-446): every span
     /// midpoint pair plus the chart borders — a border minimum (a rim

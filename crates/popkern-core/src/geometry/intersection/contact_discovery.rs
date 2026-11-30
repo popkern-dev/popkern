@@ -424,7 +424,13 @@ impl Gap<'_> {
     /// `None` when the closest point lies outside `s2`'s window.
     fn at(&self, s1: &SurfaceGeometry, uv: (f64, f64)) -> Option<(f64, (f64, f64))> {
         let p = s1.point_at(uv.0, uv.1);
-        let c = self.s2.closest_point(&p)?;
+        self.reading(&p, self.s2.closest_point(&p)?)
+    }
+
+    /// The gap of `p` read at the foot `c` on `s2`; `None` outside its
+    /// window.
+    fn reading(&self, p: &Point3, c: (f64, f64)) -> Option<(f64, (f64, f64))> {
+        let p = *p;
         let c = into_window(self.s2, c, self.w2)?;
         let q = self.s2.point_at(c.0, c.1);
         let n = self.s2.normal_at(c.0, c.1);
