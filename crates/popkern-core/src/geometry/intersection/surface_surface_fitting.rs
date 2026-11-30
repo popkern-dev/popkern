@@ -5,7 +5,9 @@ use crate::geometry::surface::SurfaceGeometry;
 
 #[path = "surface_surface_fit_samples.rs"]
 mod surface_surface_fit_samples;
-pub(crate) use surface_surface_fit_samples::{fit_march_samples, weld_closed_loop};
+pub(crate) use surface_surface_fit_samples::{
+    close_marched_loop, fit_march_samples, weld_closed_loop,
+};
 
 /// Segment a marched trace at UV period jumps, weld a closed loop's
 /// marching tip gap, fit each piece, and push the results (PK-304).
@@ -223,11 +225,15 @@ pub(crate) fn fit_marched_trace(
         || open_seam_crossing
         || seam_dip
     {
+        // A closed trace is closed first, so a seam crossing in its
+        // closure gap is split like any other (`close_marched_loop`).
+        let samples = if is_closed {
+            close_marched_loop(samples)
+        } else {
+            samples.to_vec()
+        };
         crate::geometry::intersection::surface_surface_seam_split::split_samples_at_period_jumps(
-            samples.to_vec(),
-            surface1,
-            surface2,
-            tolerance,
+            samples, surface1, surface2, tolerance,
         )
     } else {
         vec![samples.to_vec()]
