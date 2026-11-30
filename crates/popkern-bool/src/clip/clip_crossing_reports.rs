@@ -51,9 +51,28 @@ pub(super) fn collapse_crossing_reports(
     // crossings inside the band collapses to one, an even number (a
     // graze) keeps every report, so downstream parity never flips.
     let group_eps = span * 1e-5;
+    // One shallow crossing's reports spread along the record, read off
+    // the edge's own pcurve on a non-periodic chart (PK-1311).
+    let sides =
+        super::clip_crossing_side::EdgeSides::new(brep, face, curve_uv, &crossings, tolerance);
     let mut deduped: Vec<UvCrossing> = Vec::new();
     let mut i = 0;
     while i < crossings.len() {
+        if let Some((end, at)) = sides
+            .as_ref()
+            .and_then(|s| s.collapse_spread(&crossings, i, (ct0.min(ct1), ct0.max(ct1))))
+        {
+            if popkern_core::trace::trace_enabled("ring-crossing") {
+                eprintln!(
+                    "      [xing-dup] {} report(s) of one crossing at t={:.7} collapsed (edge side)",
+                    end - i,
+                    at.t_curve
+                );
+            }
+            deduped.push(at);
+            i = end;
+            continue;
+        }
         let mut j = i + 1;
         while j < crossings.len()
             && crossings[j].boundary_he == crossings[i].boundary_he
@@ -173,7 +192,7 @@ pub(super) fn crossings_part_in_3d(
 /// `pcurve` as NURBS within a ten-thousandth of the linear tolerance
 /// (circles in a plane chart are elliptical pcurves, fitted adaptively;
 /// the default conversion's slop moved shallow-crossing signs by 1e-8).
-fn tight_nurbs(
+pub(super) fn tight_nurbs(
     pcurve: &popkern_core::geometry::pcurve::Pcurve,
     tolerance: &Tolerance,
 ) -> NurbsCurve {
@@ -181,7 +200,7 @@ fn tight_nurbs(
 }
 
 /// [`crossings_part_in_3d`] for one consecutive pair on `pcurve`.
-fn pair_parts(
+pub(super) fn pair_parts(
     surface: &popkern_core::geometry::surface::SurfaceGeometry,
     pcurve: &NurbsCurve,
     curve_uv: &NurbsCurve,

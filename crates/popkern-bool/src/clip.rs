@@ -15,6 +15,7 @@ mod clip_branch_normalize;
 mod clip_crossing_gap;
 mod clip_crossing_graze;
 mod clip_crossing_reports;
+mod clip_crossing_side;
 mod clip_dispatch;
 mod clip_edge_box;
 mod clip_hull_ends;
