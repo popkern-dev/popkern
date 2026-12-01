@@ -37,6 +37,10 @@ impl MaterialSense {
     }
 }
 
+/// The grids per face a settled sampled volume doubles through
+/// (`BRep::settled_wedge_parts`).
+const SETTLE_GRIDS: [usize; 4] = [6, 12, 24, 48];
+
 impl BRep {
     /// Resolve the material sense of the closed component containing
     /// `seed`: the sign of the folded-normal wedge integral
@@ -107,7 +111,7 @@ impl BRep {
     }
 
     /// [`BRep::folded_wedge_volume`] sampled finely enough to judge a
-    /// body by: a 12 × 12 grid per face, each sample counted by strict
+    /// body by: a grid of at least 12 × 12 per face, each sample counted by strict
     /// trim containment. Leaving out the samples within the boundary
     /// band drops a margin of every face from the integral, a tenth of
     /// a unit cube's at a 1e-2 tolerance (measured: a cube less a
@@ -118,14 +122,15 @@ impl BRep {
     /// tolerances deep, honestly wound, read negative because its NURBS
     /// face's window was the whole patch and the grid never landed in
     /// the lens: YW-I 1396).
+    ///
+    /// The grid is doubled until the reading settles, and a shell whose
+    /// reading never does is not judged ([`Self::settled_wedge_parts`]).
     pub fn enclosed_folded_volume(&self, faces: &[FaceHandle]) -> Option<f64> {
-        let (wedge, magnitude, unsampled) = self.wedge_parts(&unsigned(faces), 12, 1.0e-12)?;
-        let volume = wedge / 3.0;
-        let linear = self.tolerance.linear();
-        (unsampled == 0
-            && wedge.abs() >= 1e-6 * magnitude
-            && volume.abs() >= linear * linear * linear)
-            .then_some(volume)
+        let (wedge, magnitude, unsampled) = self.settled_wedge_parts(&unsigned(faces), 1.0e-12)?;
+        if unsampled > 0 {
+            return None;
+        }
+        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
     }
 
     /// [`BRep::enclosed_folded_volume`] of face sides: each face counted
@@ -133,7 +138,58 @@ impl BRep {
     /// lies in front (a closed set of sides bounding one region, read
     /// whichever way each face points).
     pub fn enclosed_signed_volume(&self, sides: &[(FaceHandle, f64)]) -> Option<f64> {
-        self.wedge_integral(sides, 12, 1.0e-12)
+        // Unsettled, the 12 × 12 reading: the enclosed cells and cavity
+        // nesting need a sign to place a shell by.
+        let (wedge, magnitude, _) = self
+            .settled_wedge_parts(sides, 1.0e-12)
+            .or_else(|| self.wedge_parts(sides, 12, 1.0e-12))?;
+        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
+    }
+
+    /// [`Self::wedge_parts`] on grids doubling from 6 × 6 per face until
+    /// a reading settles: both it and the reading at half its grid sample
+    /// every face, agree in sign and differ by at most half of it. The
+    /// midpoint rule over each face's parameter box, counting only the
+    /// samples inside its trim, is crude on a face covering a sliver of
+    /// its box, and a fixed 12 × 12 grid read a 0.0148 lens piece of
+    /// three faces as −8.7e-6, its shell inside out (the general glue
+    /// declined YF-V 1062; 24, 48 and 96 read 0.017, 0.0146, 0.0147).
+    /// A body the coarse readings agree on costs a quarter more than the
+    /// 12 × 12 grid alone and reads the same. A reading unsettled at
+    /// 48 × 48 is `None`: a shell enclosing next to nothing reads
+    /// whatever its samples leave over (a two-face sliver of SW-V 824
+    /// read 1.2e-4 at 12, 4.3e-5 at 24, then −2.5e-5, −7.7e-6, −3.9e-6
+    /// and −2.8e-6 out to 400 × 400), no sign to judge by.
+    fn settled_wedge_parts(
+        &self,
+        faces: &[(FaceHandle, f64)],
+        classify_band: f64,
+    ) -> Option<(f64, f64, usize)> {
+        let settled = |c: (f64, f64, usize), f: (f64, f64, usize)| {
+            c.2 == 0
+                && f.2 == 0
+                && (c.0 > 0.0) == (f.0 > 0.0)
+                && (f.0 - c.0).abs() <= 0.5 * f.0.abs()
+        };
+        let mut coarse = self.wedge_parts(faces, SETTLE_GRIDS[0], classify_band);
+        for &grid in &SETTLE_GRIDS[1..] {
+            let fine = self.wedge_parts(faces, grid, classify_band);
+            if let (Some(c), Some(f)) = (coarse, fine)
+                && settled(c, f)
+            {
+                return fine;
+            }
+            coarse = fine;
+        }
+        None
+    }
+
+    /// The volume of a wedge integral, `None` when too small to call
+    /// (see [`Self::wedge_integral`]).
+    fn volume_to_call(wedge: f64, magnitude: f64, linear: f64) -> Option<f64> {
+        let volume = wedge / 3.0;
+        (wedge.abs() >= 1e-6 * magnitude && volume.abs() >= linear * linear * linear)
+            .then_some(volume)
     }
 
     /// The trim classifier's parametric boundary band
@@ -164,12 +220,7 @@ impl BRep {
         // The volume is a third of the wedge integral (the divergence
         // of p is 3): read whole, every magnitude was three times the
         // volume (a unit cube 3.0), which the sign checks never saw.
-        let volume = wedge / 3.0;
-        let linear = self.tolerance.linear();
-        if wedge.abs() < 1e-6 * magnitude || volume.abs() < linear * linear * linear {
-            return None;
-        }
-        Some(volume)
+        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
     }
 
     /// The wedge integral's sum, the sum of its terms' magnitudes, and
@@ -319,8 +370,8 @@ impl BRep {
 
     /// The winding number of `q` about the closed signed face set
     /// `sides` (Gauss: the flux of (p − q) / |p − q|³ over it, over 4π):
-    /// about 1 inside the region the sides bound, 0 outside. Sampled as
-    /// [`BRep::enclosed_signed_volume`] is; `q` must lie off the faces.
+    /// about 1 inside the region the sides bound, 0 outside, on a 12 × 12
+    /// grid per face; `q` must lie off the faces.
     pub fn winding_about(&self, sides: &[(FaceHandle, f64)], q: crate::geometry::Point3) -> f64 {
         let mut flux = 0.0;
         self.sample_sides(sides, 12, 1.0e-12, &mut 0, &mut |sign, p, n_da| {

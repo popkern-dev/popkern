@@ -19,6 +19,8 @@ mod cone_apex_sweep;
 mod junction_identity;
 #[path = "generated_corpus_found/pole_faces.rs"]
 mod pole_faces;
+#[path = "generated_corpus_found/sampled_sense.rs"]
+mod sampled_sense;
 #[path = "generated_corpus_found/shallow_lenses.rs"]
 mod shallow_lenses;
 #[path = "generated_corpus_found/tangent_curves.rs"]
