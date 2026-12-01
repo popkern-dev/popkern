@@ -40,7 +40,13 @@ pub(super) fn separation(
     // end tangent reversed against its start tangent) is a hairpin, two
     // ends apart along it; a loop closes, smoothly or through a
     // crossing (a lobe of Viviani's figure eight leaves the double point
-    // at 45° and returns at −45°).
+    // at 45° and returns at −45°). A hairpin's two arms leave the shared
+    // point along one ray and stay within the radii of each other well
+    // past it; a lobe through a narrow crossing leaves and returns along
+    // branches a few tens of degrees apart, its tangents near reversed,
+    // and its arms part (a ball and a sheet crossing at 30°: its lobe read
+    // as a hairpin, its two ends two vertices at one point, and A − B
+    // served the pinch as coincident vertices, scene 833).
     let gap = point_at(lo).distance_to(&point_at(hi));
     let doubles_back = || {
         let h = 1e-6 * (hi - lo);
@@ -48,6 +54,7 @@ pub(super) fn separation(
         let (e0, e1) = (point_at(hi - h), point_at(hi));
         let (ds, de) = (s1 - s0, e1 - e0);
         ds.dot(&de) < -0.9 * ds.length() * de.length()
+            && !arms_part(point_at, (lo, hi), (ds.length(), de.length()), h, closing)
     };
     let closed = gap <= 1e-12 * (1.0 + inner) || (gap <= closing && !doubles_back());
     if closed {
@@ -56,6 +63,35 @@ pub(super) fn separation(
     } else {
         inner
     }
+}
+
+/// Arc out along each arm, in radii, where a hairpin's arms still lie
+/// within the radii of each other.
+const ARM_REACH: f64 = 64.0;
+/// Separation of the arms there, in radii, past which they part.
+const ARM_PARTING: f64 = 4.0;
+
+/// Whether the two arms of a curve over `(lo, hi)` whose ends meet part:
+/// the points `ARM_REACH` radii out along each (by its end speed, the
+/// step `h` covering `steps`, capped at a quarter of the span) lie more
+/// than `ARM_PARTING` radii apart.
+fn arms_part(
+    point_at: impl Fn(f64) -> Point3,
+    (lo, hi): (f64, f64),
+    steps: (f64, f64),
+    h: f64,
+    closing: f64,
+) -> bool {
+    let cap = 0.25 * (hi - lo);
+    let out = |step: f64| {
+        if step > 0.0 {
+            (ARM_REACH * closing * h / step).min(cap)
+        } else {
+            cap
+        }
+    };
+    let (a, b) = (point_at(lo + out(steps.0)), point_at(hi - out(steps.1)));
+    a.distance_to(&b) > ARM_PARTING * closing
 }
 
 /// Whether some parameter of `p` on `record` and some of `q` on it lie
@@ -91,3 +127,7 @@ pub(super) fn near_on_record(
         })
     })
 }
+
+#[cfg(test)]
+#[path = "resolve_record_tests.rs"]
+mod tests;

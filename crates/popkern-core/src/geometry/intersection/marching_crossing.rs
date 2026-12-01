@@ -390,6 +390,22 @@ fn crossing_departures(
             seeds.push(seed);
         }
     }
+    // Halves bending away from their tangents within the zone, where the
+    // tangent seed gave out, are read on a ring (`marching_crossing_ring`).
+    if seeds.len() < 2 * branches.len()
+        && let Some(first) = branches.first()
+    {
+        for seed in
+            super::marching_crossing_ring::ring_departures(s1.0, s2.0, &at, *first, out, tolerance)
+        {
+            if seeds
+                .iter()
+                .all(|s| s.point.distance_to(&seed.point) > zone)
+            {
+                seeds.push(seed);
+            }
+        }
+    }
     seeds
 }
 

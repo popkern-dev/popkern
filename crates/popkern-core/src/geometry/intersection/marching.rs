@@ -30,6 +30,8 @@ pub use marching_types::{BranchPoint, MarchSample};
 
 #[path = "marching_crossing.rs"]
 mod marching_crossing;
+#[path = "marching_crossing_ring.rs"]
+mod marching_crossing_ring;
 pub(crate) use marching_crossing::departures_at_ends;
 #[path = "marching_rebranch.rs"]
 mod marching_rebranch;
