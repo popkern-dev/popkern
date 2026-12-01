@@ -197,16 +197,15 @@ fn gauss_newton_over_starts(
         let mut v = v_start;
 
         for _ in 0..max_iter {
-            let p = at(u, v);
+            // The point and partials in one evaluation where the surface
+            // fuses them, each equal to its own call (PK-1284).
+            let (wu, wv) = wrap.apply(u, v);
+            let (p, su, sv) = surface.point_and_first_partials(wu, wv);
             let diff = p - *point;
             let dist = diff.length();
             if dist > max_dist {
                 break;
             }
-
-            let (wu, wv) = wrap.apply(u, v);
-            let su = surface.partial_u(wu, wv);
-            let sv = surface.partial_v(wu, wv);
 
             // 2x2 normal equation: J^T J [du, dv]^T = -J^T r
             let a00 = su.dot(&su);

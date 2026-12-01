@@ -257,19 +257,24 @@ fn rule_term(
     for (bary, w) in RULE {
         let u = bary[0] * uv[0].0 + bary[1] * uv[1].0 + bary[2] * uv[2].0;
         let v = bary[0] * uv[0].1 + bary[1] * uv[1].1 + bary[2] * uv[2].1;
-        let n = surface.partial_u(u, v).cross(&surface.partial_v(u, v));
+        // One evaluation where the surface fuses point and partials,
+        // each equal to its own call (PK-1284).
+        let (p, du, dv) = match kind {
+            Integrand::Volume => {
+                let (p, du, dv) = surface.point_and_first_partials(u, v);
+                (Some(p), du, dv)
+            }
+            Integrand::Area => {
+                let (du, dv) = surface.first_partials(u, v);
+                (None, du, dv)
+            }
+        };
+        let n = du.cross(&dv);
         let j = n.length();
         (lo, hi) = (lo.min(j), hi.max(j));
-        let f = match kind {
-            Integrand::Volume => {
-                {
-                    let p = surface.point_at(u, v);
-                    Vec3::new(p.x, p.y, p.z)
-                }
-                .dot(&n)
-                    / 3.0
-            }
-            Integrand::Area => n.length(),
+        let f = match p {
+            Some(p) => Vec3::new(p.x, p.y, p.z).dot(&n) / 3.0,
+            None => n.length(),
         };
         sum += w * f;
         magnitude += w * f.abs();

@@ -9,6 +9,7 @@ use crate::geometry::intersection::surface_subdivision::Aabb;
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::{EvaluationWrap, Point3, Vec3};
 use serde::{Deserialize, Serialize};
+use surface_torus_nurbs::{exact_full_torus_nurbs, span_within_period};
 
 /// Evaluation interface for parametric surfaces.
 pub trait SurfaceEval {
@@ -39,6 +40,14 @@ pub trait SurfaceEval {
     /// the surface fuses them (a NURBS computed both for each partial).
     fn first_partials(&self, u: f64, v: f64) -> (Vec3, Vec3) {
         (self.partial_u(u, v), self.partial_v(u, v))
+    }
+
+    /// The point and both first partials at (u, v), each equal bit for
+    /// bit to its own call: one pass where the surface fuses them (a
+    /// Gregory patch's basis and corner blends read once, not thrice).
+    fn point_and_first_partials(&self, u: f64, v: f64) -> (Point3, Vec3, Vec3) {
+        let (du, dv) = self.first_partials(u, v);
+        (self.point_at(u, v), du, dv)
     }
 
     /// Second partial derivative d²S/du² at (u, v).
@@ -408,90 +417,6 @@ impl SurfaceGeometry {
         v_range: (f64, f64),
     ) -> NurbsSurface {
         sample_to_nurbs(self, u_range, v_range)
-    }
-}
-
-/// True when the window is a usable angular span for the exact torus
-/// conversions: non-degenerate and at most one full period (plus fp
-/// slack). Wider or degenerate windows keep the sampling fallback.
-fn span_within_period(range: (f64, f64)) -> bool {
-    let span = range.1 - range.0;
-    span > 1.0e-9 && span < std::f64::consts::TAU + 1.0e-9
-}
-
-/// Exact rational NURBS of a full torus (see the `to_nurbs_in_range`
-/// arm for the measured seeding failure this replaces). 9×9 rational
-/// biquadratic; the control hull circumscribes the surface.
-fn exact_full_torus_nurbs(
-    center: Point3,
-    axis: Vec3,
-    major_radius: f64,
-    minor_radius: f64,
-    u_range: (f64, f64),
-    v_range: (f64, f64),
-) -> NurbsSurface {
-    let (perp1, perp2) = crate::geometry::analytic_surfaces::orthonormal_basis(axis);
-    let s = std::f64::consts::FRAC_1_SQRT_2;
-    // Unit-circle 9-CP pattern (four 90° rational-quadratic arcs).
-    let pat: [(f64, f64); 9] = [
-        (1.0, 0.0),
-        (1.0, 1.0),
-        (0.0, 1.0),
-        (-1.0, 1.0),
-        (-1.0, 0.0),
-        (-1.0, -1.0),
-        (0.0, -1.0),
-        (1.0, -1.0),
-        (1.0, 0.0),
-    ];
-    let w: [f64; 9] = [1.0, s, 1.0, s, 1.0, s, 1.0, s, 1.0];
-    let knots = |range: (f64, f64)| -> Vec<f64> {
-        let (a, b) = range;
-        let q = |f: f64| a + (b - a) * f;
-        vec![
-            a,
-            a,
-            a,
-            q(0.25),
-            q(0.25),
-            q(0.5),
-            q(0.5),
-            q(0.75),
-            q(0.75),
-            b,
-            b,
-            b,
-        ]
-    };
-    let mut control_points = Vec::with_capacity(81);
-    let mut weights = Vec::with_capacity(81);
-    // Storage is u-major: index = i_u * num_v + i_v (see
-    // `NurbsSurface::control_point`). u is the major angle, v the
-    // profile angle. (The original PK-310 landing nested the loops
-    // the other way — invisible on the full torus because the point
-    // SET and hull are unchanged and every consumer is geometric,
-    // but the parameter correspondence was transposed; fixed with
-    // the PK-312 partial-window arm, where a transpose is a real
-    // geometry error.)
-    for (cu, wu) in pat.iter().zip(w.iter()) {
-        for (cv, wv) in pat.iter().zip(w.iter()) {
-            // Profile CP in (radial, axial) coordinates.
-            let rho = major_radius + minor_radius * cv.0;
-            let z = minor_radius * cv.1;
-            let p = center + (perp1 * cu.0 + perp2 * cu.1) * rho + axis * z;
-            control_points.push(p);
-            weights.push(wu * wv);
-        }
-    }
-    NurbsSurface {
-        degree_u: 2,
-        degree_v: 2,
-        knots_u: knots(u_range),
-        knots_v: knots(v_range),
-        control_points,
-        num_u: 9,
-        num_v: 9,
-        weights,
     }
 }
 

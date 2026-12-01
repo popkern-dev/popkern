@@ -198,7 +198,18 @@ impl SurfaceEval for SurfaceGeometry {
             SurfaceGeometry::Sphere { radius, axis, .. } => {
                 sphere_first_partials(*radius, axis, u, v)
             }
+            SurfaceGeometry::Gregory(g) => g.first_partials(u, v),
             _ => (self.partial_u(u, v), self.partial_v(u, v)),
+        }
+    }
+
+    fn point_and_first_partials(&self, u: f64, v: f64) -> (Point3, Vec3, Vec3) {
+        match self {
+            SurfaceGeometry::Gregory(g) => g.point_and_first_partials(u, v),
+            _ => {
+                let (du, dv) = self.first_partials(u, v);
+                (self.point_at(u, v), du, dv)
+            }
         }
     }
 
@@ -210,8 +221,7 @@ impl SurfaceEval for SurfaceGeometry {
                 du.cross(&dv)
             }
             _ => {
-                let du = self.partial_u(u, v);
-                let dv = self.partial_v(u, v);
+                let (du, dv) = self.first_partials(u, v);
                 du.cross(&dv)
             }
         }

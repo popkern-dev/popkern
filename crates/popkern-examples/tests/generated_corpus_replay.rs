@@ -13,7 +13,8 @@
 //! tier's order (`CORPUS_SEED`, `CORPUS_RANDOM` as the tier reads them):
 //! the tier replayed scene by scene in separate processes, each under
 //! its own time bound (PK-1269), regenerated from today's generator
-//! (PK-1227).
+//! (PK-1227). `CORPUS_DUMP_CELLS=<name,name,..>` (names as `PxY-D`)
+//! writes only those cells, so the dump can be split across processes.
 
 #[path = "generated_corpus/mod.rs"]
 mod generated_corpus;
@@ -57,6 +58,9 @@ fn dump() {
         return;
     };
     let mut out = std::fs::File::create(&path).expect("the dump file");
+    let only: Option<Vec<String>> = std::env::var("CORPUS_DUMP_CELLS")
+        .ok()
+        .map(|v| v.split(',').map(str::to_owned).collect());
     let (seed, random) = (
         generated_corpus::report::seed(),
         generated_corpus::report::random_count(300),
@@ -67,7 +71,9 @@ fn dump() {
     for (i, &a) in kinds.iter().enumerate() {
         for &b in &kinds[i..] {
             for cell in generated_corpus::report::pair_cells(a, b) {
-                if !generated_corpus::feasible::FEASIBLE.contains(&cell.name().as_str()) {
+                if !generated_corpus::feasible::FEASIBLE.contains(&cell.name().as_str())
+                    || only.as_ref().is_some_and(|o| !o.contains(&cell.name()))
+                {
                     continue;
                 }
                 let mut run = generated_corpus::cells::CellRun::default();

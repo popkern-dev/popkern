@@ -66,6 +66,7 @@ pub(crate) fn self_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifo
         .filter_map(|f| {
             let held = match &brep.faces.get(f)?.surface.as_ref()?.geometry {
                 SurfaceGeometry::Nurbs(n) => patches::face_patches(brep, f, n),
+                SurfaceGeometry::Gregory(g) => patches::gregory_face_patches(brep, f, g),
                 _ => None,
             };
             let b = match held.as_deref().and_then(patches::hull) {

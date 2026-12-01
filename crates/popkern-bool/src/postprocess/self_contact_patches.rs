@@ -480,6 +480,10 @@ pub(super) use curve::curve_apart;
 mod normals;
 pub(super) use normals::normals_never_across;
 
+#[path = "self_contact_patches_gregory.rs"]
+mod gregory;
+pub(super) use gregory::gregory_face_patches;
+
 #[cfg(test)]
 #[path = "self_contact_patches_tests.rs"]
 mod tests;
