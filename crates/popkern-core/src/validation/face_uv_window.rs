@@ -32,6 +32,19 @@ pub(crate) fn face_trim_uv_window(
     fh: FaceHandle,
     surface: &SurfaceGeometry,
 ) -> ((f64, f64), (f64, f64)) {
+    face_pcurve_uv_window(brep, fh).unwrap_or_else(|| {
+        let positions = brep.face_outer_loop_positions(fh);
+        uv_projection::exact_bounded_parameter_range(&positions, surface)
+    })
+}
+
+/// The bounding box of the face's loops' pcurve samples (all loops),
+/// in the chart its trim is classified in; `None` when no loop carries
+/// a pcurve.
+pub(crate) fn face_pcurve_uv_window(
+    brep: &BRep,
+    fh: FaceHandle,
+) -> Option<((f64, f64), (f64, f64))> {
     let mut lo = (f64::MAX, f64::MAX);
     let mut hi = (f64::MIN, f64::MIN);
     let mut any = false;
@@ -67,10 +80,5 @@ pub(crate) fn face_trim_uv_window(
             }
         }
     }
-    if any {
-        ((lo.0, hi.0), (lo.1, hi.1))
-    } else {
-        let positions = brep.face_outer_loop_positions(fh);
-        uv_projection::exact_bounded_parameter_range(&positions, surface)
-    }
+    any.then_some(((lo.0, hi.0), (lo.1, hi.1)))
 }

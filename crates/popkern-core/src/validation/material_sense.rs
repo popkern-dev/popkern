@@ -301,12 +301,22 @@ impl BRep {
             // vertex each) collapses every vertex-derived window to zero
             // width, which used to make the whole component unsampleable
             // (None) — the sign contract needs the loop's real extent.
-            let positions = self.face_boundary_sample_points(face, 8);
+            //
+            // The window is the loops' pcurve box where they carry
+            // pcurves: the chart the trim is classified in, where a
+            // seam's two copies stand a period apart. Projected, both
+            // copies read one angle and a pole any angle (measured: a
+            // ball face bounded by its seam, both poles inside it, read
+            // u in [0, pi] of its period and its volume term a quarter
+            // of the truth, so region sense called the shell inside out).
             let ((u0, mut u1), (v0, mut v1)) =
-                crate::geometry::uv_projection::exact_bounded_parameter_range(
-                    &positions,
-                    &sof.geometry,
-                );
+                super::face_uv_window::face_pcurve_uv_window(self, face).unwrap_or_else(|| {
+                    let positions = self.face_boundary_sample_points(face, 8);
+                    crate::geometry::uv_projection::exact_bounded_parameter_range(
+                        &positions,
+                        &sof.geometry,
+                    )
+                });
             if !(u1 - u0).is_finite() || !(v1 - v0).is_finite() {
                 continue;
             }
@@ -321,13 +331,19 @@ impl BRep {
             // and a window inside the band has no interior to sample.
             let (period_u, period_v) =
                 crate::geometry::chart::ChartDescriptor::evaluation_periods_of(&sof.geometry);
+            //
+            // Wider than a period, the window is one period: loops'
+            // pcurves may lie on different branches (measured: a ball
+            // face of four loops spanning u in [-2.77, 4.87]), and the
+            // classifier reads a sample at every period image, so a
+            // wider window counts the overlap twice.
             if let Some(p) = period_u
-                && (u1 - u0).abs() < band
+                && ((u1 - u0).abs() < band || u1 - u0 > p)
             {
                 u1 = u0 + p;
             }
             if let Some(p) = period_v
-                && (v1 - v0).abs() < band
+                && ((v1 - v0).abs() < band || v1 - v0 > p)
             {
                 v1 = v0 + p;
             }
