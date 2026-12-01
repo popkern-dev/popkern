@@ -20,9 +20,11 @@
 //! whichever side of the edge the lens bulges. The junctions are not
 //! read off the edge × surface solve, which sees the whole stretch as
 //! one graze (it found one root of 1513's two): the record's stretch
-//! within the reach of the edge is found by sampling, and each of its
-//! ends is solved onto the triple point of the edge's two faces and the
-//! other surface nearest it, where the records crossing the edge end. The assembler and the complex
+//! within the reach of the edge is found by sampling, and its ends are
+//! the sign changes of the edge's signed distance to the other surface
+//! between the stretch's ends, bisected, where the records crossing the
+//! edge end. An edge lying flush on the other surface past the stretch
+//! is the flush path's, not this one's. The assembler and the complex
 //! unify it with the edge it runs along (a record running along an
 //! edge an operand already has is one edge), so the face whose boundary
 //! it rides gains no sliver, and the other face is split along it.
