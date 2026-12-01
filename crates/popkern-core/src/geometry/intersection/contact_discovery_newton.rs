@@ -53,7 +53,7 @@ pub(super) fn newton_critical(
 /// 95% of a march's gap readings fell back to the cold projection, which
 /// answered the same feet.
 fn edge_foot_stationary(
-    s2: &crate::geometry::nurbs_surface::NurbsSurface,
+    s2: &dyn SurfaceEval,
     c: (f64, f64),
     r: crate::geometry::Vec3,
     bound: f64,
@@ -103,6 +103,9 @@ struct Anchor {
     p: Point3,
     dist: f64,
     foot: (f64, f64),
+    /// The gap's gradient there in closed form, where the foot lies
+    /// inside `s2`'s domain (`Walk::slope`).
+    slope: Option<(f64, f64)>,
 }
 
 impl Walk<'_> {
@@ -115,22 +118,130 @@ impl Walk<'_> {
     fn anchor(&self, u: f64, v: f64) -> Option<(f64, Anchor)> {
         let p = self.s1.point_at(u, v);
         let (g, foot) = self.gap.at(self.s1, (u, v))?;
-        let q = self.gap.s2.point_at(foot.0, foot.1);
-        let dist = p.distance_to(&q);
-        Some((g, Anchor { p, dist, foot }))
+        Some((g, self.anchored(u, v, p, foot)))
     }
 
-    /// The gap at `(u, v)`, a stencil point beside `a`'s: on a NURBS
-    /// surface its foot is refined from `a`'s alone (PK-1301: every
-    /// reading a cold multi-start projection held a slow scene's walk
-    /// 700 s). The nearest point lies within `a`'s distance plus the
-    /// step between the two points of `s1`; a foot past that bound is
-    /// another sheet's local minimum and the full projection answers.
-    fn g_from(&self, u: f64, v: f64, a: &Anchor) -> Option<f64> {
-        let SurfaceGeometry::Nurbs(s2) = self.gap.s2 else {
-            return self.g(u, v);
+    /// The anchor of the point `p` at `(u, v)` with its foot.
+    fn anchored(&self, u: f64, v: f64, p: Point3, foot: (f64, f64)) -> Anchor {
+        let dist = p.distance_to(&self.gap.s2.point_at(foot.0, foot.1));
+        let slope = self.slope(u, v, foot);
+        Anchor {
+            p,
+            dist,
+            foot,
+            slope,
+        }
+    }
+
+    /// The gap's gradient at `(u, v)` with its foot on `s2`, in closed
+    /// form: the foot is the nearest point, so `p − q` stands along the
+    /// unit normal `n` there, the foot's own motion is tangent and `n`'s
+    /// change is square to `n`, and `∇g = (n · S₁ᵤ, n · S₁ᵥ)`. Each
+    /// central difference of `g` cost two projections and a Newton step
+    /// asked for twenty (PK-1284: a cylinder's walks against a G2 block's
+    /// corner pieces, 2.9 million projections in one corpus scene). A foot
+    /// on the edge of `s2`'s domain is a constrained minimum, where `p − q`
+    /// need not stand along the normal: `None`, and the differences
+    /// answer.
+    fn slope(&self, u: f64, v: f64, foot: (f64, f64)) -> Option<(f64, f64)> {
+        let s2 = self.gap.s2;
+        let ((u0, u1), (v0, v1)) = s2.parameter_range();
+        let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s2);
+        let inside = |x: f64, lo: f64, hi: f64, period: Option<f64>| {
+            period.is_some() || {
+                let eps = 1e-12 * (hi - lo).abs().min(1e300);
+                (!lo.is_finite() || x > lo + eps) && (!hi.is_finite() || x < hi - eps)
+            }
         };
+        if !(inside(foot.0, u0, u1, pu) && inside(foot.1, v0, v1, pv)) {
+            return None;
+        }
+        let n = s2.normal_at(foot.0, foot.1).normalized()?;
+        let (su, sv) = self.s1.first_partials(u, v);
+        Some((n.dot(&su), n.dot(&sv)))
+    }
+
+    /// The closed-form gradient at `(u, v)`, its foot refined from `a`'s
+    /// (or projected afresh); `None` on a domain edge.
+    fn slope_from(&self, u: f64, v: f64, a: &Anchor) -> Option<(f64, f64)> {
         let p = self.s1.point_at(u, v);
+        let foot = match self.warm(&p, a) {
+            Some((_, foot)) => foot,
+            None => self.gap.at(self.s1, (u, v))?.1,
+        };
+        self.slope(u, v, foot)
+    }
+
+    /// The gap's second derivatives at `(u, v)` by central differences
+    /// of the closed-form gradient (four projections, where the gap's own
+    /// differences took nine), when it is defined at each point.
+    fn curvature_from_slopes(
+        &self,
+        (u, v): (f64, f64),
+        (hu, hv): (f64, f64),
+        a: &Anchor,
+    ) -> Option<(f64, f64, f64)> {
+        a.slope?;
+        let (e, w) = (
+            self.slope_from(u + hu, v, a)?,
+            self.slope_from(u - hu, v, a)?,
+        );
+        let (n, s) = (
+            self.slope_from(u, v + hv, a)?,
+            self.slope_from(u, v - hv, a)?,
+        );
+        let huu = (e.0 - w.0) / (2.0 * hu);
+        let hvv = (n.1 - s.1) / (2.0 * hv);
+        let huv = 0.5 * ((e.1 - w.1) / (2.0 * hu) + (n.0 - s.0) / (2.0 * hv));
+        Some((huu, huv, hvv))
+    }
+
+    /// The anchor at `(u, v)`, a Newton step's trial point beside
+    /// `prev`: its foot refined from `prev`'s under the same bound as a
+    /// stencil reading (`warm`), else by the full projection. Each trial
+    /// read cold held a cylinder's walks against a G2 block's corner
+    /// pieces a fifth of a corpus scene (PK-1284).
+    fn anchor_from(&self, u: f64, v: f64, prev: &Anchor) -> Option<(f64, Anchor)> {
+        let p = self.s1.point_at(u, v);
+        let Some((g, foot)) = self.warm(&p, prev) else {
+            return self.anchor(u, v);
+        };
+        Some((g, self.anchored(u, v, p, foot)))
+    }
+
+    /// The gap at `(u, v)`, a stencil point beside `a`'s, refined from
+    /// `a`'s foot where `warm` keeps it, else by the full projection.
+    fn g_from(&self, u: f64, v: f64, a: &Anchor) -> Option<f64> {
+        let p = self.s1.point_at(u, v);
+        match self.warm(&p, a) {
+            Some((x, _)) => Some(x),
+            None => self.g(u, v),
+        }
+    }
+
+    /// The gap of `p` and its foot, the foot refined from `a`'s alone on
+    /// a NURBS or Gregory surface (PK-1301: every reading a cold
+    /// multi-start projection held a slow scene's walk 700 s; PK-1284: a
+    /// G2 block's corner pieces, read cold, held a cylinder's walks
+    /// against them most of 375 s). The nearest point lies within `a`'s
+    /// distance plus the step between `p` and `a`'s point; a foot past
+    /// that bound is another sheet's local minimum, and `None` leaves the
+    /// reading to the full projection, as on analytic surfaces, which
+    /// project in closed form and need no seed.
+    fn warm(&self, p: &Point3, a: &Anchor) -> Option<(f64, (f64, f64))> {
+        let (s2, p) = (self.gap.s2, *p);
+        let near = match s2 {
+            SurfaceGeometry::Nurbs(n) => n.closest_point_near(&p, a.foot),
+            // Not periodic: each axis clamps to the patch's square.
+            SurfaceGeometry::Gregory(_) => crate::geometry::surface::closest_point_from_seeds(
+                s2,
+                &p,
+                &[a.foot],
+                (false, false),
+                1,
+            ),
+            _ => None,
+        }?;
         let bound = a.dist + p.distance_to(&a.p);
         // A foot is kept where Gauss-Newton converged: the residual
         // stands square to the surface (at a revolved chart's pole it
@@ -138,20 +249,15 @@ impl Walk<'_> {
         // tip on a ball was located 1.4e-4 off) and lies within the bound.
         // A foot on the domain's edge is a constrained minimum: square to
         // the edge, the residual leaving across it (`edge_foot_stationary`).
-        let converged = |c: &(f64, f64)| {
-            let r = p - s2.point_at(c.0, c.1);
-            let Some(n) = s2.normal_at(c.0, c.1).normalized() else {
-                return false;
-            };
-            let tangential = (r - n * r.dot(&n)).length();
-            r.length() <= bound * (1.0 + 1e-9) + 1e-300
-                && (tangential <= 1e-9 * bound + 1e-300 || edge_foot_stationary(s2, *c, r, bound))
-        };
-        let near = s2.closest_point_near(&p, a.foot).filter(converged);
-        match near.and_then(|c| self.gap.reading(&p, c)) {
-            Some((x, _)) => Some(x),
-            None => self.g(u, v),
+        let r = p - s2.point_at(near.0, near.1);
+        let n = s2.normal_at(near.0, near.1).normalized()?;
+        let tangential = (r - n * r.dot(&n)).length();
+        let converged = r.length() <= bound * (1.0 + 1e-9) + 1e-300
+            && (tangential <= 1e-9 * bound + 1e-300 || edge_foot_stationary(s2, near, r, bound));
+        if !converged {
+            return None;
         }
+        self.gap.reading(&p, near)
     }
 
     /// The gradient at `(u, v)` by central differences of steps `hu`,
@@ -164,6 +270,9 @@ impl Walk<'_> {
         fine: bool,
         a: &Anchor,
     ) -> Option<(f64, f64)> {
+        if a.slope.is_some() {
+            return a.slope;
+        }
         let g = |u: f64, v: f64| self.g_from(u, v, a);
         let d = |f: &dyn Fn(f64) -> Option<f64>, h: f64| -> Option<f64> {
             let (p, m) = (f(h)?, f(-h)?);
@@ -203,18 +312,24 @@ impl Walk<'_> {
         let mut here = self.anchor(u, v)?;
         for _ in 0..steps {
             let (c, a) = (here.0, &here.1);
-            let g = |u: f64, v: f64| self.g_from(u, v, a);
-            let (e, wv, n, s) = (g(u + hu, v)?, g(u - hu, v)?, g(u, v + hv)?, g(u, v - hv)?);
-            let (ne, nw, se, sw) = (
-                g(u + hu, v + hv)?,
-                g(u - hu, v + hv)?,
-                g(u + hu, v - hv)?,
-                g(u - hu, v - hv)?,
-            );
             let (gu, gv) = self.gradient((u, v), (hu, hv), fine, a)?;
-            let huu = (e - 2.0 * c + wv) / (hu * hu);
-            let hvv = (n - 2.0 * c + s) / (hv * hv);
-            let huv = (ne - nw - se + sw) / (4.0 * hu * hv);
+            // The second derivatives from the closed-form gradient where
+            // it holds, else from the gap's own nine-point stencil.
+            let (huu, huv, hvv) = match self.curvature_from_slopes((u, v), (hu, hv), a) {
+                Some(h) => h,
+                None => {
+                    let g = |u: f64, v: f64| self.g_from(u, v, a);
+                    let (e, wv) = (g(u + hu, v)?, g(u - hu, v)?);
+                    let (n, s) = (g(u, v + hv)?, g(u, v - hv)?);
+                    let (ne, nw) = (g(u + hu, v + hv)?, g(u - hu, v + hv)?);
+                    let (se, sw) = (g(u + hu, v - hv)?, g(u - hu, v - hv)?);
+                    (
+                        (e - 2.0 * c + wv) / (hu * hu),
+                        (ne - nw - se + sw) / (4.0 * hu * hv),
+                        (n - 2.0 * c + s) / (hv * hv),
+                    )
+                }
+            };
             // The chart's speeds: lengths on the surface per unit of
             // each parameter.
             let speed = |a: Point3, b: Point3, step: f64| a.distance_to(&b) / (2.0 * step);
@@ -251,7 +366,7 @@ impl Walk<'_> {
             // read as worse (the damping then crawled, stalling with the
             // gap 2.5).
             let grad_now = (gu / su).phypot(gv / sv);
-            let there = self.anchor(nu, nv)?;
+            let there = self.anchor_from(nu, nv, &here.1)?;
             let next = self.gradient((nu, nv), (hu, hv), fine, &there.1)?;
             let grad_next = (next.0 / su).phypot(next.1 / sv);
             if grad_next <= grad_now {
