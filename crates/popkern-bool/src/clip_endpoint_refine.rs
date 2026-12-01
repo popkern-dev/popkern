@@ -31,41 +31,10 @@ use crate::clip_endpoint_far::{far_junction, project_onto_curve_dense, retrim_pi
 use crate::clip_reauthor::reauthor_pinned_run;
 use crate::clip_retrim_on_source::{drag_bends, retrim_on_source};
 
-/// Refine both endpoints of `piece` onto exact boundary junctions
-/// where they lie within the record-fit slop band of a face-boundary
-/// edge. No-op for endpoints away from every boundary.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn refine_endpoints_onto_boundaries(
-    brep_a: &BRep,
-    face_a: FaceHandle,
-    surf_a: &SurfaceGeometry,
-    windows_a: ((f64, f64), (f64, f64)),
-    brep_b: &BRep,
-    face_b: FaceHandle,
-    surf_b: &SurfaceGeometry,
-    windows_b: ((f64, f64), (f64, f64)),
-    piece: &mut CurveOnSurface,
-    source: &CurveOnSurface,
-    tolerance: &Tolerance,
-) {
-    refine_selected_endpoints_onto_boundaries(
-        brep_a,
-        face_a,
-        surf_a,
-        windows_a,
-        brep_b,
-        face_b,
-        surf_b,
-        windows_b,
-        piece,
-        source,
-        tolerance,
-        (true, true),
-    );
-}
-
-/// [`refine_endpoints_onto_boundaries`] restricted to selected ends —
-/// `(start, end)`. A trim-residue piece refines ONLY the end it
+/// Refines the selected endpoints (`ends`: start, end) of `piece` onto
+/// exact boundary junctions where they lie within the record-fit slop
+/// band of a face-boundary edge; a no-op for endpoints away from every
+/// boundary. A trim-residue piece refines ONLY the end it
 /// shares with its kept sibling's cut bound (PK-472): its free end is
 /// a mid-face slit tip that legitimately stands OFF the boundaries,
 /// and the near-tier drag glued such tips onto junctions (measured:

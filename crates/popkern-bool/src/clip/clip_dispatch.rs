@@ -9,7 +9,6 @@ use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
-use super::clip_pierce_windows;
 use super::clip_windows::clip_curve_uv_space;
 use super::{TrimResidue, clip_line_to_face, face_has_curved_boundary, face_polygon_is_reflex};
 
@@ -32,7 +31,7 @@ pub(crate) fn clip_curve_to_faces(
     // the pierce junction inventory across a pair's records
     // (PK-511 — the inventory is record-independent, and recomputing
     // it per wrap record was the intersection stage's ~N^1.8 term).
-    let mut cache = clip_pierce_windows::PierceInventoryCache::default();
+    let mut cache = super::clip_pierce_cache::PierceInventoryCache::default();
     clip_curve_to_faces_cached(brep_a, face_a, brep_b, face_b, curve, residues, &mut cache)
 }
 
@@ -46,7 +45,7 @@ pub(crate) fn clip_curve_to_faces_cached(
     face_b: FaceHandle,
     curve: &CurveOnSurface,
     residues: Option<&mut Vec<TrimResidue>>,
-    cache: &mut clip_pierce_windows::PierceInventoryCache,
+    cache: &mut super::clip_pierce_cache::PierceInventoryCache,
 ) -> Vec<CurveOnSurface> {
     // For non-linear curves, use UV-space clipping.
     if curve.curve_3d.degree != 1 {

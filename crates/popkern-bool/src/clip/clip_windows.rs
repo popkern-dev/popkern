@@ -44,7 +44,7 @@ pub(crate) fn clip_curve_uv_space(
     face_b: FaceHandle,
     curve: &CurveOnSurface,
     residues: Option<&mut Vec<crate::clip::TrimResidue>>,
-    cache: &mut super::clip_pierce_windows::PierceInventoryCache,
+    cache: &mut super::clip_pierce_cache::PierceInventoryCache,
 ) -> Vec<CurveOnSurface> {
     // OFF-PRINCIPAL-BRANCH RETRY (PK-480, PK-564): a record pcurve can
     // sit whole periods from a face whose chart occupies a NEGATIVE
@@ -128,7 +128,7 @@ fn clip_curve_uv_space_tuned(
     face_b: FaceHandle,
     curve: &CurveOnSurface,
     residues: Option<&mut Vec<crate::clip::TrimResidue>>,
-    cache: &mut super::clip_pierce_windows::PierceInventoryCache,
+    cache: &mut super::clip_pierce_cache::PierceInventoryCache,
 ) -> Vec<CurveOnSurface> {
     let trace = popkern_core::trace::trace_enabled("clip");
     if trace {
@@ -181,8 +181,34 @@ fn clip_curve_uv_space_tuned(
             super::clip_boundary_gaps::cut_boundary_gaps(brep, face, uv, closed, tuned)
         })
     };
-    let clip_a = clip_one(brep_a, face_a, &curve.curve_uv1);
-    let clip_b = clip_one(brep_b, face_b, &curve.curve_uv2);
+    let mut clip_a = clip_one(brep_a, face_a, &curve.curve_uv1);
+    let mut clip_b = clip_one(brep_b, face_b, &curve.curve_uv2);
+    // A closed record read outside a face may ride its boundary edge
+    // within the reach between two junctions: that stretch is the edge,
+    // lying on the other face (`clip_boundary_coincident`, PK-1311).
+    let mut coincident_points: Vec<(f64, popkern_core::geometry::Point3)> = Vec::new();
+    if curve.is_closed && pierce_scope {
+        for (clip, x_is_a) in [(&mut clip_a, true), (&mut clip_b, false)] {
+            if !matches!(clip, UvClipResult::Outside) {
+                continue;
+            }
+            let ((bx, fx), (bo, fo)) = if x_is_a {
+                ((brep_a, face_a), (brep_b, face_b))
+            } else {
+                ((brep_b, face_b), (brep_a, face_a))
+            };
+            if let Some((ws, pts)) =
+                super::clip_boundary_coincident::boundary_coincident_windows(bx, fx, bo, fo, curve)
+            {
+                if trace {
+                    eprintln!("  [uvclip] {fx:?}: boundary-coincident stretches {ws:?}");
+                }
+                *clip = UvClipResult::Windows(ws);
+                cache.record_boundary_coincident(pts.iter().map(|q| q.1));
+                coincident_points.extend(pts);
+            }
+        }
+    }
 
     let name = |r: &UvClipResult| match r {
         UvClipResult::NoPcurves => "NoPcurves".to_string(),
@@ -251,7 +277,8 @@ fn clip_curve_uv_space_tuned(
     // `clip_pierce_windows::apply_pierce_authority`. Scoped to
     // transversal OPEN records with no wrapped tuned window: the
     // wrapped/closed bookkeeping keeps its tuned path.
-    let mut junction_points: Vec<(f64, popkern_core::geometry::Point3)> = Vec::new();
+    let boundary_coincident = !coincident_points.is_empty();
+    let mut junction_points: Vec<(f64, popkern_core::geometry::Point3)> = coincident_points;
     if open_windows_allowed && pierce_scope && joint.iter().all(|w| w.1 <= t_max + 1e-12) {
         let (j2, jp) = super::clip_pierce_windows::apply_pierce_authority(
             brep_a, face_a, brep_b, face_b, curve, t_min, t_max, joint, trace, cache,
@@ -420,18 +447,21 @@ fn clip_curve_uv_space_tuned(
             curve_uv2: clipped_uv2,
             is_closed: false,
         };
-        if !wrapped {
+        // A boundary-coincident stretch may run across the closure: its
+        // ends pin as any junction-bounded window's; other wrapped
+        // pieces keep the tuned closure bookkeeping.
+        if !wrapped || boundary_coincident {
             pin_junction_ends(&mut piece, t_enter, t_exit);
-            if open_windows_allowed && pierce_scope {
-                super::clip_junction_pins::pin_shallow_crossing_ends(
-                    &mut piece,
-                    (brep_a, face_a),
-                    (brep_b, face_b),
-                    curve,
-                    surfs,
-                    cache,
-                );
-            }
+        }
+        if !wrapped && open_windows_allowed && pierce_scope {
+            super::clip_junction_pins::pin_shallow_crossing_ends(
+                &mut piece,
+                (brep_a, face_a),
+                (brep_b, face_b),
+                curve,
+                surfs,
+                cache,
+            );
         }
         out.push(piece);
     }

@@ -91,8 +91,16 @@ pub(super) fn clip_and_classify(
                     // Boundary-crossing endpoints refine onto the
                     // exact edge-curve x surface junction so the
                     // graph mints ONE node per junction (see
-                    // clip_endpoint_refine).
-                    crate::clip_endpoint_refine::refine_endpoints_onto_boundaries(
+                    // clip_endpoint_refine). The ends of a
+                    // boundary-coincident window are bisected onto
+                    // their junctions already and stay.
+                    let kept = |t: f64| {
+                        let p = clipped.curve_3d.point_at(t);
+                        !pierce_cache.is_boundary_coincident_end(&p, tolerance.linear())
+                    };
+                    let (t0, t1) = clipped.curve_3d.parameter_range();
+                    let ends = (kept(t0), kept(t1));
+                    crate::clip_endpoint_refine::refine_selected_endpoints_onto_boundaries(
                         a,
                         face_a,
                         inp.surf_a,
@@ -104,6 +112,7 @@ pub(super) fn clip_and_classify(
                         &mut clipped,
                         curve,
                         tolerance,
+                        ends,
                     );
                     if trace.clip {
                         trace_clip_output(face_a, face_b, &clipped);

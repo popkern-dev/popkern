@@ -2,6 +2,7 @@
 //! one operand's boundary edge kept off the other operand's junctions
 //! nearby.
 
+use super::generated_corpus::scene::Scene;
 use super::passes;
 
 /// Failed at 0e00e593 (W3 V cells, tangency design §4.8): a cylinder and a frustum a thousandth across, A's seam passing B's rim 1.6e-5 off; the clip's end refinement asked A's boundary first and dragged both records ending at B's rim pierce onto the seam's pierces 1.9e-5 and 5.4e-5 away (one off B's face), and the walk dropped them as grazes (`clip_endpoint_refine`: the nearer of the two faces' junctions).
@@ -224,5 +225,42 @@ fn a_record_ending_on_one_side_of_a_narrow_neck_keeps_off_the_other() {
 fn a_rim_split_just_before_its_closure_keeps_its_arc() {
     passes(
         r#"{"cell":{"a":"Y","b":"C","config":"X3"},"seed":1,"index":10090000,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[0.4500054582939972,-0.5015341981330469,0.7388900700433395,1.0273977376417394],[-0.8914423637686003,-0.30153054413492686,0.3382452409603796,-0.4583626646041763],[0.053156369178679164,-0.8108901152787205,-0.5827792217975889,1.222340788494959],[0.0,0.0,0.0,1.0]],"scene":[[0.3295351572921968,0.8675815853731373,0.37243626680257785,0.00720439540366824],[0.2727070001745239,0.29019198925720663,-0.9172892136217223,-1.8921472968877877],[-0.9039012513345801,0.4038450223691992,-0.14096710872895676,0.17785587814017578],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[0.6819404316395161,-0.4176239797902678,0.600456042687097,-0.5113174553603107],[-0.5740905858570333,0.2030445020813958,0.7932168237026032,-0.6229746096176904],[-0.4531856649604432,-0.8856427844671102,-0.10128973983432298,1.063411677305307],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// Failed at 29c54511 (W3 V cells, PK-1311): two cylinders a thousandth
+/// across crossing tangentially 4.3e-5 below A's top rim; B's wall meets
+/// A's cap in a closed curve lying 7.9e-7 inside the rim between the
+/// rim's two pierces of B's wall. The cap dropped it, the walls' records
+/// ending at those pierces dead-ended on B's wall, its walk dropped them
+/// as grazes and both classifiers declined every operation. The stretch
+/// is kept as the rim it rides (`clip_boundary_coincident`), its ends
+/// pinned to the junctions and left alone by the endpoint refinement
+/// (negative control: refined, both ends land on one graze root and
+/// the union declines again); union and common serve. (The differences,
+/// a neck within the tolerance, are expected to decline non-manifold
+/// and do not yet.)
+#[test]
+fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
+    use popkern_bool::{BoolOperation, boolean};
+    let scene: Scene = serde_json::from_str(
+        r#"{"cell":{"a":"Y","b":"Y","config":"V"},"seed":1,"index":10098072,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[-0.7366026028259968,-0.6404294597810849,-0.21740909032162076,-0.3020776901929477],[0.6761822611377029,-0.703981758838194,-0.21722622527168808,-0.018393013513234857],[-0.013933959690994924,-0.30701757322275636,0.9516018361162084,1.9093310163684194],[0.0,0.0,0.0,1.0]],"scene":[[-0.0006714223883790566,-0.0007205422667380945,-0.00017323630747418978,-0.00013538120177755442],[0.00022382393282986915,0.000025678191560846386,-0.0009742912693700663,0.0026393036792666563],[0.0007064664347836587,-0.0006929354027051105,0.00014403369120443089,0.0012596088773656415],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.5,"rung":{"offset":0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.0003094035858632285,0.0016029579998604031,0.0024230408772269603],"curve":[],"curve_closed":false,"third":null}"#,
+    )
+    .expect("a scene descriptor");
+    let placed = super::generated_corpus::scene::place(&scene);
+    let tol = popkern_core::tolerance::Tolerance::default();
+    let volume =
+        |b: &popkern_core::topology::BRep| popkern_measure::body_volume(b, &tol).expect("a volume");
+    let mut sum = 0.0;
+    for op in [BoolOperation::Union, BoolOperation::Intersection] {
+        let r = boolean(op, placed.a.clone(), placed.b.clone(), tol, None)
+            .unwrap_or_else(|e| panic!("{op:?} declined: {e}"));
+        assert!(r.validate_all().is_empty(), "{op:?} invalid");
+        sum += volume(&r);
+    }
+    let operands = volume(&placed.a) + volume(&placed.b);
+    assert!(
+        (sum - operands).abs() <= 1.0e-3 * operands,
+        "union and common {sum:e} against the operands {operands:e}"
     );
 }

@@ -25,7 +25,8 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use super::clip_pierce_windows::{PierceInventoryCache, pierce_crossing_params};
+use super::clip_pierce_cache::PierceInventoryCache;
+use super::clip_pierce_windows::pierce_crossing_params;
 
 /// The unit tangent of the boundary edge of `face` passing through
 /// `p` (within 10 × linear), if any.

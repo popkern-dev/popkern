@@ -27,6 +27,7 @@ use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use super::clip_pierce_cache::PierceInventoryCache;
 use crate::clip_endpoint_far::project_onto_curve_dense;
 use crate::clip_endpoint_refine::trim_boundary_edges;
 
@@ -80,49 +81,6 @@ pub(super) fn pierce_crossing_params(
     Some(ts)
 }
 
-/// Per-face-pair memo of the pierce junction inventory: for each
-/// (side, face_x, other_face), the refined edge×surface junction
-/// POINTS of `face_x`'s trim boundary against the other face's
-/// surface. The inventory is RECORD-INDEPENDENT, but the tuned clip
-/// recomputed it per record — a multi-wrap thread flank carries one
-/// record per wrap, so the same boundary-coil × shank intersections
-/// (each a dense solve over an O(turns)-span coil edge, plus
-/// triple-point refinement) were re-derived ~turns times per pair:
-/// the intersection stage's ~N^1.8 term (PK-511, stack-sampled:
-/// `pierce_crossing_params` → `intersect_surface_curve` under
-/// `clip_and_classify`). One cache lives per face-pair task; a memo
-/// of a deterministic function, so it cannot change any answer.
-#[derive(Default)]
-pub(crate) struct PierceInventoryCache {
-    points: std::collections::BTreeMap<
-        (bool, FaceHandle, FaceHandle),
-        Vec<popkern_core::geometry::Point3>,
-    >,
-}
-
-impl PierceInventoryCache {
-    /// The refined junction points of `face_x`'s boundary edges
-    /// against `other_face`'s surface (see the struct doc). Computed
-    /// once per (side, face pair); the per-record projection and
-    /// gating stay in [`pierce_crossing_params`].
-    fn junction_points(
-        &mut self,
-        brep_x: &BRep,
-        face_x: FaceHandle,
-        other_brep: &BRep,
-        other_face: FaceHandle,
-        x_is_a: bool,
-    ) -> Vec<popkern_core::geometry::Point3> {
-        if let Some(points) = self.points.get(&(x_is_a, face_x, other_face)) {
-            return points.clone();
-        }
-        let points = compute_junction_points(brep_x, face_x, other_brep, other_face);
-        self.points
-            .insert((x_is_a, face_x, other_face), points.clone());
-        points
-    }
-}
-
 /// The pair-level inventory body (formerly inline in
 /// [`pierce_crossing_params`], moved verbatim minus the per-record
 /// projection): every boundary edge of `face_x` intersected with
@@ -131,7 +89,7 @@ impl PierceInventoryCache {
 /// near-tangent edge by fit-slop/sin(crossing angle); the
 /// three-surface Newton removes the amplification, see
 /// `clip_triple_junction`).
-fn compute_junction_points(
+pub(super) fn compute_junction_points(
     brep_x: &BRep,
     face_x: FaceHandle,
     other_brep: &BRep,
