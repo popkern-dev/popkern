@@ -41,16 +41,22 @@ fn a_piece_between_two_vertices_within_both_is_a_micro_block() {
             record_end(0, 1.0, true, Point3::new(1.0, 0.0, 0.0)),
         ];
         let ctx = ResolutionContext {
-            operands: [&c, &c],
+            operands: super::operands::Operands::two([&c, &c]),
             records: &records,
         };
         let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
         // The record's blocks (a cube edge joining the two vertices is
         // a whole block of its own).
-        let blocks: Vec<_> = pave_blocks(&cands, &res, [&c, &c], &records, TOL)
-            .into_iter()
-            .filter(|b| b.owner == BlockOwner::Record(0))
-            .collect();
+        let blocks: Vec<_> = pave_blocks(
+            &cands,
+            &res,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+            TOL,
+        )
+        .into_iter()
+        .filter(|b| b.owner == BlockOwner::Record(0))
+        .collect();
         assert_eq!(blocks.len(), 3, "gap {gap}: {blocks:?}");
         let found: Vec<_> = blocks.iter().filter(|b| b.shrunk.is_none()).collect();
         assert_eq!(found.len(), usize::from(micro), "gap {gap}: {blocks:?}");
@@ -93,14 +99,25 @@ fn two_pieces_within_tolerance_between_the_same_vertices_are_a_common_block() {
             Point3::new(1.0, 0.0, 0.0),
         ]));
         let ctx = ResolutionContext {
-            operands: [&c, &c],
+            operands: super::operands::Operands::two([&c, &c]),
             records: &records,
         };
         let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
         assert_eq!(res.groups.len(), 2, "{res:?}");
-        let blocks = pave_blocks(&cands, &res, [&c, &c], &records, TOL);
+        let blocks = pave_blocks(
+            &cands,
+            &res,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+            TOL,
+        );
         assert_eq!(blocks.len(), 2, "{blocks:?}");
-        let found = common_block_pairs(&blocks, &res, [&c, &c], &records);
+        let found = common_block_pairs(
+            &blocks,
+            &res,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+        );
         assert_eq!(found.len(), usize::from(common), "bow {bow}: {found:?}");
     }
 }

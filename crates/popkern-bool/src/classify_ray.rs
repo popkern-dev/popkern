@@ -7,6 +7,8 @@ use super::*;
 
 #[path = "classify_ray_chart_trim.rs"]
 mod chart_trim;
+#[path = "classify_ray_chart_window.rs"]
+mod chart_window;
 #[path = "classify_ray_gates.rs"]
 mod gates;
 use gates::HitGate;
@@ -89,6 +91,8 @@ pub(super) fn ray_crossing_count(
         // enumeration on multi-wrap coils; the tuned entry's 48-cell
         // clamp misses wall crossings past ~40 turns and flips in/out
         // verdicts.
+        // A closed chart's seam is no edge (`chart_window`).
+        let wrap = chart_window::whole_periods(surface, ((u_min, u_max), (v_min, v_max)));
         let result =
             popkern_core::geometry::intersection::surface_curve::intersect_surface_curve_dense(
                 surface, qu, qv, &ray_curve, t_range, tolerance,
@@ -108,6 +112,10 @@ pub(super) fn ray_crossing_count(
                     if *t < tolerance.linear() {
                         continue;
                     }
+                    let (u, v) = (
+                        &chart_window::into_window(*u, wrap.0, (u_min, u_max)),
+                        &chart_window::into_window(*v, wrap.1, (v_min, v_max)),
+                    );
 
                     // Chart-edge band verdict for NURBS faces (see the
                     // padded query above): a hit within the edge band
@@ -136,8 +144,10 @@ pub(super) fn ray_crossing_count(
                         // few spans keep the tuned band.
                         let (band_u, band_v) = match surface {
                             popkern_core::geometry::surface::SurfaceGeometry::Nurbs(n) => (
-                                (0.005 * du).min(0.25 * knot_span_width(&n.knots_u, *u)),
-                                (0.005 * dv).min(0.25 * knot_span_width(&n.knots_v, *v)),
+                                (0.005 * du)
+                                    .min(0.25 * chart_window::knot_span_width(&n.knots_u, *u)),
+                                (0.005 * dv)
+                                    .min(0.25 * chart_window::knot_span_width(&n.knots_v, *v)),
                             ),
                             _ => (0.005 * du, 0.005 * dv),
                         };
@@ -475,26 +485,3 @@ pub(super) fn ray_crossing_count(
 
     Ok(count)
 }
-
-/// Width of the distinct knot span holding `x` (clamped into the knot
-/// range, the last span at the last knot); infinite when degenerate.
-fn knot_span_width(knots: &[f64], x: f64) -> f64 {
-    let mut distinct: Vec<f64> = Vec::new();
-    for &k in knots {
-        if distinct.last().is_none_or(|&last| k > last + 1e-15) {
-            distinct.push(k);
-        }
-    }
-    if distinct.len() < 2 {
-        return f64::INFINITY;
-    }
-    let i = distinct
-        .windows(2)
-        .position(|w| x < w[1])
-        .unwrap_or(distinct.len() - 2);
-    distinct[i + 1] - distinct[i]
-}
-
-#[cfg(test)]
-#[path = "classify_ray_band_tests.rs"]
-mod band_tests;

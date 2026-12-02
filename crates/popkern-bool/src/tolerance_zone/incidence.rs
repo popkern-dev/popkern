@@ -27,7 +27,7 @@ use crate::intersect::IntersectionRecord;
 /// on `records`. `linear` is a curve's tolerance when it has none.
 pub(crate) fn add_interior_incidences(
     cands: &mut [CandidateVertex],
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
     linear: f64,
 ) {
@@ -48,6 +48,8 @@ pub(crate) fn add_interior_incidences(
         by_x[lo..hi].iter().map(|&(_, i)| i).collect()
     };
     for (ri, record) in records.iter().enumerate() {
+        let [oa, ob] = operands.pair(ri);
+        let pair = [operands.body(oa), operands.body(ob)];
         let curve = &record.curve.curve_3d;
         let Some(bounds) = Bounds::of(&curve.control_points, r_max + linear) else {
             continue;
@@ -59,7 +61,7 @@ pub(crate) fn add_interior_incidences(
             if !bounds.holds(&c.position)
                 || c.incidence.iter().any(|i| {
                     matches!(i, Incidence::Record { record, .. }
-                        if *record == ri || super::branches::same_pair(records, ri, *record))
+                        if *record == ri || super::branches::same_pair(operands, records, ri, *record))
                 })
             {
                 continue;
@@ -70,7 +72,22 @@ pub(crate) fn add_interior_incidences(
             // would make them one place (PK-1180: a vertex 1.5e-6 off a
             // record split it, read within its radius plus the whole
             // tolerance).
-            let reach = c.radius + super::candidates::precise_radius(linear);
+            // A candidate of another body pair's record (the
+            // partition's table) is that record's place: it lies on this
+            // one only as two records meet, within the precise reach
+            // (W4: a ball's equator end at a seam hit, its radius two
+            // face tolerances, paved another ball's equator passing
+            // 2e-6 away on a block's top, and the block's walk dropped
+            // the piece).
+            let across = c.incidence.iter().any(|i| {
+                matches!(i, Incidence::Record { record, .. } if operands.pair(*record) != operands.pair(ri))
+            });
+            let own = if across {
+                super::candidates::precise_radius(linear)
+            } else {
+                c.radius
+            };
+            let reach = own + super::candidates::precise_radius(linear);
             if ends
                 .iter()
                 .any(|e| e.distance_to(&c.position) < c.radius + linear)
@@ -81,20 +98,15 @@ pub(crate) fn add_interior_incidences(
                 continue;
             };
             let foot = curve.point_at(s);
-            let deviation = super::candidates::record_fit_deviation(
-                operands[0],
-                operands[1],
-                record,
-                false,
-                &foot,
-            );
+            let deviation =
+                super::candidates::record_fit_deviation(pair[0], pair[1], record, false, &foot);
             let gap = foot.distance_to(&c.position);
             if gap < reach + deviation
                 || gap < reach + linear_reach
                     && gap
                         < reach
                             + lateral_deviation(
-                                operands,
+                                pair,
                                 record,
                                 (&foot, &c.position),
                                 reach,
@@ -316,7 +328,11 @@ pub(crate) fn is_t_junction(c: &CandidateVertex) -> bool {
 /// edge of tolerance 9.1e-4 pierced a cylinder at one point, a record
 /// ended at its clip's junction with the edge 4.9e-4 along, and the two
 /// stayed two vertices, a record dangling at each (1440).
-pub(crate) fn add_crossing_zones(cands: &mut [CandidateVertex], operands: [&BRep; 2], cap: f64) {
+pub(crate) fn add_crossing_zones(
+    cands: &mut [CandidateVertex],
+    operands: super::operands::Operands<'_>,
+    cap: f64,
+) {
     use popkern_core::geometry::surface::SurfaceEval;
     for c in cands.iter_mut() {
         let mut zone = c.radius;

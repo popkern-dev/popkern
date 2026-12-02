@@ -10,6 +10,7 @@
 
 mod build;
 mod crossings;
+mod identity;
 mod lamina_part;
 mod nary;
 mod region_nesting;

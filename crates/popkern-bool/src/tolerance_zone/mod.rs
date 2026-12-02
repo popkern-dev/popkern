@@ -33,9 +33,12 @@ pub(crate) mod face_path;
 pub(crate) mod face_side;
 pub(crate) mod incidence;
 pub(crate) mod meetings;
+mod meetings_candidates;
 pub(crate) mod meetings_foot;
 mod meetings_line;
+mod meetings_sample;
 mod meetings_tangent;
+pub(crate) mod operands;
 pub(crate) mod partition;
 pub(crate) mod pave_blocks;
 pub(crate) mod record_order;
@@ -45,6 +48,7 @@ pub(crate) mod resolve;
 mod resolve_record;
 pub(crate) mod shadow;
 pub(crate) mod table;
+pub(crate) mod table_over;
 
 #[cfg(test)]
 mod branch_tests;

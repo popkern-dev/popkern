@@ -50,7 +50,7 @@ fn boundary(brep: &BRep, face: FaceHandle) -> Vec<&CurveOnEdge> {
 /// edge of that face passes between them, each clear of it by more
 /// than its radius.
 pub(crate) fn opposite_sides(
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     p: &CandidateVertex,
     q: &CandidateVertex,
 ) -> bool {
@@ -69,7 +69,7 @@ pub(crate) fn opposite_sides(
             .iter()
             .any(|iq| matches!(iq, Incidence::Face { operand: o, face: f, .. } if *o == operand && *f == face));
         on_both
-            && boundary(operands[operand], face)
+            && boundary(operands.body(operand), face)
                 .into_iter()
                 .any(|c| separates(c, p, q, gap))
     })

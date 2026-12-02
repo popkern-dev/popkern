@@ -34,6 +34,9 @@ pub(crate) struct FaceContact {
     pub uv_b: (f64, f64),
     /// The signed gap there (within the linear reach).
     pub gap: f64,
+    /// Which side of A's surface (its evaluated normal) B's surface
+    /// lies near the touch, as the contact classifier read it.
+    pub side: Option<popkern_core::geometry::intersection::contact_classify::ContactSide>,
 }
 
 /// What the pass found its faces touch at where they meet in no curve:
@@ -168,6 +171,10 @@ pub(super) fn discover(
                 uv_a: c.uv1,
                 uv_b: c.uv2,
                 gap: c.gap,
+                side: match c.classification.kind {
+                    SurfaceContactKind::TangentPoint { side } => Some(side),
+                    _ => None,
+                },
             });
         }
     }

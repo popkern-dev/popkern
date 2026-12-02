@@ -15,10 +15,21 @@
 
 use crate::intersect::IntersectionRecord;
 
-/// Whether records `ra` and `rb` are distinct records of one face pair.
-pub(crate) fn same_pair(records: &[IntersectionRecord], ra: usize, rb: usize) -> bool {
+/// Whether records `ra` and `rb` are distinct records of one face pair
+/// (of one body pair: face handles of different bodies may coincide).
+pub(crate) fn same_pair(
+    operands: super::operands::Operands<'_>,
+    records: &[IntersectionRecord],
+    ra: usize,
+    rb: usize,
+) -> bool {
     match (records.get(ra), records.get(rb)) {
-        (Some(a), Some(b)) => ra != rb && a.face_a == b.face_a && a.face_b == b.face_b,
+        (Some(a), Some(b)) => {
+            ra != rb
+                && operands.pair(ra) == operands.pair(rb)
+                && a.face_a == b.face_a
+                && a.face_b == b.face_b
+        }
         _ => false,
     }
 }

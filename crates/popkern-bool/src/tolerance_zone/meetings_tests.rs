@@ -168,3 +168,30 @@ fn circles_crossing_twice_within_the_radius_meet_once_where_parallel() {
         m[0]
     );
 }
+
+/// Circles of radius 2 about (0, 0) and (0, -(4 - 1e-5)) cross twice at
+/// (±4.47e-3, -2 + 5e-6), 8.9e-3 apart at 4.5e-3 rad and 5e-6 apart
+/// between: both crossings lie within one station (chord 9.8e-2), so
+/// the stations' distances have one minimum. Two meetings, the second
+/// a pass of the first's bracket (`meetings_foot::bracket_minima`; two
+/// balls overlapping 1e-5 over a box top, whose rims cross the overlap
+/// circle so, declined in the partition). Negative control: the
+/// bracket's sides not searched (depth 0) leave one meeting.
+#[test]
+fn circles_crossing_twice_within_one_station_meet_twice() {
+    let d = 4.0 - 1e-5;
+    let records = [
+        record(circle((0.0, 0.0), 2.0)),
+        record(circle((0.0, -d), 2.0)),
+    ];
+    let m = record_meetings(&records, R);
+    let y = -d / 2.0;
+    let x = (4.0 - y * y).sqrt();
+    for at in [Point3::new(x, y, 0.0), Point3::new(-x, y, 0.0)] {
+        assert!(
+            m.iter().any(|k| k.point.distance_to(&at) < 1e-7),
+            "no meeting at {at:?}: {m:?}"
+        );
+    }
+    assert_eq!(m.len(), 2, "{m:?}");
+}

@@ -28,7 +28,7 @@ use crate::intersect::IntersectionRecord;
 const SAMPLES: usize = 5;
 
 /// Each operand's edges by the vertices they end at.
-type EdgesAt = [BTreeMap<u64, Vec<EdgeHandle>>; 2];
+type EdgesAt = Vec<BTreeMap<u64, Vec<EdgeHandle>>>;
 
 /// `brep`'s edges by end vertex, built once: a scan of every edge per
 /// record end costs a boolean its records times its operands' edges.
@@ -56,7 +56,7 @@ fn edges_at(brep: &BRep) -> BTreeMap<u64, Vec<EdgeHandle>> {
 fn group_edges(
     cands: &[CandidateVertex],
     res: &Resolution,
-    edges_at: &EdgesAt,
+    edges_at: &[BTreeMap<u64, Vec<EdgeHandle>>],
     i: usize,
 ) -> Vec<(usize, EdgeHandle)> {
     let mut out = Vec::new();
@@ -83,12 +83,12 @@ fn group_edges(
 pub(crate) fn common_block_records(
     cands: &[CandidateVertex],
     res: &Resolution,
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
     linear: f64,
 ) -> Vec<(usize, usize, EdgeHandle)> {
     let ends = super::consequences::record_end_candidates(cands, records.len());
-    let edges_at: EdgesAt = [edges_at(operands[0]), edges_at(operands[1])];
+    let edges_at: EdgesAt = operands.iter().map(edges_at).collect();
     let mut out = Vec::new();
     for (ri, [s, e]) in ends.into_iter().enumerate() {
         let (Some(s), Some(e)) = (s, e) else {

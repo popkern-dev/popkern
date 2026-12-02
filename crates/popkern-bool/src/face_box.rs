@@ -87,10 +87,16 @@ pub(crate) fn face_aabb(brep: &BRep, face_handle: FaceHandle) -> Option<Aabb> {
     // cut from a multi-wrap band) takes the control hull of the
     // sub-patch over its padded trim window: rigorous (positive
     // weights) and trim-scale, where the 5x5 whole-surface grid boxed
-    // the band (PK-493: runout corners 3x their trim).
+    // the band (PK-493: runout corners 3x their trim). A face over its
+    // whole chart takes the whole net's hull: the grid between its
+    // samples under-covers a curved patch (a NURBS ball 8.5e-4 across
+    // boxed 2.7e-5 short of its surface, and the point classifier
+    // rejected a ray's real crossing past the box, voting a point
+    // inside it outside).
     if let popkern_core::geometry::SurfaceGeometry::Nurbs(nurbs) = surf
         && let Some(hull) =
             trimmed_nurbs_hull(brep, face_handle, nurbs, (u_min, u_max), (v_min, v_max))
+                .or_else(|| nurbs.sub_patch_hull_points((u_min, u_max), (v_min, v_max)))
     {
         points.extend(hull);
         return Aabb::from_points(&points);

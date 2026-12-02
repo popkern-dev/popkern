@@ -41,7 +41,6 @@
 //! searched exactly, or declined when too large (`partition`).
 
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::topology::BRep;
 
 use super::candidates::{CandidateVertex, Incidence};
 use crate::intersect::IntersectionRecord;
@@ -148,8 +147,8 @@ pub(crate) struct Resolution {
 
 /// The operands and records the candidates' incidences refer to.
 pub(crate) struct ResolutionContext<'a> {
-    /// Operands A and B.
-    pub operands: [&'a BRep; 2],
+    /// The bodies, and each record's pair of them.
+    pub operands: super::operands::Operands<'a>,
     /// The records, indexed as the candidates' `Record` incidences.
     pub records: &'a [IntersectionRecord],
 }

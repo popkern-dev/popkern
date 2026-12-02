@@ -92,7 +92,7 @@ pub(super) fn record_vertex_reaches(body: &mut BRep, reaches: &[(Point3, f64)]) 
 /// Give each graph node a decided vertex anchors the zone the vertex
 /// grew to, where that passes the linear tolerance (`snap` finds the
 /// node at the anchor): the walk reads run directions past it.
-pub(super) fn record_node_zones(
+pub(crate) fn record_node_zones(
     graph: &mut crate::merge::graph::IntersectionGraph,
     reaches: &[(Point3, f64)],
     snap: f64,

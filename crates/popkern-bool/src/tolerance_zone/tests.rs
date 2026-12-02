@@ -110,7 +110,7 @@ fn two_vertices_of_one_operand_stay_two() {
         vertex(0, vs[1], Point3::new(0.5 * TOL, 0.0, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let res = resolve(&cands, &ctx, options(20.0 * TOL)).expect("resolves");
@@ -133,7 +133,7 @@ fn vertices_of_different_operands_within_tolerance_are_one() {
         vertex(1, vs[1], Point3::new(0.5 * TOL, 0.0, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let res = resolve(&cands, &ctx, options(20.0 * TOL)).expect("resolves");
@@ -153,7 +153,7 @@ fn a_record_curling_back_on_itself_keeps_both_ends() {
     let c = cube();
     let records = [hairpin];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let cands = vec![
@@ -175,7 +175,7 @@ fn a_record_end_beside_a_vertex_anchors_at_the_vertex() {
     let c = cube();
     let v = c.vertices.keys().next().expect("vertex");
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let mut cands = vec![
@@ -199,7 +199,7 @@ fn a_record_end_beside_a_vertex_anchors_at_the_vertex() {
 fn a_chain_grows_within_the_cap_and_declines_past_it() {
     let c = cube();
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let chain = |n: usize| -> Vec<CandidateVertex> {
@@ -242,7 +242,7 @@ fn resolution_is_independent_of_candidate_order() {
         20.0 * tol.linear(),
     );
     let ctx = ResolutionContext {
-        operands: [&a, &b],
+        operands: super::operands::Operands::two([&a, &b]),
         records: &ix.records,
     };
     let base = resolve(&cands, &ctx, options(20.0 * tol.linear())).expect("resolves");
@@ -298,7 +298,12 @@ fn a_record_ending_on_another_record_is_a_t_junction() {
             record_end(1, 0.0, false, Point3::new(1.0, 1.0, 0.0)),
             record_end(1, 1.0, true, Point3::new(1.0, gap, 0.0)),
         ];
-        super::incidence::add_interior_incidences(&mut cands, [&c, &c], &records, TOL);
+        super::incidence::add_interior_incidences(
+            &mut cands,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+            TOL,
+        );
         let found: Vec<bool> = cands.iter().map(super::incidence::is_t_junction).collect();
         assert_eq!(found, [false, false, false, junction], "gap {gap}");
         if junction {
@@ -392,9 +397,13 @@ fn a_shallow_crossing_links_its_two_computations_along_the_edge() {
                 },
             ),
         ];
-        super::incidence::add_crossing_zones(&mut cands, [&a, &b], 20.0 * TOL);
+        super::incidence::add_crossing_zones(
+            &mut cands,
+            super::operands::Operands::two([&a, &b]),
+            20.0 * TOL,
+        );
         let ctx = ResolutionContext {
-            operands: [&a, &b],
+            operands: super::operands::Operands::two([&a, &b]),
             records: &[],
         };
         let res = resolve(&cands, &ctx, options(20.0 * TOL)).expect("resolves");
@@ -419,7 +428,7 @@ fn a_record_end_off_every_boundary_is_open() {
         Point3::new(1.0, 0.0, 0.0),
     ))];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let open = |cands: &[CandidateVertex]| -> Vec<bool> {
@@ -452,7 +461,7 @@ fn a_record_end_off_every_boundary_is_open() {
         Point3::new(0.0, 0.0, 0.0),
     ]))];
     let loop_ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &loop_records,
     };
     let closed = vec![

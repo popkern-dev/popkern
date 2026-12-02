@@ -79,7 +79,9 @@ pub(crate) fn glue_result(
 /// where its operands touch, those contacts exact, the detection adding
 /// only what they do not cover (a tangent line an analytic arm is silent
 /// on, until construction traces tangent curves); the pieces as they are
-/// when it found none (the glue then detects, [`glue_result`]).
+/// when it found none, or the contact reading found the result touches
+/// nowhere (a touch whose other side the operation took away: a rod
+/// lying on a block, subtracted, leaves the block's top whole).
 ///
 /// # Errors
 ///
@@ -88,7 +90,7 @@ pub(crate) fn glue_at_touches(
     pieces: BRep,
     touches: &crate::contact_curves::Touches,
 ) -> Result<BRep, BoolError> {
-    if touches.points.is_empty() && touches.curves.is_empty() {
+    if touches.contacts.is_empty() || (touches.points.is_empty() && touches.curves.is_empty()) {
         return Ok(pieces);
     }
     let mut body = pieces.clone();

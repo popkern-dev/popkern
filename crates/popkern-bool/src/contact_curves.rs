@@ -102,6 +102,62 @@ pub(crate) fn as_contact_curve(record: &IntersectionRecord) -> CurveOnEdge {
     }
 }
 
+/// The tangent records that go to the contact reading beside the
+/// `crossing` ones, and the records the arrangement keeps: every one
+/// where nothing crosses; beside crossings, those along which the faces
+/// lie tangent (the contact classifier reads a tangent curve at the
+/// record's middle: a rod along a stepped block's top). A short record
+/// inside the band of a point touch reads tangent at every station
+/// without the faces lying along each other (a ball resting on a block
+/// beside a rod's rim, its touch record leaving the touch along the
+/// ball's seam): it is the touch's, and stays in the arrangement as it
+/// did.
+pub(crate) fn beside_crossings(
+    tangent: Vec<IntersectionRecord>,
+    crossing: Vec<IntersectionRecord>,
+    (a, b): (&BRep, &BRep),
+    tolerance: &popkern_core::tolerance::Tolerance,
+) -> (Vec<IntersectionRecord>, Vec<IntersectionRecord>) {
+    if crossing.is_empty() {
+        return (tangent, crossing);
+    }
+    let (along, touch): (Vec<_>, Vec<_>) = tangent
+        .into_iter()
+        .partition(|r| faces_lie_along(r, (a, b), tolerance));
+    (along, crossing.into_iter().chain(touch).collect())
+}
+
+/// Whether the contact classifier reads `record`'s faces tangent along a
+/// curve at its middle.
+fn faces_lie_along(
+    record: &IntersectionRecord,
+    (a, b): (&BRep, &BRep),
+    tolerance: &popkern_core::tolerance::Tolerance,
+) -> bool {
+    use popkern_core::geometry::intersection::contact_classify::{
+        ContactScale, SurfaceContactKind, classify_contact,
+    };
+    let (Some(sa), Some(sb)) = (surface_of(a, record.face_a), surface_of(b, record.face_b)) else {
+        return false;
+    };
+    let diagonal = |brep: &BRep, face| {
+        crate::face_box::face_aabb(brep, face).map(|bx| bx.min.distance_to(&bx.max))
+    };
+    let (Some(la), Some(lb)) = (diagonal(a, record.face_a), diagonal(b, record.face_b)) else {
+        return false;
+    };
+    let c = &record.curve;
+    let (t0, t1) = c.curve_3d.parameter_range();
+    let s = 0.5 * (t0 + t1);
+    let (q1, q2) = (c.curve_uv1.point_at(s), c.curve_uv2.point_at(s));
+    let scale = ContactScale {
+        linear: tolerance.linear(),
+        extent: la.min(lb),
+    };
+    classify_contact(sa, (q1.x, q1.y), sb, (q2.x, q2.y), scale)
+        .is_ok_and(|k| matches!(k.kind, SurfaceContactKind::TangentCurve { .. }))
+}
+
 /// `curves` less those whose middle lies on one of `records` within the
 /// linear reach: a record there carries the contact.
 pub(crate) fn not_on_records(

@@ -343,16 +343,11 @@ pub(crate) fn run(
         crate::merge::graph_split_at_nodes::unsplit_junctions(graph, 2.0 * linear);
     shadow.operand_junctions_unpaved =
         crate::merge::graph_split_shared::unsplit_operand_junctions(graph, 2.0 * linear);
+    let ops = super::operands::Operands::two([operands.0, operands.1]);
     if let Ok(res) = &table.resolution {
-        let common = super::common_blocks::common_block_records(
-            &table.cands,
-            res,
-            [operands.0, operands.1],
-            records,
-            linear,
-        );
+        let common =
+            super::common_blocks::common_block_records(&table.cands, res, ops, records, linear);
         shadow.common_blocks = common.len();
-        let ops = [operands.0, operands.1];
         let blocks = super::pave_blocks::pave_blocks(&table.cands, res, ops, records, linear);
         shadow.micro_blocks = blocks.iter().filter(|b| b.shrunk.is_none()).count();
         let infos = super::face_info::face_infos(&table.cands, res, ops, records, &blocks);

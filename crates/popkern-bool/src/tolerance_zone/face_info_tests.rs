@@ -61,12 +61,24 @@ fn face_info_sorts_vertices_on_and_in_and_section_blocks_per_face() {
             record_end(0, 1.0, true, far),
         ];
         let ctx = ResolutionContext {
-            operands: [&c, &c],
+            operands: super::operands::Operands::two([&c, &c]),
             records: &records,
         };
         let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
-        let blocks = pave_blocks(&cands, &res, [&c, &c], &records, TOL);
-        let infos = face_infos(&cands, &res, [&c, &c], &records, &blocks);
+        let blocks = pave_blocks(
+            &cands,
+            &res,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+            TOL,
+        );
+        let infos = face_infos(
+            &cands,
+            &res,
+            super::operands::Operands::two([&c, &c]),
+            &records,
+            &blocks,
+        );
         assert_eq!(infos.len(), faces, "{infos:?}");
         let info = &infos[&(0, face.data().as_ffi())];
         assert!(info.on_vertices.contains(&res.group_of[0]), "{info:?}");
@@ -117,11 +129,17 @@ fn a_vertex_record_names_its_splits_and_consequences() {
         record_end(1, 1.0, true, Point3::new(5.0 + 0.1 * TOL, 0.0, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
-    let blocks = pave_blocks(&cands, &res, [&c, &c], &records, TOL);
+    let blocks = pave_blocks(
+        &cands,
+        &res,
+        super::operands::Operands::two([&c, &c]),
+        &records,
+        TOL,
+    );
     let vertices = vertex_records(&cands, &res, &records, &blocks);
     assert_eq!(vertices.len(), res.groups.len());
     let first = &vertices[res.group_of[0]];

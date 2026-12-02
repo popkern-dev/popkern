@@ -18,13 +18,13 @@ use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 /// Multiple of the linear tolerance a vertex may grow to without a
 /// crossing angle explaining it: the graph's own record-end adoption
 /// radius, so the table never identifies what the graph would not.
-const GROWTH_CAP_FACTOR: f64 = 20.0;
+pub(super) const GROWTH_CAP_FACTOR: f64 = 20.0;
 
 /// The largest component searched exactly for its fewest vertices
 /// (plan §4.3a: components are small in practice; the search over 12
 /// candidates visits at most the Bell number B₁₂ ≈ 4.2e6 partitions,
 /// pruned by the best found and the lower bound).
-const EXACT_PARTITION_LIMIT: usize = 12;
+pub(super) const EXACT_PARTITION_LIMIT: usize = 12;
 
 /// Where a record's vertices lie, as the table decided them.
 #[derive(Debug, Clone)]
@@ -88,10 +88,11 @@ pub(crate) fn build(
 ) -> VertexTable {
     let cap = GROWTH_CAP_FACTOR * linear;
     let mut cands = collect_candidates(a, b, (hits, contacts), records, linear, cap);
-    super::incidence::add_interior_incidences(&mut cands, [a, b], records, linear);
-    super::incidence::add_crossing_zones(&mut cands, [a, b], cap);
+    let ops = super::operands::Operands::two([a, b]);
+    super::incidence::add_interior_incidences(&mut cands, ops, records, linear);
+    super::incidence::add_crossing_zones(&mut cands, ops, cap);
     let ctx = ResolutionContext {
-        operands: [a, b],
+        operands: ops,
         records,
     };
     let mut resolution = resolve(
@@ -103,7 +104,7 @@ pub(crate) fn build(
         },
     );
     if let Ok(res) = &mut resolution {
-        super::anchor::anchor_on_most_edges(&cands, [a, b], linear, res);
+        super::anchor::anchor_on_most_edges(&cands, ops, linear, res);
     }
     if resolution.is_err() {
         emit_decline_artifact(&cands, &resolution, records);
@@ -118,7 +119,7 @@ pub(crate) fn build(
 
 /// Each record meeting's group: its anchor and every member's source
 /// and position (the `arrangement` trace topic).
-fn trace_meeting_groups(cands: &[CandidateVertex], res: &Resolution) {
+pub(super) fn trace_meeting_groups(cands: &[CandidateVertex], res: &Resolution) {
     for (i, c) in cands.iter().enumerate() {
         if c.source != SourceKind::RecordMeeting {
             continue;
@@ -432,7 +433,7 @@ impl VertexTable {
     /// resolution declined.
     pub(crate) fn record_edge_blocks(
         &self,
-        operands: [&BRep; 2],
+        operands: super::operands::Operands<'_>,
         records: &[IntersectionRecord],
         linear: f64,
     ) -> Vec<RecordEdgeBlock> {

@@ -172,9 +172,22 @@ pub(crate) fn collect_candidates(
     linear: f64,
     cap: f64,
 ) -> Vec<CandidateVertex> {
+    collect_pair_candidates((a, b), (hits, contacts), records, (linear, cap), true)
+}
+
+/// [`collect_candidates`] of one body pair, its records' meetings among
+/// them when `meetings` asks (the partition's table meets every pair's
+/// records together instead).
+pub(crate) fn collect_pair_candidates(
+    (a, b): (&BRep, &BRep),
+    (hits, contacts): (&[EdgeFaceHit], &[FaceContact]),
+    records: &[IntersectionRecord],
+    (linear, cap): (f64, f64),
+    meetings: bool,
+) -> Vec<CandidateVertex> {
     let operands = [a, b];
     let mut out = Vec::new();
-    collect_sites(a, b, hits, records, linear, &mut out);
+    collect_sites((a, b), hits, records, (linear, meetings), &mut out);
     out.extend(super::contact_candidates::contact_candidates(
         (a, b),
         contacts,
@@ -296,11 +309,10 @@ fn hit_radius(operands: [&BRep; 2], hit: &EdgeFaceHit, linear: f64) -> f64 {
 /// The interference sites of a boolean: its interfering edge-face hits
 /// (`interfering_hits`) and the ends of `records`, pushed onto `out`.
 fn collect_sites(
-    a: &BRep,
-    b: &BRep,
+    (a, b): (&BRep, &BRep),
     hits: &[EdgeFaceHit],
     records: &[IntersectionRecord],
-    linear: f64,
+    (linear, meetings): (f64, bool),
     out: &mut Vec<CandidateVertex>,
 ) {
     let operands = [a, b];
@@ -389,7 +401,13 @@ fn collect_sites(
             });
         }
     }
-    out.extend(super::meetings::meeting_candidates((a, b), records, linear));
+    if meetings {
+        out.extend(super::meetings_candidates::meeting_candidates(
+            super::operands::Operands::two([a, b]),
+            records,
+            linear,
+        ));
+    }
 }
 
 /// Whether `hit` lies within `reach` of an end of a record on its

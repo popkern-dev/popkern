@@ -155,7 +155,11 @@ pub(super) fn decide(
         operand_paves: table.operand_edge_paves(),
         hit_paves: table.hit_edge_paves(),
         common_blocks: if partial_overlaps {
-            table.record_edge_blocks([a, b], &records, linear)
+            table.record_edge_blocks(
+                crate::tolerance_zone::operands::Operands::two([a, b]),
+                &records,
+                linear,
+            )
         } else {
             Vec::new()
         },

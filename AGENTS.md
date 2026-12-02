@@ -238,9 +238,27 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   are held (operand-qualified `FacePair`s); a region bounded by several
   shells (a body floating in another, an operand's cavity) keeps them
   together (`partition/region_nesting.rs`); sheets enter as laminae
-  that cut regions without bounding volume (PK-978); record crossings of
-  different pairs adopt a node within 20 tolerances
-  (`partition/crossings.rs`), so crowded triple points share a vertex.
+  that cut regions without bounding volume (PK-978); vertex identity is one
+  vertex table over every overlapping pair (W4, `partition/identity.rs`,
+  `tolerance_zone/table_over.rs`, the table reading bodies through
+  `tolerance_zone::operands::Operands`: each record's body pair):
+  records of different pairs meet on a face of one body as one pair's
+  records do, so a triple point is one vertex, and a candidate of
+  another pair's record lies on a record only within the precise
+  reach; a table that declines falls back to the graph's identity
+  with the crossing split (`partition/crossings.rs`), a
+  `VertexTableFallback partition` shadow line. The meeting search
+  samples a long curve again near a short one it may cross
+  (`meetings_sample::near_other`), searches each side of a refined
+  meeting's bracket again for a second pass (two shallow crossings
+  within one station, `meetings_foot::bracket_minima`), and meets
+  records of different pairs passing within the search radius but
+  not the reach where they come within the reach, one place per
+  stretch at its nearest point (`meetings_candidates.rs`: two rims
+  1.5e-6 deep in each other cross twice; one pair's records are
+  placed at their exact contact instead). A trim residue meets no
+  record of its own pair but does meet another pair's (a residue of
+  (A, B) crossing a record of (B, C) on a face of B is a vertex).
   When a stage still declines, `nary_boolean` falls back to
   two-operand booleans, logged as a `PartitionFallback` shadow line.
   In the feature tree they are `Feature::Split { tools, keep }`,
@@ -388,9 +406,20 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   just beside it, and the ring is no wider than a quarter of either
   surface's sharpest radius there, PK-1179). An
   arm meeting a touch emits no curve, as every arm does: contacts are
-  typed beside. A boolean whose operands meet in no curve classifies
-  only by probes that agree off the other body's boundary and declines
-  `BoolError::RelationUndecided` otherwise. Records meeting inside one
+  typed beside. A boolean whose operands meet in no curve is classified
+  by its touches (W3d, `operation_contact_sides.rs`: each tangent
+  point's side, the contact classifier's, with the faces' material
+  sides, says apart, A in B or B in A), probes off the other body's
+  boundary confirming: probes contradicting the touches decline
+  `BoolError::RelationUndecided` (a `ContactSidesContradicted` shadow
+  line), probes that disagree leave the touches to decide
+  (`ContactSidesDecided`), and without a touch read the probes decide
+  alone and decline undecided as before. The ray classifier boxes a
+  NURBS face over its whole chart by its control net's hull and reads
+  a hit past a closed chart's seam a period over
+  (`classify_ray_chart_window.rs`): the grid-sampled box and the
+  skipped seam hit voted points inside NURBS balls and revolved
+  bodies outside. Records meeting inside one
   another on a face are split there (`tolerance_zone/meetings.rs`),
   the one rule for records of one face pair passing within the
   tolerance (the vertex table's old branch rule is retired). A key
@@ -440,6 +469,16 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   (`general::held_contacts`; the N-ary fold carries each step's
   contacts that still lie on its result). STEP healing welds a vertex
   loop's vertex only within its face's piece.
+  A record its faces are tangent along (`contact_curves::
+  is_contact_curve`) bounds no region: in every boolean, two-operand
+  and the partition's pairs alike, it leaves the arrangement and goes
+  to the contact reading as a curve; beside crossing records, those the
+  contact classifier reads tangent along a curve at their middle
+  (`contact_curves::beside_crossings`; `tangent_records_beside_crossings.rs`:
+  a rod along a stepped block's top running into the step), a short
+  record inside a point touch's band staying in the arrangement; the
+  general glue imprints a curve only where the reading found the
+  result touches.
   `tangent_record_consumers.rs` puts line, circle and point contact
   bodies through validation, the general mesher, region measures,
   STEP both ways and a boolean (W3.8). `glue_touching` gives an

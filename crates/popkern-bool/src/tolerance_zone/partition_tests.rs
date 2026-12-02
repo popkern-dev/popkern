@@ -62,7 +62,7 @@ fn an_early_join_costing_a_vertex_is_searched_out() {
     let c = cube();
     let records = records();
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let cands = early_join();
@@ -83,7 +83,7 @@ fn a_component_too_large_to_search_declines_when_not_provably_minimal() {
     let c = cube();
     let records = records();
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     match resolve(&early_join(), &ctx, options(0)) {
@@ -108,7 +108,7 @@ fn a_pass_reaching_the_lower_bound_is_minimal_without_search() {
         vertex(0, vs[1], Point3::new(0.5 * TOL, 0.0, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let res = resolve(&cands, &ctx, options(0)).expect("minimal by its bound");

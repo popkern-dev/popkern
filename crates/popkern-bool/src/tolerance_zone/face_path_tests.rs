@@ -39,7 +39,7 @@ fn face_with(brep: &BRep, kind: impl Fn(&SurfaceGeometry) -> bool) -> FaceHandle
 
 fn groups(brep: &BRep, cands: &[CandidateVertex]) -> super::resolve::Resolution {
     let ctx = ResolutionContext {
-        operands: [brep, brep],
+        operands: super::operands::Operands::two([brep, brep]),
         records: &[],
     };
     resolve(cands, &ctx, options(10.0 * TOL)).expect("resolves")

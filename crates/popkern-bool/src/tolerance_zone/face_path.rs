@@ -21,7 +21,6 @@
 //! the rule separates nothing outside its seam, pole and fold fixtures.
 
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::topology::BRep;
 
 use super::candidates::{CandidateVertex, Incidence};
 
@@ -40,7 +39,7 @@ fn nearest_branch(d: f64, period: Option<f64>) -> f64 {
 /// when it exceeds their zones together: they are a whole stretch of
 /// the face apart however close in space.
 pub(crate) fn separation_along_face(
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     p: &CandidateVertex,
     q: &CandidateVertex,
 ) -> Option<f64> {

@@ -4,6 +4,8 @@
 //! select, and merge in sequence, handling the no-intersection shortcut
 //! and accumulating diagnostics on failure.
 
+#[path = "operation_contact_sides.rs"]
+pub(crate) mod contact_sides;
 #[path = "operation_helpers.rs"]
 pub(crate) mod helpers;
 #[path = "operation_pcurve_coherence.rs"]
@@ -276,21 +278,22 @@ pub(super) fn execute_boolean_pipeline(
         );
     }
     // Records along which the faces are tangent are where the operands
-    // touch: when every record is one, they meet in no crossing, and the
-    // records go to the contact reading as curves (W3c).
-    let mut contact_curves = Vec::new();
-    if !intersection_result.records.is_empty()
-        && intersection_result
-            .records
-            .iter()
-            .all(|r| crate::contact_curves::is_contact_curve(r, (a, b), tolerance))
-    {
-        contact_curves = intersection_result
-            .records
-            .drain(..)
-            .map(|r| crate::contact_curves::as_contact_curve(&r))
-            .collect();
-    }
+    // touch, not where one crosses into the other: material keeps its
+    // side across them, so they bound no region and leave the
+    // arrangement, going to the contact reading as curves (W3c), every
+    // one of them, beside crossing records too (a rod lying along a
+    // stepped block's lower top and running into the step: the line
+    // in the arrangement was merged away and the union served touching
+    // itself along it).
+    let (tangent, crossing): (Vec<_>, Vec<_>) = std::mem::take(&mut intersection_result.records)
+        .into_iter()
+        .partition(|r| crate::contact_curves::is_contact_curve(r, (a, b), tolerance));
+    let (tangent, crossing) =
+        crate::contact_curves::beside_crossings(tangent, crossing, (a, b), tolerance);
+    intersection_result.records = crossing;
+    intersection_result
+        .contact_curves
+        .extend(tangent.iter().map(crate::contact_curves::as_contact_curve));
     // Coincident-body containment shortcut — verified geometrically
     // (see `operation_containment.rs`), with or without records: two
     // identical cones a thousandth the size met in no record, and the
@@ -326,10 +329,7 @@ pub(super) fn execute_boolean_pipeline(
                 &intersection_result,
                 tolerance.linear(),
             ),
-            curves: contact_curves
-                .into_iter()
-                .chain(intersection_result.contact_curves.iter().cloned())
-                .collect(),
+            curves: intersection_result.contact_curves.clone(),
             contacts: Vec::new(),
         };
         let result = handle_no_intersection(
@@ -338,6 +338,7 @@ pub(super) fn execute_boolean_pipeline(
             b.clone(),
             &intersection_result.aabbs_a,
             &intersection_result.aabbs_b,
+            &intersection_result.contacts,
             tolerance,
         );
         return result.map(|body| (body, touches));

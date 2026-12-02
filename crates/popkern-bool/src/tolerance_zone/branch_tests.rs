@@ -65,14 +65,19 @@ fn two_branches_half_a_tolerance_apart_are_one_vertex() {
         record_end(1, 1.0, true, Point3::new(1.0, 0.5 * TOL, 0.0)),
         on_record(0, 0.5, Point3::new(1.0, 0.0, 0.0)),
     ];
-    super::incidence::add_interior_incidences(&mut cands, [&c, &c], &records, TOL);
+    super::incidence::add_interior_incidences(
+        &mut cands,
+        super::operands::Operands::two([&c, &c]),
+        &records,
+        TOL,
+    );
     assert!(
         !super::incidence::is_t_junction(&cands[0]),
         "a branch's end is not on another branch: {:?}",
         cands[0].incidence
     );
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
@@ -98,7 +103,7 @@ fn pieces_of_one_branch_and_junctions_of_two_pairs_are_one_vertex() {
         record_end(1, 0.0, false, Point3::new(1.0, 0.5 * TOL, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &pieces,
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
@@ -127,10 +132,15 @@ fn pieces_of_one_branch_and_junctions_of_two_pairs_are_one_vertex() {
             100.0, 0.0, 0.0,
         ))
         .expect("cube away");
-    super::incidence::add_interior_incidences(&mut cands, [&far, &far], &pairs, TOL);
+    super::incidence::add_interior_incidences(
+        &mut cands,
+        super::operands::Operands::two([&far, &far]),
+        &pairs,
+        TOL,
+    );
     assert!(super::incidence::is_t_junction(&cands[0]));
     let ctx = ResolutionContext {
-        operands: [&far, &far],
+        operands: super::operands::Operands::two([&far, &far]),
         records: &pairs,
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");

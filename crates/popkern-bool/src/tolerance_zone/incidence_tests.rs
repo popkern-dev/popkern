@@ -95,10 +95,18 @@ fn a_point_of_an_imprecise_edge_has_the_edges_tolerance_as_its_zone() {
         key: (SourceKind::RecordEndpoint, 0, 0, 0, 0),
     };
     let mut precise = [cand()];
-    add_crossing_zones(&mut precise, [&body, &body], 1e-3);
+    add_crossing_zones(
+        &mut precise,
+        super::operands::Operands::two([&body, &body]),
+        1e-3,
+    );
     assert_eq!(precise[0].zone, TOL);
     body.edges[edge].tolerance = Some(9.1e-4);
     let mut imprecise = [cand()];
-    add_crossing_zones(&mut imprecise, [&body, &body], 1e-3);
+    add_crossing_zones(
+        &mut imprecise,
+        super::operands::Operands::two([&body, &body]),
+        1e-3,
+    );
     assert_eq!(imprecise[0].zone, 9.1e-4);
 }

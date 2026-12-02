@@ -18,7 +18,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval as _;
-use popkern_core::topology::{BRep, EdgeHandle};
+use popkern_core::topology::EdgeHandle;
 
 use super::candidates::{CandidateVertex, Incidence, SourceKind};
 use super::resolve::Resolution;
@@ -30,7 +30,11 @@ use super::resolve::Resolution;
 /// tolerance of its own holds its hit within it: measured at the bare
 /// reach, a hit 9.6e-4 off its imported edge's curve counted on no edge
 /// and its group moved 5.9e-4 onto a record end).
-fn edges_on(c: &CandidateVertex, operands: [&BRep; 2], (linear, reach): (f64, f64)) -> usize {
+fn edges_on(
+    c: &CandidateVertex,
+    operands: super::operands::Operands<'_>,
+    (linear, reach): (f64, f64),
+) -> usize {
     c.incidence
         .iter()
         .filter(|inc| match **inc {
@@ -53,7 +57,7 @@ fn edges_on(c: &CandidateVertex, operands: [&BRep; 2], (linear, reach): (f64, f6
 /// grows to cover every member's ball from the new anchor.
 pub(crate) fn anchor_on_most_edges(
     cands: &[CandidateVertex],
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     linear: f64,
     res: &mut Resolution,
 ) {

@@ -58,7 +58,7 @@ fn a_point_never_joins_a_vertex_across_another_along_a_record() {
         interior(0.5 * x(1.2), Point3::new(x(1.2), 0.0, 0.0)),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");
