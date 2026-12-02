@@ -9,9 +9,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::contact_classify::{ContactScale, SurfaceContactKind};
-use popkern_core::geometry::intersection::contact_discovery::{
-    ContactSearch, find_surface_contacts,
-};
+use popkern_core::geometry::intersection::contact_discovery::ContactSearch;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -45,7 +43,7 @@ pub(crate) type PassContacts = (
 );
 
 /// The faces' size: the larger window's diagonal in space.
-fn extent(inp: &PairInputs<'_>, tolerance: &Tolerance) -> f64 {
+pub(super) fn extent(inp: &PairInputs<'_>, tolerance: &Tolerance) -> f64 {
     let diagonal = |s: &SurfaceGeometry, ((u0, u1), (v0, v1)): ((f64, f64), (f64, f64))| {
         use popkern_core::geometry::surface::SurfaceEval as _;
         s.point_at(u0, v0).distance_to(&s.point_at(u1, v1))
@@ -58,7 +56,7 @@ fn extent(inp: &PairInputs<'_>, tolerance: &Tolerance) -> f64 {
 /// Whether the pair's NURBS face window is proved farther than the
 /// linear reach from the other, analytic, surface: no touch to search
 /// for (`self_contact::patches_clear`).
-fn proved_apart(inp: &PairInputs<'_>, tolerance: &Tolerance) -> bool {
+pub(super) fn proved_apart(inp: &PairInputs<'_>, tolerance: &Tolerance) -> bool {
     use crate::postprocess::self_contact::patches_clear::window_clear_of_surface;
     let pad = tolerance.linear_reach();
     match (inp.surf_a, inp.surf_b) {
@@ -105,56 +103,19 @@ fn cylinders_cannot_touch(
     (d - (r1 + r2)).abs() > pad && (d - (r1 - r2).abs()).abs() > pad
 }
 
-/// Search the unique pair `inp` for contacts.
-fn search(inp: &PairInputs<'_>, tolerance: &Tolerance) -> ContactSearch {
-    find_surface_contacts(
-        inp.surf_a,
-        inp.r1,
-        inp.surf_b,
-        inp.r2,
-        ContactScale {
-            linear: tolerance.linear(),
-            extent: extent(inp, tolerance),
-        },
-    )
-}
-
-/// The touches of each task's faces: every unique pair whose solve found
-/// no curve is searched (a pair meeting in a curve has its meetings as
-/// records, design §4.8), and each of its tasks keeps the isolated
-/// touches within the linear reach lying on both of its trimmed faces.
+/// The touches of each task's faces: every unique pair whose typed solve
+/// found no curve was searched (`ContactSearchPolicy::WhereNoCurve`: a
+/// pair meeting in a curve has its meetings as records, design §4.8),
+/// and each of its tasks keeps the isolated touches within the linear
+/// reach lying on both of its trimmed faces.
 /// Tangent curves are W3c's, never point candidates.
 pub(super) fn discover(
     (tasks, unique_of_task): (&[FacePairTask], &[Option<usize>]),
     unique: &[&PairInputs<'_>],
-    solved: &[Result<
-        popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult,
-        String,
-    >],
+    searches: &[Option<ContactSearch>],
     (a, b): (&BRep, &BRep),
     (tolerance, solve_ms): (&Tolerance, f64),
 ) -> PassContacts {
-    let clock = popkern_core::time::Stopwatch::start();
-    let curveless = |ui: usize| {
-        solved[ui]
-            .as_ref()
-            .is_ok_and(|r| r.intersections.is_empty())
-    };
-    let searches: Vec<Option<ContactSearch>> = {
-        let one = |ui: usize| {
-            (curveless(ui) && !proved_apart(unique[ui], tolerance))
-                .then(|| search(unique[ui], tolerance))
-        };
-        #[cfg(feature = "parallel")]
-        {
-            use rayon::prelude::*;
-            (0..unique.len()).into_par_iter().map(one).collect()
-        }
-        #[cfg(not(feature = "parallel"))]
-        {
-            (0..unique.len()).map(one).collect()
-        }
-    };
     let reach = tolerance.linear_reach();
     let mut out = Vec::new();
     let mut curves = Vec::new();
@@ -208,10 +169,9 @@ pub(super) fn discover(
         let searched = searches.iter().flatten().count();
         let contacts: usize = searches.iter().flatten().map(|s| s.contacts.len()).sum();
         crate::complex_shadow::append_log_line(&format!(
-            "ContactDiscovery pairs {} searched {searched} contacts {contacts} kept {} search_ms {:.2} solve_ms {solve_ms:.2}",
+            "ContactDiscovery pairs {} searched {searched} contacts {contacts} kept {} solve_ms {solve_ms:.2}",
             unique.len(),
             out.len(),
-            clock.elapsed_ms().unwrap_or(0.0)
         ));
     }
     (out, curves)

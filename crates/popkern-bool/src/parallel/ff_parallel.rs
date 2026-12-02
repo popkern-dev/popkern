@@ -11,7 +11,10 @@
 //! no interior mutability), so sharing both solids across threads is
 //! sound without locks.
 
-use popkern_core::geometry::intersection::intersect_surfaces_with_seeds;
+use popkern_core::geometry::intersection::surface_surface_typed::{
+    ContactSearchPolicy, TypedIntersectionOptions, TypedSurfaceIntersection,
+    intersect_surfaces_typed_with,
+};
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -31,8 +34,6 @@ pub(crate) mod ff_parallel_contacts;
 pub(crate) mod ff_parallel_reach;
 #[path = "ff_parallel_residue.rs"]
 mod ff_parallel_residue;
-#[path = "ff_parallel_touch_rings.rs"]
-mod ff_parallel_touch_rings;
 #[path = "ff_parallel_trace.rs"]
 mod ff_parallel_trace;
 pub(crate) use ff_parallel_trace::TraceFlags;
@@ -172,16 +173,30 @@ pub(crate) fn process_pairs(
             unique_of_task[ti] = Some(idx);
         }
     }
+    // One typed solve per unique pair (W3.6): the curves less the
+    // touch bands (a touch is a contact, never a curve) and, where the
+    // pair meets in no curve and its windows are not proved apart, the
+    // contacts (`ff_parallel_contacts`).
     let solve = |inp: &PairInputs<'_>| {
-        intersect_surfaces_with_seeds(
-            inp.surf_a, inp.r1.0, inp.r1.1, inp.surf_b, inp.r2.0, inp.r2.1, tolerance, inp.seeds,
+        let contacts = if ff_parallel_contacts::proved_apart(inp, tolerance) {
+            ContactSearchPolicy::Never
+        } else {
+            ContactSearchPolicy::WhereNoCurve
+        };
+        intersect_surfaces_typed_with(
+            (inp.surf_a, inp.r1),
+            (inp.surf_b, inp.r2),
+            tolerance,
+            TypedIntersectionOptions {
+                seeds: inp.seeds,
+                extent: ff_parallel_contacts::extent(inp, tolerance),
+                contacts,
+            },
         )
         .map_err(|e| e.to_string())
     };
     let solve_clock = popkern_core::time::Stopwatch::start();
-    let ssi: Vec<
-        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, String>,
-    > = {
+    let typed: Vec<Result<TypedSurfaceIntersection, String>> = {
         #[cfg(feature = "parallel")]
         {
             if !trace.any() {
@@ -196,19 +211,23 @@ pub(crate) fn process_pairs(
             unique.iter().map(|u| solve(u)).collect()
         }
     };
-
-    // A small closed curve round a touch is the touch.
-    let ssi: Vec<_> = ssi
+    let solve_ms = solve_clock.elapsed_ms().unwrap_or(0.0);
+    let (ssi, searches): (Vec<_>, Vec<_>) = typed
         .into_iter()
-        .zip(&unique)
-        .map(|(r, inp)| r.map(|res| ff_parallel_touch_rings::drop_touch_rings(res, inp, tolerance)))
-        .collect();
+        .map(|r| match r {
+            Ok(t) => (Ok(t.curves), t.contacts),
+            Err(e) => (Err(e), None),
+        })
+        .unzip();
+    let ssi: Vec<
+        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, String>,
+    > = ssi;
     let contacts = ff_parallel_contacts::discover(
         (tasks, &unique_of_task),
         &unique,
-        &ssi,
+        &searches,
         (a, b),
-        (tolerance, solve_clock.elapsed_ms().unwrap_or(0.0)),
+        (tolerance, solve_ms),
     );
     // Per-task clip + classify from the shared solve, in task
     // order (rayon's ordered collect keeps the output positionally
