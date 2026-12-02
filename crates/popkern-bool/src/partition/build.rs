@@ -51,6 +51,9 @@ pub(super) struct Built {
     /// The complex shells bounding each region, in `regions` order,
     /// the outer shell first (`region_nesting`).
     pub region_shells: Vec<Vec<usize>>,
+    /// Where body pairs touch off their records, points and tangent
+    /// curves, for the contact reading of a selection (W3e).
+    pub touches: crate::contact_curves::Touches,
 }
 
 /// Build the complex of `bodies` and read off its bounded regions, each
@@ -85,6 +88,7 @@ pub(super) fn build(
     // overlap (their records then run along the faces' own edges).
     let mut overlaps: Vec<FacePair> = Vec::new();
     let mut partial = false;
+    let mut touches = crate::contact_curves::Touches::default();
     for i in 0..bodies.len() {
         for j in i + 1..bodies.len() {
             if !boxes_overlap(&boxes[i], &boxes[j], linear) {
@@ -115,6 +119,15 @@ pub(super) fn build(
             if !ix.coincidence.face_overlaps.is_empty() {
                 records.retain(|r| r.residue_owner_a.is_none());
             }
+            touches.points.extend(
+                crate::tolerance_zone::contact_candidates::touches_on_no_record(
+                    (bodies[i], bodies[j]),
+                    &ix,
+                    &records,
+                    linear,
+                ),
+            );
+            touches.curves.extend(ix.contact_curves.iter().cloned());
             crate::merge::graph_split_node::split_edges_at_face_hits(
                 &mut graph,
                 &ix.edge_face_hits,
@@ -202,6 +215,7 @@ pub(super) fn build(
         complex,
         regions: out,
         region_shells,
+        touches,
     })
 }
 

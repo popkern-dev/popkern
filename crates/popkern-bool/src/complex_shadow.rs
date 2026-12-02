@@ -134,6 +134,13 @@ pub fn take_complex_rescue_events() -> Vec<ComplexRescueEvent> {
         .unwrap_or_default()
 }
 
+/// Whether shadow lines are written for this process
+/// (`POPKERN_COMPLEX_SHADOW_LOG` set): the validators that only report
+/// run then (the corpus oracle's census, W3e).
+pub(crate) fn log_enabled() -> bool {
+    std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG").is_some()
+}
+
 /// Whether shadow comparison is on for this process.
 pub(crate) fn shadow_enabled() -> bool {
     std::env::var_os("POPKERN_COMPLEX_SHADOW").is_some_and(|v| v == "1")

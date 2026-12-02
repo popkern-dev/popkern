@@ -118,19 +118,9 @@ pub(crate) fn answer_contacts(
     // contact is read from the topology (tangency design §4.8, W3b);
     // the served body stays as built.
     let marked = marked_with(&served, touches)?;
-    let mut contacts =
-        crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance);
+    let contacts = crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance);
     if contacts.is_empty() {
-        contacts = crate::postprocess::shell_contact::shell_contacts(&served, tolerance);
-        missed_contact("shell", &contacts);
-    }
-    if contacts.is_empty() {
-        // One shell touching itself where none of its topology stands
-        // (PK-1155).
-        contacts = crate::postprocess::self_contact::self_contacts(&served, tolerance);
-        missed_contact("self", &contacts);
-    }
-    if contacts.is_empty() {
+        validate_no_missed_contact(&served, tolerance);
         return Ok(served);
     }
     match policy {
@@ -150,7 +140,10 @@ pub(crate) fn answer_contacts(
 /// it holding the touch (`BRep::mark_contact_point`): two in one place
 /// where both touching faces survive; one alone (the result kept one of
 /// the touching faces) is no touch and makes nothing.
-fn marked_with(body: &BRep, touches: &crate::contact_curves::Touches) -> Result<BRep, BoolError> {
+pub(crate) fn marked_with(
+    body: &BRep,
+    touches: &crate::contact_curves::Touches,
+) -> Result<BRep, BoolError> {
     let mut marked = body.clone();
     for c in &touches.curves {
         // A curve core cannot imprint yet (a closed one cutting a
@@ -175,10 +168,28 @@ fn marked_with(body: &BRep, touches: &crate::contact_curves::Touches) -> Result<
     Ok(marked)
 }
 
-/// A `MissedContact` shadow line for contacts a search found where the
-/// result's topology holds none (tangency design §4.8, W3e): what
-/// construction has yet to carry before the searches become validators.
-fn missed_contact(search: &str, contacts: &[crate::error::NonManifoldContact]) {
+/// The post-construction searches as a validator (tangency design
+/// §4.8 item 5, W3e): where the topology construction marked holds no
+/// contact, two shells touching (`shell_contacts`) or one shell touching
+/// itself where none of its topology stands (`self_contacts`, PK-1155)
+/// is a touch construction missed, recorded as a `MissedContact` shadow
+/// line. It decides nothing: the contact is construction's, read from
+/// its topology, and the searches run only where shadow lines are
+/// written (the corpus oracle), since in production they would cost the
+/// whole search on every contact-free result to change no answer.
+pub(crate) fn validate_no_missed_contact(served: &BRep, tolerance: &Tolerance) {
+    if !crate::complex_shadow::log_enabled() {
+        return;
+    }
+    let shell = crate::postprocess::shell_contact::shell_contacts(served, tolerance);
+    let (search, contacts) = if shell.is_empty() {
+        (
+            "self",
+            crate::postprocess::self_contact::self_contacts(served, tolerance),
+        )
+    } else {
+        ("shell", shell)
+    };
     if let Some(c) = contacts.first() {
         crate::complex_shadow::append_log_line(&format!(
             "MissedContact {search} {} at {:?}",

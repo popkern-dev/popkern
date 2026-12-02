@@ -69,11 +69,27 @@ pub(crate) fn touches_without_records(
     ix: &crate::intersect::IntersectionResult,
     linear: f64,
 ) -> Vec<popkern_core::geometry::Point3> {
+    touches_on_no_record((a, b), ix, &[], linear)
+}
+
+/// Where a pair of operands touches off its `records`: the vertex table
+/// over the pair's contacts, interfering edge-face hits and records,
+/// each group holding a surface contact, or an edge resting on a face
+/// on no record, once (`VertexTable::isolated_contacts`). The
+/// partition's pairs, whose vertex identity is still the graph's, carry
+/// their touches to the contact reading by it (W3e). Empty when the
+/// table declines.
+pub(crate) fn touches_on_no_record(
+    (a, b): (&BRep, &BRep),
+    ix: &crate::intersect::IntersectionResult,
+    records: &[crate::intersect::IntersectionRecord],
+    linear: f64,
+) -> Vec<popkern_core::geometry::Point3> {
     if ix.contacts.is_empty() && ix.edge_face_hits.is_empty() {
         return Vec::new();
     }
-    let hits = super::candidates::interfering_hits((a, b), ix, &[], linear);
-    super::table::build((a, b), (&hits, &ix.contacts), &[], linear)
+    let hits = super::candidates::interfering_hits((a, b), ix, records, linear);
+    super::table::build((a, b), (&hits, &ix.contacts), records, linear)
         .isolated_contacts((a, b), linear)
 }
 

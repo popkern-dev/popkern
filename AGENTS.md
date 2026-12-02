@@ -426,7 +426,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   face read on its own closed-form box), a cylinder and a NURBS face
   none of whose normals is across the axis searched by their edges
   alone (PK-1175), planar faces of
-  segments by their exact gap, faces on one surface by their edges), and `glue_touching` gives an
+  segments by their exact gap, faces on one surface by their edges).
+  A boolean's contacts are construction's (W3e): its touches on no
+  record marked on a reading copy and read from the topology
+  (`zero_thickness_contacts`), the partition's carried per body pair
+  (`touches_on_no_record`); the two searches only validate a
+  contact-free result, run where shadow lines are written
+  (`validate_no_missed_contact`, a `MissedContact` line). `glue_touching` gives an
   edge resting on a face, of another piece or its own, a vertex at the
   root of `C′ · N` (`touch_points.rs`). A closed edge's fins leave
   its vertex at opposite ends: fans and `contacts()` read them by sense

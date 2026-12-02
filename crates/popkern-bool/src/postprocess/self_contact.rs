@@ -1,5 +1,7 @@
 //! A shell touching itself: two of its faces that share no vertex
-//! meeting at a point or along a curve (PK-1155).
+//! meeting at a point or along a curve (PK-1155). The boolean's
+//! validator of a contact-free result (W3e, beside `shell_contact`):
+//! construction decides the contacts.
 //!
 //! The shell-contact search compares faces of different shells, and the
 //! copy tests read vertices and edges in one place: a result that

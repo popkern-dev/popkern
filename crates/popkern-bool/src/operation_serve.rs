@@ -238,13 +238,15 @@ pub(super) fn select_and_serve(
             // The caller declines any served body that touches itself
             // (`execute_boolean_full`): only a contact-free body serves
             // as it is.
-            let touches = || {
-                !crate::postprocess::zero_thickness::zero_thickness_contacts(&body, tolerance)
-                    .is_empty()
-                    || !crate::postprocess::shell_contact::shell_contacts(&body, tolerance)
+            // Its contacts are construction's, read from the topology
+            // with the touches marked (W3e).
+            let touches_itself = || {
+                super::sense_rescue::marked_with(&body, touches).map_or(true, |marked| {
+                    !crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)
                         .is_empty()
+                })
             };
-            if body.validate_all().is_empty() && !touches() {
+            if body.validate_all().is_empty() && !touches_itself() {
                 return Ok(body);
             }
             return match policy {

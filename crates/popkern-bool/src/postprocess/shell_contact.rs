@@ -17,6 +17,12 @@
 //! whose feet both lie inside or on their faces' trims is a contact.
 //! The face-pair box test prunes every pair that cannot touch, so a
 //! cavity shell with wall thickness pays nothing.
+//!
+//! The boolean's contacts are construction's (tangency design §4.8,
+//! W3e): this search is the validator of a contact-free result
+//! (`operation::validate_no_missed_contact`, a `MissedContact` shadow
+//! line), and the split acceptance's test that no two pieces coincide
+//! over an area; it no longer decides where a result touches.
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
