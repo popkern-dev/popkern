@@ -42,14 +42,12 @@ pub(crate) type PassContacts = (
     Vec<popkern_core::geometry::curve::CurveOnEdge>,
 );
 
-/// The faces' size: the larger window's diagonal in space.
+/// The faces' size: the larger window's size in space
+/// (`touch_ring::window_extent`, the one measure).
 pub(super) fn extent(inp: &PairInputs<'_>, tolerance: &Tolerance) -> f64 {
-    let diagonal = |s: &SurfaceGeometry, ((u0, u1), (v0, v1)): ((f64, f64), (f64, f64))| {
-        use popkern_core::geometry::surface::SurfaceEval as _;
-        s.point_at(u0, v0).distance_to(&s.point_at(u1, v1))
-    };
-    diagonal(inp.surf_a, inp.r1)
-        .max(diagonal(inp.surf_b, inp.r2))
+    use popkern_core::geometry::intersection::touch_ring::window_extent;
+    window_extent(inp.surf_a, inp.r1)
+        .max(window_extent(inp.surf_b, inp.r2))
         .max(tolerance.linear())
 }
 
@@ -82,11 +80,15 @@ pub(super) fn proved_apart(inp: &PairInputs<'_>, tolerance: &Tolerance) -> bool 
     }
 }
 
-/// Whether two cylinders have no isolated touch: one needs parallel
-/// normals, which for skew axes point along their common perpendicular,
-/// and the generators there meet only when the axes lie `r1 + r2` or
-/// `|r1 - r2|` apart (within `pad`); parallel axes touch along a line or
-/// not at all, a tangent curve, never a point (W3c's).
+/// Whether two cylinders cannot touch: a touch needs parallel normals,
+/// which for skew axes point along their common perpendicular, and the
+/// generators there meet only when the axes lie `r1 + r2` or `|r1 - r2|`
+/// apart (within `pad`). Parallel axes touch along a line exactly when
+/// their distance is one of those: a tangent curve, which the same
+/// search finds for W3c (`ff_parallel_contact_curves`), so they are
+/// apart only otherwise (YY-K 3052: two parallel rods touching along a
+/// ruling were read apart, never searched, and the post-construction
+/// search found the line).
 fn cylinders_cannot_touch(
     (o1, a1, r1): (Point3, popkern_core::geometry::Vec3, f64),
     (o2, a2, r2): (Point3, popkern_core::geometry::Vec3, f64),
@@ -95,11 +97,13 @@ fn cylinders_cannot_touch(
     let (Some(a1), Some(a2)) = (a1.normalized(), a2.normalized()) else {
         return false;
     };
-    let Some(n) = a1.cross(&a2).normalized() else {
-        return true;
-    };
-    let d = (o2 - o1).dot(&n).abs();
     let (r1, r2) = (r1.abs(), r2.abs());
+    let delta = o2 - o1;
+    let d = match a1.cross(&a2).normalized() {
+        Some(n) => delta.dot(&n).abs(),
+        // Parallel: the axes' distance in the cross-section.
+        None => (delta - a1 * delta.dot(&a1)).length(),
+    };
     (d - (r1 + r2)).abs() > pad && (d - (r1 - r2).abs()).abs() > pad
 }
 
@@ -179,4 +183,24 @@ pub(super) fn discover(
 
 fn surface(brep: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {
     Some(&brep.faces.get(face)?.surface.as_ref()?.geometry)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cylinders_cannot_touch;
+    use popkern_core::geometry::{Point3, Vec3};
+
+    /// Parallel rods touching along a ruling, outside or inside, are not
+    /// apart (recorded failing state: parallel axes were always apart);
+    /// a rod a millimetre clear is.
+    #[test]
+    fn parallel_cylinders_touching_along_a_line_are_not_apart() {
+        let z = Vec3::new(0.0, 0.0, 1.0);
+        let pad = 1e-6 * (1.0 + 1e-6);
+        let rod = |x: f64, r: f64| (Point3::new(x, 0.0, 3.0), z * 2.0, r);
+        assert!(!cylinders_cannot_touch(rod(0.0, 1.0), rod(1.5, 0.5), pad));
+        assert!(!cylinders_cannot_touch(rod(0.0, 1.0), rod(0.5, 0.5), pad));
+        assert!(cylinders_cannot_touch(rod(0.0, 1.0), rod(1.501, 0.5), pad));
+        assert!(cylinders_cannot_touch(rod(0.0, 1.0), rod(1.0, 0.5), pad));
+    }
 }

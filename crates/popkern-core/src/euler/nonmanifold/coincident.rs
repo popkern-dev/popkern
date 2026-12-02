@@ -38,11 +38,16 @@ impl BRep {
     pub fn glue_coincident(&mut self) -> Result<CoincidentGlue, EulerError> {
         let mut work = self.clone();
         let mut out = CoincidentGlue::default();
-        let tolerance = work.tolerance.linear();
-        // Vertices, bucketed on a grid of the tolerance: a coincident pair
+        // Two vertices are one place within the linear tolerance with its
+        // rounding allowance (`Tolerance::within_linear`, PK-1131): a
+        // contact's two copies placed a tolerance apart by rounding
+        // (1.0000003e-6, a touch beside a seam) were left unglued.
+        let rule = work.tolerance;
+        let reach = rule.linear_reach();
+        // Vertices, bucketed on a grid of the reach: a coincident pair
         // lies in one cell or a neighbouring one.
         let cell = |p: crate::geometry::Point3| {
-            let k = |x: f64| (x / tolerance.max(1e-12)).floor() as i64;
+            let k = |x: f64| (x / reach.max(1e-12)).floor() as i64;
             (k(p.x), k(p.y), k(p.z))
         };
         let mut grid: HashMap<(i64, i64, i64), Vec<VertexHandle>> = HashMap::default();
@@ -68,7 +73,7 @@ impl BRep {
                 let Some(q) = work.vertices.get(w).map(|d| d.position) else {
                     continue;
                 };
-                if p.distance_to(&q) <= tolerance {
+                if rule.within_linear(p.distance_to(&q)) {
                     work.glue_vertices(v, w)?;
                     alias.insert(w, v);
                     out.vertices += 1;

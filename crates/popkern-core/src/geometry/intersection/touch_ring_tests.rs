@@ -73,3 +73,21 @@ fn the_rim_of_a_lens_ten_tolerances_deep_is_a_crossing() {
 fn a_wide_circle_about_a_touch_is_no_band() {
     assert!(!band(0.0, 0.5));
 }
+
+/// A whole torus window, closed both ways, has the size of the torus's
+/// box, not the zero distance between its window's corners (recorded
+/// failing state: the corner distance read 0, and every curvature fell
+/// under the contact floor).
+#[test]
+fn a_whole_torus_window_has_the_torus_size() {
+    let torus = SurfaceGeometry::Torus {
+        center: Point3::new(1.0, 2.0, 3.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        major_radius: 2.0,
+        minor_radius: 0.5,
+    };
+    let tau = std::f64::consts::TAU;
+    let size = super::window_extent(&torus, ((0.0, tau), (0.0, tau)));
+    // The box is 5 x 5 x 1: diagonal about 7.14.
+    assert!((size - (25.0f64 + 25.0 + 1.0).sqrt()).abs() < 0.3, "{size}");
+}

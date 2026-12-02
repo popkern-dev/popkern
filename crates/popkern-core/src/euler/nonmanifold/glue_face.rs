@@ -62,7 +62,8 @@ impl BRep {
         let pairs = self.pair_face_fins(keep, gone)?;
         let tolerance = self.tolerance.linear();
         let bulge = self.surface_gap(keep, gone);
-        if bulge > tolerance {
+        // Within the tolerance with its rounding allowance (PK-1131).
+        if bulge > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
             return Err(EulerError::NotCoincident {
                 distance: bulge,
                 tolerance,

@@ -63,7 +63,9 @@ impl BRep {
             .linear()
             .max(a.tolerance.unwrap_or(0.0))
             .max(b.tolerance.unwrap_or(0.0));
-        if distance > tolerance {
+        // Within the tolerance with its rounding allowance, as every
+        // placement decision reads it (PK-1131).
+        if distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
             return Err(EulerError::NotCoincident {
                 distance,
                 tolerance,

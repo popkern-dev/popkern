@@ -117,7 +117,6 @@ fn copy_findings(
     brep: &BRep,
     tolerance: &Tolerance,
 ) -> Vec<(NonManifoldContact, Vec<ContactEntity>)> {
-    let tol = tolerance.linear();
     let mut out = Vec::new();
 
     // Vertices joined by an edge are allowed to be close (a short edge
@@ -147,10 +146,10 @@ fn copy_findings(
     let mut close: Vec<(VertexHandle, VertexHandle)> = Vec::new();
     for (k, &(x, v, p)) in by_x.iter().enumerate() {
         for &(xw, w, q) in &by_x[k + 1..] {
-            if xw - x > tol {
+            if xw - x > tolerance.linear_reach() {
                 break;
             }
-            if q.distance_to(&p) <= tol {
+            if tolerance.within_linear(q.distance_to(&p)) {
                 close.push((v.max(w), v.min(w)));
             }
         }
@@ -212,7 +211,7 @@ fn copy_findings(
         for i in 0..group.len() {
             for j in (i + 1)..group.len() {
                 if let (Some(a), Some(b)) = (mids[i], mids[j])
-                    && a.distance_to(&b) <= tol
+                    && tolerance.within_linear(a.distance_to(&b))
                 {
                     out.push((
                         NonManifoldContact {

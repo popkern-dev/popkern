@@ -153,3 +153,20 @@ fn free_shells_join_the_cell_they_lie_in() {
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
 }
+
+/// Two cubes touching at a corner a tolerance apart with rounding glue
+/// there, as every placement decision reads the tolerance
+/// (`Tolerance::within_linear`); twice the reach apart they stay apart
+/// (recorded failing state: the bare tolerance left the first unglued).
+#[test]
+fn corners_a_tolerance_apart_with_rounding_are_one_vertex() {
+    let off = tol().linear() * (1.0 + 1e-9);
+    let mut body = cube_at(0.0, 0.0, 0.0);
+    body.append_body(&cube_at(1.0 + off, 1.0, 1.0));
+    let glued = body.glue_coincident().expect("glue");
+    assert_eq!(glued.vertices, 1, "{glued:?}");
+    let far = 2.0 * tol().linear_reach();
+    let mut apart = cube_at(0.0, 0.0, 0.0);
+    apart.append_body(&cube_at(1.0 + far, 1.0, 1.0));
+    assert_eq!(apart.glue_coincident(), Ok(CoincidentGlue::default()));
+}

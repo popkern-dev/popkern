@@ -138,9 +138,30 @@ fn into_window(s: &SurfaceGeometry, w: ParamWindow, (u, v): (f64, f64)) -> (f64,
     (shift(u, w.0, pu), shift(v, w.1, pv))
 }
 
-/// The diagonal in space of `s` over `w`.
+/// The size in space of `s` over `w`: the diagonal of the box holding a
+/// 5 x 5 grid of its points. The one measure of a face window's size
+/// for the contact scale, the touch band and the deep-extremum seeding
+/// (W3e): the distance between the window's corners, used before, is
+/// zero on a chart closed both ways (a whole torus), where every
+/// curvature fell under the contact floor and two tori touching at a
+/// point read coincident (TT-E 15173).
 pub fn window_extent(s: &SurfaceGeometry, ((u0, u1), (v0, v1)): ParamWindow) -> f64 {
-    s.point_at(u0, v0).distance_to(&s.point_at(u1, v1))
+    const STATIONS: usize = 5;
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for i in 0..STATIONS {
+        for j in 0..STATIONS {
+            let a = i as f64 / (STATIONS - 1) as f64;
+            let b = j as f64 / (STATIONS - 1) as f64;
+            let p = s.point_at(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b);
+            for (k, x) in [p.x, p.y, p.z].into_iter().enumerate() {
+                lo[k] = lo[k].min(x);
+                hi[k] = hi[k].max(x);
+            }
+        }
+    }
+    let d: Vec<f64> = (0..3).map(|k| (hi[k] - lo[k]).max(0.0)).collect();
+    (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
 }
 
 /// [`is_touch_band`] for an intersection of `s1` and `s2` over their

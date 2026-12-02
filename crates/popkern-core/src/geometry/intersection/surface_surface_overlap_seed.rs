@@ -86,7 +86,8 @@ fn push_overlap_seeds(
     (s2, w2): (&SurfaceGeometry, Window),
     tolerance: &Tolerance,
 ) {
-    let extent = window_extent(s1, w1).max(tolerance.linear());
+    let extent =
+        crate::geometry::intersection::touch_ring::window_extent(s1, w1).max(tolerance.linear());
     let scale = ContactScale {
         linear: tolerance.linear(),
         extent,
@@ -126,25 +127,6 @@ fn push_overlap_seeds(
 /// The contact search's grid stations per direction: a deep extremum's
 /// loop is seeded only within its spacing.
 const DEEP_LOOP_GRID: f64 = 24.0;
-
-/// The diagonal of `s` sampled at its window's corners and middle.
-fn window_extent(s: &SurfaceGeometry, ((u0, u1), (v0, v1)): Window) -> f64 {
-    let pts: Vec<Point3> = [0.0, 0.5, 1.0]
-        .iter()
-        .flat_map(|a| [0.0, 0.5, 1.0].map(move |b| (*a, b)))
-        .map(|(a, b)| s.point_at(u0 + (u1 - u0) * a, v0 + (v1 - v0) * b))
-        .collect();
-    let span = |f: fn(&Point3) -> f64| {
-        let (lo, hi) = pts
-            .iter()
-            .map(f)
-            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), x| {
-                (l.min(x), h.max(x))
-            });
-        hi - lo
-    };
-    Vec3::new(span(|p| p.x), span(|p| p.y), span(|p| p.z)).length()
-}
 
 /// The signed gap of `s1`'s foot of `p` from `s2`, with both feet.
 fn gap_at(s1: &SurfaceGeometry, s2: &SurfaceGeometry, p: Point3) -> Option<(f64, Uv, Uv)> {
