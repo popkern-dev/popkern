@@ -22,6 +22,11 @@ pub(crate) struct Touches {
     pub points: Vec<Point3>,
     /// Curves the faces are tangent along.
     pub curves: Vec<CurveOnEdge>,
+    /// Where the contact reading found the result touches, read from
+    /// its topology with the touches marked: its split pieces meet
+    /// there (empty where it touches nowhere). What piece serving
+    /// decides by (W3e, `split_serve::Pieces`).
+    pub contacts: Vec<crate::error::NonManifoldContact>,
 }
 
 /// Stations along a record where its tangency is read.

@@ -432,7 +432,17 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   (`zero_thickness_contacts`), the partition's carried per body pair
   (`touches_on_no_record`); the two searches only validate a
   contact-free result, run where shadow lines are written
-  (`validate_no_missed_contact`, a `MissedContact` line). `glue_touching` gives an
+  (`validate_no_missed_contact`, a `MissedContact` line). Piece
+  serving decides whether split pieces touch by the contacts carried
+  beside the body (`split_serve::Pieces`); the split acceptance's
+  touch-with-area test stays as validation. A general operand taken
+  apart into pieces brings its own contacts as touches
+  (`general::held_contacts`; the N-ary fold carries each step's
+  contacts that still lie on its result). STEP healing welds a vertex
+  loop's vertex only within its face's piece.
+  `tangent_record_consumers.rs` puts line, circle and point contact
+  bodies through validation, the general mesher, region measures,
+  STEP both ways and a boolean (W3.8). `glue_touching` gives an
   edge resting on a face, of another piece or its own, a vertex at the
   root of `C′ · N` (`touch_points.rs`). A closed edge's fins leave
   its vertex at opposite ends: fans and `contacts()` read them by sense

@@ -152,7 +152,7 @@ pub(crate) fn execute_boolean_with_boxes(
 }
 
 /// [`execute_boolean_with_boxes`] with construction's touches beside
-/// the body (`execute_boolean_touches`).
+/// the body, `held` the operands' own (`execute_boolean_touches`).
 pub(crate) fn execute_boolean_with_touches(
     op: BoolOperation,
     a: &BRep,
@@ -160,6 +160,7 @@ pub(crate) fn execute_boolean_with_touches(
     tolerance: &Tolerance,
     policy: crate::options::NonManifoldPolicy,
     boxes: Option<OperandBoxes<'_>>,
+    held: &[popkern_core::geometry::Point3],
 ) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
     sense_rescue::execute_boolean_touches(
         op,
@@ -171,6 +172,7 @@ pub(crate) fn execute_boolean_with_touches(
         None,
         policy,
         boxes,
+        held,
     )
 }
 
@@ -328,6 +330,7 @@ pub(super) fn execute_boolean_pipeline(
                 .into_iter()
                 .chain(intersection_result.contact_curves.iter().cloned())
                 .collect(),
+            contacts: Vec::new(),
         };
         let result = handle_no_intersection(
             op,

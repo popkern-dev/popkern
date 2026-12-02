@@ -239,9 +239,18 @@ pub(super) fn select_and_serve(
             // (`execute_boolean_full`): only a contact-free body serves
             // as it is.
             // Its contacts are construction's, read from the topology
-            // with the touches marked (W3e).
+            // with the touches marked (W3e), the verdict's among them:
+            // the merge may have taken away the imprint that held one
+            // (an edge lying on a face, its split of the face merged
+            // back), and the pieces still meet there.
+            let verdict = match &nm {
+                BoolError::NonManifoldResult { contacts } => contacts.clone(),
+                _ => Vec::new(),
+            };
+            let mut marking = touches.clone();
+            marking.points.extend(verdict.iter().map(|c| c.location));
             let touches_itself = || {
-                super::sense_rescue::marked_with(&body, touches).map_or(true, |marked| {
+                super::sense_rescue::marked_with(&body, &marking).map_or(true, |marked| {
                     !crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)
                         .is_empty()
                 })
@@ -253,17 +262,26 @@ pub(super) fn select_and_serve(
                 crate::options::NonManifoldPolicy::Decline => Err(nm),
                 crate::options::NonManifoldPolicy::SplitToManifold
                 | crate::options::NonManifoldPolicy::General => {
-                    crate::postprocess::split_pieces::accept_split(body, tolerance, policy).map_err(
-                        |e| {
-                            crate::complex_shadow::record_complex_rescue(
-                                op,
-                                crate::complex_shadow::ComplexRescueOutcome::SplitRejected(
-                                    e.to_string(),
-                                ),
-                            );
-                            nm
-                        },
+                    // The verdict's contacts are where the pieces meet:
+                    // carried beside the body, since the merge may take
+                    // away the imprint that held one (an edge lying on
+                    // a face, its split of the face merged back).
+                    touches.contacts = verdict;
+                    crate::postprocess::split_pieces::accept_split(
+                        body,
+                        &touches.contacts,
+                        tolerance,
+                        policy,
                     )
+                    .map_err(|e| {
+                        crate::complex_shadow::record_complex_rescue(
+                            op,
+                            crate::complex_shadow::ComplexRescueOutcome::SplitRejected(
+                                e.to_string(),
+                            ),
+                        );
+                        nm
+                    })
                 }
             };
         }

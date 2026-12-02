@@ -7,6 +7,17 @@ use crate::error::{BoolError, ContactKind, NonManifoldContact};
 use crate::options::{BoolOptions, NonManifoldPolicy};
 
 impl Partition {
+    /// This partition with `held` among its touches: where its bodies
+    /// touch themselves, general operands taken apart into pieces
+    /// (`general::held_contacts`), which no pair of them meets (W3e).
+    pub(crate) fn holding(mut self, held: impl IntoIterator<Item = NonManifoldContact>) -> Self {
+        self.built
+            .touches
+            .points
+            .extend(held.into_iter().map(|c| c.location));
+        self
+    }
+
     /// The regularized union of the regions `expr` keeps: a face between
     /// two kept regions is internal and merged away. A non-manifold
     /// result follows `options.non_manifold` as a two-operand boolean
@@ -23,7 +34,7 @@ impl Partition {
     /// the assembler's and acceptance gates' errors.
     pub fn select(&self, expr: &SetExpr, options: &BoolOptions) -> Result<BRep, BoolError> {
         let pieces = self.select_pieces(expr, options);
-        crate::split_serve::serve_one(pieces, options.non_manifold, &self.tolerance)
+        crate::split_serve::serve_one(pieces, options.non_manifold)
     }
 
     /// [`Partition::select`] as a list of bodies: one body, except under
@@ -39,7 +50,7 @@ impl Partition {
         options: &BoolOptions,
     ) -> Result<Vec<BRep>, BoolError> {
         let pieces = self.select_pieces(expr, options);
-        crate::split_serve::serve_bodies(pieces, options.non_manifold, &self.tolerance)
+        crate::split_serve::serve_bodies(pieces, options.non_manifold)
     }
 
     /// [`Partition::select`] as the pipeline answers it: a non-manifold
@@ -49,7 +60,7 @@ impl Partition {
         &self,
         expr: &SetExpr,
         options: &BoolOptions,
-    ) -> Result<BRep, BoolError> {
+    ) -> Result<crate::split_serve::Pieces, BoolError> {
         if let Some(i) = expr.max_body()
             && i >= self.body_count
         {
@@ -74,7 +85,7 @@ impl Partition {
         options: &BoolOptions,
     ) -> Result<BRep, BoolError> {
         let pieces = self.select_where_pieces(keep, options);
-        crate::split_serve::serve_one(pieces, options.non_manifold, &self.tolerance)
+        crate::split_serve::serve_one(pieces, options.non_manifold)
     }
 
     /// [`Partition::select_where`] as a list of bodies (as
@@ -89,7 +100,7 @@ impl Partition {
         options: &BoolOptions,
     ) -> Result<Vec<BRep>, BoolError> {
         let pieces = self.select_where_pieces(keep, options);
-        crate::split_serve::serve_bodies(pieces, options.non_manifold, &self.tolerance)
+        crate::split_serve::serve_bodies(pieces, options.non_manifold)
     }
 
     /// [`Partition::select_where`] as the pipeline answers it (see
@@ -98,7 +109,7 @@ impl Partition {
         &self,
         keep: impl Fn(&BodySet) -> bool,
         options: &BoolOptions,
-    ) -> Result<BRep, BoolError> {
+    ) -> Result<crate::split_serve::Pieces, BoolError> {
         let regions = &self.built.complex;
         let accepts = |m: &crate::complex::operand_set::OperandSet| {
             let set: Vec<usize> = m.iter().collect();
@@ -114,7 +125,7 @@ impl Partition {
         // Facing bodies a gap at or under the tolerance apart, both
         // sides kept: the selection fused them across it (PK-1131,
         // PK-1162), reported as a two-operand union reports it.
-        if !served.faces.is_empty() {
+        if !served.body.faces.is_empty() {
             let bodies: Vec<&BRep> = self.bodies.iter().collect();
             let slots = crate::sub_tolerance::closed_slots_among(
                 &bodies,
@@ -136,7 +147,7 @@ impl Partition {
         selection: &crate::complex::select::ComplexSelection,
         policy: NonManifoldPolicy,
         nothing_kept: bool,
-    ) -> Result<BRep, BoolError> {
+    ) -> Result<crate::split_serve::Pieces, BoolError> {
         let regions = &self.built.complex;
         let c = &regions.lift.complex;
         let mut plan = None;
@@ -152,20 +163,7 @@ impl Partition {
             match split {
                 Some(Ok(p)) => plan = Some(p),
                 _ => {
-                    let mut contacts: Vec<NonManifoldContact> = selection
-                        .nonmanifold_edges
-                        .iter()
-                        .map(|e| NonManifoldContact {
-                            kind: ContactKind::Edge,
-                            location: c.vertices[c.edges[e.index()].start.index()].position,
-                        })
-                        .collect();
-                    contacts.extend(selection.nonmanifold_vertices.iter().map(|v| {
-                        NonManifoldContact {
-                            kind: ContactKind::Vertex,
-                            location: c.vertices[v.index()].position,
-                        }
-                    }));
+                    let contacts = selection_contacts(c, selection);
                     return Err(BoolError::NonManifoldResult { contacts });
                 }
             }
@@ -204,14 +202,49 @@ impl Partition {
             &mut None,
         )?;
         if plan.is_some() {
-            return crate::postprocess::split_pieces::accept_split(body, &self.tolerance, policy);
+            // The pieces meet where the selection is non-manifold.
+            let contacts = selection_contacts(&regions.lift.complex, selection);
+            let body = crate::postprocess::split_pieces::accept_split(
+                body,
+                &contacts,
+                &self.tolerance,
+                policy,
+            )?;
+            return Ok(crate::split_serve::Pieces { body, contacts });
         }
         // Where the complex saw no contact the body may still touch
         // itself (three records touching pairwise at one point pinch
         // the space outside there, PK-1181): it answers as a
         // two-operand result does.
         crate::operation::answer_contacts(body, &self.built.touches, &self.tolerance, policy)
+            .map(|(body, contacts)| crate::split_serve::Pieces { body, contacts })
     }
+}
+
+/// Where `selection` is non-manifold: its edges (at their start) and
+/// vertices that more than one kept region meets at.
+fn selection_contacts(
+    c: &crate::complex::model::CellComplex,
+    selection: &crate::complex::select::ComplexSelection,
+) -> Vec<NonManifoldContact> {
+    let mut contacts: Vec<NonManifoldContact> = selection
+        .nonmanifold_edges
+        .iter()
+        .map(|e| NonManifoldContact {
+            kind: ContactKind::Edge,
+            location: c.vertices[c.edges[e.index()].start.index()].position,
+        })
+        .collect();
+    contacts.extend(
+        selection
+            .nonmanifold_vertices
+            .iter()
+            .map(|v| NonManifoldContact {
+                kind: ContactKind::Vertex,
+                location: c.vertices[v.index()].position,
+            }),
+    );
+    contacts
 }
 
 impl Partition {

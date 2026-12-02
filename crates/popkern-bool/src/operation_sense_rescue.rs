@@ -36,14 +36,26 @@ pub(crate) fn execute_boolean_full(
     boxes: Option<super::OperandBoxes<'_>>,
 ) -> Result<BRep, BoolError> {
     execute_boolean_touches(
-        op, a, b, tolerance, metrics, cancel, progress, policy, boxes,
+        op,
+        a,
+        b,
+        tolerance,
+        metrics,
+        cancel,
+        progress,
+        policy,
+        boxes,
+        &[],
     )
     .map(|(body, _)| body)
 }
 
 /// [`execute_boolean_full`] with construction's touches beside the
 /// body: where the operands touch, for the general policy's glue
-/// (`general::glue_at_touches`).
+/// (`general::glue_at_touches`). `held` are the contacts the operands
+/// held themselves before they entered as pieces (a general operand
+/// taken apart, `general::held_contacts`): touches no face pair of the
+/// two finds, read with construction's (W3e).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn execute_boolean_touches(
     op: BoolOperation,
@@ -55,6 +67,7 @@ pub(crate) fn execute_boolean_touches(
     progress: Option<&mut dyn ProgressReporter>,
     policy: NonManifoldPolicy,
     boxes: Option<super::OperandBoxes<'_>>,
+    held: &[popkern_core::geometry::Point3],
 ) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
     let routes = execute_boolean_routes(
         op, a, b, tolerance, metrics, cancel, progress, policy, boxes,
@@ -80,14 +93,32 @@ pub(crate) fn execute_boolean_touches(
                 NonManifoldPolicy::Decline => Err(BoolError::NonManifoldResult { contacts }),
                 NonManifoldPolicy::SplitToManifold | NonManifoldPolicy::General => {
                     let side_by_side = super::helpers::combine_breps(a.clone(), b.clone())?;
-                    crate::postprocess::split_pieces::accept_split(side_by_side, tolerance, policy)
-                        .map(|body| (body, Default::default()))
+                    crate::postprocess::split_pieces::accept_split(
+                        side_by_side,
+                        &contacts,
+                        tolerance,
+                        policy,
+                    )
+                    .map(|body| {
+                        (
+                            body,
+                            crate::contact_curves::Touches {
+                                contacts,
+                                ..Default::default()
+                            },
+                        )
+                    })
                 }
             };
         }
         Err(e) => return Err(e),
     };
-    answer_contacts(served, &touches, tolerance, policy).map(|body| (body, touches))
+    let mut touches = touches;
+    touches.points.extend_from_slice(held);
+    answer_contacts(served, &touches, tolerance, policy).map(|(body, contacts)| {
+        touches.contacts = contacts;
+        (body, touches)
+    })
 }
 
 /// A served result as it is when it touches itself nowhere; else,
@@ -96,13 +127,14 @@ pub(crate) fn execute_boolean_touches(
 /// touching itself), declined with the contacts or split under the
 /// serving policies (PK-964, D1). Every route's served body answers
 /// here: the two-operand pipeline and the partition's selection alike
-/// (PK-1181).
+/// (PK-1181). Beside the body, where its pieces touch (empty where it
+/// touches nowhere): what piece serving decides by.
 pub(crate) fn answer_contacts(
     served: BRep,
     touches: &crate::contact_curves::Touches,
     tolerance: &Tolerance,
     policy: NonManifoldPolicy,
-) -> Result<BRep, BoolError> {
+) -> Result<(BRep, Vec<crate::error::NonManifoldContact>), BoolError> {
     // A face whose loops touch at a vertex is one disc there, its
     // boundary one loop through the vertex twice: canonical form, so the
     // neighbourhoods below read the pinch use as the manifold it is
@@ -120,8 +152,13 @@ pub(crate) fn answer_contacts(
     let marked = marked_with(&served, touches)?;
     let contacts = crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance);
     if contacts.is_empty() {
+        // Construction split the pieces itself, where they meet carried
+        // beside them (the complex's split plan): already accepted.
+        if !touches.contacts.is_empty() {
+            return Ok((served, touches.contacts.clone()));
+        }
         validate_no_missed_contact(&served, tolerance);
-        return Ok(served);
+        return Ok((served, contacts));
     }
     match policy {
         NonManifoldPolicy::Decline => Err(BoolError::NonManifoldResult { contacts }),
@@ -131,7 +168,8 @@ pub(crate) fn answer_contacts(
             // other), and the general glue makes the contact's vertex
             // itself, as it did before construction marked it (naming
             // scheme 5 named the pieces before the glue).
-            crate::postprocess::split_pieces::accept_split(served, tolerance, policy)
+            crate::postprocess::split_pieces::accept_split(served, &contacts, tolerance, policy)
+                .map(|body| (body, contacts))
         }
     }
 }

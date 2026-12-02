@@ -103,7 +103,9 @@ impl Partition {
                 only,
                 self.built.fragments.len(),
             );
-            let surface = self.extract(&selection, NonManifoldPolicy::SplitToManifold, false)?;
+            let surface = self
+                .extract(&selection, NonManifoldPolicy::SplitToManifold, false)?
+                .body;
             let inside = encloses(
                 &surface,
                 &self.built.regions[r].interior_point,

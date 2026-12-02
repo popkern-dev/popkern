@@ -88,7 +88,9 @@ impl Partition {
             }
             let selection =
                 crate::complex::select::select_shells(lift, only, self.built.fragments.len());
-            let body = self.extract(&selection, NonManifoldPolicy::SplitToManifold, false)?;
+            let body = self
+                .extract(&selection, NonManifoldPolicy::SplitToManifold, false)?
+                .body;
             for &shell in shells {
                 solid_of_shell[shell] = Some(solids.len());
             }

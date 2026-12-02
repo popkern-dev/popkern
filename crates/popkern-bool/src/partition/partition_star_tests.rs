@@ -129,8 +129,9 @@ fn a_declined_partition_falls_back_to_pairwise_booleans() {
         Box::new(super::SetExpr::Body(2)),
     );
     for expr in [super::SetExpr::Any, super::SetExpr::All, a_not_c] {
-        let fell_back =
-            super::nary::or_fold(decline(), &refs, &expr, tol, &options).expect("fallback");
+        let fell_back = super::nary::or_fold(decline(), &refs, &[], &expr, tol, &options)
+            .expect("fallback")
+            .body;
         let served = partition(&refs, tol)
             .and_then(|p| p.select(&expr, &options))
             .expect("partition");
@@ -144,6 +145,7 @@ fn a_declined_partition_falls_back_to_pairwise_booleans() {
     let answer = super::nary::or_fold(
         Err(BoolError::Cancelled),
         &refs,
+        &[],
         &super::SetExpr::Any,
         tol,
         &options,
@@ -164,6 +166,7 @@ fn a_declined_partition_answers_as_its_fold_does() {
             reason: "a declined stage".into(),
         }),
         &[&a, &b],
+        &[],
         &super::SetExpr::Any,
         tol,
         &crate::BoolOptions::default(),

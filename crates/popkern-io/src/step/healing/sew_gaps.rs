@@ -86,7 +86,8 @@ pub fn merge_coincident_vertices(brep: &mut BRep, tolerance: &Tolerance) -> usiz
             if remap.contains_key(&vh_j) {
                 continue;
             }
-            // A vertex no fin uses (an orphan) lies in no piece.
+            // A vertex no fin uses nor any vertex loop holds (an orphan)
+            // lies in no piece.
             let one_piece = match (piece.get(&vh_i), piece.get(&vh_j)) {
                 (Some(a), Some(b)) => a == b,
                 _ => true,
@@ -148,6 +149,30 @@ fn vertex_pieces(brep: &BRep) -> HashMap<VertexHandle, VertexHandle> {
             continue;
         };
         let (a, b) = (root(&mut parent, he.origin), root(&mut parent, next.origin));
+        if a != b {
+            parent.insert(a, b);
+        }
+    }
+    // A vertex loop's vertex (a contact on a face's interior) uses no
+    // fin: it lies in its face's piece, so the other piece's vertex at
+    // the touch is never welded to it (a ball resting on a slab, read
+    // back as two pieces, came out one body).
+    for l in brep.loops.values() {
+        let Some(v) = l.vertex else { continue };
+        if brep.half_edges.contains_key(l.half_edge) {
+            continue;
+        }
+        let Some(origin) = brep
+            .faces
+            .get(l.face)
+            .and_then(|f| brep.loops.get(f.outer_loop))
+            .and_then(|outer| brep.half_edges.get(outer.half_edge))
+            .map(|h| h.origin)
+        else {
+            continue;
+        };
+        parent.entry(v).or_insert(v);
+        let (a, b) = (root(&mut parent, v), root(&mut parent, origin));
         if a != b {
             parent.insert(a, b);
         }

@@ -119,6 +119,7 @@ fn an_area_touch_is_not_accepted_as_a_split() {
     assert!(
         super::super::split_pieces::accept_split(
             flush,
+            &[],
             &tol(),
             crate::NonManifoldPolicy::SplitToManifold
         )

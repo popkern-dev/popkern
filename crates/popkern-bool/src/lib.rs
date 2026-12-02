@@ -190,6 +190,7 @@ pub fn boolean(
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
     bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
+        .map(|pieces| pieces.body)
 }
 
 /// [`boolean`] with [`BoolOptions`]: today, how a result that would be

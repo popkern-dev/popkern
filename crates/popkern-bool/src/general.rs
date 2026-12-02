@@ -8,7 +8,6 @@
 //! reverse: taken apart into its manifold pieces
 //! (`BRep::separate_at_contacts`), which the glue closes again.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use crate::error::BoolError;
@@ -29,6 +28,19 @@ pub(crate) fn operand_pieces(mut body: BRep, operand: usize) -> Result<BRep, Boo
     Ok(body)
 }
 
+/// Where `body` touches itself, as points: each topology contact's
+/// location (`BRep::contacts`: a vertex several fans share, a contact
+/// edge's midpoint). A general operand enters a boolean as its pieces
+/// (`operand_pieces`), and no face pair of the two operands meets its
+/// own contacts: these go to the contact reading beside construction's
+/// touches (W3e), and the glue makes them again.
+pub(crate) fn held_contacts(body: &BRep) -> Vec<popkern_core::geometry::Point3> {
+    if body.body_kind() != BodyKind::General {
+        return Vec::new();
+    }
+    body.contacts().into_iter().map(|c| c.location).collect()
+}
+
 /// The pieces `pieces` glued where they touch into one general body,
 /// served when it validates; pieces that touch nowhere as they are.
 ///
@@ -37,12 +49,17 @@ pub(crate) fn operand_pieces(mut body: BRep, operand: usize) -> Result<BRep, Boo
 /// [`BoolError::GeneralBodyDeclined`] with the glue's decline or the
 /// glued body's first validation issue (a `GeneralDeclined` shadow
 /// line too).
-pub(crate) fn glue_result(pieces: BRep, tolerance: &Tolerance) -> Result<BRep, BoolError> {
+pub(crate) fn glue_result(
+    pieces: BRep,
+    contacts: &[crate::error::NonManifoldContact],
+) -> Result<BRep, BoolError> {
     // Glued already at construction's touches (`glue_at_touches`).
     if pieces.body_kind() == popkern_core::topology::BodyKind::General {
         return Ok(pieces);
     }
-    if crate::postprocess::split_pieces::touch_contacts(&pieces, tolerance).is_empty() {
+    // Pieces construction found touching nowhere are as they are (W3e:
+    // the contacts are the contact reading's, not a search's).
+    if contacts.is_empty() {
         return Ok(pieces);
     }
     let mut body = pieces;
@@ -70,7 +87,6 @@ pub(crate) fn glue_result(pieces: BRep, tolerance: &Tolerance) -> Result<BRep, B
 pub(crate) fn glue_at_touches(
     pieces: BRep,
     touches: &crate::contact_curves::Touches,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     if touches.points.is_empty() && touches.curves.is_empty() {
         return Ok(pieces);
@@ -85,7 +101,7 @@ pub(crate) fn glue_at_touches(
                 "GlueAtTouchesFallback {:?}",
                 outcome.err().map(|e| e.to_string())
             ));
-            glue_result(pieces, tolerance)
+            glue_result(pieces, &touches.contacts)
         }
     }
 }

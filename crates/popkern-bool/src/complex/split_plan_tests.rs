@@ -29,6 +29,7 @@ fn split_union(x: f64, y: f64, z: f64) -> BRep {
         .expect("the complex serves the split");
     crate::postprocess::split_pieces::accept_split(
         body,
+        &[],
         &tol,
         crate::NonManifoldPolicy::SplitToManifold,
     )
