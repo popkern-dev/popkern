@@ -122,7 +122,7 @@ pub fn intersect_surfaces_typed_with(
         ContactSearchPolicy::Never => false,
     };
     let contacts = search.then(|| {
-        find_surface_contacts(
+        let mut found = find_surface_contacts(
             s1,
             w1,
             s2,
@@ -131,9 +131,61 @@ pub fn intersect_surfaces_typed_with(
                 linear: tolerance.linear(),
                 extent: options.extent,
             },
-        )
+        );
+        found
+            .contacts
+            .retain(|c| !rimmed_by_a_curve(c, &curves, tolerance.linear_reach()));
+        found
     });
     Ok(TypedSurfaceIntersection { curves, contacts })
+}
+
+/// Samples along a curve for [`rimmed_by_a_curve`].
+const RIM_SAMPLES: usize = 16;
+
+/// Whether `contact`, a definite touch, is the middle of a lens one of
+/// the kept `curves` closes round: every point of the curve within
+/// twice `√(2·max(reach, |gap|)/λ)` of it (λ the weaker eigenvalue of
+/// the relative curvature, as [`touch_ring::is_touch_band`] reads a
+/// band). The curve was kept, so the lens is a secant (its depth at
+/// least the tolerance) and its critical point is no touch: two balls
+/// overlapping one tolerance deep keep their rim, and the contact search,
+/// whose gap test is inclusive, reported their middle as a touch too,
+/// which declined the common non-manifold where it has no inside (the
+/// scripted thin lens). One pair's touch is a curve or a contact, never
+/// both.
+fn rimmed_by_a_curve(
+    contact: &crate::geometry::intersection::contact_discovery::SurfaceContact,
+    curves: &SurfaceSurfaceIntersectionResult,
+    reach: f64,
+) -> bool {
+    use crate::geometry::curve::CurveEval as _;
+    use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+    if !matches!(
+        contact.classification.kind,
+        SurfaceContactKind::TangentPoint { .. }
+    ) {
+        return false;
+    }
+    let Some(weakest) = contact
+        .classification
+        .eigenvalues
+        .map(|[a, b]| a.abs().min(b.abs()))
+        .filter(|l| *l > 0.0)
+    else {
+        return false;
+    };
+    let band = 2.0 * (2.0 * reach.max(contact.gap.abs()) / weakest).sqrt();
+    curves.intersections.iter().any(|i| match i {
+        SurfaceSurfaceIntersection::Curve(c) => {
+            let (t0, t1) = c.curve_3d.parameter_range();
+            (0..=RIM_SAMPLES).all(|k| {
+                let t = t0 + (t1 - t0) * k as f64 / RIM_SAMPLES as f64;
+                c.curve_3d.point_at(t).distance_to(&contact.point) <= band
+            })
+        }
+        _ => false,
+    })
 }
 
 #[cfg(test)]

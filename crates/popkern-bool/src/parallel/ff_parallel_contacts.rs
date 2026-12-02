@@ -1,11 +1,12 @@
 //! Contact discovery in the face-pair pass (W3a/W3b, tangency design
-//! §4.8): each unique surface pair the pass solves and finds meeting in
-//! no curve is searched for contacts over the same windows. A touch
+//! §4.8): each unique surface pair the pass solves, unless its windows
+//! are proved apart, is searched for contacts over the same windows
+//! (a pair crossing in a curve can touch elsewhere too). A touch
 //! within the linear reach lying on both trimmed faces is a
 //! [`FaceContact`], the vertex table's `SourceKind::Contact` candidate.
 //! With the shadow log set, one `ContactDiscovery` line per boolean
-//! counts the pairs searched, the contacts, those kept, and the search's
-//! time beside the solve's.
+//! counts the pairs searched, the contacts, those kept, and the typed
+//! solve's time (curves and contacts together).
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::contact_classify::{ContactScale, SurfaceContactKind};
@@ -107,11 +108,12 @@ fn cylinders_cannot_touch(
     (d - (r1 + r2)).abs() > pad && (d - (r1 - r2).abs()).abs() > pad
 }
 
-/// The touches of each task's faces: every unique pair whose typed solve
-/// found no curve was searched (`ContactSearchPolicy::WhereNoCurve`: a
-/// pair meeting in a curve has its meetings as records, design §4.8),
-/// and each of its tasks keeps the isolated touches within the linear
-/// reach lying on both of its trimmed faces.
+/// The touches of each task's faces: every unique pair not proved apart
+/// was searched (`ContactSearchPolicy::Always`: a pair crossing in a
+/// curve can touch elsewhere, where no record reaches), and each of its
+/// tasks keeps the isolated touches within the linear reach lying on
+/// both of its trimmed faces (a crossing's points are typed crossings,
+/// never tangent points, so its records keep them).
 /// Tangent curves are W3c's, never point candidates.
 pub(super) fn discover(
     (tasks, unique_of_task): (&[FacePairTask], &[Option<usize>]),

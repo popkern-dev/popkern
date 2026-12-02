@@ -175,13 +175,17 @@ pub(crate) fn process_pairs(
     }
     // One typed solve per unique pair (W3.6): the curves less the
     // touch bands (a touch is a contact, never a curve) and, where the
-    // pair meets in no curve and its windows are not proved apart, the
-    // contacts (`ff_parallel_contacts`).
+    // windows are not proved apart, the contacts (`ff_parallel_contacts`).
+    // A pair that crosses can also touch elsewhere, at a point no record
+    // reaches (QY-I 4934: a NURBS dome crossing a rod in one arc and
+    // resting on it 0.7 away), so a crossing pair is searched too: asked
+    // only of curveless pairs, the touch was left to the post-construction
+    // search (W3e).
     let solve = |inp: &PairInputs<'_>| {
         let contacts = if ff_parallel_contacts::proved_apart(inp, tolerance) {
             ContactSearchPolicy::Never
         } else {
-            ContactSearchPolicy::WhereNoCurve
+            ContactSearchPolicy::Always
         };
         intersect_surfaces_typed_with(
             (inp.surf_a, inp.r1),

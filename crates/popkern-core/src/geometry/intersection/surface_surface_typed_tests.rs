@@ -155,3 +155,46 @@ fn a_touch_is_a_contact_never_a_curve() {
     .expect("typed");
     assert!(silent.contacts.is_none() && silent.curves.intersections.is_empty());
 }
+
+/// Two balls of radius 5 overlapping one tolerance deep: the lens is a
+/// secant, its rim kept as a curve, and its middle, where the gap's
+/// critical point lies one tolerance in, is no touch (recorded failing
+/// state: with the rim rule removed the Always search reports it as a
+/// tangent-point contact beside the rim, and the scripted thin lens's
+/// common declined non-manifold).
+#[test]
+fn a_lens_rim_kept_as_a_curve_has_no_touch_inside() {
+    use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+    let tol = Tolerance::default();
+    let ball = |x: f64| SurfaceGeometry::Sphere {
+        center: Point3::new(x, 0.0, 0.0),
+        radius: 5.0,
+        axis: Vec3::new(0.0, 0.0, 1.0),
+    };
+    let (a, b) = (ball(0.0), ball(10.0 - tol.linear()));
+    let w = ((0.0, TAU), (-0.5 * PI, 0.5 * PI));
+    let typed = intersect_surfaces_typed_with(
+        (&a, w),
+        (&b, w),
+        &tol,
+        TypedIntersectionOptions {
+            seeds: &[],
+            extent: 20.0,
+            contacts: ContactSearchPolicy::Always,
+        },
+    )
+    .expect("typed");
+    assert!(
+        !typed.curves.intersections.is_empty(),
+        "the rim of a lens a tolerance deep is a curve"
+    );
+    let found = typed.contacts.expect("searched");
+    assert!(
+        !found.contacts.iter().any(|c| matches!(
+            c.classification.kind,
+            SurfaceContactKind::TangentPoint { .. }
+        )),
+        "the lens's middle is no touch: {:?}",
+        found.contacts
+    );
+}
