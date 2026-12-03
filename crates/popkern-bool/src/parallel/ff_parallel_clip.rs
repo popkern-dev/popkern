@@ -60,13 +60,8 @@ pub(super) fn clip_and_classify(
                     Some(&mut residues),
                     &mut pierce_cache,
                 );
-                ff_parallel_residue::push_residue_records(
-                    &mut records,
-                    residues,
-                    face_a,
-                    face_b,
-                    trace.clip,
-                );
+                let mut moved_ends = Vec::new();
+                let residues_at = records.len();
                 if trace.clip {
                     trace_clip_input(
                         face_a,
@@ -100,6 +95,7 @@ pub(super) fn clip_and_classify(
                     };
                     let (t0, t1) = clipped.curve_3d.parameter_range();
                     let ends = (kept(t0), kept(t1));
+                    let before = [clipped.curve_3d.point_at(t0), clipped.curve_3d.point_at(t1)];
                     crate::clip_endpoint_refine::refine_selected_endpoints_onto_boundaries(
                         a,
                         face_a,
@@ -114,6 +110,9 @@ pub(super) fn clip_and_classify(
                         tolerance,
                         ends,
                     );
+                    let (r0, r1) = clipped.curve_3d.parameter_range();
+                    let after = [clipped.curve_3d.point_at(r0), clipped.curve_3d.point_at(r1)];
+                    moved_ends.extend(before.into_iter().zip(after));
                     if trace.clip {
                         trace_clip_output(face_a, face_b, &clipped);
                     }
@@ -288,6 +287,20 @@ pub(super) fn clip_and_classify(
                         end_boundary: Default::default(),
                     });
                 }
+                ff_parallel_residue::follow_sibling_ends(
+                    &mut residues,
+                    &moved_ends,
+                    (inp.surf_a, inp.surf_b),
+                    tolerance,
+                );
+                ff_parallel_residue::push_residue_records(
+                    &mut records,
+                    residues_at,
+                    residues,
+                    face_a,
+                    face_b,
+                    trace.clip,
+                );
             }
             SurfaceSurfaceIntersection::CoincidentRegion { .. } => {
                 // Coincident face pair — skip. Coincidence engine

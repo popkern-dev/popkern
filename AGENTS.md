@@ -245,9 +245,16 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   records of different pairs meet on a face of one body as one pair's
   records do, so a triple point is one vertex, and a candidate of
   another pair's record lies on a record only within the precise
-  reach; a table that declines falls back to the graph's identity
-  with the crossing split (`partition/crossings.rs`), a
-  `VertexTableFallback partition` shadow line. The meeting search
+  reach; the table is the partition's only identity authority, and a
+  table that declines declines the partition (its reason in the
+  error; the graph-identity rung and its crossing split were deleted,
+  the full three-body tier's last declines being intersection curves
+  ending off their surfaces, filed to hardening). A closed record's
+  meeting beside its closure is refined across it
+  (`meetings::wrapped_window`), and a trim residue's end shared with
+  a kept piece follows that piece's junction refinement
+  (`parallel/ff_parallel_residue.rs`: two pieces of one source meet
+  at one point). The meeting search
   samples a long curve again near a short one it may cross
   (`meetings_sample::near_other`), searches each side of a refined
   meeting's bracket again for a second pass (two shallow crossings
@@ -529,11 +536,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   distance; a pass running into an open record's end is that end's
   vertex, into a closed one's closure the closure
   (`tolerance_zone/meetings_foot.rs` `pass_place`, `parallel_point`;
-  `partition/crossings.rs`; PK-1181, PK-1182). The partition finds
-  passes within the reach as the vertex table does
-  (`meetings::passes_between`, the intersector deciding to the bare
-  tolerance), splits only the other record at a pass at one record's
-  end, and snaps at the reach; a re-anchored edge end re-authors its
+  PK-1181, PK-1182); a re-anchored edge end re-authors its
   curve as densely as it needs (`postprocess/junction_reconcile.rs`);
   a glued vertex keeps the glued-away one's tolerance; a recorded
   vertex reach carries the reach's rounding allowance; and a declined

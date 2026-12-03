@@ -4,11 +4,12 @@
 //! body's topology under its own operand index; for each body pair
 //! whose boxes overlap, its intersection records (closed records closed
 //! at an edge-face hit on them) with the pair's operands, and its
-//! operand edges split at the pair's hits; nodes where records of
-//! different pairs cross on a common face; the graph's own junction
-//! splits; one chart walk; one complex through membership. Vertex
-//! identity is one vertex table over every pair (`identity`, W4), the
-//! graph's snap-then-adopt identity where it declines.
+//! operand edges split at the pair's hits and paves; one chart walk; one
+//! complex through membership. Vertex identity is one vertex table over
+//! every pair (`identity`, W4): records of different pairs crossing on
+//! a common face meet there as one pair's records do. A table that
+//! declines declines the partition (the N-ary fold answers it,
+//! `PartitionFallback`).
 
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -130,13 +131,9 @@ pub(super) fn build(
             });
         }
     }
-    // One vertex table over every pair decides identity (W4); where it
-    // declines, the graph's own (`identity`).
-    let tabled = crate::tolerance_zone::table::table_enabled()
-        && super::identity::insert_with_table(&mut graph, bodies, &pairs, tolerance);
-    if !tabled {
-        insert_with_graph_identity(&mut graph, bodies, &pairs, tolerance);
-    }
+    // One vertex table over every pair decides identity (W4).
+    super::identity::insert_with_table(&mut graph, bodies, &pairs, tolerance)
+        .map_err(|reason| declined("Identity", reason))?;
     // A lamina's records run along its own free edges too, where its
     // boundary lies on another body's face (a B-spline dome sheet
     // standing flush on a block's sides, PK-1200): the free edge and
@@ -271,63 +268,4 @@ fn mark_lamina_boundary_nodes(
         }
     }
     graph.lamina_boundary_nodes.extend(marked);
-}
-
-/// The graph over `bodies` and `pairs` with its own identity: each
-/// body's topology, each pair's records (closed ones closed at an
-/// edge-face hit on them) inserted at the graph's snap, operand edges
-/// split at the pair's hits, records of different pairs cut where they
-/// cross on a common face (`crossings`), and the junction splits. The
-/// table's fallback rung (`identity`).
-fn insert_with_graph_identity(
-    graph: &mut IntersectionGraph,
-    bodies: &[&BRep],
-    pairs: &[super::identity::PairRecords],
-    tolerance: &Tolerance,
-) {
-    let linear = tolerance.linear();
-    let snap = tolerance.linear_reach();
-    let breps = Some((bodies, linear));
-    for (i, body) in bodies.iter().enumerate() {
-        crate::merge::graph_build::insert_operand_topology_scoped(
-            graph,
-            body,
-            Operand::from_index(i),
-            snap,
-            None,
-            None,
-        );
-    }
-    for pair in pairs {
-        let [i, j] = pair.bodies;
-        let records: Vec<_> = pair
-            .records
-            .iter()
-            .map(|r| {
-                crate::cellular::record_rotation::rotate_closed_record_to_hits(
-                    r,
-                    &pair.ix.edge_face_hits,
-                    tolerance,
-                )
-            })
-            .collect();
-        crate::merge::graph_split_node::split_edges_at_face_hits(
-            graph,
-            &pair.ix.edge_face_hits,
-            snap,
-            breps,
-            [i, j],
-        );
-        crate::merge::graph_intersect::insert_pair_curves(
-            graph,
-            &records,
-            snap,
-            None,
-            [Operand::from_index(i), Operand::from_index(j)],
-        );
-    }
-    super::crossings::split_at_record_crossings(graph, snap, tolerance);
-    let all_nodes: Vec<usize> = (0..graph.nodes.len()).collect();
-    crate::merge::graph_split::split_shared_edges_at_nodes(graph, &all_nodes, snap);
-    crate::merge::graph_split_shared::split_edges_at_shared_nodes(graph, snap, breps);
 }

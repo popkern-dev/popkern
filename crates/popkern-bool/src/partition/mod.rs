@@ -3,13 +3,13 @@
 //!
 //! One cell complex over every body: each body's topology in one
 //! intersection graph under its own operand index, the records of every
-//! body pair whose boxes overlap, the crossings of records of different
-//! pairs on a face they share, one walk and one complex. Every region
+//! body pair whose boxes overlap, one vertex table deciding every vertex
+//! (records of different pairs meeting on a face they share among them),
+//! one walk and one complex. Every region
 //! of the complex knows which bodies contain it. A boolean of N bodies,
 //! a split or a general fuse is then a question asked of the regions.
 
 mod build;
-mod crossings;
 mod identity;
 mod lamina_part;
 mod nary;

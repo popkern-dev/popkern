@@ -178,31 +178,6 @@ pub(crate) fn record_meetings_over(
     out
 }
 
-/// The passes of `ci` over `ri` and `cj` over `rj` within `radius`, as
-/// `(si, sj, gap)`: each a minimum of the distance from `ci` to `cj`,
-/// placed where they run parallel in its stretch within the radius
-/// (`pass_place`), the search `record_meetings` makes (PK-1183: the
-/// partition's crossing search took only the curve intersector's hits,
-/// under the bare tolerance, and two rims passing 1.0000006e-6 apart,
-/// within the reach, met nowhere).
-pub(crate) fn passes_between(
-    (ci, ri): (&dyn CurveEval, (f64, f64)),
-    (cj, rj): (&dyn CurveEval, (f64, f64)),
-    radius: f64,
-) -> Vec<(f64, f64, f64)> {
-    let (pi, pj) = (
-        super::meetings_sample::sample_between(ci, ri.0, ri.1),
-        super::meetings_sample::sample_between(cj, rj.0, rj.1),
-    );
-    if !super::meetings_sample::boxes_meet(&pi, &pj, radius) {
-        return Vec::new();
-    }
-    meetings_between(ci, &pi, cj, &pj, false, radius)
-        .into_iter()
-        .map(|(si, sj, gap, _, _)| (si, sj, gap))
-        .collect()
-}
-
 /// The stations of a closed curve `pc` on the far side of its closure
 /// from station `m`, when `m` lies within the refinement's two stations
 /// of either end, as `(w0, w1, seed)`: a closed record's first and last

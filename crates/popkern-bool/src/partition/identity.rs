@@ -7,12 +7,12 @@
 //! pairs meeting on a shared face among them. The graph is built from
 //! it as the two-operand cellular graph is: each body's topology at
 //! the table's anchors, operand edges split at its hits and paves, each
-//! pair's records inserted at their ends and paves. A table that
-//! declines leaves the partition to the graph's own identity (its snap,
-//! the after-the-fact crossing split of `crossings.rs`, the junction
-//! splits), recorded as a `VertexTableFallback partition` shadow line:
-//! a fallback rung, deleted with `crossings.rs` once no partition takes
-//! it over the full tier.
+//! pair's records inserted at their ends and paves. It is the only
+//! identity authority: a table that declines declines the partition,
+//! its reason carried in the error (the graph's own identity, with its
+//! after-the-fact crossing split, was a fallback rung, deleted once the
+//! full three-body tier showed it never taken; foundations-completion
+//! "W4 step 4").
 
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -34,13 +34,13 @@ pub(super) struct PairRecords {
 }
 
 /// Build `graph` over `bodies` and `pairs` with the table's identity;
-/// `false` (the graph untouched) when the table declined.
+/// the table's decline (the graph untouched) when it declined.
 pub(super) fn insert_with_table(
     graph: &mut IntersectionGraph,
     bodies: &[&BRep],
     pairs: &[PairRecords],
     tolerance: &Tolerance,
-) -> bool {
+) -> Result<(), String> {
     let linear = tolerance.linear();
     let snap = tolerance.linear_reach();
     let mut records: Vec<Vec<IntersectionRecord>> =
@@ -64,11 +64,10 @@ pub(super) fn insert_with_table(
         over = table(bodies, pairs, &records, linear);
     }
     let Some(ends) = over.table.record_ends(over.records.len()) else {
-        crate::complex_shadow::append_log_line(&format!(
-            "VertexTableFallback partition {:?}",
-            over.table.resolution.as_ref().err()
-        ));
-        return false;
+        return Err(match over.table.resolution.as_ref() {
+            Err(decline) => format!("vertex table declined: {decline:?}"),
+            Ok(_) => "vertex table left a record end without a vertex".to_string(),
+        });
     };
     let anchors = over.vertex_anchors(bodies.len());
     for (k, body) in bodies.iter().enumerate() {
@@ -110,7 +109,7 @@ pub(super) fn insert_with_table(
         breps,
     );
     crate::merge::graph_split_shared::complete_dead_end_cuts(graph, snap, breps);
-    true
+    Ok(())
 }
 
 /// The table over `bodies` with each pair's `records`.
