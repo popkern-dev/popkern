@@ -101,6 +101,7 @@ pub(crate) fn build(
         ResolutionOptions {
             growth_cap: cap,
             exact_limit: EXACT_PARTITION_LIMIT,
+            search_budget: super::partition::BUDGETED_SEARCH_VISITS,
         },
     );
     if let Ok(res) = &mut resolution {

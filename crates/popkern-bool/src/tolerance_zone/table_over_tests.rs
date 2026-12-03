@@ -1,6 +1,6 @@
 //! The table over N bodies makes a triple point one vertex (W4).
 
-use super::{PairInterference, build_over};
+use super::{PairInterference, build_over, merge_shared_operand_vertices};
 use crate::tolerance_zone::candidates::Incidence;
 use popkern_core::geometry::{Point3, Transform3};
 use popkern_core::tolerance::Tolerance;
@@ -88,4 +88,35 @@ fn a_triple_point_is_one_vertex_of_three_pairs() {
         pairs.dedup();
         assert_eq!(pairs, vec![[0, 1], [0, 2], [1, 2]], "at {at:?}");
     }
+}
+
+/// One operand vertex seen by two pairs is one candidate, but two
+/// records leaving one point keep an end each, though their keys (the
+/// pair's faces and the position) are equal. Failed with every equal
+/// key merged (generated corpus CL-X3 8951 and four others: a record
+/// left with no end, the table declined to the graph's identity).
+#[test]
+fn records_leaving_one_point_keep_their_ends() {
+    use crate::tolerance_zone::tests::{cube, record_end, vertex};
+    let body = cube();
+    let Some(vh) = body.vertices.keys().next() else {
+        panic!("the cube has vertices");
+    };
+    let at = Point3::new(0.0, 0.0, 0.0);
+    let shared = |record: usize| {
+        let mut c = record_end(record, 0.0, false, at);
+        c.key = (c.key.0, 4, 7, 9, 11);
+        c
+    };
+    let mut cands = vec![vertex(1, vh, at), shared(0), vertex(1, vh, at), shared(1)];
+    merge_shared_operand_vertices(&mut cands);
+    let ends: Vec<usize> = cands
+        .iter()
+        .filter_map(|c| match c.incidence.first() {
+            Some(Incidence::Record { record, .. }) => Some(*record),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ends.len(), 2, "each record keeps its end: {ends:?}");
+    assert_eq!(cands.len(), 3, "the vertex seen twice is one candidate");
 }

@@ -124,6 +124,9 @@ pub(crate) struct ResolutionOptions {
     pub growth_cap: f64,
     /// The largest component searched exactly for its fewest vertices.
     pub exact_limit: usize,
+    /// The visits a search of a larger component may make before it
+    /// declines (`partition::BUDGETED_SEARCH_VISITS` in production).
+    pub search_budget: usize,
 }
 
 /// The committed vertex table.

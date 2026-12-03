@@ -1,6 +1,7 @@
 use std::f64::consts::FRAC_1_SQRT_2;
 
 use popkern_core::geometry::Point3;
+use popkern_core::geometry::PortableMath;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
 use super::*;
@@ -194,4 +195,27 @@ fn circles_crossing_twice_within_one_station_meet_twice() {
         );
     }
     assert_eq!(m.len(), 2, "{m:?}");
+}
+
+/// A crossing just before a closed record's closure: circle B (radius 5
+/// about the origin, closed at (5, 0)) is crossed square at 0.015 rad
+/// short of its closure by circle A's top point. B's station nearest the
+/// crossing is its closure, read as its first station, while the foot
+/// lies at s ≈ 0.998, across it: refined on the first stations alone the
+/// meeting was lost (three rods whose rings had their closures moved
+/// beside a triple point, `partition::star_tests`). Found whichever
+/// record the search walks.
+#[test]
+fn a_crossing_beside_a_closure_is_found_across_it() {
+    let (s, c) = (-0.015_f64).psin_cos();
+    let at = Point3::new(5.0 * c, 5.0 * s, 0.0);
+    let a = || record(circle((at.x, at.y - 5.0), 5.0));
+    let b = || record(circle((0.0, 0.0), 5.0));
+    for records in [[a(), b()], [b(), a()]] {
+        let m = record_meetings(&records, R);
+        assert!(
+            m.iter().any(|k| k.point.distance_to(&at) < 1e-7),
+            "no meeting at {at:?}: {m:?}"
+        );
+    }
 }

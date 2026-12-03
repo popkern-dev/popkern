@@ -79,10 +79,7 @@ pub(crate) fn build_over(
     cands.extend(super::meetings_candidates::meeting_candidates(
         ops, &records, linear,
     ));
-    // An operand vertex near the interferences of several pairs is one
-    // candidate (its key names the body and the vertex).
-    cands.sort_by_key(|c| c.key);
-    cands.dedup_by_key(|c| c.key);
+    merge_shared_operand_vertices(&mut cands);
     super::incidence::add_interior_incidences(&mut cands, ops, &records, linear);
     super::incidence::add_crossing_zones(&mut cands, ops, cap);
     let ctx = ResolutionContext {
@@ -95,6 +92,7 @@ pub(crate) fn build_over(
         ResolutionOptions {
             growth_cap: cap,
             exact_limit: super::table::EXACT_PARTITION_LIMIT,
+            search_budget: super::partition::BUDGETED_SEARCH_VISITS,
         },
     );
     if let Ok(res) = &mut resolution {
@@ -110,6 +108,17 @@ pub(crate) fn build_over(
         records,
         first,
     }
+}
+
+/// An operand vertex near the interferences of several pairs is one
+/// candidate: its key names the body and the vertex. Only operand
+/// vertices merge: two records of one face pair leaving one point share
+/// a record-end key (the faces and the position), and each record needs
+/// its own end (merged, one record had no end and the table declined
+/// to the graph's identity).
+fn merge_shared_operand_vertices(cands: &mut Vec<CandidateVertex>) {
+    cands.sort_by_key(|c| c.key);
+    cands.dedup_by(|a, b| a.source == SourceKind::OperandVertex && a.key == b.key);
 }
 
 /// A pair's candidate on the bodies' own indices: operand 0 is body

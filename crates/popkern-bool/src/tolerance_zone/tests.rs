@@ -64,6 +64,7 @@ pub(super) fn options(cap: f64) -> ResolutionOptions {
     ResolutionOptions {
         growth_cap: cap,
         exact_limit: 12,
+        search_budget: super::partition::BUDGETED_SEARCH_VISITS,
     }
 }
 

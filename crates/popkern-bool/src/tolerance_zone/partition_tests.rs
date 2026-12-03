@@ -1,6 +1,7 @@
 //! The exact partition (plan §4.3a gate): a component the
 //! canonical-order pass cannot prove minimal is searched for its fewest
-//! vertices, or declined when too large to search.
+//! vertices, past the size limit within a budget of visits, and
+//! declined when that runs out.
 
 use popkern_core::geometry::Point3;
 use popkern_core::topology::VertexHandle;
@@ -13,6 +14,7 @@ fn options(exact_limit: usize) -> ResolutionOptions {
     ResolutionOptions {
         growth_cap: 10.0 * TOL,
         exact_limit,
+        search_budget: super::partition::BUDGETED_SEARCH_VISITS,
     }
 }
 
@@ -75,18 +77,40 @@ fn an_early_join_costing_a_vertex_is_searched_out() {
     assert_ne!(res.group_of[0], res.group_of[1], "{res:?}");
 }
 
-/// The same component over the search limit: the pass made three
-/// vertices against a lower bound of two, so it declines rather than
-/// guess.
+/// The same component over the search limit is searched within the
+/// visit budget and settles at its fewest vertices. Failed when a
+/// component past the limit declined on its size alone (the old rule:
+/// the next test's decline with any budget), as a crowded triple point
+/// of 13 candidates did (generated corpus CF-X3 6844).
 #[test]
-fn a_component_too_large_to_search_declines_when_not_provably_minimal() {
+fn a_component_over_the_limit_is_searched_within_the_budget() {
     let c = cube();
     let records = records();
     let ctx = ResolutionContext {
         operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
-    match resolve(&early_join(), &ctx, options(0)) {
+    let res = resolve(&early_join(), &ctx, options(0)).expect("searched within the budget");
+    assert_eq!(res.groups.len(), 2, "{res:?}");
+    assert_eq!(res.exact_partitions, 1);
+}
+
+/// The same component with no visits to spend: the pass made three
+/// vertices against a lower bound of two and the search proved
+/// nothing, so it declines rather than guess.
+#[test]
+fn a_component_whose_search_runs_out_declines_when_not_provably_minimal() {
+    let c = cube();
+    let records = records();
+    let ctx = ResolutionContext {
+        operands: super::operands::Operands::two([&c, &c]),
+        records: &records,
+    };
+    let starved = ResolutionOptions {
+        search_budget: 0,
+        ..options(0)
+    };
+    match resolve(&early_join(), &ctx, starved) {
         Err(ResolutionDecline::CandidateResolutionAmbiguous {
             component: 0,
             members,

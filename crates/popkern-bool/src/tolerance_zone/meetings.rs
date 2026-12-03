@@ -203,6 +203,29 @@ pub(crate) fn passes_between(
         .collect()
 }
 
+/// The stations of a closed curve `pc` on the far side of its closure
+/// from station `m`, when `m` lies within the refinement's two stations
+/// of either end, as `(w0, w1, seed)`: a closed record's first and last
+/// stations are one point, so the station nearest a point beside the
+/// closure may be taken at either end while the foot lies across it (a
+/// closure moved beside a triple point, the crossing at s = 0.997 and
+/// the nearest station s = 0; refined over s in [0, 0.016] alone, the
+/// three rods' meeting there was lost). `None` for an open curve or a
+/// station away from the ends.
+fn wrapped_window(pc: &[(f64, Point3)], m: usize, radius: f64) -> Option<(f64, f64, f64)> {
+    let last = pc.len().checked_sub(1)?;
+    if last < 4 || pc[0].1.distance_to(&pc[last].1) > radius {
+        return None;
+    }
+    if m <= 2 {
+        Some((pc[last - 2].0, pc[last].0, pc[last].0))
+    } else if m >= last - 2 {
+        Some((pc[0].0, pc[2].0, pc[0].0))
+    } else {
+        None
+    }
+}
+
 /// Meetings of `ci` with `cj` (with itself when `same`): sampled local
 /// minima of the stations' distance to the other polyline, refined.
 /// Each is `(s on ci, s on cj, gap, zone, sin angle)`.
@@ -313,10 +336,18 @@ fn meetings_between(
         let hi = pi[(k + 1).min(pi.len() - 1)].0;
         let (wj0, wj1) = (pj[m.saturating_sub(2)].0, pj[(m + 2).min(pj.len() - 1)].0);
         let seed = std::cell::Cell::new(pj[m].0);
+        let wrapped = wrapped_window(pj, m, radius);
+        let wrapped_seed = std::cell::Cell::new(wrapped.map_or(0.0, |w| w.2));
         let dist = |s: f64| {
             let p = ci.point_at(s);
             let t = super::meetings_foot::warm_foot(cj, &p, (wj0, wj1), &seed);
-            (p.distance_to(&cj.point_at(t)), t)
+            let near = (p.distance_to(&cj.point_at(t)), t);
+            let Some((w0, w1, _)) = wrapped else {
+                return near;
+            };
+            let u = super::meetings_foot::warm_foot(cj, &p, (w0, w1), &wrapped_seed);
+            let across = (p.distance_to(&cj.point_at(u)), u);
+            if across.0 < near.0 { across } else { near }
         };
         // Every pass in the bracket: two shallow crossings a station
         // apart are one sampled minimum.

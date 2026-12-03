@@ -107,26 +107,30 @@ pub(crate) fn remove_slivers_in(
                 return false;
             }
             let positions = face_vertex_positions(brep, *fh);
-            if positions.len() < 3 {
-                // A face with fewer than three VERTICES is not
-                // necessarily degenerate: a bigon bounded by two
-                // CURVED edges (a torus bulge between its rim arc
-                // and a cutter's spiric) encloses macroscopic area
-                // the vertex polygon cannot see (PK-295, measured:
-                // three 0.87 × 0.10 bulge faces of a rim-filleted
-                // cylinder subtraction were "slivers" by vertex
-                // count and KEF-eaten; the served body carried three
-                // edges 1.0e-1 off their wired faces and 150 open
-                // mesh edges). Rebuild the polygon from sampled edge
-                // curves and judge THAT; only a curve-sampled
-                // polygon that is itself degenerate is a sliver.
-                let sampled = sampled_boundary_polygon(brep, *fh);
-                if sampled.len() < 3 {
-                    return true;
-                }
-                return analyze_face_polygon(&sampled, &thresholds).is_sliver;
+            if positions.len() >= 3 && !analyze_face_polygon(&positions, &thresholds).is_sliver {
+                return false;
             }
-            analyze_face_polygon(&positions, &thresholds).is_sliver
+            // A face whose VERTEX polygon is degenerate is not
+            // necessarily a sliver: a bigon bounded by two CURVED
+            // edges (a torus bulge between its rim arc and a cutter's
+            // spiric) encloses macroscopic area the vertex polygon
+            // cannot see (PK-295, measured: three 0.87 × 0.10 bulge
+            // faces of a rim-filleted cylinder subtraction were
+            // "slivers" by vertex count and KEF-eaten; the served body
+            // carried three edges 1.0e-1 off their wired faces and 150
+            // open mesh edges), nor can it see a strip whose vertices
+            // all lie on one line while an arc bounds its other side
+            // (a rod's cap strip 0.008 wide between a chord and its rim
+            // arc, its four vertices on the chord, was absorbed into a
+            // cap facing the other way and left its hole wound
+            // backwards, three crossing rods). Rebuild the polygon from
+            // sampled edge curves and judge THAT; only a curve-sampled
+            // polygon that is itself degenerate is a sliver.
+            let sampled = sampled_boundary_polygon(brep, *fh);
+            if sampled.len() < 3 {
+                return true;
+            }
+            analyze_face_polygon(&sampled, &thresholds).is_sliver
         })
         .collect();
 
@@ -325,7 +329,8 @@ fn sliver_lies_on_face_surface(
 
 /// Boundary polygon of a face sampled from its EDGE CURVES (9
 /// stations per half-edge, oriented along the walk), for faces whose
-/// vertex polygon is degenerate (< 3 vertices). Curveless edges
+/// vertex polygon is degenerate (fewer than 3 vertices, or a sliver by
+/// its vertices alone). Curveless edges
 /// contribute their chord endpoints.
 fn sampled_boundary_polygon(brep: &BRep, face: FaceHandle) -> Vec<popkern_core::geometry::Point3> {
     use popkern_core::geometry::curve::CurveEval;
@@ -369,84 +374,5 @@ fn sampled_boundary_polygon(brep: &BRep, face: FaceHandle) -> Vec<popkern_core::
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use popkern_core::topology::BRep;
-
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
-
-    #[test]
-    fn clean_cube_has_no_slivers_to_remove() {
-        let mut cube = BRep::unit_cube(tol()).unwrap();
-        let report = remove_slivers(&mut cube, &tol());
-        assert_eq!(report.detected, 0);
-        assert_eq!(report.removed, 0);
-        assert_eq!(report.failed, 0);
-        assert!(report.fully_cleaned());
-        // Cube should still be valid afterwards.
-        assert!(cube.validate().is_ok());
-    }
-
-    #[test]
-    fn report_default_is_clean() {
-        let report = SliverRemovalReport::default();
-        assert!(report.fully_cleaned());
-        assert_eq!(report.detected, 0);
-        assert_eq!(report.removed, 0);
-    }
-
-    #[test]
-    fn remove_slivers_with_artificial_sliver_threshold_strips_faces() {
-        // With a deliberately huge sliver tolerance, every face of a
-        // unit cube qualifies as a "sliver" relative to that scale.
-        // Confirm the pass enters its merge loop and does not panic.
-        let mut cube = BRep::unit_cube(tol()).unwrap();
-        // Build a tolerance whose linear value × 5 is larger than 1.0
-        // (the cube's edge length) so analyze_face_polygon's
-        // min_edge_length check (`< thresholds.min_edge_length`) flags
-        // every face.
-        let big_tol = popkern_core::tolerance::Tolerance::default().with_linear(1.0);
-        let report = remove_slivers(&mut cube, &big_tol);
-        // Detection should fire on every cube face.
-        assert!(
-            report.detected >= 1,
-            "huge sliver threshold should detect at least one face: {report:?}"
-        );
-        // Either we removed some, or the merge loop ran but couldn't
-        // find a non-sliver neighbor (which is fine — the pass still
-        // didn't crash). The aborted_with field tells us about
-        // validation failures, which we tolerate here because the
-        // synthetic threshold is far outside typical use.
-        assert!(report.removed + report.failed >= report.detected);
-    }
-
-    #[test]
-    fn remove_slivers_on_boolean_result_does_not_corrupt() {
-        // Sanity check: running the pass on a successful boolean
-        // result must not corrupt the topology, even when there are
-        // no slivers (or when the existing slivers can't be safely
-        // removed). This guards against accidental damage.
-        use popkern_core::geometry::Transform3;
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
-            .unwrap()
-            .transform(&Transform3::translation(0.5, 0.3, 0.2))
-            .unwrap();
-        if let Ok(mut result) = crate::union(a, b, tol(), None) {
-            let pre_face_count = result.faces.len();
-            let report = remove_slivers(&mut result, &tol());
-            // Either the pass succeeded entirely, or it stopped
-            // safely without aborting on a fatal validation error.
-            // (We don't assert removed > 0 because a clean union may
-            // have no slivers to start with.)
-            assert!(report.removed <= report.detected);
-            // The post-pass topology must still validate.
-            // Note: validation may legitimately fail on some boolean
-            // results (the seven Euler-violating tests we documented),
-            // so we only assert face count consistency.
-            assert!(result.faces.len() <= pre_face_count);
-        }
-    }
-}
+#[path = "sliver_removal_tests.rs"]
+mod tests;
