@@ -67,31 +67,37 @@ pub(crate) fn zero_thickness_contacts(
 
 /// [`zero_thickness_contacts`] with the entities that meet at each.
 ///
-/// Decided on the neighbourhoods (PK-1130, the plan's §6.1): where the
-/// body holds coincident copies (`copy_findings`, the trigger), the
-/// copies are glued on a clone and the contacts are where the glued
-/// body touches itself (`BRep::contacts`: rings of more than two face
-/// uses, vertices of more than one use, a contact edge's ends), its
-/// entities the glued body's. A body manifold once glued has no
-/// contact (an identity defect, `repair_identity_copies` serves it
-/// glued). Where the glue declines the copies stand as the contacts.
-/// A body with no copies has only its pinch uses.
+/// Decided on the neighbourhoods alone (PK-1130, tangency design §6.1,
+/// W5): the body is glued where anything coincides (a touch construction
+/// marked is two vertices or two edges in one place, `marked_with`) and
+/// its contacts are where the glued body touches itself
+/// (`BRep::contacts`: rings of more than two face uses, vertices of more
+/// than one use, a contact edge's ends), its entities the glued body's.
+/// No geometric test decides whether to look: the coincident-copy
+/// trigger that did was deleted after a full-tier shadow (24286
+/// scenes, one differing: a ring of four fins with no copies, which the
+/// trigger could not see). Where the glue declines, the topology holds
+/// the touches as coincident copies and they are reported as found
+/// (`copy_findings`, a `CoincidentGlueDeclined` line).
 pub(crate) fn zero_thickness_findings(
     brep: &BRep,
     tolerance: &Tolerance,
 ) -> Vec<(NonManifoldContact, Vec<ContactEntity>)> {
-    let copies = copy_findings(brep, tolerance);
-    if copies.is_empty() {
-        return super::pinched_vertex::pinched_vertices(brep);
-    }
     let mut glued = brep.clone();
-    if glued.glue_coincident().is_err() {
-        let mut out = copies;
-        out.extend(super::pinched_vertex::pinched_vertices(brep));
-        return out;
+    match glued.glue_coincident() {
+        Ok(_) => topology_contacts(&glued),
+        Err(e) => {
+            crate::complex_shadow::append_log_line(&format!("CoincidentGlueDeclined {e}"));
+            let mut out = copy_findings(brep, tolerance);
+            out.extend(super::pinched_vertex::pinched_vertices(brep));
+            out
+        }
     }
-    glued
-        .contacts()
+}
+
+/// The contacts `brep`'s topology holds.
+fn topology_contacts(brep: &BRep) -> Vec<(NonManifoldContact, Vec<ContactEntity>)> {
+    brep.contacts()
         .into_iter()
         .map(|c| {
             let kind = match c.kind {
@@ -111,8 +117,8 @@ pub(crate) fn zero_thickness_findings(
 
 /// The coincident copies in `brep`: clusters of vertices within the
 /// linear tolerance that no edge joins, and edges whose end points and
-/// midpoints coincide, each with the copies that meet there. The
-/// trigger for gluing, not the verdict.
+/// midpoints coincide, each with the copies that meet there: the
+/// contacts reported where the glue declines, and the `contacts` trace.
 fn copy_findings(
     brep: &BRep,
     tolerance: &Tolerance,
@@ -227,13 +233,22 @@ fn copy_findings(
     out
 }
 
-/// Glue `brep`'s coincident copies and read its neighbourhoods: `Some`
-/// with the glued body when it is a manifold once glued (the
-/// construction failed to identify one point: an identity defect),
-/// `None` when the copies are a real contact or the glue declines.
-fn glued_if_manifold(brep: &BRep) -> Option<BRep> {
+/// An identity defect repaired (PK-1130, tangency design §6.1): a body
+/// that holds coincident entities and is a manifold once they are glued
+/// had one point the construction failed to identify, and is served
+/// glued (an `IdentityRepair` shadow line); one still non-manifold
+/// keeps its contacts. Whether anything coincides is the glue's own
+/// count, not a geometric copy test (W5). Measured over the whole
+/// kernel suite before the switch: 299 firings, 298 real contacts, 1
+/// glue declined, no identity defect. Returns whether it repaired.
+pub(crate) fn repair_identity_copies(brep: &mut BRep, _tolerance: &Tolerance) -> bool {
     let mut glued = brep.clone();
-    glued.glue_coincident().ok()?;
+    let Ok(count) = glued.glue_coincident() else {
+        return false;
+    };
+    if count == popkern_core::euler::CoincidentGlue::default() {
+        return false;
+    }
     let manifold = glued
         .vertex_neighbourhoods()
         .iter()
@@ -244,29 +259,15 @@ fn glued_if_manifold(brep: &BRep) -> Option<BRep> {
                 popkern_core::topology::EdgeNeighbourhood::Ring { .. }
             )
         });
-    (manifold && glued.validate_all().is_empty()).then_some(glued)
-}
-
-/// The copy test decides by gluing (PK-1130, the plan's §6.1): where the
-/// copy tests find coincident copies, a body that is a manifold once
-/// they are glued had an identity defect, and is served glued (an
-/// `IdentityRepair` shadow line); one still non-manifold keeps its
-/// contacts. Measured over the whole kernel suite before the switch:
-/// 299 firings, 298 real contacts, 1 glue declined, no identity defect.
-/// Returns whether it repaired.
-pub(crate) fn repair_identity_copies(brep: &mut BRep, tolerance: &Tolerance) -> bool {
-    let copies = copy_findings(brep, tolerance).len();
-    if copies == 0 {
+    if !manifold || !glued.validate_all().is_empty() {
         return false;
     }
-    match glued_if_manifold(brep) {
-        Some(glued) => {
-            *brep = glued;
-            crate::complex_shadow::append_log_line(&format!("IdentityRepair {copies}"));
-            true
-        }
-        None => false,
-    }
+    *brep = glued;
+    crate::complex_shadow::append_log_line(&format!(
+        "IdentityRepair {}",
+        count.vertices + count.edges
+    ));
+    true
 }
 
 /// Each zero-thickness finding of `brep` with, for every vertex in it,
@@ -378,5 +379,27 @@ mod identity_tests {
         assert!(!zero_thickness_contacts(&body, &tol).is_empty());
         let mut lone = BRep::unit_cube(tol).expect("cube");
         assert!(!repair_identity_copies(&mut lone, &tol));
+    }
+
+    /// The same two cubes already glued along their edge hold no
+    /// coincident copies, only a ring of four fins: the neighbourhoods
+    /// report it (W5). The retired copy trigger looked only where copies
+    /// coincide and read this body as touching nowhere.
+    #[test]
+    fn a_contact_held_in_the_topology_is_found_without_copies() {
+        let tol = Tolerance::default();
+        let mut body = BRep::unit_cube(tol).expect("cube");
+        body.append_body(
+            &BRep::unit_cube(tol)
+                .expect("cube")
+                .transform(&Transform3::translation(1.0, 1.0, 0.0))
+                .expect("moves"),
+        );
+        body.glue_coincident().expect("glues");
+        let found = zero_thickness_findings(&body, &tol);
+        assert!(
+            found.iter().any(|(c, _)| c.kind == ContactKind::Edge),
+            "the glued edge is a contact: {found:?}"
+        );
     }
 }

@@ -465,7 +465,10 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   segments by their exact gap, faces on one surface by their edges).
   A boolean's contacts are construction's (W3e): its touches on no
   record marked on a reading copy and read from the topology
-  (`zero_thickness_contacts`), the partition's carried per body pair
+  (`zero_thickness_contacts`: anything coincident glued, then
+  `BRep::contacts` of the glued body; no coincident-copy test decides
+  whether to look, W5; where the glue declines the copies are reported,
+  a `CoincidentGlueDeclined` line), the partition's carried per body pair
   (`touches_on_no_record`); the two searches only validate a
   contact-free result, run where shadow lines are written
   (`validate_no_missed_contact`, a `MissedContact` line). Piece
