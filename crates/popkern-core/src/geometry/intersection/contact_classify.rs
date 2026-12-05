@@ -134,6 +134,21 @@ pub fn classify_contact(
     uv2: (f64, f64),
     scale: ContactScale,
 ) -> Result<ContactClassification, CoreError> {
+    let classified = classify_contact_at(s1, uv1, s2, uv2, scale)?;
+    if let SurfaceContactKind::Undecided { reason } = &classified.kind {
+        crate::trace::undecided("SurfaceContactKind::Undecided", reason);
+    }
+    Ok(classified)
+}
+
+/// [`classify_contact`] before its undecided outcome is recorded.
+fn classify_contact_at(
+    s1: &SurfaceGeometry,
+    uv1: (f64, f64),
+    s2: &SurfaceGeometry,
+    uv2: (f64, f64),
+    scale: ContactScale,
+) -> Result<ContactClassification, CoreError> {
     let p1 = s1.point_at(uv1.0, uv1.1);
     let p2 = s2.point_at(uv2.0, uv2.1);
     if p1.distance_to(&p2) > scale.linear {
@@ -232,6 +247,14 @@ pub fn classify_contact(
         return Ok(ContactClassification { kind, ..base });
     }
     // Second order cannot tell: the ring decides, at two radii.
+    if !crate::mechanism::enabled(crate::mechanism::Mechanism::ClassifierRing) {
+        return Ok(ContactClassification {
+            kind: SurfaceContactKind::Undecided {
+                reason: "second order cannot tell (the ring step is off)".into(),
+            },
+            ..base
+        });
+    }
     let largest = eigen.map_or(0.0, |([lo, hi], _)| lo.abs().max(hi.abs()));
     let rho = if largest > floor {
         // Where the bending direction's gap is 8ε: well above the band.

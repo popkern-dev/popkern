@@ -22,6 +22,10 @@ pub(super) fn contact_candidates(
     contacts: &[FaceContact],
     linear: f64,
 ) -> Vec<CandidateVertex> {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::ContactCandidates) {
+        return Vec::new();
+    }
     contacts
         .iter()
         .map(|c| {

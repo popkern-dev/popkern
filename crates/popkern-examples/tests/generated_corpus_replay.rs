@@ -7,6 +7,9 @@
 //! `CORPUS_TRIAGE=1` judges without the determinism reruns and the mesh
 //! volume, for iteration replays (a commit's gate replays in full);
 //! `CORPUS_OCC=1` adds the OCC oracle where the full tier samples it.
+//! `CORPUS_DISABLE=<Mechanism,..>` runs the scene with those mechanisms
+//! off (`popkern_core::mechanism`, names as `Mechanism::name`): the
+//! negative controls' census (foundations plan W6.4).
 //!
 //! `CORPUS_DUMP=<file>` (test `dump`) writes the full tier's scenes, one
 //! descriptor a line, every feasible cell of every kind pair in the
@@ -34,13 +37,26 @@ fn replay() {
         eprintln!("scene {reject:?}: the descriptor fails its independent check");
         panic!("an invalid scene");
     }
-    let verdict = if std::env::var("CORPUS_TRIAGE").is_ok_and(|v| v == "1") {
-        judge_triage(&scene)
-    } else if std::env::var("CORPUS_OCC").is_ok_and(|v| v == "1") {
-        judge_with(&scene, generated_corpus::cells::occ_sampled(&scene))
-    } else {
-        judge(&scene)
-    };
+    let disabled: Vec<popkern_core::mechanism::Mechanism> = std::env::var("CORPUS_DISABLE")
+        .map(|v| {
+            v.split(',')
+                .filter(|n| !n.is_empty())
+                .map(|n| {
+                    popkern_core::mechanism::Mechanism::from_name(n)
+                        .unwrap_or_else(|| panic!("no mechanism named {n}"))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let verdict = popkern_core::mechanism::with_disabled(&disabled, || {
+        if std::env::var("CORPUS_TRIAGE").is_ok_and(|v| v == "1") {
+            judge_triage(&scene)
+        } else if std::env::var("CORPUS_OCC").is_ok_and(|v| v == "1") {
+            judge_with(&scene, generated_corpus::cells::occ_sampled(&scene))
+        } else {
+            judge(&scene)
+        }
+    });
     for f in &verdict.failures {
         eprintln!("{} {:?}: {}", f.oracle, f.op, f.detail);
     }

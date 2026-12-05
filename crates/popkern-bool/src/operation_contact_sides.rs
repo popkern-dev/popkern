@@ -131,6 +131,10 @@ pub(crate) enum Decision {
 /// reading to stand. Without a reading (or with touches disagreeing)
 /// the probes decide alone.
 pub(crate) fn decide(sides: Sides, probes: Option<Relation>) -> Decision {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::ContactSides) {
+        return Decision::Probes;
+    }
     match (sides, probes) {
         (Sides::Say(r), Some(p)) if p == r => Decision::Serve(r),
         (Sides::Say(_), Some(_)) => Decision::Contradicted,

@@ -215,19 +215,19 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   contact list loads and is ignored. The cell complex
   (`popkern-bool/src/complex/`) decides membership by region and is
   the primary classifier, falling back to the cellular classifier on a
-  decline (a `PrimaryFallback` shadow line). `POPKERN_COMPLEX_PRIMARY=0`
-  makes the cellular classifier primary with the complex as its rescue,
-  `POPKERN_COMPLEX=0` disables the complex altogether,
+  decline (a `PrimaryFallback` shadow line). Only a test makes the
+  cellular classifier primary with the complex as its rescue
+  (`Mechanism::ComplexPrimary` off, see Mechanism registry);
   `POPKERN_COMPLEX_SHADOW=1` (with `POPKERN_COMPLEX_SHADOW_LOG=<file>`,
-  under `POPKERN_COMPLEX_PRIMARY=0`) records its agreement with the
-  cellular classifier on every boolean,
-  and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a declined complex as JSON.
+  the cellular classifier primary) records its agreement with the
+  cellular classifier, and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a
+  declined complex as JSON.
 - **Vertex table** — `popkern-bool/src/tolerance_zone/` resolves every
   intersection's candidate vertices together and decides the cellular
-  graph's record-end vertices and paves. `POPKERN_VERTEX_TABLE=0`
-  restores the graph's snap-then-adopt identity; a declined resolution
-  falls back to it for that boolean (a `VertexTableFallback` shadow
-  line, and its candidates under `POPKERN_COMPLEX_ARTIFACT`).
+  graph's record-end vertices and paves; a declined resolution falls
+  back to the graph's snap-then-adopt identity for that boolean (a
+  `VertexTableFallback` shadow line, and its candidates under
+  `POPKERN_COMPLEX_ARTIFACT`).
 - **N-body operations** — `popkern_bool::partition` builds one cell
   complex over N solids (`popkern-bool/src/partition/`); `select` /
   `nary_boolean` keep the regions a `SetExpr` accepts, `region_solids`
@@ -783,7 +783,19 @@ consumer at a time.
   and design a shared mechanism in the owning crate before the next fix.
 - **Behaviour does not depend on environment variables**, except
   diagnostics and observability. An alternative a test must select is a
-  typed option. (The algorithm switches documented under Known Gotchas
-  predate this rule and are retired under PK-1225.)
+  typed option: a variant of `popkern_core::mechanism::Mechanism` (the
+  mechanism registry), turned off only by `with_disabled` under
+  `cfg(test)` or the `negative-controls` feature (each crate's
+  dev-dependencies enable it; never public API), and by the corpus
+  replay's `CORPUS_DISABLE=<names>` for a census. Each tangency
+  mechanism has a control test that fails with it off. The algorithm
+  switches were retired in W6.1 (PK-1225): seven deleted, two typed
+  (`ComplexPrimary`, `AnalyticTorusIntersection`).
+- **Every undecided outcome is registered**
+  (`tools/structural-tests/undecided_register.txt`): its trigger, where
+  it is permitted, its corpus count, its stronger mechanism and task;
+  `structural_undecided_register` ties every `*Undecided` variant to an
+  entry, and each records an `Undecided <name>` shadow line
+  (`popkern_core::trace::undecided`).
 - **An acceptance test needs a recorded failing state:** it failed before
   its mechanism existed, or its negative control fails without it.

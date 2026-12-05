@@ -62,35 +62,39 @@ fn volume(body: &BRep) -> f64 {
     popkern_measure::body_volume(body, &body.tolerance).expect("volume")
 }
 
-#[test]
-fn the_union_touches_itself_along_the_tangent_line() {
-    let (stepped, rod) = operands();
-    let tol = Tolerance::default();
+/// The union under the declining policy: `Ok` when it declines with
+/// contacts on the tangent line alone, else what it did.
+fn union_declines_on_the_line(stepped: &BRep, rod: &BRep) -> Result<(), String> {
     let declined = boolean_with_options(
         BoolOperation::Union,
         stepped.clone(),
         rod.clone(),
-        tol,
+        Tolerance::default(),
         None,
         &options(NonManifoldPolicy::Decline),
     );
     match declined {
-        Err(BoolError::NonManifoldResult { contacts }) => {
-            assert!(!contacts.is_empty());
-            for c in &contacts {
-                let p = c.location;
-                assert!(
-                    p.z.abs() < 1e-5
-                        && p.y.abs() < 1e-5
-                        && (-4.0 - 1e-5..=2.0 + 1e-5).contains(&p.x),
-                    "a contact off the tangent line: {p:?}"
-                );
+        Err(BoolError::NonManifoldResult { contacts }) if !contacts.is_empty() => {
+            match contacts.iter().map(|c| c.location).find(|p| {
+                !(p.z.abs() < 1e-5 && p.y.abs() < 1e-5 && (-4.0 - 1e-5..=2.0 + 1e-5).contains(&p.x))
+            }) {
+                Some(p) => Err(format!("a contact off the tangent line: {p:?}")),
+                None => Ok(()),
             }
         }
-        other => panic!(
+        other => Err(format!(
             "the union touching itself serves: {:?}",
             other.map(|b| b.faces.len())
-        ),
+        )),
+    }
+}
+
+#[test]
+fn the_union_touches_itself_along_the_tangent_line() {
+    let (stepped, rod) = operands();
+    let tol = Tolerance::default();
+    if let Err(why) = union_declines_on_the_line(&stepped, &rod) {
+        panic!("{why}");
     }
     let general = boolean_with_options(
         BoolOperation::Union,
@@ -107,6 +111,19 @@ fn the_union_touches_itself_along_the_tangent_line() {
     assert!(errors.is_empty(), "{errors:?}");
     let want = 290.0 + 6.0 * PI;
     assert!((volume(&general) - want).abs() < 1e-6 * want);
+}
+
+/// The negative control (`Mechanism::TangentRecordsToContacts`): with
+/// the tangent line left in the arrangement the union serves one solid
+/// touching itself along it, the recorded failing state.
+#[test]
+fn the_line_left_in_the_arrangement_serves_the_touching_union() {
+    use popkern_core::mechanism::{Mechanism, with_disabled};
+    let (stepped, rod) = operands();
+    let off = with_disabled(&[Mechanism::TangentRecordsToContacts], || {
+        union_declines_on_the_line(&stepped, &rod)
+    });
+    assert!(off.is_err(), "the union declines without the mechanism");
 }
 
 /// The common and both differences keep one side of the line: valid

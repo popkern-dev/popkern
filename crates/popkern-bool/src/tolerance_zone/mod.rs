@@ -9,12 +9,12 @@
 //! with the rule behind every separation recorded.
 //!
 //! **Stage.** The committed table decides the intersection graph's
-//! record-end vertices and paves on every cellular boolean
-//! (`table::table_enabled`). The graph's own identity
-//! (`IntersectionGraph::find_node`: first match within 2 × linear,
-//! record ends adopted within 20 × linear) serves only where the
-//! resolution declines, a recorded fallback, or under the kill switch
-//! `POPKERN_VERTEX_TABLE=0`. `shadow` compares the two on every
+//! record-end vertices and paves on every cellular boolean. The
+//! graph's own identity (`IntersectionGraph::find_node`: first match
+//! within 2 × linear, record ends adopted within 20 × linear) serves
+//! only where the resolution declines, a recorded fallback (the kill
+//! switch was deleted, foundations plan W6.1: 26 kernel tests fail
+//! without the table). `shadow` compares the two on every
 //! cellular boolean when `POPKERN_COMPLEX_SHADOW=1`.
 //!
 //! **Tolerance.** Every radius is an entity's own tolerance, the model

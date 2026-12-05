@@ -5,8 +5,8 @@
 //! The table is built before any graph entity, from the operands, the
 //! processed records and the interfering edge-face hits, so every node
 //! the graph inserts for a resolved vertex sits at its anchor. A
-//! declined table, or `POPKERN_VERTEX_TABLE=0`, leaves the graph its
-//! own snap-then-adopt identity (`graph_identity`).
+//! declined table leaves the graph its own snap-then-adopt identity
+//! (`graph_identity`).
 
 use popkern_math::hash::FastHashMap as HashMap;
 
@@ -82,7 +82,7 @@ impl VertexIdentity {
 /// (`tolerance_zone::closure`), and the table is rebuilt over the moved
 /// records, so its ends, paves and blocks describe them. Under graph
 /// identity the records close at an edge-face hit on them instead
-/// (`record_rotation`), with the kill switch from the start.
+/// (`record_rotation`) after the table declines.
 pub(super) fn decide(
     (a, b): (&BRep, &BRep),
     ix: &IntersectionResult,
@@ -92,13 +92,6 @@ pub(super) fn decide(
 ) -> (Vec<IntersectionRecord>, VertexIdentity) {
     use crate::tolerance_zone::{candidates, table};
     let linear = tolerance.linear();
-    if !table::table_enabled() {
-        let identity = VertexIdentity {
-            hits: ix.edge_face_hits.clone(),
-            ..VertexIdentity::default()
-        };
-        return (records, identity);
-    }
     // The operand edges split only at the hits that are interferences
     // (on their face), the table's own candidates.
     let mut hits = candidates::interfering_hits((a, b), ix, &records, linear);

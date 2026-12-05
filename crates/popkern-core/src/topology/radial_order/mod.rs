@@ -150,6 +150,25 @@ pub fn order_fins(
     src: &impl RadialFins,
     tolerance: RadialTolerance,
 ) -> Result<Vec<usize>, RadialOrderDecline> {
+    let decided = decide_order(src, tolerance);
+    match &decided {
+        Err(RadialOrderDecline::Ambiguous { fins, station, .. }) => crate::trace::undecided(
+            "RadialOrderDecline::Ambiguous",
+            &format!("fins {fins:?} at {station}"),
+        ),
+        Err(RadialOrderDecline::Inconsistent { stations }) => {
+            crate::trace::undecided("RadialOrderDecline::Inconsistent", &format!("{stations:?}"))
+        }
+        _ => {}
+    }
+    decided
+}
+
+/// [`order_fins`] before its undecided outcome is recorded.
+fn decide_order(
+    src: &impl RadialFins,
+    tolerance: RadialTolerance,
+) -> Result<Vec<usize>, RadialOrderDecline> {
     let m = src.fin_count();
     if m < 3 {
         // Any cyclic order of one or two fins is the order.

@@ -3,11 +3,10 @@
 //! workload the task named — a boolean with a FILLETED operand (rim
 //! fillets author torus strips) and `validate_all` on the result.
 //!
-//! The A/B toggle is the documented kill-switch
-//! `POPKERN_ANALYTIC_TORUS_SSI=0` (surface_surface.rs), which pins
-//! the marching path. Everything runs inside ONE test function so the
-//! process-global environment mutation cannot race a concurrently
-//! scheduled test in the same binary.
+//! The A/B toggle is `Mechanism::AnalyticTorusIntersection` turned off
+//! (`popkern_core::mechanism::with_disabled`), which pins the marching
+//! path; the switch is process-wide, so each test holds a lock while it
+//! runs.
 //!
 //! Two gates:
 //! - the raw SSI ratio on a general-position plane×torus pair must be
@@ -24,6 +23,7 @@ use popkern_core::geometry::Transform3;
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::intersection::intersect_surfaces;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::mechanism::{Mechanism, with_disabled};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
@@ -38,17 +38,14 @@ use std::time::{Duration, Instant};
 /// dominating the sweep.
 const MIN_SSI_SPEEDUP: f64 = 3.0;
 
-/// Serializes the two tests' process-global environment mutation
-/// under plain `cargo test` (nextest isolates per process anyway).
+/// Serializes the tests under plain `cargo test` (nextest isolates per
+/// process anyway): the mechanism switch and the shadow variable are
+/// process-wide, and a test's analytic measurement must not run while
+/// another has the arms off.
 static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn with_marching_pinned<T>(f: impl FnOnce() -> T) -> T {
-    // SAFETY: serialized by ENV_LOCK in every caller; restored
-    // immediately after the closure runs.
-    unsafe { std::env::set_var("POPKERN_ANALYTIC_TORUS_SSI", "0") };
-    let out = f();
-    unsafe { std::env::remove_var("POPKERN_ANALYTIC_TORUS_SSI") };
-    out
+    with_disabled(&[Mechanism::AnalyticTorusIntersection], f)
 }
 
 /// Rim-filleted cylinder: the everyday torus-strip corpus part.
@@ -450,23 +447,16 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     let cutter = single_bite_cutter(tol);
     let _ = popkern_bool::complex_shadow::take_complex_shadow_events();
     let _ = popkern_bool::complex_shadow::take_complex_rescue_events();
-    // The cellular classifier serves and the complex shadows it, whatever
-    // mode the run is in (complex-primary, the default, records no
-    // shadow).
-    let primary = std::env::var_os("POPKERN_COMPLEX_PRIMARY");
+    // The cellular classifier serves and the complex shadows it: the
+    // complex made the rescue for this call (complex-primary, the
+    // default, records no shadow).
     // SAFETY: serialized by ENV_LOCK; restored right after the call.
-    unsafe {
-        std::env::set_var("POPKERN_COMPLEX_PRIMARY", "0");
-        std::env::set_var("POPKERN_COMPLEX_SHADOW", "1");
-    }
-    let cut = boolean(BoolOperation::Subtraction, part, cutter, tol, None);
-    unsafe {
-        std::env::remove_var("POPKERN_COMPLEX_SHADOW");
-        match primary {
-            Some(v) => std::env::set_var("POPKERN_COMPLEX_PRIMARY", v),
-            None => std::env::remove_var("POPKERN_COMPLEX_PRIMARY"),
-        }
-    }
+    // The shadow is a diagnostic (it records, it decides nothing).
+    unsafe { std::env::set_var("POPKERN_COMPLEX_SHADOW", "1") };
+    let cut = with_disabled(&[Mechanism::ComplexPrimary], || {
+        boolean(BoolOperation::Subtraction, part, cutter, tol, None)
+    });
+    unsafe { std::env::remove_var("POPKERN_COMPLEX_SHADOW") };
     let body = cut.expect("the single bite serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
     let rescues = popkern_bool::complex_shadow::take_complex_rescue_events();

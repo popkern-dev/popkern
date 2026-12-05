@@ -71,15 +71,6 @@ pub(crate) fn try_cylinder_cylinder(
     let a1n = a1.normalized()?;
     let a2n = a2.normalized()?;
     if a1n.cross(&a2n).length() < tolerance.angular() {
-        // POPKERN_ANALYTIC_PARCYL_SSI=0 pins the marching path for
-        // A/B measurement and containment (PK-239 precedent; a
-        // per-call read like the torus switch).
-        let arm_enabled = std::env::var_os("POPKERN_ANALYTIC_PARCYL_SSI")
-            .map(|v| v != "0")
-            .unwrap_or(true);
-        if !arm_enabled {
-            return None;
-        }
         return try_parallel_axes(
             *o1, *a1, a1n, *r1, v1_range, *o2, *a2, a2n, *r2, v2_range, tolerance,
         );

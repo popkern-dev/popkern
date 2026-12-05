@@ -171,7 +171,7 @@ pub(super) fn select_and_serve(
     // into manifold pieces.
     let mut nonmanifold: Option<BoolError> = None;
     let cellular_result = match cellular_result {
-        None if crate::complex::serve::complex_rescue_enabled() => {
+        None => {
             match crate::complex::serve::rescue(
                 original_a,
                 original_b,

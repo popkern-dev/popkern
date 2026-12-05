@@ -226,18 +226,11 @@ pub(super) fn try_analytic_pair(
     // {cylinder, cone, sphere, torus}×torus (exact circles). A `None`
     // (non-torus pair, skew/offset axes, numeric-guard decline) keeps
     // the marching fallback; coincident coaxial tori fall through to
-    // the coincident detector. POPKERN_ANALYTIC_TORUS_SSI=0 is the
-    // diagnostic kill-switch (PK-239 precedent) pinning the marching
-    // path for A/B measurement and containment.
-    // Deliberately a per-call env read (NOT OnceLock'd like the trace
-    // gates): the torus-SSI acceptance ratio test toggles this
-    // kill-switch mid-process to A/B the marching path, and a cached
-    // read froze its second measurement on the analytic arm. One read
-    // per intersect call is negligible next to the solve itself.
-    let torus_arms_enabled = std::env::var_os("POPKERN_ANALYTIC_TORUS_SSI")
-        .map(|v| v != "0")
-        .unwrap_or(true);
-    if torus_arms_enabled {
+    // the coincident detector. Only a test measuring the arms against
+    // marching turns them off (`Mechanism::AnalyticTorusIntersection`;
+    // the environment kill switch was deleted, foundations plan W6.1).
+    use crate::mechanism::{Mechanism, enabled};
+    if enabled(Mechanism::AnalyticTorusIntersection) {
         if let Some(intersections) = plane_torus::try_plane_torus(
             surface1, u1_range, v1_range, surface2, u2_range, v2_range, tolerance,
         ) {
@@ -255,8 +248,7 @@ pub(super) fn try_analytic_pair(
     // transversal graph, scoped to multi-wrap traces (thread-groove
     // flank × shank — PK-461). The marched path priced an M6 cut at
     // 10–30 s and its 200k-step budget bounded one cut to ~35 turns.
-    // Every gate failure falls through to marching;
-    // POPKERN_ANALYTIC_HELICAL_SSI=0 pins marching for A/B.
+    // Every gate failure falls through to marching.
     if let Some(intersections) = radial_level_curve::try_radial_level_curve(
         surface1, u1_range, v1_range, surface2, u2_range, v2_range, tolerance,
     ) {

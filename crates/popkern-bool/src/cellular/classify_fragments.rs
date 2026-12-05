@@ -183,18 +183,14 @@ pub(super) fn classify_fragments_cellular(
     // A-side verdict propagation plan (PK-496): audited components
     // classify from one seed ray + flip parity instead of a ray per
     // wrap-band fragment.
-    let plan = if super::fragment_propagation::propagation_enabled() {
-        super::fragment_propagation::build_plan(
-            graph,
-            fragments,
-            &degenerate,
-            &overlap_a,
-            brep_a,
-            brep_b,
-        )
-    } else {
-        None
-    };
+    let plan = super::fragment_propagation::build_plan(
+        graph,
+        fragments,
+        &degenerate,
+        &overlap_a,
+        brep_a,
+        brep_b,
+    );
     let deferred: Vec<Option<usize>> = match &plan {
         Some(p) => p.deferred.clone(),
         None => vec![None; n],

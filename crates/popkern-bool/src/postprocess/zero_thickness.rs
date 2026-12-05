@@ -83,6 +83,10 @@ pub(crate) fn zero_thickness_findings(
     brep: &BRep,
     tolerance: &Tolerance,
 ) -> Vec<(NonManifoldContact, Vec<ContactEntity>)> {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::CoincidentGlueBeforeContacts) {
+        return topology_contacts(brep);
+    }
     let mut glued = brep.clone();
     match glued.glue_coincident() {
         Ok(_) => topology_contacts(&glued),
@@ -400,6 +404,34 @@ mod identity_tests {
         assert!(
             found.iter().any(|(c, _)| c.kind == ContactKind::Edge),
             "the glued edge is a contact: {found:?}"
+        );
+    }
+
+    /// Negative control (W6.4): two cubes touching along an edge as
+    /// coincident copies are a contact only once the glue makes the
+    /// copies one ring; with the glue off the topology holds no contact.
+    #[test]
+    fn coincident_copies_are_a_contact_only_through_the_glue() {
+        use popkern_core::mechanism::{Mechanism, with_disabled};
+        let tol = Tolerance::default();
+        let mut body = BRep::unit_cube(tol).expect("cube");
+        body.append_body(
+            &BRep::unit_cube(tol)
+                .expect("cube")
+                .transform(&Transform3::translation(1.0, 1.0, 0.0))
+                .expect("moves"),
+        );
+        let found = zero_thickness_findings(&body, &tol);
+        assert!(
+            found.iter().any(|(c, _)| c.kind == ContactKind::Edge),
+            "the copies glue into a contact edge: {found:?}"
+        );
+        let without = with_disabled(&[Mechanism::CoincidentGlueBeforeContacts], || {
+            zero_thickness_findings(&body, &tol)
+        });
+        assert!(
+            without.is_empty(),
+            "without the glue the copies read as no contact: {without:?}"
         );
     }
 }

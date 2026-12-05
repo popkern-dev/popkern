@@ -48,6 +48,10 @@ pub(crate) fn is_contact_curve(
     (a, b): (&BRep, &BRep),
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> bool {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::TangentRecordsToContacts) {
+        return false;
+    }
     let (Some(sa), Some(sb)) = (surface_of(a, record.face_a), surface_of(b, record.face_b)) else {
         return false;
     };

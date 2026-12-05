@@ -10,7 +10,6 @@
 //! curve the emitted records must track.
 
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
-use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::radial_level_curve::try_radial_level_curve;
@@ -19,17 +18,6 @@ use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
-
-/// The kill-switch test mutates process environment; every test in
-/// this file serializes on this lock so the arm-must-fire assertions
-/// never race the pinned-marching window.
-pub(super) fn env_lock() -> MutexGuard<'static, ()> {
-    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-    match LOCK.get_or_init(|| Mutex::new(())).lock() {
-        Ok(g) => g,
-        Err(poisoned) => poisoned.into_inner(),
-    }
-}
 
 /// Quarter-arc rational helix control row at `radius` (the
 /// popkern-sweep canonical constant helix spelling).
@@ -117,7 +105,6 @@ pub(super) fn curves(
 
 #[test]
 fn helical_band_crossing_emits_per_wrap_records() {
-    let _guard = env_lock();
     let turns = 3.0;
     let pitch = 1.0;
     let (r1, r2, level) = (2.0, 4.0, 3.0);
@@ -188,7 +175,6 @@ fn helical_band_crossing_emits_per_wrap_records() {
 
 #[test]
 fn operand_order_swaps_pcurve_slots() {
-    let _guard = env_lock();
     let wall = helical_band(2.0, 4.0, 3.0, 1.0);
     let cyl = shank_cylinder(3.0);
     let tol = Tolerance::default();
@@ -219,7 +205,6 @@ fn operand_order_swaps_pcurve_slots() {
 
 #[test]
 fn sub_wrap_trace_declines_to_marching() {
-    let _guard = env_lock();
     // One turn wraps exactly 1.0 ≤ the 1.5-period scope gate.
     let wall = helical_band(2.0, 4.0, 1.0, 1.0);
     let cyl = shank_cylinder(3.0);
@@ -241,7 +226,6 @@ fn sub_wrap_trace_declines_to_marching() {
 
 #[test]
 fn tangent_level_radius_declines() {
-    let _guard = env_lock();
     // Level radius at the band's outer boundary: no transversal
     // crossing exists; the graze/structure gates must decline.
     let wall = helical_band(2.0, 4.0, 3.0, 1.0);
@@ -264,7 +248,6 @@ fn tangent_level_radius_declines() {
 
 #[test]
 fn radius_beyond_control_hull_answers_empty_without_marching() {
-    let _guard = env_lock();
     let wall = helical_band(2.0, 4.0, 3.0, 1.0);
     // The mid-arc control points reach r·√2; beyond that the convex
     // hull bound PROVES the wall never reaches the cylinder (PK-513):
@@ -285,47 +268,7 @@ fn radius_beyond_control_hull_answers_empty_without_marching() {
 }
 
 #[test]
-fn kill_switch_pins_the_marching_path() {
-    let _guard = env_lock();
-    let wall = helical_band(2.0, 4.0, 3.0, 1.0);
-    let cyl = shank_cylinder(3.0);
-    let tol = Tolerance::default();
-    // SAFETY-adjacent note: env mutation is serialized by env_lock()
-    // and scoped to this assertion window (torus-arm precedent).
-    unsafe {
-        std::env::set_var("POPKERN_ANALYTIC_HELICAL_SSI", "0");
-    }
-    let pinned = try_radial_level_curve(
-        &wall,
-        (0.0, 1.0),
-        (0.0, 1.0),
-        &cyl,
-        (0.0, TAU),
-        (-1.0, 4.0),
-        &tol,
-    );
-    unsafe {
-        std::env::remove_var("POPKERN_ANALYTIC_HELICAL_SSI");
-    }
-    assert!(pinned.is_none(), "kill switch must pin marching");
-    assert!(
-        try_radial_level_curve(
-            &wall,
-            (0.0, 1.0),
-            (0.0, 1.0),
-            &cyl,
-            (0.0, TAU),
-            (-1.0, 4.0),
-            &tol,
-        )
-        .is_some(),
-        "arm resumes once the switch is cleared"
-    );
-}
-
-#[test]
 fn partial_crossing_structure_declines() {
-    let _guard = env_lock();
     // Outer row tapers from below to above the level radius: the
     // crossing exists only over part of the stations, so the count
     // consistency gate declines.
@@ -376,7 +319,6 @@ fn partial_crossing_structure_declines() {
 
 #[test]
 fn left_handed_band_serves_symmetrically() {
-    let _guard = env_lock();
     // A left-hand helix (negative total angle) — build by mirroring
     // the y coordinate, which reverses the winding sense.
     let wall = {
@@ -405,7 +347,6 @@ fn left_handed_band_serves_symmetrically() {
 
 #[test]
 fn axial_window_clips_the_trace() {
-    let _guard = env_lock();
     // Cylinder window covers only the middle third of the coil
     // (plus the arm's own pad of half the window span): the emitted
     // records must not reach far beyond the padded window.

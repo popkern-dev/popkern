@@ -6,7 +6,7 @@
 //! junctions after the fact, testing every node against every record
 //! edge; with the table deciding vertices, each record arrives knowing
 //! its paves, and the pass is left to the graph's own identity (a
-//! declined table, or `POPKERN_VERTEX_TABLE=0`). Common-block scenes
+//! declined table). Common-block scenes
 //! once kept it (suite 22: every junction the table missed was in
 //! one); the misses were operand edges split at edge-face hits off
 //! their face, which the graph now leaves whole

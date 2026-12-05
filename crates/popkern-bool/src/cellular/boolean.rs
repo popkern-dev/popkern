@@ -10,8 +10,6 @@
 //! selection is order-independent because it classifies volumetric cells
 //! rather than individual fragments.
 
-use super::record_rotation::rotate_closed_record_to_hits;
-
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -84,17 +82,8 @@ pub(crate) fn cellular_graph_merge(
     // must be rotated to that convention.
     // With the table deciding vertices, it decides where closed
     // records close (`vertex_identity::decide`).
-    let table_enabled = crate::tolerance_zone::table::table_enabled();
-    let mut rotated: Vec<crate::intersect::IntersectionRecord> = intersection_result
-        .records
-        .iter()
-        .map(|r| match table_enabled {
-            true => r.clone(),
-            false => {
-                rotate_closed_record_to_hits(r, &intersection_result.edge_face_hits, tolerance)
-            }
-        })
-        .collect();
+    let mut rotated: Vec<crate::intersect::IntersectionRecord> =
+        intersection_result.records.clone();
     // COINCIDENT-INTERFACE containment (PK-465): trim residues are
     // unproven on booleans that carry coplanar face overlaps — the
     // tuned flush arbitration owns those interfaces, and residues

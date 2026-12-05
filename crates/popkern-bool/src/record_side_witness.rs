@@ -64,11 +64,9 @@
 //! from the ray-verdict consensus (≥75% majority of ≥2 votes); only
 //! minority mismatches are overridden, via `calibrated_verdict`.
 //!
-//! STATUS: DEFAULT ON. `POPKERN_RECORD_SIDE_CLASSIFY=0` pins the
-//! ray-only path for A/B (PK-239 kill-switch precedent; per-call
-//! read). Enabled after: bool suite 531/531 both ways, fastener
-//! thread 8/8 + generators 7/7 + holes 4/4 with the arm on, and the
-//! multiwrap probe ladder watertight through 61 tool turns.
+//! Always on. Its kill switch was deleted (foundations plan W6.1:
+//! with it off the kernel suite and the tier sample were unchanged,
+//! the cellular classifier it serves being the complex's fallback).
 
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::surface::SurfaceEval;
@@ -108,8 +106,7 @@ pub(crate) struct RecordVote {
 }
 
 /// Collect the validity-gated raw votes for `fragment`'s sample
-/// against the other operand — empty when the arm is disabled or no
-/// record qualifies.
+/// against the other operand — empty when no record qualifies.
 pub(crate) fn record_votes(
     graph: &IntersectionGraph,
     fragment: &Fragment,
@@ -119,12 +116,6 @@ pub(crate) fn record_votes(
     other_aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
 ) -> Vec<RecordVote> {
-    let enabled = std::env::var_os("POPKERN_RECORD_SIDE_CLASSIFY")
-        .map(|v| v != "0")
-        .unwrap_or(true);
-    if !enabled {
-        return Vec::new();
-    }
     let own = fragment.face.operand;
     let other_brep = match own {
         Operand::A => brep_b,

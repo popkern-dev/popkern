@@ -93,6 +93,10 @@ pub(crate) fn record_meetings_over(
     pair: impl Fn(usize) -> [usize; 2],
     radius: f64,
 ) -> Vec<RecordMeeting> {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::RecordMeetings) {
+        return Vec::new();
+    }
     // Sampled only for a pair the closed form leaves (PK-1161).
     let samples: Vec<std::cell::OnceCell<Vec<(f64, Point3)>>> =
         records.iter().map(|_| std::cell::OnceCell::new()).collect();

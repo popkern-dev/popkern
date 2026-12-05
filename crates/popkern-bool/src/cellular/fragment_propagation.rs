@@ -17,8 +17,8 @@
 //! conflict, seed or audit surprise) falls back to the per-fragment
 //! path for the affected component — the plan only ever REMOVES ray
 //! casts whose outcome the audit confirms, never a verdict class.
-//! Kill switch: `POPKERN_CELLULAR_PROPAGATE=0` (per-call read, PK-239
-//! precedent). Design: docs/decisions/
+//! (Its kill switch was deleted, foundations plan W6.1: the suite and
+//! the tier sample were unchanged without it.) Design: docs/decisions/
 //! pk496-cellular-fragment-verdict-propagation.md.
 
 use std::collections::BTreeMap;
@@ -74,14 +74,6 @@ pub(super) struct PropagationPlan {
     /// from propagation (a non-seed, non-audit member).
     pub deferred: Vec<Option<usize>>,
     pub components: Vec<Component>,
-}
-
-/// Whether propagation is enabled (`POPKERN_CELLULAR_PROPAGATE=0`
-/// pins the per-fragment path; per-call read).
-pub(super) fn propagation_enabled() -> bool {
-    std::env::var_os("POPKERN_CELLULAR_PROPAGATE")
-        .map(|v| v != "0")
-        .unwrap_or(true)
 }
 
 /// Build the A-side propagation plan. `None` means no component is

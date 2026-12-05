@@ -13,6 +13,7 @@ pub mod neutral;
 pub mod parting;
 pub mod recompute;
 mod ridge;
+mod ridge_hub;
 pub mod surface;
 pub mod topology;
 pub mod transition;
@@ -101,9 +102,12 @@ pub fn draft_faces(
         topology::apply_draft_topology(brep, &drafted_surfaces, options, &tolerance)?;
     if let Some(face) = consumed_face(brep, &result_brep) {
         // A strip between two drafted faces that meet across it: the
-        // draft of the body with the strip collapsed to their ridge.
-        let ridged =
-            ridge::collapse_consumed_strip(brep, face, &drafted_surfaces).and_then(|collapsed| {
+        // draft of the body with the strip collapsed to their ridge; a
+        // face whose drafted sides meet in ridges crossing at one hub
+        // (a cross rib's top): collapsed to those ridges.
+        let ridged = ridge::collapse_consumed_strip(brep, face, &drafted_surfaces)
+            .or_else(|| ridge_hub::collapse_consumed_to_hub(brep, face, &drafted_surfaces))
+            .and_then(|collapsed| {
                 let (body, more) = topology::apply_draft_topology(
                     &collapsed,
                     &drafted_surfaces,

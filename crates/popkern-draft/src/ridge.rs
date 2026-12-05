@@ -16,8 +16,9 @@
 //! and edge.
 //!
 //! The class served: a planar strip of four edges, two opposite ones
-//! shared with two distinct drafted faces. Any other consumed face
-//! still declines `FaceConsumed`.
+//! shared with two distinct drafted faces. A face whose drafted sides
+//! meet in ridges crossing at one hub is `ridge_hub.rs`'s; any other
+//! consumed face still declines `FaceConsumed`.
 
 use popkern_math::hash::FastHashMap as HashMap;
 

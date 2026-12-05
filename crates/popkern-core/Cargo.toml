@@ -13,6 +13,9 @@ description = "Core topology, geometry, and validation for the popkern BRep kern
 # resource decision, not a correctness one.
 default = ["parallel"]
 parallel = ["dep:rayon"]
+# Negative controls (foundations plan W6.4): `mechanism::with_disabled`,
+# for the crates' own tests and the corpus; never in a release build.
+negative-controls = []
 
 [dependencies]
 popkern-math = { path = "../popkern-math" }

@@ -53,3 +53,17 @@ fn the_touches_decide_and_the_probes_confirm() {
         assert_eq!(decide(sides, Some(Relation::Apart)), Decision::Probes);
     }
 }
+
+/// The negative control (`Mechanism::ContactSides`): with the touches'
+/// reading off, an internal touch no longer decides and the probes
+/// decide alone, the recorded failing state's route (a misled ray
+/// declining `RelationUndecided`).
+#[test]
+fn without_the_reading_the_probes_decide_alone() {
+    use popkern_core::mechanism::{Mechanism, with_disabled};
+    let inside = Sides::Say(Relation::BInA);
+    with_disabled(&[Mechanism::ContactSides], || {
+        assert_eq!(decide(inside, None), Decision::Probes);
+        assert_eq!(decide(inside, Some(Relation::Apart)), Decision::Probes);
+    });
+}

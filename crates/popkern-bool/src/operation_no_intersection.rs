@@ -60,7 +60,7 @@ pub(super) fn handle_no_intersection(
             crate::complex_shadow::append_log_line(&format!(
                 "ContactSidesContradicted {sides:?} probes {probed:?}"
             ));
-            Err(reverse.map_or(forward.undecided(0), |r| r.undecided(1)))
+            Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1)))
         }
         contact_sides::Decision::Probes => match (forward.verdict(), probed) {
             (_, Some(r)) => Ok(r),
@@ -71,7 +71,7 @@ pub(super) fn handle_no_intersection(
                 face_b: b.faces.keys().next().unwrap_or_default(),
             }),
             // B's probes all on A's boundary, or disagreeing.
-            _ => Err(reverse.map_or(forward.undecided(0), |r| r.undecided(1))),
+            _ => Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1))),
         },
     };
     let result = relation.and_then(|r| match r {

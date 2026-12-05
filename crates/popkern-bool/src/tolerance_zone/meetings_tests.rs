@@ -58,6 +58,24 @@ fn two_crossing_circles_meet_twice() {
     }
 }
 
+/// The negative control (`Mechanism::RecordMeetings`): with the
+/// meeting search off the crossing circles meet nowhere, so neither
+/// crossing becomes a vertex (the recorded failing state: records
+/// passing within the tolerance unsplit, tier scenes 1140, 1161, 11136
+/// and 17659 failing in the W6 census).
+#[test]
+fn without_the_search_crossing_circles_meet_nowhere() {
+    use popkern_core::mechanism::{Mechanism, with_disabled};
+    let records = [
+        record(circle((0.0, 3.0), 5.0)),
+        record(circle((0.0, -3.0), 5.0)),
+    ];
+    let m = with_disabled(&[Mechanism::RecordMeetings], || {
+        record_meetings(&records, R)
+    });
+    assert!(m.is_empty(), "{m:?}");
+}
+
 /// Circles of radius 5 about (0, 0) and (10, 0) touch at (5, 0): one
 /// meeting, tangential, whose zone is the touch window √(2r/κ) wide,
 /// far wider than the radius.
