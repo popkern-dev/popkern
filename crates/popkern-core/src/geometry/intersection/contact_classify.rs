@@ -117,6 +117,12 @@ pub struct ContactClassification {
     pub floor: f64,
     /// The ring radius and sign changes, when the ring decided.
     pub ring: Option<(f64, usize)>,
+    /// Whether every reading taken agrees the surfaces do not cross at
+    /// the point: an `Undecided` contact whose two rings both read no
+    /// sign change, differing only in where the gap stays within the
+    /// tolerance (a touch, a tangent curve or a coincidence, not a
+    /// crossing). `false` wherever a crossing is not excluded.
+    pub no_crossing: bool,
 }
 
 /// Classify the contact of `s1` at `uv1` with `s2` at `uv2`, two
@@ -219,6 +225,7 @@ fn classify_contact_at(
         eigenvalues: eigen.map(|(l, _)| l),
         floor,
         ring: None,
+        no_crossing: false,
     };
     if let Some(([lo, hi], [d_lo, d_hi])) = eigen
         && lo.abs() > floor
@@ -289,6 +296,7 @@ fn classify_contact_at(
                 ),
             },
             ring: Some((rho, outer.sign_changes)),
+            no_crossing: outer.sign_changes == 0 && inner.sign_changes == 0,
             ..base
         });
     }

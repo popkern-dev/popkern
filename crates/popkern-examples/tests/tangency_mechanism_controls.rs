@@ -37,13 +37,13 @@ const CONTROLS: &[(Mechanism, &[&str])] = &[
             "ball-on-a-face-inside-one-shell",
         ],
     ),
+    // Without the ring a resting ball's union declines its undecided
+    // contact (audit G1) and the touching-union answer reads the touch
+    // on its own (a `TouchingUnionAnswer` rung), so that row no longer
+    // shows the ring; these two do.
     (
         Mechanism::ClassifierRing,
-        &[
-            "inscribed-ball-cut",
-            "ball-resting-union",
-            "ball-on-a-face-inside-one-shell",
-        ],
+        &["inscribed-ball-cut", "ball-on-a-face-inside-one-shell"],
     ),
     (
         Mechanism::CoincidentGlueBeforeContacts,

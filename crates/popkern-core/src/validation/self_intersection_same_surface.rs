@@ -8,7 +8,9 @@
 //! of the boxes (measured: the raw torus primitive flagged its own
 //! tube-opposite quarter-patches as SelfIntersection).
 //! Domain-overlapping same-surface pairs (a genuinely folded shell)
-//! still run the full check.
+//! still run the full check, except faces on one geometry whose outer
+//! trims are apart in its chart (`self_intersection_same_surface_pieces`:
+//! the pieces of a face parted at a pinch, whose boxes overlap).
 
 use crate::geometry::Point3;
 use crate::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
@@ -19,10 +21,8 @@ use crate::tolerance::Tolerance;
 /// coherent (corner-chained) uv boxes are disjoint modulo the chart
 /// lattice — the pair is exempt from the self-intersection probe.
 pub(super) fn same_surface_domains_disjoint(
-    geom_i: &SurfaceGeometry,
-    geom_j: &SurfaceGeometry,
-    positions_i: &[Point3],
-    positions_j: &[Point3],
+    (geom_i, geom_j): (&SurfaceGeometry, &SurfaceGeometry),
+    (positions_i, positions_j): (&[Point3], &[Point3]),
     tolerance: &Tolerance,
 ) -> bool {
     if !are_surfaces_coincident_analytic(geom_i, geom_j, tolerance) {

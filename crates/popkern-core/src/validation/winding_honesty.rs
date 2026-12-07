@@ -73,7 +73,7 @@ impl BRep {
                 // into a verdict. Honest loops sit near the
                 // isoperimetric scale (perimeter/4)^2, ~1e10x
                 // above this floor.
-                let degenerate = area.signed.abs() <= area.perimeter.powi(2) * 1.0e-12;
+                let degenerate = area.is_degenerate();
                 FaceWindingHonesty {
                     face,
                     signed_uv_area: area.signed,
@@ -388,7 +388,7 @@ impl BRep {
     /// pcurve direction contract, so the direction is verified
     /// against the half-edge's vertex positions through the surface
     /// (the same witness `classify_convexity` uses).
-    pub(super) fn half_edge_uv_samples(
+    pub(crate) fn half_edge_uv_samples(
         &self,
         half_edge: HalfEdgeHandle,
         surface: &SurfaceGeometry,
@@ -472,6 +472,17 @@ pub struct SignedUvArea {
     pub signed: f64,
     /// Polygon perimeter, for the perimeter-relative degeneracy floor.
     pub perimeter: f64,
+}
+
+impl SignedUvArea {
+    /// Whether the loop encloses no area to read a winding from: under
+    /// the perimeter-relative floor `perimeter² · 1e-12` (scale-free in
+    /// the chart; an honest loop sits near `(perimeter / 4)²`, about
+    /// 1e10 times above it). A seam-spine loop or a run out and back
+    /// along one path reads here, its sign roundoff.
+    pub fn is_degenerate(&self) -> bool {
+        self.signed.abs() <= self.perimeter.powi(2) * 1.0e-12
+    }
 }
 
 #[cfg(test)]

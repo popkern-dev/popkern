@@ -36,8 +36,10 @@ task: PK-1321
 [RadialOrderDecline::Ambiguous]
 variant: crates/popkern-core/src/topology/radial_order/mod.rs RadialOrderDecline::Ambiguous
 recorded_as: RadialOrderDecline::Ambiguous
-outcome: decline of the glue or the ring order (GeneralBodyDeclined,
-  CoincidentGlueDeclined, ValidationError::RingOrderUndecided)
+outcome: decline of the glue or the ring order (GeneralBodyDeclined;
+  a result's copies the glue cannot join decline
+  BoolError::VertexIdentityDefect with a CoincidentGlueDeclined line,
+  audit G2; ValidationError::RingOrderUndecided)
 trigger: two or more fins leave an edge in one direction and no rung of
   the tie ladder separates them
 permitted: none
@@ -49,8 +51,10 @@ task: PK-1322
 [RadialOrderDecline::Inconsistent]
 variant: crates/popkern-core/src/topology/radial_order/mod.rs RadialOrderDecline::Inconsistent
 recorded_as: RadialOrderDecline::Inconsistent
-outcome: decline of the glue or the ring order (GeneralBodyDeclined,
-  CoincidentGlueDeclined, ValidationError::RingOrderUndecided)
+outcome: decline of the glue or the ring order (GeneralBodyDeclined;
+  a result's copies the glue cannot join decline
+  BoolError::VertexIdentityDefect with a CoincidentGlueDeclined line,
+  audit G2; ValidationError::RingOrderUndecided)
 trigger: the cyclic order of an edge's fins differs between stations
   along it (faces crossing along the edge, an intersection the stage did
   not record)
@@ -76,14 +80,29 @@ task: PK-1322
 [SurfaceContactKind::Undecided]
 variant: crates/popkern-core/src/geometry/intersection/contact_classify.rs SurfaceContactKind::Undecided
 recorded_as: SurfaceContactKind::Undecided
-outcome: a contact classification; callers decline the reading or leave
-  the probes to decide (contact sides, W3d)
+outcome: a contact classification; within the linear reach on both
+  faces with no record of the pair through it, the boolean declines
+  BoolError::UndecidedContact (audit G1); elsewhere the contact sides
+  read no side and the probes decide (W3d)
 trigger: an eigenvalue of the relative curvature under 2e/L^2 and the gap
   on rings at rho and rho/2 reading differently, or a ring height not
   converging
 permitted: internal
 corpus_count: 3970 lines in 111 scenes of the w35 tier sample (102 of
   them over the time limit, 7 passing, 2 failing)
+mechanism: certified gap sign on the ring
+task: PK-1323
+
+[BoolError::UndecidedContact]
+variant: crates/popkern-bool/src/error.rs BoolError::UndecidedContact
+recorded_as: SurfaceContactKind::Undecided
+outcome: decline (the intersection stage returns the error; an
+  UndecidedContact shadow line names the faces, point, gap and reason)
+trigger: an undecided surface contact within the linear reach on both
+  trimmed faces that no record of the face pair passes within the reach
+  of (contact_undecided.rs)
+permitted: none
+corpus_count: pending (built at the W7 audit, G1)
 mechanism: certified gap sign on the ring
 task: PK-1323
 

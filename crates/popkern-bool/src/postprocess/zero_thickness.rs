@@ -24,6 +24,7 @@
 use popkern_math::hash::FastHashMap as HashMap;
 use std::collections::{BTreeMap, BTreeSet};
 
+use popkern_core::euler::EulerError;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
@@ -54,18 +55,51 @@ fn edge_mid(brep: &BRep, e: EdgeHandle) -> Option<Point3> {
     Some(pa + (pb - pa) * 0.5)
 }
 
-/// Every zero-thickness self-contact of `brep`, in handle order.
+/// Every zero-thickness self-contact of `brep`, in handle order, or
+/// `BoolError::VertexIdentityDefect` where coincident copies cannot be
+/// glued (tangency design §6.1, R4.2; audit G2): whether such copies are
+/// one point the construction failed to identify or a real contact is
+/// undecided, so they are not reported as the result's contacts. A glue
+/// that declines where the body holds no coincident copies (it declined
+/// on an entity no copy test sees, such as a ring's wedge between
+/// regions) has no identity to decide: the body's contacts are its
+/// pinch uses, as read before the glue (the found tier scene in
+/// `boundary_junctions.rs`, a record grazing a face edge, failed when
+/// that glue's decline was read as a defect with no copies). A glue
+/// that declines only on its ring's radial order has decided the copies
+/// are one place and left their ring unordered (its own registered
+/// `Undecided RadialOrderDecline` line): the copies are where the body
+/// touches itself, its contacts (tier scene 13755, a ball inside a box
+/// touching its face, whose A - B read the defect).
 pub(crate) fn zero_thickness_contacts(
     brep: &BRep,
     tolerance: &Tolerance,
-) -> Vec<NonManifoldContact> {
-    zero_thickness_findings(brep, tolerance)
-        .into_iter()
-        .map(|(c, _)| c)
-        .collect()
+) -> Result<Vec<NonManifoldContact>, crate::error::BoolError> {
+    match glued_reading(brep) {
+        Ok(found) => Ok(found.into_iter().map(|(c, _)| c).collect()),
+        Err(glue) => {
+            let copies = copy_findings(brep, tolerance);
+            if copies.is_empty() {
+                return Ok(super::pinched_vertex::pinched_vertices(brep)
+                    .into_iter()
+                    .map(|(c, _)| c)
+                    .collect());
+            }
+            if matches!(glue, EulerError::RadialOrder(_)) {
+                return Ok(copies.into_iter().map(|(c, _)| c).collect());
+            }
+            let locations = copies.into_iter().map(|(c, _)| c.location).collect();
+            Err(crate::error::BoolError::VertexIdentityDefect {
+                locations,
+                reason: glue.to_string(),
+            })
+        }
+    }
 }
 
-/// [`zero_thickness_contacts`] with the entities that meet at each.
+/// [`zero_thickness_contacts`] with the entities that meet at each; where
+/// the glue declines, the coincident copies and pinch uses as found (the
+/// tests' reading).
 ///
 /// Decided on the neighbourhoods alone (PK-1130, tangency design §6.1,
 /// W5): the body is glued where anything coincides (a touch construction
@@ -76,25 +110,32 @@ pub(crate) fn zero_thickness_contacts(
 /// No geometric test decides whether to look: the coincident-copy
 /// trigger that did was deleted after a full-tier shadow (24286
 /// scenes, one differing: a ring of four fins with no copies, which the
-/// trigger could not see). Where the glue declines, the topology holds
-/// the touches as coincident copies and they are reported as found
-/// (`copy_findings`, a `CoincidentGlueDeclined` line).
+/// trigger could not see).
+#[cfg(test)]
 pub(crate) fn zero_thickness_findings(
     brep: &BRep,
     tolerance: &Tolerance,
 ) -> Vec<(NonManifoldContact, Vec<ContactEntity>)> {
+    glued_reading(brep).unwrap_or_else(|_| {
+        let mut out = copy_findings(brep, tolerance);
+        out.extend(super::pinched_vertex::pinched_vertices(brep));
+        out
+    })
+}
+
+/// The contacts of `brep` glued where anything coincides, or the glue's
+/// reason for declining (a `CoincidentGlueDeclined` line).
+fn glued_reading(brep: &BRep) -> Result<Vec<(NonManifoldContact, Vec<ContactEntity>)>, EulerError> {
     use popkern_core::mechanism::{Mechanism, enabled};
     if !enabled(Mechanism::CoincidentGlueBeforeContacts) {
-        return topology_contacts(brep);
+        return Ok(topology_contacts(brep));
     }
     let mut glued = brep.clone();
     match glued.glue_coincident() {
-        Ok(_) => topology_contacts(&glued),
+        Ok(_) => Ok(topology_contacts(&glued)),
         Err(e) => {
             crate::complex_shadow::append_log_line(&format!("CoincidentGlueDeclined {e}"));
-            let mut out = copy_findings(brep, tolerance);
-            out.extend(super::pinched_vertex::pinched_vertices(brep));
-            out
+            Err(e)
         }
     }
 }
@@ -378,9 +419,17 @@ mod identity_tests {
                 .transform(&Transform3::translation(1.0, 1.0, 0.0))
                 .expect("moves"),
         );
-        assert!(!zero_thickness_contacts(&body, &tol).is_empty());
+        assert!(
+            !zero_thickness_contacts(&body, &tol)
+                .expect("decided")
+                .is_empty()
+        );
         assert!(!repair_identity_copies(&mut body, &tol));
-        assert!(!zero_thickness_contacts(&body, &tol).is_empty());
+        assert!(
+            !zero_thickness_contacts(&body, &tol)
+                .expect("decided")
+                .is_empty()
+        );
         let mut lone = BRep::unit_cube(tol).expect("cube");
         assert!(!repair_identity_copies(&mut lone, &tol));
     }

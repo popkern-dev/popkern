@@ -87,6 +87,10 @@ pub(crate) fn execute_boolean_touches(
             let Some(contacts) = super::empty::touching_union_contacts(a, b, tolerance) else {
                 return Err(e);
             };
+            // A recorded rung (decision registry, the relation of bodies
+            // meeting in no curve): the pipeline's decline, answered by
+            // where the operands touch.
+            crate::complex_shadow::append_log_line(&format!("TouchingUnionAnswer {e}"));
             // Split: the union of bodies that only touch is the two
             // bodies side by side, meeting at the contacts.
             return match policy {
@@ -141,6 +145,12 @@ pub(crate) fn answer_contacts(
     // (PK-1129).
     let mut served = crate::postprocess::thin_pieces::drop_thin_shells(served, tolerance);
     served.join_loops_sharing_vertices();
+    // Canonical form: a face whose two runs through a pinch vertex each
+    // bound a piece is two faces (tangency design §6.2, audit G3).
+    let parted = served.split_faces_at_pinches();
+    if parted > 0 {
+        crate::complex_shadow::append_log_line(&format!("PinchFaceSplit {parted}"));
+    }
     crate::postprocess::zero_thickness::repair_identity_copies(&mut served, tolerance);
     if popkern_core::trace::trace_enabled("contacts") {
         crate::postprocess::zero_thickness::trace_findings(&served, tolerance);
@@ -150,7 +160,7 @@ pub(crate) fn answer_contacts(
     // contact is read from the topology (tangency design §4.8, W3b);
     // the served body stays as built.
     let marked = marked_with(&served, touches)?;
-    let contacts = crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance);
+    let contacts = crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)?;
     if contacts.is_empty() {
         // Construction split the pieces itself, where they meet carried
         // beside them (the complex's split plan): already accepted.

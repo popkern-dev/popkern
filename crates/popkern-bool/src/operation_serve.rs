@@ -250,9 +250,10 @@ pub(super) fn select_and_serve(
             let mut marking = touches.clone();
             marking.points.extend(verdict.iter().map(|c| c.location));
             let touches_itself = || {
+                // An identity defect is no clean serve either.
                 super::sense_rescue::marked_with(&body, &marking).map_or(true, |marked| {
-                    !crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)
-                        .is_empty()
+                    crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)
+                        .map_or(true, |c| !c.is_empty())
                 })
             };
             if body.validate_all().is_empty() && !touches_itself() {

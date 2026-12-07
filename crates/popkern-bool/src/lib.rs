@@ -51,6 +51,7 @@ pub mod coincidence;
 pub(crate) mod complex;
 pub mod complex_shadow;
 mod contact_curves;
+mod contact_undecided;
 pub mod csg;
 mod curve_projection;
 mod diagnostics_contacts;

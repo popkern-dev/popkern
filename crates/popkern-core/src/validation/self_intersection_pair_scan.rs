@@ -14,7 +14,6 @@ use crate::validation::bvh::Bvh;
 use popkern_math::hash::FastHashSet as HashSet;
 
 use super::self_intersection_helpers::{TraceSurfacePatch, trace_self_intersection_candidate};
-use super::self_intersection_same_surface::same_surface_domains_disjoint;
 
 /// A face's pcurve-sampled `(u, v)` trim window.
 type UvWindow = ((f64, f64), (f64, f64));
@@ -304,12 +303,10 @@ impl BRep {
 
             // SAME-SURFACE patch exemption (PK-308) — see
             // `self_intersection_same_surface.rs`.
-            if same_surface_domains_disjoint(
-                &surf_i.geometry,
-                &surf_j.geometry,
-                positions_i,
-                positions_j,
-                &self.tolerance,
+            if self.same_surface_apart(
+                (face_keys[i], face_keys[j]),
+                (&surf_i.geometry, &surf_j.geometry),
+                (positions_i, positions_j),
             ) {
                 continue;
             }

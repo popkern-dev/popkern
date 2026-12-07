@@ -1,0 +1,74 @@
+# The decision registry (foundations plan §1.1 item 3, §9; W7).
+#
+# One owning module per decision. `structural_decision_registry` checks
+# every entry against the library code:
+#   owner     files that must exist (the authority);
+#   entry     `file symbol` pairs: the symbol must appear in that file;
+#   rungs     shadow-line names of explicit fallback rungs: each must be
+#             written by library code (an unrecorded fallback is a second
+#             authority); `none` when there is none;
+#   retired   paths that must not exist and identifiers that must not
+#             appear in library code: the duplicate authorities this plan
+#             deleted, so they cannot come back.
+#
+# Blocks: `[name]`, then `key: value` lines; a value continues on lines
+# indented by two spaces. List values are separated by `;`.
+
+[vertex identity]
+owner: crates/popkern-bool/src/tolerance_zone/table.rs;
+  crates/popkern-bool/src/tolerance_zone/table_over.rs
+entry: crates/popkern-bool/src/tolerance_zone/table.rs fn build;
+  crates/popkern-bool/src/tolerance_zone/meetings.rs fn record_meetings_over;
+  crates/popkern-bool/src/tolerance_zone/contact_candidates.rs fn contact_candidates
+rungs: VertexTableFallback
+retired: crates/popkern-bool/src/partition/crossings.rs;
+  insert_with_graph_identity; passes_between; one_per_pass; DistinctBranches
+note: two-body and N-body alike (W4: the partition's table is its only
+  authority, a declined table declines the partition); the two-body
+  graph identity behind VertexTableFallback is the recorded rung
+
+[manifoldness]
+owner: crates/popkern-core/src/topology/neighbourhood.rs
+entry: crates/popkern-core/src/topology/neighbourhood.rs fn vertex_neighbourhood;
+  crates/popkern-core/src/topology/neighbourhood.rs fn edge_neighbourhood;
+  crates/popkern-bool/src/postprocess/zero_thickness.rs fn zero_thickness_findings
+rungs: CoincidentGlueDeclined
+retired: glued_if_manifold; CopyTriggerShadow
+note: a result's contacts are read from its glued topology (W5); where
+  the glue declines the result declines VertexIdentityDefect (audit G2),
+  recorded by the CoincidentGlueDeclined line
+
+[contact classification]
+owner: crates/popkern-core/src/geometry/intersection/contact_classify.rs
+entry: crates/popkern-core/src/geometry/intersection/contact_classify.rs fn classify_contact
+rungs: none
+retired: classify_tangent_contact
+note: popkern_bool::tangent_analysis only re-exports it
+
+[relation of bodies meeting in no curve]
+owner: crates/popkern-bool/src/operation_contact_sides.rs
+entry: crates/popkern-bool/src/operation_contact_sides.rs fn decide;
+  crates/popkern-bool/src/operation_contact_sides.rs fn contact_sides
+rungs: TouchingUnionAnswer
+retired: none
+note: the touches decide, probes off the other boundary confirm (W3d);
+  without a reading the probes decide alone, which is the decision's
+  own branch, not a second authority; a union the pipeline declines is
+  answered by where the operands touch (PK-964), the recorded rung
+
+[region membership]
+owner: crates/popkern-bool/src/complex/serve.rs
+entry: crates/popkern-bool/src/complex/serve.rs fn primary_source
+rungs: PrimaryFallback; PartitionFallback
+retired: complex_rescue_enabled
+note: the cell complex is primary; the cellular classifier on its
+  decline, and the N-ary or sheet fallback on a partition's, are the
+  plan's out-of-scope rungs (§3), each recorded
+
+[chart events]
+owner: crates/popkern-core/src/geometry/chart/mod.rs
+entry: crates/popkern-core/src/geometry/chart/mod.rs mod regular
+rungs: none
+retired: none
+note: per-consumer chart code is held at zero by
+  structural_chart_service (its baselines empty, W2)

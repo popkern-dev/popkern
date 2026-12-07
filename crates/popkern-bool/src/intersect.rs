@@ -329,7 +329,7 @@ pub(crate) fn find_intersections_with_aabbs(
     // First-failure fold in task order: records from pairs before the
     // failing pair are preserved in the diagnostics, exactly as the
     // sequential loop reported them.
-    let (outcomes, (contacts, contact_curves)) =
+    let (outcomes, (contacts, contact_curves, undecided)) =
         crate::parallel::ff_parallel::process_pairs(&tasks, a, b, tolerance, trace);
     for outcome in outcomes {
         match outcome {
@@ -377,6 +377,14 @@ pub(crate) fn find_intersections_with_aabbs(
     // One parameter for a record's three curves (PK-1031): consumers
     // evaluate the uv curves at 3D parameters.
     crate::record_coparam::coparameterize_records(&mut records, a, b, tolerance);
+
+    // A contact the classifier left undecided, which no record of its
+    // face pair carries, declines: building on it would guess (I4).
+    if let Some(declined) =
+        crate::contact_undecided::decline_uncarried(&undecided, &records, tolerance)
+    {
+        return Err(declined);
+    }
 
     // A traced contact curve lying on a record (an edge lying along the
     // contact, recovered after the face-pair pass traced it) is that

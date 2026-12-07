@@ -40,10 +40,14 @@ pub(crate) struct FaceContact {
 }
 
 /// What the pass found its faces touch at where they meet in no curve:
-/// isolated touches and tangent curves.
+/// isolated touches, tangent curves, and the points within the reach on
+/// both faces the classifier left undecided (each with its reason),
+/// which the intersection stage declines where no record carries them
+/// (`contact_undecided`).
 pub(crate) type PassContacts = (
     Vec<FaceContact>,
     Vec<popkern_core::geometry::curve::CurveOnEdge>,
+    Vec<(FaceContact, String)>,
 );
 
 /// The faces' size: the larger window's size in space
@@ -128,6 +132,7 @@ pub(super) fn discover(
     let reach = tolerance.linear_reach();
     let mut out = Vec::new();
     let mut curves = Vec::new();
+    let mut undecided = Vec::new();
     for (task, ui) in tasks.iter().zip(unique_of_task) {
         let Some(Some(found)) = ui.map(|ui| &searches[ui]) else {
             continue;
@@ -155,14 +160,33 @@ pub(super) fn discover(
                     || brep.point_near_face_boundary(face, &p, reach)
             };
             if c.gap.abs() > reach
-                || !matches!(
-                    c.classification.kind,
-                    SurfaceContactKind::TangentPoint { .. }
-                )
                 || !on(a, task.face_a, sa, c.uv1)
                 || !on(b, task.face_b, sb, c.uv2)
             {
                 continue;
+            }
+            let held = FaceContact {
+                face_a: task.face_a,
+                face_b: task.face_b,
+                point: c.point,
+                uv_a: c.uv1,
+                uv_b: c.uv2,
+                gap: c.gap,
+                side: None,
+            };
+            match &c.classification.kind {
+                SurfaceContactKind::TangentPoint { .. } => {}
+                // Rings agreeing there is no crossing leave only which
+                // kind of non-crossing contact it is undecided: a tangent
+                // curve or a coincidence goes to its own path as those
+                // classified so do (a flush slot closed at the tolerance,
+                // `sub_tolerance_slot.rs`), never to a decline.
+                SurfaceContactKind::Undecided { .. } if c.classification.no_crossing => continue,
+                SurfaceContactKind::Undecided { reason } => {
+                    undecided.push((held, reason.clone()));
+                    continue;
+                }
+                _ => continue,
             }
             out.push(FaceContact {
                 face_a: task.face_a,
@@ -187,7 +211,7 @@ pub(super) fn discover(
             out.len(),
         ));
     }
-    (out, curves)
+    (out, curves, undecided)
 }
 
 fn surface(brep: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {

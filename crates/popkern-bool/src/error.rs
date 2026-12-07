@@ -232,6 +232,32 @@ pub enum BoolError {
         /// Probes on its boundary.
         on_boundary: usize,
     },
+    /// Coincident copies in the result that cannot be glued into one
+    /// entity (tangency design §6.1, R4.2): the construction failed to
+    /// identify one point, or the copies meet in a way the glue cannot
+    /// order; whether they are a contact is undecided, so they are not
+    /// reported as the result's contacts. The input model is unchanged.
+    #[error("vertex identity defect at {locations:?}: {reason}")]
+    VertexIdentityDefect {
+        /// Where the copies lie.
+        locations: Vec<Point3>,
+        /// Why the glue declined.
+        reason: String,
+    },
+    /// Two operand faces come within the linear reach of each other at
+    /// a point no intersection curve passes, and the contact classifier
+    /// could not decide whether they touch or cross there (tangency
+    /// design §4.2, I4): serving either reading would guess. The input
+    /// model is unchanged.
+    #[error("undecided contact between faces {faces:?} at {location:?}: {reason}")]
+    UndecidedContact {
+        /// Where the faces meet.
+        location: Point3,
+        /// Operand A's face and operand B's.
+        faces: (FaceHandle, FaceHandle),
+        /// The classifier's evidence (why its readings disagreed).
+        reason: String,
+    },
 }
 
 #[path = "error_contact.rs"]
@@ -408,88 +434,9 @@ impl BoolDiagnostics {
     }
 }
 
-/// A suggested fix for a boolean operation failure.
-#[derive(Debug, Clone)]
-pub struct Remediation {
-    /// What action to take.
-    pub action: RemediationAction,
-    /// Which tolerance parameter to adjust, if applicable.
-    pub parameter: Option<String>,
-    /// Suggested new value, if applicable.
-    pub value: Option<f64>,
-    /// Why this might help.
-    pub rationale: String,
-}
-
-/// Context a caller can provide to [`BoolError::remediation_hint_with_context`]
-/// so the hint can reference specific tolerance values and avoid
-/// looping suggestions (§13.4 acceptance criterion — "cross-reference
-/// with the existing perturbation fallback so suggestions don't loop").
-#[derive(Debug, Clone, Copy, Default)]
-pub struct RemediationContext<'a> {
-    /// The tolerance that produced the failure. When set, tolerance-
-    /// adjusting remediations include a specific suggested `value`
-    /// computed from the current setting (e.g. `linear * 10`).
-    pub tolerance: Option<&'a popkern_core::tolerance::Tolerance>,
-    /// True when perturbation has already been attempted for this
-    /// operation and returned another error. Suppresses
-    /// `RetryWithPerturbation` suggestions so callers don't loop.
-    pub perturbation_attempted: bool,
-}
-
-/// Possible remediation actions suggested by the engine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RemediationAction {
-    /// Increase a tolerance parameter.
-    IncreaseTolerance,
-    /// Decrease a tolerance parameter.
-    DecreaseTolerance,
-    /// Heal the input geometry before retrying.
-    HealInput,
-    /// Use coincidence detection mode for the problematic face pair.
-    UseCoincidenceMode,
-    /// Simplify the input geometry.
-    SimplifyGeometry,
-    /// Retry with geometric perturbation.
-    RetryWithPerturbation,
-    /// The requested operation is not applicable (e.g. attempting a
-    /// boolean on disjoint bodies with no intersection). No action
-    /// is needed — the caller should recognise the no-op.
-    NoAction,
-    /// Split the operation into smaller parts, or run the caller's
-    /// own pre-check to identify problematic face pairs before
-    /// retrying.
-    Precheck,
-}
-
-impl Remediation {
-    /// Construct a remediation with an action and rationale and no
-    /// tolerance-parameter metadata.
-    pub fn new(action: RemediationAction, rationale: impl Into<String>) -> Self {
-        Self {
-            action,
-            parameter: None,
-            value: None,
-            rationale: rationale.into(),
-        }
-    }
-
-    /// Construct a tolerance-adjusting remediation that suggests
-    /// `new_value` for `parameter`.
-    pub fn adjust_tolerance(
-        action: RemediationAction,
-        parameter: impl Into<String>,
-        new_value: f64,
-        rationale: impl Into<String>,
-    ) -> Self {
-        Self {
-            action,
-            parameter: Some(parameter.into()),
-            value: Some(new_value),
-            rationale: rationale.into(),
-        }
-    }
-}
+#[path = "error_remediation_types.rs"]
+mod error_remediation_types;
+pub use error_remediation_types::{Remediation, RemediationAction, RemediationContext};
 
 // `BoolError::remediation_hint{,_with_context}` lives in
 // `crate::error_remediation` to keep this file under the 500-line cap.

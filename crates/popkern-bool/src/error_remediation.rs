@@ -247,6 +247,19 @@ impl BoolError {
                  other. Move one body slightly so they clearly overlap \
                  or clearly separate.",
             ),
+            BoolError::VertexIdentityDefect { .. } => Remediation::new(
+                RemediationAction::RetryWithPerturbation,
+                "The result holds copies of one point or edge that could \
+                 not be joined. Move one body slightly so the operands \
+                 meet more clearly there.",
+            ),
+            BoolError::UndecidedContact { .. } => Remediation::new(
+                RemediationAction::RetryWithPerturbation,
+                "Two faces meet at a point within the tolerance where it \
+                 cannot be decided whether they touch or cross. Move one \
+                 body so the faces clearly cross or clearly clear each \
+                 other there.",
+            ),
         }
     }
 }

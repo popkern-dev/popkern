@@ -31,6 +31,7 @@ mod imprint_edge_pinch;
 mod pieces;
 mod pinch_corners;
 mod pinch_face_part;
+mod pinch_face_split;
 mod pinch_loop;
 mod shells;
 mod touch;
