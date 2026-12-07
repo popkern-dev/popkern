@@ -39,6 +39,20 @@ struct SolidCell {
 /// Nest every solid region whose outer shell encloses negative volume in
 /// the smallest other solid holding its void. Returns how many moved.
 pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep, tolerance: &Tolerance) -> usize {
+    // A cell nests only in another solid: with one solid region there is
+    // no host, and its volume (sampled over every face, each sample
+    // classified against all its loops) is not read. Reading it anyway
+    // made a cut into a body of many holes cost with the body (a disc's
+    // 64th slot 18x its first, PK-1329).
+    let solids = brep
+        .regions
+        .iter()
+        .filter(|&(r, data)| r != brep.outside && data.kind == RegionKind::Solid)
+        .take(2)
+        .count();
+    if solids < 2 {
+        return 0;
+    }
     let cells = solid_cells(brep);
     if !cells.iter().any(|c| c.volume < 0.0) {
         return 0;

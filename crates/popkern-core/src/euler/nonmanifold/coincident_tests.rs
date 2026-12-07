@@ -44,6 +44,20 @@ fn a_valid_body_has_nothing_to_glue() {
     assert_eq!(NonManifoldCounts::of(&cube), before);
 }
 
+/// `may_glue_coincident` answers what the glue would do: nothing on a
+/// valid cube (or after the glue), something on cubes touching along an
+/// edge (its failing state: reading `false` there skips the glue, and the
+/// contact reading misses the edge).
+#[test]
+fn may_glue_coincident_answers_what_the_glue_would_do() {
+    assert!(!cube_at(0.0, 0.0, 0.0).may_glue_coincident());
+    let mut body = cube_at(0.0, 0.0, 0.0);
+    body.append_body(&cube_at(1.0, 1.0, 0.0));
+    assert!(body.may_glue_coincident());
+    body.glue_coincident().expect("glue");
+    assert!(!body.may_glue_coincident());
+}
+
 /// A one-face planar sheet in the void over `points` (a convex polygon):
 /// a wire cycle of lines spanned by a face.
 fn polygon(points: &[(f64, f64, f64)]) -> BRep {

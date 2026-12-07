@@ -61,6 +61,12 @@ pub fn points_in_touch_band(
     if pts.is_empty() {
         return false;
     }
+    // Planes at an angle have no touch to band (PK-1329: their crossing
+    // lines lie on both, so the centroid test below passes them to the
+    // Newton search on every plane pair of a body of many walls).
+    if super::contact_discovery::planes_meet_at_an_angle(s1, w1, s2, linear) {
+        return false;
+    }
     let n = pts.len() as f64;
     let centre = pts.iter().fold(Point3::new(0.0, 0.0, 0.0), |s, p| {
         Point3::new(s.x + p.x / n, s.y + p.y / n, s.z + p.z / n)

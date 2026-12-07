@@ -94,6 +94,9 @@ pub fn find_surface_contacts(
     w2: ParamWindow,
     scale: ContactScale,
 ) -> ContactSearch {
+    if planes::planes_meet_at_an_angle(s1, w1, s2, scale.linear) {
+        return ContactSearch::default();
+    }
     let mut out = one_sided(s1, w1, s2, w2, scale);
     let back = one_sided(s2, w2, s1, w1, scale);
     let near = 10.0 * scale.linear;
@@ -462,7 +465,11 @@ fn into_window(s: &SurfaceGeometry, uv: (f64, f64), w: ParamWindow) -> Option<(f
 
 #[path = "contact_discovery_newton.rs"]
 mod newton;
+
+#[path = "contact_discovery_planes.rs"]
+mod planes;
 use newton::newton_critical;
+pub(crate) use planes::planes_meet_at_an_angle;
 
 #[cfg(test)]
 #[path = "contact_discovery_twin_tests.rs"]

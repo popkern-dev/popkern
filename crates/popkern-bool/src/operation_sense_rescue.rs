@@ -188,10 +188,15 @@ pub(crate) fn answer_contacts(
 /// it holding the touch (`BRep::mark_contact_point`): two in one place
 /// where both touching faces survive; one alone (the result kept one of
 /// the touching faces) is no touch and makes nothing.
-pub(crate) fn marked_with(
-    body: &BRep,
+pub(crate) fn marked_with<'a>(
+    body: &'a BRep,
     touches: &crate::contact_curves::Touches,
-) -> Result<BRep, BoolError> {
+) -> Result<std::borrow::Cow<'a, BRep>, BoolError> {
+    if touches.curves.is_empty() && touches.points.is_empty() {
+        // Nothing to mark: the body is its own reading (no copy per
+        // boolean of the whole body, PK-1329).
+        return Ok(std::borrow::Cow::Borrowed(body));
+    }
     let mut marked = body.clone();
     for c in &touches.curves {
         // A curve core cannot imprint yet (a closed one cutting a
@@ -213,7 +218,7 @@ pub(crate) fn marked_with(
                 reason: format!("the touch at {p:?}: {e}"),
             })?;
     }
-    Ok(marked)
+    Ok(std::borrow::Cow::Owned(marked))
 }
 
 /// The post-construction searches as a validator (tangency design

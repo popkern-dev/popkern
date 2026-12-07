@@ -29,7 +29,7 @@
 //! the union read contacts there).
 
 use crate::geometry::surface::SurfaceEval as _;
-use crate::topology::{BRep, Face, FaceHandle, VertexHandle};
+use crate::topology::{BRep, Face, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use super::EulerError;
 
@@ -55,6 +55,19 @@ impl BRep {
         face: FaceHandle,
         vertex: VertexHandle,
     ) -> Result<Option<FaceHandle>, EulerError> {
+        Ok(self
+            .split_face_at_pinch_keeping(face, vertex)?
+            .map(|(piece, _)| piece))
+    }
+
+    /// [`BRep::split_face_at_pinch`], handing back the body as it was
+    /// before a split it commits (the caller's rollback, at no copy of
+    /// its own).
+    fn split_face_at_pinch_keeping(
+        &mut self,
+        face: FaceHandle,
+        vertex: VertexHandle,
+    ) -> Result<Option<(FaceHandle, BRep)>, EulerError> {
         let decline = |reason: &str| EulerError::NotJoinable {
             face,
             reason: reason.into(),
@@ -67,6 +80,20 @@ impl BRep {
             .geometry
             .clone();
         let (faces_before, loops_before) = (self.faces.len(), self.loops.len());
+        // The rules read off the runs' fins alone, before the body is
+        // copied: most loops through a vertex twice are a seam's (a
+        // cylinder's lateral loop), and a copy per boolean of every such
+        // face made a cut cost with the body (PK-1329).
+        if self
+            .runs_through_twice(f.outer_loop, vertex)
+            .is_some_and(|(a, b)| {
+                self.run_is_spur_tip(&a, vertex)
+                    || self.run_is_spur_tip(&b, vertex)
+                    || !self.run_edges(&a).is_disjoint(&self.run_edges(&b))
+            })
+        {
+            return Ok(None);
+        }
         let mut work = self.clone();
         let parted = work.split_loop_at_vertex(face, f.outer_loop, vertex)?;
         let edges_of = |run| -> std::collections::BTreeSet<_> {
@@ -147,8 +174,8 @@ impl BRep {
         if work.faces.len() != faces_before + 1 || work.loops.len() != loops_before + 1 {
             return Err(decline("the split did not move the counts by F + 1, L + 1"));
         }
-        *self = work;
-        Ok(Some(piece))
+        let before = std::mem::replace(self, work);
+        Ok(Some((piece, before)))
     }
 
     /// Split every face whose outer loop passes through a vertex twice
@@ -173,37 +200,39 @@ impl BRep {
             .find(|v| !seen.contains(v))
         {
             seen.insert(vertex);
-            let mut trial = self.clone();
+            // The body before this vertex's first split: each split
+            // commits on its own and hands back what it replaced.
+            let mut before: Option<BRep> = None;
             let mut parted = 0;
-            let mut work: Vec<FaceHandle> = trial
+            let mut work: Vec<FaceHandle> = self
                 .faces
                 .keys()
-                .filter(|&f| trial.outer_loop_vertices_twice(f).contains(&vertex))
+                .filter(|&f| self.outer_loop_vertices_twice(f).contains(&vertex))
                 .collect();
-            let mut decided = true;
             while let Some(face) = work.pop() {
-                if !trial.outer_loop_vertices_twice(face).contains(&vertex) {
+                if !self.outer_loop_vertices_twice(face).contains(&vertex) {
                     continue;
                 }
-                match trial.split_face_at_pinch(face, vertex) {
+                match self.split_face_at_pinch_keeping(face, vertex) {
                     // A loop through the vertex three times leaves a
                     // run through it twice: read both again.
-                    Ok(Some(piece)) => {
+                    Ok(Some((piece, prior))) => {
+                        before.get_or_insert(prior);
                         parted += 1;
                         work.extend([face, piece]);
                     }
                     // Connected there: canonical as it is.
                     Ok(None) => {}
                     Err(_) => {
-                        decided = false;
+                        if let Some(prior) = before.take() {
+                            *self = prior;
+                        }
+                        parted = 0;
                         break;
                     }
                 }
             }
-            if decided && parted > 0 {
-                *self = trial;
-                made += parted;
-            }
+            made += parted;
         }
         made
     }
@@ -238,6 +267,43 @@ impl BRep {
         } else {
             0.0
         })
+    }
+
+    /// The two runs `split_loop_at_vertex` would part `l` into at
+    /// `vertex`, read without changing it: the fins from each leaving
+    /// fin up to the other; `None` unless the loop leaves the vertex
+    /// exactly twice.
+    fn runs_through_twice(
+        &self,
+        l: crate::topology::LoopHandle,
+        vertex: VertexHandle,
+    ) -> Option<(Vec<HalfEdgeHandle>, Vec<HalfEdgeHandle>)> {
+        let fins = self.loop_fins(l);
+        let at: Vec<usize> = (0..fins.len())
+            .filter(|&i| self.half_edges[fins[i]].origin == vertex)
+            .collect();
+        let [i, j] = at[..] else {
+            return None;
+        };
+        Some((fins[i..j].to_vec(), [&fins[j..], &fins[..i]].concat()))
+    }
+
+    /// Whether the closed run `run` turns at `vertex` in and out along
+    /// one edge (a seam or slit ending there).
+    fn run_is_spur_tip(&self, run: &[HalfEdgeHandle], vertex: VertexHandle) -> bool {
+        (0..run.len()).any(|i| {
+            let (prev, next) = (run[(i + run.len() - 1) % run.len()], run[i]);
+            self.half_edges[next].origin == vertex
+                && self.half_edges[prev].edge == self.half_edges[next].edge
+        })
+    }
+
+    /// The edges of `run`'s fins.
+    fn run_edges(
+        &self,
+        run: &[HalfEdgeHandle],
+    ) -> std::collections::BTreeSet<crate::topology::EdgeHandle> {
+        run.iter().map(|&h| self.half_edges[h].edge).collect()
     }
 
     /// The vertices the outer loop of `face` passes through twice, in

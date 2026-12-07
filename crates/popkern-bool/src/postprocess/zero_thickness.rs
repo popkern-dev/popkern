@@ -130,6 +130,10 @@ fn glued_reading(brep: &BRep) -> Result<Vec<(NonManifoldContact, Vec<ContactEnti
     if !enabled(Mechanism::CoincidentGlueBeforeContacts) {
         return Ok(topology_contacts(brep));
     }
+    if !brep.may_glue_coincident() {
+        // Nothing coincident: the body is its own glued reading.
+        return Ok(topology_contacts(brep));
+    }
     let mut glued = brep.clone();
     match glued.glue_coincident() {
         Ok(_) => Ok(topology_contacts(&glued)),
@@ -287,6 +291,9 @@ fn copy_findings(
 /// kernel suite before the switch: 299 firings, 298 real contacts, 1
 /// glue declined, no identity defect. Returns whether it repaired.
 pub(crate) fn repair_identity_copies(brep: &mut BRep, _tolerance: &Tolerance) -> bool {
+    if !brep.may_glue_coincident() {
+        return false;
+    }
     let mut glued = brep.clone();
     let Ok(count) = glued.glue_coincident() else {
         return false;
