@@ -234,8 +234,12 @@ pub(crate) fn vertex_trim_box(
     positions: &[popkern_core::geometry::Point3],
     surface: &SurfaceGeometry,
 ) -> ((f64, f64), (f64, f64)) {
-    let vbox =
-        popkern_core::geometry::uv_projection::exact_bounded_parameter_range(positions, surface);
+    // A periodic parameter reads as the shortest arc covering the
+    // face's points: their min and max box a face straddling the seam
+    // as its complement (G4).
+    let vbox = popkern_core::geometry::uv_projection_face_box::covering_parameter_range(
+        positions, surface,
+    );
     let collapsed = |(lo, hi): (f64, f64)| (hi - lo).abs() <= 1e-9 * (1.0 + lo.abs().max(hi.abs()));
     if !collapsed(vbox.0) && !collapsed(vbox.1) {
         return vbox;

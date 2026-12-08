@@ -317,11 +317,13 @@ pub(crate) fn is_t_junction(c: &CandidateVertex) -> bool {
 
 /// Elongate the zone of every candidate lying on an operand edge where
 /// that edge crosses a face of the other operand: radius / sin θ, θ the
-/// angle between the edge's tangent and the face's tangent plane there,
-/// capped at `cap`. The crossing of a curve with a surface at angle θ
-/// is fixed to the tolerance across the edge but only to tol / sin θ
-/// along it (measured: a thread flank's hit and the record end on the
-/// same crown edge 1.6e-5 apart along it, against a 2e-6 radius).
+/// angle between the edge's tangent and the face's tangent plane there;
+/// where that passes `cap`, the measured stretch of the edge within the
+/// radius of the face (`crossing_stretch`, G4). The crossing of a curve
+/// with a surface at angle θ is fixed to the tolerance across the edge
+/// but only to tol / sin θ along it (measured: a thread flank's hit and
+/// the record end on the same crown edge 1.6e-5 apart along it, against
+/// a 2e-6 radius).
 /// A point of an edge carrying its own tolerance (an operand edge fitted
 /// to its faces within it) is placed only to that tolerance along the
 /// edge, whatever the crossing angle: at a thousandfold scale a NURBS
@@ -334,6 +336,7 @@ pub(crate) fn add_crossing_zones(
     cap: f64,
 ) {
     use popkern_core::geometry::surface::SurfaceEval;
+    let crossings = super::crossing_stretch::edge_face_crossings(cands);
     for c in cands.iter_mut() {
         let mut zone = c.radius;
         for inc in &c.incidence {
@@ -380,12 +383,38 @@ pub(crate) fn add_crossing_zones(
                     continue;
                 }
                 let sin = (tangent.dot(&n) / (tl * nl)).abs();
+                // Past the cap, a near-tangent crossing (one that would
+                // stretch its own radius past the growth factor) is
+                // placed only to the stretch the edge stays within the
+                // radius of the face (`crossing_stretch`), bounded by
+                // its touch patch and short of the middle between its
+                // nearest edge-face crossing and the next. A crossing
+                // past the cap only by its own radius (a record end's
+                // fit deviation) keeps the cap: measured, a record end
+                // of radius 3.5e-5 crossing at 13° grew a zone of 1.1e-4
+                // and its group's loop broke (CL-V).
                 let along = if sin * cap > c.radius {
                     c.radius / sin
-                } else {
+                } else if sin * super::table::GROWTH_CAP_FACTOR >= 1.0 {
                     cap
+                } else {
+                    super::crossing_stretch::along_stretch(
+                        &curve.geometry,
+                        (curve.t_start, curve.t_end),
+                        t,
+                        &surface.geometry,
+                        c.radius,
+                    )
+                    .map_or(cap, |s| {
+                        let next = super::crossing_stretch::between_crossings(
+                            &crossings,
+                            &c.position,
+                            c.radius,
+                        );
+                        s.min(next).max(cap)
+                    })
                 };
-                zone = zone.max(along.min(cap));
+                zone = zone.max(along);
             }
         }
         c.zone = zone;

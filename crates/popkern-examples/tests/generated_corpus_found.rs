@@ -15,6 +15,8 @@ use popkern_bool::NonManifoldPolicy;
 mod boundary_junctions;
 #[path = "generated_corpus_found/cone_apex_sweep.rs"]
 mod cone_apex_sweep;
+#[path = "generated_corpus_found/edge_face_witnesses.rs"]
+mod edge_face_witnesses;
 #[path = "generated_corpus_found/glue_declines.rs"]
 mod glue_declines;
 #[path = "generated_corpus_found/junction_identity.rs"]
