@@ -15,6 +15,20 @@
 //! edges is the more constrained point and every edge it lies on meets
 //! it within the snap, so it anchors the group instead. An operand
 //! vertex keeps its group: its place is the operand's.
+//!
+//! A group grown past the growth cap (a near-tangent crossing's measured
+//! stretch, `crossing_stretch`) holds members far apart along an edge
+//! grazing a face, and its edges and records end at their own members:
+//! the vertex sits at the member covering every member's ball with the
+//! least growth, the most edges deciding a tie. Measured (generated
+//! corpus CW-V 8605, QW-V 20394): anchored at an edge-face hit, a record
+//! ending 3.9e-4 along the grazing edge from it served an edge whose
+//! curve and trims disagreed past the model's imprecision, and a
+//! meeting of two records 4.1e-5 from it split the record the hit did
+//! not lie on off its curve; the record end and the meeting, whose
+//! radii the hit's ball fits inside, need less growth. A group whose
+//! members straddle the hit (CT-V 7401: record ends 7e-4 either side
+//! of it) keeps it, its centre.
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval as _;
@@ -53,8 +67,10 @@ fn edges_on(
 
 /// Re-anchor each group of `res` at its member lying within the linear
 /// reach on strictly the most operand edges (the first such in member
-/// order), unless it holds an operand vertex; the group's tolerance
-/// grows to cover every member's ball from the new anchor.
+/// order), or, for a group grown past the growth cap, at its member of
+/// least growth ([`least_growth`]), unless it holds an operand vertex;
+/// the group's tolerance grows to cover every member's ball from the
+/// new anchor.
 pub(crate) fn anchor_on_most_edges(
     cands: &[CandidateVertex],
     operands: super::operands::Operands<'_>,
@@ -74,12 +90,20 @@ pub(crate) fn anchor_on_most_edges(
             continue;
         }
         let count = |m: usize| edges_on(&cands[m], operands, (linear, reach));
-        let mut best = group.anchor;
-        for &m in &group.members {
-            if count(m) > count(best) {
-                best = m;
+        let best = if group.tolerance > super::table::GROWTH_CAP_FACTOR * linear {
+            let all: Vec<usize> = std::iter::once(group.anchor)
+                .chain(group.members.iter().copied())
+                .collect();
+            least_growth(cands, &all, 1e-3 * reach, count)
+        } else {
+            let mut best = group.anchor;
+            for &m in &group.members {
+                if count(m) > count(best) {
+                    best = m;
+                }
             }
-        }
+            best
+        };
         if best == group.anchor {
             continue;
         }
@@ -93,6 +117,35 @@ pub(crate) fn anchor_on_most_edges(
             .map(|&m| at.distance_to(&cands[m].position) + cands[m].radius)
             .fold(group.tolerance, f64::max);
     }
+}
+
+/// The member of `members` (the anchor first) whose ball, grown to
+/// cover every member's (distance plus radius), is smallest: growths
+/// within `tie` of each other are one, decided by `count` (more wins),
+/// then by member order.
+pub(crate) fn least_growth(
+    cands: &[CandidateVertex],
+    members: &[usize],
+    tie: f64,
+    count: impl Fn(usize) -> usize,
+) -> usize {
+    let growth = |a: usize| {
+        members
+            .iter()
+            .map(|&m| cands[a].position.distance_to(&cands[m].position) + cands[m].radius)
+            .fold(0.0_f64, f64::max)
+    };
+    let Some(&first) = members.first() else {
+        return 0;
+    };
+    let mut best = first;
+    for &m in &members[1..] {
+        let (gm, gb) = (growth(m), growth(best));
+        if gm < gb - tie || (gm <= gb + tie && count(m) > count(best)) {
+            best = m;
+        }
+    }
+    best
 }
 
 /// Each edge-face hit's operand edges with its group's anchor and its
@@ -118,3 +171,7 @@ pub(crate) fn hit_edge_paves(
     }
     out
 }
+
+#[cfg(test)]
+#[path = "anchor_tests.rs"]
+mod tests;

@@ -84,3 +84,29 @@ fn a_millimetre_line_grazing_a_torus_is_one_crossing() {
         r#"{"cell":{"a":"T","b":"L","config":"X"},"seed":1,"index":10097063,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[-0.6683236927704317,-0.7313291546518155,0.13601878266605189,-1.0026364230492097],[0.015765180932141465,0.16888640176311842,0.9855094329176579,0.38402896199260034],[-0.7437035032537298,0.6607836641865232,-0.10134124724100191,-0.413805928841611],[0.0,0.0,0.0,1.0]],"scene":[[0.00053657355511165,0.000270777328457928,0.0007992299158239967,-0.002883035193730108],[-0.0006395575087752467,-0.0004873787600481452,0.0005944982230613753,-0.0017560798173206994],[0.0005505043259812274,-0.0008301455189586463,-0.00008833688034357201,-0.0024729269496825365],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// Failed at 86d99e93 and fails with the edge-face hit anchoring again
+/// (G4, cause C's groups): a cone and a freeform dome, an edge grazing
+/// a face at sin 6e-4; the hit and a record end 3.9e-4 along the edge
+/// joined in
+/// one vertex anchored at the hit, and the record's edge served with
+/// its curve and trims 3.9e-4 apart (`anchor::least_growth`: a group
+/// grown past the cap anchors at its member of least growth).
+#[test]
+fn a_record_end_along_a_grazing_edge_anchors_its_vertex() {
+    passes(
+        r#"{"cell":{"a":"C","b":"W","config":"V"},"seed":1,"index":10094042,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[-0.688557458069762,0.4737514885592439,0.5490429436978573,0.14179694711289226],[-0.5288496722161014,0.18999712709399175,-0.8271753839984312,-0.3754820556207479],[-0.49619215142264206,-0.8599189605910142,0.11971938056404996,-1.7974642159189864],[0.0,0.0,0.0,1.0]],"scene":[[-0.18411358489088347,-0.011054246103376242,-0.9828428111868721,-1.402657068857583],[-0.7776616332225111,-0.6098973738193499,0.15253713522272794,-2.5127154806586574],[-0.6011194324527567,0.792403304543429,0.10369392883062079,-1.0404434014400579],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":2.0,"rung":{"offset":2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.17652534712816292,-2.2200610020093094,-2.3773766638706224],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// Failed at 86d99e93 and fails with the edge-face hit anchoring again:
+/// a closed NURBS tube and a freeform dome, a meeting of two records
+/// 4.1e-5 along a grazing edge from its hit;
+/// anchored at the hit, the record the hit did not lie on was split
+/// off its curve and the union's loop broke.
+#[test]
+fn a_meeting_beside_a_grazing_hit_anchors_its_vertex() {
+    passes(
+        r#"{"cell":{"a":"Q","b":"W","config":"V"},"seed":1,"index":10099085,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[0.45745769344406817,0.8890283511840436,0.019001302582025606,2.0690334344951404],[0.5198755535381587,-0.28472056585360583,0.8053965533905615,-0.9984914861194203],[0.7214304315332323,-0.35855653692407213,-0.5924317195144018,0.3974926834227755],[0.0,0.0,0.0,1.0]],"scene":[[0.00012579843136700385,0.0003811169620099763,-0.0009159282809990571,0.0014701043148119455],[-0.0009919867405539214,0.00003742899076249276,-0.00012067053167906644,-0.0007116429163990396],[-0.000011707315269034791,0.0009237688736468597,0.00038277148123966065,-0.0024618991746042417],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":-0.5,"rung":{"offset":-0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.001447150963861876,-0.0012299131740755266,-0.0032198880621231696],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
