@@ -108,6 +108,11 @@ pub(crate) struct GraphHalfEdge {
 /// reconstruction.
 #[derive(Debug)]
 pub(crate) struct IntersectionGraph {
+    /// The boolean's linear tolerance, read by the chart service queries
+    /// the walk asks of its faces (a row singular within it). Set by the
+    /// operation building the graph; a test-built graph carries the
+    /// default model tolerance.
+    pub linear: f64,
     /// All nodes (vertices) in the graph.
     pub nodes: Vec<GraphNode>,
     /// All directed half-edges in the graph.
@@ -133,6 +138,15 @@ pub(crate) struct IntersectionGraph {
     /// ends, and is kept as a slit of the face rather than dropped as a
     /// graze, so the cells on either side of the face stay apart.
     pub lamina_boundary_nodes: std::collections::BTreeSet<usize>,
+    /// Each operand edge's own tolerance where it carries one: the
+    /// accuracy its curve was built to, which its pieces in the result
+    /// keep (a dome block's rim fitted to 9e-7 and scaled a thousandfold
+    /// carries 9e-4; stamped with the bare linear it failed validation).
+    pub edge_tolerances: BTreeMap<(Operand, popkern_core::topology::EdgeHandle), f64>,
+    /// Each node's zone where the vertex table grew it past the linear
+    /// tolerance: the reach its members lie within. Inside it a run's
+    /// direction is the zone's, not the curve's (`chart_embedding_zone`).
+    pub node_zones: BTreeMap<usize, f64>,
     /// Node indices keyed by their x coordinate (order-preserving bit
     /// key), so `find_node` scans a slab instead of every node: graph
     /// build looked up every operand vertex against every node before
@@ -155,12 +169,15 @@ impl IntersectionGraph {
     /// Create an empty intersection graph.
     pub fn new() -> Self {
         Self {
+            linear: popkern_core::tolerance::Tolerance::default().linear(),
             nodes: Vec::new(),
             half_edges: Vec::new(),
             face_edges: BTreeMap::new(),
             seam_substitutes: std::collections::BTreeSet::new(),
             duplicate_of: std::collections::BTreeMap::new(),
             lamina_boundary_nodes: std::collections::BTreeSet::new(),
+            edge_tolerances: BTreeMap::new(),
+            node_zones: BTreeMap::new(),
             node_index: BTreeMap::new(),
         }
     }

@@ -391,8 +391,9 @@ pub(crate) fn far_kept(op: BoolOperation, operand: Operand) -> bool {
 
 /// The scopes a boolean SERVES with (stages 2 and 4, PK-814, PK-816), or
 /// none to run unscoped: compare mode runs unscoped (it checks the
-/// scopes' premises on that result); `POPKERN_BOOL_SCOPE=off` is the kill
-/// switch; and a scope with few far faces gains nothing. Far holes are
+/// scopes' premises on that result, a diagnostic harness); and a scope
+/// with few far faces gains nothing (the `off` kill switch was deleted,
+/// foundations plan W6.1). Far holes are
 /// carried for `a` only when its far faces are kept: a dropped face's
 /// holes border only dropped material, and `b`'s scope carries faces
 /// only (its holes stay in the graph, where the walk peels them). The
@@ -406,7 +407,7 @@ pub(crate) fn serving_scopes(
     op: BoolOperation,
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> OperandScopes {
-    if compare_enabled() || std::env::var("POPKERN_BOOL_SCOPE").is_ok_and(|v| v == "off") {
+    if compare_enabled() {
         return OperandScopes::default();
     }
     let pad = 10.0 * tolerance.linear();

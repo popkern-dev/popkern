@@ -17,6 +17,8 @@ mod self_intersection_pair_fast_paths;
 mod self_intersection_pair_scan;
 #[path = "self_intersection_same_surface.rs"]
 mod self_intersection_same_surface;
+#[path = "self_intersection_same_surface_pieces.rs"]
+mod self_intersection_same_surface_pieces;
 
 impl BRep {
     /// Check #11: no face intersects another non-adjacent face.

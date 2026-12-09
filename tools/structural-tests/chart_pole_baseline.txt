@@ -1,0 +1,4 @@
+# Chart-service POLE ratchet baseline (PK-1228): per-file counts of the
+# `pole` token in non-comment code outside the service. Only ever
+# lowered; W2 exits with this file empty.
+# total 0

@@ -42,6 +42,9 @@ pub(super) fn decisive_windows(
     if ts.len() < 2 {
         return None;
     }
+    // A closed record's wrap interval runs past the range end: samples read
+    // a period down (past the end, an arc in a box face read Outside, 507).
+    let wrap = |t: f64| if t > t_max { t - span } else { t };
     let mut intervals: Vec<(f64, f64)> = Vec::new();
     if !is_closed {
         intervals.push((t_min, ts[0]));
@@ -59,7 +62,7 @@ pub(super) fn decisive_windows(
     // `uv_clip_one_face`: the record's own period branch, judged by
     // `point_inside_face_uv`.
     let inside_at = |t: f64| -> bool {
-        let tt = if t > t_max { t - span } else { t };
+        let tt = wrap(t);
         crate::split_inner_loop::point_inside_face_uv(
             brep,
             face,
@@ -84,20 +87,20 @@ pub(super) fn decisive_windows(
         .faces
         .get(face)
         .and_then(|f| f.surface.as_ref())
-        .map(|s| s.geometry.periodicity())
+        .map(|s| popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(&s.geometry))
         .unwrap_or((None, None));
     let boundary_clearance = super::clip_windows_clearance::boundary_clearance_samples(brep, face);
     let near_boundary_at = |t: f64| -> bool {
-        let Some((boundary_samples, clearance)) = boundary_clearance.as_ref() else {
+        let Some((boundary_samples, clearance, (ku, kv))) = boundary_clearance.as_ref() else {
             return false;
         };
-        let tt = if t > t_max { t - span } else { t };
+        let tt = wrap(t);
         let p = curve_uv.point_at(tt);
         super::clip_windows_clearance::near_boundary(
             boundary_samples,
             *clearance,
-            (p.x, p.y),
-            (period_u, period_v),
+            (p.x * ku, p.y * kv),
+            (period_u.map(|p| p * ku), period_v.map(|p| p * kv)),
         )
     };
 
@@ -177,7 +180,7 @@ pub(super) fn decisive_windows(
         use popkern_core::validation::FaceUvContainment;
         let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
         let at = |s: f64| {
-            let p = curve_uv.point_at(a + (b - a) * s);
+            let p = curve_uv.point_at(wrap(a + (b - a) * s));
             brep.face_uv_trim_containment(face, surface, p.x, p.y)
         };
         match (at(0.25)?, at(0.5)?, at(0.75)?) {
@@ -201,7 +204,7 @@ pub(super) fn decisive_windows(
     // crossings and however close the 2 % clearance puts it.
     let off_band = 10.0 * brep.tolerance.linear();
     let clear_gap = |a: f64, b: f64| -> bool {
-        let p = curve_uv.point_at(a + (b - a) * 0.5);
+        let p = curve_uv.point_at(wrap(a + (b - a) * 0.5));
         exact_verdict(a, b) == Some(false)
             && !super::clip_windows_clearance::on_any_boundary_exact(
                 brep,
@@ -211,6 +214,9 @@ pub(super) fn decisive_windows(
             )
     };
     let mut verdicts: Vec<Option<bool>> = Vec::with_capacity(intervals.len());
+    // Intervals whose tuned samples agree but the exact trim abstains
+    // within the clearance band: decided by their side of the edge after.
+    let mut abstained: Vec<usize> = Vec::new();
     for &(a, b) in &intervals {
         if b - a < min_len {
             // Endpoint-graze sliver: no room for an honest verdict;
@@ -249,7 +255,10 @@ pub(super) fn decisive_windows(
             })?;
             flags = [exact; 3];
         } else if near_boundary_at(a + (b - a) * 0.5)
-            && let Some(exact) = exact_verdict(a, b)
+            && let Some(exact) = exact_verdict(a, b).or_else(|| {
+                abstained.push(verdicts.len());
+                None
+            })
         {
             // Unanimous is not decisive within the clearance band: a
             // shallow lens between a record and a curved boundary edge
@@ -275,6 +284,37 @@ pub(super) fn decisive_windows(
             return None;
         }
         verdicts.push(Some(flags[0]));
+    }
+    // An abstaining interval leaving and rejoining one edge takes its
+    // side of that edge against a decided neighbour (PK-1054's rule): the
+    // tuned polygon's chord sag reads a lens 7.8 tolerances inside a cap's
+    // rim outside at all three samples, and the loop the cylinder face
+    // clipped there closed through nothing (scene 1494).
+    let n_iv = intervals.len();
+    for &k in &abstained {
+        let mid = |j: usize| wrap(0.5 * (intervals[j].0 + intervals[j].1));
+        let neighbours = [
+            (k > 0 || is_closed).then(|| (k + n_iv - 1) % n_iv),
+            (k + 1 < n_iv || is_closed).then(|| (k + 1) % n_iv),
+        ];
+        let side = neighbours
+            .into_iter()
+            .flatten()
+            .filter(|j| *j != k && !abstained.contains(j))
+            .find_map(|j| {
+                super::clip_crossing_reports::same_edge_side_verdict(
+                    brep,
+                    face,
+                    curve_uv,
+                    crossings,
+                    intervals[k],
+                    (mid(j), verdicts[j]?),
+                    &brep.tolerance,
+                )
+            });
+        if let Some(v) = side {
+            verdicts[k] = Some(v);
+        }
     }
     // Slivers inherit the preceding decisive verdict (leading slivers
     // the following one) — at 1e-9 of the span the attribution is
@@ -335,7 +375,7 @@ pub(super) fn decisive_windows(
         let tight_hug_at = |a: f64, b: f64| -> bool {
             (1..=5).all(|k| {
                 let t = a + (b - a) * k as f64 / 6.0;
-                let tt = if t > t_max { t - span } else { t };
+                let tt = wrap(t);
                 let p = curve_uv.point_at(tt);
                 super::clip_windows_clearance::on_outer_boundary_exact(
                     brep,

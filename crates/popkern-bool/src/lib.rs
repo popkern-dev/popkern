@@ -50,6 +50,8 @@ pub mod coincidence;
 /// The merged cell complex (PK-964).
 pub(crate) mod complex;
 pub mod complex_shadow;
+mod contact_curves;
+mod contact_undecided;
 pub mod csg;
 mod curve_projection;
 mod diagnostics_contacts;
@@ -75,6 +77,7 @@ pub(crate) mod intersect_band_lattice;
 pub(crate) mod intersect_edge_face;
 pub(crate) mod intersect_edge_face_coincident;
 pub(crate) mod intersect_edge_face_window;
+pub(crate) mod intersect_edge_face_zone;
 pub(crate) mod intersect_edge_in_face;
 pub(crate) mod intersect_edge_in_face_spans;
 pub(crate) mod intersect_residue_filter;
@@ -188,6 +191,7 @@ pub fn boolean(
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
     bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
+        .map(|pieces| pieces.body)
 }
 
 /// [`boolean`] with [`BoolOptions`]: today, how a result that would be

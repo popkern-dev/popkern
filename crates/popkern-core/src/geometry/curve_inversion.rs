@@ -38,7 +38,11 @@ use curve_inversion_circular_arc::circle_through_three_points;
 /// Errors returned by [`invert_curve_at_point`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum PointInversionError {
-    /// The point is not within `tolerance.linear()` of any point on the curve.
+    /// The point is not within the linear tolerance of any point on the
+    /// curve (`Tolerance::within_linear`: the tolerance and its rounding
+    /// allowance, as every decision that a point lies on something reads
+    /// it; a touch the contact stage placed on a line edge one tolerance
+    /// off read 1.0000000008e-6 here and its split declined, PK-1316).
     /// `distance` is the residual at the best inverted parameter.
     PointOffCurve {
         /// Distance from `point` to the curve at the best-found parameter.
@@ -273,7 +277,7 @@ fn invert_line(
     // Residual: distance from point to the line at parameter t.
     let on_line = origin + direction * t;
     let residual = point.distance_to(&on_line);
-    if residual > tolerance.linear() {
+    if !tolerance.within_linear(residual) {
         return Err(PointInversionError::PointOffCurve { distance: residual });
     }
     in_range_or_out(t, edge_range)
@@ -327,7 +331,7 @@ fn invert_arc_general(
     // Verify on circle: in-plane radius matches AND off-plane component is 0.
     let radial_residual = (in_plane_radius - radius).abs();
     let total_residual = (radial_residual * radial_residual + along_normal * along_normal).sqrt();
-    if total_residual > tolerance.linear() {
+    if !tolerance.within_linear(total_residual) {
         return Err(PointInversionError::PointOffCurve {
             distance: total_residual,
         });

@@ -1,8 +1,7 @@
 //! The bidirectional march wrapper and its termination trace — split
 //! from `marching.rs` (500-line cap rule).
 
-use super::marching_helpers;
-use super::{MarchSample, march_one_direction, principal_branch_seed};
+use super::{MarchEnd, MarchSample, march_one_direction, principal_branch_seed};
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
@@ -32,7 +31,7 @@ pub(crate) fn march(
     let start = &start;
 
     // March in +T direction.
-    let forward = march_one_direction(
+    let (forward, forward_end) = march_one_direction(
         surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, 1.0, tolerance, handler,
     );
 
@@ -41,11 +40,17 @@ pub(crate) fn march(
     // the coil-grind SSI: every closed marched loop carried 2x
     // samples as two duplicate laps that seam-splitting turned into
     // duplicate records and consolidation had to dedupe — PK-450).
-    let forward_closed = marching_helpers::forward_trace_closed(&forward, tolerance);
+    // One ending at a tangent crossing is a path to a node, never a
+    // closure, however near its seed the node lies. The march's own
+    // closure decides: a second test here (twice the mean step, reached
+    // past twice that) called a loop of 18 steps open that the march had
+    // closed, and the backward march traced it again (scene 1043).
+    let forward_closed = forward_end == MarchEnd::Closed;
+    let forward_node = forward_end == MarchEnd::Node;
 
     // March in -T direction (only when the loop is still open).
-    let mut backward = if forward_closed {
-        Vec::new()
+    let (mut backward, backward_end) = if forward_closed {
+        (Vec::new(), MarchEnd::Open)
     } else {
         march_one_direction(
             surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, -1.0, tolerance,
@@ -77,13 +82,19 @@ pub(crate) fn march(
         tolerance.linear()
     };
     let closure_tol = (avg_step * 2.0).max(tolerance.linear());
-    let is_closed = if samples.len() > 10 {
-        let first = &samples[0];
-        let last = &samples[samples.len() - 1];
-        first.point.distance_to(&last.point) < closure_tol
-    } else {
-        false
-    };
+    // A branch leaving a tangent crossing and returning to it is a path
+    // between the node and itself: closed, its seam split would move the
+    // node off the record's ends (a cylinder and a cone crossing at their
+    // tangency, W3c).
+    let backward_node = backward_end == MarchEnd::Node;
+    let is_closed = forward_closed
+        || if samples.len() > 10 && !forward_node && !backward_node {
+            let first = &samples[0];
+            let last = &samples[samples.len() - 1];
+            first.point.distance_to(&last.point) < closure_tol
+        } else {
+            false
+        };
 
     (samples, is_closed)
 }
@@ -118,6 +129,20 @@ pub(super) fn trace_march_exhaustion(
         eprintln!(
             "  [march-fail] seed uv1 ({:.4},{:.4}) uv2 ({:.4},{:.4}) sin {sin:.3e} s1-s2 gap {gap:.3e}",
             s.u1, s.v1, s.u2, s.v2
+        );
+    }
+}
+
+/// The `march` trace line of a sample leaving the windows: its
+/// parameters, which axes it left (`flags`: u1, v1, u2, v2) and the
+/// windows.
+pub(super) fn trace_march_exit(sample: &MarchSample, flags: [bool; 4], windows: [(f64, f64); 4]) {
+    if crate::trace::trace_enabled("march") {
+        let [a, b, c, d] = flags.map(u8::from);
+        let [w0, w1, w2, w3] = windows;
+        eprintln!(
+            "      [march-exit] u1={:.6} v1={:.6} u2={:.6} v2={:.6} flags {a}{b}{c}{d} w1={w0:?} {w1:?} w2={w2:?} {w3:?}",
+            sample.u1, sample.v1, sample.u2, sample.v2
         );
     }
 }

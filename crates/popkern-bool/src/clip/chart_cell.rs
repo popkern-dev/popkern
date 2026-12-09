@@ -17,6 +17,11 @@ pub(crate) struct RingRun {
     t0: f64,
     t1: f64,
     samples: Vec<(f64, f64)>,
+    /// The boundary pcurve the samples chord, for polishing a window
+    /// end onto it (`chart_cell_crossings::polish_crossing`).
+    pcurve: popkern_core::geometry::pcurve::Pcurve,
+    /// Each chord's sag off the pcurve (`chart_cell_lens::chord_sags`).
+    sags: Vec<f64>,
 }
 
 /// One face's chart cell: its continuous boundary ring in a single
@@ -26,6 +31,9 @@ pub(crate) struct ChartCell {
     /// pcurve; consecutive runs meet end-to-start), each tagged with
     /// its half-edge and the pcurve parameter range.
     ring: Vec<RingRun>,
+    /// The face's holes, each a ring chained as the outer one and moved
+    /// onto the cell's branch (`chart_cell_ring`).
+    holes: Vec<Vec<RingRun>>,
     /// Bounding box of the ring.
     pub u_range: (f64, f64),
     /// Bounding box of the ring (v).
@@ -40,6 +48,8 @@ pub(crate) struct ChartCell {
     /// Coincidence band for boundary riding (the model's linear
     /// tolerance, read in uv): see `chart_cell_riding`.
     band: f64,
+    /// The largest chord sag: how far the face reaches past the ring.
+    max_sag: f64,
 }
 
 /// Compute the chart cell for `face`, or `None` when the face is not
@@ -52,7 +62,8 @@ pub(crate) fn face_chart_cell(
     tolerance: &Tolerance,
 ) -> Option<ChartCell> {
     let sof = brep.faces.get(face)?.surface.as_ref()?;
-    let (u_period, v_period) = sof.geometry.periodicity();
+    let (u_period, v_period) =
+        popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(&sof.geometry);
     // DOUBLY-periodic surfaces only (torus): singly-periodic charts
     // (cylinder, sphere, cone) keep the long-tuned crossing machinery
     // — routing them through cells regressed the flush-gusset union's
@@ -63,127 +74,25 @@ pub(crate) fn face_chart_cell(
     if u_period.is_none() || v_period.is_none() {
         return None;
     }
+    let periods = (u_period, v_period);
     let boundary = crate::clip::face_uv_boundary(brep, face)?;
     if boundary.is_empty() {
         return None;
     }
-    // Chain the ring to continuity with EXACT whole-period rebranching
-    // only: a seam edge's second use sits an exact multiple of the
-    // period from the walk (shared pcurve), while the arbitrary jumps
-    // at a cone apex or sphere pole are NOT exact multiples — blind
-    // rounding folds such contours and mis-classifies everything
-    // (the measured cone/sphere lesson in `point_inside_face_uv`).
-    // A ring with a non-exact jump is not cell-resolvable here.
-    let exact_multiple = |delta: f64, period: Option<f64>| -> Option<f64> {
-        match period {
-            _ if delta.abs() < 1.0e-6 => Some(0.0),
-            Some(p) if p.is_finite() && p > 0.0 => {
-                let k = (delta / p).round();
-                (k != 0.0 && (delta - k * p).abs() < 1.0e-6).then_some(k * p)
-            }
-            _ => None,
-        }
-    };
-    let samples_per_edge = 32;
-    let mut ring: Vec<RingRun> = Vec::new();
-    let (mut u_lo, mut u_hi) = (f64::INFINITY, f64::NEG_INFINITY);
-    let (mut v_lo, mut v_hi) = (f64::INFINITY, f64::NEG_INFINITY);
-    let mut prev_end: Option<(f64, f64)> = None;
-    for (he, pcurve) in &boundary {
-        let (t0, t1) = pcurve.parameter_range();
-        if (t1 - t0).abs() < tolerance.linear() {
-            continue;
-        }
-        let start = pcurve.point_at(t0);
-        let (mut du, mut dv) = (0.0, 0.0);
-        if let Some((pu, pv)) = prev_end {
-            du = exact_multiple(pu - start.x, u_period)?;
-            dv = exact_multiple(pv - start.y, v_period)?;
-        }
-        let mut run = Vec::with_capacity(samples_per_edge + 1);
-        let mut prev_sample: Option<(f64, f64)> = None;
-        for i in 0..=samples_per_edge {
-            let t = t0 + (t1 - t0) * (i as f64) / (samples_per_edge as f64);
-            let q = pcurve.point_at(t);
-            // Intra-run unwrap: a stored pcurve may itself cross the
-            // seam mid-run (the primitive torus's seam-straddling
-            // quadrant faces do), wrapping its samples by a whole
-            // period. Nearest-branch each sample to its predecessor —
-            // measured: without this, the seam-band quadrants' rings
-            // spanned 3/4 of the WRONG side of the chart and 44% of
-            // the torus chart was covered by NO face cell, dropping
-            // every seam-hugging intersection arc.
-            let unwrap = |x: f64, prev: f64, period: Option<f64>| match period {
-                Some(p) if p.is_finite() && p > 0.0 => x - ((x - prev) / p).round() * p,
-                _ => x,
-            };
-            let (mut x, mut y) = (q.x + du, q.y + dv);
-            if let Some((px, py)) = prev_sample {
-                x = unwrap(x, px, u_period);
-                y = unwrap(y, py, v_period);
-            }
-            prev_sample = Some((x, y));
-            u_lo = u_lo.min(x);
-            u_hi = u_hi.max(x);
-            v_lo = v_lo.min(y);
-            v_hi = v_hi.max(y);
-            run.push((x, y));
-        }
-        prev_end = run.last().copied();
-        ring.push(RingRun {
-            he: *he,
-            t0,
-            t1,
-            samples: run,
-        });
-    }
-    if ring.is_empty() || !u_lo.is_finite() || !v_lo.is_finite() {
+    let ring = chart_cell_ring::chain_runs(&boundary, periods, tolerance)?;
+    // A winding ring (full-period wall) is not a planar polygon — not
+    // cell-resolvable.
+    if !chart_cell_ring::ring_closes(&ring, periods) {
         return None;
     }
-    // Closure: the chained ring's tail must meet its head without a
-    // whole-period jump (net lattice winding zero). A winding ring
-    // (full-period wall) is not a planar polygon — not cell-resolvable.
-    let head = *ring.first().and_then(|r| r.samples.first())?;
-    let tail = *ring.last().and_then(|r| r.samples.last())?;
-    let gap_gate = |period: Option<f64>, span: f64| {
-        period
-            .map(|p| p * 0.25)
-            .unwrap_or(span.abs().max(1.0) * 0.5)
-    };
-    let closes = (head.0 - tail.0).abs() < gap_gate(u_period, u_hi - u_lo)
-        && (head.1 - tail.1).abs() < gap_gate(v_period, v_hi - v_lo);
-    // A ring spanning (almost) the full period in an axis is treated
-    // as winding for that axis — even-odd off the folded query is
-    // then unreliable at the wrap.
-    let winds = |period: Option<f64>, lo: f64, hi: f64| {
-        period.map(|p| hi - lo >= p * 0.999).unwrap_or(false)
-    };
-    if !closes || winds(u_period, u_lo, u_hi) || winds(v_period, v_lo, v_hi) {
-        return None;
-    }
+    let ((u_lo, u_hi), (v_lo, v_hi)) = chart_cell_ring::ring_box(&ring);
+    let area2 = chart_cell_ring::ring_area2(&ring);
     // Enclosed-area guard: a full primitive wall's boundary is its
     // seam (twice) plus degenerate pole rims — the chained "ring"
     // collapses to a zero-area line (measured: the sphere wall's cell
     // came out u[6.283, 6.283] and every record dropped Outside). A
     // cell must enclose real chart area; degenerate rings keep the
     // existing machinery, which understands full-chart walls.
-    let mut area2 = 0.0;
-    let mut prev: Option<(f64, f64)> = None;
-    let mut first: Option<(f64, f64)> = None;
-    for run in &ring {
-        for &p in &run.samples {
-            if let Some(q) = prev {
-                area2 += q.0 * p.1 - p.0 * q.1;
-            }
-            if first.is_none() {
-                first = Some(p);
-            }
-            prev = Some(p);
-        }
-    }
-    if let (Some(last), Some(head)) = (prev, first) {
-        area2 += last.0 * head.1 - head.0 * last.1;
-    }
     let min_area = 1.0e-6
         * u_period
             .or(v_period)
@@ -193,8 +102,27 @@ pub(crate) fn face_chart_cell(
     if area2.abs() * 0.5 < min_area.max(1.0e-9) {
         return None;
     }
+    // Holes bound the face as its outer loop does (`chart_cell_ring`).
+    // A hole that does not chain to a planar ring leaves the face to
+    // the tuned machinery, as an outer ring would.
+    let centre = (0.5 * (u_lo + u_hi), 0.5 * (v_lo + v_hi));
+    let mut holes = Vec::new();
+    for contour in crate::clip::face_uv_inner_boundaries(brep, face) {
+        let mut hole = chart_cell_ring::chain_runs(&contour, periods, tolerance)?;
+        if !chart_cell_ring::ring_closes(&hole, periods) {
+            return None;
+        }
+        chart_cell_ring::move_onto_branch(&mut hole, centre, periods);
+        holes.push(hole);
+    }
+    let max_sag = ring
+        .iter()
+        .chain(holes.iter().flatten())
+        .flat_map(|r| r.sags.iter().copied())
+        .fold(0.0, f64::max);
     Some(ChartCell {
         ring,
+        holes,
         u_range: (u_lo, u_hi),
         v_range: (v_lo, v_hi),
         u_period,
@@ -202,10 +130,16 @@ pub(crate) fn face_chart_cell(
         closes: true,
         counter_clockwise: area2 > 0.0,
         band: tolerance.linear(),
+        max_sag,
     })
 }
 
 impl ChartCell {
+    /// Every boundary run: the outer ring's, then each hole's.
+    pub(crate) fn runs(&self) -> impl Iterator<Item = &RingRun> {
+        self.ring.iter().chain(self.holes.iter().flatten())
+    }
+
     /// Fold a UV point into this cell's lattice branch (nearest
     /// whole-period image of each coordinate to the cell centre).
     pub(crate) fn fold(&self, u: f64, v: f64) -> (f64, f64) {
@@ -223,22 +157,25 @@ impl ChartCell {
     }
 
     /// Folded containment: fold the point into the cell branch, then
-    /// even-odd ray casting against the continuous ring.
+    /// even-odd ray casting against the continuous ring, read against
+    /// the pcurves themselves within a chord's sag (`chart_cell_lens`).
     pub(crate) fn contains(&self, u: f64, v: f64) -> bool {
         debug_assert!(self.closes);
         let (fu, fv) = self.fold(u, v);
         // Cheap bbox reject with a tolerance-free strict box (the
         // even-odd pass decides marginal points).
-        if fu < self.u_range.0 - 1e-9
-            || fu > self.u_range.1 + 1e-9
-            || fv < self.v_range.0 - 1e-9
-            || fv > self.v_range.1 + 1e-9
+        let pad = 1e-9 + self.max_sag;
+        if fu < self.u_range.0 - pad
+            || fu > self.u_range.1 + pad
+            || fv < self.v_range.0 - pad
+            || fv > self.v_range.1 + pad
         {
             return false;
         }
-        // Even-odd over the ring segments (runs are continuous and
-        // consecutive runs meet, so per-run windows cover the whole
-        // ring; the head-tail closure segment is added explicitly).
+        // Even-odd over each ring's segments, the outer ring's and every
+        // hole's (runs are continuous and consecutive runs meet, so
+        // per-run windows cover a whole ring; each ring's head-tail
+        // closure segment is added explicitly).
         let mut crossings = 0usize;
         let mut test_segment = |a: (f64, f64), b: (f64, f64)| {
             if (a.1 > fv) != (b.1 > fv) {
@@ -249,23 +186,25 @@ impl ChartCell {
                 }
             }
         };
-        let mut prev: Option<(f64, f64)> = None;
-        let mut first: Option<(f64, f64)> = None;
-        for run in &self.ring {
-            for &p in &run.samples {
-                if let Some(q) = prev {
-                    test_segment(q, p);
+        for ring in std::iter::once(&self.ring).chain(self.holes.iter()) {
+            let mut prev: Option<(f64, f64)> = None;
+            let mut first: Option<(f64, f64)> = None;
+            for run in ring {
+                for &p in &run.samples {
+                    if let Some(q) = prev {
+                        test_segment(q, p);
+                    }
+                    if first.is_none() {
+                        first = Some(p);
+                    }
+                    prev = Some(p);
                 }
-                if first.is_none() {
-                    first = Some(p);
-                }
-                prev = Some(p);
+            }
+            if let (Some(last), Some(head)) = (prev, first) {
+                test_segment(last, head);
             }
         }
-        if let (Some(last), Some(head)) = (prev, first) {
-            test_segment(last, head);
-        }
-        crossings % 2 == 1
+        (crossings % 2 == 1) != self.lens_parity(fu, fv)
     }
 }
 
@@ -308,7 +247,23 @@ pub(crate) fn cell_windows(
         if now_in != prev_in {
             // A transition at a riding stretch's end refines on the
             // stretch's own (nudged) verdict.
-            let cross = refine(ts[i - 1], ts[i], prev_in, nudges[i - 1].or(nudges[i]));
+            let nudge = nudges[i - 1].or(nudges[i]);
+            let mut cross = refine(ts[i - 1], ts[i], prev_in, nudge);
+            if nudge.is_none() {
+                // A chord's sag moves its crossing along a shallow
+                // record by sag / sin(angle): sixteen sampling intervals
+                // either side (a u-circle of radius 2200 chorded in 32
+                // steps sags 10, and its crossing stood 1.4e-3 of the
+                // record short of the pcurve's; scene 557).
+                // Never past the transition before it, so windows keep
+                // their order.
+                let before = inside_since.or(windows.last().map(|w| w.1));
+                let lo = before.map_or(ts[i.saturating_sub(17)], |b| {
+                    ts[i.saturating_sub(17)].max(b)
+                });
+                let hi = ts[(i + 16).min(n)];
+                cross = cell.polish_crossing(curve_uv, cross, (lo, hi));
+            }
             if prev_in {
                 if let Some(start) = inside_since.take() {
                     windows.push((start, cross));
@@ -374,8 +329,12 @@ pub(crate) fn cell_clip(
 mod chart_cell_crossings;
 pub(crate) use chart_cell_crossings::cell_crossings;
 
+#[path = "chart_cell_lens.rs"]
+mod chart_cell_lens;
 #[path = "chart_cell_riding.rs"]
 mod chart_cell_riding;
+#[path = "chart_cell_ring.rs"]
+mod chart_cell_ring;
 
 #[path = "chart_cell_dissolve.rs"]
 mod chart_cell_dissolve;

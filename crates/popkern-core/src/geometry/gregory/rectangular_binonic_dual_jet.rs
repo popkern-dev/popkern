@@ -464,6 +464,9 @@ enum SecondKind {
     Vv,
 }
 
+#[path = "rectangular_binonic_dual_jet_fused.rs"]
+mod fused;
+
 #[cfg(test)]
 #[path = "rectangular_binonic_dual_jet_tests.rs"]
 mod tests;

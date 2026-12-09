@@ -27,11 +27,14 @@ use crate::intersect::IntersectionRecord;
 /// on `records`. `linear` is a curve's tolerance when it has none.
 pub(crate) fn add_interior_incidences(
     cands: &mut [CandidateVertex],
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
     linear: f64,
 ) {
     let r_max = cands.iter().map(|c| c.radius).fold(0.0_f64, f64::max);
+    let linear_reach = popkern_core::tolerance::Tolerance::default()
+        .with_linear(linear)
+        .linear_reach();
     // Candidates by x: each curve scans only its box's x slab.
     let mut by_x: Vec<(f64, usize)> = cands
         .iter()
@@ -45,6 +48,8 @@ pub(crate) fn add_interior_incidences(
         by_x[lo..hi].iter().map(|&(_, i)| i).collect()
     };
     for (ri, record) in records.iter().enumerate() {
+        let [oa, ob] = operands.pair(ri);
+        let pair = [operands.body(oa), operands.body(ob)];
         let curve = &record.curve.curve_3d;
         let Some(bounds) = Bounds::of(&curve.control_points, r_max + linear) else {
             continue;
@@ -56,7 +61,7 @@ pub(crate) fn add_interior_incidences(
             if !bounds.holds(&c.position)
                 || c.incidence.iter().any(|i| {
                     matches!(i, Incidence::Record { record, .. }
-                        if *record == ri || super::branches::same_pair(records, ri, *record))
+                        if *record == ri || super::branches::same_pair(operands, records, ri, *record))
                 })
             {
                 continue;
@@ -67,7 +72,22 @@ pub(crate) fn add_interior_incidences(
             // would make them one place (PK-1180: a vertex 1.5e-6 off a
             // record split it, read within its radius plus the whole
             // tolerance).
-            let reach = c.radius + super::candidates::precise_radius(linear);
+            // A candidate of another body pair's record (the
+            // partition's table) is that record's place: it lies on this
+            // one only as two records meet, within the precise reach
+            // (W4: a ball's equator end at a seam hit, its radius two
+            // face tolerances, paved another ball's equator passing
+            // 2e-6 away on a block's top, and the block's walk dropped
+            // the piece).
+            let across = c.incidence.iter().any(|i| {
+                matches!(i, Incidence::Record { record, .. } if operands.pair(*record) != operands.pair(ri))
+            });
+            let own = if across {
+                super::candidates::precise_radius(linear)
+            } else {
+                c.radius
+            };
+            let reach = own + super::candidates::precise_radius(linear);
             if ends
                 .iter()
                 .any(|e| e.distance_to(&c.position) < c.radius + linear)
@@ -78,14 +98,21 @@ pub(crate) fn add_interior_incidences(
                 continue;
             };
             let foot = curve.point_at(s);
-            let deviation = super::candidates::record_fit_deviation(
-                operands[0],
-                operands[1],
-                record,
-                false,
-                &foot,
-            );
-            if foot.distance_to(&c.position) < reach + deviation {
+            let deviation =
+                super::candidates::record_fit_deviation(pair[0], pair[1], record, false, &foot);
+            let gap = foot.distance_to(&c.position);
+            if gap < reach + deviation
+                || gap < reach + linear_reach
+                    && gap
+                        < reach
+                            + lateral_deviation(
+                                pair,
+                                record,
+                                (&foot, &c.position),
+                                reach,
+                                (deviation, linear_reach),
+                            )
+            {
                 c.incidence.push(Incidence::Record {
                     record: ri,
                     s,
@@ -133,6 +160,50 @@ pub(crate) fn add_interior_incidences(
             }
         }
     }
+}
+
+/// A record's fit deviation at `foot` read across the curve, for a
+/// candidate lying on both its surfaces within `reach`: such a point is
+/// on their intersection, which the record approximates within its
+/// distance to the surfaces over the sine of half their angle (an offset
+/// along the surfaces' bisector leaves each by that sine). Near a tangent
+/// crossing the record runs well off the curve while on both surfaces:
+/// a cylinder's seam pierced a cone 7.5e-3 rad off tangency, exactly,
+/// and the record 6.9e-9 off both surfaces passed it 1.06e-6 away, past
+/// the reach, so its seam crossing was never a pave (scene 976). Capped
+/// at the linear reach, the resolution; `deviation` elsewhere.
+fn lateral_deviation(
+    operands: [&BRep; 2],
+    record: &IntersectionRecord,
+    (foot, candidate): (&Point3, &Point3),
+    reach: f64,
+    (deviation, linear_reach): (f64, f64),
+) -> f64 {
+    use popkern_core::geometry::surface::SurfaceEval;
+    let mut normals = Vec::with_capacity(2);
+    for (brep, face) in [(operands[0], record.face_a), (operands[1], record.face_b)] {
+        let Some(surface) = brep.faces.get(face).and_then(|f| f.surface.as_ref()) else {
+            return deviation;
+        };
+        let g = &surface.geometry;
+        let on = g
+            .closest_point(candidate)
+            .is_some_and(|(u, v)| g.point_at(u, v).distance_to(candidate) < reach);
+        let Some((u, v)) = g.closest_point(foot).filter(|_| on) else {
+            return deviation;
+        };
+        normals.push(g.normal_at(u, v));
+    }
+    let lengths = normals[0].length() * normals[1].length();
+    if lengths.is_nan() || lengths <= 0.0 {
+        return deviation;
+    }
+    let cos = (normals[0].dot(&normals[1]).abs() / lengths).min(1.0);
+    let sin_half = (0.5 * (1.0 - cos)).sqrt();
+    if sin_half * linear_reach <= deviation {
+        return deviation.max(linear_reach);
+    }
+    deviation.max(deviation / sin_half)
 }
 
 /// Deepest halving of a NURBS window in [`clear_of`].
@@ -246,24 +317,39 @@ pub(crate) fn is_t_junction(c: &CandidateVertex) -> bool {
 
 /// Elongate the zone of every candidate lying on an operand edge where
 /// that edge crosses a face of the other operand: radius / sin θ, θ the
-/// angle between the edge's tangent and the face's tangent plane there,
-/// capped at `cap`. The crossing of a curve with a surface at angle θ
-/// is fixed to the tolerance across the edge but only to tol / sin θ
-/// along it (measured: a thread flank's hit and the record end on the
-/// same crown edge 1.6e-5 apart along it, against a 2e-6 radius).
-pub(crate) fn add_crossing_zones(cands: &mut [CandidateVertex], operands: [&BRep; 2], cap: f64) {
+/// angle between the edge's tangent and the face's tangent plane there;
+/// where that passes `cap`, the measured stretch of the edge within the
+/// radius of the face (`crossing_stretch`, G4). The crossing of a curve
+/// with a surface at angle θ is fixed to the tolerance across the edge
+/// but only to tol / sin θ along it (measured: a thread flank's hit and
+/// the record end on the same crown edge 1.6e-5 apart along it, against
+/// a 2e-6 radius).
+/// A point of an edge carrying its own tolerance (an operand edge fitted
+/// to its faces within it) is placed only to that tolerance along the
+/// edge, whatever the crossing angle: at a thousandfold scale a NURBS
+/// edge of tolerance 9.1e-4 pierced a cylinder at one point, a record
+/// ended at its clip's junction with the edge 4.9e-4 along, and the two
+/// stayed two vertices, a record dangling at each (1440).
+pub(crate) fn add_crossing_zones(
+    cands: &mut [CandidateVertex],
+    operands: super::operands::Operands<'_>,
+    cap: f64,
+) {
     use popkern_core::geometry::surface::SurfaceEval;
+    let crossings = super::crossing_stretch::edge_face_crossings(cands);
     for c in cands.iter_mut() {
         let mut zone = c.radius;
         for inc in &c.incidence {
             let Incidence::Edge { operand, edge, t } = *inc else {
                 continue;
             };
-            let Some(curve) = operands[operand]
-                .edges
-                .get(edge)
-                .and_then(|e| e.curve.as_ref())
-            else {
+            let Some(e) = operands[operand].edges.get(edge) else {
+                continue;
+            };
+            let own =
+                super::candidates::own_tolerance(e.tolerance, operands[operand].tolerance.linear());
+            zone = zone.max(own);
+            let Some(curve) = e.curve.as_ref() else {
                 continue;
             };
             let tangent = curve.geometry.tangent_at(t);
@@ -297,12 +383,38 @@ pub(crate) fn add_crossing_zones(cands: &mut [CandidateVertex], operands: [&BRep
                     continue;
                 }
                 let sin = (tangent.dot(&n) / (tl * nl)).abs();
+                // Past the cap, a near-tangent crossing (one that would
+                // stretch its own radius past the growth factor) is
+                // placed only to the stretch the edge stays within the
+                // radius of the face (`crossing_stretch`), bounded by
+                // its touch patch and short of the middle between its
+                // nearest edge-face crossing and the next. A crossing
+                // past the cap only by its own radius (a record end's
+                // fit deviation) keeps the cap: measured, a record end
+                // of radius 3.5e-5 crossing at 13° grew a zone of 1.1e-4
+                // and its group's loop broke (CL-V).
                 let along = if sin * cap > c.radius {
                     c.radius / sin
-                } else {
+                } else if sin * super::table::GROWTH_CAP_FACTOR >= 1.0 {
                     cap
+                } else {
+                    super::crossing_stretch::along_stretch(
+                        &curve.geometry,
+                        (curve.t_start, curve.t_end),
+                        t,
+                        &surface.geometry,
+                        c.radius,
+                    )
+                    .map_or(cap, |s| {
+                        let next = super::crossing_stretch::between_crossings(
+                            &crossings,
+                            &c.position,
+                            c.radius,
+                        );
+                        s.min(next).max(cap)
+                    })
                 };
-                zone = zone.max(along.min(cap));
+                zone = zone.max(along);
             }
         }
         c.zone = zone;

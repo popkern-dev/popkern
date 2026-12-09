@@ -9,7 +9,7 @@ use popkern_core::topology::BRep;
 
 use crate::error::{BoolError, BoolOperation, PointClassification};
 use crate::operation::helpers::{combine_breps, copy_brep_into};
-use crate::operation::relation_probes;
+use crate::operation::{contact_sides, relation_probes};
 
 pub(super) fn handle_no_intersection(
     op: BoolOperation,
@@ -23,9 +23,12 @@ pub(super) fn handle_no_intersection(
         popkern_core::topology::FaceHandle,
         popkern_core::geometry::intersection::surface_subdivision::Aabb,
     )],
+    contacts: &[crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact],
     tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
-    // Classify probe points of each body against the other. A SINGLE
+    // The touches decide how the bodies lie, the probes confirming
+    // (W3d, `contact_sides`); without a touch read the probes decide.
+    // Probes classify each body's points against the other. A SINGLE
     // vertex probe is a knife edge: one degenerate ray (a sphere pole,
     // a seam vertex) answers OnBoundary for a clearly-separated body
     // and the whole no-intersection case was declared CoincidentFaces
@@ -35,33 +38,47 @@ pub(super) fn handle_no_intersection(
     // OnBoundary reverse read as "apart" served an empty intersection
     // of a cube and its inscribed ball, whose poles and seam touch the
     // cube's faces.
+    let sides = contact_sides::contact_sides(&a, &b, contacts);
     let forward = relation_probes::probe_relation(&a, &b, aabbs_b, tolerance)?;
-    let result = match forward.verdict() {
-        None => Err(forward.undecided(0)),
-        Some(PointClassification::Inside) => {
-            // Containment: A is entirely inside B.
-            handle_containment(op, a, b, tolerance)
+    let reverse = match forward.verdict() {
+        Some(PointClassification::Outside) => {
+            Some(relation_probes::probe_relation(&b, &a, aabbs_a, tolerance)?)
         }
-        Some(PointClassification::OnBoundary) => {
+        _ => None,
+    };
+    let probed = contact_sides::probed(&forward, reverse.as_ref());
+    let relation = match contact_sides::decide(sides, probed) {
+        contact_sides::Decision::Serve(r) => {
+            if probed.is_none() {
+                crate::complex_shadow::append_log_line(&format!(
+                    "ContactSidesDecided {r:?} probes {forward:?} {reverse:?}"
+                ));
+            }
+            Ok(r)
+        }
+        contact_sides::Decision::Contradicted => {
+            crate::complex_shadow::append_log_line(&format!(
+                "ContactSidesContradicted {sides:?} probes {probed:?}"
+            ));
+            Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1)))
+        }
+        contact_sides::Decision::Probes => match (forward.verdict(), probed) {
+            (_, Some(r)) => Ok(r),
+            (None, _) => Err(forward.undecided(0)),
             // Every probe of A on B's boundary: coincident boundaries.
-            Err(BoolError::CoincidentFaces {
+            (Some(PointClassification::OnBoundary), _) => Err(BoolError::CoincidentFaces {
                 face_a: a.faces.keys().next().unwrap_or_default(),
                 face_b: b.faces.keys().next().unwrap_or_default(),
-            })
-        }
-        Some(PointClassification::Outside) => {
-            // A's probes are outside B. Is B inside A, or are they apart?
-            let reverse = relation_probes::probe_relation(&b, &a, aabbs_a, tolerance)?;
-            match reverse.verdict() {
-                Some(PointClassification::Inside) => {
-                    handle_reverse_containment(op, a, b, tolerance)
-                }
-                Some(PointClassification::Outside) => handle_disjoint(op, a, b, tolerance),
-                // B's probes all on A's boundary, or disagreeing.
-                Some(PointClassification::OnBoundary) | None => Err(reverse.undecided(1)),
-            }
-        }
+            }),
+            // B's probes all on A's boundary, or disagreeing.
+            _ => Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1))),
+        },
     };
+    let result = relation.and_then(|r| match r {
+        contact_sides::Relation::AInB => handle_containment(op, a, b, tolerance),
+        contact_sides::Relation::BInA => handle_reverse_containment(op, a, b, tolerance),
+        contact_sides::Relation::Apart => handle_disjoint(op, a, b, tolerance),
+    });
 
     // Log validation issues on the no-intersection result.
     if let Ok(ref brep) = result {
@@ -95,7 +112,7 @@ fn handle_disjoint(
 }
 
 /// Handle containment (A is entirely inside B) with no intersections.
-fn handle_containment(
+pub(super) fn handle_containment(
     op: BoolOperation,
     a: BRep,
     b: BRep,
@@ -118,7 +135,7 @@ fn handle_containment(
 }
 
 /// Handle reverse containment (B is entirely inside A) with no intersections.
-fn handle_reverse_containment(
+pub(super) fn handle_reverse_containment(
     op: BoolOperation,
     a: BRep,
     b: BRep,

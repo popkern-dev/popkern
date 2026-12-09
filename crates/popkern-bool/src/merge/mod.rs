@@ -24,4 +24,5 @@ pub(crate) mod graph_split_shared;
 pub(crate) mod manifold_check;
 pub(crate) mod param_basin_search;
 pub(crate) mod radial;
+pub(crate) mod record_end_retrim;
 pub(crate) mod walk;

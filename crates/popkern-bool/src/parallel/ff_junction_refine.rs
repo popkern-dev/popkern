@@ -64,8 +64,10 @@ pub(super) fn refine_record_junction_endpoints(
     if cell_a.is_none() && cell_b.is_none() {
         return;
     }
-    let (pu_a, pv_a) = surf_a.periodicity();
-    let (pu_b, pv_b) = surf_b.periodicity();
+    let (pu_a, pv_a) =
+        popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surf_a);
+    let (pu_b, pv_b) =
+        popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surf_b);
     let seam_of = |s: &SurfaceGeometry| {
         use popkern_core::geometry::surface::SurfaceEval as _;
         let ((u0, _), (v0, _)) = s.parameter_range();
@@ -139,6 +141,20 @@ pub(super) fn refine_record_junction_endpoints(
             let Some((gap, pin)) = best else { continue };
             if gap <= 1.0e-10 {
                 continue; // already exact
+            }
+            // An end already on either face's boundary, in space, is a
+            // junction the clip found exactly: the nearest chart iso-line
+            // is no better a pin. A plane has no chart cell, so its
+            // boundary was never a candidate, and a box-edge end was
+            // dragged 3.2e-2 along the record onto a torus patch's
+            // iso-line past the box face (gaps in two charts' units are
+            // not comparable): the box face's walk never split along the
+            // record (the generated corpus's box x torus crossings).
+            let reach = tolerance.linear_reach();
+            if a.point_near_face_boundary(face_a, &p, reach)
+                || b.point_near_face_boundary(face_b, &p, reach)
+            {
+                continue;
             }
             let Some((u1r, v1r, u2r, v2r, refined)) = refine_boundary_crossing(
                 surf_a, uv1.x, uv1.y, surf_b, uv2.x, uv2.y, pin, tolerance,

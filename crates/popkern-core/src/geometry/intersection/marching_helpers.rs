@@ -48,7 +48,7 @@ pub(super) fn wrap_parameter(u: f64, u_range: (f64, f64), period: Option<f64>) -
     }
     // Modular arithmetic instead of a while loop: bounded work for
     // extreme values.
-    let wrapped = u_range.0 + (u - u_range.0).rem_euclid(p);
+    let wrapped = u_range.0 + crate::geometry::chart::ops::wrap_into(u - u_range.0, 0.0, p);
     if wrapped <= u_range.1 || window_covers_period(u_range, p) {
         return wrapped;
     }
@@ -191,14 +191,14 @@ pub(super) fn principal_branch_seed(
     v2_range: (f64, f64),
 ) -> super::MarchSample {
     let real = |analytic: Option<f64>, chart: Option<f64>| analytic.or(chart);
-    let (a1u, a1v) = surface1.periodicity();
-    let (c1u, c1v) = crate::geometry::chart_periods::geometric_chart_periods(surface1);
-    let (a2u, a2v) = surface2.periodicity();
-    let (c2u, c2v) = crate::geometry::chart_periods::geometric_chart_periods(surface2);
+    let (a1u, a1v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface1);
+    let (c1u, c1v) = crate::geometry::chart::ChartDescriptor::periods_of(surface1);
+    let (a2u, a2v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface2);
+    let (c2u, c2v) = crate::geometry::chart::ChartDescriptor::periods_of(surface2);
     let wrap = |x: f64, range: (f64, f64), p: Option<f64>| -> f64 {
         match p {
             Some(p) if p.is_finite() && p > 0.0 && x.is_finite() => {
-                range.0 + (x - range.0).rem_euclid(p)
+                range.0 + crate::geometry::chart::ops::wrap_into(x - range.0, 0.0, p)
             }
             _ => x,
         }
@@ -209,31 +209,6 @@ pub(super) fn principal_branch_seed(
     s.u2 = wrap(s.u2, u2_range, real(a2u, c2u));
     s.v2 = wrap(s.v2, v2_range, real(a2v, c2v));
     s
-}
-
-/// Whether a forward march trace already closed on itself (endpoints
-/// within twice the average step). Traces under the march topic.
-pub(super) fn forward_trace_closed(forward: &[super::MarchSample], tolerance: &Tolerance) -> bool {
-    forward.len() > 20
-        && {
-            let total_arc: f64 = forward
-                .windows(2)
-                .map(|w| w[0].point.distance_to(&w[1].point))
-                .sum();
-            let avg_step = total_arc / (forward.len() - 1) as f64;
-            let tol = (avg_step * 2.0).max(tolerance.linear());
-            let gap = forward[0]
-                .point
-                .distance_to(&forward[forward.len() - 1].point);
-            if crate::trace::trace_enabled("march") {
-                eprintln!(
-                    "  [march] fwd {} pts arc {total_arc:.4} avg_step {avg_step:.5} tol {tol:.5} gap {gap:.5} -> closed={}",
-                    forward.len(),
-                    gap < tol
-                );
-            }
-            gap < tol
-        }
 }
 
 /// Recover a usable surface normal at a singular evaluation during the
@@ -260,4 +235,22 @@ pub(super) fn recover_singular_normal(
         reduced_step *= 0.5;
     }
     None
+}
+
+/// The cosine between a step's direction and the trace's first step: a
+/// trace closing on its start or orbiting it arrives the start's way
+/// (positive), one passing it on the far branch of a hairpin the other
+/// way (negative). Zero when either step is degenerate.
+pub(super) fn arrival_alignment(samples: &[super::MarchSample], prev: Point3, next: Point3) -> f64 {
+    let (Some(first), Some(second)) = (samples.first(), samples.get(1)) else {
+        return 0.0;
+    };
+    let step = next - prev;
+    let start = second.point - first.point;
+    let lens = step.length() * start.length();
+    if lens > 1e-30 {
+        step.dot(&start) / lens
+    } else {
+        0.0
+    }
 }

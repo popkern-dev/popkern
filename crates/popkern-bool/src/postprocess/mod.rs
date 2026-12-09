@@ -1,5 +1,6 @@
 //! Post-processing for boolean results: redundant edge removal and face simplification.
 
+pub(crate) mod cavity_nesting;
 pub mod collinear_vertex;
 pub(crate) mod curveless_edge;
 pub mod exact_rims;
@@ -24,6 +25,7 @@ pub mod slit_seam;
 pub mod sliver_removal;
 pub(crate) mod split_pieces;
 pub mod spur_edge;
+pub(crate) mod thin_pieces;
 pub(crate) mod zero_thickness;
 
 #[cfg(test)]

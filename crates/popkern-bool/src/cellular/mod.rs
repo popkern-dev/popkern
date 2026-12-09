@@ -27,15 +27,18 @@ pub(crate) mod fragment_classify_one;
 mod fragment_far;
 pub(crate) mod fragment_interior;
 pub(crate) mod fragment_propagation;
+mod fragment_sample_deep;
 pub(crate) mod fragment_sample_helpers;
 pub(crate) mod fragment_sampling;
 pub(crate) mod fragment_torus_sample;
+mod lens_fragments;
+mod near_face_side;
 mod operand_winding;
 mod probe_clearance;
 pub(crate) mod record_rotation;
 pub mod select;
 mod vertex_identity;
-mod vertex_reach;
+pub(crate) mod vertex_reach;
 
 pub use cell::{Cell, CellDecomposition};
 

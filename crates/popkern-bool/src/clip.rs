@@ -15,24 +15,31 @@ mod clip_branch_normalize;
 mod clip_crossing_gap;
 mod clip_crossing_graze;
 mod clip_crossing_reports;
-mod clip_crossings_rescue;
+mod clip_crossing_side;
 mod clip_dispatch;
 mod clip_edge_box;
+mod clip_hull_ends;
 mod clip_inner_crossing;
 mod clip_junction_pins;
 pub(crate) use clip_edge_box::{box_distance, edge_box};
+mod clip_boundary_coincident;
 mod clip_lift_crossings;
 mod clip_line;
 mod clip_line_exact;
 mod clip_negative_branch;
 mod clip_overlap_ends;
+mod clip_pierce_cache;
 mod clip_pierce_windows;
+mod clip_residue_reach;
 mod clip_rim_reach;
 mod clip_seam_inside;
-mod clip_seam_shift;
 mod clip_sphere_region;
 mod clip_uv;
+mod clip_uv_band;
+mod clip_uv_banded;
 mod clip_uv_crossings;
+mod clip_window_boundary;
+mod clip_window_crossings;
 mod clip_windows;
 mod clip_windows_clearance;
 mod clip_windows_decisive;
@@ -46,12 +53,11 @@ use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 pub(crate) use chart_periods::classification_chart_periods;
 pub(crate) use clip_dispatch::{clip_curve_to_faces, clip_curve_to_faces_cached};
 pub(crate) use clip_line::{clip_curve_to_single_face, clip_line_to_face};
-pub(crate) use clip_pierce_windows::PierceInventoryCache;
+pub(crate) use clip_pierce_cache::PierceInventoryCache;
 #[cfg(test)]
-use clip_seam_shift::{is_near_seam, shift_curve_u};
 #[cfg(test)]
 use clip_uv::uv_range_from_crossings;
-pub(crate) use clip_uv::{UvCrossing, clip_curve_to_crossings};
+pub(crate) use clip_uv::{UvCrossing, clip_curve_to_crossings, clip_curve_wrapped};
 pub(crate) use clip_uv_crossings::find_uv_crossings;
 
 /// Stage 2b.58: extract the underlying `CurveOnSurface` (NURBS

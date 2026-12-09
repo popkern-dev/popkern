@@ -24,6 +24,7 @@ thiserror.workspace = true
 # Thread-pool control for the PK-278 determinism pins.
 rayon.workspace = true
 popkern-bool = { path = "../popkern-bool" }
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-mesh = { path = "../popkern-mesh" }
 popkern-io = { path = "../popkern-io" }
 criterion = { version = "0.5", default-features = false, features = ["plotters", "cargo_bench_support"] }

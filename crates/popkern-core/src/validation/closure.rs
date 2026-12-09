@@ -264,7 +264,10 @@ impl BRep {
             let allowed = self
                 .vertex_tolerance(he.origin)
                 .max(self.vertex_tolerance(twin.origin));
-            if gap > allowed {
+            // With the rounding allowance every placement decision reads
+            // (PK-1131): a vertex glued from two copies a tolerance apart
+            // records that distance, and its edges end off it by it.
+            if gap > allowed * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
                 return Err(ValidationError::ShellGap {
                     edge: edge_handle,
                     gap,

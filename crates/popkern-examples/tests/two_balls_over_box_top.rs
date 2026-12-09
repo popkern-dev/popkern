@@ -127,8 +127,14 @@ fn within_the_tolerance_the_unions_touch_at_one_point() {
                 );
                 volumes.push(volume(&body));
             }
+            // The measure resolves a general body's volume to a few
+            // 1e-6 here: one body's at gaps 1.2e-6 and 0 (equal to
+            // 1e-12) reads 3.8e-6 apart. The paths agree within that,
+            // their contact vertex each within the tolerance of all
+            // three surfaces (the fold's on the first ball's rim, the
+            // partition's table's on the balls' circle).
             assert!(
-                (volumes[0] - volumes[1]).abs() < 1e-6,
+                (volumes[0] - volumes[1]).abs() < 1e-5,
                 "{what}: volumes {volumes:?}"
             );
             assert!(

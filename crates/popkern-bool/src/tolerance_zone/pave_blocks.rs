@@ -37,7 +37,7 @@ use std::collections::BTreeMap;
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
-use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
+use popkern_core::topology::{EdgeHandle, VertexHandle};
 use slotmap::Key;
 
 use super::candidates::{CandidateVertex, Incidence};
@@ -76,7 +76,7 @@ pub(crate) struct PaveBlock {
 /// The curve a block owner runs along, with its parameter range.
 fn owner_curve<'a>(
     owner: BlockOwner,
-    operands: [&'a BRep; 2],
+    operands: super::operands::Operands<'a>,
     records: &'a [IntersectionRecord],
     edges: &BTreeMap<(usize, u64), EdgeHandle>,
 ) -> Option<(&'a dyn CurveEval, (f64, f64))> {
@@ -86,7 +86,8 @@ fn owner_curve<'a>(
             Some((c as &dyn CurveEval, c.parameter_range()))
         }
         BlockOwner::Edge(o, bits) => {
-            let c = operands[o]
+            let c = operands
+                .body(o)
                 .edges
                 .get(*edges.get(&(o, bits))?)?
                 .curve
@@ -104,7 +105,7 @@ fn owner_curve<'a>(
 fn paves(
     cands: &[CandidateVertex],
     res: &Resolution,
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     edges: &BTreeMap<(usize, u64), EdgeHandle>,
 ) -> BTreeMap<BlockOwner, Vec<(f64, usize)>> {
     let mut out: BTreeMap<BlockOwner, Vec<(f64, usize)>> = BTreeMap::new();
@@ -245,7 +246,7 @@ fn ball(
 pub(crate) fn pave_blocks(
     cands: &[CandidateVertex],
     res: &Resolution,
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
     linear: f64,
 ) -> Vec<PaveBlock> {
@@ -308,7 +309,7 @@ pub(crate) fn pave_blocks(
 pub(crate) fn common_block_pairs(
     blocks: &[PaveBlock],
     res: &Resolution,
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
 ) -> Vec<(usize, usize)> {
     let edges: BTreeMap<(usize, u64), EdgeHandle> = (0..2)

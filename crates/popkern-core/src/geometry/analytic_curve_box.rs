@@ -15,7 +15,7 @@ use crate::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
 
 /// The box of `center + a cos t + b sin t` over `t_range`.
-pub(super) fn trig_curve_box(center: Point3, a: Vec3, b: Vec3, t_range: (f64, f64)) -> Aabb {
+pub(crate) fn trig_curve_box(center: Point3, a: Vec3, b: Vec3, t_range: (f64, f64)) -> Aabb {
     use std::f64::consts::PI;
     let (lo, hi) = (t_range.0.min(t_range.1), t_range.0.max(t_range.1));
     let at = |t: f64| center + a * t.pcos() + b * t.psin();

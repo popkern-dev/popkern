@@ -43,6 +43,7 @@ pub(crate) fn cellular_assemble(
 ) -> Result<BRep, BoolDiagnostics> {
     let mut carry = super::assemble_far_carry::Carry::new(far);
     let mut builder = BRepBuilder::new(tolerance);
+    super::assemble_edge_geometry::carry_imprecision_ceiling(builder.brep_mut(), operands);
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 
@@ -222,6 +223,9 @@ pub(crate) fn cellular_assemble(
                 sel.flip,
                 frag.outer_loop
             );
+        }
+        if super::assemble_edge_geometry::encloses_nothing(graph, &edge_he_map, frag) {
+            continue;
         }
         assemble_material_audit::trace_material_sides(graph, frag, sel, operands);
         let face_h = builder.add_face(shell);
@@ -536,7 +540,7 @@ pub(crate) fn cellular_assemble(
     // the Euler gate rejects the whole (correct) assembly. Declines
     // (nested-AABB ambiguity) keep the single-shell result and route
     // through the recorded graph-merge fallback as before.
-    let _ = super::assemble_cleanup::partition_shells(&mut builder, &tolerance);
+    let _ = super::assemble_cleanup::partition_shells(&mut builder);
 
     Ok(builder.build_unchecked())
 }

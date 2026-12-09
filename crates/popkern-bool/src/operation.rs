@@ -4,6 +4,8 @@
 //! select, and merge in sequence, handling the no-intersection shortcut
 //! and accumulating diagnostics on failure.
 
+#[path = "operation_contact_sides.rs"]
+pub(crate) mod contact_sides;
 #[path = "operation_helpers.rs"]
 pub(crate) mod helpers;
 #[path = "operation_pcurve_coherence.rs"]
@@ -151,6 +153,31 @@ pub(crate) fn execute_boolean_with_boxes(
     )
 }
 
+/// [`execute_boolean_with_boxes`] with construction's touches beside
+/// the body, `held` the operands' own (`execute_boolean_touches`).
+pub(crate) fn execute_boolean_with_touches(
+    op: BoolOperation,
+    a: &BRep,
+    b: &BRep,
+    tolerance: &Tolerance,
+    policy: crate::options::NonManifoldPolicy,
+    boxes: Option<OperandBoxes<'_>>,
+    held: &[popkern_core::geometry::Point3],
+) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
+    sense_rescue::execute_boolean_touches(
+        op,
+        a,
+        b,
+        tolerance,
+        &mut Vec::new(),
+        None,
+        None,
+        policy,
+        boxes,
+        held,
+    )
+}
+
 /// Each operand's face boxes, as `compute_face_aabbs` builds them.
 pub(crate) type OperandBoxes<'a> = [&'a [(
     popkern_core::topology::FaceHandle,
@@ -212,7 +239,7 @@ pub(super) fn execute_boolean_pipeline(
     mut progress: Option<&mut dyn ProgressReporter>,
     policy: crate::options::NonManifoldPolicy,
     boxes: Option<OperandBoxes<'_>>,
-) -> Result<BRep, BoolError> {
+) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
     check_cancel(cancel)?;
     if popkern_core::trace::trace_enabled("boolean") {
         eprintln!(
@@ -224,7 +251,7 @@ pub(super) fn execute_boolean_pipeline(
 
     // Stage 1: Intersect — compute face-face intersection curves.
     let t_intersect = popkern_core::time::Stopwatch::start();
-    let intersection_result =
+    let mut intersection_result =
         find_intersections_with_aabbs(a, b, boxes.map(|x| x[0]), boxes.map(|x| x[1]), tolerance)
             .map_err(|diag| diag.into_error())?;
     let elapsed_intersect = t_intersect.elapsed();
@@ -250,18 +277,71 @@ pub(super) fn execute_boolean_pipeline(
             intersection_result.coincidence.face_overlaps.len(),
         );
     }
+    // Records along which the faces are tangent are where the operands
+    // touch, not where one crosses into the other: material keeps its
+    // side across them, so they bound no region and leave the
+    // arrangement, going to the contact reading as curves (W3c), every
+    // one of them, beside crossing records too (a rod lying along a
+    // stepped block's lower top and running into the step: the line
+    // in the arrangement was merged away and the union served touching
+    // itself along it).
+    let (tangent, crossing): (Vec<_>, Vec<_>) = std::mem::take(&mut intersection_result.records)
+        .into_iter()
+        .partition(|r| crate::contact_curves::is_contact_curve(r, (a, b), tolerance));
+    let (tangent, crossing) =
+        crate::contact_curves::beside_crossings(tangent, crossing, (a, b), tolerance);
+    intersection_result.records = crossing;
+    intersection_result
+        .contact_curves
+        .extend(tangent.iter().map(crate::contact_curves::as_contact_curve));
+    // Coincident-body containment shortcut — verified geometrically
+    // (see `operation_containment.rs`), with or without records: two
+    // identical cones a thousandth the size met in no record, and the
+    // no-records path read every probe of their coincident boundaries
+    // On and declined.
+    if let Some(contained) =
+        containment::coincident_containment(op, a, b, &intersection_result, tolerance)
+    {
+        crate::complex_shadow::subsumed_pass_fired("containment_shortcut", 1, 0.0);
+        let (x, y) = (a.clone(), b.clone());
+        let result = match contained {
+            containment::Contained::AInB => {
+                no_intersection::handle_containment(op, x, y, tolerance)
+            }
+            containment::Contained::BInA => {
+                no_intersection::handle_reverse_containment(op, x, y, tolerance)
+            }
+        };
+        if shortcut_oracle::oracle_enabled() {
+            let ix = &intersection_result;
+            shortcut_oracle::compare("containment", op, (a, b), ix, tolerance, policy, &result);
+        }
+        return result.map(|body| (body, Default::default()));
+    }
+
     if intersection_result.records.is_empty() {
         if popkern_core::trace::trace_enabled("boolean") {
             eprintln!("  [exec] -> no-records containment path");
         }
-        return handle_no_intersection(
+        let touches = crate::contact_curves::Touches {
+            points: crate::tolerance_zone::contact_candidates::touches_without_records(
+                (a, b),
+                &intersection_result,
+                tolerance.linear(),
+            ),
+            curves: intersection_result.contact_curves.clone(),
+            contacts: Vec::new(),
+        };
+        let result = handle_no_intersection(
             op,
             a.clone(),
             b.clone(),
             &intersection_result.aabbs_a,
             &intersection_result.aabbs_b,
+            &intersection_result.contacts,
             tolerance,
         );
+        return result.map(|body| (body, touches));
     }
 
     // §6.4: deferred ON audit. When the coincidence map contains
@@ -283,25 +363,6 @@ pub(super) fn execute_boolean_pipeline(
         }
     }
 
-    // Coincident-body containment shortcut — verified geometrically
-    // (see `operation_containment.rs`).
-    if containment::coincident_containment_applies(op, a, b, &intersection_result, tolerance) {
-        crate::complex_shadow::subsumed_pass_fired("containment_shortcut", 1, 0.0);
-        let result = handle_no_intersection(
-            op,
-            a.clone(),
-            b.clone(),
-            &intersection_result.aabbs_a,
-            &intersection_result.aabbs_b,
-            tolerance,
-        );
-        if shortcut_oracle::oracle_enabled() {
-            let ix = &intersection_result;
-            shortcut_oracle::compare("containment", op, (a, b), ix, tolerance, policy, &result);
-        }
-        return result;
-    }
-
     // Bodies that only touch (opposite contact faces, point records).
     if let Some(result) = contact::touching_only(op, a, b, &intersection_result, tolerance) {
         crate::complex_shadow::subsumed_pass_fired("touching_shortcut", 1, 0.0);
@@ -310,7 +371,7 @@ pub(super) fn execute_boolean_pipeline(
             let ix = &intersection_result;
             shortcut_oracle::compare("touching", op, (a, b), ix, tolerance, policy, &result);
         }
-        return result;
+        return result.map(|body| (body, Default::default()));
     }
 
     // The cellular stage serves from the operands and the
@@ -320,6 +381,7 @@ pub(super) fn execute_boolean_pipeline(
     // them skipped the workspace suite (10101 tests) passed unchanged,
     // and a 64-slot disc's late cut took 8.0 ms instead of 10.2 (the
     // first 3.9 instead of 5.0; PK-814).
+    let mut touches = crate::contact_curves::Touches::default();
     serve::select_and_serve(
         a,
         b,
@@ -329,7 +391,9 @@ pub(super) fn execute_boolean_pipeline(
         metrics,
         &mut progress,
         policy,
+        &mut touches,
     )
+    .map(|body| (body, touches))
 }
 
 impl BoolDiagnostics {

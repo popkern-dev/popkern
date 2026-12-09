@@ -26,6 +26,57 @@ pub struct CoincidentGlue {
 }
 
 impl BRep {
+    /// Whether [`BRep::glue_coincident`] could change anything: two
+    /// vertices within the linear tolerance (with its rounding
+    /// allowance), or two edges between the same vertices. `false` reads
+    /// the body as already glued, so a caller reading the glued topology
+    /// need not copy it to glue (PK-1329: the copy per boolean made a cut
+    /// cost with the body).
+    pub fn may_glue_coincident(&self) -> bool {
+        // Vertices swept along the axis they spread most along: a pair
+        // within the reach lies within it on that axis, so each vertex is
+        // compared with those after it until the axis passes its own by
+        // more than the reach (no allocation per vertex; read on every
+        // boolean's result).
+        let rule = self.tolerance;
+        let reach = rule.linear_reach();
+        let points: Vec<crate::geometry::Point3> =
+            self.vertices.values().map(|d| d.position).collect();
+        let along = |p: &crate::geometry::Point3, k: usize| [p.x, p.y, p.z][k];
+        let spread = |k: usize| {
+            let (lo, hi) = points
+                .iter()
+                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| {
+                    (lo.min(along(p, k)), hi.max(along(p, k)))
+                });
+            hi - lo
+        };
+        let axis = (0..3)
+            .max_by(|&a, &b| spread(a).total_cmp(&spread(b)))
+            .unwrap_or(0);
+        let mut points = points;
+        points.sort_unstable_by(|a, b| along(a, axis).total_cmp(&along(b, axis)));
+        let vertices_meet = points.iter().enumerate().any(|(i, p)| {
+            points[i + 1..]
+                .iter()
+                .take_while(|q| along(q, axis) - along(p, axis) <= reach)
+                .any(|q| rule.within_linear(p.distance_to(q)))
+        });
+        if vertices_meet {
+            return true;
+        }
+        // Edges with a face use, by their ends.
+        let mut ends: Vec<(VertexHandle, VertexHandle)> = self
+            .edges
+            .keys()
+            .filter(|&e| self.ring_summary(e).count > 0)
+            .filter_map(|e| self.edge_vertices(e))
+            .map(|(a, b)| if a < b { (a, b) } else { (b, a) })
+            .collect();
+        ends.sort_unstable();
+        ends.windows(2).any(|w| w[0] == w[1])
+    }
+
     /// Glue every vertex within the linear tolerance of another onto
     /// it, then every two edges sharing both ends whose curves coincide
     /// (edges between the same vertices along different curves stay
@@ -38,11 +89,16 @@ impl BRep {
     pub fn glue_coincident(&mut self) -> Result<CoincidentGlue, EulerError> {
         let mut work = self.clone();
         let mut out = CoincidentGlue::default();
-        let tolerance = work.tolerance.linear();
-        // Vertices, bucketed on a grid of the tolerance: a coincident pair
+        // Two vertices are one place within the linear tolerance with its
+        // rounding allowance (`Tolerance::within_linear`, PK-1131): a
+        // contact's two copies placed a tolerance apart by rounding
+        // (1.0000003e-6, a touch beside a seam) were left unglued.
+        let rule = work.tolerance;
+        let reach = rule.linear_reach();
+        // Vertices, bucketed on a grid of the reach: a coincident pair
         // lies in one cell or a neighbouring one.
         let cell = |p: crate::geometry::Point3| {
-            let k = |x: f64| (x / tolerance.max(1e-12)).floor() as i64;
+            let k = |x: f64| (x / reach.max(1e-12)).floor() as i64;
             (k(p.x), k(p.y), k(p.z))
         };
         let mut grid: HashMap<(i64, i64, i64), Vec<VertexHandle>> = HashMap::default();
@@ -68,7 +124,7 @@ impl BRep {
                 let Some(q) = work.vertices.get(w).map(|d| d.position) else {
                     continue;
                 };
-                if p.distance_to(&q) <= tolerance {
+                if rule.within_linear(p.distance_to(&q)) {
                     work.glue_vertices(v, w)?;
                     alias.insert(w, v);
                     out.vertices += 1;

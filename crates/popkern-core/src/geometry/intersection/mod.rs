@@ -1,6 +1,7 @@
 //! Curve-curve intersection algorithms.
 
 pub(crate) mod adaptive_step;
+mod analytic_patch_box;
 mod bezier_clipping;
 mod circle_circle;
 mod circle_cylinder;
@@ -10,6 +11,7 @@ pub mod coincident_analytic;
 pub(crate) mod cone_cone_apex;
 pub mod contact_classify;
 pub mod contact_discovery;
+pub mod contact_trace;
 pub(crate) mod cylinder_cone;
 pub(crate) mod cylinder_cylinder;
 mod cylinder_cylinder_singular;
@@ -27,6 +29,7 @@ mod line_torus;
 pub mod marching;
 mod newton;
 mod nurbs_nurbs;
+mod nurbs_nurbs_span_tree;
 mod overlap;
 mod plane_circle;
 pub(crate) mod plane_cone;
@@ -58,6 +61,7 @@ mod surface_surface_seam_dip;
 mod surface_surface_seam_split;
 pub mod surface_surface_typed;
 pub(crate) mod torus_coaxial;
+pub mod touch_ring;
 
 pub use marching::marching_newton::project_point_to_surface_pair;
 pub use surface_curve::{

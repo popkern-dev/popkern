@@ -14,6 +14,8 @@ description = "Boolean operations (union, intersection, subtraction) on BRep sol
 # workspace tree via faer, so the default adds no new transitive dep.
 default = ["parallel"]
 parallel = ["dep:rayon"]
+# Negative controls (foundations plan W6.4), forwarded to core.
+negative-controls = ["popkern-core/negative-controls"]
 
 [dependencies]
 popkern-math = { path = "../popkern-math" }
@@ -25,6 +27,8 @@ slotmap.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+# Negative controls (foundations plan W6.4): mechanism::with_disabled in tests.
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 # The boolean determinism pins build their own rayon pools (PK-300).
 rayon.workspace = true
 # Test-only sibling dependency (the mesh crate uses the same pattern

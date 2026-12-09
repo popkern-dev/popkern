@@ -88,7 +88,7 @@ pub(crate) fn rotate_closed_record_to_hits(
 /// `record`, closed, reparameterized to close at its parameter `t`
 /// (interior), the new closure welded onto `at`. `None` when a split
 /// fails.
-pub(super) fn rotate_closed_record_at(
+pub(crate) fn rotate_closed_record_at(
     record: &crate::intersect::IntersectionRecord,
     t: f64,
     at: popkern_core::geometry::Point3,

@@ -68,7 +68,7 @@ pub fn closest_point_from_seeds(
 ) -> Option<(f64, f64)> {
     // Seeds may lie past the domain (a periodic form's extended knots):
     // the surface's wrap is read once, not per seed (PK-1223).
-    let wrap = surface.evaluation_wrap();
+    let wrap = crate::geometry::chart::ChartDescriptor::evaluation_wrap_of(surface);
     let mut ranked: Vec<(f64, (f64, f64))> = seeds
         .iter()
         .map(|&(u, v)| {
@@ -151,7 +151,7 @@ fn gauss_newton_over_starts(
     let ((u0, u1), (v0, v1)) = surface.parameter_range();
     // The surface's own parameter wrap, read once: a free periodic axis
     // steps out of the domain on nearly every evaluation (PK-1223).
-    let wrap = surface.evaluation_wrap();
+    let wrap = crate::geometry::chart::ChartDescriptor::evaluation_wrap_of(surface);
     let at = |u: f64, v: f64| {
         let (u, v) = wrap.apply(u, v);
         surface.point_at(u, v)
@@ -197,16 +197,15 @@ fn gauss_newton_over_starts(
         let mut v = v_start;
 
         for _ in 0..max_iter {
-            let p = at(u, v);
+            // The point and partials in one evaluation where the surface
+            // fuses them, each equal to its own call (PK-1284).
+            let (wu, wv) = wrap.apply(u, v);
+            let (p, su, sv) = surface.point_and_first_partials(wu, wv);
             let diff = p - *point;
             let dist = diff.length();
             if dist > max_dist {
                 break;
             }
-
-            let (wu, wv) = wrap.apply(u, v);
-            let su = surface.partial_u(wu, wv);
-            let sv = surface.partial_v(wu, wv);
 
             // 2x2 normal equation: J^T J [du, dv]^T = -J^T r
             let a00 = su.dot(&su);
@@ -228,6 +227,27 @@ fn gauss_newton_over_starts(
                 (0.0, -b1 / a11)
             } else {
                 break;
+            };
+            // Active set: an axis held at its bound with the step leaving
+            // the domain stays there and the other moves alone. The joint
+            // step's other component assumes the pinned axis moves, so a
+            // foot on a strip's edge stalled off its nearest point (the
+            // residual 2% along the edge) after every iteration, and each
+            // warm projection there fell back to the cold multi-start.
+            let pinned = |x: f64, d: f64, lo: f64, hi: f64, free: bool| {
+                !free
+                    && lo.is_finite()
+                    && hi.is_finite()
+                    && ((x <= lo && d < 0.0) || (x >= hi && d > 0.0))
+            };
+            let (du, dv) = match (
+                pinned(u, du, u0, u1, periodic.0),
+                pinned(v, dv, v0, v1, periodic.1),
+            ) {
+                (false, false) => (du, dv),
+                (true, false) if a11 > 1e-30 => (0.0, -b1 / a11),
+                (false, true) if a00 > 1e-30 => (-b0 / a00, 0.0),
+                _ => (0.0, 0.0),
             };
             let du = du.clamp(-du_cap, du_cap);
             let dv = dv.clamp(-dv_cap, dv_cap);
@@ -422,3 +442,7 @@ pub(super) fn sample_to_nurbs(
         weights,
     }
 }
+
+#[cfg(test)]
+#[path = "surface_helpers_tests.rs"]
+mod tests;

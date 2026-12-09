@@ -223,7 +223,7 @@ impl BRep {
     }
 
     /// Loop `l`'s fins in order from its start.
-    fn loop_fins(&self, l: LoopHandle) -> Vec<HalfEdgeHandle> {
+    pub(super) fn loop_fins(&self, l: LoopHandle) -> Vec<HalfEdgeHandle> {
         self.loops
             .get(l)
             .map_or_else(Vec::new, |lp| self.loop_fins_from(lp.half_edge))

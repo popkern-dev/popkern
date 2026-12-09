@@ -36,13 +36,10 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
-use popkern_core::topology::{BRep, FaceHandle};
-
-use super::candidates::{CandidateVertex, Incidence, SourceKind};
 use crate::intersect::IntersectionRecord;
 
 /// Polyline stations per record.
-const SAMPLES: usize = 128;
+pub(super) const SAMPLES: usize = 128;
 /// Golden-section iterations per refinement.
 pub(super) const REFINE_STEPS: usize = 60;
 /// A meeting whose zone covers more than this fraction of the shorter
@@ -72,32 +69,54 @@ pub(crate) struct RecordMeeting {
     pub sin_angle: f64,
 }
 
-/// The faces a record lies on, as `(operand, face bits)`.
-fn faces_of(r: &IntersectionRecord) -> [(usize, u64); 2] {
+/// The faces record `k` lies on, as `(body, face bits)`, its bodies
+/// `pair`.
+fn faces_of(r: &IntersectionRecord, [i, j]: [usize; 2]) -> [(usize, u64); 2] {
     use slotmap::Key;
-    [(0, r.face_a.data().as_ffi()), (1, r.face_b.data().as_ffi())]
+    [(i, r.face_a.data().as_ffi()), (j, r.face_b.data().as_ffi())]
 }
 
-/// Every meeting of `records` that share a face, within `radius`, that
-/// lies inside at least one of the two (meetings at both records' ends
-/// are their end candidates already).
+/// Every meeting of a two-operand boolean's `records` (all between
+/// operands 0 and 1) that share a face (`record_meetings_over`).
+#[cfg(test)]
 pub(crate) fn record_meetings(records: &[IntersectionRecord], radius: f64) -> Vec<RecordMeeting> {
+    record_meetings_over(records, |_| [0, 1], radius)
+}
+
+/// Every meeting of `records` that share a face of one body, within
+/// `radius`, that lies inside at least one of the two (meetings at both
+/// records' ends are their end candidates already); record `k` lies
+/// between the bodies `pair(k)`, so records of different body pairs on
+/// a face of one body meet as one pair's do (W4).
+pub(crate) fn record_meetings_over(
+    records: &[IntersectionRecord],
+    pair: impl Fn(usize) -> [usize; 2],
+    radius: f64,
+) -> Vec<RecordMeeting> {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if !enabled(Mechanism::RecordMeetings) {
+        return Vec::new();
+    }
     // Sampled only for a pair the closed form leaves (PK-1161).
     let samples: Vec<std::cell::OnceCell<Vec<(f64, Point3)>>> =
         records.iter().map(|_| std::cell::OnceCell::new()).collect();
-    let sampled = |k: usize| samples[k].get_or_init(|| sample(&records[k].curve.curve_3d));
+    let sampled = |k: usize| {
+        samples[k].get_or_init(|| super::meetings_sample::sample(&records[k].curve.curve_3d))
+    };
     let mut out = Vec::new();
+    // A trim residue meets no record of its own pair (its walk owns
+    // it), but another pair's record crossing it on a face of one body
+    // is a vertex of both (a residue of (A, B) crossing a record of
+    // (B, C) on a face of B, as the partition's crossing split found).
+    let residue = |k: usize| records[k].residue_owner_a.is_some();
     for i in 0..records.len() {
-        if records[i].residue_owner_a.is_some() {
-            continue;
-        }
         for j in i..records.len() {
-            if records[j].residue_owner_a.is_some() {
+            if (residue(i) || residue(j)) && pair(i) == pair(j) {
                 continue;
             }
-            let shares = faces_of(&records[i])
+            let shares = faces_of(&records[i], pair(i))
                 .iter()
-                .any(|f| faces_of(&records[j]).contains(f));
+                .any(|f| faces_of(&records[j], pair(j)).contains(f));
             if !shares {
                 continue;
             }
@@ -112,8 +131,21 @@ pub(crate) fn record_meetings(records: &[IntersectionRecord], radius: f64) -> Ve
                 .flatten()
             {
                 Some(line) => line.into_iter().collect(),
-                None if i != j && !boxes_meet(sampled(i), sampled(j), radius) => Vec::new(),
-                None => meetings_between(ci, sampled(i), cj, sampled(j), i == j, radius),
+                None if i != j
+                    && !super::meetings_sample::boxes_meet(sampled(i), sampled(j), radius) =>
+                {
+                    Vec::new()
+                }
+                None if i != j => {
+                    // A curve whose stations are farther apart than the
+                    // other curve is long is sampled again near it: a
+                    // ball's equator (chord 0.3) never saw the lens of
+                    // two balls 2e-6 deep (2.4e-3 across) it crosses.
+                    let pi = super::meetings_sample::near_other(ci, sampled(i), sampled(j), radius);
+                    let pj = super::meetings_sample::near_other(cj, sampled(j), sampled(i), radius);
+                    meetings_between(ci, &pi, cj, &pj, false, radius)
+                }
+                None => meetings_between(ci, sampled(i), cj, sampled(j), true, radius),
             };
             for m in found {
                 let (si, sj, gap, zone, sin_angle) = m;
@@ -150,66 +182,27 @@ pub(crate) fn record_meetings(records: &[IntersectionRecord], radius: f64) -> Ve
     out
 }
 
-/// The passes of `ci` over `ri` and `cj` over `rj` within `radius`, as
-/// `(si, sj, gap)`: each a minimum of the distance from `ci` to `cj`,
-/// placed where they run parallel in its stretch within the radius
-/// (`pass_place`), the search `record_meetings` makes (PK-1183: the
-/// partition's crossing search took only the curve intersector's hits,
-/// under the bare tolerance, and two rims passing 1.0000006e-6 apart,
-/// within the reach, met nowhere).
-pub(crate) fn passes_between(
-    (ci, ri): (&dyn CurveEval, (f64, f64)),
-    (cj, rj): (&dyn CurveEval, (f64, f64)),
-    radius: f64,
-) -> Vec<(f64, f64, f64)> {
-    let (pi, pj) = (
-        sample_between(ci, ri.0, ri.1),
-        sample_between(cj, rj.0, rj.1),
-    );
-    if !boxes_meet(&pi, &pj, radius) {
-        return Vec::new();
+/// The stations of a closed curve `pc` on the far side of its closure
+/// from station `m`, when `m` lies within the refinement's two stations
+/// of either end, as `(w0, w1, seed)`: a closed record's first and last
+/// stations are one point, so the station nearest a point beside the
+/// closure may be taken at either end while the foot lies across it (a
+/// closure moved beside a triple point, the crossing at s = 0.997 and
+/// the nearest station s = 0; refined over s in [0, 0.016] alone, the
+/// three rods' meeting there was lost). `None` for an open curve or a
+/// station away from the ends.
+fn wrapped_window(pc: &[(f64, Point3)], m: usize, radius: f64) -> Option<(f64, f64, f64)> {
+    let last = pc.len().checked_sub(1)?;
+    if last < 4 || pc[0].1.distance_to(&pc[last].1) > radius {
+        return None;
     }
-    meetings_between(ci, &pi, cj, &pj, false, radius)
-        .into_iter()
-        .map(|(si, sj, gap, _, _)| (si, sj, gap))
-        .collect()
-}
-
-fn sample(c: &dyn CurveEval) -> Vec<(f64, Point3)> {
-    let (a, b) = c.parameter_range();
-    sample_between(c, a, b)
-}
-
-/// `SAMPLES` stations of `c` over `[a, b]`.
-fn sample_between(c: &dyn CurveEval, a: f64, b: f64) -> Vec<(f64, Point3)> {
-    (0..=SAMPLES)
-        .map(|k| {
-            let s = a + (b - a) * k as f64 / SAMPLES as f64;
-            (s, c.point_at(s))
-        })
-        .collect()
-}
-
-/// Whether the two polylines' boxes, grown by their chords and the
-/// radius, overlap.
-fn boxes_meet(p: &[(f64, Point3)], q: &[(f64, Point3)], radius: f64) -> bool {
-    let bounds = |pts: &[(f64, Point3)]| {
-        let chord = pts
-            .windows(2)
-            .map(|w| w[0].1.distance_to(&w[1].1))
-            .fold(0.0_f64, f64::max);
-        let mut lo = [f64::INFINITY; 3];
-        let mut hi = [f64::NEG_INFINITY; 3];
-        for (_, x) in pts {
-            for (k, v) in [x.x, x.y, x.z].into_iter().enumerate() {
-                lo[k] = lo[k].min(v - chord);
-                hi[k] = hi[k].max(v + chord);
-            }
-        }
-        (lo, hi)
-    };
-    let ((pl, ph), (ql, qh)) = (bounds(p), bounds(q));
-    (0..3).all(|k| pl[k] <= qh[k] + radius && ql[k] <= ph[k] + radius)
+    if m <= 2 {
+        Some((pc[last - 2].0, pc[last].0, pc[last].0))
+    } else if m >= last - 2 {
+        Some((pc[0].0, pc[2].0, pc[0].0))
+    } else {
+        None
+    }
 }
 
 /// Meetings of `ci` with `cj` (with itself when `same`): sampled local
@@ -322,172 +315,69 @@ fn meetings_between(
         let hi = pi[(k + 1).min(pi.len() - 1)].0;
         let (wj0, wj1) = (pj[m.saturating_sub(2)].0, pj[(m + 2).min(pj.len() - 1)].0);
         let seed = std::cell::Cell::new(pj[m].0);
+        let wrapped = wrapped_window(pj, m, radius);
+        let wrapped_seed = std::cell::Cell::new(wrapped.map_or(0.0, |w| w.2));
         let dist = |s: f64| {
             let p = ci.point_at(s);
             let t = super::meetings_foot::warm_foot(cj, &p, (wj0, wj1), &seed);
-            (p.distance_to(&cj.point_at(t)), t)
-        };
-        let s = super::meetings_foot::golden_min(lo, hi, |s| dist(s).0);
-        let (gap, t) = dist(s);
-        // A record meeting itself is found from both of its sides: keep
-        // the one with the first parameter lower.
-        if gap > radius || (same && s > t) {
-            continue;
-        }
-        let other = (cj, (pj[0].0, pj[pj.len() - 1].0));
-        let Some(s) = super::meetings_foot::pass_place(ci, other, s, (a, b), dist, radius) else {
-            continue;
-        };
-        let (gap, t) = dist(s);
-        let zone = super::meetings_foot::zone_along(ci, s, (a, b), |x| dist(x).0, radius);
-        // A stretch where the curves coincide (a record lying along a
-        // boundary edge, cubes sharing an edge) is an overlap, a common
-        // block of the two, not a vertex: every sampled minimum on it
-        // would otherwise split the edge (measured: two cubes touching
-        // along an edge grew from 16 to 92 vertices). Probed against
-        // the whole of the other curve, a twentieth of this one's range
-        // either side: a touch has left the radius long before.
-        if !same {
-            let (c0, c1) = (pj[0].0, pj[pj.len() - 1].0);
-            let step = OVERLAP_FRACTION * (b - a);
-            let still_on = |x: f64| {
-                let x = x.clamp(a.min(b), a.max(b));
-                let p = ci.point_at(x);
-                p.distance_to(&cj.point_at(closest_point_in_window(cj, &p, c0, c1))) <= radius
+            let near = (p.distance_to(&cj.point_at(t)), t);
+            let Some((w0, w1, _)) = wrapped else {
+                return near;
             };
-            if still_on(s - step) && still_on(s + step) {
+            let u = super::meetings_foot::warm_foot(cj, &p, (w0, w1), &wrapped_seed);
+            let across = (p.distance_to(&cj.point_at(u)), u);
+            if across.0 < near.0 { across } else { near }
+        };
+        // Every pass in the bracket: two shallow crossings a station
+        // apart are one sampled minimum.
+        let dist0 = |s: f64| dist(s).0;
+        for s in super::meetings_foot::bracket_minima((lo, hi), &dist0, radius, 3) {
+            let (gap, t) = dist(s);
+            // A record meeting itself is found from both of its sides: keep
+            // the one with the first parameter lower.
+            if gap > radius || (same && s > t) {
                 continue;
             }
-        }
-        // One meeting found from neighbouring stations (inside a touch's
-        // flat stretch the refinement lands anywhere): one is kept.
-        let here = ci.point_at(s);
-        if out
-            .iter()
-            .any(|o| ci.point_at(o.0).distance_to(&here) <= o.3.max(zone) + radius)
-        {
-            continue;
-        }
-        let (ti, tj) = (ci.tangent_at(s), cj.tangent_at(t));
-        let sin_angle = ti.cross(&tj).length() / (ti.length() * tj.length()).max(1e-300);
-        out.push((s, t, gap, zone, sin_angle));
-    }
-    out
-}
-
-/// A face's tolerance, the model's linear where it has none.
-fn face_tol(brep: &BRep, face: FaceHandle, linear: f64) -> f64 {
-    brep.faces
-        .get(face)
-        .and_then(|f| f.tolerance)
-        .unwrap_or(linear)
-}
-
-/// The candidates of the records' meetings: each lies inside its
-/// records (an interior incidence on each; on both branches of a record
-/// meeting itself) and on their faces, with the radius of the faces'
-/// tolerances and the zone the meeting measured.
-pub(super) fn meeting_candidates(
-    (a, b): (&BRep, &BRep),
-    records: &[IntersectionRecord],
-    linear: f64,
-) -> Vec<CandidateVertex> {
-    let mut out = Vec::new();
-    let radius_of =
-        |r: &IntersectionRecord| face_tol(a, r.face_a, linear) + face_tol(b, r.face_b, linear);
-    let widest = records.iter().map(radius_of).fold(2.0 * linear, f64::max);
-    let found = record_meetings(records, widest);
-    if popkern_core::trace::trace_enabled("arrangement") {
-        for (i, r) in records.iter().enumerate() {
-            let c = &r.curve.curve_3d;
-            let (lo, hi) = c.parameter_range();
-            eprintln!(
-                "  [arrangement] record {i}: degree {}, {} control points, closed {}, from {:?} to {:?}",
-                c.degree,
-                c.control_points.len(),
-                r.curve.is_closed,
-                c.point_at(lo),
-                c.point_at(hi)
-            );
-        }
-        for m in &found {
-            eprintln!(
-                "  [arrangement] records {:?} at {:?}: gap {:.2e}, zone {:.2e}, sin {:.2e}",
-                m.records, m.point, m.gap, m.zone, m.sin_angle
-            );
-        }
-    }
-    out.extend(found.into_iter().filter_map(|m| {
-        let [i, j] = m.records;
-        let radius = radius_of(&records[i]).max(radius_of(&records[j]));
-        // Two records meet where they are one place: within the linear
-        // reach of each other, plus each record's own fit deviation
-        // there (its point off its two surfaces), as an edge meets a
-        // face within the reach (PK-1180).
-        let deviation = |k: usize, s: f64| {
-            let r = &records[k];
-            super::candidates::record_fit_deviation(a, b, r, false, &r.curve.curve_3d.point_at(s))
-        };
-        let reach = popkern_core::tolerance::Tolerance::default()
-            .with_linear(linear)
-            .linear_reach();
-        if m.gap > radius.min(reach + deviation(i, m.params[0]) + deviation(j, m.params[1])) {
-            return None;
-        }
-        // A meeting at one record's end (another record passing
-        // through the end of this one) is that end, whose candidate
-        // exists already: the meeting adds only the other record's
-        // pave, and joins the end by proximity. Carrying the end too
-        // put it a whole circle along a closed record from that
-        // record's other end, and the two stayed apart.
-        let end_of = |r: &IntersectionRecord, s: f64| {
-            let c = &r.curve.curve_3d;
-            let (lo, hi) = c.parameter_range();
-            let reach = m.zone.max(radius) + radius;
-            if super::meetings_line::length_between(c, lo, s).abs() <= reach {
-                Some(false)
-            } else if super::meetings_line::length_between(c, s, hi).abs() <= reach {
-                Some(true)
-            } else {
-                None
-            }
-        };
-        let mut incidence: Vec<Incidence> = [(i, m.params[0]), (j, m.params[1])]
-            .into_iter()
-            .filter(|&(r, s)| end_of(&records[r], s).is_none())
-            .map(|(record, s)| Incidence::Record {
-                record,
-                s,
-                end: None,
-            })
-            .collect();
-        for r in [&records[i], &records[j]] {
-            for (operand, face) in [(0, r.face_a), (1, r.face_b)] {
-                let inc = Incidence::Face {
-                    operand,
-                    face,
-                    uv: None,
+            let other = (cj, (pj[0].0, pj[pj.len() - 1].0));
+            let Some(s) = super::meetings_foot::pass_place(ci, other, s, (a, b), dist, radius)
+            else {
+                continue;
+            };
+            let (gap, t) = dist(s);
+            let zone = super::meetings_foot::zone_along(ci, s, (a, b), |x| dist(x).0, radius);
+            // A stretch where the curves coincide (a record lying along a
+            // boundary edge, cubes sharing an edge) is an overlap, a common
+            // block of the two, not a vertex: every sampled minimum on it
+            // would otherwise split the edge (measured: two cubes touching
+            // along an edge grew from 16 to 92 vertices). Probed against
+            // the whole of the other curve, a twentieth of this one's range
+            // either side: a touch has left the radius long before.
+            if !same {
+                let (c0, c1) = (pj[0].0, pj[pj.len() - 1].0);
+                let step = OVERLAP_FRACTION * (b - a);
+                let still_on = |x: f64| {
+                    let x = x.clamp(a.min(b), a.max(b));
+                    let p = ci.point_at(x);
+                    p.distance_to(&cj.point_at(closest_point_in_window(cj, &p, c0, c1))) <= radius
                 };
-                if !incidence.contains(&inc) {
-                    incidence.push(inc);
+                if still_on(s - step) && still_on(s + step) {
+                    continue;
                 }
             }
+            // One meeting found from neighbouring stations (inside a touch's
+            // flat stretch the refinement lands anywhere): one is kept.
+            let here = ci.point_at(s);
+            if out
+                .iter()
+                .any(|o| ci.point_at(o.0).distance_to(&here) <= o.3.max(zone) + radius)
+            {
+                continue;
+            }
+            let (ti, tj) = (ci.tangent_at(s), cj.tangent_at(t));
+            let sin_angle = ti.cross(&tj).length() / (ti.length() * tj.length()).max(1e-300);
+            out.push((s, t, gap, zone, sin_angle));
         }
-        Some(CandidateVertex {
-            position: m.point,
-            radius,
-            zone: m.zone.max(radius),
-            source: SourceKind::RecordMeeting,
-            incidence,
-            key: (
-                SourceKind::RecordMeeting,
-                i,
-                j as u64,
-                m.params[0].to_bits(),
-                m.params[1].to_bits(),
-            ),
-        })
-    }));
+    }
     out
 }
 

@@ -51,9 +51,22 @@ pub(crate) fn find_starting_points(
     let nurbs1 = promote(surface1, u1_range, v1_range);
     let nurbs2 = promote(surface2, u2_range, v2_range);
 
-    // Step 2: Decompose both into patches at internal knots.
-    let patches1 = decompose_to_patches(&nurbs1, u1_range, v1_range);
-    let patches2 = decompose_to_patches(&nurbs2, u2_range, v2_range);
+    // Step 2: Decompose both into patches at internal knots. A sampled
+    // net lies inside its surface (up to a tenth of the radius over a
+    // period), so a cylinder, cone or sphere patch is culled by the
+    // surface's own box over its rectangle (`analytic_patch_box`).
+    let rebox = |patches: &mut [SurfacePatch], s: &SurfaceGeometry| {
+        for p in patches {
+            if let Some(b) = super::analytic_patch_box::analytic_patch_box(s, p.u_range, p.v_range)
+            {
+                p.bbox = b;
+            }
+        }
+    };
+    let mut patches1 = decompose_to_patches(&nurbs1, u1_range, v1_range);
+    let mut patches2 = decompose_to_patches(&nurbs2, u2_range, v2_range);
+    rebox(&mut patches1, surface1);
+    rebox(&mut patches2, surface2);
 
     // Step 3 & 4: AABB culling with adaptive refinement.
     // We process a queue of (patch1, patch2, depth) pairs.
@@ -109,8 +122,10 @@ pub(crate) fn find_starting_points(
         let diag = patch1.bbox.diagonal().max(patch2.bbox.diagonal());
         if depth < 4 && diag > 1000.0 * tolerance.linear() {
             // Refine both patches and re-cull sub-pairs.
-            let sub1 = refine_patch(&patch1);
-            let sub2 = refine_patch(&patch2);
+            let mut sub1 = refine_patch(&patch1);
+            let mut sub2 = refine_patch(&patch2);
+            rebox(&mut sub1, surface1);
+            rebox(&mut sub2, surface2);
             for sp1 in &sub1 {
                 for sp2 in &sub2 {
                     if sp1.bbox.overlaps(&sp2.bbox, tolerance.linear()) {
@@ -217,28 +232,12 @@ pub(crate) fn find_starting_points(
 
 /// Choose a march direction for Newton convergence.
 ///
-/// The natural march direction is N1 × N2 (intersection curve tangent).
-/// If the normals are nearly parallel (tangent intersection or coincident surfaces),
-/// fall back to the first non-degenerate partial derivative of surface 1.
-#[allow(dead_code)]
+/// The unit tangent N1 × N2 of the intersection; where the normals are
+/// parallel (sine under 1e-8: a tangency or coincident surfaces), the
+/// first non-degenerate partial of surface 1 (`advancing_direction`).
 fn pick_march_dir(n1: Vec3, n2: Vec3, surface1: &SurfaceGeometry, u1: f64, v1: f64) -> Vec3 {
-    let cross = n1.cross(&n2);
-    if cross.length() > 1e-8 {
-        return cross;
-    }
-
-    // Fallback: use a surface partial (guaranteed non-degenerate for regular surfaces).
-    let du = surface1.partial_u(u1, v1);
-    if du.length() > 1e-8 {
-        return du;
-    }
-    let dv = surface1.partial_v(u1, v1);
-    if dv.length() > 1e-8 {
-        return dv;
-    }
-
-    // Last resort: cardinal X axis.
-    Vec3::new(1.0, 0.0, 0.0)
+    let partials = [surface1.partial_u(u1, v1), surface1.partial_v(u1, v1)];
+    super::marching::marching_newton::advancing_direction(n1, n2, 1e-8, &partials)
 }
 
 /// Remove duplicate samples: keep first occurrence, skip any within `tolerance.linear()`.

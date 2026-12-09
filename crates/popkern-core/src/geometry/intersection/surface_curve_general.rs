@@ -26,6 +26,8 @@ mod surface_curve_pair_roots;
 use surface_curve_pair_roots::{
     PairCell, Root, curve_period, isolate_further_roots, lift_into_window,
 };
+#[path = "surface_curve_scan.rs"]
+mod surface_curve_scan;
 
 // ---------------------------------------------------------------------------
 // Curve AABB
@@ -216,7 +218,8 @@ pub(crate) fn intersect_surface_curve_general(
     let mut point_results: Vec<(f64, f64, f64, Point3)> = Vec::new();
     let dedup_dist = tolerance.linear() * 10.0;
     let t_period = curve_period(curve);
-    let (u_period, v_period) = surface.periodicity();
+    let (u_period, v_period) =
+        crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
 
     // Per-span refinement for hit cells: the density clamp keeps the
     // coarse grid bounded (a 198-span thread wall grids at 48), so a
@@ -244,6 +247,8 @@ pub(crate) fn intersect_surface_curve_general(
             segment_meets_box(&a, &b, lo, hi, margin)
         }
     };
+    // Segments some cell kept: the gap scan's intervals (G4).
+    let mut kept: Vec<(f64, f64)> = Vec::new();
     for cseg in &curve_segments {
         for cell in surface_cells.iter() {
             if !aabb_overlap(&cseg.min, &cseg.max, &cell.min, &cell.max, margin)
@@ -271,6 +276,9 @@ pub(crate) fn intersect_surface_curve_general(
                     );
                 }
                 continue;
+            }
+            if kept.last() != Some(&cseg.t_range) {
+                kept.push(cseg.t_range);
             }
             let mut u_edges = vec![cell.u_range.0];
             u_edges.extend(interior_knots_in(knots_u, cell.u_range.0, cell.u_range.1));
@@ -417,6 +425,19 @@ pub(crate) fn intersect_surface_curve_general(
                 }
             }
         }
+    }
+
+    // A crossing outside every Newton seed's basin, on the dense
+    // (edge-face) path: the signed gap scanned along the kept segments.
+    if dense_grid {
+        point_results.extend(surface_curve_scan::scan_crossings(
+            surface,
+            (u_range, v_range),
+            curve,
+            &kept,
+            (u_period, v_period),
+            tolerance,
+        ));
     }
 
     // --- Step 5: deduplicate ---

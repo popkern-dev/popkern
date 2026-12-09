@@ -1,0 +1,4 @@
+# Chart-service period-ARITHMETIC ratchet baseline (PK-1228): per-file
+# counts of raw `periodic::` reductions outside the service. Only ever
+# lowered; W2 exits with this file empty.
+# total 0

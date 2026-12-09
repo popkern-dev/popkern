@@ -16,6 +16,7 @@ pub mod euler;
 pub mod geometry;
 pub mod healing;
 pub mod history;
+pub mod mechanism;
 pub mod naming;
 pub mod naming_criteria;
 pub mod naming_lineage;

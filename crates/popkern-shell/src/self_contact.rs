@@ -104,6 +104,13 @@ pub(crate) fn first_self_contact(brep: &BRep, tolerance: &Tolerance) -> Option<S
             verts.entry(l.face).or_default().insert(he.origin);
         }
     }
+    // A vertex loop's vertex (a point touch glued on a face's interior,
+    // `make_vertex_loop`) has no fin: faces meeting there share it.
+    for (_, l) in &brep.loops {
+        if let Some(v) = l.vertex {
+            verts.entry(l.face).or_default().insert(v);
+        }
+    }
     let mut faces: Vec<FaceHandle> = brep.faces.keys().collect();
     faces.sort();
     let mut entries: HashMap<FaceHandle, Option<FaceTrimEntry>> = HashMap::default();

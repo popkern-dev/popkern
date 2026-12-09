@@ -1,5 +1,7 @@
 //! A shell touching itself: two of its faces that share no vertex
-//! meeting at a point or along a curve (PK-1155).
+//! meeting at a point or along a curve (PK-1155). The boolean's
+//! validator of a contact-free result (W3e, beside `shell_contact`):
+//! construction decides the contacts.
 //!
 //! The shell-contact search compares faces of different shells, and the
 //! copy tests read vertices and edges in one place: a result that
@@ -66,6 +68,7 @@ pub(crate) fn self_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifo
         .filter_map(|f| {
             let held = match &brep.faces.get(f)?.surface.as_ref()?.geometry {
                 SurfaceGeometry::Nurbs(n) => patches::face_patches(brep, f, n),
+                SurfaceGeometry::Gregory(g) => patches::gregory_face_patches(brep, f, g),
                 _ => None,
             };
             let b = match held.as_deref().and_then(patches::hull) {
@@ -443,6 +446,8 @@ mod torus;
 use torus::plane_torus_clear;
 #[path = "self_contact_patches.rs"]
 mod patches;
+#[path = "self_contact_patches_clear.rs"]
+pub(crate) mod patches_clear;
 #[path = "self_contact_polygon.rs"]
 mod polygon;
 #[path = "self_contact_same_surface.rs"]

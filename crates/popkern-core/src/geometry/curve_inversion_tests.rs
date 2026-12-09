@@ -431,3 +431,39 @@ fn fit_circle_returns_none_for_collinear() {
     let p2 = Point3::new(2.0, 0.0, 0.0);
     assert!(circle_through_three_points(p0, p1, p2).is_none());
 }
+
+/// A point the linear tolerance off a line or an arc, measured with its
+/// rounding allowance, lies on it (`Tolerance::within_linear`), as for
+/// the contact stage that placed it: a touch 1.0000000008e-6 off a line
+/// edge was refused its split and the union declined (PK-1316, tier
+/// scene 2965). Recorded failing state: both refused with the bare
+/// tolerance. Past the allowance it is off.
+#[test]
+fn a_point_a_tolerance_off_with_rounding_lies_on_lines_and_arcs() {
+    let t = tol();
+    let off = t.linear() * (1.0 + 1e-9);
+    let line = line_curve(
+        Point3::new(0.0, 0.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        0.0,
+        1.0,
+    );
+    let p = Point3::new(0.5, off, 0.0);
+    assert!(invert_curve_at_point(&line, p, &t).is_ok());
+    let far = Point3::new(0.5, 2.0 * t.linear_reach(), 0.0);
+    assert!(matches!(
+        invert_curve_at_point(&line, far, &t),
+        Err(PointInversionError::PointOffCurve { .. })
+    ));
+    let arc = arc_curve(
+        Point3::new(0.0, 0.0, 0.0),
+        Vec3::new(0.0, 0.0, 1.0),
+        1.0,
+        0.0,
+        PI,
+    );
+    let q = Point3::new(0.0, 1.0 + off, 0.0);
+    assert!(invert_curve_at_point(&arc, q, &t).is_ok());
+    let q_far = Point3::new(0.0, 1.0 + 2.0 * t.linear_reach(), 0.0);
+    assert!(invert_curve_at_point(&arc, q_far, &t).is_err());
+}

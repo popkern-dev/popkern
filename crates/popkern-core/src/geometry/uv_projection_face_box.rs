@@ -30,7 +30,7 @@ pub fn face_bounded_parameter_range(
     surface: &SurfaceGeometry,
 ) -> UvBox {
     let ((u_min, u_max), (v_min, v_max)) = surface.parameter_range();
-    let (u_period, _) = surface.parameter_periodicity();
+    let (u_period, _) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
     if u_period.is_none()
         && u_min.is_finite()
         && u_max.is_finite()
@@ -85,7 +85,7 @@ fn sampled_face_box(
     face: crate::topology::FaceHandle,
     surface: &SurfaceGeometry,
 ) -> Option<UvBox> {
-    let (u_period, _) = surface.parameter_periodicity();
+    let (u_period, _) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
     let mut samples: Vec<Point3> = Vec::new();
     let face_data = brep.faces.get(face)?;
     let start = brep.loops[face_data.outer_loop].half_edge;
@@ -168,3 +168,74 @@ fn sampled_face_box(
     }
     Some(((u_lo, u_hi), (v_lo, v_hi)))
 }
+
+/// Exact (unpadded) box of `points` projected onto `surface`, with each
+/// periodic parameter read as the shortest arc covering every
+/// projection: the complement of the widest gap between them round the
+/// period, so `lo` may fall below the native range's start. The plain
+/// min and max box of a face straddling the seam is its complement
+/// (measured: a torus face spanning u in [-1.49, 0.39] by its pcurves
+/// boxed [0.061, 6.169], and the edge-face scan rejected a crossing on
+/// it at u = 0.041). Order-independent: `points` need not run along the
+/// boundary, but must sample it more densely than the face's own
+/// complement is wide. NURBS surfaces and aperiodic parameters read as
+/// [`exact_bounded_parameter_range`] does.
+pub fn covering_parameter_range(points: &[Point3], surface: &SurfaceGeometry) -> UvBox {
+    let exact = exact_bounded_parameter_range(points, surface);
+    if matches!(surface, SurfaceGeometry::Nurbs(_)) {
+        return exact;
+    }
+    let (u_period, v_period) =
+        crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
+    if u_period.is_none() && v_period.is_none() {
+        return exact;
+    }
+    let uvs: Vec<(f64, f64)> = points
+        .iter()
+        .filter_map(|p| project_point_to_uv(surface, p))
+        .collect();
+    if uvs.is_empty() {
+        return exact;
+    }
+    let pick = |period: Option<f64>, values: Vec<f64>, fallback: (f64, f64)| match period {
+        Some(p) => covering_arc(values, p).unwrap_or(fallback),
+        None => fallback,
+    };
+    (
+        pick(u_period, uvs.iter().map(|q| q.0).collect(), exact.0),
+        pick(v_period, uvs.iter().map(|q| q.1).collect(), exact.1),
+    )
+}
+
+/// The shortest arc of a circle of length `period` covering `values`:
+/// the complement of the widest gap between consecutive values (and
+/// round from the last to the first), as `(lo, hi)` with `hi - lo` at
+/// most `period` and `lo` in `[0, period)`.
+pub fn covering_arc(values: Vec<f64>, period: f64) -> Option<(f64, f64)> {
+    if period.is_nan() || period <= 0.0 {
+        return None;
+    }
+    let mut w: Vec<f64> = values
+        .into_iter()
+        .filter(|x| x.is_finite())
+        .map(|x| crate::geometry::chart::ops::reduce(x, period))
+        .collect();
+    if w.is_empty() {
+        return None;
+    }
+    w.sort_by(f64::total_cmp);
+    // The gap after each value, the last one wrapping to the first.
+    let (mut widest, mut after) = (w[0] + period - w[w.len() - 1], w.len() - 1);
+    for i in 0..w.len() - 1 {
+        let gap = w[i + 1] - w[i];
+        if gap > widest {
+            (widest, after) = (gap, i);
+        }
+    }
+    let lo = w[(after + 1) % w.len()];
+    Some((lo, lo + (period - widest)))
+}
+
+#[cfg(test)]
+#[path = "uv_projection_face_box_tests.rs"]
+mod tests;

@@ -299,7 +299,7 @@ pub(super) fn sample_and_classify(
         }
     };
 
-    // Classify against the OPPOSITE body only.
+    let sample = super::fragment_sample_deep::decisive_sample(ctx, fragment, sample);
     let own_operand = fragment.face.operand;
     let (other_brep, other_aabbs) = match own_operand {
         Operand::A => (brep_b, &aabbs_b),
@@ -342,8 +342,13 @@ pub(super) fn sample_and_classify(
     // `None` = orientation unknown (no planar outward normal);
     // the uncalibrated rules apply.
     let mut cooriented: Option<bool> = None;
+    let side = || {
+        super::near_face_side::clear_side(other_brep, other_aabbs, &sample, probe_eps, tolerance)
+    };
     let class = if !needs_offset_pair {
         classify_against(ctx, &sample, other_brep, other_aabbs, tolerance)
+    } else if let Some(c) = side() {
+        c
     } else {
         use popkern_core::geometry::surface::SurfaceEval;
         let own_brep = match fragment.face.operand {

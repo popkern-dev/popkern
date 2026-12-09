@@ -326,8 +326,16 @@ fn solve_circle_plane_intersection(
     let theta1 = phi + alpha;
     let theta2 = phi - alpha;
     // Pick the solution in `[0, TAU)`.
-    let theta1 = (theta1.rem_euclid(TAU)).rem_euclid(TAU);
-    let theta2 = (theta2.rem_euclid(TAU)).rem_euclid(TAU);
+    let theta1 = crate::geometry::chart::ops::wrap_into(
+        crate::geometry::chart::ops::reduce(theta1, TAU),
+        0.0,
+        TAU,
+    );
+    let theta2 = crate::geometry::chart::ops::wrap_into(
+        crate::geometry::chart::ops::reduce(theta2, TAU),
+        0.0,
+        TAU,
+    );
     // Disambiguation: pick the smaller angle (closer to theta=0).
     // For cube corner this gives the consistent endpoint.
     Ok(if theta1 <= theta2 { theta1 } else { theta2 })

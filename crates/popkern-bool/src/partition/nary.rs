@@ -14,8 +14,9 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
-use crate::error::{BoolError, BoolOperation};
+use crate::error::{BoolError, BoolOperation, ContactKind, NonManifoldContact};
 use crate::options::BoolOptions;
+use crate::split_serve::Pieces;
 
 /// The most bodies a counting expression's fallback expands over (its
 /// disjunctive form has up to 2ⁿ terms).
@@ -37,7 +38,7 @@ pub fn nary_boolean(
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     let pieces = nary_pieces(bodies, expr, tolerance, options);
-    crate::split_serve::serve_one(pieces, options.non_manifold, &tolerance)
+    crate::split_serve::serve_one(pieces, options.non_manifold)
 }
 
 /// [`nary_boolean`] as a list of bodies: one body, except under
@@ -54,7 +55,7 @@ pub fn nary_boolean_bodies(
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     let pieces = nary_pieces(bodies, expr, tolerance, options);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold, &tolerance)
+    crate::split_serve::serve_bodies(pieces, options.non_manifold)
 }
 
 /// [`nary_boolean`] as the pipeline answers it: a non-manifold result
@@ -64,14 +65,39 @@ fn nary_pieces(
     expr: &SetExpr,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+) -> Result<Pieces, BoolError> {
+    let held = held_contacts(bodies, options);
     let pieces = general_operands(bodies, options)?;
     let bodies: Vec<&BRep> = match &pieces {
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    let served = partition(&bodies, tolerance).and_then(|p| p.select_pieces(expr, options));
-    or_fold(served, &bodies, expr, tolerance, options)
+    let served = partition(&bodies, tolerance)
+        .map(|p| p.holding(held.iter().flatten().cloned()))
+        .and_then(|p| p.select_pieces(expr, options));
+    or_fold(served, &bodies, &held, expr, tolerance, options)
+}
+
+/// Under the general policy, where the bodies touch themselves
+/// (`general::held_contacts`): taken apart into pieces, those contacts
+/// are met by no pair of them, so the contact reading takes them beside
+/// construction's touches (W3e). One list per body.
+fn held_contacts(bodies: &[&BRep], options: &BoolOptions) -> Vec<Vec<NonManifoldContact>> {
+    bodies
+        .iter()
+        .map(|b| {
+            if options.non_manifold != crate::options::NonManifoldPolicy::General {
+                return Vec::new();
+            }
+            crate::general::held_contacts(b)
+                .into_iter()
+                .map(|location| NonManifoldContact {
+                    kind: ContactKind::Vertex,
+                    location,
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// Under the general policy, the bodies as manifold pieces (a general
@@ -95,18 +121,19 @@ fn general_operands(
 /// The partition's answer, or on a decline the fold of `expr` by
 /// two-operand booleans (the seam [`nary_boolean`] answers through).
 pub(super) fn or_fold(
-    served: Result<BRep, BoolError>,
+    served: Result<Pieces, BoolError>,
     bodies: &[&BRep],
+    held: &[Vec<NonManifoldContact>],
     expr: &SetExpr,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+) -> Result<Pieces, BoolError> {
     let decline = match decline_of(served) {
         Ok(body) => return Ok(body),
         Err(Ok(answer)) => return Err(answer),
         Err(Err(decline)) => decline,
     };
-    match fold(bodies, expr, tolerance, options).map(decline_of) {
+    match fold(bodies, held, expr, tolerance, options).map(decline_of) {
         Some(Ok(body)) => {
             crate::complex_shadow::append_log_line(&format!(
                 "PartitionFallback {} bodies {expr:?}: {decline}",
@@ -137,7 +164,7 @@ pub fn nary_boolean_where(
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     let pieces = nary_where_pieces(bodies, keep, tolerance, options);
-    crate::split_serve::serve_one(pieces, options.non_manifold, &tolerance)
+    crate::split_serve::serve_one(pieces, options.non_manifold)
 }
 
 /// [`nary_boolean_where`] as a list of bodies (as
@@ -153,7 +180,7 @@ pub fn nary_boolean_where_bodies(
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     let pieces = nary_where_pieces(bodies, keep, tolerance, options);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold, &tolerance)
+    crate::split_serve::serve_bodies(pieces, options.non_manifold)
 }
 
 /// [`nary_boolean_where`] as the pipeline answers it (see
@@ -163,13 +190,14 @@ fn nary_where_pieces(
     keep: impl Fn(&BodySet) -> bool,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+) -> Result<Pieces, BoolError> {
+    let held = held_contacts(bodies, options);
     let pieces = general_operands(bodies, options)?;
     let bodies: Vec<&BRep> = match &pieces {
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    nary_boolean_where_under(&bodies, keep, tolerance, options)
+    nary_boolean_where_under(&bodies, keep, tolerance, options, &held)
 }
 
 fn nary_boolean_where_under(
@@ -177,9 +205,12 @@ fn nary_boolean_where_under(
     keep: impl Fn(&BodySet) -> bool,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+    held: &[Vec<NonManifoldContact>],
+) -> Result<Pieces, BoolError> {
     let decline = match decline_of(
-        partition(bodies, tolerance).and_then(|p| p.select_where_pieces(&keep, options)),
+        partition(bodies, tolerance)
+            .map(|p| p.holding(held.iter().flatten().cloned()))
+            .and_then(|p| p.select_where_pieces(&keep, options)),
     ) {
         Ok(body) => return Ok(body),
         Err(Ok(answer)) => return Err(answer),
@@ -188,7 +219,7 @@ fn nary_boolean_where_under(
     if bodies.len() > FALLBACK_COUNTING_LIMIT {
         return Err(decline);
     }
-    match disjunctive(bodies, &keep, tolerance, options) {
+    match disjunctive((bodies, held), &keep, tolerance, options) {
         Ok(body) => {
             crate::complex_shadow::append_log_line(&format!(
                 "PartitionFallback {} bodies (predicate): {decline}",
@@ -204,7 +235,7 @@ fn nary_boolean_where_under(
 /// non-manifold result, an unsupported body kind, too many bodies, a
 /// bad expression, cancellation: `Ok`) or a decline the fallback may
 /// rescue (`Err`).
-fn decline_of(served: Result<BRep, BoolError>) -> Result<BRep, Result<BoolError, BoolError>> {
+fn decline_of<T>(served: Result<T, BoolError>) -> Result<T, Result<BoolError, BoolError>> {
     served.map_err(|e| match e {
         BoolError::NonManifoldResult { .. }
         | BoolError::UnsupportedBodyKind { .. }
@@ -215,51 +246,88 @@ fn decline_of(served: Result<BRep, BoolError>) -> Result<BRep, Result<BoolError,
     })
 }
 
-/// `a op b` with an empty body as the identity it is.
+/// `a op b` with an empty body as the identity it is. The contacts
+/// the operands' pieces carried into the step stay where they still
+/// lie on the result's boundary, beside the step's own: a fold step's
+/// boolean reads only the touches of its two operands, never those
+/// between one operand's own pieces (the fold is the partition's
+/// fallback rung, W3e).
 fn combine(
     op: BoolOperation,
-    a: BRep,
-    b: BRep,
+    a: Pieces,
+    b: Pieces,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
-    let empty = |x: &BRep| x.faces.is_empty();
+) -> Result<Pieces, BoolError> {
+    let empty = |x: &Pieces| x.body.faces.is_empty();
     match (op, empty(&a), empty(&b)) {
         (BoolOperation::Union, true, _) => Ok(b),
         (BoolOperation::Union, _, true) => Ok(a),
         (BoolOperation::Intersection, true, _) | (BoolOperation::Subtraction, true, _) => Ok(a),
         (BoolOperation::Intersection, _, true) => Ok(b),
         (BoolOperation::Subtraction, _, true) => Ok(a),
-        _ => crate::bool_api_core::boolean_under(op, a, b, tolerance, None, options.non_manifold),
+        _ => {
+            let carried: Vec<_> = a.contacts.into_iter().chain(b.contacts).collect();
+            let mut out = crate::bool_api_core::boolean_under(
+                op,
+                a.body,
+                b.body,
+                tolerance,
+                None,
+                options.non_manifold,
+            )?;
+            if !carried.is_empty() && !out.body.faces.is_empty() {
+                let boxes = crate::intersect::compute_face_aabbs(&out.body);
+                out.contacts.extend(carried.into_iter().filter(|c| {
+                    crate::postprocess::zero_thickness::on_body_boundary(
+                        &c.location,
+                        &out.body,
+                        &boxes,
+                        &tolerance,
+                    )
+                }));
+            }
+            Ok(out)
+        }
+    }
+}
+
+/// Body `k` as a fold operand, with the contacts it held
+/// (`held_contacts`).
+fn operand(bodies: &[&BRep], held: &[Vec<NonManifoldContact>], k: usize) -> Pieces {
+    Pieces {
+        body: bodies[k].clone(),
+        contacts: held.get(k).cloned().unwrap_or_default(),
     }
 }
 
 /// `expr` by two-operand booleans; `None` when it cannot be expanded.
 fn fold(
     bodies: &[&BRep],
+    held: &[Vec<NonManifoldContact>],
     expr: &SetExpr,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Option<Result<BRep, BoolError>> {
+) -> Option<Result<Pieces, BoolError>> {
     let n = bodies.len();
     let all = |op| {
-        let mut acc = BRep::new(tolerance);
-        for (k, b) in bodies.iter().enumerate() {
+        let mut acc = Pieces::whole(BRep::new(tolerance));
+        for k in 0..n {
             acc = if k == 0 {
-                (*b).clone()
+                operand(bodies, held, k)
             } else {
-                combine(op, acc, (*b).clone(), tolerance, options)?
+                combine(op, acc, operand(bodies, held, k), tolerance, options)?
             };
         }
         Ok(acc)
     };
-    let pair = |op, x: &SetExpr, y: &SetExpr| -> Option<Result<BRep, BoolError>> {
-        let a = fold(bodies, x, tolerance, options)?;
-        let b = fold(bodies, y, tolerance, options)?;
+    let pair = |op, x: &SetExpr, y: &SetExpr| -> Option<Result<Pieces, BoolError>> {
+        let a = fold(bodies, held, x, tolerance, options)?;
+        let b = fold(bodies, held, y, tolerance, options)?;
         Some(a.and_then(|a| b.and_then(|b| combine(op, a, b, tolerance, options))))
     };
     match expr {
-        SetExpr::Body(i) => bodies.get(*i).map(|b| Ok((*b).clone())),
+        SetExpr::Body(i) => (*i < n).then(|| Ok(operand(bodies, held, *i))),
         SetExpr::Any => Some(all(BoolOperation::Union)),
         SetExpr::All => Some(all(BoolOperation::Intersection)),
         SetExpr::And(x, y) => pair(BoolOperation::Intersection, x, y),
@@ -270,7 +338,7 @@ fn fold(
                 return None;
             }
             Some(disjunctive(
-                bodies,
+                (bodies, held),
                 |m| counting.holds(m, n),
                 tolerance,
                 options,
@@ -282,24 +350,24 @@ fn fold(
 /// ∪ over the membership subsets `keep` accepts of (∩ the subset − ∪
 /// the rest).
 fn disjunctive(
-    bodies: &[&BRep],
+    (bodies, held): (&[&BRep], &[Vec<NonManifoldContact>]),
     keep: impl Fn(&BodySet) -> bool,
     tolerance: Tolerance,
     options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+) -> Result<Pieces, BoolError> {
     let n = bodies.len();
-    let mut acc = BRep::new(tolerance);
+    let mut acc = Pieces::whole(BRep::new(tolerance));
     for mask in 1u64..(1u64 << n) {
         let inside: Vec<usize> = (0..n).filter(|&i| mask & (1 << i) != 0).collect();
         if !keep(&BodySet::of(&inside)) {
             continue;
         }
-        let mut term = bodies[inside[0]].clone();
+        let mut term = operand(bodies, held, inside[0]);
         for &i in &inside[1..] {
             term = combine(
                 BoolOperation::Intersection,
                 term,
-                bodies[i].clone(),
+                operand(bodies, held, i),
                 tolerance,
                 options,
             )?;
@@ -308,7 +376,7 @@ fn disjunctive(
             term = combine(
                 BoolOperation::Subtraction,
                 term,
-                bodies[i].clone(),
+                operand(bodies, held, i),
                 tolerance,
                 options,
             )?;

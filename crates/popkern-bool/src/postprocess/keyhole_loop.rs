@@ -49,9 +49,28 @@ pub(crate) fn merge_pinched_keyhole_loops_in(
     region: &crate::serve_region::ServeRegion,
 ) -> KeyholeLoopReport {
     let mut report = KeyholeLoopReport::default();
-    while let Some((face, inner, he_outer, he_inner)) = find_pinched_pair(brep, region) {
+    let mut settled = Vec::new();
+    while let Some((face, inner, he_outer, he_inner)) = find_pinched_pair(brep, region, &settled) {
         if splice_at_pinch(brep, face, inner, he_outer, he_inner) {
             report.merged += 1;
+            // The splice pairs the face's corners at the first shared
+            // vertex blind; where the loops shared another, the merged
+            // loop passes it twice and may cross there (scene 222: a
+            // lens touching the outer loop at both ends). Swapped back,
+            // its corners part the loop again at that vertex as the
+            // wedges hold it, into the boundaries of two discs touching
+            // at both: each becomes a face. Both are settled, as
+            // splicing again would undo the swap (the pin spun between
+            // the two forms).
+            if brep.repair_pinch_corners_on(face) > 0 {
+                settled.push(face);
+                let inner = brep.faces.get(face).map(|f| f.inner_loops.clone());
+                for l in inner.unwrap_or_default() {
+                    if let Ok(parted) = brep.part_face_at_loop(face, l) {
+                        settled.push(parted);
+                    }
+                }
+            }
         } else {
             report.declined += 1;
             break;
@@ -64,12 +83,15 @@ pub(crate) fn merge_pinched_keyhole_loops_in(
 /// whose two half-edges originate at the same vertex. Handle identity,
 /// not position: a positional match between distinct vertices is a
 /// different class (the near-tangent weld family), never a keyhole.
+/// Faces in `settled` had their corners swapped back after a splice and
+/// keep the loops the swap left.
 fn find_pinched_pair(
     brep: &BRep,
     region: &crate::serve_region::ServeRegion,
+    settled: &[FaceHandle],
 ) -> Option<(FaceHandle, LoopHandle, HalfEdgeHandle, HalfEdgeHandle)> {
     for (fh, face) in brep.faces.iter() {
-        if face.inner_loops.is_empty() || !region.admits_face(fh) {
+        if face.inner_loops.is_empty() || !region.admits_face(fh) || settled.contains(&fh) {
             continue;
         }
         let outer_members = loop_members(brep, face.outer_loop)?;

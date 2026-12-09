@@ -9,6 +9,9 @@ mod surface_surface_fitting;
 pub(crate) use surface_surface_fitting::{fit_march_samples, fit_marched_trace};
 #[path = "surface_surface_implicit_seed.rs"]
 mod surface_surface_implicit_seed;
+#[path = "surface_surface_overlap_seed.rs"]
+mod surface_surface_overlap_seed;
+use surface_surface_overlap_seed::push_rescue_seeds;
 #[path = "surface_surface_torus_seed.rs"]
 mod surface_surface_torus_seed;
 
@@ -20,10 +23,10 @@ use crate::error::CoreError;
 use crate::geometry::Point3;
 use crate::geometry::intersection::coincident::detect_coincident_regions;
 use crate::geometry::intersection::degeneracy::{DegeneracyHandler, RobustDegeneracyHandler};
-use crate::geometry::intersection::marching::{MarchSample, march};
+use crate::geometry::intersection::marching::{MarchSample, departures_at_ends, march};
 use crate::geometry::intersection::starting_points::{find_branch_points, find_starting_points};
 use crate::geometry::intersection::surface_surface_consumed::{
-    ConsumedTrace, point_near_polylines,
+    ConsumedTrace, consumed_reach, point_near_polylines,
 };
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
@@ -279,15 +282,8 @@ fn intersect_surfaces_inner(
     //    Branch detection may add extra seeds; we process them all via a queue.
     const MAX_CURVES: usize = 20;
 
-    // Traced polylines. Seed consumption tests distance to the polyline
-    // SEGMENTS, not to the discrete sample points: the adaptive march
-    // steps up to 1000× linear tolerance between samples while its
-    // curvature-based cap keeps each chord within ~linear tolerance of
-    // the true curve, so a converged seed landing mid-segment lies on
-    // the traced curve but far from every sample point. The former
-    // point-proximity check re-marched the identical curve once per
-    // such seed (measured: 18–20 copies of one cylinder×NURBS arc,
-    // count varying with operand order).
+    // Traced polylines, tested by SEGMENT (point proximity re-marched one
+    // cylinder x NURBS arc 18-20 times), each seed at `consumed_reach`.
     let mut consumed: Vec<ConsumedTrace> = Vec::new();
     let consumed_radius = tolerance.linear() * 10.0;
 
@@ -323,16 +319,12 @@ fn intersect_surfaces_inner(
         })
         .collect();
 
-    // March windows: pad non-periodic ranges by 1% of extent. A seed
-    // converges from a patch midpoint and may land slightly OUTSIDE
-    // the query window; in a periodic direction the march wraps and
-    // recovers, but in a non-periodic direction the domain-exit check
-    // killed the trace at step one and the curve vanished (measured on
-    // the served pyramid4 strip×cap pair: the free-form-first seed sat
-    // 2.5e-3 outside the cap's knot window). The pad only widens march
-    // termination; seeding, coincidence detection, and reported ranges
-    // keep the caller's windows, and trim classification downstream
-    // clips curve extent.
+    // March windows: non-periodic ranges padded by 1% of extent. A seed
+    // may converge just outside the window, and the domain-exit check
+    // killed its trace at step one (a pyramid4 strip x cap seed 2.5e-3
+    // outside the cap's knot window). The pad widens march termination
+    // only; seeding, coincidence and reported ranges keep the caller's
+    // windows, and trim classification clips curve extent.
     let pad_window = |range: (f64, f64), periodic: bool| {
         if periodic {
             range
@@ -344,21 +336,18 @@ fn intersect_surfaces_inner(
     // Periodicity here includes geometrically-closed NURBS charts —
     // the march wraps their seam instead of terminating on it (see
     // `geometry::chart_periods`).
-    let (periodic_u1, periodic_v1) = crate::geometry::chart_periods::marching_periodicity(surface1);
-    let (periodic_u2, periodic_v2) = crate::geometry::chart_periods::marching_periodicity(surface2);
+    let (periodic_u1, periodic_v1) = crate::geometry::chart::ChartDescriptor::closed_of(surface1);
+    let (periodic_u2, periodic_v2) = crate::geometry::chart::ChartDescriptor::closed_of(surface2);
     let march_u1 = pad_window(u1_range, periodic_u1);
     let march_v1 = pad_window(v1_range, periodic_v1);
     let march_u2 = pad_window(u2_range, periodic_u2);
     let march_v2 = pad_window(v2_range, periodic_v2);
 
-    // RESCUE loop: when ordinary seeding-and-marching emits nothing
-    // (an extrapolation-phantom basin can swallow every
-    // patch-midpoint solve — or leave only phantom seeds that
-    // domain-kill at step one), seed once more from exact
-    // implicit-distance sign changes on a knot-span grid — a
-    // crossing certificate, not a guess (see
-    // surface_surface_implicit_seed) — and march those.
-    let mut rescue_tried = false;
+    // RESCUE rungs when seeding-and-marching emits nothing: exact
+    // implicit-distance sign changes on a knot-span grid (a phantom basin
+    // can swallow every midpoint solve, surface_surface_implicit_seed),
+    // then the loops round overlaps (surface_surface_overlap_seed).
+    let mut rescues = 0;
     'rescue: loop {
         while let Some((seed, demoted)) = branch_queue.pop() {
             // Cap total curves to avoid runaway branching.
@@ -367,11 +356,12 @@ fn intersect_surfaces_inner(
             }
 
             // Skip if already traced through this region.
-            if point_near_polylines(&seed.point, &consumed, consumed_radius) {
-                trace_ssi_seed(true, &seed.point, demoted, consumed_radius, consumed.len());
+            let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
+            if point_near_polylines(&seed.point, &consumed, reach) {
+                trace_ssi_seed(true, &seed.point, demoted, reach, consumed.len());
                 continue;
             }
-            trace_ssi_seed(false, &seed.point, demoted, consumed_radius, consumed.len());
+            trace_ssi_seed(false, &seed.point, demoted, reach, consumed.len());
 
             let (samples, is_closed) = march(
                 surface1, march_u1, march_v1, surface2, march_u2, march_v2, &seed, tolerance,
@@ -454,35 +444,35 @@ fn intersect_surfaces_inner(
                 &mut results,
             );
 
-            // 5. Branch detection: look for additional intersection
-            //    branches near this seed.
+            // 5. Branches near this seed, and those leaving a tangent
+            //    crossing the trace ends at.
             if results.len() < MAX_CURVES {
-                let new_branches = find_branch_points(
+                let mut new_branches = find_branch_points(
                     surface1, u1_range, v1_range, surface2, u2_range, v2_range, &samples, &seed,
                     tolerance,
                 );
+                let windows = (
+                    (surface1, (march_u1, march_v1)),
+                    (surface2, (march_u2, march_v2)),
+                );
+                new_branches.extend(departures_at_ends(
+                    &samples, windows.0, windows.1, tolerance,
+                ));
                 for branch in new_branches {
-                    if !point_near_polylines(&branch.point, &consumed, consumed_radius) {
+                    let reach =
+                        consumed_reach(consumed_radius, (surface1, surface2), &branch, tolerance);
+                    if !point_near_polylines(&branch.point, &consumed, reach) {
                         branch_queue.push((branch, demoted));
                     }
                 }
             }
         }
-        if results.is_empty() && !rescue_tried {
-            rescue_tried = true;
-            surface_surface_implicit_seed::push_implicit_grid_seeds(
-                &mut branch_queue,
-                surface1,
-                u1_range,
-                v1_range,
-                surface2,
-                u2_range,
-                v2_range,
-                tolerance,
-            );
-            if !branch_queue.is_empty() {
-                continue 'rescue;
-            }
+        let windows = ((u1_range, v1_range), (u2_range, v2_range));
+        let pairs = ((surface1, windows.0), (surface2, windows.1));
+        if results.is_empty()
+            && push_rescue_seeds(&mut rescues, &mut branch_queue, pairs, tolerance)
+        {
+            continue 'rescue;
         }
         break;
     }

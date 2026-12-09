@@ -15,8 +15,12 @@
 //! one, so the first partition found at the fewest vertices is the
 //! canonical one. Every group of it obeys the pass's own joining rules:
 //! touching, pairwise compatible, within the growth bound, in record
-//! order. A larger component the pass cannot prove minimal declines as
-//! `CandidateResolutionAmbiguous`: the table never guesses.
+//! order. A larger component the pass cannot prove minimal is searched
+//! the same way within a budget of visits (`BUDGETED_SEARCH_VISITS`):
+//! finished, its result is proved; run out, it declines as
+//! `CandidateResolutionAmbiguous`: the table never guesses (a crowded
+//! three-body triple point, 13 candidates, declined at the size limit
+//! alone, generated corpus CF-X3 6844).
 //!
 //! Measured (bool, examples, mesh, blend; table on): 2791/2791 pass;
 //! across 1449 shadowed booleans the pass was provably minimal in every
@@ -136,12 +140,20 @@ struct Search<'a> {
     floor: usize,
     best: Option<Vec<VertexGroup>>,
     below: usize,
+    /// Visits left before the search gives up (`None`: unbounded).
+    budget: Option<usize>,
 }
 
 impl Search<'_> {
     fn visit(&mut self, k: usize, groups: &mut Vec<VertexGroup>, local: &mut Vec<Vec<usize>>) {
         if groups.len() >= self.below || self.below <= self.floor {
             return;
+        }
+        if let Some(left) = self.budget.as_mut() {
+            if *left == 0 {
+                return;
+            }
+            *left -= 1;
         }
         if k == self.comp.len() {
             self.below = groups.len();
@@ -189,10 +201,16 @@ impl Search<'_> {
     }
 }
 
+/// Visits the search of a component past `exact_limit` may make: it
+/// settles the component only when it finishes within them (proving
+/// its partition the fewest), and declines otherwise.
+pub(crate) const BUDGETED_SEARCH_VISITS: usize = 1 << 20;
+
 /// The canonical partition of component `comp` into fewer than `below`
-/// vertices, every record's order kept; `None` when there is none.
+/// vertices, every record's order kept; `Ok(None)` when there is none.
 /// `floor` is a lower bound on any partition: the search stops once it
-/// reaches it.
+/// reaches it. With a `budget` of visits, `Err(())` when it ran out
+/// before finishing (nothing proved).
 pub(crate) fn exact(
     cands: &[CandidateVertex],
     ctx: &ResolutionContext<'_>,
@@ -200,7 +218,8 @@ pub(crate) fn exact(
     pw: &Pairwise,
     options: ResolutionOptions,
     (floor, below): (usize, usize),
-) -> Option<Vec<VertexGroup>> {
+    budget: Option<usize>,
+) -> Result<Option<Vec<VertexGroup>>, ()> {
     let mut search = Search {
         cands,
         ctx,
@@ -210,9 +229,13 @@ pub(crate) fn exact(
         floor,
         best: None,
         below,
+        budget,
     };
     search.visit(0, &mut Vec::new(), &mut Vec::new());
-    search.best
+    if search.budget == Some(0) {
+        return Err(());
+    }
+    Ok(search.best)
 }
 
 /// Settle component `comp`, the `index`th, whose canonical-order groups
@@ -240,20 +263,24 @@ pub(crate) fn settle(
     if vertices <= floor && !conflicted {
         return Ok(());
     }
-    if comp.len() > options.exact_limit {
-        return if vertices > floor {
-            Err(ResolutionDecline::CandidateResolutionAmbiguous {
-                component: index,
-                members: comp.to_vec(),
-                vertices,
-                lower_bound: floor,
-            })
-        } else {
-            Ok(())
-        };
+    // A component past the exact limit is searched within a budget of
+    // visits: finished, its result is proved; run out, the pass cannot
+    // be proved minimal and the table declines rather than guess.
+    let large = comp.len() > options.exact_limit;
+    if large && vertices <= floor {
+        return Ok(());
     }
     let below = if conflicted { vertices + 1 } else { vertices };
-    let Some(groups) = exact(cands, ctx, comp, &pw, options, (floor, below)) else {
+    let budget = large.then_some(options.search_budget);
+    let Ok(found) = exact(cands, ctx, comp, &pw, options, (floor, below), budget) else {
+        return Err(ResolutionDecline::CandidateResolutionAmbiguous {
+            component: index,
+            members: comp.to_vec(),
+            vertices,
+            lower_bound: floor,
+        });
+    };
+    let Some(groups) = found else {
         return Ok(());
     };
     res.groups.truncate(first_group);

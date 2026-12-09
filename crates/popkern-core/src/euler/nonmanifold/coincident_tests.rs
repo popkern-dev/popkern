@@ -44,6 +44,20 @@ fn a_valid_body_has_nothing_to_glue() {
     assert_eq!(NonManifoldCounts::of(&cube), before);
 }
 
+/// `may_glue_coincident` answers what the glue would do: nothing on a
+/// valid cube (or after the glue), something on cubes touching along an
+/// edge (its failing state: reading `false` there skips the glue, and the
+/// contact reading misses the edge).
+#[test]
+fn may_glue_coincident_answers_what_the_glue_would_do() {
+    assert!(!cube_at(0.0, 0.0, 0.0).may_glue_coincident());
+    let mut body = cube_at(0.0, 0.0, 0.0);
+    body.append_body(&cube_at(1.0, 1.0, 0.0));
+    assert!(body.may_glue_coincident());
+    body.glue_coincident().expect("glue");
+    assert!(!body.may_glue_coincident());
+}
+
 /// A one-face planar sheet in the void over `points` (a convex polygon):
 /// a wire cycle of lines spanned by a face.
 fn polygon(points: &[(f64, f64, f64)]) -> BRep {
@@ -152,4 +166,21 @@ fn free_shells_join_the_cell_they_lie_in() {
     assert_eq!(body.shells[outer.shell].region, outside);
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
+}
+
+/// Two cubes touching at a corner a tolerance apart with rounding glue
+/// there, as every placement decision reads the tolerance
+/// (`Tolerance::within_linear`); twice the reach apart they stay apart
+/// (recorded failing state: the bare tolerance left the first unglued).
+#[test]
+fn corners_a_tolerance_apart_with_rounding_are_one_vertex() {
+    let off = tol().linear() * (1.0 + 1e-9);
+    let mut body = cube_at(0.0, 0.0, 0.0);
+    body.append_body(&cube_at(1.0 + off, 1.0, 1.0));
+    let glued = body.glue_coincident().expect("glue");
+    assert_eq!(glued.vertices, 1, "{glued:?}");
+    let far = 2.0 * tol().linear_reach();
+    let mut apart = cube_at(0.0, 0.0, 0.0);
+    apart.append_body(&cube_at(1.0 + far, 1.0, 1.0));
+    assert_eq!(apart.glue_coincident(), Ok(CoincidentGlue::default()));
 }

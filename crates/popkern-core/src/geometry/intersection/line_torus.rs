@@ -24,8 +24,16 @@ fn eval_quartic_deriv(coeffs: &[f64; 5], t: f64) -> f64 {
 }
 
 /// Find real roots of a quartic polynomial within `[lo, hi]` using sign-change
-/// bracketing followed by Newton-bisection hybrid refinement.
-fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64) -> Vec<f64> {
+/// bracketing followed by Newton-bisection hybrid refinement. `scale` is
+/// the torus's size in the line's parameter (`(R + r) / |d|`): the monic
+/// quartic's values scale as its fourth power, so its zero and duplicate
+/// bands are relative to it (G4: at a millimetre torus on a unit
+/// direction the values near a root were all under an absolute 1e-15,
+/// every sample there read as an exact zero, and one graze gave two
+/// roots 3e-4 rad apart on the tube).
+fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64, scale: f64) -> Vec<f64> {
+    let zero = 1e-15 * scale.powi(4);
+    let apart = 1e-10 * scale;
     // Number of sample points for bracketing
     let n_samples = 2048;
     let dt = (hi - lo) / n_samples as f64;
@@ -40,11 +48,11 @@ fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64) -> Vec<f64> {
 
         if prev_val.is_sign_positive() != val.is_sign_positive() && prev_val != 0.0 && val != 0.0 {
             // Sign change — bracket contains a root. Refine with Newton-bisection.
-            if let Some(root) = refine_root(coeffs, prev_t, t) {
+            if let Some(root) = refine_root(coeffs, prev_t, t, scale) {
                 // Avoid duplicate roots (e.g., a double root straddling two brackets)
                 if roots
                     .last()
-                    .is_none_or(|&last: &f64| (last - root).abs() > 1e-10)
+                    .is_none_or(|&last: &f64| (last - root).abs() > apart)
                 {
                     roots.push(root);
                 }
@@ -52,10 +60,10 @@ fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64) -> Vec<f64> {
         }
 
         // Check for exact zero at sample point
-        if val.abs() < 1e-15
+        if val.abs() < zero
             && roots
                 .last()
-                .is_none_or(|&last: &f64| (last - t).abs() > 1e-10)
+                .is_none_or(|&last: &f64| (last - t).abs() > apart)
         {
             roots.push(t);
         }
@@ -72,7 +80,7 @@ fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64) -> Vec<f64> {
 }
 
 /// Refine a root bracketed in `[a, b]` using Newton-bisection hybrid.
-fn refine_root(coeffs: &[f64; 5], mut a: f64, mut b: f64) -> Option<f64> {
+fn refine_root(coeffs: &[f64; 5], mut a: f64, mut b: f64, scale: f64) -> Option<f64> {
     let mut fa = eval_quartic(coeffs, a);
     let _fb = eval_quartic(coeffs, b);
 
@@ -82,7 +90,7 @@ fn refine_root(coeffs: &[f64; 5], mut a: f64, mut b: f64) -> Option<f64> {
     for _ in 0..max_iter {
         let f_root = eval_quartic(coeffs, root);
 
-        if f_root.abs() < 1e-14 {
+        if f_root.abs() < 1e-14 * scale.powi(4) {
             return Some(root);
         }
 
@@ -110,7 +118,7 @@ fn refine_root(coeffs: &[f64; 5], mut a: f64, mut b: f64) -> Option<f64> {
             fa = f_mid;
         }
 
-        if (b - a).abs() < 1e-14 {
+        if (b - a).abs() < 1e-14 * scale {
             return Some(0.5 * (a + b));
         }
     }
@@ -272,7 +280,8 @@ pub(crate) fn intersect_line_torus(
         return Vec::new();
     }
 
-    let raw_roots = find_quartic_roots(&coeffs, search_lo, search_hi);
+    let scale = (big_r + small_r) / alpha.sqrt();
+    let raw_roots = find_quartic_roots(&coeffs, search_lo, search_hi, scale);
 
     let mut results = Vec::new();
 

@@ -51,9 +51,28 @@ pub(super) fn collapse_crossing_reports(
     // crossings inside the band collapses to one, an even number (a
     // graze) keeps every report, so downstream parity never flips.
     let group_eps = span * 1e-5;
+    // One shallow crossing's reports spread along the record, read off
+    // the edge's own pcurve on a non-periodic chart (PK-1311).
+    let sides =
+        super::clip_crossing_side::EdgeSides::new(brep, face, curve_uv, &crossings, tolerance);
     let mut deduped: Vec<UvCrossing> = Vec::new();
     let mut i = 0;
     while i < crossings.len() {
+        if let Some((end, at)) = sides
+            .as_ref()
+            .and_then(|s| s.collapse_spread(&crossings, i, (ct0.min(ct1), ct0.max(ct1))))
+        {
+            if popkern_core::trace::trace_enabled("ring-crossing") {
+                eprintln!(
+                    "      [xing-dup] {} report(s) of one crossing at t={:.7} collapsed (edge side)",
+                    end - i,
+                    at.t_curve
+                );
+            }
+            deduped.push(at);
+            i = end;
+            continue;
+        }
         let mut j = i + 1;
         while j < crossings.len()
             && crossings[j].boundary_he == crossings[i].boundary_he
@@ -173,7 +192,7 @@ pub(super) fn crossings_part_in_3d(
 /// `pcurve` as NURBS within a ten-thousandth of the linear tolerance
 /// (circles in a plane chart are elliptical pcurves, fitted adaptively;
 /// the default conversion's slop moved shallow-crossing signs by 1e-8).
-fn tight_nurbs(
+pub(super) fn tight_nurbs(
     pcurve: &popkern_core::geometry::pcurve::Pcurve,
     tolerance: &Tolerance,
 ) -> NurbsCurve {
@@ -181,7 +200,7 @@ fn tight_nurbs(
 }
 
 /// [`crossings_part_in_3d`] for one consecutive pair on `pcurve`.
-fn pair_parts(
+pub(super) fn pair_parts(
     surface: &popkern_core::geometry::surface::SurfaceGeometry,
     pcurve: &NurbsCurve,
     curve_uv: &NurbsCurve,
@@ -233,7 +252,25 @@ pub(super) fn resolve_contact_runs(
         .and_then(|f| f.surface.as_ref())
         .map(|s| popkern_core::geometry::surface::SurfaceEval::parameter_periodicity(&s.geometry))
         .is_none_or(|(u, v)| u.is_some() || v.is_some());
-    if periodic || crossings.len() < 2 {
+    if periodic {
+        return crossings;
+    }
+    resolve_contact_runs_in_frame(brep, face, curve_uv, crossings, (tolerance, false))
+}
+
+/// [`resolve_contact_runs`] on a record already on the boundary's branch
+/// (a window lift: the record's signed side of a boundary pcurve is then
+/// a chart-local fact on a periodic chart too). With `drop_touches`, a
+/// run with the record on one side beyond both its ends is a touch and
+/// no crossing (the window clip has no tuned arms reading its reports).
+pub(super) fn resolve_contact_runs_in_frame(
+    brep: &BRep,
+    face: FaceHandle,
+    curve_uv: &NurbsCurve,
+    crossings: Vec<UvCrossing>,
+    (tolerance, drop_touches): (&Tolerance, bool),
+) -> Vec<UvCrossing> {
+    if crossings.len() < 2 {
         return crossings;
     }
     let Some(surface) = brep
@@ -304,8 +341,9 @@ pub(super) fn resolve_contact_runs(
                 if sa.signum() == sb.signum() {
                     // Same side beyond the run: a graze, or a record
                     // running along the edge — the tuned clip arms own
-                    // those reports as they are.
-                    return None;
+                    // those reports as they are; the window clip reads
+                    // it as the touch it is.
+                    return drop_touches.then(Vec::new);
                 }
                 for _ in 0..RUN_BISECTIONS {
                     let m = 0.5 * (a + b);
@@ -338,8 +376,13 @@ pub(super) fn resolve_contact_runs(
 /// edge's curve (PK-1054): the same side as at `back` (a point of the
 /// preceding interval, whose verdict is `before`) is the same verdict,
 /// the other side the other. `None` unless both ends are crossings of
-/// one edge and the interval's middle and `back` both lie more than
-/// two linear tolerances off the edge in 3D — closer, a side is noise.
+/// one edge and the interval's middle and `back` both lie farther off
+/// the edge in 3D than the linear reach: within it the record is on the
+/// edge (PK-1131), past it its side is read off the edge's pcurve,
+/// fitted within a ten-thousandth of the tolerance (measured: a
+/// cylinder 2 tolerances into a cone's rim crosses its cap along a
+/// lens 1.78e-6 deep; under the old two-tolerance band the lens read
+/// outside and the cap lost its piece of the ellipse, scene 938).
 ///
 /// The face's trim query abstains within ten tolerances of the trim
 /// (its on-boundary band), and its tuned polygon within a chord's sag:
@@ -357,20 +400,21 @@ pub(super) fn same_edge_side_verdict(
     tolerance: &Tolerance,
 ) -> Option<bool> {
     use popkern_core::geometry::surface::SurfaceEval as _;
-    let span = {
-        let (t0, t1) = curve_uv.parameter_range();
-        (t1 - t0).abs().max(1e-12)
-    };
+    let (t0, t1) = curve_uv.parameter_range();
+    let span = (t1 - t0).abs().max(1e-12);
+    // A closed record's wrap interval ends past the range: read a period down.
+    let wrap = |t: f64| if t > t1 { t - span } else { t };
+    let near = |c: &UvCrossing, t: f64| (c.t_curve - wrap(t)).abs() < span * 1e-7;
     let at = |t: f64| {
         crossings
             .iter()
-            .find(move |c| (c.t_curve - t).abs() < span * 1e-7)
+            .find(move |c| near(c, t))
             .map(|c| c.boundary_he)
     };
     let edge = at(a)?;
     if crossings
         .iter()
-        .filter(|c| (c.t_curve - b).abs() < span * 1e-7)
+        .filter(|c| near(c, b))
         .all(|c| c.boundary_he != edge)
     {
         return None;
@@ -381,7 +425,7 @@ pub(super) fn same_edge_side_verdict(
     // Signed side of the edge at the record's parameter t, and the 3D
     // distance to the edge there.
     let side = |t: f64| -> Option<(f64, f64)> {
-        let q = curve_uv.point_at(t);
+        let q = curve_uv.point_at(wrap(t));
         let tb = crate::curve_projection::project_onto_curve_dense(&pcurve, &q)?;
         let (p, tan) = (pcurve.point_at(tb), pcurve.tangent_at(tb));
         let s = tan.x * (q.y - p.y) - tan.y * (q.x - p.x);
@@ -390,7 +434,7 @@ pub(super) fn same_edge_side_verdict(
             .distance_to(&surface.point_at(p.x, p.y));
         Some((s, d))
     };
-    let band = 2.0 * tolerance.linear();
+    let band = tolerance.linear_reach();
     let (s_mid, d_mid) = side(0.5 * (a + b))?;
     let (s_back, d_back) = side(back)?;
     if d_mid <= band || d_back <= band || s_mid == 0.0 || s_back == 0.0 {

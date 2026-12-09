@@ -31,41 +31,10 @@ use crate::clip_endpoint_far::{far_junction, project_onto_curve_dense, retrim_pi
 use crate::clip_reauthor::reauthor_pinned_run;
 use crate::clip_retrim_on_source::{drag_bends, retrim_on_source};
 
-/// Refine both endpoints of `piece` onto exact boundary junctions
-/// where they lie within the record-fit slop band of a face-boundary
-/// edge. No-op for endpoints away from every boundary.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn refine_endpoints_onto_boundaries(
-    brep_a: &BRep,
-    face_a: FaceHandle,
-    surf_a: &SurfaceGeometry,
-    windows_a: ((f64, f64), (f64, f64)),
-    brep_b: &BRep,
-    face_b: FaceHandle,
-    surf_b: &SurfaceGeometry,
-    windows_b: ((f64, f64), (f64, f64)),
-    piece: &mut CurveOnSurface,
-    source: &CurveOnSurface,
-    tolerance: &Tolerance,
-) {
-    refine_selected_endpoints_onto_boundaries(
-        brep_a,
-        face_a,
-        surf_a,
-        windows_a,
-        brep_b,
-        face_b,
-        surf_b,
-        windows_b,
-        piece,
-        source,
-        tolerance,
-        (true, true),
-    );
-}
-
-/// [`refine_endpoints_onto_boundaries`] restricted to selected ends —
-/// `(start, end)`. A trim-residue piece refines ONLY the end it
+/// Refines the selected endpoints (`ends`: start, end) of `piece` onto
+/// exact boundary junctions where they lie within the record-fit slop
+/// band of a face-boundary edge; a no-op for endpoints away from every
+/// boundary. A trim-residue piece refines ONLY the end it
 /// shares with its kept sibling's cut bound (PK-472): its free end is
 /// a mid-face slit tip that legitimately stands OFF the boundaries,
 /// and the near-tier drag glued such tips onto junctions (measured:
@@ -117,6 +86,7 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
             continue;
         }
         let p = endpoint(piece, end);
+        let touch = is_exact_touch_end(source, end, &p, (surf_a, surf_b), tolerance);
         // Outward unit tangent of the record at this endpoint: an
         // endpoint move ALONG it is a parameter re-trim of the same
         // curve, not a lateral drag — a shallow record × boundary
@@ -128,14 +98,30 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         // lateral component keeps the tuned band; the total move gets
         // 8× headroom.
         let tan_out = endpoint_outward_tangent(piece, end);
-        let refined = refine_against_face(
-            brep_a, face_a, surf_b, windows_b, &p, band, &tan_out, tolerance,
-        )
-        .or_else(|| {
+        // The nearer of the two faces' junctions: an end on one face's
+        // boundary edge is exact there, and the other face's junctions
+        // nearby are other vertices (a rim's pierce 1.9e-5 and 5.4e-5
+        // from the pierces of a seam passing it was dragged onto them
+        // while the first face was asked first, 1069).
+        let refined = [
+            refine_against_face(
+                brep_a, face_a, surf_b, windows_b, &p, band, &tan_out, tolerance,
+            ),
             refine_against_face(
                 brep_b, face_b, surf_a, windows_a, &p, band, &tan_out, tolerance,
-            )
-        });
+            ),
+        ]
+        .into_iter()
+        .flatten()
+        .min_by(|x, y| x.distance_to(&p).total_cmp(&y.distance_to(&p)));
+        let on_seam = |r: &Point3| {
+            [(brep_a, face_a), (brep_b, face_b)]
+                .into_iter()
+                .any(|(b, f)| on_seam_interior(b, f, r, tolerance))
+        };
+        if touch && !refined.as_ref().is_some_and(on_seam) {
+            continue;
+        }
         // An endpoint already ON its exact junction (to tolerance) is
         // done: the far tier below exists for MISLOCATED crossings
         // and, run on an exact end, re-trims it onto the NEXT
@@ -192,6 +178,9 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         // This endpoint's parameter ON THE SOURCE (the piece's own
         // parameter domain may have been re-fit by an earlier
         // refinement and no longer align with the source).
+        if is_open_source_end(source, end, &p, tolerance) {
+            continue;
+        }
         let Some(t_on_source) = project_onto_curve_dense(&source.curve_3d, &p) else {
             continue;
         };
@@ -230,47 +219,19 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
     }
 }
 
-/// Whether `piece` is its closed `source` whole, its ends the source's
-/// parameter closure rather than window ends: no boundary crossing
-/// made them, so there is nothing to refine. The far retrim once moved
-/// such an end onto a junction the loop passes mid-curve and kept a
-/// sliver of the loop (PK-1143: a dimple's rim circle touching the
-/// plate's edge, its closure 0.24 short of the touch, came back as the
-/// 0.24 between them and the cut declined).
-fn spans_closed_source(piece: &CurveOnSurface, source: &CurveOnSurface) -> bool {
-    let (p0, p1) = piece.curve_3d.parameter_range();
-    let (s0, s1) = source.curve_3d.parameter_range();
-    let slack = 1e-9 * (s1 - s0).abs();
-    source.is_closed && (p0 - s0).abs() <= slack && (p1 - s1).abs() <= slack
-}
-
 pub(crate) fn endpoint(piece: &CurveOnSurface, end: bool) -> Point3 {
     let (t0, t1) = piece.curve_3d.parameter_range();
     piece.curve_3d.point_at(if end { t1 } else { t0 })
 }
 
-/// Unit tangent at the piece's endpoint pointing OUTWARD (past the
-/// end), by an inside finite difference. Zero vector on degenerate
-/// spans — the caller's lateral test then reduces to the plain
-/// distance gate.
-fn endpoint_outward_tangent(piece: &CurveOnSurface, end: bool) -> popkern_core::geometry::Vec3 {
-    let (t0, t1) = piece.curve_3d.parameter_range();
-    let span = t1 - t0;
-    let (t_at, t_in) = if end {
-        (t1, t1 - span * 1e-3)
-    } else {
-        (t0, t0 + span * 1e-3)
-    };
-    let d = piece.curve_3d.point_at(t_at) - piece.curve_3d.point_at(t_in);
-    d.normalized()
-        .unwrap_or(popkern_core::geometry::Vec3::zero())
-}
-
-use crate::clip_boundary_edges::junction_window;
 /// Exact junction near `p`: the nearest boundary edge of `face`
 /// (within the slop band) intersected with `other_surface`.
 pub(crate) use crate::clip_boundary_edges::{
     boundary_edges, boundary_edges_outer, trim_boundary_edges,
+};
+use crate::clip_boundary_edges::{
+    endpoint_outward_tangent, is_exact_touch_end, is_open_source_end, junction_window,
+    on_seam_interior, spans_closed_source,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -370,7 +331,14 @@ fn refine_against_face(
                             if accept
                                 && best.is_none_or(|b| point.distance_to(p) < b.distance_to(p))
                             {
-                                best = Some(*point);
+                                // On the three surfaces, as its hit (PK-1298).
+                                best = Some(crate::clip_triple_junction::refine_to_triple_point(
+                                    brep,
+                                    eh,
+                                    other_surface,
+                                    *point,
+                                    tolerance,
+                                ));
                             }
                         }
                     }
@@ -430,7 +398,7 @@ pub(crate) fn set_endpoint_3d_uv(
     // assembly stranded 4 record sides). Unwrap each projected
     // coordinate onto the branch of the uv sample it replaces.
     let unwrap_toward = |surf: &SurfaceGeometry, p: (f64, f64), near: (f64, f64)| -> (f64, f64) {
-        let (pu, pv) = surf.parameter_periodicity();
+        let (pu, pv) = popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surf);
         let fold = |x: f64, anchor: f64, period: Option<f64>| match period {
             Some(pp) if pp.is_finite() && pp > 0.0 => x + ((anchor - x) / pp).round() * pp,
             _ => x,

@@ -66,6 +66,12 @@ pub struct ContactSearch {
     pub contacts: Vec<SurfaceContact>,
     /// Near misses within `NEAR_MISS_FACTOR` tolerances.
     pub near_misses: Vec<NearMiss>,
+    /// Critical points of the signed gap past the near-miss band. Where
+    /// the gap there has the opposite sign to the gap round it the
+    /// surfaces overlap in a loop round it, which can be smaller than a
+    /// curve search's grid (a ball sunk two thousandths into a dome met
+    /// in no seed, SW-E 759).
+    pub deep_extrema: Vec<NearMiss>,
 }
 
 /// Grid stations per direction over the first window.
@@ -88,6 +94,9 @@ pub fn find_surface_contacts(
     w2: ParamWindow,
     scale: ContactScale,
 ) -> ContactSearch {
+    if planes::planes_meet_at_an_angle(s1, w1, s2, scale.linear) {
+        return ContactSearch::default();
+    }
     let mut out = one_sided(s1, w1, s2, w2, scale);
     let back = one_sided(s2, w2, s1, w1, scale);
     let near = 10.0 * scale.linear;
@@ -96,13 +105,6 @@ pub fn find_surface_contacts(
         // parameters (a closest point onto s2 fails at its pole).
         let (uv1, uv2) = (c.uv2, c.uv1);
         let point = s1.point_at(uv1.0, uv1.1);
-        if out
-            .contacts
-            .iter()
-            .any(|o| o.point.distance_to(&point) <= near)
-        {
-            continue;
-        }
         // Along s2's normal, or s1's where s2's chart has none (a
         // revolved cup's tip): parallel at a contact.
         let Some(n2) = s2
@@ -116,32 +118,45 @@ pub fn find_surface_contacts(
         if g0.abs() > scale.linear {
             continue;
         }
+        let gap = Gap { s2, w2 };
+        let same = |o: &SurfaceContact| {
+            o.point.distance_to(&point) <= near || one_zone(s1, &gap, o.uv1, uv1, scale.linear)
+        };
+        let Some(slot) = slot_for(&out.contacts, g0, same) else {
+            continue;
+        };
         let Ok(classification) = classify_contact(s1, uv1, s2, uv2, scale) else {
             continue;
         };
-        out.contacts.push(SurfaceContact {
-            point,
-            uv1,
-            uv2,
-            gap: g0,
-            classification,
-        });
+        admit(
+            &mut out.contacts,
+            slot,
+            SurfaceContact {
+                point,
+                uv1,
+                uv2,
+                gap: g0,
+                classification,
+            },
+        );
     }
-    for m in back.near_misses {
-        // On s1, at the foot of the point found on s2.
-        let Some(point) = s1
-            .closest_point(&m.point)
-            .and_then(|c| into_window(s1, c, w1))
-            .map(|c| s1.point_at(c.0, c.1))
-        else {
-            continue;
-        };
-        if !out
-            .near_misses
-            .iter()
-            .any(|o| o.point.distance_to(&point) <= near)
-        {
-            out.near_misses.push(NearMiss { point, gap: m.gap });
+    let lists = [
+        (back.near_misses, &mut out.near_misses),
+        (back.deep_extrema, &mut out.deep_extrema),
+    ];
+    for (found, list) in lists {
+        for m in found {
+            // On s1, at the foot of the point found on s2.
+            let Some(point) = s1
+                .closest_point(&m.point)
+                .and_then(|c| into_window(s1, c, w1))
+                .map(|c| s1.point_at(c.0, c.1))
+            else {
+                continue;
+            };
+            if !list.iter().any(|o| o.point.distance_to(&point) <= near) {
+                list.push(NearMiss { point, gap: m.gap });
+            }
         }
     }
     out.contacts.sort_by(|a, b| {
@@ -256,36 +271,43 @@ fn one_sided(
         };
         let point = s1.point_at(uv1.0, uv1.1);
         if g0.abs() > scale.linear {
-            if g0.abs() <= NEAR_MISS_FACTOR * scale.linear
-                && !out
-                    .near_misses
-                    .iter()
-                    .any(|m| m.point.distance_to(&point) <= 10.0 * scale.linear)
+            let list = if g0.abs() <= NEAR_MISS_FACTOR * scale.linear {
+                &mut out.near_misses
+            } else {
+                &mut out.deep_extrema
+            };
+            if !list
+                .iter()
+                .any(|m| m.point.distance_to(&point) <= 10.0 * scale.linear)
             {
-                out.near_misses.push(NearMiss { point, gap: g0 });
+                list.push(NearMiss { point, gap: g0 });
             }
             continue;
         }
         let Some((_, uv2)) = gap.at(s1, uv1) else {
             continue;
         };
-        if out
-            .contacts
-            .iter()
-            .any(|c| c.point.distance_to(&point) <= 10.0 * scale.linear)
-        {
+        let same = |c: &SurfaceContact| {
+            c.point.distance_to(&point) <= 10.0 * scale.linear
+                || one_zone(s1, &gap, c.uv1, uv1, scale.linear)
+        };
+        let Some(slot) = slot_for(&out.contacts, g0, same) else {
             continue;
-        }
+        };
         let Ok(classification) = classify_contact(s1, uv1, s2, uv2, scale) else {
             continue;
         };
-        out.contacts.push(SurfaceContact {
-            point,
-            uv1,
-            uv2,
-            gap: g0,
-            classification,
-        });
+        admit(
+            &mut out.contacts,
+            slot,
+            SurfaceContact {
+                point,
+                uv1,
+                uv2,
+                gap: g0,
+                classification,
+            },
+        );
     }
     out.contacts.sort_by(|a, b| {
         a.uv1
@@ -296,9 +318,98 @@ fn one_sided(
     out
 }
 
+/// The contact Newton reaches on the gap's gradient from `seed` on `s1`
+/// (derivatives by central differences of `step`, parameter units, kept
+/// inside `w1`), classified, when its gap is within `scale.linear`: a
+/// known meeting place refined to the tangency it stands for (two
+/// records of one face pair crossing meet only at a tangent crossing,
+/// tangency design §4.8). `None` when Newton leaves the windows or the
+/// gap there is past the tolerance.
+pub fn contact_from(
+    (s1, w1): (&SurfaceGeometry, ParamWindow),
+    (s2, w2): (&SurfaceGeometry, ParamWindow),
+    seed: (f64, f64),
+    step: f64,
+    scale: ContactScale,
+) -> Option<SurfaceContact> {
+    let gap = Gap { s2, w2 };
+    let (uv1, g0) = newton_critical(s1, &gap, seed, step, w1)?;
+    if g0.abs() > scale.linear {
+        return None;
+    }
+    let (_, uv2) = gap.at(s1, uv1)?;
+    let classification = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
+    Some(SurfaceContact {
+        point: s1.point_at(uv1.0, uv1.1),
+        uv1,
+        uv2,
+        gap: g0,
+        classification,
+    })
+}
+
+/// Whether two contacts found at `a` and `b` on `s1` are one: the gap
+/// stays within the tolerance all the way between them (the linear
+/// tolerance is the resolution, PK-1131). A flat touch (a paraboloid's
+/// tip in a ball of its curvature, the gap quartic) holds its gap
+/// within the tolerance far past ten tolerances, and Newton from
+/// several seeds stopped at points 2e-5 apart there, each kept as its
+/// own touch. Between them along the chart, the shorter way round a
+/// period.
+fn one_zone(
+    s1: &SurfaceGeometry,
+    gap: &Gap<'_>,
+    a: (f64, f64),
+    b: (f64, f64),
+    linear: f64,
+) -> bool {
+    let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s1);
+    let toward = |x: f64, y: f64, period: Option<f64>| {
+        let d = y - x;
+        match period.filter(|p| *p > 0.0) {
+            Some(p) => d - p * (d / p).round(),
+            None => d,
+        }
+    };
+    let (du, dv) = (toward(a.0, b.0, pu), toward(a.1, b.1, pv));
+    (1..ZONE_SAMPLES).all(|k| {
+        let t = k as f64 / ZONE_SAMPLES as f64;
+        gap.at(s1, (a.0 + t * du, a.1 + t * dv))
+            .is_some_and(|(x, _)| x.abs() <= linear)
+    })
+}
+
+/// Where a contact of gap `g0` goes among `found`: `None` when one it is
+/// the same as (`same`) already stands at a gap as small, else
+/// `Some(Some(i))` to replace the `i`th, `Some(None)` to add it. Within
+/// one zone the touch is where the gap is extreme (a flat touch's tip,
+/// not a point beside it where Newton stopped).
+fn slot_for(
+    found: &[SurfaceContact],
+    g0: f64,
+    same: impl Fn(&SurfaceContact) -> bool,
+) -> Option<Option<usize>> {
+    match found.iter().position(same) {
+        Some(i) if found[i].gap.abs() <= g0.abs() => None,
+        Some(i) => Some(Some(i)),
+        None => Some(None),
+    }
+}
+
+/// Puts `c` in the slot [`slot_for`] chose.
+fn admit(found: &mut Vec<SurfaceContact>, slot: Option<usize>, c: SurfaceContact) {
+    match slot {
+        Some(i) => found[i] = c,
+        None => found.push(c),
+    }
+}
+
+/// Intervals of the segment [`one_zone`] samples.
+const ZONE_SAMPLES: usize = 8;
+
 /// Whether the window spans the whole period of `s`'s u and v.
 fn full_periods(s: &SurfaceGeometry, w: ParamWindow) -> (bool, bool) {
-    let (pu, pv) = s.parameter_periodicity();
+    let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s);
     let spans = |(lo, hi): (f64, f64), p: Option<f64>| {
         p.is_some_and(|p| (hi - lo).abs() >= p * (1.0 - 1e-9))
     };
@@ -316,7 +427,13 @@ impl Gap<'_> {
     /// `None` when the closest point lies outside `s2`'s window.
     fn at(&self, s1: &SurfaceGeometry, uv: (f64, f64)) -> Option<(f64, (f64, f64))> {
         let p = s1.point_at(uv.0, uv.1);
-        let c = self.s2.closest_point(&p)?;
+        self.reading(&p, self.s2.closest_point(&p)?)
+    }
+
+    /// The gap of `p` read at the foot `c` on `s2`; `None` outside its
+    /// window.
+    fn reading(&self, p: &Point3, c: (f64, f64)) -> Option<(f64, (f64, f64))> {
+        let p = *p;
         let c = into_window(self.s2, c, self.w2)?;
         let q = self.s2.point_at(c.0, c.1);
         let n = self.s2.normal_at(c.0, c.1);
@@ -328,7 +445,7 @@ impl Gap<'_> {
 /// `uv` moved by whole periods into `w`, padded by a hundredth of its
 /// extent; `None` if it lies outside.
 fn into_window(s: &SurfaceGeometry, uv: (f64, f64), w: ParamWindow) -> Option<(f64, f64)> {
-    let (pu, pv) = s.parameter_periodicity();
+    let (pu, pv) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(s);
     let fit = |x: f64, (lo, hi): (f64, f64), period: Option<f64>| -> Option<f64> {
         let pad = 0.01 * (hi - lo).abs();
         let (lo, hi) = (lo.min(hi) - pad, lo.max(hi) + pad);
@@ -346,79 +463,13 @@ fn into_window(s: &SurfaceGeometry, uv: (f64, f64), w: ParamWindow) -> Option<(f
     Some((fit(uv.0, w.0, pu)?, fit(uv.1, w.1, pv)?))
 }
 
-/// Damped Newton on `∇g = 0` from `seed`, derivatives by central
-/// differences of step `h` (parameter units), kept inside `w`.
-fn newton_critical(
-    s1: &SurfaceGeometry,
-    gap: &Gap<'_>,
-    seed: (f64, f64),
-    h: f64,
-    w: ParamWindow,
-) -> Option<((f64, f64), f64)> {
-    let g = |u: f64, v: f64| gap.at(s1, (u, v)).map(|(x, _)| x);
-    // A step leaving the window wraps across a whole period, else
-    // stops at the edge (a contact at a pole lies on it).
-    let (wrap_u, wrap_v) = full_periods(s1, w);
-    let (pu, pv) = s1.parameter_periodicity();
-    let settle = |x: f64, (lo, hi): (f64, f64), wrap: bool, period: Option<f64>| {
-        let (lo, hi) = (lo.min(hi), lo.max(hi));
-        match period.filter(|_| wrap) {
-            Some(p) => lo + (x - lo).rem_euclid(p),
-            None => x.clamp(lo, hi),
-        }
-    };
-    let (mut u, mut v) = seed;
-    let mut mu = 1e-6;
-    for _ in 0..NEWTON_STEPS {
-        let c = g(u, v)?;
-        let (e, wv, n, s) = (g(u + h, v)?, g(u - h, v)?, g(u, v + h)?, g(u, v - h)?);
-        let (ne, nw, se, sw) = (
-            g(u + h, v + h)?,
-            g(u - h, v + h)?,
-            g(u + h, v - h)?,
-            g(u - h, v - h)?,
-        );
-        let gu = (e - wv) / (2.0 * h);
-        let gv = (n - s) / (2.0 * h);
-        let huu = (e - 2.0 * c + wv) / (h * h);
-        let hvv = (n - 2.0 * c + s) / (h * h);
-        let huv = (ne - nw - se + sw) / (4.0 * h * h);
-        // Levenberg–Marquardt on the gradient: (H + μ|H|) Δ = −∇g.
-        let scale = huu.abs().max(hvv.abs()).max(1e-300);
-        let (a, b, d) = (huu + mu * scale, huv, hvv + mu * scale);
-        let det = a * d - b * b;
-        if det.abs() <= 1e-300 {
-            mu *= 10.0;
-            continue;
-        }
-        let du = -(d * gu - b * gv) / det;
-        let dv = -(-b * gu + a * gv) / det;
-        let (nu, nv) = (
-            settle(u + du, w.0, wrap_u, pu),
-            settle(v + dv, w.1, wrap_v, pv),
-        );
-        // Accept a step that does not grow the gradient.
-        let grad_now = (gu * gu + gv * gv).sqrt();
-        let next = (
-            (g(nu + h, nv)? - g(nu - h, nv)?) / (2.0 * h),
-            (g(nu, nv + h)? - g(nu, nv - h)?) / (2.0 * h),
-        );
-        let grad_next = (next.0 * next.0 + next.1 * next.1).sqrt();
-        if grad_next <= grad_now {
-            (u, v) = (nu, nv);
-            mu = (mu * 0.3).max(1e-12);
-            if du.abs().max(dv.abs()) <= 1e-9 * h.max(1e-12) * 1e3 {
-                break;
-            }
-        } else {
-            mu *= 10.0;
-            if mu > 1e8 {
-                break;
-            }
-        }
-    }
-    Some(((u, v), g(u, v)?))
-}
+#[path = "contact_discovery_newton.rs"]
+mod newton;
+
+#[path = "contact_discovery_planes.rs"]
+mod planes;
+use newton::newton_critical;
+pub(crate) use planes::planes_meet_at_an_angle;
 
 #[cfg(test)]
 #[path = "contact_discovery_twin_tests.rs"]

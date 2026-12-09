@@ -6,6 +6,7 @@
 use crate::geometry::intersection::degeneracy::DefaultDegeneracyHandler;
 use crate::geometry::intersection::intersect_surfaces_with_handler;
 use crate::geometry::intersection::surface_subdivision::Aabb;
+use crate::geometry::intersection::touch_ring::is_touch_ring_of;
 use crate::geometry::surface::SurfaceEval;
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
@@ -13,7 +14,6 @@ use crate::validation::bvh::Bvh;
 use popkern_math::hash::FastHashSet as HashSet;
 
 use super::self_intersection_helpers::{TraceSurfacePatch, trace_self_intersection_candidate};
-use super::self_intersection_same_surface::same_surface_domains_disjoint;
 
 /// A face's pcurve-sampled `(u, v)` trim window.
 type UvWindow = ((f64, f64), (f64, f64));
@@ -303,12 +303,10 @@ impl BRep {
 
             // SAME-SURFACE patch exemption (PK-308) — see
             // `self_intersection_same_surface.rs`.
-            if same_surface_domains_disjoint(
-                &surf_i.geometry,
-                &surf_j.geometry,
-                positions_i,
-                positions_j,
-                &self.tolerance,
+            if self.same_surface_apart(
+                (face_keys[i], face_keys[j]),
+                (&surf_i.geometry, &surf_j.geometry),
+                (positions_i, positions_j),
             ) {
                 continue;
             }
@@ -447,6 +445,11 @@ impl BRep {
                 &coarse_tol,
                 &DefaultDegeneracyHandler,
             );
+            // A closed curve round a touch is the touch, no crossing
+            // (asked only of a curve the trims read as crossing: costly).
+            let (wi, wj) = (((u0i, u1i), (v0i, v1i)), ((u0j, u1j), (v0j, v1j)));
+            let (si, sj) = ((&surf_i.geometry, wi), (&surf_j.geometry, wj));
+            let touch = |c: &_| is_touch_ring_of(c, si, sj, &self.tolerance);
             match result {
                 Ok(ref r) => r.intersections.iter().any(|intersection| {
                     self.intersection_overlaps_face_trims(
@@ -456,7 +459,7 @@ impl BRep {
                         &surf_j.geometry,
                         intersection,
                         linear_tol,
-                    )
+                    ) && !touch(intersection)
                 }),
                 _ => false,
             }

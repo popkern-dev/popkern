@@ -14,46 +14,55 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::shell_contact::{ContactExtent, shell_findings};
+#[cfg(test)]
 use super::zero_thickness::zero_thickness_findings;
 use crate::error::{BoolError, NonManifoldContact};
 use crate::options::NonManifoldPolicy;
 
-/// Where the pieces of `brep` touch, and whether a touch has area.
-fn findings(brep: &BRep, tolerance: &Tolerance) -> (Vec<NonManifoldContact>, bool) {
+/// Where the pieces of `brep` touch, by the searches (the validators'
+/// reading, W3e): the tests' check that pieces touch where
+/// construction said.
+#[cfg(test)]
+pub(crate) fn touch_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifoldContact> {
     let mut all: Vec<NonManifoldContact> = zero_thickness_findings(brep, tolerance)
         .into_iter()
         .map(|(contact, _)| contact)
         .collect();
-    let mut area = false;
-    for finding in shell_findings(brep, tolerance) {
-        area |= finding.extent == ContactExtent::Area;
-        all.push(finding.contact);
-    }
+    all.extend(
+        shell_findings(brep, tolerance)
+            .into_iter()
+            .map(|f| f.contact),
+    );
     if all.is_empty() {
-        // One shell touching itself (PK-1155).
         all = super::self_contact::self_contacts(brep, tolerance);
     }
-    (all, area)
+    all
 }
 
-/// Where the pieces of `brep` touch (none for a body whose lumps are
-/// apart).
-pub(crate) fn touch_contacts(brep: &BRep, tolerance: &Tolerance) -> Vec<NonManifoldContact> {
-    findings(brep, tolerance).0
+/// Whether two pieces of `brep` coincide over an area: a touch with
+/// area is no contact (those pieces should have merged there), so the
+/// result is invalid as pieces. Validation of the result, not where it
+/// touches: the contacts are construction's.
+fn pieces_share_area(brep: &BRep, tolerance: &Tolerance) -> bool {
+    shell_findings(brep, tolerance)
+        .iter()
+        .any(|f| f.extent == ContactExtent::Area)
 }
 
-/// Accept `body` as manifold pieces: no touch with area, and under the
-/// split policy each piece valid on its own (under the general policy a
-/// piece may touch itself — a solid meeting itself along an edge — which
-/// the glue closes and the glued body is validated whole), or decline
-/// with the contacts.
+/// Accept `body` as manifold pieces touching at `contacts` (the contact
+/// reading's, W3e): no touch with area, and under the split policy each
+/// piece valid on its own (under the general policy a piece may touch
+/// itself — a solid meeting itself along an edge — which the glue
+/// closes and the glued body is validated whole), or decline with the
+/// contacts.
 pub(crate) fn accept_split(
     body: BRep,
+    contacts: &[NonManifoldContact],
     tolerance: &Tolerance,
     policy: NonManifoldPolicy,
 ) -> Result<BRep, BoolError> {
-    let (contacts, area) = findings(&body, tolerance);
-    if area {
+    let contacts = contacts.to_vec();
+    if pieces_share_area(&body, tolerance) {
         return Err(BoolError::NonManifoldResult { contacts });
     }
     if policy == NonManifoldPolicy::General {

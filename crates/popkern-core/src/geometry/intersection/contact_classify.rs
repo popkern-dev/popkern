@@ -117,6 +117,12 @@ pub struct ContactClassification {
     pub floor: f64,
     /// The ring radius and sign changes, when the ring decided.
     pub ring: Option<(f64, usize)>,
+    /// Whether every reading taken agrees the surfaces do not cross at
+    /// the point: an `Undecided` contact whose two rings both read no
+    /// sign change, differing only in where the gap stays within the
+    /// tolerance (a touch, a tangent curve or a coincidence, not a
+    /// crossing). `false` wherever a crossing is not excluded.
+    pub no_crossing: bool,
 }
 
 /// Classify the contact of `s1` at `uv1` with `s2` at `uv2`, two
@@ -128,6 +134,21 @@ pub struct ContactClassification {
 /// (no tangency: the surfaces cross transversally there) or the two
 /// parameters are not one point, within `scale.linear`.
 pub fn classify_contact(
+    s1: &SurfaceGeometry,
+    uv1: (f64, f64),
+    s2: &SurfaceGeometry,
+    uv2: (f64, f64),
+    scale: ContactScale,
+) -> Result<ContactClassification, CoreError> {
+    let classified = classify_contact_at(s1, uv1, s2, uv2, scale)?;
+    if let SurfaceContactKind::Undecided { reason } = &classified.kind {
+        crate::trace::undecided("SurfaceContactKind::Undecided", reason);
+    }
+    Ok(classified)
+}
+
+/// [`classify_contact`] before its undecided outcome is recorded.
+fn classify_contact_at(
     s1: &SurfaceGeometry,
     uv1: (f64, f64),
     s2: &SurfaceGeometry,
@@ -151,7 +172,8 @@ pub fn classify_contact(
         unit_normal(s, uv)
             .or_else(|| s.normal_at(uv.0, uv.1).normalized())
             .or_else(|| {
-                ring::beside_pole(s, uv, 1e-9).and_then(|w| s.normal_at(w.0, w.1).normalized())
+                ring::beside_degenerate_jacobian(s, uv, 1e-9)
+                    .and_then(|w| s.normal_at(w.0, w.1).normalized())
             })
     };
     let n = normal(s1, uv1)
@@ -177,7 +199,9 @@ pub fn classify_contact(
     // of radius 1 in a cup, read on a ring of radius 2.5, PK-1179).
     // At a pole the forms are none: the bending is read just beside it.
     let beside = |s: &SurfaceGeometry, uv: (f64, f64), f: Option<[[f64; 2]; 2]>| {
-        f.or_else(|| ring::beside_pole(s, uv, 1e-3).and_then(|w| frame_form(s, w, n, e1, e2)))
+        f.or_else(|| {
+            ring::beside_degenerate_jacobian(s, uv, 1e-3).and_then(|w| frame_form(s, w, n, e1, e2))
+        })
     };
     let bending = [beside(s1, uv1, form1), beside(s2, uv2, form2)]
         .into_iter()
@@ -201,6 +225,7 @@ pub fn classify_contact(
         eigenvalues: eigen.map(|(l, _)| l),
         floor,
         ring: None,
+        no_crossing: false,
     };
     if let Some(([lo, hi], [d_lo, d_hi])) = eigen
         && lo.abs() > floor
@@ -229,6 +254,14 @@ pub fn classify_contact(
         return Ok(ContactClassification { kind, ..base });
     }
     // Second order cannot tell: the ring decides, at two radii.
+    if !crate::mechanism::enabled(crate::mechanism::Mechanism::ClassifierRing) {
+        return Ok(ContactClassification {
+            kind: SurfaceContactKind::Undecided {
+                reason: "second order cannot tell (the ring step is off)".into(),
+            },
+            ..base
+        });
+    }
     let largest = eigen.map_or(0.0, |([lo, hi], _)| lo.abs().max(hi.abs()));
     let rho = if largest > floor {
         // Where the bending direction's gap is 8ε: well above the band.
@@ -263,6 +296,7 @@ pub fn classify_contact(
                 ),
             },
             ring: Some((rho, outer.sign_changes)),
+            no_crossing: outer.sign_changes == 0 && inner.sign_changes == 0,
             ..base
         });
     }

@@ -1,44 +1,45 @@
 //! Differential marching for surface-surface intersection curves.
 
-#[path = "marching_linalg.rs"]
-mod marching_linalg;
-
-#[path = "marching_newton.rs"]
-pub mod marching_newton;
-
 #[path = "marching_helpers.rs"]
 mod marching_helpers;
-
-#[allow(unused_imports)]
-use marching_helpers::estimate_normal_near_singularity;
+#[path = "marching_linalg.rs"]
+mod marching_linalg;
+#[path = "marching_newton.rs"]
+pub mod marching_newton;
 use marching_helpers::{
-    exits_window, find_tangent_march_direction, principal_branch_seed, recover_singular_normal,
-    wrap_parameter,
+    arrival_alignment, exits_window, find_tangent_march_direction, principal_branch_seed,
+    recover_singular_normal, wrap_parameter,
 };
 
 pub(crate) use marching_newton::march_project;
 use marching_newton::march_project_with_iters;
 pub use marching_newton::{BoundaryPin, refine_boundary_crossing};
 
+use crate::geometry::Point3;
 use crate::geometry::intersection::adaptive_step::{
-    curvature_based_step, estimate_intersection_curvature,
+    curvature_based_step, estimate_intersection_curvature, sag_step_ceiling,
 };
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
-#[allow(unused_imports)]
-use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 
 #[path = "marching_types.rs"]
 mod marching_types;
+pub(crate) use marching_types::MarchEnd;
 pub use marching_types::{BranchPoint, MarchSample};
 
+#[path = "marching_crossing.rs"]
+mod marching_crossing;
+#[path = "marching_crossing_ring.rs"]
+mod marching_crossing_ring;
+pub(crate) use marching_crossing::departures_at_ends;
 #[path = "marching_rebranch.rs"]
 mod marching_rebranch;
 use marching_rebranch::rebranch_out_of_window;
 pub(crate) use marching_rebranch::rebranch_sample_pub;
 
-/// March in one direction along the intersection curve.
+/// March in one direction along the intersection curve: its samples,
+/// and how it ended (`MarchEnd`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn march_one_direction(
     surface1: &SurfaceGeometry,
@@ -51,8 +52,8 @@ pub(crate) fn march_one_direction(
     direction_sign: f64,
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
-) -> Vec<MarchSample> {
-    let max_steps = 200_000;
+) -> (Vec<MarchSample>, MarchEnd) {
+    let max_steps = 400_000;
     let epsilon = tolerance.solver();
     let min_step = tolerance.linear();
     let max_step = tolerance.linear() * 1000.0;
@@ -65,18 +66,16 @@ pub(crate) fn march_one_direction(
     // arc 10 while the sag bound allowed 3.4× the step. Flat regions
     // (curvature below resolution) keep the tolerance-scaled ceiling
     // — sag imposes no bound there and unbounded growth would jump
-    // features. The ×16 headroom bounds the worst case explicitly.
+    // features. Past the ×16 cap: `sag_step_ceiling`.
     let mut step_ceiling = max_step;
     let mut step_size = tolerance.linear() * 50.0;
-    // Branch point candidates detected during march (spec §2.4).
-    // Used by find_branch_points in starting_points.rs to seed
-    // additional curve traces from branch locations.
+    // Branch point candidates detected during march (spec §2.4), seeds
+    // for further traces (find_branch_points in starting_points.rs).
     #[allow(unused_assignments)]
     let mut branch_points: Vec<BranchPoint> = Vec::new();
 
     let mut samples = vec![start.clone()];
-    // Termination cause for the march trace: every break overwrites it.
-    let mut termination = "step-budget";
+    let mut termination = "step-budget"; // the trace's cause; breaks overwrite
     // Wrong-preimage landings allow a few halve-and-retry attempts
     // (a smaller step near the phantom boundary can stay real), but
     // a march that keeps converging into the extrapolated basin must
@@ -84,16 +83,22 @@ pub(crate) fn march_one_direction(
     // ~800k times on one two-start rod cut (5× wall time, measured).
     let mut phantom_retries = 0u32;
     let mut phantom_cache: Vec<Point3> = Vec::new();
-    // ORBIT GUARD state (see the near-return check after the strict
-    // closure test): accumulated arc, arc at the last counted
-    // near-return, and how many well-separated near-returns failed
-    // strict closure.
+    // ORBIT GUARD state (see the near-return check after the strict closure
+    // test): arc so far, at the last near-return (the start: a march ramping
+    // its step up stays in the band past 20 samples, and its departure is no
+    // return; scene 119), and the near-returns.
     let mut arc_acc = 0.0_f64;
-    let mut last_near_arc = f64::NEG_INFINITY;
+    let mut last_near_arc = 0.0_f64;
     let mut near_returns = 0u32;
     let mut stalls = 0u32; // STALL GUARD run length
+    // A tangent crossing ends the trace (`marching_crossing`).
+    let crossing = marching_crossing::Crossing::new(
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+        tolerance,
+    );
 
-    for _ in 0..max_steps {
+    'march: for _ in 0..max_steps {
         let current = &samples[samples.len() - 1];
 
         // Compute surface normals at current parameters.
@@ -142,8 +147,11 @@ pub(crate) fn march_one_direction(
         let t_raw = n1.cross(&n2);
         let t_len = t_raw.length();
 
-        // Check tangency: surfaces are tangent when cross product is near zero.
-        let t_normalized = if t_len < epsilon {
+        // Tangent where the normals' angle has a near-zero sine. Chart
+        // normals carry the charts' speeds: at a thousandth scale the
+        // bare |N1 x N2| read 3e-13 at a 0.17 crossing and the march
+        // stalled at the tolerance step (SW-E 765).
+        let t_normalized = if t_len < epsilon * n1.length() * n2.length() {
             let angle = n1.angle_to(&n2);
             if handler.on_tangent_during_march(&current.point, angle) {
                 termination = "tangency";
@@ -235,12 +243,15 @@ pub(crate) fn march_one_direction(
                     let curvature = estimate_intersection_curvature(
                         surface1, sample.u1, sample.v1, surface2, sample.u2, sample.v2,
                     );
-                    let curvature_cap = curvature_based_step(
+                    let sag_ceiling = sag_step_ceiling(
+                        (surface1, (sample.u1, sample.v1)),
+                        (surface2, (sample.u2, sample.v2)),
                         curvature,
                         tolerance.linear(),
-                        min_step,
                         max_step * 16.0,
                     );
+                    let curvature_cap =
+                        curvature_based_step(curvature, tolerance.linear(), min_step, sag_ceiling);
                     if curvature_cap < step_size {
                         step_size = step_size * 0.7 + curvature_cap * 0.3;
                     }
@@ -294,17 +305,6 @@ pub(crate) fn march_one_direction(
 
                         // Near-tangent stepping: the |S1-S2| < ε
                         // convergence band localizes the curve only to
-                        // a width of ~ε/sin across, so steps BELOW that
-                        // width trace residual noise, not the curve —
-                        // the former reduction crushed the step toward
-                        // min_step here and ground 10k-step fragments
-                        // on grazing fillet contact. The band is the
-                        // honest step floor; when it exceeds the
-                        // maximum step, the intersection is not
-                        // resolvable as a curve at this tolerance and
-                        // the trace ends.
-                        // Near-tangent stepping: the |S1-S2| < ε
-                        // convergence band localizes the curve only to
                         // a width of ~ε/sin across, so steps BELOW the
                         // band width trace residual noise, not the
                         // curve — the former reduction crushed the
@@ -324,16 +324,13 @@ pub(crate) fn march_one_direction(
                         }
                     }
 
-                    // Wrap parameters for periodic surfaces before the
-                    // domain check — including geometrically-closed
-                    // NURBS charts, whose seam is not a boundary of
-                    // the surface, only of the chart (the wrap keeps
-                    // evaluation inside the chart; see
-                    // `geometry::chart_periods`).
+                    // Wrap periodic parameters before the domain check,
+                    // closed NURBS charts too (their seam bounds only the
+                    // chart; `geometry::chart_periods`).
                     let (period_u1, period_v1) =
-                        crate::geometry::chart_periods::marching_periods(surface1);
+                        crate::geometry::chart::ChartDescriptor::periods_of(surface1);
                     let (period_u2, period_v2) =
-                        crate::geometry::chart_periods::marching_periods(surface2);
+                        crate::geometry::chart::ChartDescriptor::periods_of(surface2);
                     sample.u1 = wrap_parameter(sample.u1, u1_range, period_u1);
                     sample.v1 = wrap_parameter(sample.v1, v1_range, period_v1);
                     sample.u2 = wrap_parameter(sample.u2, u2_range, period_u2);
@@ -348,19 +345,8 @@ pub(crate) fn march_one_direction(
                     let exits_v2 = exits_window(sample.v2, v2_range, period_v2);
                     if exits_u1 || exits_v1 || exits_u2 || exits_v2 {
                         termination = "domain-exit";
-                        if crate::trace::trace_enabled("march") {
-                            eprintln!(
-                                "      [march-exit] u1={:.6} v1={:.6} u2={:.6} v2={:.6} flags {}{}{}{} w1={u1_range:?} {v1_range:?} w2={u2_range:?} {v2_range:?}",
-                                sample.u1,
-                                sample.v1,
-                                sample.u2,
-                                sample.v2,
-                                exits_u1 as u8,
-                                exits_v1 as u8,
-                                exits_u2 as u8,
-                                exits_v2 as u8
-                            );
-                        }
+                        let flags = [exits_u1, exits_v1, exits_u2, exits_v2];
+                        trace_march_exit(&sample, flags, [u1_range, v1_range, u2_range, v2_range]);
                         // Exited domain; stop marching in this
                         // direction. The exiting sample IS emitted:
                         // window trimming downstream refines the
@@ -375,27 +361,40 @@ pub(crate) fn march_one_direction(
                         // 3.3e-5 off the span surface — PK-443).
                         samples.push(sample);
                         trace_march_termination(termination, &samples);
-                        return samples;
+                        return (samples, MarchEnd::Open);
                     }
 
-                    // Check for closure: use step_size as the tolerance since
-                    // the march can only land within one step of the start.
-                    // Require enough steps to have traversed a meaningful
-                    // distance (avoid false closure on first few steps).
+                    // Closure: back within a step of the start, the gap under a
+                    // quarter of the arc (a chord falls that short only where the
+                    // trace turned back), the arc past the ball, arriving the
+                    // start's way. A step count closed in 15 on lap two (1392);
+                    // the ball alone, a third of a small loop under the
+                    // near-tangent floor (1043, 935); a thin loop's far branch
+                    // passed its start 8.6e-4 off (375). A loop closing through
+                    // a tangent crossing ends at it, as its march back from the
+                    // departure did (1060: 4.8e-5 short, the record dangled).
                     let min_steps_before_closure_check = 20;
                     let closure_tol = step_size * 1.5;
                     let dist_to_start = sample.point.distance_to(&start.point);
-                    if samples.len() > min_steps_before_closure_check && dist_to_start < closure_tol
+                    let prev_point = samples[samples.len() - 1].point;
+                    arc_acc += sample.point.distance_to(&prev_point);
+                    let alignment = arrival_alignment(&samples, prev_point, sample.point);
+                    if dist_to_start < closure_tol.min(0.25 * arc_acc)
+                        && arc_acc > 2.0 * closure_tol
+                        && alignment > 0.0
                     {
                         samples.push(sample);
+                        if crossing.closes_at_crossing(&mut samples, step_size) {
+                            termination = "tangent-crossing";
+                            break 'march;
+                        }
                         trace_march_termination("closure", &samples);
-                        return samples;
+                        return (samples, MarchEnd::Closed);
                     }
 
-                    // ORBIT GUARD: a trace that keeps returning NEAR
-                    // its start without ever strictly closing is
-                    // re-traversing the same near-closed contact ring
-                    // — a numerical orbit, not new geometry. Measured
+                    // ORBIT GUARD: a trace returning NEAR its start without
+                    // strictly closing re-traverses the same near-closed
+                    // ring — a numerical orbit, not new geometry. Measured
                     // (PK-460, conic cube corner): a near-tangent
                     // ring of circumference ~1 returned to within
                     // 3.8e-3..7.6e-3 of its start (strict closure
@@ -404,11 +403,9 @@ pub(crate) fn march_one_direction(
                     // peak RSS, an OOM SIGKILL in the sweep. Two
                     // near-returns separated by a full lap of arc
                     // certify the orbit; terminating there hands
-                    // downstream the same honestly-named truncation
-                    // the step budget produced, at lap ~2 instead of
-                    // lap ~400. Open marches (a thread helix) never
-                    // return near their start; genuinely closed
-                    // loops strictly close on the first lap.
+                    // downstream the step budget's truncation at lap ~2,
+                    // not ~400. Open marches (a thread helix) never return
+                    // near their start; closed loops close on lap one.
                     //
                     // A near-return counts ONLY when the march passes
                     // the start region travelling in the START'S OWN
@@ -421,26 +418,17 @@ pub(crate) fn march_one_direction(
                     // the direction-blind guard truncated it mid-curve
                     // and the boolean failed validation at 6.9e-5).
                     let near_band = closure_tol * 8.0;
-                    let prev_point = samples[samples.len() - 1].point;
-                    arc_acc += sample.point.distance_to(&prev_point);
                     if samples.len() > min_steps_before_closure_check
                         && dist_to_start < near_band
                         && arc_acc - last_near_arc > 50.0 * near_band
+                        && alignment > 0.9
                     {
-                        let aligned = {
-                            let step_dir = sample.point - prev_point;
-                            let start_dir = samples[1].point - samples[0].point;
-                            let lens = step_dir.length() * start_dir.length();
-                            lens > 1e-30 && step_dir.dot(&start_dir) / lens > 0.9
-                        };
-                        if aligned {
-                            last_near_arc = arc_acc;
-                            near_returns += 1;
-                            if near_returns >= 2 {
-                                samples.push(sample);
-                                trace_march_termination("orbit-no-closure", &samples);
-                                return samples;
-                            }
+                        last_near_arc = arc_acc;
+                        near_returns += 1;
+                        if near_returns >= 2 {
+                            samples.push(sample);
+                            trace_march_termination("orbit-no-closure", &samples);
+                            return (samples, MarchEnd::Open);
                         }
                     }
 
@@ -453,9 +441,12 @@ pub(crate) fn march_one_direction(
                     if stalls >= 64 {
                         samples.push(sample);
                         trace_march_termination("stalled", &samples);
-                        return samples;
+                        return (samples, MarchEnd::Open);
                     }
-                    samples.push(sample);
+                    if crossing.push(&mut samples, sample, t_normalized, step_size) {
+                        termination = "tangent-crossing";
+                        break 'march;
+                    }
                     succeeded = true;
                     break;
                 }
@@ -470,20 +461,29 @@ pub(crate) fn march_one_direction(
         }
 
         if !succeeded {
-            termination = "newton-exhausted";
-            trace_march_exhaustion(surface1, surface2, samples.last());
+            // Newton gives out at a tangent crossing: the trace ends there.
+            termination = match crossing.rescue(&mut samples, t_normalized, step_size) {
+                true => "tangent-crossing",
+                false => "newton-exhausted",
+            };
+            if termination == "newton-exhausted" {
+                trace_march_exhaustion(surface1, surface2, samples.last());
+            }
             break;
         }
     }
     trace_march_termination(termination, &samples);
-
-    samples
+    let end = match termination {
+        "tangent-crossing" => MarchEnd::Node,
+        _ => MarchEnd::Open,
+    };
+    (samples, end)
 }
 
 #[path = "marching_bidirectional.rs"]
 mod marching_bidirectional;
 pub(crate) use marching_bidirectional::march;
-use marching_bidirectional::{trace_march_exhaustion, trace_march_termination};
+use marching_bidirectional::{trace_march_exhaustion, trace_march_exit, trace_march_termination};
 
 #[cfg(test)]
 #[path = "marching_tests.rs"]

@@ -16,6 +16,7 @@ use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use super::clip_residue_reach::residue_ends_on_owner_boundary;
 use super::clip_uv::{UvClipResult, clip_curve_to_crossings, clip_curve_wrapped, uv_clip_one_face};
 
 #[path = "clip_window_sets.rs"]
@@ -43,7 +44,7 @@ pub(crate) fn clip_curve_uv_space(
     face_b: FaceHandle,
     curve: &CurveOnSurface,
     residues: Option<&mut Vec<crate::clip::TrimResidue>>,
-    cache: &mut super::clip_pierce_windows::PierceInventoryCache,
+    cache: &mut super::clip_pierce_cache::PierceInventoryCache,
 ) -> Vec<CurveOnSurface> {
     // OFF-PRINCIPAL-BRANCH RETRY (PK-480, PK-564): a record pcurve can
     // sit whole periods from a face whose chart occupies a NEGATIVE
@@ -127,7 +128,7 @@ fn clip_curve_uv_space_tuned(
     face_b: FaceHandle,
     curve: &CurveOnSurface,
     residues: Option<&mut Vec<crate::clip::TrimResidue>>,
-    cache: &mut super::clip_pierce_windows::PierceInventoryCache,
+    cache: &mut super::clip_pierce_cache::PierceInventoryCache,
 ) -> Vec<CurveOnSurface> {
     let trace = popkern_core::trace::trace_enabled("clip");
     if trace {
@@ -180,8 +181,34 @@ fn clip_curve_uv_space_tuned(
             super::clip_boundary_gaps::cut_boundary_gaps(brep, face, uv, closed, tuned)
         })
     };
-    let clip_a = clip_one(brep_a, face_a, &curve.curve_uv1);
-    let clip_b = clip_one(brep_b, face_b, &curve.curve_uv2);
+    let mut clip_a = clip_one(brep_a, face_a, &curve.curve_uv1);
+    let mut clip_b = clip_one(brep_b, face_b, &curve.curve_uv2);
+    // A closed record read outside a face may ride its boundary edge
+    // within the reach between two junctions: that stretch is the edge,
+    // lying on the other face (`clip_boundary_coincident`, PK-1311).
+    let mut coincident_points: Vec<(f64, popkern_core::geometry::Point3)> = Vec::new();
+    if curve.is_closed && pierce_scope {
+        for (clip, x_is_a) in [(&mut clip_a, true), (&mut clip_b, false)] {
+            if !matches!(clip, UvClipResult::Outside) {
+                continue;
+            }
+            let ((bx, fx), (bo, fo)) = if x_is_a {
+                ((brep_a, face_a), (brep_b, face_b))
+            } else {
+                ((brep_b, face_b), (brep_a, face_a))
+            };
+            if let Some((ws, pts)) =
+                super::clip_boundary_coincident::boundary_coincident_windows(bx, fx, bo, fo, curve)
+            {
+                if trace {
+                    eprintln!("  [uvclip] {fx:?}: boundary-coincident stretches {ws:?}");
+                }
+                *clip = UvClipResult::Windows(ws);
+                cache.record_boundary_coincident(pts.iter().map(|q| q.1));
+                coincident_points.extend(pts);
+            }
+        }
+    }
 
     let name = |r: &UvClipResult| match r {
         UvClipResult::NoPcurves => "NoPcurves".to_string(),
@@ -202,85 +229,19 @@ fn clip_curve_uv_space_tuned(
                 name(&clip_b)
             );
         }
-        // DROPPED-SIDE RESIDUES (PK-465): a record fully outside ONE
-        // face's trim still partitions the OTHER face wherever that
-        // side produced real windows — the record's surface keeps
-        // crossing it. Measured on the angled tap: the thread tool's
-        // ridge-root band runs flush along the drilled bore wall and
-        // exits the plate through the mouth opening; its plate-top
-        // crossing records clip to A=Outside (they lie inside the
-        // mouth ellipse), the band kept walking top-to-bottom as one
-        // region, classified whole from a below-plate sample, and
-        // the served body carried the band's above-plate flap as a
-        // masked ghost weave (55 self-twinned strands). Emit the
-        // windowed side's spans as single-face residues instead of
-        // discarding the partition outright. Same gating as the
-        // joint-window residue block below.
-        // Scope: only records whose Outside verdict is the IN-HOLE
-        // shape — inside the face's OUTER trim but inside an inner
-        // loop (the other operand's surface exits through the
-        // opening; the mouth of a drilled hole is the measured
-        // case). A record truly outside the outer trim partitions
-        // nothing real on the other face's material — emitting those
-        // as slits wove phantom boundaries through a flush union
-        // (measured: the project-box boss union's serve deviated
-        // 7.8e-3 with unscoped emission).
-        let outside_is_in_hole = |outside_a: bool| -> bool {
-            use popkern_core::geometry::curve::CurveEval as _;
-            let (brep, face, uv) = if outside_a {
-                (brep_a, face_a, &curve.curve_uv1)
-            } else {
-                (brep_b, face_b, &curve.curve_uv2)
-            };
-            let (t0, t1) = uv.parameter_range();
-            let q = uv.point_at(0.5 * (t0 + t1));
-            crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
-                && !crate::split_inner_loop::point_inside_face_region_uv(
-                    brep,
-                    face,
-                    q,
-                    &brep.tolerance,
-                )
-        };
+        // DROPPED-SIDE RESIDUES (PK-465): see `dropped_side_residues`.
         if let Some(res) = residues
             && EMIT_TRIM_RESIDUES
             && open_windows_allowed
             && pierce_scope
-            && outside_is_in_hole(matches!(clip_a, UvClipResult::Outside))
         {
-            let (t_min, t_max) = curve.curve_3d.parameter_range();
-            let span_eps = (t_max - t_min).abs().max(1e-12) * 1e-6;
-            let mut push_windows = |ws: &[(f64, f64)], owner_is_a: bool| {
-                for &(t_enter, t_exit) in ws {
-                    if t_exit - t_enter < span_eps || t_exit > t_max + 1e-12 {
-                        continue;
-                    }
-                    let (Some(clipped_3d), Some(clipped_uv1), Some(clipped_uv2)) = (
-                        clip_curve_to_crossings(&curve.curve_3d, t_enter, t_exit),
-                        clip_curve_to_crossings(&curve.curve_uv1, t_enter, t_exit),
-                        clip_curve_to_crossings(&curve.curve_uv2, t_enter, t_exit),
-                    ) else {
-                        continue;
-                    };
-                    res.push((
-                        owner_is_a,
-                        CurveOnSurface {
-                            curve_3d: clipped_3d,
-                            curve_uv1: clipped_uv1,
-                            curve_uv2: clipped_uv2,
-                            is_closed: false,
-                        },
-                        // No kept sibling on the dropped-side path —
-                        // no shared cut bound to keep consistent.
-                        (false, false),
-                    ));
-                }
-            };
-            match (&clip_a, &clip_b) {
-                (UvClipResult::Windows(wa), UvClipResult::Outside) => push_windows(wa, true),
-                (UvClipResult::Outside, UvClipResult::Windows(wb)) => push_windows(wb, false),
-                _ => {}
-            }
+            super::clip_residue_reach::dropped_side_residues(
+                (brep_a, face_a),
+                (brep_b, face_b),
+                curve,
+                (&clip_a, &clip_b),
+                res,
+            );
         }
         return Vec::new();
     }
@@ -316,7 +277,8 @@ fn clip_curve_uv_space_tuned(
     // `clip_pierce_windows::apply_pierce_authority`. Scoped to
     // transversal OPEN records with no wrapped tuned window: the
     // wrapped/closed bookkeeping keeps its tuned path.
-    let mut junction_points: Vec<(f64, popkern_core::geometry::Point3)> = Vec::new();
+    let boundary_coincident = !coincident_points.is_empty();
+    let mut junction_points: Vec<(f64, popkern_core::geometry::Point3)> = coincident_points;
     if open_windows_allowed && pierce_scope && joint.iter().all(|w| w.1 <= t_max + 1e-12) {
         let (j2, jp) = super::clip_pierce_windows::apply_pierce_authority(
             brep_a, face_a, brep_b, face_b, curve, t_min, t_max, joint, trace, cache,
@@ -391,13 +353,8 @@ fn clip_curve_uv_space_tuned(
     // and in-material parts around each z-plane record endpoint and
     // classified them with one verdict). Scoped to transversal OPEN
     // records, the same contract as decisive windows.
-    // STAGED (PK-465): residue extraction is built end to end
-    // (emission here, op-aware kept-flank filtering at insertion,
-    // single-face registration, walk slit handling) and measurably
-    // completes the angled tap's flank partition — but discard-flank
-    // slits still destabilize one tuned flush fixture's face walk
-    // (half_wiring self-twins), so emission stays OFF until the slit
-    // walk contract is finished. Flip this gate to re-enable.
+    // A span from the record's own domain end that stops inside the
+    // owner face partitions nothing (`clip_residue_reach`).
     if let Some(res) = residues
         && EMIT_TRIM_RESIDUES
         && open_windows_allowed
@@ -406,8 +363,20 @@ fn clip_curve_uv_space_tuned(
     {
         let span_eps = (t_max - t_min).abs().max(1e-12) * 1e-6;
         let mut push_residues = |mine: &[(f64, f64)], owner_is_a: bool| {
+            let (owner, face) = if owner_is_a {
+                (brep_a, face_a)
+            } else {
+                (brep_b, face_b)
+            };
             for (t_enter, t_exit) in subtract_window_sets(mine, &joint) {
-                if t_exit - t_enter < span_eps {
+                if t_exit - t_enter < span_eps
+                    || !residue_ends_on_owner_boundary(
+                        owner,
+                        face,
+                        &curve.curve_3d,
+                        (t_enter, t_exit),
+                    )
+                {
                     continue;
                 }
                 let (Some(clipped_3d), Some(clipped_uv1), Some(clipped_uv2)) = (
@@ -478,18 +447,21 @@ fn clip_curve_uv_space_tuned(
             curve_uv2: clipped_uv2,
             is_closed: false,
         };
-        if !wrapped {
+        // A boundary-coincident stretch may run across the closure: its
+        // ends pin as any junction-bounded window's; other wrapped
+        // pieces keep the tuned closure bookkeeping.
+        if !wrapped || boundary_coincident {
             pin_junction_ends(&mut piece, t_enter, t_exit);
-            if open_windows_allowed && pierce_scope {
-                super::clip_junction_pins::pin_shallow_crossing_ends(
-                    &mut piece,
-                    (brep_a, face_a),
-                    (brep_b, face_b),
-                    curve,
-                    surfs,
-                    cache,
-                );
-            }
+        }
+        if !wrapped && open_windows_allowed && pierce_scope {
+            super::clip_junction_pins::pin_shallow_crossing_ends(
+                &mut piece,
+                (brep_a, face_a),
+                (brep_b, face_b),
+                curve,
+                surfs,
+                cache,
+            );
         }
         out.push(piece);
     }

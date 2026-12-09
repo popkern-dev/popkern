@@ -23,70 +23,22 @@
 //! (measured: an elliptic cylinder 4.5e-6, a paraboloid 5.8e-6), the
 //! exact integrand does not.
 
+use popkern_core::geometry::chart::ChartDescriptor;
+use popkern_core::geometry::chart::ops::aligned;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_mesh::TriMesh;
 
 #[path = "body_quadrature_analytic.rs"]
 mod analytic;
-#[path = "body_quadrature_pole.rs"]
-mod pole;
+#[path = "body_quadrature_rule.rs"]
+mod rule;
+#[path = "body_quadrature_singular.rs"]
+mod singular;
 #[path = "body_quadrature_sliver.rs"]
 mod sliver;
-use pole::{FaceVertex, face_vertices, mesh_pole};
-
-/// Dunavant degree-5 rule: barycentric points and weights (sum 1).
-const RULE: [([f64; 3], f64); 7] = [
-    ([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0], 0.225),
-    (
-        [
-            0.059_715_871_789_77,
-            0.470_142_064_105_115,
-            0.470_142_064_105_115,
-        ],
-        0.132_394_152_788_506,
-    ),
-    (
-        [
-            0.470_142_064_105_115,
-            0.059_715_871_789_77,
-            0.470_142_064_105_115,
-        ],
-        0.132_394_152_788_506,
-    ),
-    (
-        [
-            0.470_142_064_105_115,
-            0.470_142_064_105_115,
-            0.059_715_871_789_77,
-        ],
-        0.132_394_152_788_506,
-    ),
-    (
-        [
-            0.797_426_985_353_087,
-            0.101_286_507_323_456,
-            0.101_286_507_323_456,
-        ],
-        0.125_939_180_544_827,
-    ),
-    (
-        [
-            0.101_286_507_323_456,
-            0.797_426_985_353_087,
-            0.101_286_507_323_456,
-        ],
-        0.125_939_180_544_827,
-    ),
-    (
-        [
-            0.101_286_507_323_456,
-            0.101_286_507_323_456,
-            0.797_426_985_353_087,
-        ],
-        0.125_939_180_544_827,
-    ),
-];
+pub(super) use rule::oriented_term;
+use singular::{FaceRows, face_rows, singular_corner};
 
 fn as_vec(p: Point3) -> Vec3 {
     Vec3::new(p.x, p.y, p.z)
@@ -103,15 +55,6 @@ pub(crate) enum Integrand {
     Area,
 }
 
-/// A corner whose one chart partial is under this fraction of the other
-/// is a pole of the chart (see `surface_term`).
-const POLE_RATIO: f64 = 1e-4;
-
-/// A corner whose one chart partial is under this fraction of the same
-/// partial at the triangle's other corners is at a pole (see
-/// `pole_corner`).
-const POLE_RELATIVE: f64 = 1e-3;
-
 /// Flat facet term `⅙ a · (b × c)`.
 fn facet_term(a: Point3, b: Point3, c: Point3) -> f64 {
     as_vec(a).dot(&as_vec(b).cross(&as_vec(c))) / 6.0
@@ -121,92 +64,44 @@ fn facet_term(a: Point3, b: Point3, c: Point3) -> f64 {
 /// when its corners do not map onto `points` within `gate`.
 fn surface_term(
     surface: &SurfaceGeometry,
+    descriptor: &ChartDescriptor,
     uv: [(f64, f64); 3],
     points: [Point3; 3],
-    (gate, vertices): (f64, &[FaceVertex]),
+    (gate, vertices): (f64, &FaceRows),
     kind: Integrand,
 ) -> Option<f64> {
-    for (q, p) in uv.iter().zip(points) {
-        if surface.point_at(q.0, q.1).distance_to(&p) > gate {
-            return None;
-        }
-    }
     // A corner at a chart pole (one partial vanishes: a sphere's pole,
     // a cone's apex) carries an arbitrary value of the collapsed
     // coordinate, so the (u, v) triangle covers only part of the strip
     // its facet spans (measured: a unit sphere read -3.3e-4). The pole
-    // is really an edge: integrate the quad from the pole row under the
-    // other two corners' collapsed coordinates.
-    if let Some((k, collapsed_u)) = mesh_pole(surface, uv, points, (vertices, gate)) {
-        let (u, v) = uv[k];
-        let (b, c) = (uv[(k + 1) % 3], uv[(k + 2) % 3]);
-        let (pb, pc) = if collapsed_u {
-            ((b.0, v), (c.0, v))
+    // is really an edge: integrate the quad from the pole row (at its
+    // own parameter) under the other two corners' collapsed coordinates.
+    // That corner's stored parameters are not read, so they need not
+    // reproduce it: a kilometre cone's apex vertex sat at v = 0.0018,
+    // 2e-3 off its point, past the gate, and its whole fan fell to flat
+    // facets (the volume 6.3e-6 low at a micron tolerance).
+    let corner = singular_corner(descriptor, points, (vertices, gate));
+    for (k, (q, p)) in uv.iter().zip(points).enumerate() {
+        if corner.is_some_and(|c| c.k == k) {
+            continue;
+        }
+        if surface.point_at(q.0, q.1).distance_to(&p) > gate {
+            return None;
+        }
+    }
+    if let Some(c) = corner {
+        let (b, cc) = (uv[(c.k + 1) % 3], uv[(c.k + 2) % 3]);
+        let (pb, pc) = if c.collapsed_u {
+            ((b.0, c.at), (cc.0, c.at))
         } else {
-            ((u, b.1), (u, c.1))
+            ((c.at, b.1), (c.at, cc.1))
         };
+        let c = cc;
         return Some(
             oriented_term(surface, [pb, b, c], kind) + oriented_term(surface, [pb, c, pc], kind),
         );
     }
     Some(oriented_term(surface, uv, kind))
-}
-
-/// The corner of `uv` at a chart pole, and whether its `u` (else its
-/// `v`) is the collapsed coordinate. Collapsed by ratio to the other
-/// partial: a pole vertex may sit a few micro-radians off the pole in
-/// parameter (measured 3e-6 on a primitive sphere), where the vanishing
-/// partial is tiny but not zero. Or relative to the triangle's other
-/// corners: a boolean's apex vertex lies within its tolerance of the
-/// apex, not at it, on a kilometre-scale cone 0.016 up the slant where
-/// the partial ratio is 1e-2 but the rim's `∂u` is 1e6 times the apex's
-/// (PK-1133; read as a triangle, the apex fan integrated one row of the
-/// cone and lost a third of it). Both are ratios, so neither reads a
-/// small ball's rows near its pole (0.5 to their neighbours) or a long
-/// sliver on a cylinder (1) as a pole.
-///
-/// `accept` decides among corners read as poles (`pole::mesh_pole`).
-fn pole_corner(
-    surface: &SurfaceGeometry,
-    uv: [(f64, f64); 3],
-    accept: &dyn Fn(usize, bool) -> bool,
-) -> Option<(usize, bool)> {
-    let partials = uv.map(|(u, v)| {
-        (
-            surface.partial_u(u, v).length(),
-            surface.partial_v(u, v).length(),
-        )
-    });
-    (0..3).find_map(|k| {
-        let (su, sv) = partials[k];
-        let others = [partials[(k + 1) % 3], partials[(k + 2) % 3]];
-        let su_far = others[0].0.max(others[1].0);
-        let sv_far = others[0].1.max(others[1].1);
-        let collapsed_u = su <= POLE_RATIO * sv || su <= POLE_RELATIVE * su_far;
-        let collapsed_v = sv <= POLE_RATIO * su || sv <= POLE_RELATIVE * sv_far;
-        (collapsed_u != collapsed_v && accept(k, collapsed_u)).then_some((k, collapsed_u))
-    })
-}
-
-/// `kind`'s integrand over the oriented (u, v) triangle `uv`.
-pub(super) fn oriented_term(
-    surface: &SurfaceGeometry,
-    uv: [(f64, f64); 3],
-    kind: Integrand,
-) -> f64 {
-    let signed_area = 0.5
-        * ((uv[1].0 - uv[0].0) * (uv[2].1 - uv[0].1) - (uv[2].0 - uv[0].0) * (uv[1].1 - uv[0].1));
-    let mut sum = 0.0;
-    for (bary, w) in RULE {
-        let u = bary[0] * uv[0].0 + bary[1] * uv[1].0 + bary[2] * uv[2].0;
-        let v = bary[0] * uv[0].1 + bary[1] * uv[1].1 + bary[2] * uv[2].1;
-        let n = surface.partial_u(u, v).cross(&surface.partial_v(u, v));
-        sum += w * match kind {
-            Integrand::Volume => as_vec(surface.point_at(u, v)).dot(&n) / 3.0,
-            Integrand::Area => n.length(),
-        };
-    }
-    sum * signed_area
 }
 
 /// The (u, v) winding sign of a face mesh's outward-wound triangles:
@@ -317,8 +212,11 @@ fn face_quadrature(
         .map(|_| sliver::face_trims(brep, fm.face))
         .unwrap_or_default();
     let winding = surface.and_then(|s| face_winding(s, fm));
-    // The face's vertices: where its loops meet a pole.
-    let vertices = face_vertices(brep, fm.face);
+    // The face's chart artifacts, from the chart service.
+    let descriptor = surface.map(|s| ChartDescriptor::of(s, &brep.tolerance));
+    // The face's vertices (where its loops meet a pole) and each pole's
+    // resolution.
+    let vertices = face_rows(brep, fm.face, descriptor.as_deref());
     for t in &fm.triangles {
         let boundary = [0, 1, 2].map(|k| {
             let (i, j) = (t[k], t[(k + 1) % 3]);
@@ -331,7 +229,8 @@ fn face_quadrature(
             Integrand::Area => facet_area(points[0], points[1], points[2]),
         };
         out += surface
-            .and_then(|s| {
+            .zip(descriptor.as_deref())
+            .and_then(|(s, descriptor)| {
                 // Corners on one branch of a periodic chart: a facet
                 // across the seam keeps u = 0.1 and u = 6.2 as stored,
                 // a (u, v) triangle spanning the whole period that
@@ -339,7 +238,6 @@ fn face_quadrature(
                 // part read 3.86x its volume). The anchor is the
                 // corner with the largest chart Jacobian: a pole
                 // corner's collapsed coordinate is arbitrary.
-                let (pu, pv) = s.parameter_periodicity();
                 let jacobian =
                     |q: (f64, f64)| s.partial_u(q.0, q.1).cross(&s.partial_v(q.0, q.1)).length();
                 let corners = [a.uv, b.uv, c.uv];
@@ -348,12 +246,9 @@ fn face_quadrature(
                     .copied()
                     .max_by(|x, y| jacobian(*x).total_cmp(&jacobian(*y)))
                     .unwrap_or(a.uv);
-                let near = |x: f64, to: f64, period: Option<f64>| match period {
-                    Some(p) if p > 0.0 => x - p * ((x - to) / p).round(),
-                    _ => x,
-                };
-                let [a, b, c] = corners.map(|q| (near(q.0, anchor.0, pu), near(q.1, anchor.1, pv)));
-                let exact = surface_term(s, [a, b, c], points, (gate, &vertices), kind)
+                let [a, b, c] =
+                    into_domain(descriptor, corners.map(|q| aligned(descriptor, q, anchor)));
+                let exact = surface_term(s, descriptor, [a, b, c], points, (gate, &vertices), kind)
                     .filter(|x| x.is_finite())?;
                 // The (u, v) triangle must be this facet's patch: its
                 // centroid's image lies within the facet's diameter
@@ -388,24 +283,47 @@ fn face_quadrature(
                 // common read 1.6e-3 low with its area exact (PK-1138).
                 let signed_area = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
                 let uv_sign = winding?;
-                if signed_area * uv_sign <= 0.0 && !collinear_uv([a, b, c], signed_area) {
+                let corners = [a, b, c];
+                let at_row = singular_corner(descriptor, points, (&vertices, gate));
+                // A pole corner's stored collapsed coordinate is arbitrary:
+                // the orientation is the integrated quad's, from the row
+                // under the other two corners (a ball's own pole vertex
+                // at the longitude it was made with read the triangle
+                // mirrored, and its facet stood: two bodies one volume
+                // read 2.3e-6 apart).
+                let oriented = match at_row {
+                    Some(r) => {
+                        let (q, w) = (corners[(r.k + 1) % 3], corners[(r.k + 2) % 3]);
+                        let (pq, pw) = if r.collapsed_u {
+                            ((q.0, r.at), (w.0, r.at))
+                        } else {
+                            ((r.at, q.1), (r.at, w.1))
+                        };
+                        let twice = |x: (f64, f64), y: (f64, f64), z: (f64, f64)| {
+                            (y.0 - x.0) * (z.1 - x.1) - (z.0 - x.0) * (y.1 - x.1)
+                        };
+                        twice(pq, q, w) + twice(pq, w, pw)
+                    }
+                    None => signed_area,
+                };
+                if oriented * uv_sign <= 0.0 && !collinear_uv([a, b, c], signed_area) {
                     return None;
                 }
-                let corners = [a, b, c];
                 // A chord from a pole corner runs in (u, v) from the pole
                 // row under its other end: read at the pole's stored
                 // coordinate, a turned cone's apex half a period from its
                 // seam made the seam sliver a wedge of the whole fan (a
                 // kilometre ice-cream cone read 4/3 of its area,
                 // PK-1133).
-                let pole = mesh_pole(s, corners, points, (&vertices, gate));
                 let chord = |k: usize| {
                     let (mut p, mut q) = (corners[k], corners[(k + 1) % 3]);
-                    match pole {
-                        Some((i, true)) if i == k => p.0 = q.0,
-                        Some((i, false)) if i == k => p.1 = q.1,
-                        Some((i, true)) if i == (k + 1) % 3 => q.0 = p.0,
-                        Some((i, false)) if i == (k + 1) % 3 => q.1 = p.1,
+                    // The row corner at the row's own parameter, under its
+                    // chord partner's collapsed coordinate.
+                    match at_row {
+                        Some(r) if r.k == k && r.collapsed_u => p = (q.0, r.at),
+                        Some(r) if r.k == k => p = (r.at, q.1),
+                        Some(r) if r.k == (k + 1) % 3 && r.collapsed_u => q = (p.0, r.at),
+                        Some(r) if r.k == (k + 1) % 3 => q = (r.at, p.1),
                         _ => {}
                     }
                     (p, q)
@@ -414,7 +332,7 @@ fn face_quadrature(
                     .filter(|&k| boundary[k] && !trims.is_empty())
                     .filter_map(|k| {
                         let (p, q) = chord(k);
-                        sliver::sliver_term(s, &trims, p, q, gate, kind)
+                        sliver::sliver_term(s, descriptor, &trims, p, q, gate, kind)
                     })
                     .sum();
                 Some(match kind {
@@ -426,6 +344,33 @@ fn face_quadrature(
             .unwrap_or(flat);
     }
     out
+}
+
+/// A triangle aligned across a geometric closure's cut moved by whole
+/// periods into the domain: a clamped closed NURBS evaluates past its
+/// domain by extrapolation, and a triangle anchored on a corner at u = 0
+/// put its neighbour at 0.992 on -0.008 (an atlas-meshed NURBS ball's
+/// seam triangles fell back to their facets, 1.3e-5 of its volume low).
+/// Periodic directions keep the anchor's branch.
+fn into_domain(d: &ChartDescriptor, uv: [(f64, f64); 3]) -> [(f64, f64); 3] {
+    use popkern_core::geometry::chart::{ChartPeriod, PeriodKind};
+    let ((u0, u1), (v0, v1)) = d.domain;
+    let shift = |period: Option<&ChartPeriod>, (lo, hi): (f64, f64), at: [f64; 3]| match period {
+        Some(c) if c.kind == PeriodKind::GeometricClosure => {
+            let (low, high) = (at[0].min(at[1]).min(at[2]), at[0].max(at[1]).max(at[2]));
+            if low < lo {
+                c.period * ((lo - low) / c.period).ceil()
+            } else if high > hi {
+                -c.period * ((high - hi) / c.period).ceil()
+            } else {
+                0.0
+            }
+        }
+        _ => 0.0,
+    };
+    let du = shift(d.u.as_ref(), (u0, u1), uv.map(|q| q.0));
+    let dv = shift(d.v.as_ref(), (v0, v1), uv.map(|q| q.1));
+    uv.map(|(u, v)| (u + du, v + dv))
 }
 
 /// Whether the (u, v) triangle `uv` of doubled signed area

@@ -18,9 +18,8 @@
 //! more than 1.5 periods. Sub-wrap pairs (blend strips, graze
 //! classes, spring-grind sections) keep the long-tuned marching path;
 //! this arm owns exactly the class marching cannot afford. Every gate
-//! failure declines to marching — never a partial serve.
-//! `POPKERN_ANALYTIC_HELICAL_SSI=0` pins the marching path for A/B
-//! measurement and containment (PK-239 precedent; per-call read).
+//! failure declines to marching — never a partial serve. (Its kill
+//! switch was deleted, foundations plan W6.1.)
 //!
 //! Design: docs/decisions/pk461-radial-level-curve-ssi.md.
 
@@ -105,12 +104,6 @@ pub(crate) fn try_radial_level_curve(
             ) => (false, surface2, u2_range, v2_range, surface1, v1_range),
             _ => return None,
         };
-    let arm_enabled = std::env::var_os("POPKERN_ANALYTIC_HELICAL_SSI")
-        .map(|v| v != "0")
-        .unwrap_or(true);
-    if !arm_enabled {
-        return None;
-    }
     // NO-CROSSING CERTIFICATE (PK-513): a wall provably clear of the
     // cylinder — wholly inside its radius, or outside it span by span
     // — has no intersection at all; the marcher would only learn that
@@ -142,7 +135,7 @@ pub(crate) fn try_radial_level_curve(
     // loft sections) keep their tuned seam machinery (PK-443/444):
     // their level sets can be chart-wrapping loops, not graphs.
     {
-        let (pu, pv) = crate::geometry::chart_periods::geometric_chart_periods(wall);
+        let (pu, pv) = crate::geometry::chart::ChartDescriptor::periods_of(wall);
         if pu.is_some() || pv.is_some() {
             return None;
         }

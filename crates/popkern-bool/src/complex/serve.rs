@@ -62,23 +62,18 @@ fn failure(error: BoolError, message: String) -> BoolDiagnostics {
     diag
 }
 
-/// Whether the complex may serve where the cellular classifier could
-/// not (`POPKERN_COMPLEX=0` is the diagnostic kill switch).
-pub(crate) fn complex_rescue_enabled() -> bool {
-    std::env::var_os("POPKERN_COMPLEX").is_none_or(|v| v != "0")
-}
-
 /// Which classifier decides the primary cellular attempt: the complex,
 /// with the cellular classifier as its fallback (plan Stage 7c; a
-/// decline records a `PrimaryFallback` shadow line). The kill switches
-/// `POPKERN_COMPLEX_PRIMARY=0` and `POPKERN_COMPLEX=0` restore the
-/// cellular classifier with the complex as the rescue (or nothing).
+/// decline records a `PrimaryFallback` shadow line). Only a test
+/// turning `Mechanism::ComplexPrimary` off makes the cellular
+/// classifier primary, the complex its rescue (the environment kill
+/// switches were deleted, foundations plan W6.1).
 pub(crate) fn primary_source() -> SelectionSource {
-    let off = |var: &str| std::env::var_os(var).is_some_and(|v| v == "0");
-    if off("POPKERN_COMPLEX_PRIMARY") || off("POPKERN_COMPLEX") {
-        SelectionSource::Cellular
-    } else {
+    use popkern_core::mechanism::{Mechanism, enabled};
+    if enabled(Mechanism::ComplexPrimary) {
         SelectionSource::ComplexFirst
+    } else {
+        SelectionSource::Cellular
     }
 }
 

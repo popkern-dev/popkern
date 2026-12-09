@@ -73,7 +73,7 @@ impl BRep {
                 // into a verdict. Honest loops sit near the
                 // isoperimetric scale (perimeter/4)^2, ~1e10x
                 // above this floor.
-                let degenerate = area.signed.abs() <= area.perimeter.powi(2) * 1.0e-12;
+                let degenerate = area.is_degenerate();
                 FaceWindingHonesty {
                     face,
                     signed_uv_area: area.signed,
@@ -89,8 +89,8 @@ impl BRep {
             Err(reason) => {
                 // Pole loops: the pole-side witness (PK-882).
                 let witness = reason
-                    .starts_with("pole-")
-                    .then(|| self.pole_side_witness(face, &sof.geometry, sof.orientation))
+                    .starts_with("singular-")
+                    .then(|| self.singular_side_witness(face, &sof.geometry, sof.orientation))
                     .flatten();
                 FaceWindingHonesty {
                     face,
@@ -98,7 +98,7 @@ impl BRep {
                     orientation: sof.orientation,
                     honest: witness,
                     reason: if witness.is_some() {
-                        "pole-side-witness"
+                        "singular-side-witness"
                     } else {
                         reason
                     },
@@ -193,7 +193,11 @@ impl BRep {
                         )
                     }
                 };
-                if let (Some(nf), Some(nn)) = (folded_at(face, &mid), folded_at(neighbour, &mid)) {
+                // A knife edge (both faces on one side) bears no
+                // witness: its folded normals oppose by geometry.
+                if let (Some(nf), Some(nn)) = (folded_at(face, &mid), folded_at(neighbour, &mid))
+                    && !self.knife_edge_at(face, neighbour, he.edge, &mid)
+                {
                     let dot = nf.dot(&nn);
                     if best.is_none_or(|(d, _)| dot.abs() > d.abs()) {
                         best = Some((dot, neighbour_honest));
@@ -318,7 +322,8 @@ impl BRep {
             .get(loop_handle)
             .ok_or("missing-outer-loop")?
             .half_edge;
-        let (period_u, period_v) = surface.periodicity();
+        let (period_u, period_v) =
+            crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
         let mut polygon: Vec<(f64, f64)> = Vec::new();
         let mut cur = start;
         for _ in 0..self.half_edges.len() + 1 {
@@ -345,16 +350,24 @@ impl BRep {
         let wraps =
             |gap: f64, period: Option<f64>| period.is_some_and(|p| p > 0.0 && gap.abs() > 0.25 * p);
         if wraps(first.0 - last.0, period_u) || wraps(first.1 - last.1, period_v) {
-            return Err("pole-encircling-loop");
+            return Err("singular-encircling-loop");
         }
-        let mut normal_mags: Vec<f64> = polygon
-            .iter()
-            .map(|&(u, v)| surface.normal_at(u, v).length())
-            .collect();
-        normal_mags.sort_by(|a, b| a.total_cmp(b));
-        let median = normal_mags[normal_mags.len() / 2];
-        if median > 0.0 && normal_mags[0] < median * 1.0e-6 {
-            return Err("pole-touching-loop");
+        // A sample at a singular row (asked of the chart service in space,
+        // within the linear tolerance of a row's point; read by the
+        // normal's length against the loop's median, a point a fixed
+        // fraction of the radius off a pole read as on it at any scale).
+        let descriptor = crate::geometry::chart::ChartDescriptor::of(surface, &self.tolerance);
+        if !descriptor.singular_rows.is_empty()
+            && polygon.iter().any(|&(u, v)| {
+                crate::geometry::chart::ops::singular_point_near(
+                    &descriptor,
+                    &surface.point_at(u, v),
+                    self.tolerance.linear(),
+                )
+                .is_some()
+            })
+        {
+            return Err("singular-touching-loop");
         }
         let mut signed = 0.0;
         let mut perimeter = 0.0;
@@ -375,7 +388,7 @@ impl BRep {
     /// pcurve direction contract, so the direction is verified
     /// against the half-edge's vertex positions through the surface
     /// (the same witness `classify_convexity` uses).
-    pub(super) fn half_edge_uv_samples(
+    pub(crate) fn half_edge_uv_samples(
         &self,
         half_edge: HalfEdgeHandle,
         surface: &SurfaceGeometry,
@@ -415,7 +428,8 @@ impl BRep {
         // face, every boolean). Periodic charts keep the samples: the
         // unwrap needs steps under half a period (a full-period rim
         // line's ends alone would read as one branch shift).
-        let (period_u, period_v) = surface.periodicity();
+        let (period_u, period_v) =
+            crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
         let straight = period_u.is_none()
             && period_v.is_none()
             && match &pcurve.geometry {
@@ -458,6 +472,17 @@ pub struct SignedUvArea {
     pub signed: f64,
     /// Polygon perimeter, for the perimeter-relative degeneracy floor.
     pub perimeter: f64,
+}
+
+impl SignedUvArea {
+    /// Whether the loop encloses no area to read a winding from: under
+    /// the perimeter-relative floor `perimeter² · 1e-12` (scale-free in
+    /// the chart; an honest loop sits near `(perimeter / 4)²`, about
+    /// 1e10 times above it). A seam-spine loop or a run out and back
+    /// along one path reads here, its sign roundoff.
+    pub fn is_degenerate(&self) -> bool {
+        self.signed.abs() <= self.perimeter.powi(2) * 1.0e-12
+    }
 }
 
 #[cfg(test)]

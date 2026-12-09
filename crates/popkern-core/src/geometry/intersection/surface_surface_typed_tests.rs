@@ -1,8 +1,10 @@
 //! The typed intersection's curves are the untyped intersection's, bit
-//! for bit: contacts are reported beside them and change nothing a
-//! tangency-silent caller reads (PK-1126, the plan's S2 exit).
+//! for bit, less the touch bands: contacts are reported beside them
+//! (PK-1126, the plan's S2 exit), and a touch is a contact, never a
+//! curve (W3.6).
 
 use super::*;
+use crate::geometry::intersection::surface_surface::intersect_surfaces;
 use crate::geometry::{Point3, Vec3};
 use std::f64::consts::{PI, TAU};
 
@@ -78,4 +80,121 @@ fn typed_curves_are_the_untyped_curves() {
             "case {k}: the typed curves differ"
         );
     }
+}
+
+/// A ball resting half a tolerance into a cylinder's top: the raw solver
+/// returns the closed curve where the gap is the tolerance, about a
+/// millimetre across;
+/// the typed entry returns no curve and the touch as a tangent-point
+/// contact, under every policy that searches (recorded failing state:
+/// before W3.6 the typed curves were the raw ones, the ring kept).
+#[test]
+fn a_touch_is_a_contact_never_a_curve() {
+    use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+    let tol = Tolerance::default();
+    let floor = SurfaceGeometry::Cylinder {
+        origin: Point3::new(-3.0, 0.0, -1.0),
+        axis: Vec3::new(1.0, 0.0, 0.0),
+        radius: 1.0,
+    };
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, 1.0 - 0.5 * tol.linear()),
+        radius: 1.0,
+        axis: Vec3::new(1.0, 0.0, 0.0),
+    };
+    let w_floor = ((0.0, TAU), (0.0, 6.0));
+    let w_ball = ((0.0, TAU), (-0.5 * PI, 0.5 * PI));
+    let raw = intersect_surfaces(
+        &floor, w_floor.0, w_floor.1, &ball, w_ball.0, w_ball.1, &tol,
+    )
+    .expect("raw");
+    assert!(
+        !raw.intersections.is_empty(),
+        "the raw solver returns the tolerance ring"
+    );
+    for policy in [
+        ContactSearchPolicy::Always,
+        ContactSearchPolicy::WhereNoCurve,
+    ] {
+        let typed = intersect_surfaces_typed_with(
+            (&floor, w_floor),
+            (&ball, w_ball),
+            &tol,
+            TypedIntersectionOptions {
+                seeds: &[],
+                extent: 10.0,
+                contacts: policy,
+            },
+        )
+        .expect("typed");
+        assert!(
+            typed.curves.intersections.is_empty(),
+            "{policy:?}: the ring is the touch, no curve"
+        );
+        let found = typed.contacts.expect("searched");
+        assert!(
+            found.contacts.iter().any(|c| matches!(
+                c.classification.kind,
+                SurfaceContactKind::TangentPoint { .. }
+            ) && c.point.distance_to(&Point3::new(0.0, 0.0, 0.0))
+                < 1e-4),
+            "{policy:?}: the touch at the origin is a contact: {:?}",
+            found.contacts
+        );
+    }
+    let silent = intersect_surfaces_typed_with(
+        (&floor, w_floor),
+        (&ball, w_ball),
+        &tol,
+        TypedIntersectionOptions {
+            seeds: &[],
+            extent: 10.0,
+            contacts: ContactSearchPolicy::Never,
+        },
+    )
+    .expect("typed");
+    assert!(silent.contacts.is_none() && silent.curves.intersections.is_empty());
+}
+
+/// Two balls of radius 5 overlapping one tolerance deep: the lens is a
+/// secant, its rim kept as a curve, and its middle, where the gap's
+/// critical point lies one tolerance in, is no touch (recorded failing
+/// state: with the rim rule removed the Always search reports it as a
+/// tangent-point contact beside the rim, and the scripted thin lens's
+/// common declined non-manifold).
+#[test]
+fn a_lens_rim_kept_as_a_curve_has_no_touch_inside() {
+    use crate::geometry::intersection::contact_classify::SurfaceContactKind;
+    let tol = Tolerance::default();
+    let ball = |x: f64| SurfaceGeometry::Sphere {
+        center: Point3::new(x, 0.0, 0.0),
+        radius: 5.0,
+        axis: Vec3::new(0.0, 0.0, 1.0),
+    };
+    let (a, b) = (ball(0.0), ball(10.0 - tol.linear()));
+    let w = ((0.0, TAU), (-0.5 * PI, 0.5 * PI));
+    let typed = intersect_surfaces_typed_with(
+        (&a, w),
+        (&b, w),
+        &tol,
+        TypedIntersectionOptions {
+            seeds: &[],
+            extent: 20.0,
+            contacts: ContactSearchPolicy::Always,
+        },
+    )
+    .expect("typed");
+    assert!(
+        !typed.curves.intersections.is_empty(),
+        "the rim of a lens a tolerance deep is a curve"
+    );
+    let found = typed.contacts.expect("searched");
+    assert!(
+        !found.contacts.iter().any(|c| matches!(
+            c.classification.kind,
+            SurfaceContactKind::TangentPoint { .. }
+        )),
+        "the lens's middle is no touch: {:?}",
+        found.contacts
+    );
 }

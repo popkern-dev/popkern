@@ -7,14 +7,36 @@
 //! `SplitToManifold` separate bodies, which a single-body entry point
 //! cannot return ([`BoolError::SplitIntoBodies`]) and its `_bodies`
 //! form does. A result whose pieces touch nowhere is one body under
-//! every policy, as the default serves it.
+//! every policy, as the default serves it. Whether they touch is the
+//! contact reading's answer, carried beside the body ([`Pieces`]), never
+//! a search of it (W3e).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-use crate::error::BoolError;
+use crate::error::{BoolError, NonManifoldContact};
 use crate::options::NonManifoldPolicy;
-use crate::postprocess::split_pieces::touch_contacts;
+
+/// The pipeline's answer: the body (under the serving policies its
+/// manifold pieces, in one body) and where they touch, as the contact
+/// reading found it from construction's topology (W3e): piece serving
+/// decides by these, never by a search.
+#[derive(Debug, Clone)]
+pub(crate) struct Pieces {
+    /// The body.
+    pub body: BRep,
+    /// Where its pieces touch; empty where they touch nowhere.
+    pub contacts: Vec<NonManifoldContact>,
+}
+
+impl Pieces {
+    /// A body that touches itself nowhere.
+    pub(crate) fn whole(body: BRep) -> Self {
+        Self {
+            body,
+            contacts: Vec::new(),
+        }
+    }
+}
 
 /// One body from the pipeline's answer `pieces` under `policy`.
 ///
@@ -23,16 +45,14 @@ use crate::postprocess::split_pieces::touch_contacts;
 /// The pipeline's error; [`BoolError::GeneralBodyDeclined`];
 /// [`BoolError::SplitIntoBodies`] when split pieces touch.
 pub(crate) fn serve_one(
-    pieces: Result<BRep, BoolError>,
+    pieces: Result<Pieces, BoolError>,
     policy: NonManifoldPolicy,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
-    let body = pieces?;
+    let Pieces { body, contacts } = pieces?;
     match policy {
         NonManifoldPolicy::Decline => Ok(body),
-        NonManifoldPolicy::General => crate::general::glue_result(body, tolerance),
+        NonManifoldPolicy::General => crate::general::glue_result(body, &contacts),
         NonManifoldPolicy::SplitToManifold => {
-            let contacts = touch_contacts(&body, tolerance);
             if contacts.is_empty() {
                 Ok(body)
             } else {
@@ -52,19 +72,22 @@ pub(crate) fn serve_one(
 ///
 /// As [`serve_one`], never [`BoolError::SplitIntoBodies`].
 pub(crate) fn serve_bodies(
-    pieces: Result<BRep, BoolError>,
+    pieces: Result<Pieces, BoolError>,
     policy: NonManifoldPolicy,
-    tolerance: &Tolerance,
 ) -> Result<Vec<BRep>, BoolError> {
     match policy {
         NonManifoldPolicy::SplitToManifold => {
-            let body = pieces?;
-            if touch_contacts(&body, tolerance).is_empty() {
+            let Pieces { body, contacts } = pieces?;
+            if contacts.is_empty() {
                 return Ok(vec![body]);
             }
             body.piece_bodies()
                 .map_err(|e| BoolError::DegenerateInput(e.to_string()))
         }
-        _ => serve_one(pieces, policy, tolerance).map(|b| vec![b]),
+        _ => serve_one(pieces, policy).map(|b| vec![b]),
     }
 }
+
+#[cfg(test)]
+#[path = "split_serve_tests.rs"]
+mod tests;

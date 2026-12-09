@@ -12,6 +12,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
+pub mod judge;
 mod more;
 mod one_shell;
 

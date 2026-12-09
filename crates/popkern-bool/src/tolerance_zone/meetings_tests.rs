@@ -1,6 +1,7 @@
 use std::f64::consts::FRAC_1_SQRT_2;
 
 use popkern_core::geometry::Point3;
+use popkern_core::geometry::PortableMath;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
 use super::*;
@@ -55,6 +56,24 @@ fn two_crossing_circles_meet_twice() {
         );
         assert_eq!(found.records, [0, 1]);
     }
+}
+
+/// The negative control (`Mechanism::RecordMeetings`): with the
+/// meeting search off the crossing circles meet nowhere, so neither
+/// crossing becomes a vertex (the recorded failing state: records
+/// passing within the tolerance unsplit, tier scenes 1140, 1161, 11136
+/// and 17659 failing in the W6 census).
+#[test]
+fn without_the_search_crossing_circles_meet_nowhere() {
+    use popkern_core::mechanism::{Mechanism, with_disabled};
+    let records = [
+        record(circle((0.0, 3.0), 5.0)),
+        record(circle((0.0, -3.0), 5.0)),
+    ];
+    let m = with_disabled(&[Mechanism::RecordMeetings], || {
+        record_meetings(&records, R)
+    });
+    assert!(m.is_empty(), "{m:?}");
 }
 
 /// Circles of radius 5 about (0, 0) and (10, 0) touch at (5, 0): one
@@ -167,4 +186,54 @@ fn circles_crossing_twice_within_the_radius_meet_once_where_parallel() {
         "{:?}",
         m[0]
     );
+}
+
+/// Circles of radius 2 about (0, 0) and (0, -(4 - 1e-5)) cross twice at
+/// (±4.47e-3, -2 + 5e-6), 8.9e-3 apart at 4.5e-3 rad and 5e-6 apart
+/// between: both crossings lie within one station (chord 9.8e-2), so
+/// the stations' distances have one minimum. Two meetings, the second
+/// a pass of the first's bracket (`meetings_foot::bracket_minima`; two
+/// balls overlapping 1e-5 over a box top, whose rims cross the overlap
+/// circle so, declined in the partition). Negative control: the
+/// bracket's sides not searched (depth 0) leave one meeting.
+#[test]
+fn circles_crossing_twice_within_one_station_meet_twice() {
+    let d = 4.0 - 1e-5;
+    let records = [
+        record(circle((0.0, 0.0), 2.0)),
+        record(circle((0.0, -d), 2.0)),
+    ];
+    let m = record_meetings(&records, R);
+    let y = -d / 2.0;
+    let x = (4.0 - y * y).sqrt();
+    for at in [Point3::new(x, y, 0.0), Point3::new(-x, y, 0.0)] {
+        assert!(
+            m.iter().any(|k| k.point.distance_to(&at) < 1e-7),
+            "no meeting at {at:?}: {m:?}"
+        );
+    }
+    assert_eq!(m.len(), 2, "{m:?}");
+}
+
+/// A crossing just before a closed record's closure: circle B (radius 5
+/// about the origin, closed at (5, 0)) is crossed square at 0.015 rad
+/// short of its closure by circle A's top point. B's station nearest the
+/// crossing is its closure, read as its first station, while the foot
+/// lies at s ≈ 0.998, across it: refined on the first stations alone the
+/// meeting was lost (three rods whose rings had their closures moved
+/// beside a triple point, `partition::star_tests`). Found whichever
+/// record the search walks.
+#[test]
+fn a_crossing_beside_a_closure_is_found_across_it() {
+    let (s, c) = (-0.015_f64).psin_cos();
+    let at = Point3::new(5.0 * c, 5.0 * s, 0.0);
+    let a = || record(circle((at.x, at.y - 5.0), 5.0));
+    let b = || record(circle((0.0, 0.0), 5.0));
+    for records in [[a(), b()], [b(), a()]] {
+        let m = record_meetings(&records, R);
+        assert!(
+            m.iter().any(|k| k.point.distance_to(&at) < 1e-7),
+            "no meeting at {at:?}: {m:?}"
+        );
+    }
 }

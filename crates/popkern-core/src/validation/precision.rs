@@ -60,11 +60,14 @@ impl BRep {
                 None => continue,
             };
 
+            // A vertex recording a reach past the edge's tolerance by
+            // rounding only is contained (PK-1131).
             let edge_tol = self.edge_tolerance(eh);
+            let edge_reach = edge_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING);
             let v1 = he.origin;
             let v2 = twin_he.origin;
 
-            if self.vertex_tolerance(v1) > edge_tol {
+            if self.vertex_tolerance(v1) > edge_reach {
                 return Err(ValidationError::Precision {
                     diagnostic: PrecisionDiagnostic {
                         severity: DiagnosticSeverity::Warning,
@@ -77,7 +80,7 @@ impl BRep {
                 });
             }
 
-            if self.vertex_tolerance(v2) > edge_tol {
+            if self.vertex_tolerance(v2) > edge_reach {
                 return Err(ValidationError::Precision {
                     diagnostic: PrecisionDiagnostic {
                         severity: DiagnosticSeverity::Warning,
@@ -141,11 +144,13 @@ impl BRep {
                 None => continue,
             };
 
+            // Contained up to rounding (PK-1131), as above.
             let edge_tol = self.edge_tolerance(eh);
+            let edge_reach = edge_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING);
             let v1 = he.origin;
             let v2 = twin_he.origin;
 
-            if self.vertex_tolerance(v1) > edge_tol {
+            if self.vertex_tolerance(v1) > edge_reach {
                 errors.push(ValidationError::Precision {
                     diagnostic: PrecisionDiagnostic {
                         severity: DiagnosticSeverity::Warning,
@@ -158,7 +163,7 @@ impl BRep {
                 });
             }
 
-            if self.vertex_tolerance(v2) > edge_tol {
+            if self.vertex_tolerance(v2) > edge_reach {
                 errors.push(ValidationError::Precision {
                     diagnostic: PrecisionDiagnostic {
                         severity: DiagnosticSeverity::Warning,

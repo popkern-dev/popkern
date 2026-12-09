@@ -10,7 +10,7 @@
 
 use std::f64::consts::TAU;
 
-use super::radial_level_curve_tests::{curves, env_lock, helical_band};
+use super::radial_level_curve_tests::{curves, helical_band};
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::radial_level_curve::try_radial_level_curve;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -28,7 +28,6 @@ fn chamfer_cone() -> SurfaceGeometry {
 
 #[test]
 fn chamfer_cone_crossing_serves_on_the_cone() {
-    let _guard = env_lock();
     let wall = helical_band(2.0, 4.0, 3.0, 1.0);
     let cone = chamfer_cone();
     let tol = Tolerance::default();
@@ -85,7 +84,6 @@ fn chamfer_cone_crossing_serves_on_the_cone() {
 
 #[test]
 fn non_unit_cone_axis_declines() {
-    let _guard = env_lock();
     // A Cone's chart scales its second radial direction by |axis|:
     // with axis length 2 the section is an ellipse, not a circle, so
     // the axisymmetric level field must not claim the pair.
@@ -110,7 +108,6 @@ fn non_unit_cone_axis_declines() {
 
 #[test]
 fn cone_face_reaching_the_apex_declines() {
-    let _guard = env_lock();
     // The level field's zero set is the v > 0 nappe only: a face
     // through the apex must fall back to marching, never serve a
     // one-nappe answer.

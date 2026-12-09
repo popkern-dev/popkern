@@ -26,6 +26,13 @@ pub(crate) fn fit_march_samples(
             "Too few samples to fit".into(),
         ));
     }
+    let distinct = distinct_samples(samples);
+    let samples = distinct.as_slice();
+    if samples.len() < 2 {
+        return Err(CoreError::PreconditionFailed(
+            "Degenerate curve (zero length)".into(),
+        ));
+    }
 
     // Chord-length parameterization
     let mut params = vec![0.0];
@@ -109,12 +116,79 @@ pub(crate) fn fit_march_samples(
     })
 }
 
+/// The samples less any coincident with the one before it (within
+/// 1e-12 of the run's length), the run's ends kept exactly: two samples
+/// at one point take one chord-length parameter, and the interpolating
+/// rung's system is then singular (measured: a march creeping beside a
+/// cone's apex, where a step's Newton returned the previous sample
+/// exactly, declined the whole arm of a plane × cone parabola passing
+/// 5e-6 from the apex; PK-1292). Of a coincident pair the later is kept,
+/// but at the run's start the earlier (a seam-split segment ends on its
+/// pinned crossing, carrying that branch's chart coordinates, at both).
+fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
+    let length: f64 = samples
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    let floor = 1e-12 * length;
+    let mut out: Vec<MarchSample> = Vec::with_capacity(samples.len());
+    for s in samples {
+        let kept = out.len();
+        match out.last_mut() {
+            Some(last) if last.point.distance_to(&s.point) <= floor => {
+                if kept > 1 {
+                    *last = s.clone();
+                }
+            }
+            _ => out.push(s.clone()),
+        }
+    }
+    out
+}
+
 /// Weld a marched closed loop: drop trailing samples within half an
 /// average step of the start, then append the closing sample — the
 /// exact start point, with the start's UVs when the loop also closes
 /// in UV space (per surface, judged against the UV step scale) and
 /// the tail's UVs otherwise (seam-winding loop: 3D closes, UV does
 /// not).
+/// A closed march's samples closed by a copy of the first sample, its
+/// parameters too, after dropping the trailing samples within half an
+/// average step of it (the closure fired within a step of the start).
+/// The closing step is then an ordinary sample-to-sample step: a chart
+/// seam crossing inside the closure gap is pinned like any other jump.
+/// Without it, the seam splitter never saw the gap and the closed-trace
+/// rejoin read the jump there as a seed lying on the seam, so no record
+/// covered the gap (scene 109: a cone's seam in a 3.5e-5 closure gap, an
+/// edge crossing in it lost and a record end left dangling).
+///
+/// [`weld_closed_loop`] instead keeps the tail's parameters where they
+/// do not close; that is right for a trace fitted whole, where a jump
+/// would tear the pcurve, and wrong where seam jumps are split.
+pub(crate) fn close_marched_loop(samples: &[MarchSample]) -> Vec<MarchSample> {
+    let mut out = samples.to_vec();
+    let Some(first) = out.first().cloned() else {
+        return out;
+    };
+    if out.len() < 2 {
+        return out;
+    }
+    let total: f64 = out
+        .windows(2)
+        .map(|w| w[0].point.distance_to(&w[1].point))
+        .sum();
+    let avg_step = (total / (out.len() - 1) as f64).max(1e-30);
+    while out.len() > 4
+        && out
+            .last()
+            .is_some_and(|l| l.point.distance_to(&first.point) < avg_step * 0.5)
+    {
+        out.pop();
+    }
+    out.push(first);
+    out
+}
+
 pub(crate) fn weld_closed_loop(samples: &[MarchSample]) -> Vec<MarchSample> {
     let mut out = samples.to_vec();
     let first = out[0].clone();

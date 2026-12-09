@@ -5,8 +5,8 @@
 //! The table is built before any graph entity, from the operands, the
 //! processed records and the interfering edge-face hits, so every node
 //! the graph inserts for a resolved vertex sits at its anchor. A
-//! declined table, or `POPKERN_VERTEX_TABLE=0`, leaves the graph its
-//! own snap-then-adopt identity (`graph_identity`).
+//! declined table leaves the graph its own snap-then-adopt identity
+//! (`graph_identity`).
 
 use popkern_math::hash::FastHashMap as HashMap;
 
@@ -20,8 +20,12 @@ use crate::tolerance_zone::table::{RecordEdgeBlock, RecordEnds};
 /// The table's decisions, or none of them under graph identity.
 #[derive(Default)]
 pub(super) struct VertexIdentity {
-    /// The edge-face hits the graph splits operand edges at.
+    /// The edge-face hits the graph splits operand edges at, under
+    /// graph identity; the table splits them at `hit_paves`.
     pub hits: Vec<EdgeFaceHit>,
+    /// The operand edges the table's hits lie on: (operand, edge, the
+    /// group's anchor, the hit's own place).
+    pub hit_paves: Vec<(usize, EdgeHandle, Point3, Point3)>,
     /// Each record's ends and paves; `None` under graph identity.
     pub ends: Option<Vec<RecordEnds>>,
     /// Where each operand's table-held vertices sit.
@@ -32,6 +36,9 @@ pub(super) struct VertexIdentity {
     pub common_blocks: Vec<RecordEdgeBlock>,
     /// Each decided vertex's anchor and grown tolerance.
     pub reaches: Vec<(Point3, f64)>,
+    /// The touches on no record (`VertexTable::isolated_contacts`): the
+    /// result gets a vertex there on each face holding it.
+    pub contacts: Vec<Point3>,
 }
 
 impl VertexIdentity {
@@ -39,6 +46,33 @@ impl VertexIdentity {
     /// declined, and the graph's split passes and snaps run.
     pub(super) fn graph_identity(&self) -> bool {
         self.ends.is_none()
+    }
+
+    /// Split the operand edges in `graph` at their hits: under the table
+    /// at the vertices it decided where an edge holds them (`hit_paves`),
+    /// else at the hits' own places.
+    pub(super) fn split_edges_at_hits(
+        &self,
+        graph: &mut crate::merge::graph::IntersectionGraph,
+        snap_tol: f64,
+        breps: Option<(&[&BRep], f64)>,
+    ) {
+        if self.graph_identity() {
+            crate::merge::graph_split_node::split_edges_at_face_hits(
+                graph,
+                &self.hits,
+                snap_tol,
+                breps,
+                [0, 1],
+            );
+        } else {
+            crate::merge::graph_paves::split_operand_edges_at_hits(
+                graph,
+                &self.hit_paves,
+                snap_tol,
+                breps,
+            );
+        }
     }
 }
 
@@ -48,7 +82,7 @@ impl VertexIdentity {
 /// (`tolerance_zone::closure`), and the table is rebuilt over the moved
 /// records, so its ends, paves and blocks describe them. Under graph
 /// identity the records close at an edge-face hit on them instead
-/// (`record_rotation`), with the kill switch from the start.
+/// (`record_rotation`) after the table declines.
 pub(super) fn decide(
     (a, b): (&BRep, &BRep),
     ix: &IntersectionResult,
@@ -58,17 +92,10 @@ pub(super) fn decide(
 ) -> (Vec<IntersectionRecord>, VertexIdentity) {
     use crate::tolerance_zone::{candidates, table};
     let linear = tolerance.linear();
-    if !table::table_enabled() {
-        let identity = VertexIdentity {
-            hits: ix.edge_face_hits.clone(),
-            ..VertexIdentity::default()
-        };
-        return (records, identity);
-    }
     // The operand edges split only at the hits that are interferences
     // (on their face), the table's own candidates.
     let mut hits = candidates::interfering_hits((a, b), ix, &records, linear);
-    let mut table = table::build((a, b), &hits, &records, linear);
+    let mut table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
     let moves = table.closure_moves(&records);
     if moves.iter().any(Option::is_some) {
         for (record, mv) in records.iter_mut().zip(&moves) {
@@ -84,7 +111,7 @@ pub(super) fn decide(
             0.0,
         );
         hits = candidates::interfering_hits((a, b), ix, &records, linear);
-        table = table::build((a, b), &hits, &records, linear);
+        table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
     }
     let Some(ends) = table.record_ends(records.len()) else {
         crate::complex_shadow::append_log_line(&format!(
@@ -101,8 +128,17 @@ pub(super) fn decide(
                 )
             })
             .collect();
+        // The touches unresolved: each surface contact once by place
+        // (within the tolerance), for the contact reading (W3b).
+        let mut contacts: Vec<Point3> = Vec::new();
+        for c in &ix.contacts {
+            if contacts.iter().all(|p| p.distance_to(&c.point) > linear) {
+                contacts.push(c.point);
+            }
+        }
         let identity = VertexIdentity {
             hits,
+            contacts,
             ..VertexIdentity::default()
         };
         return (records, identity);
@@ -110,13 +146,19 @@ pub(super) fn decide(
     let identity = VertexIdentity {
         vertex_anchors: table.operand_vertex_anchors(),
         operand_paves: table.operand_edge_paves(),
+        hit_paves: table.hit_edge_paves(),
         common_blocks: if partial_overlaps {
-            table.record_edge_blocks([a, b], &records, linear)
+            table.record_edge_blocks(
+                crate::tolerance_zone::operands::Operands::two([a, b]),
+                &records,
+                linear,
+            )
         } else {
             Vec::new()
         },
         ends: Some(ends),
-        reaches: table.vertex_reaches(),
+        reaches: table.vertex_reaches(&records),
+        contacts: table.isolated_contacts((a, b), linear),
         hits,
     };
     (records, identity)

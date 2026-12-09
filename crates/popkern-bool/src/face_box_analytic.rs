@@ -41,8 +41,8 @@ pub(crate) fn trim_scale_points(
             .flat_map(|e| [e, -e])
             .map(|e| {
                 // A pole's u is arbitrary: its window test is v alone.
-                let pole = e.cross(axis).length() < 1e-9;
-                (*center + e * *radius, pole)
+                let on_axis = e.cross(axis).length() < 1e-9;
+                (*center + e * *radius, on_axis)
             })
             .collect(),
         SurfaceGeometry::Torus {
@@ -84,7 +84,7 @@ pub(crate) fn trim_scale_points(
         (lo - p, hi + p)
     };
     let ((u0, u1), (v0, v1)) = (pad(u0, u1), pad(v0, v1));
-    let (pu, pv) = surface.periodicity();
+    let (pu, pv) = popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
     let within = |x: f64, lo: f64, hi: f64, period: Option<f64>| match period {
         Some(p) if p > 0.0 => (-3..=3).any(|k| {
             let y = x + f64::from(k) * p;

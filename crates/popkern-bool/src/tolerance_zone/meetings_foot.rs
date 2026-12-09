@@ -82,6 +82,55 @@ pub(super) fn golden_min(mut lo: f64, mut hi: f64, f: impl Fn(f64) -> f64) -> f6
     0.5 * (lo + hi)
 }
 
+/// Samples of each side of a bracket's minimum searched for another.
+const SIDE_SAMPLES: usize = 64;
+
+/// The passes of the distance `f` in `lo..hi`: its golden minimum, and
+/// where that is within `radius`, each side sampled again for a local
+/// minimum the distance leaves the radius before reaching, refined the
+/// same way to `depth` levels. Two records crossing at a shallow angle
+/// twice within one station (two rims crossing an overlap circle 8e-3
+/// apart at 4.8e-3 rad, 1.7e-5 apart between) sample as one minimum;
+/// the golden search finds one crossing and the other is a pass of its
+/// bracket's side.
+pub(super) fn bracket_minima(
+    (lo, hi): (f64, f64),
+    f: &dyn Fn(f64) -> f64,
+    radius: f64,
+    depth: usize,
+) -> Vec<f64> {
+    let s = golden_min(lo, hi, f);
+    let mut out = vec![s];
+    if depth == 0 || f(s) > radius {
+        return out;
+    }
+    // Side `a..b`, the known pass at `b` (toward `s`) or `a`.
+    for (a, b, s_at_b) in [(lo, s, true), (s, hi, false)] {
+        let xs: Vec<f64> = (0..=SIDE_SAMPLES)
+            .map(|k| a + (b - a) * k as f64 / SIDE_SAMPLES as f64)
+            .collect();
+        let fs: Vec<f64> = xs.iter().map(|&x| f(x)).collect();
+        for k in 1..SIDE_SAMPLES {
+            if fs[k] > fs[k - 1] || fs[k] > fs[k + 1] {
+                continue;
+            }
+            // A dip of its own: the distance rises past the radius, and
+            // past this sample, strictly between it and the known pass.
+            let between = if s_at_b {
+                &fs[k + 1..SIDE_SAMPLES]
+            } else {
+                &fs[1..k]
+            };
+            let peak = between.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            if peak <= radius || peak <= fs[k] {
+                continue;
+            }
+            out.extend(bracket_minima((xs[k - 1], xs[k + 1]), f, radius, depth - 1));
+        }
+    }
+    out
+}
+
 /// The arc length of `c` about `s` over which `dist` stays within
 /// `radius`, the larger of its two sides, found by doubling then
 /// bisecting the parameter step.

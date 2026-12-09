@@ -1,8 +1,6 @@
 //! Core tessellation: per-face meshing and top-level BRep tessellation.
 
-use popkern_math::hash::FastHashMap as HashMap;
-
-use popkern_core::geometry::{SurfaceEval, SurfaceGeometry, Vec3};
+use popkern_core::geometry::{SurfaceEval, SurfaceGeometry, chart::ChartDescriptor};
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::adaptive::adaptive_subdivide_bounded;
@@ -11,9 +9,11 @@ use crate::adaptive::adaptive_subdivide_bounded;
 mod tessellate_diagnostics;
 #[path = "tessellate_orientation.rs"]
 mod tessellate_orientation;
+#[path = "tessellate_orientation_parity.rs"]
+mod tessellate_orientation_parity;
 #[path = "tessellate_pcurve_range.rs"]
 mod tessellate_pcurve_range;
-use crate::mesh::{FaceMesh, MeshVertex, TriMesh};
+use crate::mesh::{FaceMesh, TriMesh};
 use crate::{MeshError, TessellationOptions};
 pub(crate) use tessellate_diagnostics::face_mesh_diagonal;
 use tessellate_diagnostics::{deepchord_trace, trim_trace};
@@ -22,12 +22,18 @@ use tessellate_pcurve_range::pcurve_parameter_range;
 #[cfg(test)]
 use tessellate_pcurve_range::unwrap_periodic;
 
-/// Tessellate a single BRep face into a triangle mesh.
+/// Tessellate a single BRep face into a triangle mesh: on the face-chart
+/// grid, or, for a face reaching a chart singularity (a sphere's or a
+/// NURBS ball's pole), on the atlas (its structured rung, then its
+/// lattice rung), whose pieces hold no singular row.
 pub fn tessellate_face(
     brep: &BRep,
     face_handle: FaceHandle,
     options: &TessellationOptions,
 ) -> Result<FaceMesh, MeshError> {
+    if let Some(mesh) = crate::face_pass::tessellate_atlas_face(brep, face_handle, options) {
+        return mesh;
+    }
     tessellate_face_with_samples(brep, face_handle, options, None)
 }
 
@@ -110,11 +116,11 @@ pub(crate) fn tessellate_face_with_samples(
     }
     let trim_loops = trim_loops;
     // A periodic axis's grid covers its outer trim, which a loop
-    // through a chart pole lifts off the pcurve box (PK-936). Not a
+    // through an apex lifts off the pcurve box (PK-936). Not a
     // seam spine's synthetic rectangle, which sits outside on purpose
     // (widening to it tore a whole torus open: 128 open edges).
     if !outer_loop_is_seam_spine(brep, face_handle) {
-        u_range = crate::trim_pole_lift::cover_outer_trim(u_range, &trim_loops, surface);
+        u_range = crate::trim_apex_lift::cover_outer_trim(u_range, &trim_loops, surface);
     }
     // Pad by 2% unless the outer polygon is an axis-aligned rectangle
     // spanning the range (untrimmed faces keep the exact fast grid):
@@ -146,7 +152,7 @@ pub(crate) fn tessellate_face_with_samples(
         // itself there, so padding double-covers a seam slice (the
         // grid meshes the same surface strip twice — measured +3%
         // volume on an offset cone once the full-period grid landed).
-        let (pp_u, pp_v) = surface.periodicity();
+        let (pp_u, pp_v) = ChartDescriptor::evaluation_periods_of(surface);
         let full_u = pp_u.is_some_and(|p| p > 0.0 && u_range.1 - u_range.0 >= 0.95 * p);
         let full_v = pp_v.is_some_and(|p| p > 0.0 && v_range.1 - v_range.0 >= 0.95 * p);
         if !full_u {
@@ -222,262 +228,19 @@ pub(crate) fn tessellate_face_with_samples(
     } else {
         max_subdivisions
     };
+    let chart = ChartDescriptor::of(surface, &brep.tolerance);
     let cells = adaptive_subdivide_bounded(
         surface,
         u_range,
         v_range,
         (options.min_subdivisions, max_subdivisions),
         options.chord_height,
-        angular,
+        angular.map(|a| (a, &*chart)),
     );
 
-    // Deduplicate vertices by UV coordinate using bit-exact keys.
-    let mut vertex_map: HashMap<(u64, u64), usize> = HashMap::default();
-    let mut vertices: Vec<MeshVertex> = Vec::new();
-    let mut triangles: Vec<[usize; 3]> = Vec::new();
-
-    // Conforming closure for the adaptive quadtree (PK-333): a coarse
-    // cell adjacent to finer neighbours carries their corner points as
-    // HANGING NODES on its edges — triangulating each quad
-    // independently left an open crack along every refinement
-    // transition (measured: an 80-edge open ring at the cone's
-    // near-apex refinement boundary, invisible to the crack zipper,
-    // which is scoped to BRep-edge welds). Iso-line registries of all
-    // cell corner coordinates let each cell include its neighbours'
-    // points; children share bit-exact parent arithmetic, so lookup is
-    // exact. Cells with no hanging nodes keep the original
-    // shorter-diagonal split bit-for-bit.
-    let sortable = |f: f64| -> u64 {
-        let b = f.to_bits();
-        if b >> 63 == 1 { !b } else { b ^ (1u64 << 63) }
-    };
-    let mut corners_on_u: HashMap<u64, std::collections::BTreeMap<u64, f64>> = HashMap::default();
-    let mut corners_on_v: HashMap<u64, std::collections::BTreeMap<u64, f64>> = HashMap::default();
-    for cell in &cells {
-        for (u, v) in [
-            (cell.u_min, cell.v_min),
-            (cell.u_max, cell.v_min),
-            (cell.u_min, cell.v_max),
-            (cell.u_max, cell.v_max),
-        ] {
-            corners_on_u
-                .entry(u.to_bits())
-                .or_default()
-                .insert(sortable(v), v);
-            corners_on_v
-                .entry(v.to_bits())
-                .or_default()
-                .insert(sortable(u), u);
-        }
-    }
-    let hanging = |registry: &HashMap<u64, std::collections::BTreeMap<u64, f64>>,
-                   line: f64,
-                   lo: f64,
-                   hi: f64|
-     -> Vec<f64> {
-        use std::ops::Bound::Excluded;
-        // A zero-extent cell side (a seam-touching sliver trim) has
-        // lo == hi; an equal excluded range panics in BTreeMap.
-        if sortable(lo) >= sortable(hi) {
-            return Vec::new();
-        }
-        registry
-            .get(&line.to_bits())
-            .map(|m| {
-                m.range((Excluded(sortable(lo)), Excluded(sortable(hi))))
-                    .map(|(_, &x)| x)
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-
-    fn intern_vertex(
-        u: f64,
-        v: f64,
-        surface: &SurfaceGeometry,
-        orientation: bool,
-        floor: f64,
-        vertex_map: &mut HashMap<(u64, u64), usize>,
-        vertices: &mut Vec<MeshVertex>,
-    ) -> usize {
-        let key = (u.to_bits(), v.to_bits());
-        *vertex_map.entry(key).or_insert_with(|| {
-            let pos = surface.point_at(u, v);
-            let mut normal = surface.normal_at(u, v);
-            let len = normal.length();
-            if len > floor {
-                normal = Vec3::new(normal.x / len, normal.y / len, normal.z / len);
-            }
-            if !orientation {
-                normal = -normal;
-            }
-            let idx = vertices.len();
-            vertices.push(MeshVertex {
-                position: pos,
-                normal,
-                uv: (u, v),
-            });
-            idx
-        })
-    }
     let floor = brep.tolerance.numerical_floor();
-
-    for cell in &cells {
-        let bottom = hanging(&corners_on_v, cell.v_min, cell.u_min, cell.u_max);
-        let right = hanging(&corners_on_u, cell.u_max, cell.v_min, cell.v_max);
-        let top = hanging(&corners_on_v, cell.v_max, cell.u_min, cell.u_max);
-        let left = hanging(&corners_on_u, cell.u_min, cell.v_min, cell.v_max);
-
-        if bottom.is_empty() && right.is_empty() && top.is_empty() && left.is_empty() {
-            // Four corners of the quad cell.
-            let corners = [
-                (cell.u_min, cell.v_min),
-                (cell.u_max, cell.v_min),
-                (cell.u_min, cell.v_max),
-                (cell.u_max, cell.v_max),
-            ];
-            let mut indices = [0_usize; 4];
-            for (i, &(u, v)) in corners.iter().enumerate() {
-                indices[i] = intern_vertex(
-                    u,
-                    v,
-                    surface,
-                    orientation,
-                    floor,
-                    &mut vertex_map,
-                    &mut vertices,
-                );
-            }
-
-            // Split quad into 2 triangles along the shorter diagonal.
-            // Indices: 0=bottom-left, 1=bottom-right, 2=top-left, 3=top-right
-            let diag_02_13 = vertices[indices[0]]
-                .position
-                .distance_to(&vertices[indices[3]].position);
-            let diag_01_23 = vertices[indices[1]]
-                .position
-                .distance_to(&vertices[indices[2]].position);
-
-            // A chart-degenerate border (a NURBS revolution cap's pole
-            // row: every u = 1 sample is the same 3D point) gives the
-            // pole-side cell two coincident corners — one of its two
-            // triangles is a zero-length-edge sliver. Emitting it
-            // leaves a permanent (P, P) half-edge no neighbour can
-            // cancel (measured, PK-455: eight per dimple pole, flagged
-            // as an open edge by every watertight census). The other
-            // triangle of the cell is the honest pole fan — keep it.
-            // A cell whose BOTH triangles are degenerate (a 1-cell
-            // grid over a bipolar chart) keeps them: an empty cell is
-            // a hole, and the caller asked for a mesh this coarse.
-            let degenerate = |a: usize, b: usize, c: usize| -> bool {
-                let pa = vertices[a].position;
-                let pb = vertices[b].position;
-                let pc = vertices[c].position;
-                let (ab, bc, ca) = (
-                    pa.distance_to(&pb),
-                    pb.distance_to(&pc),
-                    pc.distance_to(&pa),
-                );
-                let max = ab.max(bc).max(ca);
-                ab.min(bc).min(ca) < 1.0e-9 * max
-            };
-            let pair = if diag_02_13 <= diag_01_23 {
-                // Split along 0-3 diagonal.
-                [
-                    [indices[0], indices[1], indices[3]],
-                    [indices[0], indices[3], indices[2]],
-                ]
-            } else {
-                // Split along 1-2 diagonal.
-                [
-                    [indices[0], indices[1], indices[2]],
-                    [indices[1], indices[3], indices[2]],
-                ]
-            };
-            let kept: Vec<[usize; 3]> = pair
-                .into_iter()
-                .filter(|t| !degenerate(t[0], t[1], t[2]))
-                .collect();
-            if kept.is_empty() {
-                triangles.extend(pair);
-            } else {
-                triangles.extend(kept);
-            }
-            continue;
-        }
-
-        // Transition cell: fan-triangulate around the cell centre over
-        // the counter-clockwise boundary ring including hanging nodes.
-        let mut ring: Vec<(f64, f64)> = Vec::new();
-        ring.push((cell.u_min, cell.v_min));
-        ring.extend(bottom.iter().map(|&u| (u, cell.v_min)));
-        ring.push((cell.u_max, cell.v_min));
-        ring.extend(right.iter().map(|&v| (cell.u_max, v)));
-        ring.push((cell.u_max, cell.v_max));
-        ring.extend(top.iter().rev().map(|&u| (u, cell.v_max)));
-        ring.push((cell.u_min, cell.v_max));
-        ring.extend(left.iter().rev().map(|&v| (cell.u_min, v)));
-
-        let u_mid = 0.5 * (cell.u_min + cell.u_max);
-        let v_mid = 0.5 * (cell.v_min + cell.v_max);
-        let center = intern_vertex(
-            u_mid,
-            v_mid,
-            surface,
-            orientation,
-            floor,
-            &mut vertex_map,
-            &mut vertices,
-        );
-        let ring_idx: Vec<usize> = ring
-            .iter()
-            .map(|&(u, v)| {
-                intern_vertex(
-                    u,
-                    v,
-                    surface,
-                    orientation,
-                    floor,
-                    &mut vertex_map,
-                    &mut vertices,
-                )
-            })
-            .collect();
-        // Same zero-length-edge guard as the quad branch (distinct
-        // indices can still intern the same 3D point on a
-        // chart-degenerate border row), with the same escape hatch: a
-        // cell must never end up empty.
-        let mut kept: Vec<[usize; 3]> = Vec::new();
-        let mut dropped: Vec<[usize; 3]> = Vec::new();
-        for i in 0..ring_idx.len() {
-            let a = ring_idx[i];
-            let b = ring_idx[(i + 1) % ring_idx.len()];
-            if a == b {
-                continue;
-            }
-            let (pa, pb, pc) = (
-                vertices[center].position,
-                vertices[a].position,
-                vertices[b].position,
-            );
-            let (ab, bc, ca) = (
-                pa.distance_to(&pb),
-                pb.distance_to(&pc),
-                pc.distance_to(&pa),
-            );
-            if ab.min(bc).min(ca) >= 1.0e-9 * ab.max(bc).max(ca) {
-                kept.push([center, a, b]);
-            } else {
-                dropped.push([center, a, b]);
-            }
-        }
-        if kept.is_empty() {
-            triangles.extend(dropped);
-        } else {
-            triangles.extend(kept);
-        }
-    }
-
+    let (mut vertices, mut triangles) =
+        crate::grid_lattice::lattice_mesh(surface, &cells, orientation, floor);
     // Trim: use pcurve-based adaptive polylines for precise boundary clipping.
     if !trim_loops.is_empty() {
         let poly_area = crate::trim::trim_loop_area(&trim_loops);
@@ -595,7 +358,7 @@ fn bounded_parameter_range(
         // kept only the u ≥ 0 half (measured, PK-732: the equal-radius
         // tee's branch-wall lobe at u ∈ [−0.52, 0.52] meshed half its
         // area and the union read 893 open mesh edges).
-        let (period_u, period_v) = surface.periodicity();
+        let (period_u, period_v) = ChartDescriptor::evaluation_periods_of(surface);
         let spans = |r: (f64, f64), p: f64| r.1 - r.0 >= 0.95 * p;
         if let Some(p) = period_u.filter(|p| *p > 0.0)
             && (spans(pc_range.0, p) || spans(fallback.0, p))
@@ -630,14 +393,28 @@ pub(crate) fn tessellate_brep(
     options: &TessellationOptions,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<TriMesh, MeshError> {
-    tessellate_brep_reusing(brep, options, tracker, true)
+    tessellate_brep_reusing(brep, (options, crate::AtlasRung::Structured), tracker, true)
+}
+
+/// [`tessellate_brep`] with the atlas's rung chosen.
+pub(crate) fn tessellate_brep_on_rung(
+    brep: &BRep,
+    options: &TessellationOptions,
+    rung: crate::AtlasRung,
+) -> Result<TriMesh, MeshError> {
+    tessellate_brep_reusing(
+        brep,
+        (options, rung),
+        &mut popkern_core::progress::StageTracker::inert(),
+        true,
+    )
 }
 
 /// [`tessellate_brep`], with `reuse_checks` false rebuilding every face
 /// in the final pass: the reference the reuse is tested against.
 fn tessellate_brep_reusing(
     brep: &BRep,
-    options: &TessellationOptions,
+    (options, rung): (&TessellationOptions, crate::AtlasRung),
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
     reuse_checks: bool,
 ) -> Result<TriMesh, MeshError> {
@@ -672,39 +449,38 @@ fn tessellate_brep_reusing(
         &faces,
         checked,
         &edge_samples,
-        options,
+        (options, rung),
         bf_trace,
         cancel,
     );
     // A token fired mid-pass leaves short-circuited outcomes; surface
     // the cancellation rather than a fabricated per-face error.
     stage_gate!();
+    let mut grid_faces = Vec::new();
     for outcome in outcomes {
         match outcome {
             crate::face_pass::FacePassOutcome::BoundaryFirst(fm) => face_meshes.push(fm),
             crate::face_pass::FacePassOutcome::UniformGrid { seam_spine, mesh } => {
-                // Seam-spine wall faces (full-periodic charts) keep
-                // their exact chart sampling: their boundary IS the
-                // seam iso-line plus pcurve-sampled hole rims, and the
-                // generous projection gate (20% of the face diagonal —
-                // the WHOLE model for a full sphere wall) drags rim
-                // vertices onto unrelated edge polylines (measured:
-                // cube∪sphere wall area inflated 7.93 → 8.95 by
-                // sewing flaps).
+                // Seam-spine wall faces (full-periodic charts) keep their
+                // exact chart sampling (the seam iso-line and pcurve hole
+                // rims): the projection gate, 20% of the face diagonal (a
+                // sphere wall's whole model), drags rim vertices onto
+                // unrelated edge polylines (cube∪sphere wall 7.93 → 8.95).
                 if !seam_spine {
                     sew_candidate_faces.push(face_meshes.len());
                 }
-                face_meshes.push(mesh?);
+                let fm = mesh?;
+                grid_faces.push(fm.face);
+                face_meshes.push(fm);
             }
         }
     }
     tracker.finish_stage("tessellate.face_pass", t0, built);
-    // The projection-based sewing stopgap applies ONLY to uniform-grid-path
-    // faces: boundary-first faces carry exact canonical boundary
-    // points, and re-projecting them can snap a point onto a
-    // DIFFERENT nearby incident edge (measured: floor arc points
-    // pulled onto the base-edge line, reopening the very seams the
-    // canonical sampling closed).
+    // The projection-based sewing stopgap applies ONLY to uniform-grid
+    // faces: boundary-first faces carry exact canonical boundary points,
+    // and re-projecting them can snap a point onto a DIFFERENT nearby
+    // incident edge (floor arc points pulled onto the base-edge line,
+    // reopening the seams the canonical sampling closed).
     stage_gate!();
     let t0 = popkern_core::time::Stopwatch::start();
     deepchord_trace(brep, &face_meshes, options, "pre-sew");
@@ -740,13 +516,12 @@ fn tessellate_brep_reusing(
                 .filter(|&t| fm.triangles[t].iter().any(|&v| v >= fresh))
                 .collect();
             if let Some(sof) = brep.faces.get(fm.face).and_then(|f| f.surface.as_ref()) {
-                crate::tilt_refine::finish_tilt_from(
-                    fm,
+                let (s, chart) = (
                     &sof.geometry,
-                    options.chord_height,
-                    bound,
-                    Some(&seeds),
+                    ChartDescriptor::of(&sof.geometry, &brep.tolerance),
                 );
+                let chord = options.chord_height;
+                crate::tilt_refine::finish_tilt_from(fm, s, &chart, chord, bound, Some(&seeds));
             }
         }
         tracker.finish_stage("tessellate.boundary_caps", t0, changed.len());
@@ -755,6 +530,7 @@ fn tessellate_brep_reusing(
     let t0 = popkern_core::time::Stopwatch::start();
     crate::vertex_snap::snap_to_vertices(brep, &mut face_meshes);
     let mut mesh = TriMesh::from_face_meshes(face_meshes);
+    mesh.grid_faces = grid_faces;
     // Tolerance-scoped T-junction zippering (PK-208): differently
     // sampled boundary chains along RECORDED-tolerance edges are
     // subdivided to share their points, so the weld closes. Unrecorded
@@ -767,13 +543,13 @@ fn tessellate_brep_reusing(
 }
 
 /// Global winding coherence: no per-face orientation witness is
-/// trustworthy on its own — `SurfaceOnFace.orientation` is measurably
-/// dishonest on extrude bottom caps (the breached-bore void floor
-/// meshed inside-out: −170516 wedge where +170516 is exact, 10% of
-/// the solid volume), while chamfer cones carry honest flags but
-/// loops wound AGAINST the CCW-about-outward convention (calibrating
-/// facing from loop winding inverted them instead). Adjacent faces of
-/// a closed solid must traverse a shared edge in OPPOSITE directions.
+/// trustworthy on its own: `SurfaceOnFace.orientation` is measurably
+/// dishonest on extrude bottom caps (the breached-bore void floor meshed
+/// inside-out: −170516 wedge where +170516 is exact, 10% of the solid
+/// volume), while chamfer cones carry honest flags but loops wound
+/// AGAINST the CCW-about-outward convention (calibrating facing from loop
+/// winding inverted them). Adjacent faces of a closed solid must traverse
+/// a shared edge in OPPOSITE directions.
 ///
 /// The traversal-direction constraint is measured against the BREP
 /// TOPOLOGY, not against bit-identical mesh vertices: for each edge

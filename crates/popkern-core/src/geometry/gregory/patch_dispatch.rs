@@ -131,6 +131,32 @@ impl GregoryPatch {
         }
     }
 
+    /// Both first partials `(S_u, S_v)`, each equal bit for bit to its
+    /// own call: one pass on the dual-jet patch.
+    pub fn first_partials(&self, u: f64, v: f64) -> (Vec3, Vec3) {
+        match self {
+            GregoryPatch::RectangularBiNonicDualJet(r) => {
+                let (_, du, dv) = r.point_and_first_partials(u, v);
+                (du, dv)
+            }
+            _ => (self.partial_u(u, v), self.partial_v(u, v)),
+        }
+    }
+
+    /// The point and both first partials, each equal bit for bit to its
+    /// own call: one pass on the dual-jet patch (the setback fan's corner
+    /// pieces, whose blended cells each pass recomputed).
+    pub fn point_and_first_partials(&self, u: f64, v: f64) -> (Point3, Vec3, Vec3) {
+        match self {
+            GregoryPatch::RectangularBiNonicDualJet(r) => r.point_and_first_partials(u, v),
+            _ => (
+                self.point_at(u, v),
+                self.partial_u(u, v),
+                self.partial_v(u, v),
+            ),
+        }
+    }
+
     /// Second partials `(S_uu, S_uv, S_vv)` in closed form from the
     /// patch's own evaluator, for the variants that have one: the
     /// polynomial bi-nonic and two-stripe patches, and the dual-jet

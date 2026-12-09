@@ -22,6 +22,19 @@ use crate::merge::graph::IntersectionGraph;
 /// chords (a cylinder wall's bottom arc and the wedge ellipse both
 /// flattened; the chord then generated phantom edge-face hits and the
 /// mesher's boundary-first pass bailed on the off-surface curve).
+/// Widen `body`'s imprecision ceiling to its operands': a body scaled a
+/// thousandfold carries a ceiling a thousandfold wider (`refit` scales
+/// it), and the bare default stamped on its boolean declined a piece of
+/// its 9.1e-4 rim edge measured at 9.5e-4 (1440).
+pub(crate) fn carry_imprecision_ceiling(
+    body: &mut popkern_core::topology::BRep,
+    operands: &[&popkern_core::topology::BRep],
+) {
+    for b in operands {
+        body.max_imprecision = body.max_imprecision.max(b.max_imprecision);
+    }
+}
+
 /// Fragments of a SPLIT curved edge whose stored curve spans the whole
 /// original go through subrange + end-heal; otherwise a line from the
 /// endpoints.
@@ -33,6 +46,23 @@ pub(super) fn attach_edge_curve(
     na: usize,
     nb: usize,
 ) {
+    // An operand edge's pieces keep the accuracy its curve was built to
+    // where that is coarser than the boolean's (`edge_tolerances`), and
+    // the body's imprecision bound admits it as the operand's did.
+    if let crate::merge::graph::EdgeSource::Original(o, e)
+    | crate::merge::graph::EdgeSource::Split {
+        operand: o,
+        original: e,
+    } = graph.half_edges[sample_ghe].source
+        && let Some(&t) = graph.edge_tolerances.get(&(o, e))
+        && t > graph.linear
+    {
+        let body = builder.brep_mut();
+        if let Some(edge) = body.edges.get_mut(edge_h) {
+            edge.tolerance = Some(t);
+            body.max_imprecision = body.max_imprecision.max(t);
+        }
+    }
     let is_shared = matches!(
         graph.half_edges[sample_ghe].source,
         crate::merge::graph::EdgeSource::Shared { .. }
@@ -275,4 +305,67 @@ pub(super) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
             pm.distance_to(&graph.nodes[na].position) < 1.0e-9
         }
     }
+}
+
+/// Whether `ring` (graph half-edges) uses each of its result edges once
+/// in each direction, through the edges they map to (`edge_he_map`, after
+/// coincident spans share one edge): a ring running out and back
+/// encloses nothing. A sliver between a record and a boundary piece the
+/// span unification gave one edge closes such a ring, and wiring it put
+/// the edge's two directions on three fragments, the resolver minting
+/// curveless edges for the conflicts (measured: 963, a cylinder crossing
+/// a cone at their tangency, B − A; the record ran 1.2e-4 along the
+/// cone's seam from the crossing). At the resolution the sliver is one
+/// place (PK-1131), and the fragments on either side meet across the
+/// edge.
+fn ring_runs_out_and_back(
+    graph: &IntersectionGraph,
+    edge_he_map: &popkern_math::hash::FastHashMap<
+        usize,
+        (
+            popkern_core::topology::HalfEdgeHandle,
+            popkern_core::topology::HalfEdgeHandle,
+        ),
+    >,
+    ring: &[usize],
+) -> bool {
+    let mut uses: popkern_math::hash::FastHashMap<popkern_core::topology::HalfEdgeHandle, i32> =
+        popkern_math::hash::FastHashMap::default();
+    for &ghe in ring {
+        let twin = graph.half_edges[ghe].twin;
+        let key = ghe.min(twin);
+        if is_degenerate_key(graph, key) {
+            continue;
+        }
+        let Some(&(fwd, _)) = edge_he_map.get(&key) else {
+            return false;
+        };
+        // The edge's two directions count against each other.
+        *uses.entry(fwd).or_insert(0) += if ghe == key { 1 } else { -1 };
+    }
+    !uses.is_empty() && uses.values().all(|&n| n == 0)
+}
+
+/// Whether the fragment `frag` holds no hole and its outer ring runs out
+/// and back (`ring_runs_out_and_back`): such a fragment is retired.
+pub(super) fn encloses_nothing(
+    graph: &IntersectionGraph,
+    edge_he_map: &popkern_math::hash::FastHashMap<
+        usize,
+        (
+            popkern_core::topology::HalfEdgeHandle,
+            popkern_core::topology::HalfEdgeHandle,
+        ),
+    >,
+    frag: &crate::merge::walk::Fragment,
+) -> bool {
+    let empty =
+        frag.inner_loops.is_empty() && ring_runs_out_and_back(graph, edge_he_map, &frag.outer_loop);
+    if empty && popkern_core::trace::trace_enabled("boolean") {
+        eprintln!(
+            "  [assemble] fragment {:?} encloses nothing: retired",
+            frag.face
+        );
+    }
+    empty
 }

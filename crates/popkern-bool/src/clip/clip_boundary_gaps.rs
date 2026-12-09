@@ -43,7 +43,9 @@ fn is_gap(brep: &BRep, face: FaceHandle, curve_uv: &NurbsCurve, (a, b): (f64, f6
     let Some(surface) = brep.faces.get(face).and_then(|f| f.surface.as_ref()) else {
         return false;
     };
-    let periodic = surface.geometry.periodicity() != (None, None);
+    let periodic =
+        popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(&surface.geometry)
+            != (None, None);
     let outside = (1..=PIECE_SAMPLES).all(|k| {
         let p = curve_uv.point_at(a + (b - a) * k as f64 / (PIECE_SAMPLES + 1) as f64);
         let verdict = if periodic {
@@ -96,7 +98,9 @@ pub(super) fn cut_boundary_gaps(
         .faces
         .get(face)
         .and_then(|f| f.surface.as_ref())
-        .map(|s| s.geometry.periodicity())
+        .map(|s| {
+            popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(&s.geometry)
+        })
     else {
         return UvClipResult::Windows(windows);
     };
@@ -106,7 +110,7 @@ pub(super) fn cut_boundary_gaps(
     let Some(boundary) = crate::clip::face_uv_boundary(brep, face) else {
         return UvClipResult::Windows(windows);
     };
-    let band = super::clip_uv::uv_boundary_band(brep, curve_uv);
+    let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
     // A periodic chart's corners may sit a period off the record's
     // branch: each corner is tried at its translates.
     let corners: Vec<_> = boundary
@@ -120,8 +124,7 @@ pub(super) fn cut_boundary_gaps(
             .filter_map(|q| {
                 let t = curve_uv.closest_point(q)?;
                 let p = curve_uv.point_at(t);
-                let d = ((p.x - q.x).powi(2) + (p.y - q.y).powi(2)).sqrt();
-                (d < band && t > a && t < b).then_some(t)
+                (band.holds((p.x, p.y), (q.x, q.y)) && t > a && t < b).then_some(t)
             })
             .collect();
         if cuts.is_empty() {

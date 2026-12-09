@@ -11,7 +11,10 @@
 //! no interior mutability), so sharing both solids across threads is
 //! sound without locks.
 
-use popkern_core::geometry::intersection::intersect_surfaces_with_seeds;
+use popkern_core::geometry::intersection::surface_surface_typed::{
+    ContactSearchPolicy, TypedIntersectionOptions, TypedSurfaceIntersection,
+    intersect_surfaces_typed_with,
+};
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -19,8 +22,14 @@ use popkern_core::topology::{BRep, FaceHandle};
 use crate::error::{BoolDiagnostics, BoolError, Stage};
 use crate::intersect::{IntersectionRecord, bounded_parameter_range};
 
+#[path = "ff_parallel_anchor.rs"]
+mod ff_parallel_anchor;
 #[path = "ff_parallel_clip.rs"]
 mod ff_parallel_clip;
+#[path = "ff_parallel_contact_curves.rs"]
+mod ff_parallel_contact_curves;
+#[path = "ff_parallel_contacts.rs"]
+pub(crate) mod ff_parallel_contacts;
 #[path = "ff_parallel_reach.rs"]
 pub(crate) mod ff_parallel_reach;
 #[path = "ff_parallel_residue.rs"]
@@ -42,6 +51,10 @@ pub(crate) struct FacePairTask {
     /// SSI as march seeds (rescues narrow near-tangent lenses the
     /// interior seeding misses — PK-465).
     pub seeds: Vec<popkern_core::geometry::Point3>,
+    /// The hits among `seeds` of edges bounding two faces (no seam use):
+    /// where a closed record can touch the pair's boundary
+    /// (`ff_parallel_anchor`).
+    pub anchors: Vec<popkern_core::geometry::Point3>,
     /// Each face's box (`compute_face_aabbs`): a curve provably clear
     /// of an analytic face's box is not clipped (PK-1166).
     pub boxes: [popkern_core::geometry::intersection::surface_subdivision::Aabb; 2],
@@ -116,7 +129,10 @@ pub(crate) fn process_pairs(
     b: &BRep,
     tolerance: &Tolerance,
     trace: TraceFlags,
-) -> Vec<Result<Vec<IntersectionRecord>, PairFailure>> {
+) -> (
+    Vec<Result<Vec<IntersectionRecord>, PairFailure>>,
+    ff_parallel_contacts::PassContacts,
+) {
     // Phase 1 (sequential, cheap): resolve each pair's surfaces and
     // bounded UV windows.
     // A pair whose faces provably lie apart is not solved (PK-1166,
@@ -157,15 +173,34 @@ pub(crate) fn process_pairs(
             unique_of_task[ti] = Some(idx);
         }
     }
+    // One typed solve per unique pair (W3.6): the curves less the
+    // touch bands (a touch is a contact, never a curve) and, where the
+    // windows are not proved apart, the contacts (`ff_parallel_contacts`).
+    // A pair that crosses can also touch elsewhere, at a point no record
+    // reaches (QY-I 4934: a NURBS dome crossing a rod in one arc and
+    // resting on it 0.7 away), so a crossing pair is searched too: asked
+    // only of curveless pairs, the touch was left to the post-construction
+    // search (W3e).
     let solve = |inp: &PairInputs<'_>| {
-        intersect_surfaces_with_seeds(
-            inp.surf_a, inp.r1.0, inp.r1.1, inp.surf_b, inp.r2.0, inp.r2.1, tolerance, inp.seeds,
+        let contacts = if ff_parallel_contacts::proved_apart(inp, tolerance) {
+            ContactSearchPolicy::Never
+        } else {
+            ContactSearchPolicy::Always
+        };
+        intersect_surfaces_typed_with(
+            (inp.surf_a, inp.r1),
+            (inp.surf_b, inp.r2),
+            tolerance,
+            TypedIntersectionOptions {
+                seeds: inp.seeds,
+                extent: ff_parallel_contacts::extent(inp, tolerance),
+                contacts,
+            },
         )
         .map_err(|e| e.to_string())
     };
-    let ssi: Vec<
-        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, String>,
-    > = {
+    let solve_clock = popkern_core::time::Stopwatch::start();
+    let typed: Vec<Result<TypedSurfaceIntersection, String>> = {
         #[cfg(feature = "parallel")]
         {
             if !trace.any() {
@@ -180,7 +215,24 @@ pub(crate) fn process_pairs(
             unique.iter().map(|u| solve(u)).collect()
         }
     };
-
+    let solve_ms = solve_clock.elapsed_ms().unwrap_or(0.0);
+    let (ssi, searches): (Vec<_>, Vec<_>) = typed
+        .into_iter()
+        .map(|r| match r {
+            Ok(t) => (Ok(t.curves), t.contacts),
+            Err(e) => (Err(e), None),
+        })
+        .unzip();
+    let ssi: Vec<
+        Result<popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult, String>,
+    > = ssi;
+    let contacts = ff_parallel_contacts::discover(
+        (tasks, &unique_of_task),
+        &unique,
+        &searches,
+        (a, b),
+        (tolerance, solve_ms),
+    );
     // Per-task clip + classify from the shared solve, in task
     // order (rayon's ordered collect keeps the output positionally
     // identical to sequential processing at any thread count). Pairs
@@ -214,10 +266,13 @@ pub(crate) fn process_pairs(
     {
         if !trace.any() {
             use rayon::prelude::*;
-            return (0..tasks.len()).into_par_iter().map(one_task).collect();
+            return (
+                (0..tasks.len()).into_par_iter().map(one_task).collect(),
+                contacts,
+            );
         }
     }
-    (0..tasks.len()).map(one_task).collect()
+    ((0..tasks.len()).map(one_task).collect(), contacts)
 }
 
 /// Resolved SSI solver inputs for one pair: surface references plus

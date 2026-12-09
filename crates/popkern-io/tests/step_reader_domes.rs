@@ -74,6 +74,11 @@ fn check_dome(n: [f64; 3], d: f64) {
 
 /// `check_dome` with an explicit relative volume bound.
 fn check_dome_within(n: [f64; 3], d: f64, bound: f64) {
+    check_dome_meshed(n, d, bound, &popkern_mesh::TessellationOptions::default());
+}
+
+/// `check_dome_within` meshed with `options`.
+fn check_dome_meshed(n: [f64; 3], d: f64, bound: f64, options: &popkern_mesh::TessellationOptions) {
     let r = 10.0;
     let text = dome_step(r, n, d);
     let imported = import_step(text.as_bytes(), &StepImportOptions::default()).expect("import");
@@ -99,12 +104,27 @@ fn check_dome_within(n: [f64; 3], d: f64, bound: f64) {
             "n {n:?} d {d}: edge {eh:?} pcurve deviation {dev}"
         );
     }
-    let mesh = popkern_mesh::tessellate(dome, &popkern_mesh::TessellationOptions::default())
-        .expect("mesh");
+    // Both atlas rungs: the structured, and the lattice rung forced (the
+    // fallback's acceptance control).
+    for rung in [
+        popkern_mesh::AtlasRung::Structured,
+        popkern_mesh::AtlasRung::Lattice,
+    ] {
+        check_dome_mesh(dome, (n, d, r, bound), options, rung);
+    }
+}
+
+fn check_dome_mesh(
+    dome: &popkern_core::topology::BRep,
+    (n, d, r, bound): ([f64; 3], f64, f64, f64),
+    options: &popkern_mesh::TessellationOptions,
+    rung: popkern_mesh::AtlasRung,
+) {
+    let mesh = popkern_mesh::tessellate_on_rung(dome, options, rung).expect("mesh");
     assert_eq!(
         popkern_mesh::welded_open_edges(&mesh),
         0,
-        "n {n:?} d {d}: watertight"
+        "n {n:?} d {d} {rung:?}: watertight"
     );
     // Facets on the sphere sit within the chord height: deviation
     // refinement bounds the facet itself, where the lattice alone
@@ -132,14 +152,14 @@ fn check_dome_within(n: [f64; 3], d: f64, bound: f64) {
         .fold(0.0_f64, f64::max);
     assert!(
         worst_sag <= chord,
-        "n {n:?} d {d}: a facet sags {worst_sag} off the sphere"
+        "n {n:?} d {d} {rung:?}: a facet sags {worst_sag} off the sphere"
     );
     let h = r - d;
     let exact = std::f64::consts::PI * h * h * (3.0 * r - h) / 3.0;
     let got = mesh_volume(&mesh);
     assert!(
         (got - exact).abs() < bound * exact,
-        "n {n:?} d {d}: volume {got} vs {exact}"
+        "n {n:?} d {d} {rung:?}: volume {got} vs {exact}"
     );
 }
 
@@ -262,4 +282,15 @@ fn a_cone_tip_closes_at_its_apex_whatever_its_flag() {
             "sense {sense}: volume {got} vs {exact}"
         );
     }
+}
+
+/// The same dome on the mesher's atlas (chart-service.md §6a, PK-1267):
+/// the face beyond the cut circle wraps the period and reaches both poles.
+/// Recorded failing state: the band's slit wall point on the cut circle
+/// is a real edge's point, off the slit's iso-line, and 4 edges stayed
+/// open.
+#[test]
+fn a_dome_meshes_on_the_atlas() {
+    let atlas = popkern_mesh::TessellationOptions::default();
+    check_dome_meshed([0.3, -0.5, 0.2], -6.0, 2e-3, &atlas);
 }

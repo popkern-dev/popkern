@@ -43,6 +43,13 @@ pub(super) fn clip_and_classify(
                         super::ff_parallel_reach::curve_clear_of_face(&curve.curve_3d, s, b, pad)
                     }) => {}
             SurfaceSurfaceIntersection::Curve(curve) => {
+                let anchored = super::ff_parallel_anchor::anchored(
+                    curve,
+                    &task.anchors,
+                    ((a, face_a), (b, face_b)),
+                    tolerance,
+                );
+                let curve = anchored.as_ref().unwrap_or(curve);
                 let mut residues: Vec<crate::clip::TrimResidue> = Vec::new();
                 let clipped_list = clip_curve_to_faces_cached(
                     a,
@@ -53,13 +60,8 @@ pub(super) fn clip_and_classify(
                     Some(&mut residues),
                     &mut pierce_cache,
                 );
-                ff_parallel_residue::push_residue_records(
-                    &mut records,
-                    residues,
-                    face_a,
-                    face_b,
-                    trace.clip,
-                );
+                let mut moved_ends = Vec::new();
+                let residues_at = records.len();
                 if trace.clip {
                     trace_clip_input(
                         face_a,
@@ -84,8 +86,17 @@ pub(super) fn clip_and_classify(
                     // Boundary-crossing endpoints refine onto the
                     // exact edge-curve x surface junction so the
                     // graph mints ONE node per junction (see
-                    // clip_endpoint_refine).
-                    crate::clip_endpoint_refine::refine_endpoints_onto_boundaries(
+                    // clip_endpoint_refine). The ends of a
+                    // boundary-coincident window are bisected onto
+                    // their junctions already and stay.
+                    let kept = |t: f64| {
+                        let p = clipped.curve_3d.point_at(t);
+                        !pierce_cache.is_boundary_coincident_end(&p, tolerance.linear())
+                    };
+                    let (t0, t1) = clipped.curve_3d.parameter_range();
+                    let ends = (kept(t0), kept(t1));
+                    let before = [clipped.curve_3d.point_at(t0), clipped.curve_3d.point_at(t1)];
+                    crate::clip_endpoint_refine::refine_selected_endpoints_onto_boundaries(
                         a,
                         face_a,
                         inp.surf_a,
@@ -97,7 +108,11 @@ pub(super) fn clip_and_classify(
                         &mut clipped,
                         curve,
                         tolerance,
+                        ends,
                     );
+                    let (r0, r1) = clipped.curve_3d.parameter_range();
+                    let after = [clipped.curve_3d.point_at(r0), clipped.curve_3d.point_at(r1)];
+                    moved_ends.extend(before.into_iter().zip(after));
                     if trace.clip {
                         trace_clip_output(face_a, face_b, &clipped);
                     }
@@ -108,6 +123,22 @@ pub(super) fn clip_and_classify(
                     // walk chews into mixed loops (measured: torus ×
                     // cylinder seam-tangent junction; the walk closed
                     // one 10-he loop over both fragments of the face).
+                    // A piece whose ends were placed on one junction
+                    // while its source runs apart between them is the
+                    // same residue however far it runs: its two
+                    // crossings were resolved as one place (a touch),
+                    // so it is the lens round that junction, never a
+                    // record. A source passing one point twice (a
+                    // double point's lobe) keeps its piece, and a closed
+                    // source (a rim touching an edge, cut there) its
+                    // loop. Measured:
+                    // two cones half a tolerance into each other beside
+                    // their rims, A's disc x B's cone dipping 2e-6
+                    // inside A's rim between crossings 1.4e-4 apart,
+                    // both ends at the rim's touch; the midpoint test
+                    // dropped it or kept it as the midpoint fell (5.6e-7
+                    // or 3.0e-6 from the ends) and kept, it closed a
+                    // loop the walk read as a self-contact.
                     {
                         use popkern_core::geometry::curve::CurveEval as _;
                         let (c0, c1) = clipped.curve_3d.parameter_range();
@@ -119,7 +150,17 @@ pub(super) fn clip_and_classify(
                             .curve_3d
                             .point_at(c0)
                             .distance_to(&clipped.curve_3d.point_at(0.5 * (c0 + c1)));
-                        if chord_span.max(mid_span) < tolerance.linear() {
+                        let source_span = curve
+                            .curve_3d
+                            .point_at(c0)
+                            .distance_to(&curve.curve_3d.point_at(c1));
+                        let (s0, s1) = curve.curve_3d.parameter_range();
+                        let on_source = s0 <= c0 && c1 <= s1;
+                        let merged_ends =
+                            !curve.is_closed && on_source && source_span > tolerance.linear();
+                        if chord_span < tolerance.linear()
+                            && (mid_span < tolerance.linear() || merged_ends)
+                        {
                             continue;
                         }
                     }
@@ -246,6 +287,20 @@ pub(super) fn clip_and_classify(
                         end_boundary: Default::default(),
                     });
                 }
+                ff_parallel_residue::follow_sibling_ends(
+                    &mut residues,
+                    &moved_ends,
+                    (inp.surf_a, inp.surf_b),
+                    tolerance,
+                );
+                ff_parallel_residue::push_residue_records(
+                    &mut records,
+                    residues_at,
+                    residues,
+                    face_a,
+                    face_b,
+                    trace.clip,
+                );
             }
             SurfaceSurfaceIntersection::CoincidentRegion { .. } => {
                 // Coincident face pair — skip. Coincidence engine

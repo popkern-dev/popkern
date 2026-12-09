@@ -240,8 +240,15 @@ impl BRep {
         vertex: VertexHandle,
         fins: &[HalfEdgeHandle],
     ) -> Vec<Vec<HalfEdgeHandle>> {
-        let index: HashMap<HalfEdgeHandle, usize> =
-            fins.iter().enumerate().map(|(i, &h)| (h, i)).collect();
+        // Read for every vertex of a body (`vertex_uses_all`, each
+        // boolean's contact reading): a vertex's few fins are searched in
+        // place and a ring of two read without collecting it (PK-1329).
+        let index: Option<HashMap<HalfEdgeHandle, usize>> =
+            (fins.len() > 16).then(|| fins.iter().enumerate().map(|(i, &h)| (h, i)).collect());
+        let position = |h: HalfEdgeHandle| match &index {
+            Some(index) => index.get(&h).copied(),
+            None => fins.iter().position(|&f| f == h),
+        };
         let mut parent: Vec<usize> = (0..fins.len()).collect();
         fn root(parent: &mut [usize], mut i: usize) -> usize {
             while parent[i] != i {
@@ -251,9 +258,7 @@ impl BRep {
             i
         }
         let leaving_use = |r: HalfEdgeHandle, reference: HalfEdgeHandle, leaves: bool| {
-            index
-                .get(&self.ring_use_at(vertex, r, reference, leaves)?)
-                .copied()
+            position(self.ring_use_at(vertex, r, reference, leaves)?)
         };
         for (i, &h) in fins.iter().enumerate() {
             let Some(fin) = self.half_edges.get(h) else {
@@ -265,7 +270,15 @@ impl BRep {
                     .map(|p| (p.edge, fin.prev, false)),
             );
             for (edge, reference, leaves) in along {
-                for r in self.radial_fins(edge) {
+                let ring = self.ring_summary(edge);
+                let wide;
+                let ring_fins: &[HalfEdgeHandle] = if ring.count <= 2 {
+                    &ring.fins[..ring.count]
+                } else {
+                    wide = self.radial_fins(edge);
+                    &wide
+                };
+                for &r in ring_fins {
                     if let Some(j) = leaving_use(r, reference, leaves) {
                         let (a, b) = (root(&mut parent, i), root(&mut parent, j));
                         parent[a] = b;
@@ -273,17 +286,13 @@ impl BRep {
                 }
             }
         }
-        let mut fans: BTreeMap<usize, Vec<HalfEdgeHandle>> = BTreeMap::new();
-        for (i, &h) in fins.iter().enumerate() {
-            let r = root(&mut parent, i);
-            fans.entry(r).or_default().push(h);
-        }
-        let mut out: Vec<Vec<HalfEdgeHandle>> = fans
-            .into_values()
-            .map(|mut g| {
-                g.sort_unstable();
-                g
-            })
+        let mut keyed: Vec<(usize, HalfEdgeHandle)> = (0..fins.len())
+            .map(|i| (root(&mut parent, i), fins[i]))
+            .collect();
+        keyed.sort_unstable();
+        let mut out: Vec<Vec<HalfEdgeHandle>> = keyed
+            .chunk_by(|a, b| a.0 == b.0)
+            .map(|g| g.iter().map(|&(_, h)| h).collect())
             .collect();
         out.sort_unstable();
         out

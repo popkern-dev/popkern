@@ -18,13 +18,21 @@ pub(crate) fn boolean_under(
     tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
     policy: options::NonManifoldPolicy,
-) -> Result<BRep, BoolError> {
+) -> Result<crate::split_serve::Pieces, BoolError> {
     // A boolean of solids (empty operands go on to the pre-check's
     // "no faces" finding). A sheet is refused with its own error, whose
     // remediation names the sheet booleans (§2.3); any other kind (a
     // general body, a wire) with the kind gate's.
     // The general policy reads general operands as their manifold
     // pieces and runs split; the entry point glues the result.
+    let held: Vec<_> = if policy == options::NonManifoldPolicy::General {
+        crate::general::held_contacts(&a)
+            .into_iter()
+            .chain(crate::general::held_contacts(&b))
+            .collect()
+    } else {
+        Vec::new()
+    };
     let (a, b) = if policy == options::NonManifoldPolicy::General {
         (
             crate::general::operand_pieces(a, 0)?,
@@ -70,21 +78,30 @@ pub(crate) fn boolean_under(
                 measured_width: thin.width,
                 tolerance: tol.linear(),
             });
-            return Ok(crate::sub_tolerance::resolve(op, &a, &b, operand));
+            return Ok(crate::split_serve::Pieces::whole(
+                crate::sub_tolerance::resolve(op, &a, &b, operand),
+            ));
         }
     }
 
     // No perturbation retry: plan Stage 7d retired it after it fired on
     // no boolean over three whole-suite runs (`boolean_with_perturbation`
     // remains an explicit opt-in).
-    let mut result = operation::execute_boolean_with_boxes(
+    let (mut result, touches) = operation::execute_boolean_with_touches(
         op,
         &a,
         &b,
         &tol,
         policy,
         Some([&boxes[0], &boxes[1]]),
+        &held,
     )?;
+    // The general policy's glue at construction's touches, where no
+    // naming runs before it (naming scheme 5 names the pieces here, and
+    // the glue then detects as it did: `split_serve::serve_one`).
+    if policy == options::NonManifoldPolicy::General && tracking.is_none() {
+        result = crate::general::glue_at_touches(result, &touches)?;
+    }
     // A result thinner than the tolerance everywhere has no inside
     // either (a lens a tolerance deep): it is empty, and reported. A
     // union holds both operands, each found above to have an inside, so
@@ -100,7 +117,7 @@ pub(crate) fn boolean_under(
             measured_width: thin.width,
             tolerance: tol.linear(),
         });
-        return Ok(BRep::new(tol));
+        return Ok(crate::split_serve::Pieces::whole(BRep::new(tol)));
     }
     if op == BoolOperation::Union
         && let Some(slot) =
@@ -111,7 +128,10 @@ pub(crate) fn boolean_under(
     if let Some(ctx) = tracking {
         entity_naming_result::name_result(&mut result, &a, &[&b], ctx, &tol);
     }
-    Ok(result)
+    Ok(crate::split_serve::Pieces {
+        body: result,
+        contacts: touches.contacts,
+    })
 }
 
 /// [`crate::boolean_with_options`] as a list of bodies: one body, except under
@@ -134,7 +154,7 @@ pub fn boolean_bodies(
         return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
     }
     let pieces = boolean_under(op, a, b, tol, tracking, options.non_manifold);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold, &tol)
+    crate::split_serve::serve_bodies(pieces, options.non_manifold)
 }
 
 /// [`crate::boolean_with_options`]: the pipeline's answer served as one
@@ -158,12 +178,12 @@ pub(crate) fn boolean_one(
         // pieces and left those unnamed.
         let (target, tool) = (a.clone(), b.clone());
         let pieces = boolean_under(op, a, b, tol, None, policy);
-        let mut body = crate::split_serve::serve_one(pieces, policy, &tol)?;
+        let mut body = crate::split_serve::serve_one(pieces, policy)?;
         entity_naming_result::name_result(&mut body, &target, &[&tool], ctx, &tol);
         return Ok(body);
     }
     let pieces = boolean_under(op, a, b, tol, tracking, policy);
-    crate::split_serve::serve_one(pieces, policy, &tol)
+    crate::split_serve::serve_one(pieces, policy)
 }
 
 /// Whether the result is named after the general policy's glue: under

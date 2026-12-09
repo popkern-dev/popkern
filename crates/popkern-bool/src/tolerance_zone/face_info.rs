@@ -57,12 +57,17 @@ fn boundary(brep: &BRep, face: FaceHandle) -> (BTreeSet<u64>, BTreeSet<u64>) {
     (edges, vertices)
 }
 
-/// The faces a record lies on: (operand, face).
-fn record_faces(r: &IntersectionRecord) -> Vec<(usize, FaceHandle)> {
+/// The faces record `k` lies on: (operand, face).
+fn record_faces(
+    operands: super::operands::Operands<'_>,
+    k: usize,
+    r: &IntersectionRecord,
+) -> Vec<(usize, FaceHandle)> {
+    let [fa, fb] = operands.record_faces(k, r);
     match r.residue_owner_a {
-        Some(true) => vec![(0, r.face_a)],
-        Some(false) => vec![(1, r.face_b)],
-        None => vec![(0, r.face_a), (1, r.face_b)],
+        Some(true) => vec![fa],
+        Some(false) => vec![fb],
+        None => vec![fa, fb],
     }
 }
 
@@ -71,13 +76,13 @@ fn record_faces(r: &IntersectionRecord) -> Vec<(usize, FaceHandle)> {
 pub(crate) fn face_infos(
     cands: &[CandidateVertex],
     res: &Resolution,
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     records: &[IntersectionRecord],
     blocks: &[PaveBlock],
 ) -> BTreeMap<(usize, u64), FaceInfo> {
     let mut faces: BTreeMap<(usize, u64), FaceHandle> = BTreeMap::new();
-    for r in records {
-        for (o, f) in record_faces(r) {
+    for (k, r) in records.iter().enumerate() {
+        for (o, f) in record_faces(operands, k, r) {
             faces.insert((o, f.data().as_ffi()), f);
         }
     }
@@ -90,7 +95,7 @@ pub(crate) fn face_infos(
     }
     let mut out = BTreeMap::new();
     for (&(o, bits), &face) in &faces {
-        let (edges, vertices) = boundary(operands[o], face);
+        let (edges, vertices) = boundary(operands.body(o), face);
         let mut info = FaceInfo::default();
         let mut inside = BTreeSet::new();
         for (i, c) in cands.iter().enumerate() {
@@ -121,8 +126,8 @@ pub(crate) fn face_infos(
             match b.owner {
                 BlockOwner::Edge(eo, e) if eo == o && edges.contains(&e) => info.on_blocks.push(k),
                 BlockOwner::Record(r)
-                    if records.get(r).is_some_and(|r| {
-                        record_faces(r)
+                    if records.get(r).is_some_and(|rec| {
+                        record_faces(operands, r, rec)
                             .iter()
                             .any(|&(ro, rf)| ro == o && rf.data().as_ffi() == bits)
                     }) =>

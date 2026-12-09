@@ -36,6 +36,7 @@ pub mod interactive;
 mod join_classification;
 pub mod max_safe;
 mod max_safe_motion;
+mod max_safe_wall;
 mod midplane;
 pub mod offset;
 mod parallel_dispatch;

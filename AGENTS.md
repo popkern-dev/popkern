@@ -215,19 +215,19 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   contact list loads and is ignored. The cell complex
   (`popkern-bool/src/complex/`) decides membership by region and is
   the primary classifier, falling back to the cellular classifier on a
-  decline (a `PrimaryFallback` shadow line). `POPKERN_COMPLEX_PRIMARY=0`
-  makes the cellular classifier primary with the complex as its rescue,
-  `POPKERN_COMPLEX=0` disables the complex altogether,
+  decline (a `PrimaryFallback` shadow line). Only a test makes the
+  cellular classifier primary with the complex as its rescue
+  (`Mechanism::ComplexPrimary` off, see Mechanism registry);
   `POPKERN_COMPLEX_SHADOW=1` (with `POPKERN_COMPLEX_SHADOW_LOG=<file>`,
-  under `POPKERN_COMPLEX_PRIMARY=0`) records its agreement with the
-  cellular classifier on every boolean,
-  and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a declined complex as JSON.
+  the cellular classifier primary) records its agreement with the
+  cellular classifier, and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a
+  declined complex as JSON.
 - **Vertex table** — `popkern-bool/src/tolerance_zone/` resolves every
   intersection's candidate vertices together and decides the cellular
-  graph's record-end vertices and paves. `POPKERN_VERTEX_TABLE=0`
-  restores the graph's snap-then-adopt identity; a declined resolution
-  falls back to it for that boolean (a `VertexTableFallback` shadow
-  line, and its candidates under `POPKERN_COMPLEX_ARTIFACT`).
+  graph's record-end vertices and paves; a declined resolution falls
+  back to the graph's snap-then-adopt identity for that boolean (a
+  `VertexTableFallback` shadow line, and its candidates under
+  `POPKERN_COMPLEX_ARTIFACT`).
 - **N-body operations** — `popkern_bool::partition` builds one cell
   complex over N solids (`popkern-bool/src/partition/`); `select` /
   `nary_boolean` keep the regions a `SetExpr` accepts, `region_solids`
@@ -238,9 +238,34 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   are held (operand-qualified `FacePair`s); a region bounded by several
   shells (a body floating in another, an operand's cavity) keeps them
   together (`partition/region_nesting.rs`); sheets enter as laminae
-  that cut regions without bounding volume (PK-978); record crossings of
-  different pairs adopt a node within 20 tolerances
-  (`partition/crossings.rs`), so crowded triple points share a vertex.
+  that cut regions without bounding volume (PK-978); vertex identity is one
+  vertex table over every overlapping pair (W4, `partition/identity.rs`,
+  `tolerance_zone/table_over.rs`, the table reading bodies through
+  `tolerance_zone::operands::Operands`: each record's body pair):
+  records of different pairs meet on a face of one body as one pair's
+  records do, so a triple point is one vertex, and a candidate of
+  another pair's record lies on a record only within the precise
+  reach; the table is the partition's only identity authority, and a
+  table that declines declines the partition (its reason in the
+  error; the graph-identity rung and its crossing split were deleted,
+  the full three-body tier's last declines being intersection curves
+  ending off their surfaces, filed to hardening). A closed record's
+  meeting beside its closure is refined across it
+  (`meetings::wrapped_window`), and a trim residue's end shared with
+  a kept piece follows that piece's junction refinement
+  (`parallel/ff_parallel_residue.rs`: two pieces of one source meet
+  at one point). The meeting search
+  samples a long curve again near a short one it may cross
+  (`meetings_sample::near_other`), searches each side of a refined
+  meeting's bracket again for a second pass (two shallow crossings
+  within one station, `meetings_foot::bracket_minima`), and meets
+  records of different pairs passing within the search radius but
+  not the reach where they come within the reach, one place per
+  stretch at its nearest point (`meetings_candidates.rs`: two rims
+  1.5e-6 deep in each other cross twice; one pair's records are
+  placed at their exact contact instead). A trim residue meets no
+  record of its own pair but does meet another pair's (a residue of
+  (A, B) crossing a record of (B, C) on a face of B is a vertex).
   When a stage still declines, `nary_boolean` falls back to
   two-operand booleans, logged as a `PartitionFallback` shadow line.
   In the feature tree they are `Feature::Split { tools, keep }`,
@@ -388,9 +413,20 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   just beside it, and the ring is no wider than a quarter of either
   surface's sharpest radius there, PK-1179). An
   arm meeting a touch emits no curve, as every arm does: contacts are
-  typed beside. A boolean whose operands meet in no curve classifies
-  only by probes that agree off the other body's boundary and declines
-  `BoolError::RelationUndecided` otherwise. Records meeting inside one
+  typed beside. A boolean whose operands meet in no curve is classified
+  by its touches (W3d, `operation_contact_sides.rs`: each tangent
+  point's side, the contact classifier's, with the faces' material
+  sides, says apart, A in B or B in A), probes off the other body's
+  boundary confirming: probes contradicting the touches decline
+  `BoolError::RelationUndecided` (a `ContactSidesContradicted` shadow
+  line), probes that disagree leave the touches to decide
+  (`ContactSidesDecided`), and without a touch read the probes decide
+  alone and decline undecided as before. The ray classifier boxes a
+  NURBS face over its whole chart by its control net's hull and reads
+  a hit past a closed chart's seam a period over
+  (`classify_ray_chart_window.rs`): the grid-sampled box and the
+  skipped seam hit voted points inside NURBS balls and revolved
+  bodies outside. Records meeting inside one
   another on a face are split there (`tolerance_zone/meetings.rs`),
   the one rule for records of one face pair passing within the
   tolerance (the vertex table's old branch rule is retired). A key
@@ -426,7 +462,36 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   face read on its own closed-form box), a cylinder and a NURBS face
   none of whose normals is across the axis searched by their edges
   alone (PK-1175), planar faces of
-  segments by their exact gap, faces on one surface by their edges), and `glue_touching` gives an
+  segments by their exact gap, faces on one surface by their edges).
+  A boolean's contacts are construction's (W3e): its touches on no
+  record marked on a reading copy and read from the topology
+  (`zero_thickness_contacts`: anything coincident glued, then
+  `BRep::contacts` of the glued body; no coincident-copy test decides
+  whether to look, W5; where the glue declines the copies are reported,
+  a `CoincidentGlueDeclined` line), the partition's carried per body pair
+  (`touches_on_no_record`); the two searches only validate a
+  contact-free result, run where shadow lines are written
+  (`validate_no_missed_contact`, a `MissedContact` line). Piece
+  serving decides whether split pieces touch by the contacts carried
+  beside the body (`split_serve::Pieces`); the split acceptance's
+  touch-with-area test stays as validation. A general operand taken
+  apart into pieces brings its own contacts as touches
+  (`general::held_contacts`; the N-ary fold carries each step's
+  contacts that still lie on its result). STEP healing welds a vertex
+  loop's vertex only within its face's piece.
+  A record its faces are tangent along (`contact_curves::
+  is_contact_curve`) bounds no region: in every boolean, two-operand
+  and the partition's pairs alike, it leaves the arrangement and goes
+  to the contact reading as a curve; beside crossing records, those the
+  contact classifier reads tangent along a curve at their middle
+  (`contact_curves::beside_crossings`; `tangent_records_beside_crossings.rs`:
+  a rod along a stepped block's top running into the step), a short
+  record inside a point touch's band staying in the arrangement; the
+  general glue imprints a curve only where the reading found the
+  result touches.
+  `tangent_record_consumers.rs` puts line, circle and point contact
+  bodies through validation, the general mesher, region measures,
+  STEP both ways and a boolean (W3.8). `glue_touching` gives an
   edge resting on a face, of another piece or its own, a vertex at the
   root of `C′ · N` (`touch_points.rs`). A closed edge's fins leave
   its vertex at opposite ends: fans and `contacts()` read them by sense
@@ -474,11 +539,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   distance; a pass running into an open record's end is that end's
   vertex, into a closed one's closure the closure
   (`tolerance_zone/meetings_foot.rs` `pass_place`, `parallel_point`;
-  `partition/crossings.rs`; PK-1181, PK-1182). The partition finds
-  passes within the reach as the vertex table does
-  (`meetings::passes_between`, the intersector deciding to the bare
-  tolerance), splits only the other record at a pass at one record's
-  end, and snaps at the reach; a re-anchored edge end re-authors its
+  PK-1181, PK-1182); a re-anchored edge end re-authors its
   curve as densely as it needs (`postprocess/junction_reconcile.rs`);
   a glued vertex keeps the glued-away one's tolerance; a recorded
   vertex reach carries the reach's rounding allowance; and a declined
@@ -690,3 +751,51 @@ broadening construction logic. A failed iteration only counts as progress
 when it records the numeric delta, worst sample or handle, rejected
 hypothesis, and next mechanism. When local repairs plateau, stop tuning
 and revise the design before building the next structural substrate.
+
+## Finishing Planned Work
+
+A foundation closed early is reopened later at a higher cost. These rules
+exist because the tangency foundations were once declared finished with
+two planned mechanisms dropped for want of a failing case in a hand-picked
+corpus, and a recurring geometric class (chart poles and seams) fixed one
+consumer at a time.
+
+- **A design's stage exits define done.** A stage closes only when its exit
+  is met as written, or when the design records an amendment the user
+  approved: what changed, the evidence, and the condition that would
+  reopen it. "Met by different means" is an amendment.
+- **"No case needs it" is not a reason to drop or defer.** A curated corpus
+  passing shows only that its cases pass. Before a planned mechanism is
+  dropped, run a generated adversarial corpus over its configuration space
+  (every relevant surface pair, random placements, scales, seam and pole
+  positions, near-miss offsets), write the result into the design, and
+  let the user decide.
+- **The design and its implementation log are the source of truth,**
+  updated in the same change as the code. The ledger mirrors them; a task
+  closed against a design cites the section it meets.
+- **One authority per decision.** Two production paths deciding the same
+  question (vertex identity, classification, manifoldness, chart
+  behaviour) need a dated plan to become one. A fallback is allowed only as
+  an explicit rung that records a shadow line when taken; a migration's
+  fallback rung is removed before the migration is declared done.
+- **Recurring classes get a mechanism.** After the third consumer-specific
+  fix of one geometric class (a chart pole, a seam, a tangency band), stop
+  and design a shared mechanism in the owning crate before the next fix.
+- **Behaviour does not depend on environment variables**, except
+  diagnostics and observability. An alternative a test must select is a
+  typed option: a variant of `popkern_core::mechanism::Mechanism` (the
+  mechanism registry), turned off only by `with_disabled` under
+  `cfg(test)` or the `negative-controls` feature (each crate's
+  dev-dependencies enable it; never public API), and by the corpus
+  replay's `CORPUS_DISABLE=<names>` for a census. Each tangency
+  mechanism has a control test that fails with it off. The algorithm
+  switches were retired in W6.1 (PK-1225): seven deleted, two typed
+  (`ComplexPrimary`, `AnalyticTorusIntersection`).
+- **Every undecided outcome is registered**
+  (`tools/structural-tests/undecided_register.txt`): its trigger, where
+  it is permitted, its corpus count, its stronger mechanism and task;
+  `structural_undecided_register` ties every `*Undecided` variant to an
+  entry, and each records an `Undecided <name>` shadow line
+  (`popkern_core::trace::undecided`).
+- **An acceptance test needs a recorded failing state:** it failed before
+  its mechanism existed, or its negative control fails without it.

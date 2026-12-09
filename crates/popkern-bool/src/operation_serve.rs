@@ -48,6 +48,7 @@ pub(super) fn select_and_serve(
     metrics: &mut Vec<PhaseMetric>,
     progress: &mut Option<&mut dyn ProgressReporter>,
     policy: crate::options::NonManifoldPolicy,
+    touches: &mut crate::contact_curves::Touches,
 ) -> Result<BRep, BoolError> {
     // Stage 5: Cellular graph merge — order-independent fragment selection.
     // Every cellular decline is recorded structurally and said once on
@@ -170,7 +171,7 @@ pub(super) fn select_and_serve(
     // into manifold pieces.
     let mut nonmanifold: Option<BoolError> = None;
     let cellular_result = match cellular_result {
-        None if crate::complex::serve::complex_rescue_enabled() => {
+        None => {
             match crate::complex::serve::rescue(
                 original_a,
                 original_b,
@@ -211,6 +212,12 @@ pub(super) fn select_and_serve(
                 reason: "no selection served".to_string(),
             }));
     };
+    // The touches the vertex table resolved on no record go to the
+    // contact reading with the body (`answer_contacts`, W3b).
+    touches.points.clone_from(&carried.contacts);
+    touches
+        .curves
+        .clone_from(&intersection_result.contact_curves);
     // A cellular result arrives validated in full (its acceptance).
     let merged = (result, t_merge.elapsed());
     let served = serve(
@@ -231,30 +238,51 @@ pub(super) fn select_and_serve(
             // The caller declines any served body that touches itself
             // (`execute_boolean_full`): only a contact-free body serves
             // as it is.
-            let touches = || {
-                !crate::postprocess::zero_thickness::zero_thickness_contacts(&body, tolerance)
-                    .is_empty()
-                    || !crate::postprocess::shell_contact::shell_contacts(&body, tolerance)
-                        .is_empty()
+            // Its contacts are construction's, read from the topology
+            // with the touches marked (W3e), the verdict's among them:
+            // the merge may have taken away the imprint that held one
+            // (an edge lying on a face, its split of the face merged
+            // back), and the pieces still meet there.
+            let verdict = match &nm {
+                BoolError::NonManifoldResult { contacts } => contacts.clone(),
+                _ => Vec::new(),
             };
-            if body.validate_all().is_empty() && !touches() {
+            let mut marking = touches.clone();
+            marking.points.extend(verdict.iter().map(|c| c.location));
+            let touches_itself = || {
+                // An identity defect is no clean serve either.
+                super::sense_rescue::marked_with(&body, &marking).map_or(true, |marked| {
+                    crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)
+                        .map_or(true, |c| !c.is_empty())
+                })
+            };
+            if body.validate_all().is_empty() && !touches_itself() {
                 return Ok(body);
             }
             return match policy {
                 crate::options::NonManifoldPolicy::Decline => Err(nm),
                 crate::options::NonManifoldPolicy::SplitToManifold
                 | crate::options::NonManifoldPolicy::General => {
-                    crate::postprocess::split_pieces::accept_split(body, tolerance, policy).map_err(
-                        |e| {
-                            crate::complex_shadow::record_complex_rescue(
-                                op,
-                                crate::complex_shadow::ComplexRescueOutcome::SplitRejected(
-                                    e.to_string(),
-                                ),
-                            );
-                            nm
-                        },
+                    // The verdict's contacts are where the pieces meet:
+                    // carried beside the body, since the merge may take
+                    // away the imprint that held one (an edge lying on
+                    // a face, its split of the face merged back).
+                    touches.contacts = verdict;
+                    crate::postprocess::split_pieces::accept_split(
+                        body,
+                        &touches.contacts,
+                        tolerance,
+                        policy,
                     )
+                    .map_err(|e| {
+                        crate::complex_shadow::record_complex_rescue(
+                            op,
+                            crate::complex_shadow::ComplexRescueOutcome::SplitRejected(
+                                e.to_string(),
+                            ),
+                        );
+                        nm
+                    })
                 }
             };
         }
@@ -401,6 +429,13 @@ pub(crate) fn finish(
     // Pcurve COHERENCE sweep for doubly-periodic (torus) faces —
     // mechanics and rationale in `operation_pcurve_coherence.rs`.
     super::helpers_pcurve_coherence::recompute_incoherent_periodic_pcurves(&mut result);
+    // A cavity wired as a solid of its own (assembly nests shells before
+    // the trims are final) joins the solid holding it, now decidable.
+    let nested =
+        crate::postprocess::cavity_nesting::nest_inverted_solid_shells(&mut result, tolerance);
+    if nested > 0 && popkern_core::trace::trace_enabled("boolean") {
+        eprintln!("[boolean] post-processing: {nested} inverted shell(s) nested as cavities");
+    }
     // The served body's faces must bound regions of their charts
     // (PK-836, PK-862): coincident cooriented cylinder faces once served
     // with loops winding round the period (validate() passes them, the

@@ -363,7 +363,11 @@ pub(crate) fn rescue(
         }
     }
     let wrap = |a: f64| {
-        (a + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI
+        popkern_core::geometry::chart::ops::wrap_into(
+            a + std::f64::consts::PI,
+            0.0,
+            std::f64::consts::TAU,
+        ) - std::f64::consts::PI
     };
     let mut best: Option<((f64, f64), Vec<f64>)> = None;
     for (s, seed) in seeds.into_iter().enumerate() {

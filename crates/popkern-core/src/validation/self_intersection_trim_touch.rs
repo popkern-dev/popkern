@@ -36,6 +36,8 @@ const SIDE_STEPS: [f64; 4] = [1.0 / 64.0, 1.0 / 32.0, 1.0 / 16.0, 1.0 / 8.0];
 const EDGE_STATIONS: usize = 32;
 /// Ternary-search rounds refining the nearest station.
 const EDGE_ROUNDS: usize = 40;
+/// The parametric band of a sharp trim reading.
+const SHARP_BAND: f64 = 1e-12;
 
 impl BRep {
     /// Whether `point` lies within `reach` of one of `face`'s boundary
@@ -104,6 +106,51 @@ impl BRep {
         false
     }
 
+    /// `class`, `face`'s trim reading of `point`, confirmed in space: a
+    /// `Boundary` (a uv in the trim test's band, ten tolerances wide,
+    /// more where the chart is stretched) farther than the linear reach
+    /// from every boundary curve is no place on the face's boundary (one
+    /// place within the tolerance, PK-1131: the glue reads the same
+    /// reach), and reads `Outside` where the trim reads it sharply
+    /// outside. A cone's
+    /// face touching a frustum's side 2.4e-5 from its cap's rim met
+    /// the cap's plane 1.7e-6 outside the cap's rim, in the band, and the
+    /// glued body failed as self-intersecting (CF-E 150 at scale 1e-3;
+    /// faces touch only within the tolerance of each boundary, PK-1154).
+    pub(super) fn trim_reading_in_space(
+        &self,
+        (face, surface): (FaceHandle, &SurfaceGeometry),
+        point: &Point3,
+        class: Option<TrimContainment>,
+        linear_tol: f64,
+    ) -> Option<TrimContainment> {
+        if class != Some(TrimContainment::Boundary)
+            || self.point_near_face_boundary(
+                face,
+                point,
+                linear_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING),
+            )
+        {
+            return class;
+        }
+        let (u, v) =
+            crate::geometry::uv_projection::project_point_to_uv_multisheet(surface, point)?;
+        let sharp = self.face_trim_classify_uv_band(
+            face,
+            surface,
+            super::self_intersection_uv_containment::UvPoint { u, v },
+            SHARP_BAND,
+        );
+        // Only off the face: a point sharply inside but past the reach
+        // from the boundary stays on the band, where a curve grazing the
+        // boundary from inside (a dimple's rim touching a plate's edge at
+        // milli scale, 1.2e-6 in) is the touch, not a crossing.
+        match sharp {
+            Some(TrimContainment::Outside) => Some(TrimContainment::Outside),
+            _ => class,
+        }
+    }
+
     /// Whether `curve` at fraction `alpha` of its span lies outside
     /// `face`'s trim either side of the sample, at the finest step
     /// clear of the boundary band and inside it at none: a touch of the
@@ -151,6 +198,96 @@ impl BRep {
             }
         }
         false
+    }
+}
+
+impl BRep {
+    /// Whether `point`, where `other` meets `face` inside its trim's
+    /// boundary band, is a point of `other` touching a face across
+    /// `face`'s boundary there: within the linear reach of that face's
+    /// surface and in the band of a definite touch of the two
+    /// (`points_in_touch_band`, the one rule for a touch decided by
+    /// distance). An edge resting on a face inside a touch's patch
+    /// (CC-E 17 and 9 at scale 1e-3: B's rim 5e-7 off A's cone, B's
+    /// cone touching A's cone 1e-5 away) has the surfaces of three
+    /// faces meeting within the tolerance across the patch, and the
+    /// curve of A's cone and B's base plane runs along B's rim there,
+    /// reading `Interior` on A's cone and `Boundary` on B's base plane
+    /// up to 2.6e-6 inside its rim: it is the touch of the cones, not a
+    /// crossing.
+    pub(super) fn meets_across_boundary_in_touch_band(
+        &self,
+        face: FaceHandle,
+        (other, other_surface): (FaceHandle, &SurfaceGeometry),
+        point: &Point3,
+        linear_tol: f64,
+    ) -> bool {
+        use crate::geometry::intersection::touch_ring::{points_in_touch_band, window_extent};
+        let reach = self.tolerance.linear_reach().max(linear_tol);
+        let band = 10.0 * linear_tol;
+        let Some(face_data) = self.faces.get(face) else {
+            return false;
+        };
+        let other_window =
+            crate::validation::face_uv_window::face_trim_uv_window(self, other, other_surface);
+        let mut across = Vec::new();
+        for l in std::iter::once(face_data.outer_loop).chain(face_data.inner_loops.iter().copied())
+        {
+            let Some(start) = self.loops.get(l).map(|l| l.half_edge) else {
+                continue;
+            };
+            let mut cursor = start;
+            for _ in 0..=self.half_edges.len() {
+                let Some(he) = self.half_edges.get(cursor) else {
+                    break;
+                };
+                let near = self
+                    .edges
+                    .get(he.edge)
+                    .and_then(|e| e.curve.as_ref())
+                    .is_some_and(|c| {
+                        let (lo, hi) = (c.t_start.min(c.t_end), c.t_start.max(c.t_end));
+                        (&c.geometry as &dyn CurveEval)
+                            .closest_point(point)
+                            .is_some_and(|t| {
+                                c.geometry.point_at(t.clamp(lo, hi)).distance_to(point) <= band
+                            })
+                    });
+                if near {
+                    for fin in self.radial_fins(he.edge) {
+                        let h = self
+                            .half_edges
+                            .get(fin)
+                            .and_then(|f| self.loops.get(f.loop_));
+                        if let Some(h) = h.map(|l| l.face)
+                            && h != face
+                            && h != other
+                            && !across.contains(&h)
+                        {
+                            across.push(h);
+                        }
+                    }
+                }
+                cursor = he.next;
+                if cursor == start {
+                    break;
+                }
+            }
+        }
+        across.into_iter().any(|h| {
+            let Some(surface) = self.faces.get(h).and_then(|f| f.surface.as_ref()) else {
+                return false;
+            };
+            let s = &surface.geometry;
+            let window = crate::validation::face_uv_window::face_trim_uv_window(self, h, s);
+            let extent = window_extent(s, window).max(window_extent(other_surface, other_window));
+            points_in_touch_band(
+                std::slice::from_ref(point),
+                (other_surface, other_window),
+                (s, window),
+                (linear_tol, reach, extent),
+            )
+        })
     }
 }
 

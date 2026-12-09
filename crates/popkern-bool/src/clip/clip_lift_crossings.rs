@@ -188,11 +188,18 @@ pub(super) fn boundary_leaves_loop_window(
 ///   [−0.002, 6.281] against a cube-wall record on [5.83, 6.73], which
 ///   met the band's rim only on its k = −1 lift);
 /// - a record lying ENTIRELY outside the window (a cylinder wall on
-///   [−0.89, 5.39] against a cube-wall line at u = 5.5).
+///   [−0.89, 5.39] against a cube-wall line at u = 5.5);
+/// - an OPEN record straddling the moved seam (a cylinder wall on
+///   [2.31, 8.59] against a sphere record on [0, 6.03] dipping under the
+///   wall's top edge on both branches: the plain pass found one of its
+///   two crossings and dropped the record as outside, and the wall's
+///   second branch of the intersection went missing; the generated
+///   corpus's cylinder x sphere crossings).
 ///
-/// An OPEN record straddling a seam is the ±π dance's tuned class:
-/// lifting it added phantom crossings at an equal-radius tee's
-/// tangential singular points, and the union stranded record sides.
+/// An open straddling record spanning under half a period stays the ±π
+/// dance's: lifting it added phantom crossings at an equal-radius tee's
+/// tangential singular points, and on a cone dimple turned 0.7 rad split
+/// a shell in two.
 pub(super) fn query_leaves_wrapping_window(
     boundary: &[(HalfEdgeHandle, NurbsCurve)],
     curve_uv: &NurbsCurve,
@@ -215,7 +222,11 @@ pub(super) fn query_leaves_wrapping_window(
     let closed = curve_uv.point_at(t0).distance_to(&curve_uv.point_at(t1)) < 1e-5 * period;
     let straddles = q_lo < b_lo - gate || q_hi > b_hi + gate;
     let outside = q_lo > b_hi + gate || q_hi < b_lo - gate;
-    (closed && straddles) || outside
+    // An open record straddling the seam is the ±π dance's while it
+    // spans under half a period (shifted by half a period it lies on one
+    // branch); past that no shift puts it on one branch.
+    let wide = q_hi - q_lo > 0.5 * period;
+    (straddles && (closed || wide)) || outside
 }
 
 fn boundary_u_range(boundary: &[(HalfEdgeHandle, NurbsCurve)]) -> (f64, f64) {
@@ -241,6 +252,20 @@ pub(super) fn lifted_loop_crossings(
     period: f64,
     tolerance: &Tolerance,
 ) -> Vec<UvCrossing> {
+    lifted_crossings(brep, boundary, curve_uv, period, tolerance, false)
+}
+
+/// [`lifted_loop_crossings`], the identity lift included when
+/// `with_identity` (every crossing of the record with the boundary on
+/// any turn of the chart).
+pub(super) fn lifted_crossings(
+    brep: &BRep,
+    boundary: &[(HalfEdgeHandle, NurbsCurve)],
+    curve_uv: &NurbsCurve,
+    period: f64,
+    tolerance: &Tolerance,
+    with_identity: bool,
+) -> Vec<UvCrossing> {
     let (b_lo, b_hi) = boundary_u_range(boundary);
     let (q_lo, q_hi) = curve_uv
         .control_points
@@ -254,61 +279,16 @@ pub(super) fn lifted_loop_crossings(
     }
     let k_min = ((b_lo - q_hi) / period).floor() as i64;
     let k_max = ((b_hi - q_lo) / period).ceil() as i64;
-    let curve_range = curve_uv.parameter_range();
     let mut found = Vec::new();
     for k in k_min..=k_max {
-        if k == 0 {
+        if k == 0 && !with_identity {
             continue;
         }
         let mut lift = curve_uv.clone();
         for p in &mut lift.control_points {
             p.x += k as f64 * period;
         }
-        for (he, pc) in boundary {
-            let range = pc.parameter_range();
-            if (range.1 - range.0).abs() < tolerance.numerical_floor() {
-                continue;
-            }
-            let twin = brep.half_edges[*he].mate().unwrap_or_default();
-            if brep.half_edges.contains_key(twin)
-                && brep.half_edges[twin].loop_ == brep.half_edges[*he].loop_
-            {
-                continue;
-            }
-            let Ok(result) = intersect_curves(
-                &CurveGeometry::Nurbs(pc.clone()),
-                range,
-                &CurveGeometry::Nurbs(lift.clone()),
-                curve_range,
-                tolerance,
-            ) else {
-                continue;
-            };
-            for hit in &result.intersections {
-                match hit {
-                    CurveIntersection::Point { t1, t2, .. } => {
-                        let periods = (Some(period), None);
-                        if super::clip_overlap_ends::point_crosses(periods, (pc, &lift), *t2) {
-                            found.push(UvCrossing {
-                                t_curve: *t2,
-                                boundary_he: *he,
-                                t_boundary: *t1,
-                            });
-                        }
-                    }
-                    CurveIntersection::Overlap { t1_range, t2_range } => {
-                        // Ends where the lift leaves the edge only.
-                        found.extend(super::clip_overlap_ends::overlap_exits(
-                            (Some(period), None),
-                            (pc, &lift),
-                            *he,
-                            *t1_range,
-                            *t2_range,
-                        ));
-                    }
-                }
-            }
-        }
+        found.extend(lift_crossings(brep, boundary, &lift, period, tolerance));
     }
     if popkern_core::trace::trace_enabled("clip") && !found.is_empty() {
         eprintln!(
@@ -360,6 +340,88 @@ pub(super) fn extend_with_lifted_loop_crossings(
             crossings.push(c);
         }
     }
+}
+
+/// The range of whole-period lifts of `curve_uv` that reach the
+/// boundary's unrolled u-range (`None` when either is unbounded).
+pub(super) fn lift_range(
+    boundary: &[(HalfEdgeHandle, NurbsCurve)],
+    curve_uv: &NurbsCurve,
+    period: f64,
+) -> Option<(i64, i64)> {
+    let (b_lo, b_hi) = boundary_u_range(boundary);
+    let (q_lo, q_hi) = curve_uv
+        .control_points
+        .iter()
+        .map(|p| p.x)
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), u| {
+            (lo.min(u), hi.max(u))
+        });
+    (b_lo.is_finite() && b_hi.is_finite() && q_lo.is_finite() && q_hi.is_finite()).then(|| {
+        (
+            ((b_lo - q_hi) / period).floor() as i64,
+            ((b_hi - q_lo) / period).ceil() as i64,
+        )
+    })
+}
+
+/// The crossings of one lift `lift` of a record with the boundary
+/// pcurves (seam uses skipped), at the lift's own parameters.
+pub(super) fn lift_crossings(
+    brep: &BRep,
+    boundary: &[(HalfEdgeHandle, NurbsCurve)],
+    lift: &NurbsCurve,
+    period: f64,
+    tolerance: &Tolerance,
+) -> Vec<UvCrossing> {
+    let curve_range = lift.parameter_range();
+    let mut found = Vec::new();
+    for (he, pc) in boundary {
+        let range = pc.parameter_range();
+        if (range.1 - range.0).abs() < tolerance.numerical_floor() {
+            continue;
+        }
+        let twin = brep.half_edges[*he].mate().unwrap_or_default();
+        if brep.half_edges.contains_key(twin)
+            && brep.half_edges[twin].loop_ == brep.half_edges[*he].loop_
+        {
+            continue;
+        }
+        let Ok(result) = intersect_curves(
+            &CurveGeometry::Nurbs(pc.clone()),
+            range,
+            &CurveGeometry::Nurbs(lift.clone()),
+            curve_range,
+            tolerance,
+        ) else {
+            continue;
+        };
+        for hit in &result.intersections {
+            match hit {
+                CurveIntersection::Point { t1, t2, .. } => {
+                    let periods = (Some(period), None);
+                    if super::clip_overlap_ends::point_crosses(periods, (pc, lift), *t2) {
+                        found.push(UvCrossing {
+                            t_curve: *t2,
+                            boundary_he: *he,
+                            t_boundary: *t1,
+                        });
+                    }
+                }
+                CurveIntersection::Overlap { t1_range, t2_range } => {
+                    // Ends where the lift leaves the edge only.
+                    found.extend(super::clip_overlap_ends::overlap_exits(
+                        (Some(period), None),
+                        (pc, lift),
+                        *he,
+                        *t1_range,
+                        *t2_range,
+                    ));
+                }
+            }
+        }
+    }
+    found
 }
 
 #[cfg(test)]

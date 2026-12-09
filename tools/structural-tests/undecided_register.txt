@@ -1,0 +1,119 @@
+# The Undecided register (foundations plan W6.2).
+#
+# Every outcome where the kernel declines or defers because its evidence
+# does not decide (not because the input is wrong) has an entry here.
+# `structural_undecided_register` ties every enum variant named
+# `Undecided` or `*Undecided` in library code to an entry (`variant`), and
+# every entry's `recorded_as` names to a `popkern_core::trace::undecided`
+# call in library code, which writes an `Undecided <name> <detail>` shadow
+# line: the corpus counts each per cell.
+#
+# `permitted` is fixed in advance, never widened to make a run pass:
+#   none            an occurrence in the corpus is a failure;
+#   internal        not a result: the caller decides by a stronger test
+#                   and the outcome is counted only;
+#   cells ... offsets ...  the corpus cells and near-miss offsets where it
+#                   is a pass.
+# `corpus_count` is the last tier census (shadow lines, scenes).
+#
+# Blocks: `[name]`, then `key: value` lines; a value continues on lines
+# indented by two spaces.
+
+[BoolError::RelationUndecided]
+variant: crates/popkern-bool/src/error.rs BoolError::RelationUndecided
+recorded_as: BoolError::RelationUndecided
+outcome: decline (the boolean returns the error)
+trigger: operands meeting in no intersection curve whose touches gave no
+  reading, and whose probes off the other's boundary disagree or all lie
+  on it (operation_relation_probes.rs, operation_no_intersection.rs)
+permitted: none
+corpus_count: none in the w35 tier sample (1262 scenes of the s1 r30
+  tier, every switch retired)
+mechanism: winding number of a probe off both boundaries
+  (BRep::winding_about) decides inside or apart without rays
+task: PK-1321
+
+[RadialOrderDecline::Ambiguous]
+variant: crates/popkern-core/src/topology/radial_order/mod.rs RadialOrderDecline::Ambiguous
+recorded_as: RadialOrderDecline::Ambiguous
+outcome: decline of the glue or the ring order (GeneralBodyDeclined;
+  a result's copies the glue cannot join decline
+  BoolError::VertexIdentityDefect with a CoincidentGlueDeclined line,
+  audit G2; ValidationError::RingOrderUndecided)
+trigger: two or more fins leave an edge in one direction and no rung of
+  the tie ladder separates them
+permitted: none
+corpus_count: 92 lines in 19 scenes of the w35 tier sample (16 failing,
+  3 passing: an occurrence there is a failure the ratchet counts)
+mechanism: tie rungs of higher order (the faces' third-order separation)
+task: PK-1322
+
+[RadialOrderDecline::Inconsistent]
+variant: crates/popkern-core/src/topology/radial_order/mod.rs RadialOrderDecline::Inconsistent
+recorded_as: RadialOrderDecline::Inconsistent
+outcome: decline of the glue or the ring order (GeneralBodyDeclined;
+  a result's copies the glue cannot join decline
+  BoolError::VertexIdentityDefect with a CoincidentGlueDeclined line,
+  audit G2; ValidationError::RingOrderUndecided)
+trigger: the cyclic order of an edge's fins differs between stations
+  along it (faces crossing along the edge, an intersection the stage did
+  not record)
+permitted: none
+corpus_count: 122 lines in 22 scenes of the w35 tier sample (18 failing,
+  4 passing: an occurrence there is a failure the ratchet counts); 20
+  scenes as CoincidentGlueDeclined in the w34 full tier before this
+  record existed
+mechanism: split the edge where the order changes
+task: PK-1322
+
+[ValidationError::RingOrderUndecided]
+variant: crates/popkern-core/src/error/validation_error.rs ValidationError::RingOrderUndecided
+recorded_as: RadialOrderDecline::Ambiguous RadialOrderDecline::Inconsistent
+outcome: a validation error (validate_all) on a ring of more than two fins
+  whose radial order declined
+trigger: as the radial order's declines it wraps
+permitted: none
+corpus_count: counted under the radial order's entries
+mechanism: as the radial order's
+task: PK-1322
+
+[SurfaceContactKind::Undecided]
+variant: crates/popkern-core/src/geometry/intersection/contact_classify.rs SurfaceContactKind::Undecided
+recorded_as: SurfaceContactKind::Undecided
+outcome: a contact classification; within the linear reach on both
+  faces with no record of the pair through it, the boolean declines
+  BoolError::UndecidedContact (audit G1); elsewhere the contact sides
+  read no side and the probes decide (W3d)
+trigger: an eigenvalue of the relative curvature under 2e/L^2 and the gap
+  on rings at rho and rho/2 reading differently, or a ring height not
+  converging
+permitted: internal
+corpus_count: 3970 lines in 111 scenes of the w35 tier sample (102 of
+  them over the time limit, 7 passing, 2 failing)
+mechanism: certified gap sign on the ring
+task: PK-1323
+
+[BoolError::UndecidedContact]
+variant: crates/popkern-bool/src/error.rs BoolError::UndecidedContact
+recorded_as: SurfaceContactKind::Undecided
+outcome: decline (the intersection stage returns the error; an
+  UndecidedContact shadow line names the faces, point, gap and reason)
+trigger: an undecided surface contact within the linear reach on both
+  trimmed faces that no record of the face pair passes within the reach
+  of (contact_undecided.rs)
+permitted: none
+corpus_count: pending (built at the W7 audit, G1)
+mechanism: certified gap sign on the ring
+task: PK-1323
+
+[BoundedRingCrossing::Undecided]
+variant: crates/popkern-core/src/geometry/gregory/ring_pair_crossing_bounded.rs BoundedRingCrossing::Undecided
+recorded_as: BoundedRingCrossing::Undecided
+outcome: an optimizer candidate rejected (the KP20 corner optimizer keeps
+  its fallback candidate); not a boolean outcome
+trigger: a spoke-neighbour ring pair the separation certificate cannot
+  clear
+permitted: internal
+corpus_count: outside the boolean corpus
+mechanism: certified separation by subdivision within a budget
+task: PK-1324

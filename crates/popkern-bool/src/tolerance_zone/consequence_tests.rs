@@ -50,7 +50,7 @@ fn a_record_whose_ends_meet_is_a_micro_edge_a_spur_or_a_loop() {
         ])),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &records,
     };
     let mut cands = Vec::new();

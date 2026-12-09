@@ -168,6 +168,8 @@ impl FeatureFailure {
             BoolError::UnsupportedBodyKind { .. } => ("UnsupportedBodyKind", None),
             BoolError::TooManyBodies { .. } => ("TooManyBodies", None),
             BoolError::RelationUndecided { .. } => ("RelationUndecided", None),
+            BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
+            BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };
         FeatureFailure::BooleanFailed {
             operation: operation.to_string(),

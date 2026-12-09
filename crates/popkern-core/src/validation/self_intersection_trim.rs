@@ -16,10 +16,10 @@ mod self_intersection_trim_touch;
 mod self_intersection_trim_trace;
 #[path = "self_intersection_uv_containment.rs"]
 mod self_intersection_uv_containment;
-#[path = "self_intersection_uv_pole_runs.rs"]
-mod self_intersection_uv_pole_runs;
 #[path = "self_intersection_uv_polygon.rs"]
 mod self_intersection_uv_polygon;
+#[path = "self_intersection_uv_row_runs.rs"]
+mod self_intersection_uv_row_runs;
 pub use interior_overlap_samples::InteriorOverlapSample;
 pub(in crate::validation) use self_intersection_uv_containment::{
     TrimContainment as TrimContainmentForSense, UvPoint as UvPointForSense,
@@ -41,10 +41,10 @@ impl BRep {
             {
                 let points = intersection_sample_points(surface_a, intersection);
                 let touch = |i: usize, boundary_on_a: bool| {
-                    let (face, surface) = if boundary_on_a {
-                        (face_a, surface_a)
+                    let ((face, surface), other) = if boundary_on_a {
+                        ((face_a, surface_a), (face_b, surface_b))
                     } else {
-                        (face_b, surface_b)
+                        ((face_b, surface_b), (face_a, surface_a))
                     };
                     self.curve_touches_trim_from_outside(
                         face,
@@ -52,7 +52,8 @@ impl BRep {
                         &curve.curve_3d,
                         i as f64 / (points.len().max(2) - 1) as f64,
                         linear_tol,
-                    )
+                    ) || self
+                        .meets_across_boundary_in_touch_band(face, other, &points[i], linear_tol)
                 };
                 return self.sampled_points_overlap_faces_with(
                     (face_a, surface_a),
@@ -256,10 +257,12 @@ impl BRep {
     ) -> bool {
         let mut boundary_contacts = Vec::new();
         for (i, point) in points.iter().enumerate() {
-            let trim_a_contains =
-                self.face_trim_classify_point(face_a, surface_a, point, linear_tol);
-            let trim_b_contains =
-                self.face_trim_classify_point(face_b, surface_b, point, linear_tol);
+            let read = |face, surface| {
+                let class = self.face_trim_classify_point(face, surface, point, linear_tol);
+                self.trim_reading_in_space((face, surface), point, class, linear_tol)
+            };
+            let trim_a_contains = read(face_a, surface_a);
+            let trim_b_contains = read(face_b, surface_b);
             trace_trim_overlap_point(
                 face_a,
                 surface_a,

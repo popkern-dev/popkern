@@ -142,6 +142,34 @@ fn newton_project(
     None
 }
 
+/// The advancing direction for a Newton seed whose chart normals are
+/// `n1` and `n2`: the cross product of the UNIT normals, the
+/// intersection's tangent scaled by the sine of their angle, where that
+/// sine exceeds `min_sin`; otherwise the first of `fallbacks` with
+/// length, normalized, else the x axis. The seed Newton converges its
+/// advancing plane `(S1 − target) · dir` to the linear tolerance, so the
+/// direction must carry no chart speed: the raw `n1 × n2` of chart
+/// normals (∂u × ∂v, R² sin v on a sphere) was 4e12 long on a radius-1150
+/// sphere against a 2000-wide patch, every Newton from a patch midpoint
+/// reached the curve to 1e-13 yet read its plane residual near 1, and two
+/// of the sphere's four arcs across the patch went unseeded (PK-1298).
+/// The sine is kept: near a tangency the plane is held to the tolerance
+/// over the sine, as the seeding was tuned (a unit direction changed
+/// which seeds converge near tangencies, and a blend corner's
+/// self-intersection check ran 7x longer).
+pub(crate) fn advancing_direction(n1: Vec3, n2: Vec3, min_sin: f64, fallbacks: &[Vec3]) -> Vec3 {
+    if let (Some(a), Some(b)) = (n1.normalized(), n2.normalized()) {
+        let cross = a.cross(&b);
+        if cross.length() > min_sin {
+            return cross;
+        }
+    }
+    fallbacks
+        .iter()
+        .find_map(|f| f.normalized())
+        .unwrap_or(Vec3::new(1.0, 0.0, 0.0))
+}
+
 /// Like [`march_project`], but also returns the number of Newton iterations used.
 ///
 /// Returns `None` if the solver fails to converge.
@@ -341,16 +369,12 @@ pub fn project_point_to_surface_pair(
     };
     let (u1, v1) = project(surface1)?;
     let (u2, v2) = project(surface2)?;
-    let n1 = surface1.normal_at(u1, v1);
-    let n2 = surface2.normal_at(u2, v2);
-    let dir = {
-        let cross = n1.cross(&n2);
-        if cross.length() > 1e-12 {
-            cross
-        } else {
-            surface1.partial_u(u1, v1)
-        }
-    };
+    let dir = advancing_direction(
+        surface1.normal_at(u1, v1),
+        surface2.normal_at(u2, v2),
+        1e-12,
+        &[surface1.partial_u(u1, v1)],
+    );
     if let Some(sample) = march_project(surface1, u1, v1, surface2, u2, v2, near, &dir, tolerance) {
         return Some((sample.point, (sample.u1, sample.v1), (sample.u2, sample.v2)));
     }

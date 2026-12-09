@@ -412,6 +412,9 @@ mod derivative_tests;
 #[path = "exact_derivatives.rs"]
 mod exact_derivatives;
 
+#[path = "extend.rs"]
+mod extend;
+
 /// 5-point Gauss-Legendre estimate of the arc length over `[a, b]`.
 fn nurbs_length_gauss(curve: &NurbsCurve, a: f64, b: f64) -> f64 {
     const NODES: [f64; 5] = [

@@ -41,7 +41,6 @@
 //! searched exactly, or declined when too large (`partition`).
 
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::topology::BRep;
 
 use super::candidates::{CandidateVertex, Incidence};
 use crate::intersect::IntersectionRecord;
@@ -125,6 +124,9 @@ pub(crate) struct ResolutionOptions {
     pub growth_cap: f64,
     /// The largest component searched exactly for its fewest vertices.
     pub exact_limit: usize,
+    /// The visits a search of a larger component may make before it
+    /// declines (`partition::BUDGETED_SEARCH_VISITS` in production).
+    pub search_budget: usize,
 }
 
 /// The committed vertex table.
@@ -148,8 +150,8 @@ pub(crate) struct Resolution {
 
 /// The operands and records the candidates' incidences refer to.
 pub(crate) struct ResolutionContext<'a> {
-    /// Operands A and B.
-    pub operands: [&'a BRep; 2],
+    /// The bodies, and each record's pair of them.
+    pub operands: super::operands::Operands<'a>,
     /// The records, indexed as the candidates' `Record` incidences.
     pub records: &'a [IntersectionRecord],
 }

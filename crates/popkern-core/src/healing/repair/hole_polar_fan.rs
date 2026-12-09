@@ -8,7 +8,7 @@
 //! spoke curves, tangent
 //! to the surviving walls through the shared rim-ribbon machinery,
 //! G1 to each other across the spokes by midpoint-offset member
-//! pairing, with the pole enclosure closed by the Shirman-Séquin
+//! pairing, with the hub enclosure closed by the Shirman-Séquin
 //! solve (see [`super::hole_polar_fan_wedges`] for the construction
 //! and per-seam mechanisms).
 //!
@@ -23,7 +23,7 @@
 //! whose coherence gate and validation are the final authority.
 //! Corner points are excluded from the G1 claim for the same
 //! structural reason as the single-patch rung: at a rim corner the
-//! two walls disagree, and at the pole the parameterization
+//! two walls disagree, and at the hub the parameterization
 //! collapses.
 
 use crate::geometry::curve::CurveGeometry;
@@ -92,8 +92,8 @@ pub enum PolarFanCapError {
         /// What was degenerate, with the measured value.
         detail: String,
     },
-    /// The pole vertex-enclosure solve was unavailable.
-    #[error("polar fan cap: the pole vertex-enclosure solve is unavailable for this ring")]
+    /// The hub vertex-enclosure solve was unavailable.
+    #[error("polar fan cap: the hub vertex-enclosure solve is unavailable for this ring")]
     EnclosureUnsolvable,
     /// A wedge's Gregory assembly failed.
     #[error("polar fan cap: wedge {wedge} assembly failed: {detail}")]
@@ -101,6 +101,15 @@ pub enum PolarFanCapError {
         /// Wedge index in ring order.
         wedge: usize,
         /// The constructor's reason.
+        detail: String,
+    },
+    /// A wedge's hub row is not the smooth collapsed row the fan builds
+    /// (the chart service's measurement disagrees with the statement).
+    #[error("polar fan cap: wedge {wedge} hub row: {detail}")]
+    HubRow {
+        /// Wedge index in ring order.
+        wedge: usize,
+        /// The mismatch, with the measured rows.
         detail: String,
     },
     /// The measured cap↔wall G1 exceeded the gate mid-side.
@@ -170,6 +179,22 @@ pub fn polar_fan_g1_cap(
         })
         .collect();
 
+    // Each wedge collapses its u = 1 edge onto the hub, a smooth point of
+    // the cap: stated through the chart service (chart-service.md §6c), so
+    // a wedge whose hub is not that row declines here with the
+    // measurement rather than being read wrong by every consumer.
+    for (wedge, surface) in surfaces.iter().enumerate() {
+        crate::geometry::chart::authored_row(
+            surface,
+            &brep.tolerance,
+            (crate::geometry::chart::Axis::U, 1.0),
+            Some(crate::geometry::chart::SingularKind::Chart),
+        )
+        .map_err(|e| PolarFanCapError::HubRow {
+            wedge,
+            detail: e.to_string(),
+        })?;
+    }
     // Gate 1 — cap↔wall mid-band G1 per rim side (the u = 0 edge of
     // wedge k, walked by v).
     for (side, surface) in surfaces.iter().enumerate() {
@@ -201,7 +226,7 @@ pub fn polar_fan_g1_cap(
 
     // Gate 2 — cross-spoke mid-band G1. Spoke k is wedge k's v = 0
     // edge and wedge k−1's v = 1 edge; along both, u = 1 − s where s
-    // is the spoke fraction from the pole.
+    // is the spoke fraction from the hub.
     let n = surfaces.len();
     for spoke in 0..n {
         let ccw = &surfaces[spoke];
@@ -239,7 +264,7 @@ pub fn polar_fan_g1_cap(
         .collect();
 
     Ok(HoleCapGeometry {
-        pole: set.pole,
+        hub: set.hub,
         sectors,
         chart: HoleCapChart::ProjectableFan,
     })

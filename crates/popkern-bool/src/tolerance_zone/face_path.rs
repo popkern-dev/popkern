@@ -21,7 +21,6 @@
 //! the rule separates nothing outside its seam, pole and fold fixtures.
 
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::topology::BRep;
 
 use super::candidates::{CandidateVertex, Incidence};
 
@@ -40,7 +39,7 @@ fn nearest_branch(d: f64, period: Option<f64>) -> f64 {
 /// when it exceeds their zones together: they are a whole stretch of
 /// the face apart however close in space.
 pub(crate) fn separation_along_face(
-    operands: [&BRep; 2],
+    operands: super::operands::Operands<'_>,
     p: &CandidateVertex,
     q: &CandidateVertex,
 ) -> Option<f64> {
@@ -77,15 +76,22 @@ pub(crate) fn separation_along_face(
         // (PK-1209: read a whole section apart, the table separated them
         // and the boolean classified every piece away).
         let (pu, pv) =
-            popkern_core::geometry::chart_periods::geometric_chart_periods(&surface.geometry);
+            popkern_core::geometry::chart::ChartDescriptor::periods_of(&surface.geometry);
         let (du, dv) = (nearest_branch(b.0 - a.0, pu), nearest_branch(b.1 - a.1, pv));
         let at = |k: usize| {
             let w = k as f64 / PATH_SAMPLES as f64;
             surface.geometry.point_at(a.0 + du * w, a.1 + dv * w)
         };
+        // The uvs stand for the candidates only within their misses:
+        // the face joins the candidates no farther apart than the path
+        // between the uvs' images less those misses (two record ends
+        // 8.5e-7 apart on a cone at a thousandfold scale, each uv 2e-6
+        // off, read 4.3e-6 apart and became two vertices, 1063).
+        let miss = at(0).distance_to(&p.position) + at(PATH_SAMPLES).distance_to(&q.position);
         let length: f64 = (1..=PATH_SAMPLES)
             .map(|k| at(k - 1).distance_to(&at(k)))
-            .sum();
+            .sum::<f64>()
+            - miss;
         if length > p.zone + q.zone {
             return Some(length);
         }

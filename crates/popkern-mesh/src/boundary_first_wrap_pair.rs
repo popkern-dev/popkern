@@ -13,27 +13,22 @@ use super::boundary_first_wrap_slit::{collapse_stubs, net_winding, slit_band};
 /// keeps the honest decline with the ring dump.
 pub(super) fn join_wrapped_rings(
     face_handle: popkern_core::topology::FaceHandle,
-    wrapped_rings: &[BoundaryRing],
+    (wrapped_rings, others): (&[BoundaryRing], &[BoundaryRing]),
     p: f64,
     surface: &SurfaceGeometry,
     orientation: bool,
-    chord_height: f64,
+    (chord_height, azimuth): (f64, Option<f64>),
     transposed: bool,
 ) -> Option<Vec<BoundaryRing>> {
-    // One ring winding once: a cap around a chart pole (PK-636).
+    // One ring winding once round a cone: a cap round its apex (PK-636).
     if !transposed
         && let [ring] = wrapped_rings
-        && let Some(cap) = super::boundary_first_pole_cap::close_through_pole(
-            ring,
-            p,
-            surface,
-            orientation,
-            chord_height,
-        )
+        && let Some(cap) =
+            super::boundary_first_apex::close_round_apex(ring, p, surface, chord_height)
     {
         if popkern_core::trace::trace_enabled("boundary-first") {
             eprintln!(
-                "    [bf] face {face_handle:?} pole cap: {} pts",
+                "    [bf] face {face_handle:?} apex cap: {} pts",
                 cap.uv.len()
             );
         }
@@ -48,7 +43,14 @@ pub(super) fn join_wrapped_rings(
             .all(|r| (1..=8).contains(&net_winding(r, p).abs()));
     let sided = band_side(wrapped_rings, p, surface, orientation, transposed);
     let wrapped_rings: &[BoundaryRing] = sided.as_deref().unwrap_or(wrapped_rings);
-    if in_scope && let Some(joined) = slit_band(wrapped_rings, p, surface, transposed, chord_height)
+    if in_scope
+        && let Some(joined) = slit_band(
+            (wrapped_rings, others),
+            p,
+            surface,
+            transposed,
+            (chord_height, azimuth),
+        )
     {
         // Rings that wrapped in v were slit as u bands; back to (u, v).
         let joined: Vec<BoundaryRing> = if transposed {
@@ -138,7 +140,8 @@ fn band_side(
     transposed: bool,
 ) -> Option<Vec<BoundaryRing>> {
     let [a, b] = rings else { return None };
-    let (period_u, period_v) = surface.periodicity();
+    let (period_u, period_v) =
+        popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
     let cross = if transposed { period_u } else { period_v }?;
     let mean = |r: &BoundaryRing| r.uv.iter().map(|q| q.1).sum::<f64>() / r.uv.len().max(1) as f64;
     let (low, high) = if mean(a) <= mean(b) { (a, b) } else { (b, a) };

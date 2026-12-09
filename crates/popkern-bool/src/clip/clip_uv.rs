@@ -1,9 +1,8 @@
 use super::clip_boundary_riding::rides_boundary_everywhere;
+use super::clip_crossing_side::certified_clip;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::topology::{BRep, FaceHandle};
-
-pub(super) const TWO_PI: f64 = std::f64::consts::TAU;
 
 /// A crossing between a UV intersection curve and a face's UV boundary.
 #[derive(Clone)]
@@ -151,30 +150,6 @@ pub(crate) enum UvClipResult {
     Windows(Vec<(f64, f64)>),
 }
 
-/// Abstention band for boundary-riding containment samples: within
-/// this uv distance of the true boundary contour, a sample is not
-/// evidence for either side (record-fit slop puts genuinely
-/// boundary-running curves this far off the contour). Chart-relative
-/// — an absolute multiple of the model tolerance mis-scales across
-/// charts (measured: 100×linear read 1.0 on a sphere chart in
-/// radians and swallowed every sample of a mid-latitude ring).
-pub(super) fn uv_boundary_band(brep: &BRep, curve_uv: &NurbsCurve) -> f64 {
-    let (mut lo_u, mut hi_u, mut lo_v, mut hi_v) = (
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-    );
-    for p in &curve_uv.control_points {
-        lo_u = lo_u.min(p.x);
-        hi_u = hi_u.max(p.x);
-        lo_v = lo_v.min(p.y);
-        hi_v = hi_v.max(p.y);
-    }
-    let extent = ((hi_u - lo_u).powi(2) + (hi_v - lo_v).powi(2)).sqrt();
-    (extent * 1.0e-3).max(brep.tolerance.linear() * 10.0)
-}
-
 pub(super) fn uv_clip_one_face(
     brep: &BRep,
     face: FaceHandle,
@@ -259,7 +234,7 @@ pub(super) fn uv_clip_one_face(
             // stance: the boundary already carries that topology);
             // the remaining samples vote against a boundary polygon
             // refined well under the band.
-            let band = uv_boundary_band(brep, curve_uv);
+            let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
             // Stations and probe built once for the five samples (PK-814).
             let ring: Vec<popkern_core::geometry::Point3> =
                 crate::clip::face_uv_boundary(brep, face)
@@ -274,7 +249,7 @@ pub(super) fn uv_clip_one_face(
                     .collect();
             let boundary_d = |q: popkern_core::geometry::Point3| -> f64 {
                 ring.iter()
-                    .map(|s| ((s.x - q.x).powi(2) + (s.y - q.y).powi(2)).sqrt())
+                    .map(|s| band.gap((s.x, s.y), (q.x, q.y)))
                     .fold(f64::INFINITY, f64::min)
             };
             let probe =
@@ -284,7 +259,7 @@ pub(super) fn uv_clip_one_face(
             for k in 1..=5 {
                 let t = t_min + (t_max - t_min) * k as f64 / 6.0;
                 let q = curve_uv.point_at(t);
-                if boundary_d(q) < band {
+                if boundary_d(q) < band.length {
                     continue;
                 }
                 counted += 1;
@@ -294,7 +269,8 @@ pub(super) fn uv_clip_one_face(
             }
             if trace {
                 eprintln!(
-                    "    [uvclip-vote] {face:?} counted={counted} inside={inside_votes} band={band:.2e}"
+                    "    [uvclip-vote] {face:?} counted={counted} inside={inside_votes} band={:.2e}",
+                    band.length
                 );
             }
             if counted == 0 {
@@ -346,24 +322,36 @@ pub(super) fn uv_clip_one_face(
             use popkern_core::geometry::curve::CurveEval;
             let t_cross = crossings[0].t_curve;
             let (t_min, t_max) = curve_uv.parameter_range();
-            let span = (t_max - t_min).max(1e-12);
-            let inset = span * 1e-3;
-            let start_in = super::clip_seam_inside::point_inside_face_uv_seam_aware(
-                brep,
-                face,
-                curve_uv.point_at(t_min + inset),
-                &brep.tolerance,
-            );
-            let end_in = super::clip_seam_inside::point_inside_face_uv_seam_aware(
-                brep,
-                face,
-                curve_uv.point_at(t_max - inset),
-                &brep.tolerance,
-            );
+            // Each side is one verdict throughout (one crossing): read
+            // each midway between its end and the crossing, as far from
+            // the boundary as the side reaches. A sample a thousandth of
+            // the span from the end stood 2.5 inside a disc 1000 across
+            // whose boundary the coarse test reads 76 inside, and a cap
+            // x NURBS record 340 long was dropped (1440).
+            let start_at = 0.5 * (t_min + t_cross);
+            let end_at = 0.5 * (t_cross + t_max);
+            // The seam-aware test reads the boundary as a coarse polygon
+            // (eight samples a pcurve): inside a disc of radius 1.2 its
+            // octagon's sides pass 1.11 from the centre, and a cylinder
+            // cap's line record ending at radius 1.19 read both ends out
+            // and was dropped (the generated corpus's cylinder x cylinder
+            // crossings). The dense banded verdict decides away from the
+            // boundary; a point within the band keeps the coarse one.
+            let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
+            let end_inside = |q| {
+                super::clip_seam_inside::point_inside_face_uv_seam_aware(
+                    brep,
+                    face,
+                    q,
+                    &brep.tolerance,
+                ) || super::clip_uv_banded::banded_inside(brep, face, q, band) == Some(true)
+            };
+            let start_in = end_inside(curve_uv.point_at(start_at));
+            let end_in = end_inside(curve_uv.point_at(end_at));
             if trace {
                 use popkern_core::geometry::curve::CurveEval as _;
-                let p0 = curve_uv.point_at(t_min + inset);
-                let p1 = curve_uv.point_at(t_max - inset);
+                let p0 = curve_uv.point_at(start_at);
+                let p1 = curve_uv.point_at(end_at);
                 eprintln!(
                     "    [uvclip-1x] {face:?} t_cross={t_cross:.2} start=({:.2},{:.2})in={start_in} end=({:.2},{:.2})in={end_in}",
                     p0.x, p0.y, p1.x, p1.y
@@ -382,7 +370,7 @@ pub(super) fn uv_clip_one_face(
             if is_closed && rides_boundary_everywhere(brep, face, curve_uv) {
                 return UvClipResult::Windows(vec![curve_uv.parameter_range()]);
             }
-            // THREE OR MORE crossings on a CLOSED record: the curve
+            // TWO+ crossings on a CLOSED record (the hull kept a dip): it
             // enters and leaves the face repeatedly — the crossing
             // hull below would span regions outside the face
             // (measured: a sphere×plane circle crossing a cube face's
@@ -391,13 +379,13 @@ pub(super) fn uv_clip_one_face(
             // every inter-crossing interval honestly; ambiguous
             // verdicts (boundary-hugging curves) fall back to the
             // tuned hull logic. OPEN records take windows only when
-            // the caller MEASURED them safe (PK-114: transversality +
-            // the boundary-hugging guard in decisive_windows) —
+            // the caller MEASURED them safe (PK-114: transversality, the
+            // decisive_windows hugging guard) —
             // flush/coincident boundary-running traces keep the tuned
             // hull; splitting them starved the gap-substitute
             // completion (46 opens + 32% volume, flush gusset).
-            if (is_closed || open_windows_allowed)
-                && crossings.len() >= 3
+            if ((is_closed && crossings.len() >= 2)
+                || (open_windows_allowed && crossings.len() >= 3))
                 && let Some(ws) = super::clip_windows_decisive::decisive_windows(
                     brep, face, curve_uv, &crossings, is_closed,
                 )
@@ -414,6 +402,9 @@ pub(super) fn uv_clip_one_face(
                 } else {
                     UvClipResult::Windows(ws)
                 };
+            }
+            if let Some(r) = certified_clip(brep, face, curve_uv, &crossings, is_closed) {
+                return r;
             }
             // DEGENERATE-HULL rescue (PK-465): an OPEN record whose
             // crossings all cluster at ONE boundary junction touched
@@ -449,11 +440,11 @@ pub(super) fn uv_clip_one_face(
                 if !is_closed && crossings.len() >= 2 {
                     let t_first = crossings[0].t_curve;
                     let t_last = crossings[crossings.len() - 1].t_curve;
-                    let band = uv_boundary_band(brep, curve_uv);
+                    let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
                     let q_first = curve_uv.point_at(t_first);
                     let clustered = crossings.iter().all(|c| {
                         let q = curve_uv.point_at(c.t_curve);
-                        ((q.x - q_first.x).powi(2) + (q.y - q_first.y).powi(2)).sqrt() < band
+                        band.holds((q.x, q.y), (q_first.x, q_first.y))
                     }) && !super::clip_crossing_reports::crossings_part_in_3d(
                         brep,
                         face,
@@ -463,7 +454,8 @@ pub(super) fn uv_clip_one_face(
                     );
                     if (t_last - t_first).abs() < span * 1e-6 || clustered {
                         let inset = span * 1e-3;
-                        let banded_inside = |q| banded_inside(brep, face, q, band);
+                        let banded_inside =
+                            |q| super::clip_uv_banded::banded_inside(brep, face, q, band);
                         let start_in = banded_inside(curve_uv.point_at(t_min + inset));
                         let end_in = banded_inside(curve_uv.point_at(t_max - inset));
                         if trace {
@@ -521,7 +513,22 @@ pub(super) fn uv_clip_one_face(
                     ) {
                         return UvClipResult::Windows(vec![window]);
                     }
-                    UvClipResult::Windows(vec![(t_enter, t_exit)])
+                    if is_closed {
+                        return UvClipResult::Windows(vec![(t_enter, t_exit)]);
+                    }
+                    let hull = super::clip_hull_ends::extend_over_inside_ends(
+                        brep,
+                        face,
+                        curve_uv,
+                        (t_enter, t_exit),
+                    );
+                    if trace && hull != (t_enter, t_exit) {
+                        eprintln!(
+                            "    [uvclip-hull-ends] {face:?} hull ({t_enter:.3},{t_exit:.3}) -> ({:.3},{:.3})",
+                            hull.0, hull.1
+                        );
+                    }
+                    UvClipResult::Windows(vec![hull])
                 }
                 None => {
                     if trace {
@@ -535,42 +542,6 @@ pub(super) fn uv_clip_one_face(
             }
         }
     }
-}
-
-/// Containment of `q` decided away from the face's uv boundary: `None`
-/// when `q` lies within `band` of the boundary (an on-boundary verdict
-/// is a coin flip), else the dense inside test.
-fn banded_inside(
-    brep: &BRep,
-    face: FaceHandle,
-    q: popkern_core::geometry::Point3,
-    band: f64,
-) -> Option<bool> {
-    let boundary_ring = crate::clip::face_uv_boundary(brep, face);
-    let mut best = f64::INFINITY;
-    for (_, pc) in boundary_ring.iter().flatten() {
-        let (a, b) = pc.parameter_range();
-        if !(a.is_finite() && b.is_finite()) {
-            continue;
-        }
-        for i in 0..=64 {
-            let t = a + (b - a) * i as f64 / 64.0;
-            let s = pc.point_at(t);
-            best = best.min(((s.x - q.x).powi(2) + (s.y - q.y).powi(2)).sqrt());
-        }
-    }
-    if best < band {
-        return None;
-    }
-    Some(
-        crate::split_inner_loop::point_inside_face_region_uv_with_density(
-            brep,
-            face,
-            q,
-            &brep.tolerance,
-            64,
-        ),
-    )
 }
 
 /// An OPEN record's crossing hull `[t_enter, t_exit]` is kept on the
@@ -594,7 +565,7 @@ fn hull_decisively_outside(
     if t_exit - t_enter <= 1e-12 {
         return false;
     }
-    let band = uv_boundary_band(brep, curve_uv);
+    let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
     // Only a COMPLETE record — both ends on or inside the face's uv box.
     // A padded trace (a plane×plane line run out past both faces) keeps
     // the tuned hull: on flush fixtures its hull is load-bearing even
@@ -617,13 +588,13 @@ fn hull_decisively_outside(
         }
     }
     use super::clip_branch_normalize::on_periodic_box as on_box; // period-aware (PK-765)
-    let within = |t: f64| on_box(brep, face, curve_uv.point_at(t), lo, hi, band);
+    let within = |t: f64| on_box(brep, face, curve_uv.point_at(t), lo, hi, band.per_axis());
     if !(within(t_min) && within(t_max)) {
         return false;
     }
     [0.25, 0.5, 0.75].iter().all(|f| {
         let q = curve_uv.point_at(t_enter + (t_exit - t_enter) * f);
-        banded_inside(brep, face, q, band) == Some(false)
+        super::clip_uv_banded::banded_inside(brep, face, q, band) == Some(false)
     })
 }
 
@@ -641,13 +612,13 @@ fn inside_end_windows(
     t_exit: f64,
 ) -> Vec<(f64, f64)> {
     let (t_min, t_max) = curve_uv.parameter_range();
-    let band = uv_boundary_band(brep, curve_uv);
+    let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
     let span = (t_max - t_min).max(1e-12);
     let inside = |a: f64, b: f64| {
         b - a > span * 1e-6
             && [0.25, 0.5, 0.75].iter().all(|f| {
                 let q = curve_uv.point_at(a + (b - a) * f);
-                banded_inside(brep, face, q, band) == Some(true)
+                super::clip_uv_banded::banded_inside(brep, face, q, band) == Some(true)
             })
     };
     let mut out = Vec::new();

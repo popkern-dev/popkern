@@ -67,6 +67,7 @@ pub fn binonic_ring_crossing_bounded(
                 continue;
             }
             if setup.relation == RingPairRelation::SpokeNeighbors {
+                crate::trace::undecided("BoundedRingCrossing::Undecided", &format!("pair {a} {b}"));
                 return BoundedRingCrossing::Undecided { pair: (a, b) };
             }
             for k in [a, b] {

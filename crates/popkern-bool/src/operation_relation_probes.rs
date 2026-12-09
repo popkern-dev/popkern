@@ -64,6 +64,13 @@ impl ProbeTally {
 
     /// The decline for an undecided relation of `operand`'s probes.
     pub(crate) fn undecided(&self, operand: usize) -> BoolError {
+        popkern_core::trace::undecided(
+            "BoolError::RelationUndecided",
+            &format!(
+                "operand {operand} probes {} in {} out {} on {}",
+                self.probes, self.inside, self.outside, self.on_boundary
+            ),
+        );
         BoolError::RelationUndecided {
             operand,
             probes: self.probes,

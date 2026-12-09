@@ -45,7 +45,7 @@ fn a_group_does_not_span_a_boundary_edge_of_a_face_both_sides_lie_on() {
         on_face(top, Point3::new(1.0 + 1.5 * TOL, 0.5, 1.0), 1),
     ];
     let ctx = ResolutionContext {
-        operands: [&c, &c],
+        operands: super::operands::Operands::two([&c, &c]),
         records: &[],
     };
     let res = resolve(&cands, &ctx, options(10.0 * TOL)).expect("resolves");

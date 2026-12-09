@@ -10,8 +10,6 @@
 //! selection is order-independent because it classifies volumetric cells
 //! rather than individual fragments.
 
-use super::record_rotation::rotate_closed_record_to_hits;
-
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -54,6 +52,7 @@ pub(crate) fn cellular_graph_merge(
 ) -> Result<(BRep, crate::serve_region::Carried), BoolDiagnostics> {
     let snap_tol = tolerance.linear_reach();
     let mut graph = IntersectionGraph::new();
+    graph.linear = tolerance.linear();
 
     // Process edge-face hits.
     if popkern_core::trace::trace_enabled("boolean") {
@@ -63,7 +62,7 @@ pub(crate) fn cellular_graph_merge(
         );
         for hit in &intersection_result.edge_face_hits {
             eprintln!(
-                "    hit at ({:.3},{:.3},{:.3})",
+                "    hit at ({:.9},{:.9},{:.9})",
                 hit.point.x, hit.point.y, hit.point.z
             );
         }
@@ -83,17 +82,8 @@ pub(crate) fn cellular_graph_merge(
     // must be rotated to that convention.
     // With the table deciding vertices, it decides where closed
     // records close (`vertex_identity::decide`).
-    let table_enabled = crate::tolerance_zone::table::table_enabled();
-    let mut rotated: Vec<crate::intersect::IntersectionRecord> = intersection_result
-        .records
-        .iter()
-        .map(|r| match table_enabled {
-            true => r.clone(),
-            false => {
-                rotate_closed_record_to_hits(r, &intersection_result.edge_face_hits, tolerance)
-            }
-        })
-        .collect();
+    let mut rotated: Vec<crate::intersect::IntersectionRecord> =
+        intersection_result.records.clone();
     // COINCIDENT-INTERFACE containment (PK-465): trim residues are
     // unproven on booleans that carry coplanar face overlaps — the
     // tuned flush arbitration owns those interfaces, and residues
@@ -155,13 +145,9 @@ pub(crate) fn cellular_graph_merge(
         scopes.and_then(|s| s.b.as_ref()),
         Some(anchors_b),
     );
-    crate::merge::graph_split_node::split_edges_at_face_hits(
-        &mut graph,
-        &identity.hits,
-        snap_tol,
-        breps,
-    );
+    identity.split_edges_at_hits(&mut graph, snap_tol, breps);
     insert_intersection_curves_at(&mut graph, &rotated, snap_tol, identity.ends.as_deref());
+    super::vertex_reach::record_node_zones(&mut graph, &identity.reaches, snap_tol);
     // Split SHARED edges at record×record T-junctions: one record's
     // endpoint frequently lands mid-span of another (a dovetail
     // rail's flank trace ends ON the joint-shoulder trace), and the
@@ -449,11 +435,13 @@ pub(crate) fn cellular_graph_merge(
     })?;
     let mut result = result;
     super::vertex_reach::record_vertex_reaches(&mut result, &identity.reaches);
-
     // Build provenance map (available via boolean_with_provenance).
     let _provenance =
         super::assemble_cleanup::build_face_provenance(&result, &kept, &fragments, &selections);
 
+    // The touches on no record ride to the serve, which gives the
+    // result a vertex there once its trims are final (W3b).
+    carried.contacts = identity.contacts.clone();
     Ok((result, carried))
 }
 

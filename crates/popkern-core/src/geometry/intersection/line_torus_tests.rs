@@ -199,3 +199,46 @@ fn offset_torus_center() {
         );
     }
 }
+
+/// A torus and a line scaled together cross at the same parameters
+/// (scaled) and points: the root bands are relative to the torus's
+/// size in the line's parameter (G4). The failing state: at a
+/// millimetre scale on a unit direction the monic quartic's values
+/// near each root fell under the absolute zero band, every sample there
+/// read as a root, and a crossing came back as several 1e-10 apart.
+#[test]
+fn a_scaled_torus_and_line_cross_at_the_scaled_parameters() {
+    let roots = |s: f64| -> Vec<(f64, Point3)> {
+        intersect_line_torus(
+            &Point3::new(-5.0 * s, 0.4 * s, 0.3 * s),
+            &Vec3::new(1.0, 0.05, -0.02)
+                .normalized()
+                .unwrap_or(Vec3::new(1.0, 0.0, 0.0)),
+            (-s, 12.0 * s),
+            &Point3::new(0.0, 0.0, 0.0),
+            &Vec3::new(0.0, 0.0, 1.0),
+            3.0 * s,
+            1.0 * s,
+            (0.0, TAU),
+            (0.0, TAU),
+            &Tolerance::default(),
+        )
+        .into_iter()
+        .filter_map(|i| match i {
+            SurfaceCurveIntersection::Point { t, point, .. } => Some((t, point)),
+            _ => None,
+        })
+        .collect()
+    };
+    let unit = roots(1.0);
+    assert_eq!(unit.len(), 4, "{unit:?}");
+    for s in [1e-3, 1e-2, 1e3] {
+        let scaled = roots(s);
+        assert_eq!(scaled.len(), 4, "scale {s}: {scaled:?}");
+        for ((t, p), (t1, p1)) in scaled.iter().zip(&unit) {
+            assert!((t / s - t1).abs() < 1e-9, "scale {s}: t {t} vs {t1}");
+            let back = Point3::new(p.x / s, p.y / s, p.z / s);
+            assert!(back.distance_to(p1) < 1e-9, "scale {s}: {back:?} vs {p1:?}");
+        }
+    }
+}

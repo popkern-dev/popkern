@@ -13,17 +13,18 @@ use super::resolve::{
 };
 use crate::intersect::IntersectionRecord;
 use crate::intersect_edge_face::EdgeFaceHit;
+use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 
 /// Multiple of the linear tolerance a vertex may grow to without a
 /// crossing angle explaining it: the graph's own record-end adoption
 /// radius, so the table never identifies what the graph would not.
-const GROWTH_CAP_FACTOR: f64 = 20.0;
+pub(super) const GROWTH_CAP_FACTOR: f64 = 20.0;
 
 /// The largest component searched exactly for its fewest vertices
 /// (plan §4.3a: components are small in practice; the search over 12
 /// candidates visits at most the Bell number B₁₂ ≈ 4.2e6 partitions,
 /// pruned by the best found and the lower bound).
-const EXACT_PARTITION_LIMIT: usize = 12;
+pub(super) const EXACT_PARTITION_LIMIT: usize = 12;
 
 /// Where a record's vertices lie, as the table decided them.
 #[derive(Debug, Clone)]
@@ -66,40 +67,37 @@ pub(crate) struct VertexTable {
     pub resolution: Result<Resolution, ResolutionDecline>,
 }
 
-/// Whether the table decides the graph's record-end vertices: always,
-/// unless `POPKERN_VERTEX_TABLE=0` (the kill switch) restores the
-/// graph's own snap-then-adopt identity. A table that declines falls
-/// back to that identity for its boolean, recorded as a
-/// `VertexTableFallback` shadow line and a decline artifact.
-pub(crate) fn table_enabled() -> bool {
-    std::env::var_os("POPKERN_VERTEX_TABLE").is_none_or(|v| v != "0")
-}
-
 /// Build the table of a boolean between `a` and `b` whose graph inserts
 /// `records`, with `hits` its interfering edge-face hits
-/// (`candidates::interfering_hits`).
+/// (`candidates::interfering_hits`) and `contacts` the faces touching at
+/// isolated points.
 pub(crate) fn build(
     (a, b): (&BRep, &BRep),
-    hits: &[EdgeFaceHit],
+    (hits, contacts): (&[EdgeFaceHit], &[FaceContact]),
     records: &[IntersectionRecord],
     linear: f64,
 ) -> VertexTable {
     let cap = GROWTH_CAP_FACTOR * linear;
-    let mut cands = collect_candidates(a, b, hits, records, linear, cap);
-    super::incidence::add_interior_incidences(&mut cands, [a, b], records, linear);
-    super::incidence::add_crossing_zones(&mut cands, [a, b], cap);
+    let mut cands = collect_candidates(a, b, (hits, contacts), records, linear, cap);
+    let ops = super::operands::Operands::two([a, b]);
+    super::incidence::add_interior_incidences(&mut cands, ops, records, linear);
+    super::incidence::add_crossing_zones(&mut cands, ops, cap);
     let ctx = ResolutionContext {
-        operands: [a, b],
+        operands: ops,
         records,
     };
-    let resolution = resolve(
+    let mut resolution = resolve(
         &cands,
         &ctx,
         ResolutionOptions {
             growth_cap: cap,
             exact_limit: EXACT_PARTITION_LIMIT,
+            search_budget: super::partition::BUDGETED_SEARCH_VISITS,
         },
     );
+    if let Ok(res) = &mut resolution {
+        super::anchor::anchor_on_most_edges(&cands, ops, linear, res);
+    }
     if resolution.is_err() {
         emit_decline_artifact(&cands, &resolution, records);
     }
@@ -113,7 +111,7 @@ pub(crate) fn build(
 
 /// Each record meeting's group: its anchor and every member's source
 /// and position (the `arrangement` trace topic).
-fn trace_meeting_groups(cands: &[CandidateVertex], res: &Resolution) {
+pub(super) fn trace_meeting_groups(cands: &[CandidateVertex], res: &Resolution) {
     for (i, c) in cands.iter().enumerate() {
         if c.source != SourceKind::RecordMeeting {
             continue;
@@ -172,6 +170,55 @@ fn emit_decline_artifact(
 }
 
 impl VertexTable {
+    /// The touches the result must show: each group holding a surface
+    /// contact candidate, or an edge-face hit of an edge resting on its
+    /// face (on one side of it either way, `hit_rests_on_face`) with no
+    /// record incidence, as its touch. The contact reading gives a copy
+    /// of the result a vertex there on every face and edge holding it
+    /// (tangency design §4.8, W3b); a hit on a record is that record's
+    /// end or pave. Empty when the resolution declined.
+    pub(crate) fn isolated_contacts(&self, operands: (&BRep, &BRep), linear: f64) -> Vec<Point3> {
+        let Ok(res) = self.resolution.as_ref() else {
+            return Vec::new();
+        };
+        let mut out: Vec<Point3> = Vec::new();
+        for g in &res.groups {
+            let members = || g.members.iter().map(|&m| &self.cands[m]);
+            let touch = |c: &CandidateVertex| match c.source {
+                SourceKind::Contact => true,
+                SourceKind::EdgeFaceHit => {
+                    super::contact_candidates::hit_rests_on_face(operands, c, linear)
+                }
+                _ => false,
+            };
+            // A surface contact is the touch whatever records its group
+            // holds: a marcher's degenerate record ending at a tangent
+            // touch (later dropped as a seam's duplicate) left the face it
+            // rested on without a vertex there. The reading copy's marking
+            // adds a vertex only where two entities hold the point without
+            // sharing one, so a record's own vertex there makes nothing.
+            // A hit on a record is that record's end or pave.
+            let contact = members().any(|c| c.source == SourceKind::Contact);
+            let on_record = members()
+                .flat_map(|c| &c.incidence)
+                .any(|i| matches!(i, Incidence::Record { .. }));
+            if !(contact || (!on_record && members().any(touch))) {
+                continue;
+            }
+            // At the group's surface contact when it has one: found by
+            // Newton on the gap's gradient, it is the touch, where an
+            // edge's tangent touch hit is placed only within its zone
+            // along the edge (a cylinder's seam 1e-5 from a touch rests
+            // on the other face within the tolerance, and anchored the
+            // group 1e-5 off the touch).
+            let at = members()
+                .find(|c| c.source == SourceKind::Contact)
+                .map_or(self.cands[g.anchor].position, |c| c.position);
+            out.push(at);
+        }
+        out
+    }
+
     /// Each record's end vertices: the anchors of the groups its ends
     /// resolved into. `None` when the resolution declined or a record
     /// end has no candidate.
@@ -282,15 +329,40 @@ impl VertexTable {
     }
 
     /// Each vertex the resolution decided: its group's anchor and the
-    /// tolerance it grew to (the reach its members lie within). Empty
-    /// when the resolution declined.
-    pub(crate) fn vertex_reaches(&self) -> Vec<(Point3, f64)> {
+    /// tolerance it grew to (the reach its members lie within), widened to
+    /// the feet of the records split at its members. A candidate lies on
+    /// a record's interior within its radius, the precise reach and the
+    /// record's fit deviation, and the record is split at its foot: the
+    /// piece's end lies that far from the vertex at the anchor (a cylinder
+    /// x cone record split at a seam hit 1.14e-6 beside it, the shell read
+    /// open against the bare tolerance; the generated corpus's cylinder x
+    /// cone crossings). Empty when the resolution declined.
+    pub(crate) fn vertex_reaches(&self, records: &[IntersectionRecord]) -> Vec<(Point3, f64)> {
+        use popkern_core::geometry::curve::CurveEval as _;
         self.resolution.as_ref().map_or_else(
             |_| Vec::new(),
             |res| {
                 res.groups
                     .iter()
-                    .map(|g| (self.cands[g.anchor].position, g.tolerance))
+                    .map(|g| {
+                        let anchor = self.cands[g.anchor].position;
+                        let feet = g
+                            .members
+                            .iter()
+                            .flat_map(|&m| self.cands[m].incidence.iter())
+                            .filter_map(|i| match i {
+                                Incidence::Record {
+                                    record,
+                                    s,
+                                    end: None,
+                                } => records
+                                    .get(*record)
+                                    .map(|r| r.curve.curve_3d.point_at(*s).distance_to(&anchor)),
+                                _ => None,
+                            })
+                            .fold(0.0_f64, f64::max);
+                        (anchor, g.tolerance.max(feet))
+                    })
                     .collect()
             },
         )
@@ -332,13 +404,28 @@ impl VertexTable {
         out
     }
 
+    /// Where each edge-face hit splits the operand edges it lies on:
+    /// (operand, edge, its group's anchor, the hit's own place), one per
+    /// group and edge. The graph splits the edge at the anchor where that
+    /// lies within its snap of the edge (the vertex every other entity of
+    /// the group takes), else at the hit's own place: a hit split at its
+    /// own place one rounding off the anchor left two nodes for one
+    /// vertex, and the walk found no loop successor. Empty when the
+    /// resolution declined.
+    pub(crate) fn hit_edge_paves(&self) -> Vec<(usize, EdgeHandle, Point3, Point3)> {
+        self.resolution.as_ref().map_or_else(
+            |_| Vec::new(),
+            |res| super::anchor::hit_edge_paves(&self.cands, res),
+        )
+    }
+
     /// Every common block of a record with an operand edge: whole
     /// records lying along an edge (`common_blocks`) and record pieces
     /// along pieces of an edge (`pave_blocks`). Empty when the
     /// resolution declined.
     pub(crate) fn record_edge_blocks(
         &self,
-        operands: [&BRep; 2],
+        operands: super::operands::Operands<'_>,
         records: &[IntersectionRecord],
         linear: f64,
     ) -> Vec<RecordEdgeBlock> {

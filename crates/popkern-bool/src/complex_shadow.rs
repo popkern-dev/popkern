@@ -134,25 +134,16 @@ pub fn take_complex_rescue_events() -> Vec<ComplexRescueEvent> {
         .unwrap_or_default()
 }
 
+/// Whether shadow lines are written for this process
+/// (`POPKERN_COMPLEX_SHADOW_LOG` set): the validators that only report
+/// run then (the corpus oracle's census, W3e).
+pub(crate) fn log_enabled() -> bool {
+    std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG").is_some()
+}
+
 /// Whether shadow comparison is on for this process.
 pub(crate) fn shadow_enabled() -> bool {
     std::env::var_os("POPKERN_COMPLEX_SHADOW").is_some_and(|v| v == "1")
-}
-
-/// The label a log line carries: the test thread's name, or, on a
-/// thread the test spawned (a bigger stack, a worker pool), the test
-/// the process was started for: nextest runs each test in its own
-/// process, naming it as the first non-flag argument.
-fn log_label() -> String {
-    if let Some(name) = std::thread::current().name()
-        && name != "main"
-    {
-        return name.to_string();
-    }
-    std::env::args()
-        .skip(1)
-        .find(|a| !a.starts_with('-'))
-        .unwrap_or_else(|| "?".to_string())
 }
 
 /// Log that a pass the vertex table's resolution subsumes changed
@@ -164,21 +155,10 @@ pub(crate) fn subsumed_pass_fired(pass: &str, count: usize, moved: f64) {
     }
 }
 
-/// Append `line` to `POPKERN_COMPLEX_SHADOW_LOG`, when set, labelled
-/// with the test it ran under, so a whole test-suite run (one process
-/// per test) can be measured at once.
+/// Append `line` to `POPKERN_COMPLEX_SHADOW_LOG`, when set
+/// (`popkern_core::trace::shadow_line`).
 pub(crate) fn append_log_line(line: &str) {
-    let Some(path) = std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG") else {
-        return;
-    };
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-    {
-        let _ = writeln!(f, "{}\t{line}", log_label());
-    }
+    popkern_core::trace::shadow_line(line);
 }
 
 /// Record one comparison. With `POPKERN_COMPLEX_SHADOW_LOG=<path>` the

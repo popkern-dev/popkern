@@ -23,6 +23,46 @@ pub(super) fn dispatch(
     tolerance: &Tolerance,
     dense_grid: bool,
 ) -> Vec<SurfaceCurveIntersection> {
+    // A line's solvers read its parameter as a length: their bands
+    // (a degenerate quadratic, a tangent discriminant, the window's
+    // padding) are tolerances in space. A direction of any other
+    // length is solved on its unit direction and mapped back (G4: a
+    // millimetre part's edge, direction 1e-3 long, read two cone
+    // crossings 1e-3 apart as one tangent root, and its parallel test
+    // a millimetre cylinder's edge within 1e-3 rad of its axis).
+    if let CurveGeometry::Line { origin, direction } = curve {
+        let length = direction.length();
+        if length.is_nan() || length <= 0.0 || !length.is_finite() {
+            return Vec::new();
+        }
+        if (length - 1.0).abs() > 1e-12 {
+            let unit = CurveGeometry::Line {
+                origin: *origin,
+                direction: *direction * (1.0 / length),
+            };
+            let scaled = (t_range.0 * length, t_range.1 * length);
+            return dispatch(
+                surface, u_range, v_range, &unit, scaled, tolerance, dense_grid,
+            )
+            .into_iter()
+            .map(|hit| match hit {
+                SurfaceCurveIntersection::Point { point, t, u, v } => {
+                    SurfaceCurveIntersection::Point {
+                        point,
+                        t: t / length,
+                        u,
+                        v,
+                    }
+                }
+                SurfaceCurveIntersection::Overlap { t_range: (a, b) } => {
+                    SurfaceCurveIntersection::Overlap {
+                        t_range: (a / length, b / length),
+                    }
+                }
+            })
+            .collect();
+        }
+    }
     match (surface, curve) {
         (
             SurfaceGeometry::Plane {
@@ -164,3 +204,7 @@ pub(super) fn dispatch(
         ),
     }
 }
+
+#[cfg(test)]
+#[path = "surface_curve_dispatch_tests.rs"]
+mod tests;

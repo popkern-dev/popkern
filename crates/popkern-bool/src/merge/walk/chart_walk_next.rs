@@ -30,7 +30,7 @@ pub(crate) fn next_in_chart(
     // pole side (rotation sense reverses between poles); the twin
     // sits at the arrival azimuth (angle → period) and ranks last
     // naturally.
-    if let Some(&dir) = sub.poles.get(&bp.node)
+    if let Some(&dir) = sub.singular_nodes.get(&bp.node)
         && let Some(period) = sub.u_period
     {
         let emb_h = sub.embeddings.get(&h)?;
@@ -41,7 +41,7 @@ pub(crate) fn next_in_chart(
                 continue;
             };
             let u_c = emb_c.uv[0].0;
-            let mut a = ((u_a - u_c) * dir).rem_euclid(period);
+            let mut a = popkern_core::geometry::chart::ops::reduce((u_a - u_c) * dir, period);
             if a <= 1e-12 || c == twin {
                 a += period;
             }
@@ -72,26 +72,32 @@ pub(crate) fn next_in_chart(
     // pairs the nearest pending arrival, injective by construction.
     let bp_key = *bp;
     let psi = |d: (f64, f64)| -> f64 {
-        (sub.sigma * d.1)
-            .patan2(d.0)
-            .rem_euclid(std::f64::consts::TAU)
+        popkern_core::geometry::chart::ops::reduce(
+            (sub.sigma * d.1).patan2(d.0),
+            std::f64::consts::TAU,
+        )
     };
     // Slots: (angle, is_departure, he). Tie order in the clockwise
     // sweep puts the DEPARTURE first so an exactly-parallel departure
     // is NOT taken by its parallel arrival (the historic strictly-
     // positive-angle rule; the twin's departure is exactly parallel
     // to its arrival's back and ranks last this way).
+    // At a seam copy every ray leaves into the face's side
+    // (`chart_walk_seam_side`).
+    let inward = super::chart_walk_seam_side::seam_side_inward(sub, &bp_key);
+    let side =
+        |d: (f64, f64)| inward.map_or(d, |s| super::chart_walk_seam_side::into_seam_side(d, s));
     let mut slots: Vec<(f64, bool, usize)> = Vec::new();
     for (hh, e) in sub.end_bp.iter() {
         if *e == bp_key
             && let Some(d) = sub.embeddings.get(hh).and_then(|em| em.end_dir())
         {
-            slots.push((psi((-d.0, -d.1)), false, *hh));
+            slots.push((psi(side((-d.0, -d.1))), false, *hh));
         }
     }
     for &c in deps {
         if let Some(d) = sub.embeddings.get(&c).and_then(|em| em.start_dir()) {
-            slots.push((psi(d), true, c));
+            slots.push((psi(side(d)), true, c));
         }
     }
     let _ = twin;
@@ -128,6 +134,11 @@ pub(crate) fn next_in_chart(
             slots[i].0 = d_ang;
         }
     }
+    // Rays leaving along one tangent are ordered where they separate
+    // (`chart_walk_tangent_rays`).
+    super::chart_walk_tangent_rays::separate_tangent_rays(&mut slots, sub, graph, &|d| {
+        psi(side(d))
+    });
     // Clockwise = descending ψ. Deterministic ties: departures first,
     // then half-edge index.
     slots.sort_by(|a, b| {
