@@ -95,6 +95,8 @@ mod pcurve_projection_walk;
 mod pcurve_recompute;
 mod pcurve_recompute_analytic;
 mod pcurve_recompute_helpers;
+pub mod tolerance_census;
+pub mod tolerance_measure;
 
 /// Identity queries and recovery operations for precision tracking.
 mod brep_precision_queries;

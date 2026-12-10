@@ -302,6 +302,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                     );
                     continue;
                 }
+                super::census::census_line(op, body);
                 let issues = body.validate_all();
                 if let Some(first) = issues.first() {
                     fail(

@@ -176,6 +176,7 @@ fn measure(path: &Path) -> Row {
                     Ok(parts) => {
                         for part in parts {
                             row.bodies += 1;
+                            census_line(&file, row.bodies, part.brep());
                             if let Ok(mesh) = popkern_mesh::tessellate(
                                 part.brep(),
                                 &popkern_mesh::TessellationOptions::default(),
@@ -209,6 +210,87 @@ fn measure(path: &Path) -> Row {
     row.volume_matched = occ.map(|_| matched);
     row.ms = started.elapsed().map_or(0, |d| d.as_millis());
     row
+}
+
+/// `STEP_CENSUS=<file>` appends each imported body's stamp census as a
+/// JSON line (`STEP_CENSUS_AUDIT=1` adds the measure's audit;
+/// tolerant-modeling-foundations T0).
+fn census_line(file: &str, body: usize, brep: &popkern_core::topology::BRep) {
+    use std::io::Write as _;
+    let Ok(path) = std::env::var("STEP_CENSUS") else {
+        return;
+    };
+    let c = if std::env::var("STEP_CENSUS_AUDIT").is_ok_and(|v| v == "1") {
+        brep.tolerance_census_audited()
+    } else {
+        brep.tolerance_census()
+    };
+    let cut = if std::env::var("STEP_CUT").is_ok_and(|v| v == "1") {
+        plane_cut(brep)
+    } else {
+        String::new()
+    };
+    let line = serde_json::json!({ "file": file, "body": body, "census": c, "cut": cut });
+    if let Ok(mut out) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(out, "{line}");
+    }
+}
+
+/// The body cut by the plane x = its box's centre (a boolean against a
+/// half-space box): `ok` when the result validates with a positive
+/// volume, else why not (tolerant-modeling-foundations T6: vertex
+/// identity on imported tolerances).
+fn plane_cut(brep: &popkern_core::topology::BRep) -> String {
+    use popkern_core::geometry::{Point3, Vec3};
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for v in brep.vertices.values() {
+        for (i, c) in [v.position.x, v.position.y, v.position.z]
+            .into_iter()
+            .enumerate()
+        {
+            lo[i] = lo[i].min(c);
+            hi[i] = hi[i].max(c);
+        }
+    }
+    if !lo[0].is_finite() {
+        return "empty".into();
+    }
+    let m = (0..3).map(|i| hi[i] - lo[i]).fold(0.0, f64::max).max(1e-3);
+    let cx = 0.5 * (lo[0] + hi[0]);
+    let profile = [
+        Point3::new(cx, lo[1] - m, lo[2] - m),
+        Point3::new(hi[0] + m, lo[1] - m, lo[2] - m),
+        Point3::new(hi[0] + m, hi[1] + m, lo[2] - m),
+        Point3::new(cx, hi[1] + m, lo[2] - m),
+    ];
+    let tool = match popkern_core::topology::BRep::prism(
+        &profile,
+        Vec3::new(0.0, 0.0, 1.0),
+        hi[2] - lo[2] + 2.0 * m,
+        brep.tolerance,
+    ) {
+        Ok(t) => t,
+        Err(e) => return format!("tool: {e}"),
+    };
+    match popkern_bool::boolean(
+        popkern_bool::BoolOperation::Subtraction,
+        brep.clone(),
+        tool,
+        brep.tolerance,
+        None,
+    ) {
+        Ok(r) if r.faces.is_empty() => "empty result".into(),
+        Ok(r) => match r.validate() {
+            Ok(()) => "ok".into(),
+            Err(e) => format!("invalid: {e}"),
+        },
+        Err(e) => format!("declined: {e}"),
+    }
 }
 
 fn main() {
