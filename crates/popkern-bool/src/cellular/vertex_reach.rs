@@ -14,42 +14,22 @@
 //! tolerance, the farthest of its edges' ends (no farther than the
 //! group's tolerance: the resolution's decision, not a repair), as an
 //! imported curve's end off its vertex records the file's precision
-//! (PK-639) and a glued contact's end its distance (PK-1170); every
-//! edge ending there takes at least that tolerance (an edge's tolerance
-//! contains its vertices').
+//! (PK-639) and a glued contact's end its distance (PK-1170), plus the
+//! edge's own tube (contract item 1: a vertex's ball holds its edges'
+//! ends and tubes; the tolerance policy stamps it).
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::curve::CurveEval;
-use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
+use popkern_core::topology::BRep;
+use popkern_core::topology::tolerance_policy::Touched;
 
 /// Give each vertex of `body` at an anchor of `reaches` the tolerance
-/// its edges' ends need, within the anchor's grown tolerance.
+/// its edges' ends and tubes need (contract item 1), absorbing end gaps
+/// no farther than the anchor's grown tolerance (the resolution's
+/// decision, not a repair): the tolerance policy measures and stamps.
 pub(super) fn record_vertex_reaches(body: &mut BRep, reaches: &[(Point3, f64)]) {
     let linear = body.tolerance.linear();
     if reaches.iter().all(|&(_, t)| t <= linear) {
         return;
-    }
-    // The farthest end of an edge from each of its vertices.
-    let mut needed: popkern_math::hash::FastHashMap<VertexHandle, f64> = Default::default();
-    let mut ends_at: popkern_math::hash::FastHashMap<VertexHandle, Vec<EdgeHandle>> =
-        Default::default();
-    for (e, edge) in body.edges.iter() {
-        let (Some(c), Some((va, vb))) = (edge.curve.as_ref(), body.edge_vertices(e)) else {
-            continue;
-        };
-        let ends = [c.geometry.point_at(c.t_start), c.geometry.point_at(c.t_end)];
-        for v in [va, vb] {
-            let Some(p) = body.vertices.get(v).map(|x| x.position) else {
-                continue;
-            };
-            let d = ends
-                .iter()
-                .map(|q| q.distance_to(&p))
-                .fold(f64::INFINITY, f64::min);
-            let slot = needed.entry(v).or_insert(0.0);
-            *slot = slot.max(d);
-            ends_at.entry(v).or_default().push(e);
-        }
     }
     let at_anchor = |p: &Point3| {
         reaches
@@ -58,35 +38,14 @@ pub(super) fn record_vertex_reaches(body: &mut BRep, reaches: &[(Point3, f64)]) 
             .map(|&(_, t)| t)
             .fold(None, |m: Option<f64>, t| Some(m.map_or(t, |m| m.max(t))))
     };
-    for (v, d) in needed {
-        if d <= linear {
-            continue;
-        }
-        let Some(cap) = body.vertices.get(v).and_then(|x| at_anchor(&x.position)) else {
-            continue;
-        };
-        // The reach with its rounding allowance: the record's foot
-        // evaluated again for the end read 1e-16 past the anchor's
-        // recorded reach (a cylinder x cone record end 1.14e-6 off its
-        // vertex left the vertex at the bare tolerance and the shell open).
-        if d > cap * (1.0 + 1e-6) {
-            continue;
-        }
-        // With the reach's rounding allowance (`linear_reach`): a
-        // billionth of a micrometre is under an ulp of a coordinate near
-        // 10, and an end evaluated again later read 1.8e-15 past it, the
-        // loop open (PK-1183).
-        let at = d * (1.0 + 1e-6);
-        if let Some(vx) = body.vertices.get_mut(v) {
-            vx.tolerance = Some(vx.tolerance.map_or(at, |t| t.max(at)));
-        }
-        for &e in ends_at.get(&v).into_iter().flatten() {
-            let raised = body.edge_tolerance(e).max(at);
-            if let Some(edge) = body.edges.get_mut(e) {
-                edge.tolerance = Some(raised);
-            }
+    let mut touched = Touched::default();
+    for (v, vx) in &body.vertices {
+        if let Some(cap) = at_anchor(&vx.position) {
+            touched.vertices.insert(v);
+            touched.gap_caps.push((v, cap));
         }
     }
+    body.settle_tolerances(&touched);
 }
 
 /// Give each graph node a decided vertex anchors the zone the vertex

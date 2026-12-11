@@ -422,6 +422,7 @@ pub(crate) fn finish(
         super::helpers::trace_invalid_result(&result);
         return Err(BoolError::ValidationFailed(pc_errors.join("; ")));
     }
+    let trims_before = crate::serve_tolerances::carried_trim_signatures(&result, carried);
     run_output_postprocess(&mut result, tolerance, gate, region, carried);
     super::postprocess::decline_on_unrepairable_stubs(&mut result, tolerance)?;
     crate::postprocess::curveless_edge::repair_or_decline_curveless_edges(&mut result, tolerance)?;
@@ -445,26 +446,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::gate_loop_period_winding(&mut result)
         .map_err(BoolError::ValidationFailed)?;
 
-    // Fitted trims record their measured agreement on the edge (PK-826);
-    // edges carried over unsplit keep their operands' (scoped: the
-    // whole-body measurement made a late slot cut 25x the first).
-    let raised = result.record_measured_edge_tolerances_where(|e| !carried.edges.contains_key(e));
-    // An edge whose trims miss its curve past the model's ceiling fails
-    // `validate()`: decline instead of serving it (PK-911: a mixed-sense
-    // disc ∩ inward-boss served four record edges whose pcurves ran
-    // against their curves, 4.0 off). The decline is what lets the
-    // mixed-sense rescue retry with the inward operand reversed.
-    if let Some((edge, measured)) = raised
-        .iter()
-        .filter_map(|&e| Some((e, result.edges.get(e)?.tolerance?)))
-        .find(|&(_, t)| t > result.max_imprecision)
-    {
-        return Err(BoolError::ValidationFailed(format!(
-            "edge {edge:?}: its curve and trims disagree by {measured:.3e}, past the model's \
-             max imprecision {:.1e}; declining rather than serving it",
-            result.max_imprecision
-        )));
-    }
+    crate::serve_tolerances::settle_served(&mut result, carried, &trims_before)?;
 
     // The output repairs can remove the last faces (a zero-height
     // sliver ring is all a line contact keeps): the same certificate

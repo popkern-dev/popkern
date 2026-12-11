@@ -23,6 +23,8 @@
 //!   suffice for a maximum's height (unlike a minimum's place). A fin
 //!   whose trace runs against its half-edge keeps the matched-fraction
 //!   reading (a reversed pcurve must not be excused).
+//!   The image's ends must meet the curve's: their distance counts in
+//!   full, never excused by projection.
 //! - **End gap**: at each end of a fin, the larger of the curve end's
 //!   and the image end's distance to the vertex there.
 //!
@@ -40,20 +42,39 @@ use crate::geometry::pcurve_trace::nearest_on_trace;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::topology::{EdgeHandle, HalfEdgeHandle};
 
+#[path = "tolerance_measure_search.rs"]
+mod search;
+use search::{advances_forward, golden_min, refine_guided, refine_peaks};
+
 /// Stations per fin (plus both ends).
 pub const FIN_STATIONS: usize = 64;
 
 /// Coarse samples for each projection onto the fin image.
-const TRACE_SAMPLES: usize = 64;
+const TRACE_SAMPLES: usize = 16;
 
 /// Golden-section iterations refining a station maximum: the bracket
-/// is two stations wide and shrinks by 0.618 per step, to ~1e-10 of a
-/// station after 48.
-const REFINE_ITERATIONS: usize = 48;
+/// is two stations wide and shrinks by 0.618 per step, to ~1e-5 of a
+/// station after 24 — ample, since a maximum's height is second-order
+/// accurate in its place (48 made a thickened sphere-capped rod's
+/// measure twice its budget).
+const REFINE_ITERATIONS: usize = 24;
+
+/// Stations of the projection pass: a quarter of the screen's at
+/// production density (each station projects onto both curves; the
+/// refinement of its peaks finds what lies between), every station for a
+/// reference audit. A thickened sphere-capped rod's measure doubled its
+/// budget at the screen's density.
+fn projection_stations(density: MeasureDensity) -> usize {
+    if density.always_project {
+        density.stations
+    } else {
+        (density.stations / 4).max(8)
+    }
+}
 
 /// How many of the largest station values are refined (a fin's
 /// deviation may have several local maxima of similar height).
-const REFINED_PEAKS: usize = 3;
+const REFINED_PEAKS: usize = 2;
 
 /// One fin's measured disagreement with its edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -116,38 +137,14 @@ impl BRep {
         heh: HalfEdgeHandle,
         density: MeasureDensity,
     ) -> Option<FinMeasure> {
-        let he = self.half_edges.get(heh)?;
-        let edge = self.edges.get(he.edge)?;
-        let curve = edge.curve.as_ref()?;
-        let pcurve = he.pcurve.as_ref()?;
-        let face = self.faces.get(self.loops.get(he.loop_)?.face)?;
-        let surface = &face.surface.as_ref()?.geometry;
-        let forward = self.half_edge_runs_forward(heh, curve, edge.half_edge);
-        let fin = Fin {
-            curve,
-            forward,
-            pcurve,
-            surface,
-        };
-        let reach = self.tolerance.linear_reach();
-        let (screen, origin_gap, destination_gap) = {
-            let origin = self.vertices.get(he.origin)?.position;
-            let dest_vertex = self.fin_destination(heh)?;
-            let destination = self.vertices.get(dest_vertex)?.position;
-            let screen = fin.matched_fraction_max(density.stations);
-            let (c0, c1) = (fin.curve_point(0.0), fin.curve_point(1.0));
-            let (i0, i1) = (fin.image_point(0.0), fin.image_point(1.0));
-            (
-                screen,
-                origin.distance_to(&c0).max(origin.distance_to(&i0)),
-                destination
-                    .distance_to(&c1)
-                    .max(destination.distance_to(&i1)),
-            )
-        };
-        let project = density.always_project || screen > reach;
+        let (fin, origin, destination) = self.fin_parts(heh)?;
+        let screen =
+            fin.matched_fraction_max(density.stations, 0.25 * self.tolerance.linear_reach());
+        let (origin_gap, destination_gap) = fin.end_gaps(origin, destination);
+        let project = density.always_project || screen > self.tolerance.linear_reach();
         let deviation = if project {
-            fin.point_set_deviation(density.stations).unwrap_or(screen)
+            fin.point_set_deviation(projection_stations(density))
+                .unwrap_or(screen)
         } else {
             screen
         };
@@ -160,14 +157,75 @@ impl BRep {
         })
     }
 
+    /// Fin `heh`'s end gaps at its origin and destination vertices, alone
+    /// (four evaluations): what a vertex's ball must hold beside the
+    /// edge's tube. `None` as [`Self::fin_measure`].
+    pub fn fin_end_gaps(&self, heh: HalfEdgeHandle) -> Option<(f64, f64)> {
+        let (fin, origin, destination) = self.fin_parts(heh)?;
+        Some(fin.end_gaps(origin, destination))
+    }
+
+    /// The matched-fraction screen of fin `heh` at production density:
+    /// an upper bound of its deviation at the stations, cheap (no
+    /// projection).
+    pub fn fin_screen(&self, heh: HalfEdgeHandle) -> Option<f64> {
+        let (fin, _, _) = self.fin_parts(heh)?;
+        Some(fin.matched_fraction_max(FIN_STATIONS, 0.25 * self.tolerance.linear_reach()))
+    }
+
+    /// Edge `eh`'s inconsistency where it may pass `known`: a fin whose
+    /// screen stays at or under `known` is read at its screen (the
+    /// projection could only lower it), the rest are measured in full.
+    /// Equal to [`Self::edge_inconsistency`] whenever that exceeds
+    /// `known`; a settle that would keep `known` anyway skips the cost.
+    pub fn edge_inconsistency_past(&self, eh: EdgeHandle, known: f64) -> f64 {
+        self.edge_fins(eh)
+            .into_iter()
+            .filter_map(|h| match self.fin_screen(h) {
+                Some(screen) if screen <= known => Some(screen),
+                Some(_) => self.fin_measure(h).map(|m| m.deviation),
+                // No image (no pcurve): the curve's distance to the surface.
+                None => self.fin_surface_deviation(h, FIN_STATIONS),
+            })
+            .filter(|d| d.is_finite())
+            .fold(0.0, f64::max)
+    }
+
+    /// A fin's curves and its end vertices' positions.
+    fn fin_parts(&self, heh: HalfEdgeHandle) -> Option<(Fin<'_>, Point3, Point3)> {
+        let he = self.half_edges.get(heh)?;
+        let edge = self.edges.get(he.edge)?;
+        let curve = edge.curve.as_ref()?;
+        let pcurve = he.pcurve.as_ref()?;
+        let face = self.faces.get(self.loops.get(he.loop_)?.face)?;
+        let surface = &face.surface.as_ref()?.geometry;
+        let forward = self.half_edge_runs_forward(heh, curve, edge.half_edge);
+        let origin = self.vertices.get(he.origin)?.position;
+        let destination = self.vertices.get(self.fin_destination(heh)?)?.position;
+        Some((
+            Fin {
+                curve,
+                forward,
+                pcurve,
+                surface,
+            },
+            origin,
+            destination,
+        ))
+    }
+
     /// The largest fin deviation of edge `eh` over its fins with images
     /// (0 when none can be measured): the quantity an edge's tolerance
     /// must cover (contract item 2, faces carrying no tolerance).
     pub fn edge_inconsistency(&self, eh: EdgeHandle) -> f64 {
         self.edge_fins(eh)
             .into_iter()
-            .filter_map(|h| self.fin_measure(h))
-            .map(|m| m.deviation)
+            .filter_map(|h| {
+                self.fin_measure(h)
+                    .map(|m| m.deviation)
+                    // No image (no pcurve): the curve's distance to the surface.
+                    .or_else(|| self.fin_surface_deviation(h, FIN_STATIONS))
+            })
             .filter(|d| d.is_finite())
             .fold(0.0, f64::max)
     }
@@ -239,26 +297,57 @@ impl Fin<'_> {
         self.surface.point_at(uv.x, uv.y)
     }
 
+    /// The end gaps at `origin` and `destination`: the larger of the
+    /// curve end's and the image end's distance there.
+    fn end_gaps(&self, origin: Point3, destination: Point3) -> (f64, f64) {
+        let (c0, c1) = (self.curve_point(0.0), self.curve_point(1.0));
+        let (i0, i1) = (self.image_point(0.0), self.image_point(1.0));
+        // The image's ends pair with the fin's vertices whichever way
+        // keeps the worse gap smaller: producers store a fin's pcurve
+        // either way round (a spindle offset's pole fins read 0.4, the
+        // edge's length, against the half-edge's own direction).
+        let natural = (origin.distance_to(&i0), destination.distance_to(&i1));
+        let swapped = (origin.distance_to(&i1), destination.distance_to(&i0));
+        let (g0, g1) = if natural.0.max(natural.1) <= swapped.0.max(swapped.1) {
+            natural
+        } else {
+            swapped
+        };
+        (
+            origin.distance_to(&c0).max(g0),
+            destination.distance_to(&c1).max(g1),
+        )
+    }
+
     /// The matched-fraction distance's maximum over the stations.
-    fn matched_fraction_max(&self, stations: usize) -> f64 {
+    /// Its station maxima are refined too (no projection, cheap): a peak
+    /// between two stations read 5.9e-7 at the stations and 1.02e-6 at
+    /// its top, an edge left unstamped past the reach.
+    /// Refinement runs only where the stations already read past
+    /// `refine_above` (a quarter of the reach: an exact edge reading 1e-15
+    /// pays no refinement; the twelfth tap of a housing cost 2.08x the
+    /// first when every fin refined).
+    fn matched_fraction_max(&self, stations: usize, refine_above: f64) -> f64 {
         let n = stations.max(2);
-        (0..=n)
-            .map(|i| {
-                let f = i as f64 / n as f64;
-                self.curve_point(f).distance_to(&self.image_point(f))
-            })
-            .fold(0.0, f64::max)
+        let matched = |f: f64| self.curve_point(f).distance_to(&self.image_point(f));
+        let values: Vec<f64> = (0..=n).map(|i| matched(i as f64 / n as f64)).collect();
+        let station_max = values.iter().copied().fold(0.0, f64::max);
+        if station_max <= refine_above {
+            return station_max;
+        }
+        refine_peaks(&values, 1.0 / n as f64, &matched)
     }
 
     /// Curve onto image: distance from the curve at `frac` to the image.
+    /// The matched-fraction partner bounds it: a projection landing in
+    /// the wrong basin (a near-tangent record passing its image twice
+    /// read 1.27e-3 where the partner lay 2.7e-4 off) never reads above
+    /// a point the image is known to hold.
     fn curve_to_image(&self, frac: f64) -> f64 {
-        nearest_on_trace(
-            self.pcurve,
-            self.surface,
-            &self.curve_point(frac),
-            TRACE_SAMPLES,
-        )
-        .distance
+        let p = self.curve_point(frac);
+        nearest_on_trace(self.pcurve, self.surface, &p, TRACE_SAMPLES)
+            .distance
+            .min(p.distance_to(&self.image_point(frac)))
     }
 
     /// Image onto curve: distance from the image at `frac` to the curve.
@@ -269,7 +358,9 @@ impl Fin<'_> {
     /// bracket inside each end is searched too.
     fn image_to_curve(&self, frac: f64) -> f64 {
         let p = self.image_point(frac);
-        let mut d = nearest_param_on_curve(self.curve, &p).1;
+        let mut d = nearest_param_on_curve(self.curve, &p)
+            .1
+            .min(p.distance_to(&self.curve_point(frac)));
         let (lo, hi) = (
             self.curve.t_start.min(self.curve.t_end),
             self.curve.t_start.max(self.curve.t_end),
@@ -307,125 +398,51 @@ impl Fin<'_> {
         if !advances_forward(traces.iter().map(|t| t.t), self.pcurve.parameter_range(), n) {
             return None;
         }
-        let a: Vec<f64> = traces.iter().map(|t| t.distance).collect();
+        let a: Vec<f64> = traces
+            .iter()
+            .zip(&fracs)
+            .map(|(t, &f)| {
+                t.distance
+                    .min(self.curve_point(f).distance_to(&self.image_point(f)))
+            })
+            .collect();
         let b: Vec<f64> = fracs.iter().map(|&f| self.image_to_curve(f)).collect();
         let step = 1.0 / n as f64;
-        let side_a = refine_peaks(&a, step, &|f| self.curve_to_image(f));
-        let side_b = refine_peaks(&b, step, &|f| self.image_to_curve(f));
-        Some(side_a.max(side_b))
-    }
-}
-
-/// The largest value of `g` over `[0, 1]`, from its station values
-/// `values` (step `step`), refining the [`REFINED_PEAKS`] largest
-/// station maxima by golden section on values over their neighbouring
-/// stations. A refinement may only raise the station value; the result
-/// is padded by the final bracket's spread.
-fn refine_peaks(values: &[f64], step: f64, g: &impl Fn(f64) -> f64) -> f64 {
-    let n = values.len();
-    let mut best = values
-        .iter()
-        .copied()
-        .filter(|v| v.is_finite())
-        .fold(0.0, f64::max);
-    let mut peaks: Vec<usize> = (0..n)
-        .filter(|&i| {
-            let v = values[i];
-            v.is_finite() && (i == 0 || v >= values[i - 1]) && (i + 1 == n || v >= values[i + 1])
-        })
-        .collect();
-    peaks.sort_by(|&x, &y| values[y].total_cmp(&values[x]));
-    for &i in peaks.iter().take(REFINED_PEAKS) {
-        let lo = (i as f64 - 1.0).max(0.0) * step;
-        let hi = ((i + 1) as f64 * step).min(1.0);
-        best = best.max(golden_max(lo, hi, g));
-    }
-    best
-}
-
-/// Golden-section maximisation of `g` over `[lo, hi]`, returning the
-/// largest value evaluated plus the final bracket's spread.
-fn golden_max(lo: f64, hi: f64, g: &impl Fn(f64) -> f64) -> f64 {
-    const INV_PHI: f64 = 0.618_033_988_749_894_9;
-    let (mut a, mut b) = (lo, hi);
-    let mut c = b - (b - a) * INV_PHI;
-    let mut d = a + (b - a) * INV_PHI;
-    let (mut gc, mut gd) = (g(c), g(d));
-    let mut best = gc.max(gd);
-    for _ in 0..REFINE_ITERATIONS {
-        if gc >= gd {
-            b = d;
-            d = c;
-            gd = gc;
-            c = b - (b - a) * INV_PHI;
-            gc = g(c);
-            best = best.max(gc);
-        } else {
-            a = c;
-            c = d;
-            gc = gd;
-            d = a + (b - a) * INV_PHI;
-            gd = g(d);
-            best = best.max(gd);
+        let mut side_a = refine_peaks(&a, step, &|f| self.curve_to_image(f));
+        let mut side_b = refine_peaks(&b, step, &|f| self.image_to_curve(f));
+        // The projection pass is coarser than the screen: it also refines
+        // where the screen's matched distance peaks (a narrow tent between
+        // two projection stations, found by the screen, read zero here).
+        let fine = FIN_STATIONS.max(n);
+        let matched: Vec<f64> = (0..=fine)
+            .map(|i| {
+                let f = i as f64 / fine as f64;
+                self.curve_point(f).distance_to(&self.image_point(f))
+            })
+            .collect();
+        let fine_step = 1.0 / fine as f64;
+        side_a = side_a.max(refine_guided(&matched, fine_step, &|f| {
+            self.curve_to_image(f)
+        }));
+        side_b = side_b.max(refine_guided(&matched, fine_step, &|f| {
+            self.image_to_curve(f)
+        }));
+        // The ends are never excused by projection: the image's end must
+        // meet the curve's (the pcurve consistency check reads it so; a
+        // boolean's carried trims ended 1e-6..9e-6 off their curves' ends,
+        // unstamped, once validation read the stamp).
+        let ends = self
+            .curve_point(0.0)
+            .distance_to(&self.image_point(0.0))
+            .max(self.curve_point(1.0).distance_to(&self.image_point(1.0)));
+        if crate::trace::trace_enabled("tolerance-measure") {
+            let screen = self.matched_fraction_max(n, 0.0);
+            eprintln!(
+                "[tolerance-measure] curve->image {side_a:.3e} image->curve {side_b:.3e} matched {screen:.3e}"
+            );
         }
+        Some(side_a.max(side_b).max(ends))
     }
-    if best.is_finite() {
-        best + (gc - gd).abs()
-    } else {
-        0.0
-    }
-}
-
-/// Golden-section minimisation of `g` over `[lo, hi]`: the smallest
-/// value evaluated, ends included.
-fn golden_min(lo: f64, hi: f64, g: &impl Fn(f64) -> f64) -> f64 {
-    const INV_PHI: f64 = 0.618_033_988_749_894_9;
-    let (mut a, mut b) = (lo, hi);
-    let mut c = b - (b - a) * INV_PHI;
-    let mut d = a + (b - a) * INV_PHI;
-    let (mut gc, mut gd) = (g(c), g(d));
-    let mut best = g(lo).min(g(hi)).min(gc).min(gd);
-    for _ in 0..REFINE_ITERATIONS {
-        if gc <= gd {
-            b = d;
-            d = c;
-            gd = gc;
-            c = b - (b - a) * INV_PHI;
-            gc = g(c);
-            best = best.min(gc);
-        } else {
-            a = c;
-            c = d;
-            gc = gd;
-            d = a + (b - a) * INV_PHI;
-            gd = g(d);
-            best = best.min(gd);
-        }
-    }
-    best
-}
-
-/// Whether nearest-trace parameters advance along the pcurve's own
-/// direction (seam wraps allowed), as the pcurve deviation report
-/// reads it.
-fn advances_forward(ts: impl Iterator<Item = f64>, range: (f64, f64), samples: usize) -> bool {
-    let span = range.1 - range.0;
-    let width = span.abs();
-    if width <= 0.0 || width.is_nan() {
-        return true;
-    }
-    let slack = width / (4.0 * samples.max(1) as f64);
-    let mut previous: Option<f64> = None;
-    for t in ts {
-        if let Some(p) = previous {
-            let delta = (t - p) * span.signum();
-            if delta < -slack && delta > -width * 0.5 {
-                return false;
-            }
-        }
-        previous = Some(t);
-    }
-    true
 }
 
 #[cfg(test)]

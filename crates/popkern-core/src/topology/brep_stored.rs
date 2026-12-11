@@ -40,6 +40,8 @@ pub(super) struct StoredBRep {
     operation_labels: OperationLabels,
     #[serde(default = "BRep::default_max_imprecision")]
     max_imprecision: f64,
+    #[serde(default)]
+    tolerance_contract: u32,
     #[serde(default, with = "super::serde_handle_map")]
     surface_boundary_hints: HashMap<HalfEdgeHandle, BoundarySide>,
     #[serde(default, with = "super::serde_handle_map")]
@@ -81,6 +83,8 @@ impl From<StoredBRep> for BRep {
         b.surface_boundary_audit_events = s.surface_boundary_audit_events;
         b.face_use_pcurves = s.face_use_pcurves;
         b.derive_regions();
+        b.tolerance_contract = s.tolerance_contract;
+        b.settle_legacy_tolerances();
         b
     }
 }

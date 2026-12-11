@@ -525,11 +525,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   deviation, a candidate joins the nearest compatible vertex, and the
   graph's snap and the assembler's coincident-span band are the reach
   (a record's band plus its fit deviation). An entity's own tolerance
-  widens it only past the reach (a result carries the linear on every
-  entity, PK-1180); a candidate lies on a record's interior, and two
-  records meet, within the reach plus the records' fit deviation; a
-  clip's uv boundary crossing is one only where the curves come within
-  the reach in space (`clip/clip_crossing_gap.rs`: a near miss under the
+  widens it only past the reach (PK-1180; a boolean stamps nothing it
+  did not touch, an operand coarser than the operation entering with
+  its defaults made explicit, `BRep::keep_effective_tolerances_at`); a
+  candidate lies on a record's interior, and two records meet, within
+  the reach plus the records' fit deviation; a clip's uv boundary
+  crossing is one only where the curves come within the reach in
+  space (`clip/clip_crossing_gap.rs`: a near miss under the
   tolerance in a stretched chart is past it in space), and a closed
   record's lone pair of crossings grazing the boundary within the reach
   (the same side beyond both) is none (`clip/clip_crossing_graze.rs`).
@@ -688,6 +690,30 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   `replay_carry_rounds.rs`). The cellular assembly leaves a fragment's
   pcurve to the projection recompute when neither graph half lies on its
   face, rather than lending another face's chart (PK-1211).
+- **Tolerance contract (PK-1382)** — an entity's tolerance is its
+  allowed inconsistency with its stored neighbours: a vertex's ball
+  holds each edge end and that edge's tube (|end − v| + t_e ≤ t_v, t_e
+  counting only a stamp past the reach: an unstamped edge is precise), an
+  edge's tube its distance to each fin image (vertex ≥ edge); faces
+  carry none (`docs/decisions/2026-12-09-tolerance-ordering.md`).
+  `None` reads the body's linear tolerance. One measure
+  (`topology/tolerance_measure.rs`: fin deviation, the larger one-sided
+  point-set distance between the curve and the fin's image, screened at
+  matched fractions; end gaps) and one writer (`topology/tolerance_policy*`:
+  producers report what they touched in `Touched`, `settle_tolerances`
+  stamps; `structural_tolerance_writers` forbids writes elsewhere). An
+  operation stamps nothing it did not touch; an operand coarser than the
+  operation enters with its defaults explicit
+  (`keep_effective_tolerances_at`); a similarity scales stamps
+  (`scale_tolerances`); a body stored before the contract settles on
+  load (`tolerance_contract`, `POPKERN_TRACE=tolerance-load`). `validate()`
+  refuses an edge wider than an end vertex; `BRep::tolerance_census`
+  counts how a body stands (`CORPUS_CENSUS=1` on the corpus replay,
+  `STEP_CENSUS=<file>` on the STEP corpus example). Coincidence reads
+  radii by sum (`coincidence_reading.rs`: an own tolerance past the
+  reach, else half the reach). STEP export declares an uncertainty
+  covering its stamps within ten linear tolerances and reports the rest
+  (`export_step_with_report`); import keeps the file's.
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

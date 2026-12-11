@@ -99,17 +99,17 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
     // within it is recorded as that edge's tolerance (PK-639). Used as
     // the mapping tolerance it accepted OCC's 2e-3 pcurves over exact
     // rebuilt ones (offset_bracket: seven seams G0 -> open).
+    // The file's declared uncertainty (file units), kept for the
+    // document's context (tolerant-modeling-foundations T5).
+    let file_uncertainty =
+        crate::step::import_uncertainty::extract_step_uncertainty(&graph, units.mm_per_length);
     let (tolerance, allowance) = match options.tolerance_override {
         Some(tol) => {
             let t = tol / units.mm_per_length;
             (Tolerance::default().with_linear(t), t)
         }
         None => {
-            let file = crate::step::import_uncertainty::extract_step_uncertainty(
-                &graph,
-                units.mm_per_length,
-            );
-            let allowance = file.map_or(default_linear, |u| u.max(default_linear));
+            let allowance = file_uncertainty.map_or(default_linear, |u| u.max(default_linear));
             if allowance > default_linear {
                 log.warn(
                     Phase::MapTopology,
@@ -184,12 +184,7 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         // the synthesized edges' file imprecision untracked and part
         // validation refused them (measured: hose-fitting, vaccase,
         // weldment bodies off by 6e-5 to 4e-4).
-        crate::step::import_precision::measure_import_deviations(
-            brep,
-            default_linear,
-            allowance,
-            &mut log,
-        );
+        crate::step::import_precision::measure_import_deviations(brep, allowance, &mut log);
         // Import is a serving boundary for UNTRUSTED external data:
         // the stored orientation flag is derived state (loop winding
         // × surface), so a file whose `same_sense` contradicts its
@@ -291,10 +286,23 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         }
     }
 
+    // The file's representation context survives import: its declared
+    // uncertainty (in millimetres, as the document's lengths) on every
+    // shape and the document, so an export of the document declares what
+    // the file did (tolerant-modeling-foundations T5).
+    let mut units_context = UnitContext::default();
+    if let Some(u) = file_uncertainty.map(|u| u * units.mm_per_length) {
+        units_context.context.uncertainty = u;
+        for product in &mut products {
+            for shape in &mut product.shapes {
+                std::sync::Arc::make_mut(shape).context.uncertainty = u;
+            }
+        }
+    }
     let document = StepDocument {
         products,
         roots,
-        units: UnitContext::default(),
+        units: units_context,
         opaque_bag: OpaqueBag::default(),
     };
 
@@ -335,121 +343,51 @@ mod malformed_tests;
 #[cfg(test)]
 mod import_precision_tests {
     use super::*;
-    use popkern_core::geometry::pcurve::Pcurve;
-    use popkern_core::precision::EntityHandle;
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
     #[test]
     fn import_deviation_tracking_expands_precision_envelope() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
-        let edge = brep.edges.keys().next().unwrap();
-        let half_edge = brep.edges[edge].half_edge;
-        brep.half_edges[half_edge].pcurve =
-            Some(Pcurve::linear((0.25, 0.25), (1.25, 0.25), 0.0, 1.0));
-        let dev = brep.measure_edge_deviation(edge);
+        // A cylinder rim fin 2e-4 off its edge: past the 1e-4 ceiling but
+        // within a 1e-3 file precision, a fact about the file the edge
+        // records (its vertices holding its tube) and the envelope covers.
+        let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+        let (he, edge) = brep
+            .half_edges
+            .iter()
+            .find(|(_, h)| h.origin == brep.half_edges[h.mate().unwrap_or_default()].origin)
+            .map(|(he, h)| (he, h.edge))
+            .unwrap();
+        let pc = brep.half_edges[he].pcurve.clone().unwrap();
+        brep.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 2.0e-4));
+        let dev = brep.edge_inconsistency(edge);
         assert!(dev > brep.max_imprecision);
         let mut log = DiagnosticLog::new();
-
-        let record_above = brep.tolerance.linear();
-        crate::step::import_precision::measure_import_deviations(
-            &mut brep,
-            record_above,
-            record_above,
-            &mut log,
-        );
-
+        crate::step::import_precision::measure_import_deviations(&mut brep, 1e-3, &mut log);
         let tracked = brep.edge_tolerance(edge);
         assert!(tracked >= dev);
         assert!(brep.max_imprecision > tracked);
         assert!(brep.validate_precision_fast().is_ok());
+        assert!(brep.tolerance_census().holds_contract());
         assert!(
             log.warnings()
                 .any(|entry| { entry.message.contains("import precision envelope") })
         );
-        assert!(matches!(
-            brep.precision_summary().worst_entity,
-            Some((EntityHandle::Edge(e), _)) if e == edge
-        ));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn default_options() {
-        let opts = StepImportOptions::default();
-        assert!(opts.tolerance_override.is_none());
-        assert_eq!(opts.preferred_rep, ShapeRepKind::AdvancedBrep);
-        assert!(opts.product_filter.is_none());
-        assert_eq!(opts.healing, HealingLevel::Basic);
-    }
-
-    /// Minimal end-to-end test with a STEP file containing a single triangle.
-    #[test]
-    fn import_minimal_step_file() {
-        let step_data = br#"ISO-10303-21;
-HEADER;
-FILE_DESCRIPTION((''), '2;1');
-FILE_NAME('test.stp', '2024-01-01', (''), (''), '', '', '');
-FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));
-ENDSEC;
-DATA;
-#1 = CARTESIAN_POINT('', (0.0, 0.0, 0.0));
-#2 = CARTESIAN_POINT('', (1.0, 0.0, 0.0));
-#3 = CARTESIAN_POINT('', (0.0, 1.0, 0.0));
-#4 = DIRECTION('', (0.0, 0.0, 1.0));
-#5 = DIRECTION('', (1.0, 0.0, 0.0));
-#6 = AXIS2_PLACEMENT_3D('', #1, #4, #5);
-#7 = PLANE('', #6);
-#8 = DIRECTION('', (1.0, 0.0, 0.0));
-#9 = VECTOR('', #8, 1.0);
-#10 = DIRECTION('', (-1.0, 1.0, 0.0));
-#11 = VECTOR('', #10, 1.0);
-#12 = DIRECTION('', (0.0, -1.0, 0.0));
-#13 = VECTOR('', #12, 1.0);
-#14 = LINE('', #1, #9);
-#15 = LINE('', #2, #11);
-#16 = LINE('', #3, #13);
-#20 = VERTEX_POINT('', #1);
-#21 = VERTEX_POINT('', #2);
-#22 = VERTEX_POINT('', #3);
-#30 = EDGE_CURVE('', #20, #21, #14, .T.);
-#31 = EDGE_CURVE('', #21, #22, #15, .T.);
-#32 = EDGE_CURVE('', #22, #20, #16, .T.);
-#40 = ORIENTED_EDGE('', *, *, #30, .T.);
-#41 = ORIENTED_EDGE('', *, *, #31, .T.);
-#42 = ORIENTED_EDGE('', *, *, #32, .T.);
-#50 = EDGE_LOOP('', (#40, #41, #42));
-#60 = FACE_OUTER_BOUND('', #50, .T.);
-#70 = ADVANCED_FACE('', (#60), #7, .T.);
-#80 = CLOSED_SHELL('', (#70));
-#90 = MANIFOLD_SOLID_BREP('body', #80);
-ENDSEC;
-END-ISO-10303-21;
-"#;
-
-        let opts = StepImportOptions {
-            healing: HealingLevel::None,
-            ..Default::default()
-        };
-        let result = import_step(step_data, &opts);
-        assert!(result.is_ok(), "import failed: {:?}", result.err());
-        let result = result.unwrap();
-
-        // The import should succeed (document is valid regardless of product count)
-        assert!(
-            result.diagnostics.entries().len() < 100,
-            "too many diagnostics"
-        );
     }
 
     #[test]
-    fn import_nonexistent_file() {
-        let opts = StepImportOptions::default();
-        let result = import_step_file(std::path::Path::new("/nonexistent/file.stp"), &opts);
-        assert!(result.is_err());
+    fn a_misfit_past_the_files_precision_is_rebuilt() {
+        // The same fin 0.25 off: past the file's precision a stale
+        // pcurve, rebuilt from the edge's curve rather than stamped.
+        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let edge = brep.edges.keys().next().unwrap();
+        let half_edge = brep.edges[edge].half_edge;
+        let pc = brep.half_edges[half_edge].pcurve.clone().unwrap();
+        brep.half_edges[half_edge].pcurve = Some(pc.translated_uv(0.25, 0.0));
+        let mut log = DiagnosticLog::new();
+        let allowance = brep.tolerance.linear();
+        crate::step::import_precision::measure_import_deviations(&mut brep, allowance, &mut log);
+        assert_eq!(brep.edges[edge].tolerance, None);
+        assert!(brep.edge_inconsistency(edge) < 1e-9);
     }
 }

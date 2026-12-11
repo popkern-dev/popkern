@@ -128,11 +128,16 @@ pub fn repair_gap(
 
     match strategy {
         GapRepairStrategy::ToleranceAbsorption => {
-            // Widen the edge tolerance to absorb the gap (10% headroom).
-            let new_tol = gap * 1.1;
-            if let Some(e) = brep.edges.get_mut(edge) {
-                e.tolerance = Some(new_tol);
-            }
+            // The end vertices' balls absorb the gap and the edge's tube
+            // (contract item 1; the tolerance policy measures it). The
+            // strategy is the request to absorb this gap, past the
+            // ceiling a producer would leave to the closure checks.
+            let touched = crate::topology::tolerance_policy::Touched {
+                edges: [edge].into_iter().collect(),
+                gap_allowance: Some(gap.max(brep.max_imprecision)),
+                ..Default::default()
+            };
+            brep.settle_tolerances(&touched);
             Ok(GapRepairResult {
                 edge,
                 strategy_used: strategy,
@@ -364,13 +369,13 @@ mod tests {
             result.max_displacement < f64::EPSILON,
             "ToleranceAbsorption should not displace vertices"
         );
-        // The edge should now have a tolerance set.
-        let edge_tol = brep.edges[edge_h].tolerance;
-        assert!(edge_tol.is_some(), "Edge tolerance should be set");
+        // The moved vertex's ball now holds the gap (contract item 1);
+        // the edge's own geometry is unchanged.
         assert!(
-            edge_tol.unwrap() > result.original_gap,
-            "Edge tolerance should exceed the gap"
+            brep.vertex_tolerance(origin_v) >= result.original_gap,
+            "the vertex should absorb the gap"
         );
+        assert_eq!(brep.edges[edge_h].tolerance, None);
     }
 
     #[test]

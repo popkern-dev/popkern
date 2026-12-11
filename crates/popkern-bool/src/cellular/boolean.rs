@@ -435,6 +435,14 @@ pub(crate) fn cellular_graph_merge(
     })?;
     let mut result = result;
     super::vertex_reach::record_vertex_reaches(&mut result, &identity.reaches);
+    // Every edge built here is measured before the cellular result is
+    // validated at the stamp (a thread's edge read 2.4e-6 off its trims,
+    // unstamped; the 10x band once let it through); edges carried over
+    // unsplit keep their operands' (the whole-body pass made each tap of
+    // a housing cost more than the last).
+    result.record_measured_edge_tolerances_admitting(|e| !carried.edges.contains_key(e));
+    // Every vertex an edge's carried or measured tube exceeds holds it.
+    result.settle_vertices_under_their_edges();
     // Build provenance map (available via boolean_with_provenance).
     let _provenance =
         super::assemble_cleanup::build_face_provenance(&result, &kept, &fragments, &selections);

@@ -353,9 +353,11 @@ fn commit_stub(
 ) -> Result<(), Reason> {
     if let Some(e) = brep.edges.get_mut(stub.edge) {
         e.curve = Some(stub.curve);
-        if let Some(band) = band.filter(|b| *b > pos_tol) {
-            e.tolerance = Some(e.tolerance.unwrap_or(0.0).max(band));
-        }
+    }
+    if let Some(band) = band.filter(|b| *b > pos_tol)
+        && brep.edges.contains_key(stub.edge)
+    {
+        brep.floor_edge(stub.edge, band);
     }
     if let Some(he) = brep.half_edges.get_mut(stub.strip_half_edge) {
         he.pcurve = Some(stub.strip_pcurve.clone());

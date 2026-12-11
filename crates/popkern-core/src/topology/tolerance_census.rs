@@ -69,8 +69,9 @@ pub struct ToleranceCensus {
     pub worst_under_stamp: f64,
     /// Vertices stamped past ten times the linear tolerance.
     pub large_vertices: usize,
-    /// Fins whose reference measure exceeds the production measure
-    /// (only counted by [`BRep::tolerance_census_audited`]).
+    /// Fins whose reference measure exceeds both the production measure
+    /// and the linear reach (an excess that could change a stamp; only
+    /// counted by [`BRep::tolerance_census_audited`]).
     pub audit_excesses: usize,
     /// The largest such excess (0 when none).
     pub worst_audit_excess: f64,
@@ -121,6 +122,9 @@ impl BRep {
         for (eh, e) in &self.edges {
             c.edges.add(e.tolerance);
             let t_e = self.edge_tolerance(eh);
+            // The tube a vertex's ball must hold: a stamp past the reach;
+            // an edge at its default is precise data.
+            let tube = self.tolerance.own_tolerance(e.tolerance);
             let mut worst = 0.0_f64;
             for h in self.edge_fins(eh) {
                 let Some(m) = self.fin_measure(h) else {
@@ -139,13 +143,13 @@ impl BRep {
                     let t_v = self.vertex_tolerance(v);
                     if !within(gap, t_v) {
                         c.ends_past_ball += 1;
-                    } else if !within(gap + t_e, t_v) {
+                    } else if !within(gap + tube, t_v) {
                         c.tubes_past_ball += 1;
                     }
                 }
                 if audit && let Some(r) = self.fin_measure_at(h, reference) {
                     let excess = r.deviation - m.deviation;
-                    if !within(r.deviation, m.deviation.max(linear * 1e-3)) {
+                    if !within(r.deviation, m.deviation.max(self.tolerance.linear_reach())) {
                         c.audit_excesses += 1;
                         c.worst_audit_excess = c.worst_audit_excess.max(excess);
                     }
@@ -159,17 +163,14 @@ impl BRep {
         c
     }
 
-    /// The vertex fin `h` ends at: its mate's origin, or for a lone fin
-    /// the next fin's origin.
+    /// The vertex fin `h` ends at: its loop successor's origin (a mate
+    /// in a non-manifold ring may run the same way, so it cannot say).
     pub(crate) fn fin_destination(
         &self,
         h: crate::topology::HalfEdgeHandle,
     ) -> Option<VertexHandle> {
         let he = self.half_edges.get(h)?;
-        he.mate()
-            .and_then(|m| self.half_edges.get(m))
-            .map(|m| m.origin)
-            .or_else(|| self.half_edges.get(he.next).map(|n| n.origin))
+        self.half_edges.get(he.next).map(|n| n.origin)
     }
 }
 

@@ -46,6 +46,11 @@ pub struct BRep {
     /// Maximum imprecision allowed before the model is considered invalid.
     #[serde(default = "BRep::default_max_imprecision")]
     pub max_imprecision: f64,
+    /// The tolerance contract this body's stamps follow
+    /// ([`super::tolerance_policy::TOLERANCE_CONTRACT`]); a body read
+    /// back from before it (0) is settled on load.
+    #[serde(default)]
+    pub tolerance_contract: u32,
     /// Caller-authored evidence that a half-edge is a canonical boundary of
     /// its owning face surface. This is semantic construction data, not an
     /// inferred repair result: downstream repair/export stages can consume it
@@ -110,6 +115,7 @@ impl BRep {
             name_pool: NamePool::new(),
             operation_labels: OperationLabels::default(),
             max_imprecision,
+            tolerance_contract: super::tolerance_policy::TOLERANCE_CONTRACT,
             surface_boundary_hints: popkern_math::hash::FastHashMap::default(),
             surface_boundary_declines: popkern_math::hash::FastHashMap::default(),
             surface_boundary_audit_events: Vec::new(),
@@ -351,33 +357,6 @@ impl BRep {
     /// Get the effective tolerance for a face (entity-level or BRep default).
     pub fn face_tolerance(&self, fh: FaceHandle) -> f64 {
         self.faces[fh].tolerance.unwrap_or(self.tolerance.linear())
-    }
-
-    /// Set entity tolerance — debug-asserts value >= current (monotonicity).
-    pub fn set_entity_tolerance(&mut self, handle: EntityHandle, value: f64) {
-        match handle {
-            EntityHandle::Vertex(vh) => {
-                debug_assert!(value >= self.vertex_tolerance(vh), "monotonicity");
-                self.vertices[vh].tolerance = Some(value);
-            }
-            EntityHandle::Edge(eh) => {
-                debug_assert!(value >= self.edge_tolerance(eh), "monotonicity");
-                self.edges[eh].tolerance = Some(value);
-            }
-            EntityHandle::Face(fh) => {
-                debug_assert!(value >= self.face_tolerance(fh), "monotonicity");
-                self.faces[fh].tolerance = Some(value);
-            }
-        }
-    }
-
-    /// Intentionally tighten tolerance after recovery (only code path that reduces).
-    pub fn recover_entity_tolerance(&mut self, handle: EntityHandle, value: f64) {
-        match handle {
-            EntityHandle::Vertex(vh) => self.vertices[vh].tolerance = Some(value),
-            EntityHandle::Edge(eh) => self.edges[eh].tolerance = Some(value),
-            EntityHandle::Face(fh) => self.faces[fh].tolerance = Some(value),
-        }
     }
 
     /// Enable degradation tracking.

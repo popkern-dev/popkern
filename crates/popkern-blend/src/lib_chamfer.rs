@@ -277,6 +277,8 @@ fn chamfer_pipeline(
                     }
                     // PK-478 stage 2 (see fillet_pipeline exit).
                     result.repair_canonical_forward();
+                    let mut result = result;
+                    settle_chamfer_tolerances(&mut result);
                     return Ok(BlendResult {
                         brep: result,
                         edge_warnings: Vec::new(),
@@ -449,6 +451,7 @@ fn chamfer_pipeline(
     // chamfer 0.03, vertical tangent edge's top segment 7.5e-3 off).
     // Declining here is transactional; construction support for the
     // tangent-termination class is the filed follow-up.
+    settle_chamfer_tolerances(&mut apply_result.brep);
     if let Err(deviation) = apply_result.brep.validate_curve_surface() {
         return Err(BlendError::partial_failure(
             specs.len(),
@@ -479,4 +482,17 @@ fn chamfer_pipeline(
         corner_patches: apply_result.corner_patches,
         repair_report: apply_result.repair_report,
     })
+}
+
+/// Every edge of a chamfered body settled by the tolerance policy (the
+/// one measure; a silent producer until tolerant-modeling-foundations T4:
+/// bevel edges sat past the default unstamped, refused by validation at
+/// the stamp), a residual past the ceiling left exposed for check 9.
+fn settle_chamfer_tolerances(brep: &mut BRep) {
+    let touched = popkern_core::topology::tolerance_policy::Touched {
+        edges: brep.edges.keys().collect(),
+        past_ceiling: popkern_core::topology::tolerance_policy::PastCeiling::Expose,
+        ..Default::default()
+    };
+    brep.settle_tolerances(&touched);
 }

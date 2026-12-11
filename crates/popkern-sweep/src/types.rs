@@ -180,6 +180,25 @@ pub struct SweepResult {
     pub warnings: Vec<SweepWarning>,
 }
 
+impl SweepResult {
+    /// A swept body with its fitted edges' tolerances settled by the
+    /// tolerance policy (the one measure; tolerant-modeling-foundations
+    /// T2's silent producers): a helical thread's edges sat 1.1e-6 off
+    /// their surfaces unstamped, refused by validation at the stamp.
+    /// A residual past the ceiling is left for validation, not stamped (a
+    /// revolved spline sector's degenerate pole edge kept pcurves 0.18 off
+    /// its point, which no rebuild improved).
+    pub(crate) fn settled(mut brep: BRep, warnings: Vec<SweepWarning>) -> Self {
+        let touched = popkern_core::topology::tolerance_policy::Touched {
+            edges: brep.edges.keys().collect(),
+            past_ceiling: popkern_core::topology::tolerance_policy::PastCeiling::Expose,
+            ..Default::default()
+        };
+        brep.settle_tolerances(&touched);
+        Self { brep, warnings }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

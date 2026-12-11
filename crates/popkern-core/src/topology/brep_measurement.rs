@@ -136,9 +136,9 @@ impl BRep {
     /// An upper bound on [`Self::measure_half_edge_pcurve_deviation`]'s
     /// `max_deviation` from the same samples without the trace search:
     /// the measure accepts at most each sample's same-fraction distance.
-    /// A screen for callers that only act on large deviations (a
-    /// 28-edge shelled cube spent 10.7 ms measuring traces it never
-    /// needed — PK-826 regression).
+    /// The pre-contract screen, kept as the one measure's failing state
+    /// (its 20 stations miss a peak between them; `tolerance_measure`).
+    #[cfg(test)]
     pub(crate) fn half_edge_pcurve_deviation_bound(&self, heh: HalfEdgeHandle) -> Option<f64> {
         let he = self.half_edges.get(heh)?;
         let edge = self.edges.get(he.edge)?;

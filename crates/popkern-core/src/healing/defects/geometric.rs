@@ -111,18 +111,16 @@ pub fn check_edge_surface_consistency(
     }
 }
 
-/// Check the tolerance hierarchy: vertex <= edge <= face.
+/// Check the tolerance ordering of the tolerant modelling contract:
+/// vertex >= edge >= face (a vertex's ball holds its edges' tubes, an
+/// edge's tube its distance to its faces).
 ///
-/// For each edge, if both the vertex and edge have explicit tolerances
-/// and the vertex tolerance exceeds the edge tolerance, a Warning is
-/// recorded. Similarly, for each face, if an adjacent edge's tolerance
-/// exceeds the face tolerance, a Warning is recorded.
-///
-/// The correct hierarchy is: vertex tolerance <= edge tolerance <= face
-/// tolerance. Violations indicate the model was built with inconsistent
-/// precision metadata.
+/// For each edge with an explicit tolerance, an end vertex whose
+/// effective tolerance is below it is recorded as a Warning; for each
+/// face with an explicit tolerance (the contract has none), a boundary
+/// edge whose effective tolerance is below it likewise.
 pub fn check_tolerance_hierarchy(brep: &BRep, report: &mut HealingReport) {
-    // Check vertex <= edge for each edge's origin vertices.
+    // Check vertex >= edge at each end of each edge.
     for (edge_handle, edge_data) in &brep.edges {
         let Some(edge_tol) = edge_data.tolerance else {
             continue;
@@ -141,7 +139,7 @@ pub fn check_tolerance_hierarchy(brep: &BRep, report: &mut HealingReport) {
         }
     }
 
-    // Check edge <= face for each face's boundary edges.
+    // Check edge >= face along each face's outer boundary.
     for (face_handle, face_data) in &brep.faces {
         let Some(face_tol) = face_data.tolerance else {
             continue;
@@ -161,15 +159,13 @@ pub fn check_tolerance_hierarchy(brep: &BRep, report: &mut HealingReport) {
                 break;
             };
 
-            if let Some(edge_data) = brep.edges.get(he.edge)
-                && let Some(edge_tol) = edge_data.tolerance
-                && edge_tol > face_tol
-            {
+            if brep.edges.contains_key(he.edge) && brep.edge_tolerance(he.edge) < face_tol {
+                let edge_tol = brep.edge_tolerance(he.edge);
                 report.push(DefectRecord {
                     category: DefectCategory::Tolerance,
                     severity: Severity::Warning,
                     description: format!(
-                        "Edge tolerance ({:.6}) exceeds face tolerance ({:.6})",
+                        "Edge tolerance ({:.6}) below face tolerance ({:.6})",
                         edge_tol, face_tol
                     ),
                     entities: vec![EntityRef::Edge(he.edge), EntityRef::Face(face_handle)],
@@ -180,8 +176,8 @@ pub fn check_tolerance_hierarchy(brep: &BRep, report: &mut HealingReport) {
                         action: RemediationAction::EnforceToleranceHierarchy,
                         parameter: None,
                         value: None,
-                        rationale: "Edge tolerance should not exceed \
-                                    the parent face tolerance"
+                        rationale: "An edge's tolerance covers its faces' \
+                                    (vertex >= edge >= face)"
                             .into(),
                     }),
                 });
@@ -195,7 +191,7 @@ pub fn check_tolerance_hierarchy(brep: &BRep, report: &mut HealingReport) {
     }
 }
 
-/// Helper: check that a vertex tolerance does not exceed an edge tolerance.
+/// Helper: check that a vertex's effective tolerance covers an edge's.
 fn check_vertex_edge_tolerance(
     brep: &BRep,
     vertex_handle: crate::topology::VertexHandle,
@@ -203,19 +199,16 @@ fn check_vertex_edge_tolerance(
     edge_tol: f64,
     report: &mut HealingReport,
 ) {
-    let Some(vertex) = brep.vertices.get(vertex_handle) else {
+    if !brep.vertices.contains_key(vertex_handle) {
         return;
-    };
-    let Some(vertex_tol) = vertex.tolerance else {
-        return;
-    };
-
-    if vertex_tol > edge_tol {
+    }
+    let vertex_tol = brep.vertex_tolerance(vertex_handle);
+    if vertex_tol < edge_tol {
         report.push(DefectRecord {
             category: DefectCategory::Tolerance,
             severity: Severity::Warning,
             description: format!(
-                "Vertex tolerance ({:.6}) exceeds edge tolerance ({:.6})",
+                "Vertex tolerance ({:.6}) below edge tolerance ({:.6})",
                 vertex_tol, edge_tol
             ),
             entities: vec![
@@ -229,7 +222,7 @@ fn check_vertex_edge_tolerance(
                 action: RemediationAction::EnforceToleranceHierarchy,
                 parameter: None,
                 value: None,
-                rationale: "Vertex tolerance should not exceed the parent edge tolerance".into(),
+                rationale: "A vertex's tolerance covers its edges' (vertex >= edge)".into(),
             }),
         });
     }
@@ -411,45 +404,37 @@ mod tests {
     }
 
     #[test]
-    fn vertex_tolerance_exceeding_edge_produces_defect() {
+    fn an_edge_wider_than_its_vertex_produces_a_defect() {
         let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
-
-        // Set an edge tolerance, then set its vertex tolerance higher.
         let edge_handle = brep.edges.keys().next().unwrap();
-        brep.edges[edge_handle].tolerance = Some(1e-6);
-
-        let he_handle = brep.edges[edge_handle].half_edge;
-        let vertex_handle = brep.half_edges[he_handle].origin;
-        brep.vertices[vertex_handle].tolerance = Some(1e-3);
-
+        brep.edges[edge_handle].tolerance = Some(1e-3);
         let mut report = HealingReport::new();
         check_tolerance_hierarchy(&brep, &mut report);
-        assert!(
-            !report.is_empty(),
-            "Vertex tolerance > edge tolerance should produce a defect"
-        );
+        assert_eq!(report.defects().len(), 2, "both ends: {report:?}");
         assert_eq!(report.defects()[0].category, DefectCategory::Tolerance);
     }
 
     #[test]
-    fn edge_tolerance_exceeding_face_produces_defect() {
+    fn a_vertex_wider_than_its_edge_is_no_defect() {
         let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
-
-        // Set a face tolerance, then set a boundary edge's tolerance higher.
-        let face_handle = brep.faces.keys().next().unwrap();
-        brep.faces[face_handle].tolerance = Some(1e-6);
-
-        let outer_loop = brep.faces[face_handle].outer_loop;
-        let he_handle = brep.loops[outer_loop].half_edge;
-        let edge_handle = brep.half_edges[he_handle].edge;
-        brep.edges[edge_handle].tolerance = Some(1e-3);
-
+        let edge_handle = brep.edges.keys().next().unwrap();
+        brep.edges[edge_handle].tolerance = Some(1e-6);
+        let he_handle = brep.edges[edge_handle].half_edge;
+        let vertex_handle = brep.half_edges[he_handle].origin;
+        brep.vertices[vertex_handle].tolerance = Some(1e-3);
         let mut report = HealingReport::new();
         check_tolerance_hierarchy(&brep, &mut report);
-        assert!(
-            !report.is_empty(),
-            "Edge tolerance > face tolerance should produce a defect"
-        );
+        assert!(report.is_empty(), "{report:?}");
+    }
+
+    #[test]
+    fn a_face_wider_than_its_edges_produces_a_defect() {
+        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let face_handle = brep.faces.keys().next().unwrap();
+        brep.faces[face_handle].tolerance = Some(1e-3);
+        let mut report = HealingReport::new();
+        check_tolerance_hierarchy(&brep, &mut report);
+        assert_eq!(report.defects().len(), 4, "its four edges: {report:?}");
     }
 
     #[test]

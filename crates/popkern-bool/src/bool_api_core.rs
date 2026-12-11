@@ -61,6 +61,13 @@ pub(crate) fn boolean_under(
         }
     }
 
+    // Entities carried from an operand coarser than the operation keep
+    // their effective tolerance (tolerance policy): nothing in the result
+    // is stamped that the boolean did not touch.
+    let (mut a, mut b) = (a, b);
+    a.keep_effective_tolerances_at(tol.linear());
+    b.keep_effective_tolerances_at(tol.linear());
+
     // An operand thinner than the tolerance has no inside at its
     // resolution: the result is the other operand or empty (PK-1131),
     // reported as a sub-tolerance feature.

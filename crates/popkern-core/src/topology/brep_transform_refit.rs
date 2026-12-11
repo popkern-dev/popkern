@@ -18,26 +18,27 @@
 //! size, 1.2e-6 off at a thousand, past the vertices' 1e-6, and the
 //! scaled operand failed closure before any boolean ran (generated
 //! corpus W at scale 1000: SW-E 772, WS-I 898, YW-E 1380). The vertex
-//! takes the miss as its tolerance, as an import records a file's
-//! precision there (PK-639).
+//! takes the miss (plus its edges' tubes) as its tolerance, as an
+//! import records a file's precision there (PK-639); the tolerance
+//! policy stamps both.
 
 use crate::geometry::curve::CurveEval;
-use crate::topology::{BRep, EdgeHandle, VertexHandle};
+use crate::topology::BRep;
+use crate::topology::tolerance_policy::Touched;
 
 /// The band in units of an edge's tolerance, as pcurve consistency
-/// validation reads it.
-const BAND_FACTOR: f64 = 10.0;
+/// validation reads it (the stamp with the rounding allowance).
+const BAND_FACTOR: f64 = 1.0 + crate::tolerance::LINEAR_ROUNDING;
 
 impl BRep {
-    /// Give every edge whose pcurve image strays past its band (its
-    /// tolerance, else its face's, else the model's, times ten) the
-    /// worst measured deviation as its tolerance, and scale the model's
-    /// imprecision budget with the body (the imprecision it holds grew
-    /// by `scale`; the budget fixed, a valid body scaled to an invalid
-    /// one).
-    pub(super) fn record_scaled_imprecision(&mut self, scale: f64) {
-        self.max_imprecision *= scale;
-        let mut widen: Vec<(EdgeHandle, f64)> = Vec::new();
+    /// After a scale-up (stamps and ceiling already scaled with the
+    /// body, `scale_tolerances`): every edge whose pcurve image strays
+    /// past its band, and every vertex an edge's curve ends
+    /// farther from than its tolerance, is settled by the tolerance
+    /// policy (the measured deviation on the edge, the end miss plus the
+    /// tube on the vertex).
+    pub(super) fn record_scaled_imprecision(&mut self) {
+        let mut touched = Touched::default();
         for (half_edge, data) in &self.half_edges {
             if data.pcurve.is_none() {
                 continue;
@@ -48,31 +49,14 @@ impl BRep {
             let Some(report) = self.measure_half_edge_pcurve_deviation(half_edge) else {
                 continue;
             };
-            let face_tolerance = self.faces.get(report.face).and_then(|f| f.tolerance);
             let own = edge
                 .tolerance
-                .or(face_tolerance)
                 .unwrap_or_else(|| self.tolerance.linear())
                 .max(1.0e-9);
             if report.max_deviation.is_finite() && report.max_deviation > own * BAND_FACTOR {
-                widen.push((data.edge, report.max_deviation));
+                touched.edges.insert(data.edge);
             }
         }
-        for (edge, deviation) in widen {
-            if let Some(e) = self.edges.get_mut(edge) {
-                e.tolerance = Some(e.tolerance.unwrap_or(0.0).max(deviation));
-            }
-        }
-        self.record_scaled_end_misses();
-    }
-
-    /// Give every vertex an edge's curve ends farther from than its
-    /// tolerance that distance as its tolerance (each end read against
-    /// the nearer of the edge's two vertices' pairing, as closure
-    /// validation reads a curve stored either way round), and its edges
-    /// at least as much.
-    fn record_scaled_end_misses(&mut self) {
-        let mut widen: Vec<(VertexHandle, f64)> = Vec::new();
         for (edge, data) in &self.edges {
             let (Some(c), Some((a, b))) = (data.curve.as_ref(), self.edge_vertices(edge)) else {
                 continue;
@@ -88,36 +72,12 @@ impl BRep {
             };
             for (v, miss) in [(a, da), (b, db)] {
                 if miss.is_finite() && miss > self.vertex_tolerance(v) {
-                    widen.push((v, miss));
+                    touched.vertices.insert(v);
                 }
             }
         }
-        if widen.is_empty() {
-            return;
-        }
-        for &(v, miss) in &widen {
-            if let Some(vertex) = self.vertices.get_mut(v) {
-                vertex.tolerance = Some(vertex.tolerance.unwrap_or(0.0).max(miss));
-            }
-        }
-        // A vertex's tolerance stays within each of its edges' (the
-        // precision hierarchy): an edge at a widened vertex widens to it.
-        let edges: Vec<(EdgeHandle, f64)> = self
-            .edges
-            .keys()
-            .filter_map(|e| {
-                let (a, b) = self.edge_vertices(e)?;
-                if !widen.iter().any(|&(v, _)| v == a || v == b) {
-                    return None;
-                }
-                let need = self.vertex_tolerance(a).max(self.vertex_tolerance(b));
-                (need > self.edge_tolerance(e)).then_some((e, need))
-            })
-            .collect();
-        for (e, need) in edges {
-            if let Some(edge) = self.edges.get_mut(e) {
-                edge.tolerance = Some(need);
-            }
+        if !touched.is_empty() {
+            self.settle_tolerances(&touched);
         }
     }
 }

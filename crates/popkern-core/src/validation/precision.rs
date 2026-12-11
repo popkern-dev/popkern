@@ -6,8 +6,9 @@
 //!
 //! Current checks:
 //! 1. **Bounds check:** entity tolerance must be in `[numerical_floor, max_imprecision]`.
-//! 2. **Containment hierarchy:** vertex tolerance must not exceed the tolerance
-//!    of any edge that contains it.
+//! 2. **The tolerance ordering** (contract item 1): no edge's tolerance
+//!    exceeds an end vertex's (vertex >= edge; the old vertex <= edge test
+//!    is retired, tolerant-modeling-foundations T3).
 
 use crate::error::ValidationError;
 use crate::precision::{
@@ -20,8 +21,7 @@ impl BRep {
     ///
     /// Checks all entities with explicit tolerances against the BRep's
     /// `max_imprecision` upper bound and `tolerance.numerical_floor()` lower
-    /// bound, then verifies the containment hierarchy (vertex tolerance must
-    /// not exceed edge tolerance for any incident edge).
+    /// bound.
     ///
     /// This is a no-op on models where all entity tolerances are `None`.
     pub fn validate_precision_fast(&self) -> Result<(), ValidationError> {
@@ -49,51 +49,12 @@ impl BRep {
             }
         }
 
-        // --- Containment hierarchy: vertex tolerance <= edge tolerance ---
-        for (eh, edge) in &self.edges {
-            let he = match self.half_edges.get(edge.half_edge) {
-                Some(he) => he,
-                None => continue,
-            };
-            let twin_he = match he.mate().and_then(|m| self.half_edges.get(m)) {
-                Some(t) => t,
-                None => continue,
-            };
-
-            // A vertex recording a reach past the edge's tolerance by
-            // rounding only is contained (PK-1131).
-            let edge_tol = self.edge_tolerance(eh);
-            let edge_reach = edge_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING);
-            let v1 = he.origin;
-            let v2 = twin_he.origin;
-
-            if self.vertex_tolerance(v1) > edge_reach {
-                return Err(ValidationError::Precision {
-                    diagnostic: PrecisionDiagnostic {
-                        severity: DiagnosticSeverity::Warning,
-                        kind: PrecisionDiagnosticKind::ContainmentViolation,
-                        entities: vec![EntityHandle::Vertex(v1), EntityHandle::Edge(eh)],
-                        measured: self.vertex_tolerance(v1),
-                        threshold: edge_tol,
-                        remediation: Remediation::RecoverVertexPrecision(v1),
-                    },
-                });
-            }
-
-            if self.vertex_tolerance(v2) > edge_reach {
-                return Err(ValidationError::Precision {
-                    diagnostic: PrecisionDiagnostic {
-                        severity: DiagnosticSeverity::Warning,
-                        kind: PrecisionDiagnosticKind::ContainmentViolation,
-                        entities: vec![EntityHandle::Vertex(v2), EntityHandle::Edge(eh)],
-                        measured: self.vertex_tolerance(v2),
-                        threshold: edge_tol,
-                        remediation: Remediation::RecoverVertexPrecision(v2),
-                    },
-                });
-            }
+        // The tolerance ordering (contract item 1: a vertex's ball holds
+        // its edges' tubes, vertex >= edge; tolerant-modeling-foundations
+        // T3). The closure checks read each edge end against its ball.
+        if let Some(e) = self.ordering_violations().next() {
+            return Err(e);
         }
-
         Ok(())
     }
 
@@ -133,51 +94,41 @@ impl BRep {
             }
         }
 
-        // --- Containment hierarchy: vertex tolerance <= edge tolerance ---
-        for (eh, edge) in &self.edges {
-            let he = match self.half_edges.get(edge.half_edge) {
-                Some(he) => he,
-                None => continue,
-            };
-            let twin_he = match he.mate().and_then(|m| self.half_edges.get(m)) {
-                Some(t) => t,
-                None => continue,
-            };
-
-            // Contained up to rounding (PK-1131), as above.
-            let edge_tol = self.edge_tolerance(eh);
-            let edge_reach = edge_tol * (1.0 + crate::tolerance::LINEAR_ROUNDING);
-            let v1 = he.origin;
-            let v2 = twin_he.origin;
-
-            if self.vertex_tolerance(v1) > edge_reach {
-                errors.push(ValidationError::Precision {
-                    diagnostic: PrecisionDiagnostic {
-                        severity: DiagnosticSeverity::Warning,
-                        kind: PrecisionDiagnosticKind::ContainmentViolation,
-                        entities: vec![EntityHandle::Vertex(v1), EntityHandle::Edge(eh)],
-                        measured: self.vertex_tolerance(v1),
-                        threshold: edge_tol,
-                        remediation: Remediation::RecoverVertexPrecision(v1),
-                    },
-                });
-            }
-
-            if self.vertex_tolerance(v2) > edge_reach {
-                errors.push(ValidationError::Precision {
-                    diagnostic: PrecisionDiagnostic {
-                        severity: DiagnosticSeverity::Warning,
-                        kind: PrecisionDiagnosticKind::ContainmentViolation,
-                        entities: vec![EntityHandle::Vertex(v2), EntityHandle::Edge(eh)],
-                        measured: self.vertex_tolerance(v2),
-                        threshold: edge_tol,
-                        remediation: Remediation::RecoverVertexPrecision(v2),
-                    },
-                });
-            }
-        }
-
+        // The ordering: see `validate_precision_fast`.
+        errors.extend(self.ordering_violations());
         errors
+    }
+
+    /// Every edge whose tolerance exceeds an end vertex's (contract item
+    /// 1's ordering part: vertex >= edge), up to the rounding allowance.
+    fn ordering_violations(&self) -> impl Iterator<Item = ValidationError> + '_ {
+        self.edges.iter().flat_map(move |(eh, edge)| {
+            let t_e = self.edge_tolerance(eh);
+            let ends = self.half_edges.get(edge.half_edge).map(|he| {
+                [
+                    Some(he.origin),
+                    he.mate()
+                        .and_then(|m| self.half_edges.get(m))
+                        .map(|m| m.origin),
+                ]
+            });
+            ends.into_iter()
+                .flatten()
+                .flatten()
+                .filter(move |&v| {
+                    t_e > self.vertex_tolerance(v) * (1.0 + crate::tolerance::LINEAR_ROUNDING)
+                })
+                .map(move |v| ValidationError::Precision {
+                    diagnostic: PrecisionDiagnostic {
+                        severity: DiagnosticSeverity::Error,
+                        kind: PrecisionDiagnosticKind::ContainmentViolation,
+                        entities: vec![EntityHandle::Edge(eh), EntityHandle::Vertex(v)],
+                        measured: t_e,
+                        threshold: self.vertex_tolerance(v),
+                        remediation: Remediation::RecoverVertexPrecision(v),
+                    },
+                })
+        })
     }
 
     /// Check that `tol` is within `[floor, max]`, returning the appropriate
@@ -227,7 +178,7 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::Point3;
-    use crate::precision::{DiagnosticSeverity, EntityHandle, PrecisionDiagnosticKind};
+    use crate::precision::{DiagnosticSeverity, PrecisionDiagnosticKind};
     use crate::tolerance::Tolerance;
     use crate::topology::BRep;
 
@@ -362,70 +313,35 @@ mod tests {
     // -----------------------------------------------------------------------
 
     #[test]
-    fn containment_violation_fast() {
+    fn an_edge_wider_than_its_vertices_breaks_the_order() {
+        // Failing state: the relaxed check (T1) passed it.
         let mut brep = brep_with_one_edge();
-        // Set a vertex tolerance higher than the edge tolerance.
-        let vh = brep.vertices.keys().next().unwrap();
         let eh = brep.edges.keys().next().unwrap();
-        let edge_tol = brep.tolerance.linear() * 2.0;
-        let vertex_tol = brep.tolerance.linear() * 3.0;
-        brep.edges[eh].tolerance = Some(edge_tol);
-        brep.vertices[vh].tolerance = Some(vertex_tol);
-
+        brep.edges[eh].tolerance = Some(brep.tolerance.linear() * 3.0);
         let err = brep.validate_precision_fast().unwrap_err();
-        if let crate::error::ValidationError::Precision { diagnostic } = &err {
-            assert!(matches!(
-                diagnostic.kind,
-                PrecisionDiagnosticKind::ContainmentViolation
-            ));
-            assert_eq!(diagnostic.entities.len(), 2);
-            assert!(
-                diagnostic
-                    .entities
-                    .iter()
-                    .any(|e| matches!(e, EntityHandle::Vertex(_)))
-            );
-            assert!(
-                diagnostic
-                    .entities
-                    .iter()
-                    .any(|e| matches!(e, EntityHandle::Edge(_)))
-            );
-        } else {
-            panic!("expected Precision error");
-        }
+        assert!(matches!(
+            err,
+            crate::error::ValidationError::Precision { ref diagnostic }
+                if matches!(diagnostic.kind, PrecisionDiagnosticKind::ContainmentViolation)
+        ));
+        assert_eq!(brep.validate_precision_thorough().len(), 2, "both ends");
+        brep.measure_and_settle();
+        assert!(brep.validate_precision_fast().is_ok(), "settled");
     }
 
     #[test]
-    fn containment_violation_thorough_collects_all() {
+    fn a_vertex_wider_than_its_edge_is_the_contracts_order() {
+        // The retired vertex <= edge test flagged this; under the
+        // contract a vertex's ball holds its edges' tubes.
         let mut brep = brep_with_one_edge();
-        // Set both vertices above the edge tolerance.
         let eh = brep.edges.keys().next().unwrap();
-        let edge_tol = brep.tolerance.linear() * 2.0;
-        brep.edges[eh].tolerance = Some(edge_tol);
-
+        brep.edges[eh].tolerance = Some(brep.tolerance.linear() * 2.0);
+        let wide = brep.tolerance.linear() * 3.0;
         for (_, v) in brep.vertices.iter_mut() {
-            v.tolerance = Some(edge_tol + 1.0);
+            v.tolerance = Some(wide);
         }
-
-        let errors = brep.validate_precision_thorough();
-        let containment_errors: Vec<_> = errors
-            .iter()
-            .filter(|e| {
-                matches!(
-                    e,
-                    crate::error::ValidationError::Precision {
-                        diagnostic
-                    } if matches!(diagnostic.kind, PrecisionDiagnosticKind::ContainmentViolation)
-                )
-            })
-            .collect();
-        // Should detect at least one containment violation per vertex.
-        assert!(
-            containment_errors.len() >= 2,
-            "expected >= 2 containment violations, got {}",
-            containment_errors.len()
-        );
+        assert!(brep.validate_precision_fast().is_ok());
+        assert!(brep.validate_precision_thorough().is_empty());
     }
 
     // -----------------------------------------------------------------------

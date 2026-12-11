@@ -293,18 +293,13 @@ fn scale_solid(
     scale: &popkern_core::geometry::Transform3,
     k: f64,
 ) -> Result<popkern_core::topology::BRep, popkern_core::error::CoreError> {
+    // The transform scales the body's stamps and ceiling with it
+    // (tolerance policy, contract item 8); the model tolerance is the
+    // file's, scaled here.
     let mut out = solid.transform(scale)?;
     out.tolerance = solid.tolerance.scale(k);
-    out.max_imprecision = solid.max_imprecision * k;
-    for (_, v) in out.vertices.iter_mut() {
-        v.tolerance = v.tolerance.map(|t| t * k);
-    }
-    for (_, e) in out.edges.iter_mut() {
-        e.tolerance = e.tolerance.map(|t| t * k);
-    }
-    for (_, f) in out.faces.iter_mut() {
-        f.tolerance = f.tolerance.map(|t| t * k);
-    }
+    out.max_imprecision = out.max_imprecision.max(solid.max_imprecision * k);
+    out.drop_default_stamps();
     Ok(out)
 }
 

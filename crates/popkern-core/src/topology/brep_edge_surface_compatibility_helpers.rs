@@ -280,20 +280,16 @@ pub(super) fn incident_edges(brep: &BRep, vertex: VertexHandle) -> Vec<EdgeHandl
     edges
 }
 
+/// Move a vertex for an edge-surface repair: the tolerance policy grows
+/// its ball to hold where it was and its edges where it is (contract
+/// item 1; the repair once moved it keeping its tolerance).
 pub(super) fn move_vertex_with_tolerance(
     brep: &mut BRep,
     vertex: VertexHandle,
     target: crate::geometry::Point3,
     motion: f64,
 ) {
-    let current = brep.vertices[vertex]
-        .tolerance
-        .unwrap_or(brep.tolerance.linear());
-    brep.vertices[vertex].position = target;
-    brep.vertices[vertex].tolerance = Some(current);
-    if motion > brep.max_imprecision {
-        brep.max_imprecision = (motion * 1.01).max(motion + brep.tolerance.numerical_floor());
-    }
+    brep.move_vertex_settled(vertex, target, motion);
 }
 
 pub(super) fn proposed_vertex_incident_endpoint_gap(

@@ -13,12 +13,13 @@
 use crate::error::ValidationError;
 use crate::topology::BRep;
 
-/// The band in units of the edge's tolerance. This check targets
-/// pcurves on the wrong curve, sense or span (measured 0.03..58);
-/// fitted pcurves on free-form and toroidal charts sit 1.4e-5..9e-5
-/// off their edges at the default 1e-6 tolerance — fit accuracy that
-/// belongs in an honest edge tolerance, not in this check.
-const PCURVE_BAND_FACTOR: f64 = 10.0;
+/// The band in units of the edge's tolerance: the stamp with the
+/// rounding allowance (contract item 12). Fit accuracy belongs in an
+/// honest edge tolerance, which the tolerance policy writes with a
+/// margin over the one measure; a deviation past it is a real
+/// under-stamp or a pcurve on the wrong curve, sense or span (measured
+/// 0.03..58). The old 10x band hid under-stamps.
+const PCURVE_BAND_FACTOR: f64 = 1.0 + crate::tolerance::LINEAR_ROUNDING;
 
 impl BRep {
     /// [`ValidationError::PcurveDeviation`] for every half-edge whose
@@ -54,11 +55,21 @@ impl BRep {
             // chart around a mis-wired rim (PK-878: a drilled dome served
             // three faces inside-out with every validator green).
             let closed = self.edge_is_closed(data.edge);
+            // The one measure (contract item 6, tolerant-modeling-foundations
+            // T4): the fin's point-set deviation, ends never excused and a
+            // trace run against the half-edge read at matched fractions,
+            // the quantity its stamp was settled from. The old directional
+            // trace read 1.33e-6 where the image passes 4.9e-7 from the
+            // curve (another stretch of it nearer), refusing a body whose
+            // stamp covers its measure.
+            let measured = self
+                .fin_measure(half_edge)
+                .map_or(report.max_deviation, |m| m.deviation);
             let deviation = if closed {
                 let end_gap = self.pcurve_end_gap_to_origin(half_edge).unwrap_or(0.0);
-                report.max_deviation.max(end_gap)
+                measured.max(end_gap)
             } else {
-                report.max_deviation
+                measured
             };
             if deviation.is_finite() && deviation > band {
                 errors.push(ValidationError::PcurveDeviation {

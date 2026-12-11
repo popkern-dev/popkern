@@ -11,18 +11,12 @@
 
 use super::{BRep, EdgeHandle};
 
-/// Margin over the measured worst deviation: the measurement samples
-/// the curve, and the recorded tolerance must bound the unsampled
-/// stretches too.
-const MEASUREMENT_MARGIN: f64 = 1.5;
-
 impl BRep {
-    /// Raise each edge's tolerance to cover the measured agreement of
-    /// its curve with its uses' pcurve images (fraction-matched, both
-    /// uses), never lowering a recorded tolerance or going below the
-    /// model's linear tolerance, and with its margin capped at the
-    /// model's `max_imprecision` (a measurement past the ceiling is
-    /// recorded as measured). Returns the edges raised.
+    /// Settle each edge's tolerance to cover its measured inconsistency
+    /// with its fins' images (the one measure, `tolerance_measure`),
+    /// never lowering a recorded tolerance, and its vertices' balls to
+    /// hold its ends and tube (the tolerance policy). Returns the edges
+    /// raised.
     ///
     /// For producer exits that fit geometry; validators read the
     /// recorded tolerance as the edge's band.
@@ -52,54 +46,38 @@ impl BRep {
         &mut self,
         measure: impl Fn(EdgeHandle) -> bool,
     ) -> Vec<EdgeHandle> {
-        let linear = self.tolerance.linear();
-        let mut raised = Vec::new();
-        let edges: Vec<EdgeHandle> = self.edges.keys().filter(|&e| measure(e)).collect();
-        for eh in edges {
-            let Some(edge) = self.edges.get(eh) else {
-                continue;
-            };
-            let first = edge.half_edge;
-            let Some(twin) = self.half_edges.get(first).and_then(|h| h.mate()) else {
-                continue;
-            };
-            let current = edge.tolerance.unwrap_or(linear);
-            // Screen: the trace-free bound on identical samples; an edge
-            // whose bound cannot raise it skips the trace search.
-            let bound = [first, twin]
-                .into_iter()
-                .filter_map(|he| self.half_edge_pcurve_deviation_bound(he))
-                .map(|d| if d.is_finite() { d } else { f64::INFINITY })
-                .fold(0.0_f64, f64::max);
-            if bound * MEASUREMENT_MARGIN <= current {
-                continue;
-            }
-            let worst = [first, twin]
-                .into_iter()
-                .filter_map(|he| self.measure_half_edge_pcurve_deviation(he))
-                .map(|r| r.max_deviation)
-                .filter(|d| d.is_finite())
-                .fold(0.0_f64, f64::max);
-            // The margin never manufactures a precision error: it is
-            // capped at the model's `max_imprecision`. A measurement past
-            // the ceiling is recorded as measured, and precision
-            // validation reports it (the wavy plate offset's 1.45e-3
-            // rails and a near-tangent tee's 1.03e-4 pcurves were
-            // recorded at the ceiling until PK-883/PK-885 authored them
-            // to the linear tolerance).
-            let needed = if worst > self.max_imprecision {
-                worst
-            } else {
-                (worst * MEASUREMENT_MARGIN).min(self.max_imprecision)
-            };
-            if needed > current {
-                if let Some(e) = self.edges.get_mut(eh) {
-                    e.tolerance = Some(needed);
-                }
-                raised.push(eh);
-            }
-        }
-        raised
+        let touched = super::tolerance_policy::Touched {
+            edges: self.edges.keys().filter(|&e| measure(e)).collect(),
+            ..Default::default()
+        };
+        self.settle_tolerances(&touched).raised_edges
+    }
+
+    /// [`Self::record_measured_edge_tolerances_where`] admitting honest
+    /// growth past the imprecision ceiling (`PastCeiling::Admit`): a
+    /// boolean's near-tangent records carry trims 1e-3 off their curves
+    /// that no refit of the trims removes.
+    pub fn record_measured_edge_tolerances_admitting(
+        &mut self,
+        measure: impl Fn(EdgeHandle) -> bool,
+    ) -> Vec<EdgeHandle> {
+        self.settle_measured_edges_admitting(measure).raised_edges
+    }
+
+    /// [`Self::record_measured_edge_tolerances_admitting`] with the whole
+    /// settle report: `exposed_edges` counts edges whose inconsistency
+    /// passed the growth bound, left unstamped (a defect the caller must
+    /// decline on, PK-911).
+    pub fn settle_measured_edges_admitting(
+        &mut self,
+        measure: impl Fn(EdgeHandle) -> bool,
+    ) -> super::tolerance_policy::SettleReport {
+        let touched = super::tolerance_policy::Touched {
+            edges: self.edges.keys().filter(|&e| measure(e)).collect(),
+            past_ceiling: super::tolerance_policy::PastCeiling::Admit,
+            ..Default::default()
+        };
+        self.settle_tolerances(&touched)
     }
 }
 

@@ -102,7 +102,18 @@ impl BRep {
                 }
             }
         }
-        work.contain_vertex_reach();
+        // Every vertex that took a contact's end holds the contact edges'
+        // tubes too, now that they are imprinted (tolerance policy).
+        let reached: std::collections::BTreeSet<VertexHandle> = work
+            .vertices
+            .iter()
+            .filter(|(_, v)| v.tolerance.is_some())
+            .map(|(k, _)| k)
+            .collect();
+        work.settle_tolerances(&crate::topology::tolerance_policy::Touched {
+            vertices: reached,
+            ..Default::default()
+        });
         out.glued = work.glue_coincident()?;
         if out.glued != CoincidentGlue::default() {
             out.enclosed = work.fill_enclosed_cells().len();
@@ -311,37 +322,13 @@ impl BRep {
         Ok(v)
     }
 
-    /// Every edge ending at a vertex whose recorded tolerance exceeds
-    /// the body's takes at least that tolerance (an edge's tolerance
-    /// contains its vertices').
-    fn contain_vertex_reach(&mut self) {
-        let linear = self.tolerance.linear();
-        let raised: Vec<(EdgeHandle, f64)> = self
-            .edges
-            .keys()
-            .filter_map(|e| {
-                let (a, b) = self.edge_vertices(e)?;
-                let t = self.vertex_tolerance(a).max(self.vertex_tolerance(b));
-                (t > linear && t > self.edge_tolerance(e)).then_some((e, t))
-            })
-            .collect();
-        for (e, t) in raised {
-            if let Some(d) = self.edges.get_mut(e) {
-                d.tolerance = Some(t);
-            }
-        }
-    }
-
     /// Record on vertex `v` that a curve end it takes lies `d` from it:
     /// its tolerance becomes at least that, as an imported curve's end
     /// off its vertex records the file's precision (PK-639), so the
     /// contact curve imprinted there and glued closes on it.
     fn record_vertex_reach(&mut self, v: VertexHandle, d: f64) {
-        if d > self.tolerance.linear()
-            && let Some(vx) = self.vertices.get_mut(v)
-        {
-            let at = d * (1.0 + 1e-9);
-            vx.tolerance = Some(vx.tolerance.map_or(at, |t| t.max(at)));
+        if d > self.tolerance.linear() && self.vertices.contains_key(v) {
+            self.settle_vertex(v, d * (1.0 + 1e-9));
         }
     }
 

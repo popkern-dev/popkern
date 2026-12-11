@@ -251,13 +251,7 @@ fn midpoint(a: Point3, b: Point3) -> Point3 {
 }
 
 fn move_vertex_with_tolerance(brep: &mut BRep, vertex: VertexHandle, target: Point3, motion: f64) {
-    let default = brep.tolerance.linear();
-    let current = brep.vertices[vertex].tolerance.unwrap_or(default);
-    brep.vertices[vertex].position = target;
-    brep.vertices[vertex].tolerance = Some(current.max(motion));
-    if motion > brep.max_imprecision {
-        brep.max_imprecision = (motion * 1.01).max(motion + brep.tolerance.numerical_floor());
-    }
+    brep.move_vertex_settled(vertex, target, motion);
 }
 
 #[cfg(test)]

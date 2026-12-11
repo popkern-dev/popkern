@@ -158,6 +158,12 @@ pub fn partition(bodies: &[&BRep], tolerance: Tolerance) -> Result<Partition, Bo
             }
         })
         .unzip();
+    // Entities carried from a body coarser than the partition keep their
+    // effective tolerance (tolerance policy).
+    let mut views = views;
+    for v in &mut views {
+        v.keep_effective_tolerances_at(tolerance.linear());
+    }
     let view_refs: Vec<&BRep> = views.iter().collect();
     let built = build::build(&view_refs, &lamina_edges, &tolerance)?;
     let mut partition = Partition {

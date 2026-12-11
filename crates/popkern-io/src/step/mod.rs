@@ -17,6 +17,7 @@ mod export_presentation;
 mod export_product;
 mod export_surface_conditioning;
 mod export_surface_curve_wrap;
+pub mod export_tolerance;
 mod export_topology;
 mod export_topology_face_edges;
 mod export_topology_face_uses;
