@@ -429,15 +429,15 @@ fn arcify_runout_boundaries(
             s2,
             eh,
         );
-        if let Some(e) = candidate.edges.get_mut(eh) {
+        if let Some(e) = candidate.edge_mut(eh) {
             e.curve = Some(new_curve);
             // Stale pcurves resurrect the old geometry in later fix
             // passes — null both sides, recompute re-authors from
             // the arc.
             let he0 = e.half_edge;
-            candidate.half_edges[he0].pcurve = None;
+            candidate.set_fin_pcurve(he0, None);
             if let Some(tw) = candidate.half_edges[he0].mate() {
-                candidate.half_edges[tw].pcurve = None;
+                candidate.set_fin_pcurve(tw, None);
             }
         }
         if candidate.validate().is_ok() {

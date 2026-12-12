@@ -119,7 +119,7 @@ pub(crate) fn clamp_bounded_pcurves(brep: &mut BRep) -> usize {
                     .measure_half_edge_pcurve_deviation(heh)
                     .map(|r| r.max_deviation);
                 let original = pcurve.clone();
-                if let Some(he_mut) = brep.half_edges.get_mut(heh)
+                if let Some(he_mut) = brep.fin_mut(heh)
                     && let Some(pc) = he_mut.pcurve.as_mut()
                 {
                     pc.geometry = popkern_core::geometry::pcurve::PcurveGeometry::Linear {
@@ -138,9 +138,7 @@ pub(crate) fn clamp_bounded_pcurves(brep: &mut BRep) -> usize {
                 match (before, after) {
                     (Some(b), Some(a)) if a <= b + 1e-9 => clamped += 1,
                     _ => {
-                        if let Some(he_mut) = brep.half_edges.get_mut(heh) {
-                            he_mut.pcurve = Some(original);
-                        }
+                        brep.set_fin_pcurve(heh, Some(original));
                     }
                 }
             }
@@ -183,7 +181,7 @@ pub(crate) fn clamp_bounded_pcurves(brep: &mut BRep) -> usize {
         let _ = n_samples;
         // Clamp every CP into the box. `Some(...)`-mut access via
         // brep.half_edges to update.
-        let Some(he_mut) = brep.half_edges.get_mut(heh) else {
+        let Some(he_mut) = brep.fin_mut(heh) else {
             continue;
         };
         if let Some(pc) = he_mut.pcurve.as_mut()
@@ -197,9 +195,7 @@ pub(crate) fn clamp_bounded_pcurves(brep: &mut BRep) -> usize {
             }
         }
         if clamp_worsened_edge_agreement(brep, heh, before_deviation) {
-            if let Some(he_mut) = brep.half_edges.get_mut(heh) {
-                he_mut.pcurve = Some(original_pcurve);
-            }
+            brep.set_fin_pcurve(heh, Some(original_pcurve));
             continue;
         }
         clamped += 1;

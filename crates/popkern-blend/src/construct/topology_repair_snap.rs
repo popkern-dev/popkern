@@ -47,9 +47,7 @@ pub(crate) fn snap_incident_edge_curve_endpoints_robust(
         // (measured: 2.1e-2 vertex snap left a 2.1e-3 curve-vs-cone
         // lie on the notched flange's contact arc, check-9 scale).
         if let Some(re_trimmed) = analytic_retrim(&curve_on_edge, new_position) {
-            if let Some(edge_mut) = brep.edges.get_mut(edge) {
-                edge_mut.curve = Some(re_trimmed);
-            }
+            brep.set_edge_curve(edge, Some(re_trimmed));
             continue;
         }
         // Convert any analytic curve to NURBS first, so we have
@@ -108,7 +106,7 @@ pub(crate) fn snap_incident_edge_curve_endpoints_robust(
             weights: nurbs_sliced.weights,
         };
         let (new_t_start, new_t_end) = new_curve.parameter_range();
-        if let Some(edge_mut) = brep.edges.get_mut(edge) {
+        if let Some(edge_mut) = brep.edge_mut(edge) {
             let geometry = CurveGeometry::Nurbs(new_curve);
             let geometry = geometry
                 .canonical_line_in_range((new_t_start, new_t_end), 1.0e-8)
@@ -185,7 +183,7 @@ pub(super) fn snap_incident_edge_curve_endpoints(
             control_points: cps,
             weights: nurbs.weights,
         };
-        if let Some(edge_mut) = brep.edges.get_mut(edge) {
+        if let Some(edge_mut) = brep.edge_mut(edge) {
             let geometry = CurveGeometry::Nurbs(new_curve);
             let geometry = geometry
                 .canonical_line_in_range((curve_on_edge.t_start, curve_on_edge.t_end), 1.0e-8)

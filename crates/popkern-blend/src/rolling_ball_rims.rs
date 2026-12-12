@@ -105,20 +105,16 @@ pub(crate) fn exact_ball_rims(
         }
         let curve = short_arc(center, normal, radius, start, end)
             .ok_or("no short arc between the rim's ends")?;
-        if let Some(e) = brep.edges.get_mut(edge) {
-            e.curve = Some(curve);
-        }
+        brep.set_edge_curve(edge, Some(curve));
         if !faces.contains(&round) {
             faces.push(round);
         }
     }
     for &f in &faces {
         for he in loop_half_edges(brep, f) {
-            if let Some(h) = brep.half_edges.get_mut(he) {
-                h.pcurve = None;
-            }
+            brep.set_fin_pcurve(he, None);
         }
-        brep.face_use_pcurves.retain(|key, _| key.face != f);
+        brep.remove_face_use_pcurves_on(f);
     }
     Ok(faces)
 }

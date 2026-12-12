@@ -71,7 +71,7 @@ pub(super) fn segment_distance(brep: &BRep, edge: EdgeHandle, p: Point3) -> f64 
 pub(super) fn shorten_third(brep: &mut BRep, edge: EdgeHandle, v: VertexHandle) {
     let p = brep.vertices[v].position;
     let at_start = brep.half_edges[brep.edges[edge].half_edge].origin == v;
-    if let Some(curve) = brep.edges[edge].curve.as_mut()
+    if let Some(curve) = brep.edge_mut(edge).and_then(|e| e.curve.as_mut())
         && let Some(s) = curve.geometry.closest_point(&p)
     {
         if at_start {
@@ -326,7 +326,7 @@ pub(super) fn orient_strip(
     center: Point3,
     on_strip: Point3,
 ) {
-    let Some(sof) = brep.faces[face].surface.as_mut() else {
+    let Some(sof) = brep.face_mut(face).and_then(|f| f.surface.as_mut()) else {
         return;
     };
     let Some((u, v)) = sof.geometry.closest_point(&on_strip) else {

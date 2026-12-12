@@ -50,10 +50,8 @@ pub(crate) fn reauthor_strip_chart_pcurves(
         hes
     };
     for he in strip_half_edges {
-        if let Some(he_data) = out.half_edges.get_mut(he) {
-            he_data.pcurve = None;
-        }
-        out.face_use_pcurves.remove(&FaceUseTrimKey {
+        out.set_fin_pcurve(he, None);
+        out.remove_face_use_pcurve(&FaceUseTrimKey {
             face: strip_face,
             half_edge: he,
         });

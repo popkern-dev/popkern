@@ -99,7 +99,7 @@ fn reauthor_lines_at(out: &mut BRep, v: VertexHandle, tol: f64) -> Result<(), St
         let to = destination(out, own).ok_or("rail without destination")?;
         let curve = CurveOnEdge::line_segment(position(out, from)?, position(out, to)?, tol)
             .ok_or_else(|| format!("degenerate rail at inset corner {v:?}"))?;
-        out.edges.get_mut(edge).ok_or("stale rail edge")?.curve = Some(curve);
+        out.edge_mut(edge).ok_or("stale rail edge")?.curve = Some(curve);
     }
     Ok(())
 }
@@ -181,8 +181,7 @@ pub(crate) fn contract_inset_scaffolds(
             contracted += 1;
         }
         if let Some(c) = moved_to {
-            out.vertices
-                .get_mut(survivor)
+            out.vertex_mut(survivor)
                 .ok_or("stale inset survivor")?
                 .position = c;
         }

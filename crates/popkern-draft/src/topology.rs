@@ -36,7 +36,7 @@ pub fn apply_draft_topology(
 
     // Step 1: Replace surface geometry on drafted faces and fix orientation.
     for (face_h, new_surf) in drafted_surfaces {
-        if let Some(face) = result.faces.get_mut(*face_h)
+        if let Some(face) = result.face_mut(*face_h)
             && let Some(ref mut sof) = face.surface
         {
             // Check if the draft reverses the normal direction.
@@ -166,7 +166,7 @@ fn snap_shared_vertices(
             );
             let delta = pos.distance_to(&avg);
             if delta < tolerance.linear() * 100.0 && delta > tolerance.linear() * 0.01 {
-                brep.vertices[vh].position = avg;
+                brep.set_vertex_position(vh, avg);
             }
         }
     }

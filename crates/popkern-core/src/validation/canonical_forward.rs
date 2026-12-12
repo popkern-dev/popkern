@@ -144,7 +144,7 @@ impl BRep {
                         .get(lying_half_edge)
                         .and_then(|h| h.pcurve.clone())
                     {
-                        self.half_edges[lying_half_edge].pcurve = Some(pc.reversed());
+                        self.set_fin_pcurve(lying_half_edge, Some(pc.reversed()));
                         pcurve_reversed = true;
                     }
                     // After the pcurve repair the claims oppose; the

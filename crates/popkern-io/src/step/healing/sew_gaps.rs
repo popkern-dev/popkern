@@ -105,10 +105,13 @@ pub fn merge_coincident_vertices(brep: &mut BRep, tolerance: &Tolerance) -> usiz
     let count = remap.len();
 
     // Rewire half-edge origins.
-    for (_, he) in &mut brep.half_edges {
-        if let Some(&canonical) = remap.get(&he.origin) {
-            he.origin = canonical;
-        }
+    let repointed: Vec<_> = brep
+        .half_edges
+        .iter()
+        .filter_map(|(h, he)| Some((h, *remap.get(&he.origin)?)))
+        .collect();
+    for (h, canonical) in repointed {
+        brep.set_fin_origin(h, canonical);
     }
 
     // Fix vertex outgoing pointers.
@@ -230,7 +233,7 @@ pub fn reconcile_edge_curves(brep: &mut BRep) -> usize {
         if gap_start > tolerance.linear() || gap_end > tolerance.linear() {
             if is_self_twin {
                 // Self-twin edges: remove curve so validation uses vertex fallback.
-                brep.edges[eh].curve = None;
+                brep.set_edge_curve(eh, None);
                 reconciled += 1;
             } else {
                 // Try swapping t_start/t_end.
@@ -239,12 +242,12 @@ pub fn reconcile_edge_curves(brep: &mut BRep) -> usize {
                 if alt_gap_start <= tolerance.linear() && alt_gap_end <= tolerance.linear() {
                     let mut new_curve = curve.clone();
                     std::mem::swap(&mut new_curve.t_start, &mut new_curve.t_end);
-                    brep.edges[eh].curve = Some(new_curve);
+                    brep.set_edge_curve(eh, Some(new_curve));
                     reconciled += 1;
                 } else if let Some(new_curve) =
                     refit_line_curve(&curve, v_start_pos, v_end_pos, &tolerance)
                 {
-                    brep.edges[eh].curve = Some(new_curve);
+                    brep.set_edge_curve(eh, Some(new_curve));
                     reconciled += 1;
                 }
             }

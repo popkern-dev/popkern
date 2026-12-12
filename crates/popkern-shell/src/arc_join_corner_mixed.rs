@@ -160,7 +160,7 @@ pub(crate) fn construct_mixed_corner(
     let res = skin
         .split_vertex(first, last, targets[moved_idx])
         .map_err(|e| format!("mixed-corner split_vertex failed: {e}"))?;
-    skin.vertices[v].position = targets[retained_idx];
+    skin.set_vertex_position(v, targets[retained_idx]);
 
     // Connector geometry. Interior corners: the transversal
     // intersection of the two cut-wedge surfaces. Boundary (rim)
@@ -238,7 +238,7 @@ pub(crate) fn construct_mixed_corner(
             }
         }
     };
-    skin.edges[res.edge].curve = Some(arc);
+    skin.set_edge_curve(res.edge, Some(arc));
 
     // Schedule every incident curve (rails, resolvable edges) at both
     // corner vertices for re-trim: mixed targets are not the rails'
@@ -321,7 +321,7 @@ pub(crate) fn retrim_edge_to_vertices(
         return Err("re-trim collapsed the edge to a point".into());
     }
     let (t_start, t_end) = if t_a <= t_b { (t_a, t_b) } else { (t_b, t_a) };
-    if let Some(edge) = skin.edges.get_mut(eh)
+    if let Some(edge) = skin.edge_mut(eh)
         && let Some(c) = edge.curve.as_mut()
     {
         c.t_start = t_start;

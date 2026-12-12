@@ -202,7 +202,7 @@ mod tests {
             }
         }
         let fh = hit.expect("capped corner has a cap face");
-        if let Some(f) = brep.faces.get_mut(fh)
+        if let Some(f) = brep.face_mut(fh)
             && let Some(s) = f.surface.as_mut()
         {
             match &mut s.geometry {

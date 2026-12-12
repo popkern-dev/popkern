@@ -123,11 +123,14 @@ pub(super) fn attach_fillet_end_curve_to_edge(
                  edge curve on {edge:?}"
             );
         }
-        brep.edges[edge].curve = Some(CurveOnEdge {
-            geometry,
-            t_start: arc_start,
-            t_end: arc_end,
-        });
+        brep.set_edge_curve(
+            edge,
+            Some(CurveOnEdge {
+                geometry,
+                t_start: arc_start,
+                t_end: arc_end,
+            }),
+        );
         return Ok(());
     }
 
@@ -257,7 +260,7 @@ pub(super) fn attach_curve_to_edge_aligned(
         canonical_curve_on_edge(curve, t_end, t_start, 1.0e-9)
     };
 
-    brep.edges[edge].curve = Some(edge_curve);
+    brep.set_edge_curve(edge, Some(edge_curve));
     Ok(())
 }
 
@@ -291,10 +294,13 @@ pub(super) fn assign_fillet_strip_surface(
         })?
         .surface
         .clone();
-    brep.faces[strip_face].surface = Some(SurfaceOnFace {
-        geometry: surface.clone(),
-        orientation: true,
-    });
+    brep.set_face_surface(
+        strip_face,
+        Some(SurfaceOnFace {
+            geometry: surface.clone(),
+            orientation: true,
+        }),
+    );
     // PK-244: shell-honest flag at commit (tangency witness against
     // support neighbours; no-op when no confident witness exists yet).
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(brep, strip_face);
@@ -334,11 +340,14 @@ pub(super) fn assign_fillet_strip_surface(
             if let Some((geometry, t_start, t_end)) =
                 cylinder_arc_through_edge_endpoints(&surface, start, end)
             {
-                brep.edges[edge].curve = Some(CurveOnEdge {
-                    geometry,
-                    t_start,
-                    t_end,
-                });
+                brep.set_edge_curve(
+                    edge,
+                    Some(CurveOnEdge {
+                        geometry,
+                        t_start,
+                        t_end,
+                    }),
+                );
             }
         }
         if let Some(curve) = brep.edges.get(edge).and_then(|e| e.curve.as_ref()) {
@@ -346,8 +355,10 @@ pub(super) fn assign_fillet_strip_surface(
             let p1 = curve.geometry.point_at(curve.t_end);
             let uv0 = crate::construct::helpers::project_to_uv(&surface, &p0);
             let uv1 = crate::construct::helpers::project_to_uv(&surface, &p1);
-            brep.half_edges[cursor].pcurve =
-                Some(Pcurve::linear(uv0, uv1, curve.t_start, curve.t_end));
+            brep.set_fin_pcurve(
+                cursor,
+                Some(Pcurve::linear(uv0, uv1, curve.t_start, curve.t_end)),
+            );
         }
         cursor = brep.half_edges[cursor].next;
         iters += 1;

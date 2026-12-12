@@ -75,7 +75,9 @@ impl BRep {
             .filter_map(|handle| self.fin_end(handle).map(|end| (handle, end)))
             .collect();
         for (handle, origin) in new_origins {
-            let he = &mut self.half_edges[handle];
+            let Some(he) = self.fin_mut(handle) else {
+                continue;
+            };
             he.origin = origin;
             std::mem::swap(&mut he.next, &mut he.prev);
         }
@@ -101,7 +103,7 @@ impl BRep {
             .filter_map(|(handle, he)| he.pcurve.as_ref().map(|p| (handle, p.reversed())))
             .collect();
         for (handle, pcurve) in reversed_pcurves {
-            self.half_edges[handle].pcurve = Some(pcurve);
+            self.set_fin_pcurve(handle, Some(pcurve));
         }
 
         // 3. Flip every stored orientation flag in step with the
@@ -137,7 +139,7 @@ impl BRep {
             match mate {
                 Some(twin) => self.edges[eh].half_edge = twin,
                 None => {
-                    if let Some(curve) = self.edges[eh].curve.as_mut() {
+                    if let Some(curve) = self.edge_mut(eh).and_then(|e| e.curve.as_mut()) {
                         std::mem::swap(&mut curve.t_start, &mut curve.t_end);
                     }
                 }

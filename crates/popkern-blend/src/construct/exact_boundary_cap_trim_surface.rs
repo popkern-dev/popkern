@@ -26,7 +26,8 @@ pub(super) fn relock_exact_boundary_cap_side(
 ) -> Option<()> {
     let face = brep.loops.get(brep.half_edges.get(half_edge)?.loop_)?.face;
     let edge = brep.half_edges.get(half_edge)?.edge;
-    let curve = brep.edges.get(edge)?.curve.as_ref()?;
+    // Owned: the surface below is edited through the journal.
+    let curve = &brep.edges.get(edge)?.curve.clone()?;
     let edge_forward = brep.edges.get(edge)?.half_edge == half_edge;
     // Row writes replace control points in the side's INCREASING-parameter
     // storage order. `side_forward` converts half-edge order to storage
@@ -50,7 +51,7 @@ pub(super) fn relock_exact_boundary_cap_side(
     let support_trace =
         support_boundary_trace(brep, support_half_edge, BoundarySampleDirection::Forward)
             .map(|trace| orient_trace_to_side_endpoints(trace, side_endpoints));
-    let surface = brep.faces.get_mut(face)?.surface.as_mut()?;
+    let surface = brep.face_mut(face)?.surface.as_mut()?;
     let SurfaceGeometry::Nurbs(surface_nurbs) = &mut surface.geometry else {
         return None;
     };

@@ -328,9 +328,7 @@ impl crate::topology::BRep {
             )
         })?;
         let mut result = self.clone();
-        for (_, vertex) in &mut result.vertices {
-            vertex.position = t.apply_point(&vertex.position);
-        }
+        result.map_vertex_positions(|p| t.apply_point(&p));
         // Rotational charts (cylinder/cone/sphere/torus) anchor U to
         // orthonormal_basis(axis) — a convention of the axis
         // direction, not of the material. A rigid rotation moves the
@@ -379,7 +377,7 @@ impl crate::topology::BRep {
             }
         }
         for (fh, delta) in face_u_shift {
-            if reflected && let Some(sof) = result.faces[fh].surface.as_mut() {
+            if reflected && let Some(sof) = result.face_mut(fh).and_then(|f| f.surface.as_mut()) {
                 sof.orientation = !sof.orientation;
             }
             let face = &result.faces[fh];
@@ -401,7 +399,7 @@ impl crate::topology::BRep {
                 }
             }
             for he in hes {
-                if let Some(pc) = result.half_edges[he].pcurve.as_mut() {
+                if let Some(pc) = result.fin_mut(he).and_then(|h| h.pcurve.as_mut()) {
                     if !reflected {
                         pc.shift_u(delta);
                     } else if !pc.reflect_u(delta) {
@@ -410,16 +408,16 @@ impl crate::topology::BRep {
                 }
             }
         }
-        for (_, face) in &mut result.faces {
-            if let Some(ref mut sof) = face.surface {
+        result.edit_all_face_surfaces(|surface| {
+            if let Some(sof) = surface {
                 sof.geometry = transform_surface(&sof.geometry, t, scale);
             }
-        }
-        for (_, edge) in &mut result.edges {
-            if let Some(ref mut curve_on_edge) = edge.curve {
+        });
+        result.edit_all_edge_curves(|curve| {
+            if let Some(curve_on_edge) = curve {
                 transform_curve_on_edge(curve_on_edge, t, scale);
             }
-        }
+        });
         // Chart metric follow-up for uniform scale: cylinder/cone V is arc
         // length along the (unit) axis and plane UV is length along unit
         // axes, so both stretch by `scale`; sphere/torus charts are
@@ -460,7 +458,7 @@ impl crate::topology::BRep {
                     }
                 }
                 for he in hes {
-                    if let Some(pc) = result.half_edges[he].pcurve.as_mut() {
+                    if let Some(pc) = result.fin_mut(he).and_then(|h| h.pcurve.as_mut()) {
                         let exact = match chart {
                             ChartScale::V => pc.scale_v(scale),
                             ChartScale::Uv => pc.scale_uv(scale),
@@ -479,7 +477,7 @@ impl crate::topology::BRep {
         // Pcurves no exact form could reflect are re-authored from the
         // transformed edges on the transformed chart.
         for &(_, he) in &reauthor {
-            if let Some(h) = result.half_edges.get_mut(he) {
+            if let Some(h) = result.fin_mut(he) {
                 h.pcurve = None;
             }
         }

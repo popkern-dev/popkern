@@ -95,7 +95,7 @@ pub(crate) fn reproject_loop_pcurves_into_plane(brep: &mut BRep, face: FaceHandl
                 (t_min + t_max - w1, t_min + t_max - w0)
             };
         }
-        brep.half_edges[he].pcurve = Some(pcurve);
+        brep.set_fin_pcurve(he, Some(pcurve));
     }
 }
 

@@ -339,14 +339,17 @@ pub fn build_polyhedron_brep(
                 "polyhedron has a zero-length edge".into(),
             ));
         }
-        brep.edges[eh].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Line {
-                origin: a,
-                direction: dir * (1.0 / len),
-            },
-            t_start: 0.0,
-            t_end: len,
-        });
+        brep.set_edge_curve(
+            eh,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Line {
+                    origin: a,
+                    direction: dir * (1.0 / len),
+                },
+                t_start: 0.0,
+                t_end: len,
+            }),
+        );
     }
     // Right-handed plane charts from Newell normals.
     let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
@@ -384,15 +387,18 @@ pub fn build_polyhedron_brep(
             .normalized()
             .unwrap_or(Vec3::new(1.0, 0.0, 0.0));
         let v_axis = normal.cross(&u_axis);
-        brep.faces[fh].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Plane {
-                origin: face_origin,
-                normal,
-                u_axis,
-                v_axis,
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            fh,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Plane {
+                    origin: face_origin,
+                    normal,
+                    u_axis,
+                    v_axis,
+                },
+                orientation: true,
+            }),
+        );
     }
     brep.recompute_all_pcurves().map_err(core)?;
     brep.validate().map_err(|source| PartError::Validation {

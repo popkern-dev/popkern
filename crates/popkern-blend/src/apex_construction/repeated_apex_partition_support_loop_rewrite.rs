@@ -141,7 +141,7 @@ fn author_support_source_loop_replacement_span(
             ),
         })?;
     let (edge, replacement) = insert_boundary_half_edge(brep, start);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     brep.edges[edge].role = TopologyRole::Production;
     if support_split_half_edge_end_vertex(brep, replacement) != Some(end) {
         return Err(ApexBuildError::PlanMismatch {
@@ -251,7 +251,7 @@ fn materialize_closed_support_trim_cycles_candidate(
                 exchange_bridge_side_with_cap_chain(brep, selected, face_edge.support_half_edge);
             }
             if group_key != face_edge.support_face
-                && let Some(face) = brep.faces.get_mut(face_edge.support_face)
+                && let Some(face) = brep.face_mut(face_edge.support_face)
             {
                 face.role = TopologyRole::ConstructionResidual;
                 face.surface = None;
@@ -352,7 +352,7 @@ fn materialize_closed_support_trim_cycles_candidate(
                 }
                 let remainder_face = insert_face_with_outer_loop(brep, support_face, &holding)?;
                 brep.faces[remainder_face].role = TopologyRole::ConstructionResidual;
-                brep.faces[remainder_face].surface = None;
+                brep.set_face_surface(remainder_face, None);
             }
             if crate::direct_apex_trace::enabled() {
                 eprintln!(

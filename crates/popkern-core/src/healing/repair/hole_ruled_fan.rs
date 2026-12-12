@@ -239,7 +239,7 @@ pub(crate) fn author_ruled_sector_pcurves(
                 // parameter (the ruling was built from this curve).
                 Pcurve::linear((t_start, 1.0), (t_end, 1.0), t_start, t_end)
             };
-            brep.half_edges[cursor].pcurve = Some(pcurve);
+            brep.set_fin_pcurve(cursor, Some(pcurve));
         }
         cursor = next;
         if cursor == start {

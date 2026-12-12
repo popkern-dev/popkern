@@ -93,7 +93,7 @@ impl BRep {
                 // checks against the curve reversed (PK-978: an open
                 // tube's top circle read 2R off).
                 if self.edges[edge].half_edge == *half_edge
-                    && let Some(curve) = self.edges[edge].curve.as_mut()
+                    && let Some(curve) = self.edge_mut(edge).and_then(|e| e.curve.as_mut())
                 {
                     std::mem::swap(&mut curve.t_start, &mut curve.t_end);
                 }

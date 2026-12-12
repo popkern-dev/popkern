@@ -210,9 +210,7 @@ pub(super) fn try_repair_obstructed_end(
             TerminalArcTrimDeclineReason::ObstructedEnd
         })?;
     let vc = split.vertex;
-    if let Some(v) = cand.vertices.get_mut(vc) {
-        v.position = cross_pt;
-    }
+    cand.set_vertex_position(vc, cross_pt);
 
     // True positions: stale corner → crossing, clamped anchor →
     // foot. `snap_vertex_and_adjacent_chords` moves the vertex and
@@ -263,18 +261,14 @@ pub(super) fn try_repair_obstructed_end(
         )?);
     }
     for stub in &staged {
-        if let Some(e) = cand.edges.get_mut(stub.edge) {
-            e.curve = Some(stub.curve.clone());
-        }
-        if let Some(he) = cand.half_edges.get_mut(stub.strip_half_edge) {
-            he.pcurve = Some(stub.strip_pcurve.clone());
-        }
+        cand.set_edge_curve(stub.edge, Some(stub.curve.clone()));
+        cand.set_fin_pcurve(stub.strip_half_edge, Some(stub.strip_pcurve.clone()));
         cand.set_face_use_pcurve(
             c.strip_face,
             stub.strip_half_edge,
             stub.strip_pcurve.clone(),
         );
-        if let Some(tw) = stub.cap_half_edge.and_then(|h| cand.half_edges.get_mut(h)) {
+        if let Some(tw) = stub.cap_half_edge.and_then(|h| cand.fin_mut(h)) {
             tw.pcurve = Some(stub.cap_pcurve.clone());
         }
     }
@@ -303,7 +297,7 @@ pub(super) fn try_repair_obstructed_end(
         .and_then(|f| f.surface.clone())
         .ok_or(TerminalArcTrimDeclineReason::NoCommonPlanarCap)?;
     let cap_orientation = cap_surface.orientation;
-    if let Some(f) = cand.faces.get_mut(ceiling) {
+    if let Some(f) = cand.face_mut(ceiling) {
         f.surface = Some(popkern_core::geometry::surface::SurfaceOnFace {
             geometry: cap_surface.geometry.clone(),
             orientation: if ceiling == cap_face {
@@ -317,12 +311,12 @@ pub(super) fn try_repair_obstructed_end(
         // The parent kept the ceiling side: the new face is the
         // remaining end face and inherits the parent's orientation;
         // flip the parent instead.
-        if let Some(f) = cand.faces.get_mut(cap_face)
+        if let Some(f) = cand.face_mut(cap_face)
             && let Some(s) = f.surface.as_mut()
         {
             s.orientation = !cap_orientation;
         }
-        if let Some(f) = cand.faces.get_mut(mef.face) {
+        if let Some(f) = cand.face_mut(mef.face) {
             f.surface = Some(popkern_core::geometry::surface::SurfaceOnFace {
                 geometry: cap_surface.geometry,
                 orientation: cap_orientation,

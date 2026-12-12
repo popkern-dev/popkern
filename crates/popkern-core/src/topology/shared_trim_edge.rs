@@ -108,9 +108,9 @@ pub fn commit_shared_trim_edge_transactionally(
     let snapshot = brep.clone();
     match validate_shared_trim_edge(brep, &input) {
         Ok(validation) => {
-            brep.edges[input.edge].curve = Some(input.curve.clone());
-            brep.half_edges[input.half_edge_a].pcurve = Some(input.pcurve_a.clone());
-            brep.half_edges[input.half_edge_b].pcurve = Some(input.pcurve_b.clone());
+            brep.set_edge_curve(input.edge, Some(input.curve.clone()));
+            brep.set_fin_pcurve(input.half_edge_a, Some(input.pcurve_a.clone()));
+            brep.set_fin_pcurve(input.half_edge_b, Some(input.pcurve_b.clone()));
             if input.validate_brep
                 && let Err(_err) = brep.validate()
             {

@@ -256,8 +256,8 @@ pub(crate) fn apply_chamfer_plan(
     //    Line edges this is a straight Line rebuild; for Arc
     //    edges it clips the arc's start/end angles to the new
     //    tangent-point angles on the original circle.
-    brep.half_edges[plan.he_out_a].origin = v_t1;
-    brep.half_edges[plan.he_out_b].origin = v_t2;
+    brep.set_fin_origin(plan.he_out_a, v_t1);
+    brep.set_fin_origin(plan.he_out_b, v_t2);
     let edge_a_h = brep.half_edges[plan.he_out_a].edge;
     let edge_b_h = brep.half_edges[plan.he_out_b].edge;
     rebuild_edge_curve_clipped(brep, edge_a_h)?;

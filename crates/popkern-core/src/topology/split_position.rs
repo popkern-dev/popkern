@@ -323,22 +323,28 @@ pub(super) fn route_split_curves(
                 let old_geometry = old_geometry
                     .canonical_line_in_range(old_range, brep.tolerance.linear().max(1.0e-9))
                     .unwrap_or(old_geometry);
-                brep.edges[edge].curve = Some(CurveOnEdge {
-                    geometry: old_geometry,
-                    t_start: old_range.0,
-                    t_end: old_range.1,
-                });
+                brep.set_edge_curve(
+                    edge,
+                    Some(CurveOnEdge {
+                        geometry: old_geometry,
+                        t_start: old_range.0,
+                        t_end: old_range.1,
+                    }),
+                );
 
                 let new_range = new_half.parameter_range();
                 let new_geometry = CurveGeometry::Nurbs(new_half);
                 let new_geometry = new_geometry
                     .canonical_line_in_range(new_range, brep.tolerance.linear().max(1.0e-9))
                     .unwrap_or(new_geometry);
-                brep.edges[edge_b].curve = Some(CurveOnEdge {
-                    geometry: new_geometry,
-                    t_start: new_range.0,
-                    t_end: new_range.1,
-                });
+                brep.set_edge_curve(
+                    edge_b,
+                    Some(CurveOnEdge {
+                        geometry: new_geometry,
+                        t_start: new_range.0,
+                        t_end: new_range.1,
+                    }),
+                );
             }
             Err(_) => {
                 // If split fails (degenerate), keep original on edge_a,

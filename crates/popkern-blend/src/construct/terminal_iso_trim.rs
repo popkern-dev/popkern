@@ -124,17 +124,11 @@ pub(super) fn repair_corner_iso(
             iso.control_points.len()
         );
     }
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = deep;
-    }
+    brep.set_vertex_position(c.corner, deep);
     for stub in staged {
-        if let Some(e) = brep.edges.get_mut(stub.edge) {
-            e.curve = Some(stub.curve);
-        }
+        brep.set_edge_curve(stub.edge, Some(stub.curve));
         if let Some(cap_he) = stub.cap_half_edge {
-            if let Some(tw) = brep.half_edges.get_mut(cap_he) {
-                tw.pcurve = Some(stub.cap_pcurve.clone());
-            }
+            brep.set_fin_pcurve(cap_he, Some(stub.cap_pcurve.clone()));
             brep.set_face_use_pcurve(cap_face, cap_he, stub.cap_pcurve);
         }
     }

@@ -128,7 +128,7 @@ fn tessellate_brep_with_no_surface_geometry_skips_faces() {
     let mut brep = BRep::unit_cube(tol).unwrap();
     // Remove surface geometry from the first face.
     if let Some(face_handle) = brep.faces.keys().next() {
-        brep.faces[face_handle].surface = None;
+        brep.set_face_surface(face_handle, None);
     }
     let mesh = tessellate(&brep, &TessellationOptions::default()).unwrap();
     // Should succeed with 5 faces tessellated instead of 6.

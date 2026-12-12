@@ -156,8 +156,8 @@ pub(crate) fn construct_arc_joins(
         let res2 = skin.mef(h2, h2_next)?;
         skin.kef(h1)?;
 
-        skin.edges[res1.edge].curve = Some(rail1);
-        skin.edges[res2.edge].curve = Some(rail2);
+        skin.set_edge_curve(res1.edge, Some(rail1));
+        skin.set_edge_curve(res2.edge, Some(rail2));
 
         // The strip face survives as res1.face; measure its orientation
         // flag against the first face's flag-honest normal at the rail
@@ -166,10 +166,13 @@ pub(crate) fn construct_arc_joins(
         let p_mid = clone_curve.geometry.point_at(mid_t);
         let orientation =
             strip_orientation(skin, res1.face, &surface, off1, &p_mid, gap).unwrap_or(true);
-        skin.faces[res1.face].surface = Some(SurfaceOnFace {
-            geometry: surface,
-            orientation,
-        });
+        skin.set_face_surface(
+            res1.face,
+            Some(SurfaceOnFace {
+                geometry: surface,
+                orientation,
+            }),
+        );
 
         let v_a = skin.half_edges[skin.edges[res1.edge].half_edge].origin;
         let v_b = skin.half_edges
@@ -402,7 +405,7 @@ pub(crate) fn author_corner_arc(
     let b = skin.vertices[skin.half_edges[twin].origin].position;
     let arc: CurveOnEdge = great_arc(center, radius, a, b, tolerance)
         .ok_or_else(|| "corner arc endpoints are antipodal or degenerate".to_string())?;
-    skin.edges[edge].curve = Some(arc);
+    skin.set_edge_curve(edge, Some(arc));
     Ok(())
 }
 

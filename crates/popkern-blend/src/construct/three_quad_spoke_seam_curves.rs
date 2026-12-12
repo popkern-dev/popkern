@@ -89,7 +89,7 @@ pub(super) fn author_interior_spoke_seam_curves_from_committed_caps(
             control_points: side_a.cps.to_vec(),
             weights: vec![1.0; 10],
         };
-        if let Some(edge_mut) = brep.edges.get_mut(eh) {
+        if let Some(edge_mut) = brep.edge_mut(eh) {
             edge_mut.curve = Some(CurveOnEdge {
                 geometry: CurveGeometry::Nurbs(curve),
                 t_start: 0.0,
@@ -99,7 +99,7 @@ pub(super) fn author_interior_spoke_seam_curves_from_committed_caps(
         // Exact iso pcurves in each face's chart, parameterized by
         // the edge curve's t (both half-edges share the edge-curve
         // parameterization per the pcurve contract).
-        if let Some(he_mut) = brep.half_edges.get_mut(he) {
+        if let Some(he_mut) = brep.fin_mut(he) {
             he_mut.pcurve = Some(Pcurve {
                 geometry: PcurveGeometry::Linear {
                     start: side_a.uv_start,
@@ -109,7 +109,7 @@ pub(super) fn author_interior_spoke_seam_curves_from_committed_caps(
                 t_end: 1.0,
             });
         }
-        if let Some(twin_mut) = brep.half_edges.get_mut(twin) {
+        if let Some(twin_mut) = brep.fin_mut(twin) {
             twin_mut.pcurve = Some(Pcurve {
                 geometry: PcurveGeometry::Linear {
                     start: side_b.uv_start,

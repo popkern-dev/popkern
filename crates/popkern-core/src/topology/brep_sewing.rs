@@ -420,10 +420,14 @@ fn replace_vertex(brep: &mut BRep, from: VertexHandle, to: VertexHandle) {
     if from == to || !brep.vertices.contains_key(from) || !brep.vertices.contains_key(to) {
         return;
     }
-    for (_, half_edge) in &mut brep.half_edges {
-        if half_edge.origin == from {
-            half_edge.origin = to;
-        }
+    let repointed: Vec<HalfEdgeHandle> = brep
+        .half_edges
+        .iter()
+        .filter(|(_, half_edge)| half_edge.origin == from)
+        .map(|(h, _)| h)
+        .collect();
+    for h in repointed {
+        brep.set_fin_origin(h, to);
     }
     if brep.vertices[to].outgoing == HalfEdgeHandle::default() {
         brep.vertices[to].outgoing = brep.vertices[from].outgoing;

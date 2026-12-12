@@ -243,14 +243,17 @@ pub(crate) fn rebuild_line_curve(brep: &mut BRep, edge: EdgeHandle) {
     if dir.length() < 1e-12 {
         return;
     }
-    brep.edges[edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Line {
-            origin: v0,
-            direction: dir,
-        },
-        t_start: 0.0,
-        t_end: 1.0,
-    });
+    brep.set_edge_curve(
+        edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Line {
+                origin: v0,
+                direction: dir,
+            },
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
 }
 
 /// Build a NURBS approximation of a circle in 3D given the

@@ -364,14 +364,14 @@ pub(crate) fn materialize_pns_rim_from_boundary(
         // half-edge origin, which may be the twin of `he`.
         let canonical_is_he = brep.edges.get(edge).map(|e| e.half_edge) == Some(he);
         let (t_start, t_end) = if canonical_is_he { (t0, t1) } else { (t1, t0) };
-        if let Some(edge_data) = brep.edges.get_mut(edge) {
+        if let Some(edge_data) = brep.edge_mut(edge) {
             edge_data.curve = Some(CurveOnEdge {
                 geometry: CurveGeometry::Nurbs(curve),
                 t_start,
                 t_end,
             });
         }
-        brep.vertices[origin].position = junction;
+        brep.set_vertex_position(origin, junction);
     }
     // The moved vertices are shared with neighbouring faces whose
     // edge curves still end at the old positions — pull those curve

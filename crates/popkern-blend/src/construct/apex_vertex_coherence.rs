@@ -145,9 +145,7 @@ pub(crate) fn relocate_apex_vertices(
                 target.x, target.y, target.z
             );
         }
-        if let Some(vd) = brep.vertices.get_mut(v) {
-            vd.position = target;
-        }
+        brep.set_vertex_position(v, target);
     }
     if trace {
         eprintln!("[apex-path-a] relocated {n_moved} vertices, worst distance {worst:.3e} m");
@@ -244,9 +242,7 @@ pub(crate) fn repair_base_edges(brep: &mut BRep, cap_faces: &[FaceHandle]) -> us
 
     let n_jobs = jobs.len();
     for (eh, p0, p1) in jobs {
-        if let Some(edge_data) = brep.edges.get_mut(eh) {
-            edge_data.curve = CurveOnEdge::line_segment(p0, p1, 1.0e-9);
-        }
+        brep.set_edge_curve(eh, CurveOnEdge::line_segment(p0, p1, 1.0e-9));
         if trace {
             eprintln!(
                 "[apex-path-a]   base edge {eh:?}: curve replaced ({:.4},{:.4},{:.4})→({:.4},{:.4},{:.4})",
@@ -367,9 +363,10 @@ pub(crate) fn realign_cap_loop_curve_directions(
                     v_dest_pos.distance_to(&p_t_end),
                 );
             }
-            if let Some(edge_mut) = brep.edges.get_mut(eh) {
-                edge_mut.curve = CurveOnEdge::line_segment(v_origin_pos, v_dest_pos, 1.0e-9);
-            }
+            brep.set_edge_curve(
+                eh,
+                CurveOnEdge::line_segment(v_origin_pos, v_dest_pos, 1.0e-9),
+            );
             count += 1;
             continue;
         }
@@ -378,7 +375,7 @@ pub(crate) fn realign_cap_loop_curve_directions(
             continue;
         };
         let reversed = reverse_nurbs(nurbs);
-        if let Some(edge_mut) = brep.edges.get_mut(eh)
+        if let Some(edge_mut) = brep.edge_mut(eh)
             && let Some(coe_mut) = edge_mut.curve.as_mut()
         {
             coe_mut.geometry = CurveGeometry::Nurbs(reversed);

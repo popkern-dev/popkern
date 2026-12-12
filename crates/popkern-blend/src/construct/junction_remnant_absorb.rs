@@ -394,7 +394,7 @@ fn split_straddling_remnant(
         brep.vertices.get(vb)?.position,
     );
     if let Some(c) = popkern_core::geometry::curve::CurveOnEdge::line_segment(pa, pb, 1e-12) {
-        brep.edges[r.edge].curve = Some(c);
+        brep.set_edge_curve(r.edge, Some(c));
     }
     Some(vec![face, r.face])
 }
@@ -461,10 +461,10 @@ fn absorb_piece(
     // strip (twin on the piece) so the piece merges into the strip.
     let strip_side = brep.half_edges.get(he)?.mate()?;
     let strip_surface = brep.faces.get(strip)?.surface.clone();
-    brep.faces[strip].surface = None;
-    brep.faces[piece].surface = None;
+    brep.set_face_surface(strip, None);
+    brep.set_face_surface(piece, None);
     let merged = brep.kef(strip_side).is_ok();
-    brep.faces[strip].surface = strip_surface;
+    brep.set_face_surface(strip, strip_surface);
     if !merged {
         return None;
     }

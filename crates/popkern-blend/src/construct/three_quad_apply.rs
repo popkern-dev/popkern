@@ -373,10 +373,13 @@ pub(crate) fn apply_three_quad_decomposition_to_blend(
             } else {
                 SurfaceGeometry::Gregory(sub_patch.clone())
             };
-            brep.faces[*sub_face].surface = Some(SurfaceOnFace {
-                geometry: new_geometry,
-                orientation: true,
-            });
+            brep.set_face_surface(
+                *sub_face,
+                Some(SurfaceOnFace {
+                    geometry: new_geometry,
+                    orientation: true,
+                }),
+            );
             if sphere_cap_rung
                 && let Err(err) =
                     three_quad_planned_seam_authoring::author_planned_sphere_cap_boundary_seams(
@@ -423,7 +426,7 @@ pub(crate) fn apply_three_quad_decomposition_to_blend(
                     }) if !patch.self_intersects_with_tolerance(SELF_INT_TOL)
                 );
                 if !support_frame_rewrite_survived {
-                    brep.faces[*sub_face].surface = surface_before_support_frame;
+                    brep.set_face_surface(*sub_face, surface_before_support_frame);
                 }
             }
             three_quad_reproject::author_missing_outer_loop_pcurves_from_vertices(brep, *sub_face);

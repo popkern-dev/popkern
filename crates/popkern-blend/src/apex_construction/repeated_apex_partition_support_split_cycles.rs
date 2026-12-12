@@ -167,7 +167,7 @@ fn author_support_split_closing_span(
         let before_faces = brep.faces.len();
         let before_loops = brep.loops.len();
         let (edge, half_edge) = insert_boundary_half_edge(brep, start);
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
         if brep.edges.len() != before_edges + 1
             || brep.half_edges.len() != before_half_edges + 1
             || brep.faces.len() != before_faces

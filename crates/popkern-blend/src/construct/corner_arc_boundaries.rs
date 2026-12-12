@@ -154,16 +154,16 @@ pub(super) fn arcify_corner_cap_boundaries(
                 }
                 continue;
             };
-            if let Some(e) = brep.edges.get_mut(eh) {
+            if let Some(e) = brep.edge_mut(eh) {
                 e.curve = Some(new_curve);
                 rewritten += 1;
                 // Stale pcurves would let later fix passes
                 // resurrect the chord; recompute re-authors from
                 // the arc.
                 let he0 = e.half_edge;
-                brep.half_edges[he0].pcurve = None;
+                brep.set_fin_pcurve(he0, None);
                 if let Some(tw) = brep.half_edges[he0].mate() {
-                    brep.half_edges[tw].pcurve = None;
+                    brep.set_fin_pcurve(tw, None);
                 }
             }
         }
@@ -457,7 +457,7 @@ pub(super) fn rebuild_incident_straight_edges(
             _ => None,
         };
         if let Some(nc) = new_curve {
-            brep.edges[eh].curve = Some(nc);
+            brep.set_edge_curve(eh, Some(nc));
         }
         // Pcurves are stale for EVERY incident edge after the
         // endpoint move (later pipeline passes regenerate 3D curves
@@ -465,9 +465,9 @@ pub(super) fn rebuild_incident_straight_edges(
         // drop them so the global recompute re-authors from the new
         // 3D curves.
         let he0 = brep.edges[eh].half_edge;
-        brep.half_edges[he0].pcurve = None;
+        brep.set_fin_pcurve(he0, None);
         if let Some(tw) = brep.half_edges[he0].mate() {
-            brep.half_edges[tw].pcurve = None;
+            brep.set_fin_pcurve(tw, None);
         }
     }
 }

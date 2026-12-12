@@ -204,11 +204,11 @@ fn build(
             })
         };
         if thirds[i].on_p {
-            brep.vertices[v].position = cp;
+            brep.set_vertex_position(v, cp);
             vp_of.push(v);
             vq_of.push(fresh(brep, cq));
         } else {
-            brep.vertices[v].position = cq;
+            brep.set_vertex_position(v, cq);
             vq_of.push(v);
             vp_of.push(fresh(brep, cp));
         }

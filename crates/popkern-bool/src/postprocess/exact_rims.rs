@@ -156,13 +156,9 @@ pub fn promote_exact_rims(brep: &mut BRep, tolerance: &Tolerance) -> ExactRimRep
                         );
                     }
                 }
-                if let Some(e) = brep.edges.get_mut(edge) {
-                    e.curve = Some(arc);
-                }
+                brep.set_edge_curve(edge, Some(arc));
                 for (he, pcurve) in pcurves {
-                    if let Some(h) = brep.half_edges.get_mut(he) {
-                        h.pcurve = Some(pcurve);
-                    }
+                    brep.set_fin_pcurve(he, Some(pcurve));
                 }
                 report.promoted += 1;
             }

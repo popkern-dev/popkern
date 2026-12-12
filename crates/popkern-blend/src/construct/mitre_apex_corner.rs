@@ -410,7 +410,7 @@ fn rebuild_corner(
         let p1 = out.vertices.get(v1).ok_or("stale mitre vertex")?.position;
         let curve = CurveOnEdge::line_segment(p0, p1, tol)
             .ok_or_else(|| format!("degenerate mitre edge {edge:?}"))?;
-        out.edges.get_mut(edge).ok_or("stale mitre edge")?.curve = Some(curve);
+        out.edge_mut(edge).ok_or("stale mitre edge")?.curve = Some(curve);
     }
     let _ = vertex;
     Ok(())

@@ -120,9 +120,9 @@ pub(crate) fn weld_cluster(
     target: Point3,
 ) -> Result<VertexHandle, BlendError> {
     let primary = cluster[0];
-    out.vertices[primary].position = target;
+    out.set_vertex_position(primary, target);
     for &v in &cluster[1..] {
-        out.vertices[v].position = target;
+        out.set_vertex_position(v, target);
         out.weld_vertex_pair(primary, v)
             .map_err(BlendError::Topology)?;
     }

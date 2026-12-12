@@ -131,7 +131,7 @@ impl BRep {
                     "polygon_frustum: an extruded corner matches no bottom corner".into(),
                 ));
             };
-            brep.vertices[v].position = top[i];
+            brep.set_vertex_position(v, top[i]);
         }
         brep.attach_geometry()?;
         brep.attach_planar_pcurves()?;

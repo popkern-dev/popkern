@@ -131,16 +131,13 @@ impl ExactSideGeneratorGeometry {
             .get(half_edge)
             .ok_or_else(|| format!("missing side-generator half-edge {half_edge:?}"))?
             .edge;
-        brep.edges
-            .get_mut(edge)
+        brep.edge_mut(edge)
             .ok_or_else(|| format!("missing side-generator edge {edge:?}"))?
             .curve = Some(self.curve.clone());
-        brep.half_edges
-            .get_mut(half_edge)
+        brep.fin_mut(half_edge)
             .ok_or_else(|| format!("missing side-generator half-edge {half_edge:?}"))?
             .pcurve = Some(self.support_pcurve.clone());
-        brep.half_edges
-            .get_mut(half_edge_twin)
+        brep.fin_mut(half_edge_twin)
             .ok_or_else(|| format!("missing side-generator twin {half_edge_twin:?}"))?
             .pcurve = Some(self.support_pcurve.clone());
         let _planned_cylinder_pcurve = &self.cylinder_pcurve;

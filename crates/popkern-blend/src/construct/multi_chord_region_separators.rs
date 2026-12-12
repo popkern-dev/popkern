@@ -93,13 +93,14 @@ pub(super) fn cut_corner_separators(
                             loop_hes_at_positions(brep, sub_faces, qa, qb, tolerance)
                             && let Ok(mef) = brep.mef(ha, hb)
                         {
-                            if let Some(e) = brep.edges.get_mut(mef.edge) {
-                                e.curve = popkern_core::geometry::CurveOnEdge::line_segment(
+                            brep.set_edge_curve(
+                                mef.edge,
+                                popkern_core::geometry::CurveOnEdge::line_segment(
                                     qa,
                                     qb,
                                     tolerance.linear(),
-                                );
-                            }
+                                ),
+                            );
                             if trace {
                                 eprintln!(
                                     "[mc-region] via-corner separator on {face:?}: {qa:?} -> {qb:?}"
@@ -126,13 +127,10 @@ pub(super) fn cut_corner_separators(
         };
         match brep.mef(he_a, he_b) {
             Ok(mef) => {
-                if let Some(e) = brep.edges.get_mut(mef.edge) {
-                    e.curve = popkern_core::geometry::CurveOnEdge::line_segment(
-                        pa,
-                        pb,
-                        tolerance.linear(),
-                    );
-                }
+                brep.set_edge_curve(
+                    mef.edge,
+                    popkern_core::geometry::CurveOnEdge::line_segment(pa, pb, tolerance.linear()),
+                );
                 if trace {
                     eprintln!(
                         "[mc-region] separator on {face:?}: {pa:?} -> {pb:?} (edge {:?})",
@@ -160,13 +158,14 @@ pub(super) fn cut_corner_separators(
                         loop_hes_at_positions(brep, sub_faces, pc, pa, tolerance)
                     && let Ok(cmef) = brep.mef(ca, cb)
                 {
-                    if let Some(e) = brep.edges.get_mut(cmef.edge) {
-                        e.curve = popkern_core::geometry::CurveOnEdge::line_segment(
+                    brep.set_edge_curve(
+                        cmef.edge,
+                        popkern_core::geometry::CurveOnEdge::line_segment(
                             pc,
                             pa,
                             tolerance.linear(),
-                        );
-                    }
+                        ),
+                    );
                     if trace {
                         eprintln!("[mc-region] corner-seal on {cface:?}: {pc:?} -> {pa:?}");
                     }

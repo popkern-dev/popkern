@@ -62,7 +62,7 @@ pub(super) fn sharpen_intersection_vertices(
                 )));
             }
             if gap > tol {
-                body.vertices[vh].position = q;
+                body.set_vertex_position(vh, q);
             }
         }
     }
@@ -144,7 +144,7 @@ fn retrim_edge_to_vertices(body: &mut BRep, eh: EdgeHandle, tol: f64) -> Result<
         }
         let t_new = project(&p_start)?;
         let span = old_end - old_start;
-        if let Some(c) = body.edges[eh].curve.as_mut() {
+        if let Some(c) = body.edge_mut(eh).and_then(|e| e.curve.as_mut()) {
             c.t_start = t_new;
             c.t_end = t_new + span;
         }
@@ -165,13 +165,13 @@ fn retrim_edge_to_vertices(body: &mut BRep, eh: EdgeHandle, tol: f64) -> Result<
     };
     if eval_start.distance_to(&target_start) > tol {
         let t = project(&target_start)?;
-        if let Some(c) = body.edges[eh].curve.as_mut() {
+        if let Some(c) = body.edge_mut(eh).and_then(|e| e.curve.as_mut()) {
             c.t_start = t;
         }
     }
     if eval_end.distance_to(&target_end) > tol {
         let t = project(&target_end)?;
-        if let Some(c) = body.edges[eh].curve.as_mut() {
+        if let Some(c) = body.edge_mut(eh).and_then(|e| e.curve.as_mut()) {
             c.t_end = t;
         }
     }

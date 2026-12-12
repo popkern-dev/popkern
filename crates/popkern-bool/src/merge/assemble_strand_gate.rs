@@ -218,9 +218,7 @@ pub(super) fn mask_dangling_halves(
         // but with a self-pointing twin the check would fail.
         if let Some(surviving) = brep.half_edges.get(*twin_h) {
             let edge_h = surviving.edge;
-            if let Some(edge) = brep.edges.get_mut(edge_h) {
-                edge.curve = None;
-            }
+            brep.set_edge_curve(edge_h, None);
         }
         brep.remove_half_edge_reanchored(*heh);
     }

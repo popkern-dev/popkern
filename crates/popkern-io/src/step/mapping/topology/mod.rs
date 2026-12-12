@@ -366,7 +366,7 @@ fn build_brep_from_faces(
                         if oriented.same_parameter_rebuilt {
                             same_parameter.record(oriented.sampled_gap);
                         }
-                        builder.brep_mut().half_edges[he].pcurve = Some(oriented.pcurve);
+                        builder.brep_mut().set_fin_pcurve(he, Some(oriented.pcurve));
                         provenance.half_edges.insert(
                             he,
                             StepHalfEdgeImportProvenance {

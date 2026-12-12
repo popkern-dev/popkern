@@ -205,18 +205,18 @@ impl BRep {
 
         // Update he_ba origin: was B, now V (since the original edge A->B
         // becomes A->V, its twin goes V->A).
-        self.half_edges[he_ba].origin = vertex_v;
+        self.set_fin_origin(he_ba, vertex_v);
 
         // Assign split pcurves to the original half-edges.
-        self.half_edges[he_ab].pcurve = pcurve_ab_left;
-        self.half_edges[he_ba].pcurve = pcurve_ba_right;
+        self.set_fin_pcurve(he_ab, pcurve_ab_left);
+        self.set_fin_pcurve(he_ba, pcurve_ba_right);
 
         // Update edge_b to point to he_vb.
         self.edges[edge_b].half_edge = he_vb;
 
         // β-1-A: shorten the original edge's curve to its A→V
         // portion (a no-op when the parent had no curve).
-        self.edges[edge].curve = edge_a_curve_replacement;
+        self.set_edge_curve(edge, edge_a_curve_replacement);
 
         // Update vertex outgoing pointers.
         self.vertices[vertex_v].outgoing = he_vb;
@@ -436,11 +436,12 @@ impl BRep {
         let trim_geometry = trim_geometry
             .canonical_line_in_range((t_start, t_end), tolerance.linear().max(1.0e-9))
             .unwrap_or(trim_geometry);
-        self.edges[mef_result.edge].curve = Some(CurveOnEdge {
+        let edge_curve = Some(CurveOnEdge {
             geometry: trim_geometry,
             t_start,
             t_end,
         });
+        self.set_edge_curve(mef_result.edge, edge_curve);
 
         // Assign pcurves to the new half-edges by each half-edge's OWN
         // traversal direction. mef's half_edge runs origin(he_entry) →
@@ -458,15 +459,15 @@ impl BRep {
         } else {
             (mef_result.half_edge_twin, mef_result.half_edge)
         };
-        self.half_edges[forward_he].pcurve = Some(trim_curve_uv.clone().into());
-        self.half_edges[backward_he].pcurve = Some(reverse_nurbs_curve(trim_curve_uv).into());
+        self.set_fin_pcurve(forward_he, Some(trim_curve_uv.clone().into()));
+        self.set_fin_pcurve(backward_he, Some(reverse_nurbs_curve(trim_curve_uv).into()));
 
         // Both faces should keep the original surface geometry.
         // The original face (containing he_entry's side) already has it.
         // The new face needs a copy.
         if let Some(ref surface) = original_surface {
-            self.faces[face].surface = Some(surface.clone());
-            self.faces[mef_result.face].surface = Some(surface.clone());
+            self.set_face_surface(face, Some(surface.clone()));
+            self.set_face_surface(mef_result.face, Some(surface.clone()));
         }
 
         // Each remaining hole belongs to the side whose outer boundary

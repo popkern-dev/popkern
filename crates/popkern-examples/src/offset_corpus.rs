@@ -307,7 +307,7 @@ pub fn wavy_plate(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
             ));
         }
     }
-    brep.faces[top].surface = Some(SurfaceOnFace {
+    let face_surface = Some(SurfaceOnFace {
         geometry: SurfaceGeometry::Nurbs(NurbsSurface {
             degree_u: 2,
             degree_v: 2,
@@ -320,6 +320,7 @@ pub fn wavy_plate(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
         }),
         orientation: false, // u-major grid: u along y, v along x, u × v down
     });
+    brep.set_face_surface(top, face_surface);
     brep.recompute_face_pcurves(top)?;
     // Bulge volume: h·∫B₁²(u)du·∫B₁²(v)dv = h·(1/3)² over the unit
     // square, on top of the t-thick plate.

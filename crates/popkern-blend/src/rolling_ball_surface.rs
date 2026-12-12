@@ -78,16 +78,17 @@ pub(crate) fn set_ball_surface(
         .closest_point(&probe)
         .map(|(u, v)| sphere.normal_at(u, v).dot(&(probe - ball.center)) > 0.0)
         .unwrap_or(true);
-    brep.faces[face].surface = Some(SurfaceOnFace {
-        geometry: sphere,
-        orientation: chart_outward == outward_from_center,
-    });
+    brep.set_face_surface(
+        face,
+        Some(SurfaceOnFace {
+            geometry: sphere,
+            orientation: chart_outward == outward_from_center,
+        }),
+    );
     for he in loop_half_edges(brep, face) {
-        if let Some(h) = brep.half_edges.get_mut(he) {
-            h.pcurve = None;
-        }
+        brep.set_fin_pcurve(he, None);
     }
-    brep.face_use_pcurves.retain(|key, _| key.face != face);
+    brep.remove_face_use_pcurves_on(face);
     brep.recompute_pcurves_for_lenient(&[face]);
 }
 

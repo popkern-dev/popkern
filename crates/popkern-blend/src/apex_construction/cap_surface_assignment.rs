@@ -45,8 +45,7 @@ pub(super) fn assign_sphere_cap_surface(
     radius: f64,
 ) -> Result<(), ApexBuildError> {
     let face = brep
-        .faces
-        .get_mut(cap_face)
+        .face_mut(cap_face)
         .ok_or_else(|| ApexBuildError::PlanMismatch {
             reason: format!("assign_sphere_cap_surface: cap_face {cap_face:?} no longer exists"),
         })?;
@@ -238,7 +237,7 @@ fn restore_face_edge_support_surfaces(
         if !edge_owner_surface_still_needed(brep, *face, &surface.geometry, tolerance) {
             continue;
         }
-        let Some(face_data) = brep.faces.get_mut(*face) else {
+        let Some(face_data) = brep.face_mut(*face) else {
             continue;
         };
         face_data.surface = Some(surface.clone());
@@ -354,7 +353,7 @@ pub(super) fn author_plane_side_face_edge_pcurves(
             else {
                 continue;
             };
-            brep.half_edges[half_edge].pcurve = Some(pcurve);
+            brep.set_fin_pcurve(half_edge, Some(pcurve));
         }
     }
 }

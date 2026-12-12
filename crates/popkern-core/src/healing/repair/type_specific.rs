@@ -255,7 +255,7 @@ pub fn repair_offset(
         adjust_offset_control_points(&mut new_nurbs, &base_geom, median_dist, max_displacement);
 
     if disp > 0.0
-        && let Some(face_mut) = brep.faces.get_mut(face)
+        && let Some(face_mut) = brep.face_mut(face)
         && let Some(ref mut s) = face_mut.surface
     {
         s.geometry = SurfaceGeometry::Nurbs(new_nurbs);
@@ -333,7 +333,7 @@ pub fn repair_swept(
     let disp = adjust_swept_control_points(&mut new_nurbs, max_displacement);
 
     if disp > 0.0
-        && let Some(face_mut) = brep.faces.get_mut(face)
+        && let Some(face_mut) = brep.face_mut(face)
         && let Some(ref mut s) = face_mut.surface
     {
         s.geometry = SurfaceGeometry::Nurbs(new_nurbs);

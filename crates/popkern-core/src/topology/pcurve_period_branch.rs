@@ -214,7 +214,7 @@ impl BRep {
             return false;
         }
         for (side, pcurve) in sides.iter().zip(candidate) {
-            self.half_edges[*side].pcurve = Some(pcurve);
+            self.set_fin_pcurve(*side, Some(pcurve));
         }
         true
     }

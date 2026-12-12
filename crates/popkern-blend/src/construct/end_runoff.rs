@@ -318,7 +318,7 @@ fn runoff_one_corner(brep: &mut BRep, cand: &RunoffCandidate) -> Result<(), Stri
     let mef = brep
         .mef(he_a, he_b)
         .map_err(|e| format!("runoff mef: {e}"))?;
-    if let Some(edge) = brep.edges.get_mut(mef.edge) {
+    if let Some(edge) = brep.edge_mut(mef.edge) {
         edge.curve = Some(CurveOnEdge {
             geometry: CurveGeometry::Nurbs(runoff),
             t_start: 0.0,

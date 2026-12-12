@@ -130,17 +130,17 @@ impl BRep {
                 loop_: LoopHandle::default(),
                 pcurve: None,
             });
-            let h = &mut self.half_edges[fin];
-            h.next = HalfEdgeHandle::default();
-            h.prev = HalfEdgeHandle::default();
-            h.loop_ = LoopHandle::default();
-            h.pcurve = None;
+            if let Some(h) = self.fin_mut(fin) {
+                h.next = HalfEdgeHandle::default();
+                h.prev = HalfEdgeHandle::default();
+                h.loop_ = LoopHandle::default();
+                h.pcurve = None;
+            }
             self.set_mates(fin, mate);
-            self.face_use_pcurves
-                .remove(&crate::topology::FaceUseTrimKey {
-                    face,
-                    half_edge: fin,
-                });
+            self.remove_face_use_pcurve(&crate::topology::FaceUseTrimKey {
+                face,
+                half_edge: fin,
+            });
             edges.push(edge);
         }
         self.loops.remove(loop_);

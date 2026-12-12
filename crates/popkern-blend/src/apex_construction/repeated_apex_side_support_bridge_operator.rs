@@ -410,7 +410,7 @@ fn assign_aggregate_bridge_support_surfaces(
                     source_face
                 )
             })?;
-        let bridge_face = brep.faces.get_mut(committed.bridge_face).ok_or_else(|| {
+        let bridge_face = brep.face_mut(committed.bridge_face).ok_or_else(|| {
             format!(
                 "aggregate bridge support surface assignment references stale bridge face {:?}",
                 committed.bridge_face

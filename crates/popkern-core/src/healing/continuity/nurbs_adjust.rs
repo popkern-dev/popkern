@@ -148,7 +148,7 @@ fn extract_nurbs_g2(brep: &BRep, fh: FaceHandle) -> Option<NurbsSurface> {
 
 /// Write a modified NURBS surface back to a face.
 fn write_nurbs(brep: &mut BRep, fh: FaceHandle, nurbs: NurbsSurface) {
-    if let Some(face) = brep.faces.get_mut(fh)
+    if let Some(face) = brep.face_mut(fh)
         && let Some(ref mut s) = face.surface
     {
         s.geometry = SurfaceGeometry::Nurbs(nurbs);

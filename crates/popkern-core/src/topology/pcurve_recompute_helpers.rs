@@ -18,7 +18,7 @@ impl BRep {
     /// is skipped when the error is close to a multiple of the period.
     pub(super) fn fix_pcurve_endpoints(&mut self, face_handle: FaceHandle) {
         for (heh, fixed) in self.compute_pcurve_endpoint_fixes(face_handle) {
-            self.half_edges[heh].pcurve = Some(fixed);
+            self.set_fin_pcurve(heh, Some(fixed));
         }
     }
 
@@ -257,7 +257,7 @@ impl BRep {
             if trace {
                 eprintln!("  [pcurve] {heh:?} cleared (mis-spanned), recomputing");
             }
-            self.half_edges[heh].pcurve = None;
+            self.set_fin_pcurve(heh, None);
             return false;
         }
         // Non-periodic self-loops keep their pcurve unless its image has
@@ -272,7 +272,7 @@ impl BRep {
             if trace {
                 eprintln!("  [pcurve] {heh:?} cleared (closed, image off its edge), recomputing");
             }
-            self.half_edges[heh].pcurve = None;
+            self.set_fin_pcurve(heh, None);
             return false;
         }
         let uv_span = ((e.x - s.x).powi(2) + (e.y - s.y).powi(2)).sqrt();
@@ -311,7 +311,7 @@ impl BRep {
                 }
             );
         }
-        self.half_edges[heh].pcurve = None;
+        self.set_fin_pcurve(heh, None);
         false
     }
 }
@@ -403,7 +403,7 @@ impl BRep {
             _ => false,
         };
         if !keep_existing {
-            self.half_edges[heh].pcurve = Some(candidate);
+            self.set_fin_pcurve(heh, Some(candidate));
         }
         !keep_existing
     }

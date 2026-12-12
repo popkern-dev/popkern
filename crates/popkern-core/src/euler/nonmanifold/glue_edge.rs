@@ -184,7 +184,7 @@ impl BRep {
             None => {
                 if let Some(&f) = fins.first() {
                     self.edges[edge].half_edge = f;
-                    if let Some(c) = self.edges[edge].curve.as_mut() {
+                    if let Some(c) = self.edge_mut(edge).and_then(|e| e.curve.as_mut()) {
                         std::mem::swap(&mut c.t_start, &mut c.t_end);
                     }
                 }

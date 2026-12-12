@@ -174,11 +174,14 @@ fn materialize_validated_sector_topology(
         let spoke_geometry = spoke_geometry
             .canonical_line_in_range((0.0, 1.0), brep.tolerance.linear().max(1.0e-8))
             .unwrap_or(spoke_geometry);
-        brep.edges[edge].curve = Some(CurveOnEdge {
-            geometry: spoke_geometry,
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        brep.set_edge_curve(
+            edge,
+            Some(CurveOnEdge {
+                geometry: spoke_geometry,
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
         spoke_edges.push(edge);
         spoke_half_edges.push((anchor_to_apex, apex_to_anchor));
     }

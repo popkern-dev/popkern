@@ -75,7 +75,7 @@ pub(crate) fn reauthor_stale_same_surface_edge(
     if let Some(curve_on_edge) =
         compute_edge_curve(inner, edge_handle, &surface, &surface, tolerance)?
     {
-        inner.edges[edge_handle].curve = Some(curve_on_edge);
+        inner.set_edge_curve(edge_handle, Some(curve_on_edge));
     }
     Ok(())
 }

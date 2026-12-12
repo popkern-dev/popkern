@@ -103,7 +103,7 @@ pub(crate) fn dissolve_collinear_valence2_vertices(
         let dir = b_pos - a_pos;
         let len = dir.length();
         if len > tol
-            && let Some(edge) = brep.edges.get_mut(survivor_edge)
+            && let Some(edge) = brep.edge_mut(survivor_edge)
         {
             edge.curve = Some(CurveOnEdge {
                 geometry: CurveGeometry::Line {
@@ -124,7 +124,7 @@ pub(crate) fn dissolve_collinear_valence2_vertices(
             .map(|(h, _)| h)
             .collect();
         for h in hes {
-            brep.half_edges[h].pcurve = None;
+            brep.set_fin_pcurve(h, None);
         }
         let _ = m;
         dissolved += 1;

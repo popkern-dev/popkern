@@ -58,7 +58,7 @@ const NOT_ENTITY: &[(&str, &str)] = &[
 /// Write occurrences in `text`'s production part (before its first
 /// `#[cfg(test)]` line), function definitions excluded.
 fn count(text: &str) -> usize {
-    let production = text.split("\n#[cfg(test)]").next().unwrap_or_default();
+    let production = popkern_lints::production_text(text);
     production
         .lines()
         .filter(|l| !l.trim_start().starts_with("//"))

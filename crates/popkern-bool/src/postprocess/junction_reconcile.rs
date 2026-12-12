@@ -130,9 +130,7 @@ pub(crate) fn reconcile_junction_cluster_geometry(brep: &mut BRep, tolerance: &T
                         faces.len()
                     );
                 }
-                if let Some(v) = brep.vertices.get_mut(*vh) {
-                    v.position = p;
-                }
+                brep.set_vertex_position(*vh, p);
             }
         }
     }
@@ -364,7 +362,7 @@ pub(crate) fn reconcile_junction_cluster_geometry(brep: &mut BRep, tolerance: &T
                     "  [junction-reconcile] edge {eh:?} gap {gap:.2e}->{new_gap:.2e} dev {dev:.2e}->{new_dev:.2e} chord {chord:.2e}",
                 );
             }
-            if let Some(e) = brep.edges.get_mut(eh)
+            if let Some(e) = brep.edge_mut(eh)
                 && let Some(cm) = e.curve.as_mut()
             {
                 cm.geometry = popkern_core::geometry::curve::CurveGeometry::Nurbs(fitted);

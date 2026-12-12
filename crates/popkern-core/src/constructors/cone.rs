@@ -277,40 +277,52 @@ impl BRep {
 
         // -- Surface geometry --
         let half_angle = (radius / height).patan();
-        brep.faces[f_lateral].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Cone {
-                apex: Point3::new(0.0, 0.0, h),
-                axis: Vec3::new(0.0, 0.0, -1.0),
-                half_angle,
-            },
-            orientation: true,
-        });
-        brep.faces[f_cap].surface = Some(SurfaceOnFace {
-            // Chart-true: u × v = the -z normal. The CW rim then winds
-            // CCW in (u, v) = (x, -y), as the flag says.
-            geometry: SurfaceGeometry::Plane {
-                origin: Point3::new(0.0, 0.0, 0.0),
-                normal: Vec3::new(0.0, 0.0, -1.0),
-                u_axis: Vec3::new(1.0, 0.0, 0.0),
-                v_axis: Vec3::new(0.0, -1.0, 0.0),
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            f_lateral,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Cone {
+                    apex: Point3::new(0.0, 0.0, h),
+                    axis: Vec3::new(0.0, 0.0, -1.0),
+                    half_angle,
+                },
+                orientation: true,
+            }),
+        );
+        brep.set_face_surface(
+            f_cap,
+            Some(SurfaceOnFace {
+                // Chart-true: u × v = the -z normal. The CW rim then winds
+                // CCW in (u, v) = (x, -y), as the flag says.
+                geometry: SurfaceGeometry::Plane {
+                    origin: Point3::new(0.0, 0.0, 0.0),
+                    normal: Vec3::new(0.0, 0.0, -1.0),
+                    u_axis: Vec3::new(1.0, 0.0, 0.0),
+                    v_axis: Vec3::new(0.0, -1.0, 0.0),
+                },
+                orientation: true,
+            }),
+        );
 
         // -- Edge curves --
-        brep.edges[e_base_circle].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
-            t_start: 0.0,
-            t_end: TAU,
-        });
-        brep.edges[e_seam].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Line {
-                origin: Point3::new(radius, 0.0, 0.0),
-                direction: Vec3::new(-radius, 0.0, h),
-            },
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        brep.set_edge_curve(
+            e_base_circle,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
+                t_start: 0.0,
+                t_end: TAU,
+            }),
+        );
+        brep.set_edge_curve(
+            e_seam,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Line {
+                    origin: Point3::new(radius, 0.0, 0.0),
+                    direction: Vec3::new(-radius, 0.0, h),
+                },
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
 
         // -- Pcurves --
         // Lateral face pcurves (the chart's u runs CW seen from above —
@@ -328,13 +340,13 @@ impl BRep {
             }
         };
 
-        brep.half_edges[he_base_arc].pcurve = Some(line_pcurve(TAU, h, 0.0, h).into());
-        brep.half_edges[he_seam_up].pcurve = Some(line_pcurve(0.0, h, 0.0, 0.0).into());
-        brep.half_edges[he_seam_down].pcurve = Some(line_pcurve(TAU, 0.0, TAU, h).into());
+        brep.set_fin_pcurve(he_base_arc, Some(line_pcurve(TAU, h, 0.0, h).into()));
+        brep.set_fin_pcurve(he_seam_up, Some(line_pcurve(0.0, h, 0.0, 0.0).into()));
+        brep.set_fin_pcurve(he_seam_down, Some(line_pcurve(TAU, 0.0, TAU, h).into()));
 
         // Cap face pcurve: degree-2 rational NURBS circle, CCW in the
         // cap's (x, -y) chart = the rim's CW traversal.
-        brep.half_edges[he_base_cap].pcurve = Some(cap_circle_pcurve(radius).into());
+        brep.set_fin_pcurve(he_base_cap, Some(cap_circle_pcurve(radius).into()));
 
         // =====================================================================
         // Validate

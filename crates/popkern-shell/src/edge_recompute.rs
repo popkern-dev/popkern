@@ -199,12 +199,12 @@ pub fn recompute_edges_with_skips(
             EdgeOutcome::Skip => {}
             EdgeOutcome::FreeRim(computed) => {
                 if let Some(curve_on_edge) = computed {
-                    inner.edges[*inner_eh].curve = Some(curve_on_edge);
+                    inner.set_edge_curve(*inner_eh, Some(curve_on_edge));
                 }
             }
             EdgeOutcome::Interior(computed) => {
                 if let Some(curve_on_edge) = computed {
-                    inner.edges[*inner_eh].curve = Some(curve_on_edge);
+                    inner.set_edge_curve(*inner_eh, Some(curve_on_edge));
                 } else {
                     undone.push(*inner_eh);
                 }

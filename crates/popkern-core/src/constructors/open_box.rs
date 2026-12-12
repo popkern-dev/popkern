@@ -144,7 +144,7 @@ impl BRep {
             // every downstream fix_stale pass re-cleared and
             // reverted them forever).
             if brep.edges[edge_h].half_edge == heh
-                && let Some(curve) = brep.edges[edge_h].curve.as_mut()
+                && let Some(curve) = brep.edge_mut(edge_h).and_then(|e| e.curve.as_mut())
             {
                 std::mem::swap(&mut curve.t_start, &mut curve.t_end);
             }

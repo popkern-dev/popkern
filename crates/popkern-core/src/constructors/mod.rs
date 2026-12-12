@@ -102,7 +102,7 @@ impl BRep {
                 CoreError::InvalidHandle(format!("edge {eh:?} has no end vertex"))
             })?;
             let end_pos = self.vertices[end].position;
-            self.edges[eh].curve = Some(line_between(start_pos, end_pos));
+            self.set_edge_curve(eh, Some(line_between(start_pos, end_pos)));
         }
 
         // Attach surfaces to faces.
@@ -121,10 +121,13 @@ impl BRep {
             }
 
             let surface = plane_from_loop(&self.face_outer_loop_positions(fh))?;
-            self.faces[fh].surface = Some(SurfaceOnFace {
-                geometry: surface,
-                orientation: true,
-            });
+            self.set_face_surface(
+                fh,
+                Some(SurfaceOnFace {
+                    geometry: surface,
+                    orientation: true,
+                }),
+            );
         }
 
         Ok(())
@@ -266,7 +269,7 @@ impl BRep {
                         );
                         pc.knots = pc.knots.iter().rev().map(|&k| k0 + k1 - k).collect();
                     }
-                    self.half_edges[heh].pcurve = Some(pc.into());
+                    self.set_fin_pcurve(heh, Some(pc.into()));
                     continue;
                 }
 
@@ -288,7 +291,7 @@ impl BRep {
                     weights: vec![1.0, 1.0],
                 };
 
-                self.half_edges[heh].pcurve = Some(pcurve.into());
+                self.set_fin_pcurve(heh, Some(pcurve.into()));
             }
         }
         Ok(())

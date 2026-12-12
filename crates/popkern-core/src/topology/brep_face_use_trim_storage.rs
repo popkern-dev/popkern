@@ -26,7 +26,31 @@ impl BRep {
         }
         self.face_use_pcurves
             .insert(FaceUseTrimKey { face, half_edge }, pcurve);
+        self.journal_touch_fin(half_edge);
         true
+    }
+
+    /// Remove a face use's local pcurve (stamped in the edit journal);
+    /// returns it.
+    pub fn remove_face_use_pcurve(&mut self, key: &FaceUseTrimKey) -> Option<Pcurve> {
+        let removed = self.face_use_pcurves.remove(key);
+        if removed.is_some() {
+            self.journal_touch_fin(key.half_edge);
+        }
+        removed
+    }
+
+    /// Remove every face-use-local pcurve on `face` (each fin stamped).
+    pub fn remove_face_use_pcurves_on(&mut self, face: FaceHandle) {
+        let keys: Vec<FaceUseTrimKey> = self
+            .face_use_pcurves
+            .keys()
+            .filter(|k| k.face == face)
+            .copied()
+            .collect();
+        for key in keys {
+            self.remove_face_use_pcurve(&key);
+        }
     }
 
     /// Return explicit face-use-local pcurve authority for a live face use.

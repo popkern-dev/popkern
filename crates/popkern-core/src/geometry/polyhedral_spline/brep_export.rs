@@ -73,10 +73,13 @@ pub fn build_polyhedral_spline_brep(
     for (patch_index, patch) in spline.patches.iter().enumerate() {
         let face = insert_patch_face(&mut brep, shell, options.operation, patch_index);
         brep.anchor_unset_sides(face);
-        brep.faces[face].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Nurbs(patch.to_bezier_nurbs()),
-            orientation: true,
-        });
+        brep.set_face_surface(
+            face,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Nurbs(patch.to_bezier_nurbs()),
+                orientation: true,
+            }),
+        );
         let mut loop_half_edges = Vec::with_capacity(4);
         for boundary in patch_boundary() {
             let start = patch.evaluate(boundary.uv_start.0, boundary.uv_start.1);
@@ -106,8 +109,10 @@ pub fn build_polyhedral_spline_brep(
                     family: spline.family,
                 },
             )?;
-            brep.half_edges[half_edge].pcurve =
-                Some(Pcurve::linear(boundary.uv_start, boundary.uv_end, 0.0, 1.0));
+            brep.set_fin_pcurve(
+                half_edge,
+                Some(Pcurve::linear(boundary.uv_start, boundary.uv_end, 0.0, 1.0)),
+            );
             loop_half_edges.push(half_edge);
         }
         wire_loop(&mut brep, face, &loop_half_edges)?;

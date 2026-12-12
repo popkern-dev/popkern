@@ -57,7 +57,7 @@ pub(super) fn refresh_reauthored_fillet_end_curves_for_plan(
                 plan.fillet_index,
             )
         })?;
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
     }
     Ok(())
 }
@@ -201,7 +201,7 @@ fn author_materialized_shared_fillet_end_trim(
             })?;
         }
         (surface_a, surface_b, _) => {
-            brep.edges[edge].curve = Some(curve.clone());
+            brep.set_edge_curve(edge, Some(curve.clone()));
             clear_stale_reauthored_pcurve(brep, half_edge_a);
             clear_stale_reauthored_pcurve(brep, half_edge_b);
             let authored_a = author_single_surface_trim_pcurve(
@@ -229,9 +229,7 @@ fn author_materialized_shared_fillet_end_trim(
 }
 
 fn clear_stale_reauthored_pcurve(brep: &mut BRep, half_edge: HalfEdgeHandle) {
-    if let Some(half_edge_data) = brep.half_edges.get_mut(half_edge) {
-        half_edge_data.pcurve = None;
-    }
+    brep.set_fin_pcurve(half_edge, None);
 }
 
 fn author_single_surface_trim_pcurve(
@@ -259,7 +257,7 @@ fn author_single_surface_trim_pcurve(
             ),
         });
     }
-    brep.half_edges[half_edge].pcurve = Some(pcurve);
+    brep.set_fin_pcurve(half_edge, Some(pcurve));
     Ok(true)
 }
 

@@ -53,7 +53,7 @@ pub(super) fn materialized_far_side_trim_sides(
                 allowed_support_faces,
             ) {
                 Ok(support_face) => {
-                    brep.edges[edge].curve = Some(curve);
+                    brep.set_edge_curve(edge, Some(curve));
                     return Ok(vec![SupportOwnedTrimSide {
                         cylinder_face,
                         support_face,
@@ -137,8 +137,8 @@ pub(super) fn materialized_far_side_trim_sides(
         );
         match (curve_a, curve_b) {
             (Ok(curve_a), Ok(curve_b)) => {
-                brep.edges[edge_a].curve = Some(curve_a);
-                brep.edges[edge_b].curve = Some(curve_b);
+                brep.set_edge_curve(edge_a, Some(curve_a));
+                brep.set_edge_curve(edge_b, Some(curve_b));
                 if crate::direct_apex_trace::enabled() {
                     eprintln!(
                         "[direct-apex-trace §14.9/cylinder-loop-replace] split far-side FilletEnd[{}] \
@@ -194,7 +194,7 @@ pub(super) fn materialized_far_side_trim_sides(
         exact_cylinder_arc_trim_curve_between(brep, cylinder_face, start, end, label, fillet_index)
     {
         let (edge, half_edge, _twin) = insert_unwired_edge_pair(brep, start, end);
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
         brep.edges[edge].role = TopologyRole::Production;
         if crate::direct_apex_trace::enabled() {
             eprintln!(

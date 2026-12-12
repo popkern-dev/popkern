@@ -253,7 +253,7 @@ pub(crate) fn recompute_vertices_with_gap_corners(
     // Phase 2 (sequential): apply position writes in vertex order.
     for (inner_vh, outcome) in inner_vertex_handles.iter().zip(solved) {
         if let Some(pos) = outcome? {
-            inner.vertices[*inner_vh].position = pos;
+            inner.set_vertex_position(*inner_vh, pos);
         }
     }
 

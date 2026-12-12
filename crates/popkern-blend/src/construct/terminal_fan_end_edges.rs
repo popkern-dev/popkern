@@ -212,9 +212,7 @@ pub(super) fn reauthor_fan_edge(
             .ok_or(Reason::FanEndRejected)?;
         sides.push((face, h, surface));
     }
-    if let Some(e) = brep.edges.get_mut(edge) {
-        e.curve = Some(trimmed.clone());
-    }
+    brep.set_edge_curve(edge, Some(trimmed.clone()));
     // Projected pcurves densify (17 -> 65 samples) until the edge
     // holds its band; lines on planes are exact at once.
     for samples in [17usize, 33, 65] {
@@ -236,9 +234,7 @@ pub(super) fn reauthor_fan_edge(
                 _ => projected_pcurve_sampled(surface, &trimmed, *h != primary, samples)
                     .map_err(|_| Reason::FanEndRejected)?,
             };
-            if let Some(x) = brep.half_edges.get_mut(*h) {
-                x.pcurve = Some(pcurve.clone());
-            }
+            brep.set_fin_pcurve(*h, Some(pcurve.clone()));
             brep.set_face_use_pcurve(*face, *h, pcurve);
         }
         if brep.measure_edge_deviation(edge) <= band {

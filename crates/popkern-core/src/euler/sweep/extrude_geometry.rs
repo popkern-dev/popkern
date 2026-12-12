@@ -96,7 +96,7 @@ pub(super) fn author_extrude_geometry(
             // Vertical edge: a line from the base vertex upward.
             line_between(pa, pb)
         };
-        brep.edges[eh].curve = Some(curve);
+        brep.set_edge_curve(eh, Some(curve));
     }
 
     // 2. Side face surfaces.
@@ -124,10 +124,13 @@ pub(super) fn author_extrude_geometry(
             }
         };
         let orientation = winding_orientation(brep, side, &surface);
-        brep.faces[side].surface = Some(SurfaceOnFace {
-            geometry: surface,
-            orientation,
-        });
+        brep.set_face_surface(
+            side,
+            Some(SurfaceOnFace {
+                geometry: surface,
+                orientation,
+            }),
+        );
     }
 
     // 3. Cap face surface: the base surface translated.
@@ -136,10 +139,13 @@ pub(super) fn author_extrude_geometry(
         None => side_plane_from_loop(brep, result.cap_face)?,
     };
     let cap_orientation = winding_orientation(brep, result.cap_face, &cap_surface);
-    brep.faces[result.cap_face].surface = Some(SurfaceOnFace {
-        geometry: cap_surface,
-        orientation: cap_orientation,
-    });
+    brep.set_face_surface(
+        result.cap_face,
+        Some(SurfaceOnFace {
+            geometry: cap_surface,
+            orientation: cap_orientation,
+        }),
+    );
 
     // 4. Pcurves for the touched faces.
     let mut touched = result.side_faces.clone();

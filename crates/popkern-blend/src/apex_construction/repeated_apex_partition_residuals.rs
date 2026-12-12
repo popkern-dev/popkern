@@ -24,7 +24,7 @@ impl RetiredBaseResidualLoopPlan {
         for (side_index, side) in self.sides.iter().enumerate() {
             let (edge, half_edge) = insert_boundary_half_edge(brep, side.start);
             brep.edges[edge].role = TopologyRole::ConstructionResidual;
-            brep.edges[edge].curve = Some(side.curve.clone());
+            brep.set_edge_curve(edge, Some(side.curve.clone()));
             if support_split_half_edge_end_vertex(brep, half_edge) != Some(side.end) {
                 return Err(ApexBuildError::PlanMismatch {
                     reason: format!(
@@ -224,7 +224,7 @@ pub(super) fn demote_retired_apex_residual_faces(
                 .faces
                 .get(face)
                 .is_some_and(|face_data| face_has_construction_boundary_edge(brep, face_data)))
-            && let Some(face_data) = brep.faces.get_mut(face)
+            && let Some(face_data) = brep.face_mut(face)
         {
             face_data.role = TopologyRole::ConstructionResidual;
             face_data.surface = None;
@@ -339,7 +339,7 @@ fn duplicate_boundary_half_edge_for_residual_strip(
     };
     let (edge, half_edge) = insert_boundary_half_edge(brep, start);
     brep.edges[edge].role = TopologyRole::ConstructionResidual;
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Ok(half_edge)
 }
 

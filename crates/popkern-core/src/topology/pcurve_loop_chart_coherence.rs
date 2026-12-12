@@ -166,7 +166,9 @@ impl BRep {
                         } else {
                             let k = ((pe - sc) / period).round();
                             if k != 0.0 {
-                                if let Some(pc_mut) = self.half_edges[heh].pcurve.as_mut() {
+                                if let Some(pc_mut) =
+                                    self.fin_mut(heh).and_then(|h| h.pcurve.as_mut())
+                                {
                                     *pc_mut = axis.shift(pc_mut, k * period);
                                 }
                                 sc += k * period;
@@ -230,7 +232,8 @@ impl BRep {
                     if j > 0 {
                         let k = (net / period).round();
                         for &heh in &hes[j..] {
-                            if let Some(pc_mut) = self.half_edges[heh].pcurve.as_mut() {
+                            if let Some(pc_mut) = self.fin_mut(heh).and_then(|h| h.pcurve.as_mut())
+                            {
                                 *pc_mut = axis.shift(pc_mut, -k * period);
                             }
                         }
@@ -246,7 +249,7 @@ impl BRep {
                         .as_ref()
                         .map(|p| p.reversed())
                 {
-                    self.half_edges[hes[i]].pcurve = Some(rev);
+                    self.set_fin_pcurve(hes[i], Some(rev));
                     flipped = true;
                 }
                 if !flipped {
@@ -295,7 +298,7 @@ impl BRep {
                     };
                     if k != 0.0 {
                         for &heh in &hes {
-                            if let Some(pc) = self.half_edges[heh].pcurve.as_mut() {
+                            if let Some(pc) = self.fin_mut(heh).and_then(|h| h.pcurve.as_mut()) {
                                 *pc = axis.shift(pc, -k * period);
                             }
                         }

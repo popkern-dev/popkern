@@ -383,7 +383,7 @@ pub fn reparameterize_face(
     }
 
     // Replace the face's surface geometry.
-    if let Some(f) = brep.faces.get_mut(face) {
+    if let Some(f) = brep.face_mut(face) {
         f.surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Nurbs(new_nurbs),
             orientation,
@@ -430,9 +430,7 @@ fn clear_face_pcurves(brep: &mut BRep, face: FaceHandle) {
 
         // Clear pcurves.
         for heh in he_handles {
-            if let Some(he) = brep.half_edges.get_mut(heh) {
-                he.pcurve = None;
-            }
+            brep.set_fin_pcurve(heh, None);
         }
     }
 }

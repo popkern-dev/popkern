@@ -283,7 +283,7 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
     let mut out = brep.clone();
 
     // 5. Move v_keep to the new rim position.
-    out.vertices[v_keep].position = new_rim_vertex_pos;
+    out.set_vertex_position(v_keep, new_rim_vertex_pos);
 
     // 6. Find and rebuild the seam edge curve so its endpoint at
     //    v_keep is at the new rim height.
@@ -299,11 +299,14 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
     // 7. Update the cyl_edge curve geometry to be the new rim
     //    circle (NURBS approximation centered on cylinder axis).
     let rim_curve = build_rim_circle_nurbs(&rim_center, rim_radius, &cyl_geom.axis);
-    out.edges[cyl_edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(rim_curve),
-        t_start: 0.0,
-        t_end: 1.0,
-    });
+    out.set_edge_curve(
+        cyl_edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(rim_curve),
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
 
     // 8. Re-twin the support half-edges to share `cyl_edge` as the
     //    canonical rim edge. The plane-side half-edge currently
@@ -313,7 +316,7 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
     //    cyl-side half-edge.
     out.half_edges[plane_twin_h].set_mate(cyl_twin_h);
     out.half_edges[plane_twin_h].edge = cyl_edge;
-    out.half_edges[plane_twin_h].origin = v_keep;
+    out.set_fin_origin(plane_twin_h, v_keep);
     out.half_edges[cyl_twin_h].set_mate(plane_twin_h);
 
     // 9. Delete the fillet face's half-edges (outer_he, inner_he),

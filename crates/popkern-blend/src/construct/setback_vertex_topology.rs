@@ -388,7 +388,7 @@ fn surgery_inner(
         let mef = brep
             .mef(he1, he2)
             .map_err(|e| format!("mef arc middle on fillet {k}: {e}"))?;
-        if let Some(edge) = brep.edges.get_mut(mef.edge) {
+        if let Some(edge) = brep.edge_mut(mef.edge) {
             edge.curve = Some(popkern_core::geometry::CurveOnEdge {
                 geometry: popkern_core::geometry::CurveGeometry::Nurbs(bezier_cubic_curve(
                     &seg_mid,
@@ -440,7 +440,7 @@ fn surgery_inner(
         let mev = brep
             .mev(he_x2, corner)
             .map_err(|e| format!("mev corner spur at {k}: {e}"))?;
-        if let Some(edge) = brep.edges.get_mut(mev.edge) {
+        if let Some(edge) = brep.edge_mut(mev.edge) {
             edge.curve = Some(popkern_core::geometry::CurveOnEdge {
                 geometry: popkern_core::geometry::CurveGeometry::Nurbs(bezier_cubic_curve(&seg_a)),
                 t_start: 0.0,
@@ -453,7 +453,7 @@ fn surgery_inner(
         let mef = brep
             .mef(he_c, he_x1)
             .map_err(|e| format!("mef corner close at {k}: {e}"))?;
-        if let Some(edge) = brep.edges.get_mut(mef.edge) {
+        if let Some(edge) = brep.edge_mut(mef.edge) {
             edge.curve = Some(popkern_core::geometry::CurveOnEdge {
                 geometry: popkern_core::geometry::CurveGeometry::Nurbs(bezier_cubic_curve(&seg_b)),
                 t_start: 0.0,
@@ -620,13 +620,14 @@ fn build_cap_face_fan(
             .mev(he_m, sector_spoke_mid_row(s))
             .map_err(|e| format!("mev spoke mid {s}: {e}"))?;
         // Curve: chart (0,6)→(0,3) = P4 row i=0 (m → spoke mid).
-        if let Some(edge) = brep.edges.get_mut(mev1.edge) {
-            edge.curve = Some(bezier6_curve_between(
+        brep.set_edge_curve(
+            mev1.edge,
+            Some(bezier6_curve_between(
                 piece_row(sectors[s].piece(P4), 0),
                 brep.vertices[m_v].position,
                 sector_spoke_mid_row(s),
-            ));
-        }
+            )),
+        );
         spoke_mid_vertices.push(mev1.vertex);
         match o_vertex {
             None => {
@@ -634,13 +635,14 @@ fn build_cap_face_fan(
                 let mev2 = brep
                     .mev(he_sm, o_point)
                     .map_err(|e| format!("mev o from spoke {s}: {e}"))?;
-                if let Some(edge) = brep.edges.get_mut(mev2.edge) {
-                    edge.curve = Some(bezier6_curve_between(
+                brep.set_edge_curve(
+                    mev2.edge,
+                    Some(bezier6_curve_between(
                         piece_row(sectors[s].piece(P1), 0),
                         brep.vertices[mev1.vertex].position,
                         o_point,
-                    ));
-                }
+                    )),
+                );
                 o_vertex = Some(mev2.vertex);
             }
             Some(o_v) => {
@@ -648,13 +650,14 @@ fn build_cap_face_fan(
                 let mef = brep
                     .mef(he_sm, he_o)
                     .map_err(|e| format!("mef spoke {s} to o: {e}"))?;
-                if let Some(edge) = brep.edges.get_mut(mef.edge) {
-                    edge.curve = Some(bezier6_curve_between(
+                brep.set_edge_curve(
+                    mef.edge,
+                    Some(bezier6_curve_between(
                         piece_row(sectors[s].piece(P1), 0),
                         brep.vertices[mev1.vertex].position,
                         o_point,
-                    ));
-                }
+                    )),
+                );
             }
         }
     }
@@ -674,13 +677,14 @@ fn build_cap_face_fan(
             .map_err(|e| format!("mev sector {s} center: {e}"))?;
         let center_v = mev_c.vertex;
         // Curve: chart (3,6)→(3,3) = P4 row i=6 (q_row → center).
-        if let Some(edge) = brep.edges.get_mut(mev_c.edge) {
-            edge.curve = Some(bezier6_curve_between(
+        brep.set_edge_curve(
+            mev_c.edge,
+            Some(bezier6_curve_between(
                 piece_row(sectors[s].piece(P4), 6),
                 brep.vertices[q_row_v].position,
                 center,
-            ));
-        }
+            )),
+        );
         // Arm curves: center→sm_this = chart col j=3 i∈[0,3] = P1 col 6;
         // center→sm_next = chart row i=3 j∈[0,3] = P1 row 6;
         // center→q_col = chart (3,3)→(6,3) = P2 col j=6.
@@ -702,13 +706,14 @@ fn build_cap_face_fan(
             let mef = brep
                 .mef(he_c, he_t)
                 .map_err(|e| format!("mef sector {s} arm {label}: {e}"))?;
-            if let Some(edge) = brep.edges.get_mut(mef.edge) {
-                edge.curve = Some(bezier6_curve_between(
+            brep.set_edge_curve(
+                mef.edge,
+                Some(bezier6_curve_between(
                     cps,
                     center,
                     brep.vertices[target].position,
-                ));
-            }
+                )),
+            );
         }
     }
     let _ = o_vertex;
@@ -974,7 +979,7 @@ fn build_cap_face_fan(
         if face_taken[face_idx] || patch_taken[patch_idx] {
             continue;
         }
-        if let Some(face) = brep.faces.get_mut(face_handles[face_idx]) {
+        if let Some(face) = brep.face_mut(face_handles[face_idx]) {
             face.surface = Some(popkern_core::geometry::SurfaceOnFace {
                 geometry: popkern_core::geometry::SurfaceGeometry::Gregory(
                     patches[patch_idx].clone(),
@@ -1147,9 +1152,7 @@ pub(super) fn author_setback_pcurves(
                     // Shared chart edge: exactly one coordinate differs.
                     && ((uv_o.0 == uv_d.0) != (uv_o.1 == uv_d.1))
                 {
-                    if let Some(he_mut) = brep.half_edges.get_mut(he) {
-                        he_mut.pcurve = Some(Pcurve::linear(uv_o, uv_d, 0.0, 1.0));
-                    }
+                    brep.set_fin_pcurve(he, Some(Pcurve::linear(uv_o, uv_d, 0.0, 1.0)));
                     continue;
                 }
             }
@@ -1184,9 +1187,7 @@ pub(super) fn author_setback_pcurves(
                     ceval.point_at(curve.t_start + (curve.t_end - curve.t_start) * f)
                 };
                 let pcurve = setback_trim_pcurve::sweep_trim_pcurve(cps, &surface, curve_at);
-                if let Some(he_mut) = brep.half_edges.get_mut(he) {
-                    he_mut.pcurve = Some(pcurve);
-                }
+                brep.set_fin_pcurve(he, Some(pcurve));
                 continue;
             }
             if brep.half_edges[he].pcurve.is_some() {
@@ -1200,7 +1201,7 @@ pub(super) fn author_setback_pcurves(
             ) else {
                 continue;
             };
-            if let Some(he_mut) = brep.half_edges.get_mut(he) {
+            if let Some(he_mut) = brep.fin_mut(he) {
                 he_mut.pcurve = Some(Pcurve {
                     geometry: PcurveGeometry::Linear { start: ua, end: ub },
                     t_start: 0.0,

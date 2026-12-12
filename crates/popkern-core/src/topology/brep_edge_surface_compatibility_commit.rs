@@ -154,7 +154,7 @@ pub(super) fn commit_edge_triple(
         t_end: triple.t_end,
     };
     let mut pcurve_source = brep.clone();
-    pcurve_source.edges[edge].curve = Some(curve.clone());
+    pcurve_source.set_edge_curve(edge, Some(curve.clone()));
     let pcurve_a = project_edge_curve_to_surface_pcurve(&pcurve_source, he_a, options.samples)
         .unwrap_or_else(|| orient_pcurve_to_half_edge(brep, he_a, surf_a, triple.pcurve_a));
     let pcurve_b = project_edge_curve_to_surface_pcurve(&pcurve_source, he_b, options.samples)

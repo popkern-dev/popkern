@@ -579,7 +579,7 @@ impl BRep {
             if d0 <= stale_tolerance
                 && d1 <= stale_tolerance
                 && (t1 - t0).abs() > 1e-12
-                && let Some(edge_mut) = self.edges.get_mut(eh)
+                && let Some(edge_mut) = self.edge_mut(eh)
                 && let Some(c) = edge_mut.curve.as_mut()
             {
                 c.t_start = t0;

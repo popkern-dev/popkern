@@ -20,11 +20,14 @@ fn conic_brep(
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, geometry.point_at(t1))
         .unwrap();
-    brep.edges[mev.edge].curve = Some(CurveOnEdge {
-        geometry,
-        t_start: t0,
-        t_end: t1,
-    });
+    brep.set_edge_curve(
+        mev.edge,
+        Some(CurveOnEdge {
+            geometry,
+            t_start: t0,
+            t_end: t1,
+        }),
+    );
     (brep, mev.edge)
 }
 

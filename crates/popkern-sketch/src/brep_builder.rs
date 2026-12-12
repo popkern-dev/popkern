@@ -115,11 +115,14 @@ fn build_face_region(
     } else {
         (mvfs_face, mef_face)
     };
-    brep.faces[front_face].surface = Some(ctx.surface.clone());
-    brep.faces[back_face].surface = Some(SurfaceOnFace {
-        geometry: ctx.surface.geometry.clone(),
-        orientation: false,
-    });
+    brep.set_face_surface(front_face, Some(ctx.surface.clone()));
+    brep.set_face_surface(
+        back_face,
+        Some(SurfaceOnFace {
+            geometry: ctx.surface.geometry.clone(),
+            orientation: false,
+        }),
+    );
 
     // Build inner loops (holes) from children that are NOT faces.
     let mut holes = Vec::new();
@@ -263,7 +266,7 @@ fn attach_edge_geometry(
 ) -> Result<(), SketchError> {
     for (k, (&edge_handle, directed)) in edges.iter().zip(&traced.edges).enumerate() {
         let curve = curve_convert::convert_to_3d(directed, ctx.sketch, ctx.plane)?;
-        brep.edges[edge_handle].curve = Some(curve);
+        brep.set_edge_curve(edge_handle, Some(curve));
 
         let he_a = brep.edges[edge_handle].half_edge;
         let he_b = brep.require_mate(he_a)?;
@@ -275,8 +278,8 @@ fn attach_edge_geometry(
         let pcurve = curve_convert::convert_to_pcurve(directed, ctx.sketch, ctx.plane)?;
         let mut back = pcurve.clone();
         std::mem::swap(&mut back.t_start, &mut back.t_end);
-        brep.half_edges[he_forward].pcurve = Some(pcurve);
-        brep.half_edges[he_backward].pcurve = Some(back);
+        brep.set_fin_pcurve(he_forward, Some(pcurve));
+        brep.set_fin_pcurve(he_backward, Some(back));
     }
     Ok(())
 }
@@ -360,18 +363,18 @@ fn build_hole_loop(
 
         // Attach 3D curve.
         let curve = curve_convert::convert_to_3d(&traced.edges[i], ctx.sketch, ctx.plane)?;
-        brep.edges[edge_h].curve = Some(curve);
+        brep.set_edge_curve(edge_h, Some(curve));
 
         // Attach pcurves.
         let pcurve = curve_convert::convert_to_pcurve(&traced.edges[i], ctx.sketch, ctx.plane)?;
-        brep.half_edges[he_fwd].pcurve = Some(pcurve);
+        brep.set_fin_pcurve(he_fwd, Some(pcurve));
 
         // The twin runs j → i: the same chart span, reversed
         // (t-swap — the canonical-direction convention, PK-303).
         let mut back_pcurve =
             curve_convert::convert_to_pcurve(&traced.edges[i], ctx.sketch, ctx.plane)?;
         std::mem::swap(&mut back_pcurve.t_start, &mut back_pcurve.t_end);
-        brep.half_edges[he_rev].pcurve = Some(back_pcurve);
+        brep.set_fin_pcurve(he_rev, Some(back_pcurve));
 
         front_hes.push(he_fwd);
         back_hes.push(he_rev);

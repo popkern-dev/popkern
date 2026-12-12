@@ -188,7 +188,7 @@ pub enum SurfaceGeometry {
 }
 
 /// Binding between a face and its geometric surface.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SurfaceOnFace {
     /// The geometric surface.
     pub geometry: SurfaceGeometry,

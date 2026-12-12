@@ -45,9 +45,49 @@ pub(crate) struct Carried {
     /// records it with the edge): what a carried edge is compared against
     /// to report whether the boolean re-authored it.
     pub(crate) sources: SecondaryMap<EdgeHandle, (Operand, EdgeHandle)>,
+    /// The carried edges equal to their source where the assembly
+    /// finished, and the journal mark taken there (PK-1394): a carried
+    /// edge is unchanged while it is in `equal` and nothing has written
+    /// it, its fins, ends or faces since.
+    pub(crate) journal: Option<(
+        popkern_core::topology::edit_journal::JournalMark,
+        CarriedEdges,
+    )>,
 }
 
 impl Carried {
+    /// Compare each carried edge with its source in `operands` (by
+    /// operand index) once, where the assembly is finished, and mark the
+    /// result's journal there.
+    pub(crate) fn mark_finished(&mut self, result: &mut BRep, operands: &[&BRep]) {
+        let equal: CarriedEdges = self
+            .sources
+            .iter()
+            .filter(|&(re, &(operand, se))| {
+                operands
+                    .get(operand.index())
+                    .is_some_and(|source| result.edge_equals(re, source, se))
+            })
+            .map(|(re, _)| (re, ()))
+            .collect();
+        self.journal = Some((result.journal_mark(), equal));
+    }
+
+    /// The carried edges still equal to their sources: equal where the
+    /// assembly finished and unwritten since. Empty before
+    /// [`Self::mark_finished`].
+    pub(crate) fn unchanged(&self, result: &BRep) -> CarriedEdges {
+        let Some((mark, equal)) = &self.journal else {
+            return CarriedEdges::new();
+        };
+        let changed = result.changes_since(mark).edges(result);
+        equal
+            .keys()
+            .filter(|e| !changed.contains(e) && result.edges.contains_key(*e))
+            .map(|e| (e, ()))
+            .collect()
+    }
+
     /// One operand's carried edges and faces.
     pub(crate) fn of(
         &mut self,

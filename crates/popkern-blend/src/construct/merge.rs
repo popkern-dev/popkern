@@ -151,10 +151,13 @@ pub fn merge_consumed_faces_any(
     brep.kef(he_on_consumed_1)
         .map_err(|e| format!("kef failed: {e}"))?;
 
-    brep.faces[consumed_1].surface = Some(SurfaceOnFace {
-        geometry: surface.clone(),
-        orientation: true,
-    });
+    brep.set_face_surface(
+        consumed_1,
+        Some(SurfaceOnFace {
+            geometry: surface.clone(),
+            orientation: true,
+        }),
+    );
 
     Ok(consumed_1)
 }

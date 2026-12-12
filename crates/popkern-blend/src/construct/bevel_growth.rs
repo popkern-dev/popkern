@@ -308,7 +308,7 @@ fn place(out: &mut BRep, motion: &Motion, tau: f64) -> Result<(), String> {
         .collect();
     for v in moving {
         let p = position(out, motion, v, tau)?;
-        out.vertices.get_mut(v).ok_or("stale vertex")?.position = p;
+        out.vertex_mut(v).ok_or("stale vertex")?.position = p;
     }
     Ok(())
 }
@@ -414,7 +414,7 @@ fn finish(
     gate: f64,
 ) -> Result<(), String> {
     for &(face, (o, _)) in growing {
-        let Some(f) = out.faces.get_mut(face) else {
+        let Some(f) = out.face_mut(face) else {
             continue;
         };
         if let Some(surface) = f.surface.as_mut()
@@ -431,7 +431,7 @@ fn finish(
             out.vertices.get(d).ok_or("stale vertex")?.position,
         );
         let segment = CurveOnEdge::line_segment(po, pd, gate / 10.0).ok_or("degenerate segment")?;
-        out.edges.get_mut(e).ok_or("stale edge")?.curve = Some(segment);
+        out.edge_mut(e).ok_or("stale edge")?.curve = Some(segment);
     }
     for v in out.vertices.keys().filter(|&v| moves(out, motion, v)) {
         let p = out.vertices[v].position;

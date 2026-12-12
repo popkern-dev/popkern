@@ -368,7 +368,7 @@ pub(crate) fn apply_rim_chain_chamfer(
 
     // ---- Vertex moves + fresh analytic curves. --------------------
     for (i, entry) in plan.entries.iter().enumerate() {
-        brep.vertices[entry.corner_vertex].position = wall_corners[i];
+        brep.set_vertex_position(entry.corner_vertex, wall_corners[i]);
     }
     for (i, entry) in plan.entries.iter().enumerate() {
         let eg = &edge_geometries[entry.geometry_index];
@@ -398,10 +398,13 @@ pub(crate) fn apply_rim_chain_chamfer(
         };
         let loop_normal = newell_normal(brep, bevel_faces[i])
             .ok_or_else(|| format!("bevel {i}: degenerate loop normal"))?;
-        brep.faces[bevel_faces[i]].surface = Some(SurfaceOnFace {
-            geometry: eg.surface.clone(),
-            orientation: loop_normal.dot(&normal) >= 0.0,
-        });
+        brep.set_face_surface(
+            bevel_faces[i],
+            Some(SurfaceOnFace {
+                geometry: eg.surface.clone(),
+                orientation: loop_normal.dot(&normal) >= 0.0,
+            }),
+        );
     }
 
     // ---- Invalidate stale pcurves on every touched face. ----------
@@ -418,9 +421,7 @@ pub(crate) fn apply_rim_chain_chamfer(
     for face in &touched {
         if let Some(hes) = outer_loop_half_edges(brep, *face) {
             for he in hes {
-                if let Some(h) = brep.half_edges.get_mut(he) {
-                    h.pcurve = None;
-                }
+                brep.set_fin_pcurve(he, None);
             }
         }
     }
@@ -450,8 +451,7 @@ fn set_line_curve(
 ) -> Result<(), String> {
     let curve = CurveOnEdge::line_segment(start, end, tol)
         .ok_or_else(|| format!("degenerate segment on {edge:?}"))?;
-    brep.edges
-        .get_mut(edge)
+    brep.edge_mut(edge)
         .ok_or_else(|| format!("stale edge {edge:?}"))?
         .curve = Some(curve);
     Ok(())

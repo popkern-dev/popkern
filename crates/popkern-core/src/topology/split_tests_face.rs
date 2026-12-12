@@ -380,15 +380,18 @@ fn split_face_inner_loop_cut_pcurves_follow_half_edge_direction() {
             .unwrap();
         let mef_r = brep.mef(mev3.half_edge_twin, mev1.half_edge).unwrap();
         let face = mef_r.face;
-        brep.faces[face].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Plane {
-                origin: Point3::new(0.0, 0.0, 0.0),
-                normal: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
-                u_axis: crate::geometry::Vec3::new(1.0, 0.0, 0.0),
-                v_axis: crate::geometry::Vec3::new(0.0, 1.0, 0.0),
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            face,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Plane {
+                    origin: Point3::new(0.0, 0.0, 0.0),
+                    normal: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+                    u_axis: crate::geometry::Vec3::new(1.0, 0.0, 0.0),
+                    v_axis: crate::geometry::Vec3::new(0.0, 1.0, 0.0),
+                },
+                orientation: true,
+            }),
+        );
         // Authored so the STORED face-side loop winds like a real
         // boolean hole (opposite the outer loop) — the winding rule
         // only swaps entry/exit against that storage direction.

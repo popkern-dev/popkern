@@ -369,7 +369,7 @@ fn author_neighbour_pcurves(
             })?;
             for (h, pcurve) in authored {
                 if h == twin {
-                    brep.half_edges[twin].pcurve = Some(pcurve);
+                    brep.set_fin_pcurve(twin, Some(pcurve));
                 }
             }
         }

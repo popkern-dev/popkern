@@ -166,7 +166,7 @@ pub(super) fn rail_spur_recut(
     let mev = brep
         .mev(he_far, foot)
         .map_err(|e| format!("mev rail spur: {e}"))?;
-    if let Some(edge) = brep.edges.get_mut(mev.edge) {
+    if let Some(edge) = brep.edge_mut(mev.edge) {
         edge.curve = match spur_curve {
             None => CurveOnEdge::line_segment(p_far, foot, 1.0e-12),
             Some((rail_curve, t_far, t_foot)) => Some(CurveOnEdge {

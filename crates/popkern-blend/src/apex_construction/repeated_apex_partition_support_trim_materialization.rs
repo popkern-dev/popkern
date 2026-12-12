@@ -118,7 +118,7 @@ pub(super) fn materialized_generator_trim_side(
         return Ok(patch);
     }
     let (edge, half_edge, _twin) = insert_unwired_edge_pair(brep, start, end);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Ok(MaterializedGeneratorTrimSide {
         half_edge,
         support_face,
@@ -159,7 +159,7 @@ fn materialize_support_face_mef_trim(
                      {err:?}"
                     ),
                 })?;
-        brep.edges[result.edge].curve = Some(curve);
+        brep.set_edge_curve(result.edge, Some(curve));
         let support_source = SupportOwnedTrimSource {
             loop_: brep.half_edges[result.half_edge].loop_,
             prev: brep.half_edges[result.half_edge].prev,

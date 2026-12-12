@@ -35,7 +35,7 @@ pub(super) fn snap_vertex_with_retrim(
         let edge_h = brep.half_edges[he_h].edge;
         let is_primary = brep.edges.get(edge_h).map(|e| e.half_edge) == Some(he_h);
         let is_seam = seam_edges.contains(&edge_h);
-        let Some(coe) = brep.edges.get_mut(edge_h).and_then(|e| e.curve.as_mut()) else {
+        let Some(coe) = brep.edge_mut(edge_h).and_then(|e| e.curve.as_mut()) else {
             continue;
         };
         match &mut coe.geometry {
@@ -80,9 +80,7 @@ pub(super) fn snap_vertex_with_retrim(
     if off_curve_probe.is_some() {
         return Err("incident_retrim_off_curve");
     }
-    if let Some(vd) = brep.vertices.get_mut(v) {
-        vd.position = target;
-    }
+    brep.set_vertex_position(v, target);
     Ok(())
 }
 
@@ -113,7 +111,7 @@ pub(super) fn rewire_seam_edge(
     let geometry = geometry
         .canonical_line_in_range((t0, t1), 1.0e-8)
         .unwrap_or(geometry);
-    let Some(edge_data) = brep.edges.get_mut(job.edge) else {
+    let Some(edge_data) = brep.edge_mut(job.edge) else {
         return Err("rewire_edge_missing");
     };
     edge_data.curve = Some(CurveOnEdge {
@@ -138,9 +136,7 @@ pub(super) fn rewire_seam_edge(
     };
     let pcurve = support_pcurve_for_curve(&oriented, &twin_surface, t0, t1)
         .ok_or("rewire_support_pcurve_fit_failed")?;
-    if let Some(he) = brep.half_edges.get_mut(twin) {
-        he.pcurve = Some(pcurve);
-    }
+    brep.set_fin_pcurve(twin, Some(pcurve));
     Ok(())
 }
 

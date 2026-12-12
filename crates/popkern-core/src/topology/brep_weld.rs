@@ -86,12 +86,16 @@ impl BRep {
         }
 
         // Rewrite half-edge origins to point at canonical reps.
-        for (_, he) in self.half_edges.iter_mut() {
-            if let Some(&canon) = canonical.get(&he.origin)
-                && canon != he.origin
-            {
-                he.origin = canon;
-            }
+        let repointed: Vec<_> = self
+            .half_edges
+            .iter()
+            .filter_map(|(h, he)| {
+                let canon = *canonical.get(&he.origin)?;
+                (canon != he.origin).then_some((h, canon))
+            })
+            .collect();
+        for (h, canon) in repointed {
+            self.set_fin_origin(h, canon);
         }
 
         // Delete non-canonical vertices.
@@ -148,10 +152,14 @@ impl BRep {
         }
 
         // Rewrite half-edge origins.
-        for (_, he) in self.half_edges.iter_mut() {
-            if he.origin == secondary {
-                he.origin = primary;
-            }
+        let repointed: Vec<_> = self
+            .half_edges
+            .iter()
+            .filter(|(_, he)| he.origin == secondary)
+            .map(|(h, _)| h)
+            .collect();
+        for h in repointed {
+            self.set_fin_origin(h, primary);
         }
 
         // Remove the secondary vertex.

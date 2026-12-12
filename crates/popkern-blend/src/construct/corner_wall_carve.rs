@@ -319,7 +319,7 @@ pub(crate) fn carve_corner_wall_topology(
                         mid.distance_to(&rail_mid) > 1e-5
                     })
                     .unwrap_or(true);
-                if deviates && let Some(ed) = cand.edges.get_mut(direct_edge) {
+                if deviates && let Some(ed) = cand.edge_mut(direct_edge) {
                     ed.curve = Some(candidate_curve);
                     carved = true;
                     if trace {
@@ -346,7 +346,7 @@ pub(crate) fn carve_corner_wall_topology(
             rail.len(),
         ) {
             let (t0, t1) = fitted.parameter_range();
-            if let Some(ed) = cand.edges.get_mut(result.edge) {
+            if let Some(ed) = cand.edge_mut(result.edge) {
                 ed.curve = Some(CurveOnEdge {
                     geometry: CurveGeometry::Nurbs(fitted),
                     t_start: t0,
@@ -410,16 +410,10 @@ pub(crate) fn carve_corner_wall_topology(
             continue;
         }
         let strip_surface = cand.faces.get(strip_face).and_then(|f| f.surface.clone());
-        if let Some(f) = cand.faces.get_mut(strip_face) {
-            f.surface = None;
-        }
-        if let Some(f) = cand.faces.get_mut(sliver) {
-            f.surface = None;
-        }
+        cand.set_face_surface(strip_face, None);
+        cand.set_face_surface(sliver, None);
         let merged = cand.kef(strip_he).is_ok();
-        if let Some(f) = cand.faces.get_mut(strip_face) {
-            f.surface = strip_surface;
-        }
+        cand.set_face_surface(strip_face, strip_surface);
         if trace {
             eprintln!("[corner-carve]   sliver {sliver:?} -> {strip_face:?} merged={merged}");
         }

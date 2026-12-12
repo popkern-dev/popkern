@@ -847,7 +847,7 @@ fn build_polyhedron(
         let b = brep.vertices[brep.fin_end(he).expect("edge end vertex")].position;
         let dir = b - a;
         let len = dir.length();
-        brep.edges[eh].curve = Some(CurveOnEdge {
+        let edge_curve = Some(CurveOnEdge {
             geometry: CurveGeometry::Line {
                 origin: a,
                 direction: dir * (1.0 / len),
@@ -855,6 +855,7 @@ fn build_polyhedron(
             t_start: 0.0,
             t_end: len,
         });
+        brep.set_edge_curve(eh, edge_curve);
     }
     let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
     for fh in face_handles {
@@ -892,7 +893,7 @@ fn build_polyhedron(
             .normalized()
             .unwrap_or(Vec3::new(1.0, 0.0, 0.0));
         let v_axis = normal.cross(&u_axis);
-        brep.faces[fh].surface = Some(SurfaceOnFace {
+        let face_surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: face_origin,
                 normal,
@@ -901,6 +902,7 @@ fn build_polyhedron(
             },
             orientation: true,
         });
+        brep.set_face_surface(fh, face_surface);
     }
     brep.recompute_all_pcurves()?;
     brep.validate()

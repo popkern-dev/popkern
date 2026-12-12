@@ -126,7 +126,7 @@ impl BRep {
             .map(|(h, _)| h)
             .collect();
         for h in leaving {
-            self.half_edges[h].origin = v_keep;
+            self.set_fin_origin(h, v_keep);
         }
 
         // Unlink the two half-edges from their loops.

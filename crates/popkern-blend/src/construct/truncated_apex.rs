@@ -271,7 +271,7 @@ fn settle_one(
     };
     for &k in &interior {
         let v = built[k].ok_or("an interior node was never built")?;
-        out.vertices.get_mut(v).ok_or("stale tree vertex")?.position = nodes[k].position;
+        out.vertex_mut(v).ok_or("stale tree vertex")?.position = nodes[k].position;
     }
     for &k in &interior {
         let v = built[k].ok_or("an interior node was never built")?;
@@ -328,8 +328,6 @@ fn author_segment(out: &mut BRep, he: HalfEdgeHandle, tol: f64) -> Result<(), St
         out.vertices.get(d).ok_or("stale destination")?.position,
     );
     let segment = CurveOnEdge::line_segment(po, pd, tol).ok_or("degenerate segment")?;
-    if let Some(e) = out.edges.get_mut(edge) {
-        e.curve = Some(segment);
-    }
+    out.set_edge_curve(edge, Some(segment));
     Ok(())
 }

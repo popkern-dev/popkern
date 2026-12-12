@@ -25,7 +25,7 @@ pub(super) fn retire_stale_face_use_pcurve_authorities(brep: &mut BRep) {
             .and_then(|he| brep.loops.get(he.loop_))
             .is_some_and(|loop_data| loop_data.face == key.face);
         if !pairing_alive {
-            brep.face_use_pcurves.remove(&key);
+            brep.remove_face_use_pcurve(&key);
             continue;
         }
         let Some(surface) = brep
@@ -63,7 +63,7 @@ pub(super) fn retire_stale_face_use_pcurve_authorities(brep: &mut BRep) {
             worst_reverse = worst_reverse.max(on_surface.distance_to(&rev));
         }
         if worst_forward.min(worst_reverse) > gate {
-            brep.face_use_pcurves.remove(&key);
+            brep.remove_face_use_pcurve(&key);
         }
     }
 }

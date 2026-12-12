@@ -379,18 +379,10 @@ pub fn stitch_boundaries(
 
         // Only merge if the displacement exceeds the numerical floor.
         let _ = tolerance; // tolerance available for future refinement
-        if let Some(v) = brep.vertices.get_mut(pair1_a) {
-            v.position = mid1;
-        }
-        if let Some(v) = brep.vertices.get_mut(pair1_b) {
-            v.position = mid1;
-        }
-        if let Some(v) = brep.vertices.get_mut(pair2_a) {
-            v.position = mid2;
-        }
-        if let Some(v) = brep.vertices.get_mut(pair2_b) {
-            v.position = mid2;
-        }
+        brep.set_vertex_position(pair1_a, mid1);
+        brep.set_vertex_position(pair1_b, mid1);
+        brep.set_vertex_position(pair2_a, mid2);
+        brep.set_vertex_position(pair2_b, mid2);
 
         overall_max_displacement = overall_max_displacement.max(pair_max_disp);
         pairs_merged += 1;

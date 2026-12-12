@@ -127,7 +127,7 @@ fn materialize_support_boundary_residual_cycles_candidate(
                 )?;
                 let residual_face = insert_face_with_outer_loop(brep, template_face, &cycle)?;
                 brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
-                brep.faces[residual_face].surface = None;
+                brep.set_face_surface(residual_face, None);
                 // Connector-closed cycles carry twins that close no loop of
                 // their own. Referential integrity has no role exemption,
                 // so home each unwired twin on the residual loop and keep

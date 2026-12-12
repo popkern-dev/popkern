@@ -81,9 +81,7 @@ pub fn remove_zero_length_edges(brep: &mut BRep, tolerance: &Tolerance) -> usize
         }
 
         // Merge: move the end vertex to the start vertex's position.
-        if let Some(v) = brep.vertices.get_mut(end_vertex) {
-            v.position = start_pos;
-        }
+        brep.set_vertex_position(end_vertex, start_pos);
         count += 1;
     }
 

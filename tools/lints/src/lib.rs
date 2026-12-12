@@ -38,3 +38,61 @@ pub fn line_count(path: &Path) -> usize {
 pub fn read_file(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_default()
 }
+
+/// `text` with its test items removed: each `#[cfg(test)]` item (a
+/// `mod tests;` declaration, an inline test module or a test-only
+/// function) is blanked to empty lines, so line numbers hold and the
+/// production code after it is still scanned. Stopping at the first
+/// `#[cfg(test)]` line skipped every file whose test module is declared
+/// at the top.
+pub fn production_text(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut keep = vec![true; lines.len()];
+    let mut k = 0;
+    while k < lines.len() {
+        if lines[k].trim() != "#[cfg(test)]" {
+            k += 1;
+            continue;
+        }
+        let start = k;
+        // Past further attributes to the item.
+        let mut j = k + 1;
+        while j < lines.len() && lines[j].trim_start().starts_with("#[") {
+            j += 1;
+        }
+        let mut depth: i64 = 0;
+        let mut opened = false;
+        let mut end = j;
+        while end < lines.len() {
+            for c in lines[end].chars() {
+                match c {
+                    '{' => {
+                        depth += 1;
+                        opened = true;
+                    }
+                    '}' => depth -= 1,
+                    _ => {}
+                }
+            }
+            let item_done = if opened {
+                depth <= 0
+            } else {
+                lines[end].trim_end().ends_with(';')
+            };
+            if item_done {
+                break;
+            }
+            end += 1;
+        }
+        for flag in keep.iter_mut().take((end + 1).min(lines.len())).skip(start) {
+            *flag = false;
+        }
+        k = end + 1;
+    }
+    lines
+        .iter()
+        .zip(&keep)
+        .map(|(l, &kept)| if kept { *l } else { "" })
+        .collect::<Vec<_>>()
+        .join("\n")
+}

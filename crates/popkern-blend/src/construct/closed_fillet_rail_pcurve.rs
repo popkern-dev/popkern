@@ -42,7 +42,7 @@ pub(crate) fn author_trim_pcurve(brep: &mut BRep, he: HalfEdgeHandle, tolerance:
         &curve.geometry,
         range,
     ) {
-        brep.half_edges[he].pcurve = Some(pc);
+        brep.set_fin_pcurve(he, Some(pc));
         return;
     }
     if let Some(pc) = popkern_core::geometry::chart_pcurve::fit_chart_pcurve(
@@ -51,6 +51,6 @@ pub(crate) fn author_trim_pcurve(brep: &mut BRep, he: HalfEdgeHandle, tolerance:
         range,
         tolerance,
     ) {
-        brep.half_edges[he].pcurve = Some(pc.into());
+        brep.set_fin_pcurve(he, Some(pc.into()));
     }
 }

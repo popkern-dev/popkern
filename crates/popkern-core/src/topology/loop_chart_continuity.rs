@@ -130,9 +130,11 @@ impl BRep {
             let Some(face) = self.faces.get(fh) else {
                 continue;
             };
-            let Some(surface) = face.surface.as_ref() else {
+            // Owned: the shifts below edit fins through the journal.
+            let Some(surface) = face.surface.clone() else {
                 continue;
             };
+            let surface = &surface;
             let (period_u, period_v) =
                 crate::geometry::chart::ChartDescriptor::periods_of(&surface.geometry);
             if period_u.is_none() && period_v.is_none() {
@@ -204,7 +206,7 @@ impl BRep {
                     }
                 }
                 for (heh, du, dv) in shifts {
-                    if let Some(h) = self.half_edges.get_mut(heh)
+                    if let Some(h) = self.fin_mut(heh)
                         && let Some(pc) = h.pcurve.as_mut()
                     {
                         translate_pcurve(pc, du, dv);
@@ -265,7 +267,7 @@ impl BRep {
                         if du != 0.0 || dv != 0.0 {
                             let mut he2 = start_he2;
                             for _ in 0..self.half_edges.len() + 1 {
-                                let Some(h) = self.half_edges.get_mut(he2) else {
+                                let Some(h) = self.fin_mut(he2) else {
                                     break;
                                 };
                                 let next = h.next;

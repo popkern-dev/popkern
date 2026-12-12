@@ -163,9 +163,7 @@ pub(super) fn try_repair_chord_pair_different_planes(
     // every incident edge's 3D curve endpoint that was pointing at
     // the old position — otherwise those edges' endpoints diverge
     // from the new vertex by O(drift), producing ShellGap errors.
-    if let Some(v) = brep.vertices.get_mut(v_off) {
-        v.position = v_new;
-    }
+    brep.set_vertex_position(v_off, v_new);
     snap_incident_edge_curve_endpoints_robust(brep, v_off, v_new);
 
     // Rewrite edge_in's 3D curve as cyl ∩ plane_A trimmed from
@@ -354,10 +352,11 @@ fn rewrite_edge_to_arc(
         } else {
             reverse_nurbs(&sliced)
         };
-    if let Some(edge_mut) = brep.edges.get_mut(edge) {
+    let linear = brep.tolerance.linear();
+    if let Some(edge_mut) = brep.edge_mut(edge) {
         let geometry = CurveGeometry::Nurbs(oriented_sliced);
         let geometry = geometry
-            .canonical_line_in_range((0.0, 1.0), brep.tolerance.linear())
+            .canonical_line_in_range((0.0, 1.0), linear)
             .unwrap_or(geometry);
         edge_mut.curve = Some(CurveOnEdge {
             geometry,
@@ -382,11 +381,7 @@ fn rewrite_edge_to_arc(
     } else {
         reverse_nurbs(&plane_uv)
     };
-    if let Some(he_mut) = brep.half_edges.get_mut(cyl_he) {
-        he_mut.pcurve = Some(cyl_pcurve.into());
-    }
-    if let Some(twin_mut) = brep.half_edges.get_mut(plane_he) {
-        twin_mut.pcurve = Some(plane_pcurve.into());
-    }
+    brep.set_fin_pcurve(cyl_he, Some(cyl_pcurve.into()));
+    brep.set_fin_pcurve(plane_he, Some(plane_pcurve.into()));
     true
 }

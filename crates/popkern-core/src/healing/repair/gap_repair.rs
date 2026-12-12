@@ -185,13 +185,9 @@ pub fn repair_gap(
             let end_origin = twin.origin;
 
             if start_pos.distance_to(&vertex_pos) < end_pos.distance_to(&vertex_pos) {
-                if let Some(v) = brep.vertices.get_mut(start_origin) {
-                    v.position = midpoint;
-                }
+                brep.set_vertex_position(start_origin, midpoint);
             } else {
-                if let Some(v) = brep.vertices.get_mut(end_origin) {
-                    v.position = midpoint;
-                }
+                brep.set_vertex_position(end_origin, midpoint);
             }
 
             Ok(GapRepairResult {

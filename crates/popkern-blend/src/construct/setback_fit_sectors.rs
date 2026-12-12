@@ -24,7 +24,7 @@ pub(super) fn build_sector_faces(
     let mut m_vertices = Vec::with_capacity(n);
     for &m in &cap.spoke_points {
         let v = split_blend_boundary_at(brep, blend_face, m)?;
-        brep.vertices[v].position = m;
+        brep.set_vertex_position(v, m);
         m_vertices.push(v);
     }
     // 2. Spokes: o by mev from m_0, the rest closed onto o by mef.
@@ -41,7 +41,7 @@ pub(super) fn build_sector_faces(
                     .find(|&h| brep.half_edges[h].origin == m_v)
                     .ok_or("spoke foot not on the region's loop")?;
                 let mev = brep.mev(he, o).map_err(|e| format!("mev spoke 0: {e}"))?;
-                brep.edges[mev.edge].curve = Some(spoke);
+                brep.set_edge_curve(mev.edge, Some(spoke));
                 o_vertex = Some(mev.vertex);
             }
             Some(o_v) => {
@@ -49,12 +49,12 @@ pub(super) fn build_sector_faces(
                 let mef = brep
                     .mef(he_m, he_o)
                     .map_err(|e| format!("mef spoke {s}: {e}"))?;
-                brep.edges[mef.edge].curve = Some(spoke);
+                brep.set_edge_curve(mef.edge, Some(spoke));
             }
         }
     }
     let o_vertex = o_vertex.ok_or("no spoke vertex")?;
-    brep.vertices[o_vertex].position = o;
+    brep.set_vertex_position(o_vertex, o);
     // 3. Sector faces: the faces around o, matched to sectors by their
     //    corners (o, m_s, c_s, m_{s+1}).
     let around: Vec<FaceHandle> = {
@@ -121,10 +121,13 @@ pub(super) fn build_sector_faces(
         if side.neighbour_reversed {
             n_nb = n_nb * -1.0;
         }
-        brep.faces[face].surface = Some(SurfaceOnFace {
-            geometry: cap.faces[s].clone(),
-            orientation: n_cap.dot(&n_nb) > 0.0,
-        });
+        brep.set_face_surface(
+            face,
+            Some(SurfaceOnFace {
+                geometry: cap.faces[s].clone(),
+                orientation: n_cap.dot(&n_nb) > 0.0,
+            }),
+        );
     }
     // 5. Rim edges: each non-spoke cap edge takes its sector's rim
     //    iso-curve over its own parameter window; rim vertices snap onto
@@ -153,13 +156,16 @@ pub(super) fn build_sector_faces(
                     "rim edge {d:.3e} off sector {s}'s rims (ends {pa:?}, {pb:?})"
                 ));
             }
-            brep.vertices[a].position = rims[rim].point_at(ta);
-            brep.vertices[b].position = rims[rim].point_at(tb);
-            brep.edges[edge].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Nurbs(rims[rim].clone()),
-                t_start: ta.min(tb),
-                t_end: ta.max(tb),
-            });
+            brep.set_vertex_position(a, rims[rim].point_at(ta));
+            brep.set_vertex_position(b, rims[rim].point_at(tb));
+            brep.set_edge_curve(
+                edge,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Nurbs(rims[rim].clone()),
+                    t_start: ta.min(tb),
+                    t_end: ta.max(tb),
+                }),
+            );
         }
     }
     Ok(faces)

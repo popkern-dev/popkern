@@ -349,14 +349,17 @@ pub(crate) fn rebuild_edge_curve_clipped(
 
     match &existing.geometry {
         CurveGeometry::Line { .. } => {
-            brep.edges[edge].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Line {
-                    origin: p_from,
-                    direction: p_to - p_from,
-                },
-                t_start: 0.0,
-                t_end: 1.0,
-            });
+            brep.set_edge_curve(
+                edge,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Line {
+                        origin: p_from,
+                        direction: p_to - p_from,
+                    },
+                    t_start: 0.0,
+                    t_end: 1.0,
+                }),
+            );
             Ok(())
         }
         CurveGeometry::Arc {
@@ -372,17 +375,20 @@ pub(crate) fn rebuild_edge_curve_clipped(
             let t_to_raw = rel_to.dot(&v_basis).patan2(rel_to.dot(&u_basis));
             let t_from_new = wrap_nearest_to(existing.t_start, t_from_raw);
             let t_to_new = wrap_nearest_to(existing.t_end, t_to_raw);
-            brep.edges[edge].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Arc {
-                    center: *center,
-                    normal: *normal,
-                    radius: *radius,
-                    start_angle: t_from_new,
-                    end_angle: t_to_new,
-                },
-                t_start: t_from_new,
-                t_end: t_to_new,
-            });
+            brep.set_edge_curve(
+                edge,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Arc {
+                        center: *center,
+                        normal: *normal,
+                        radius: *radius,
+                        start_angle: t_from_new,
+                        end_angle: t_to_new,
+                    },
+                    t_start: t_from_new,
+                    t_end: t_to_new,
+                }),
+            );
             Ok(())
         }
         CurveGeometry::Nurbs(nurbs) => {
@@ -433,11 +439,14 @@ pub(crate) fn rebuild_edge_curve_clipped(
                     .map_err(|e| format!("NURBS split_at({tmax}): {e:?}"))?;
                 trimmed
             };
-            brep.edges[edge].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Nurbs(trimmed),
-                t_start: t_from_new,
-                t_end: t_to_new,
-            });
+            brep.set_edge_curve(
+                edge,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Nurbs(trimmed),
+                    t_start: t_from_new,
+                    t_end: t_to_new,
+                }),
+            );
             Ok(())
         }
         other => Err(format!(

@@ -312,7 +312,7 @@ pub(super) fn prepare_face_end(
         let res = brep
             .split_edge_at_point(edge, at, tolerance)
             .map_err(|e| decline(format!("end-face edge {edge:?} split: {e}"), at))?;
-        brep.vertices[res.vertex].position = at;
+        brep.set_vertex_position(res.vertex, at);
         let has_v = |brep: &BRep, e: EdgeHandle| {
             let fin = brep.edges[e].half_edge;
             brep.half_edges[fin].origin == v || brep.fin_end(fin) == Some(v)

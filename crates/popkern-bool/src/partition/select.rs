@@ -181,6 +181,10 @@ impl Partition {
             plan.as_ref(),
         )
         .map_err(|d| d.into_error())?;
+        // Carried edges compared with their sources here; later writes are
+        // read from the journal (PK-1394).
+        let mut body = body;
+        carried.mark_finished(&mut body, &operands);
         let certify_empty = || {
             if nothing_kept {
                 Ok(())
@@ -194,7 +198,7 @@ impl Partition {
         };
         let body = crate::operation::serve::finish(
             body,
-            (&carried, false, &operands),
+            (&carried, false),
             &self.tolerance,
             &certify_empty,
             None,

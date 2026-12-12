@@ -62,7 +62,7 @@ pub(super) fn author_missing_on_cylinder_line_trim_for_endpoint(
                 ),
             }
         })?;
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Ok(Some(edge))
 }
 

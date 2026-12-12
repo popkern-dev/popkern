@@ -329,9 +329,7 @@ fn consumed_region_merge(
         .iter()
         .find_map(|&f| brep.faces.get(f).and_then(|fd| fd.surface.clone()));
     for &f in &seen {
-        if let Some(fd) = brep.faces.get_mut(f) {
-            fd.surface = None;
-        }
+        brep.set_face_surface(f, None);
     }
     let mut region = seen;
     loop {
@@ -387,9 +385,7 @@ fn consumed_region_merge(
         return None;
     }
     let survivor = region.into_iter().next()?;
-    if let Some(fd) = brep.faces.get_mut(survivor) {
-        fd.surface = shared_surface;
-    }
+    brep.set_face_surface(survivor, shared_surface);
     if trace {
         eprintln!("[mc-region] consumed -> {survivor:?}");
     }

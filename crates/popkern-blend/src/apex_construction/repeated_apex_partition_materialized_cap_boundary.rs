@@ -200,7 +200,7 @@ fn cloned_cap_side_from_cylinder_replacement(
             ),
         })?;
     let (edge, cap_side, opposite_side) = insert_unwired_edge_pair(brep, cap_start, cap_end);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     if half_edge_end_vertex(brep, cap_side) != Some(cap_end) {
         return Err(ApexBuildError::PlanMismatch {
             reason: format!(

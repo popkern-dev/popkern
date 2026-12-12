@@ -405,16 +405,10 @@ pub(super) fn repair_free_end(
         section_arc(brep, c.he_in, &section, u_in, u_corner, tolerance)?,
         section_arc(brep, c.he_out, &section, u_corner, u_out, tolerance)?,
     ];
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = settled;
-    }
+    brep.set_vertex_position(c.corner, settled);
     for (arc, he) in arcs.into_iter().zip([c.he_in, c.he_out]) {
-        if let Some(e) = brep.edges.get_mut(arc.edge) {
-            e.curve = Some(arc.curve);
-        }
-        if let Some(h) = brep.half_edges.get_mut(he) {
-            h.pcurve = Some(arc.strip_pcurve.clone());
-        }
+        brep.set_edge_curve(arc.edge, Some(arc.curve));
+        brep.set_fin_pcurve(he, Some(arc.strip_pcurve.clone()));
         brep.set_face_use_pcurve(c.strip_face, he, arc.strip_pcurve);
     }
     Ok(())

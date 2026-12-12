@@ -90,7 +90,7 @@ pub fn recompute_draft_vertices(
                 if old_pos.distance_to(&pos) > tolerance.linear() {
                     moved.push(vh);
                 }
-                brep.vertices[vh].position = pos;
+                brep.set_vertex_position(vh, pos);
             }
         }
     }
@@ -119,7 +119,7 @@ fn retrim_lines_at(brep: &mut BRep, moved: &[VertexHandle]) {
             continue;
         }
         let (pa, pb) = (brep.vertices[a].position, brep.vertices[b].position);
-        if let Some(curve) = brep.edges[e].curve.as_mut()
+        if let Some(curve) = brep.edge_mut(e).and_then(|e| e.curve.as_mut())
             && let CurveGeometry::Line { origin, direction } = &curve.geometry
         {
             let l2 = direction.dot(direction).max(1e-300);

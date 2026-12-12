@@ -56,11 +56,14 @@ pub(super) fn rewrite_edge_as_arc(
         start_angle: t_start,
         end_angle: t_end,
     };
-    brep.edges[edge_h].curve = Some(crate::geometry::curve::CurveOnEdge {
-        geometry: arc,
-        t_start,
-        t_end,
-    });
+    brep.set_edge_curve(
+        edge_h,
+        Some(crate::geometry::curve::CurveOnEdge {
+            geometry: arc,
+            t_start,
+            t_end,
+        }),
+    );
     Ok(())
 }
 

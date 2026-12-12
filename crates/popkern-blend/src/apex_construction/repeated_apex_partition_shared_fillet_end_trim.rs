@@ -35,7 +35,7 @@ pub(super) fn materialized_shared_fillet_end_cylinder_half_edge(
                 )
             })?;
         let (edge, half_edge) = insert_boundary_half_edge(brep, start);
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
         if support_split_half_edge_end_vertex(brep, half_edge) != Some(end) {
             return Err(ApexBuildError::PlanMismatch {
                 reason: format!(

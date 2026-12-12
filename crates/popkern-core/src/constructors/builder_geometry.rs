@@ -8,12 +8,12 @@ use crate::topology::{EdgeHandle, FaceHandle, HalfEdgeHandle};
 impl BRepBuilder {
     /// Attach a curve to an edge.
     pub fn set_edge_curve(&mut self, edge: EdgeHandle, curve: CurveOnEdge) {
-        self.brep.edges[edge].curve = Some(curve);
+        self.brep.set_edge_curve(edge, Some(curve));
     }
 
     /// Attach a surface to a face.
     pub fn set_face_surface(&mut self, face: FaceHandle, surface: SurfaceOnFace) {
-        self.brep.faces[face].surface = Some(surface);
+        self.brep.set_face_surface(face, Some(surface));
     }
 
     /// Attach a pcurve (UV parameter curve) to a half-edge.
@@ -22,7 +22,7 @@ impl BRepBuilder {
         he: HalfEdgeHandle,
         pcurve: impl Into<crate::geometry::pcurve::Pcurve>,
     ) {
-        self.brep.half_edges[he].pcurve = Some(pcurve.into());
+        self.brep.set_fin_pcurve(he, Some(pcurve.into()));
     }
 }
 

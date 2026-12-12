@@ -36,7 +36,7 @@ pub(super) fn reconcile_step_surface_curve_edges(
             continue;
         };
         let mut trial = brep.clone();
-        trial.edges[edge].curve = Some(candidate);
+        trial.set_edge_curve(edge, Some(candidate));
         let Some(after) = trial.measure_edge_pcurve_deviation(edge) else {
             declined_edges += 1;
             continue;

@@ -335,11 +335,14 @@ pub(crate) fn rebuild_circle_edge(
     axis: &Vec3,
 ) {
     let nurbs = build_circle_nurbs(centre, radius, axis);
-    brep.edges[edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(nurbs),
-        t_start: 0.0,
-        t_end: 1.0,
-    });
+    brep.set_edge_curve(
+        edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(nurbs),
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
 }
 
 /// 9-control-point rational quadratic NURBS for a full circle in

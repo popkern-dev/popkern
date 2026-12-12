@@ -266,6 +266,6 @@ pub(super) fn author_exact_pcurve(
             Err(_) => return false,
         }
     };
-    brep.half_edges[he].pcurve = Some(pcurve);
+    brep.set_fin_pcurve(he, Some(pcurve));
     true
 }

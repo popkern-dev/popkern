@@ -50,11 +50,16 @@ pub enum Mechanism {
     /// (`geometry/intersection/surface_surface_fastpath.rs`). Off, they
     /// march: a test measuring the arms against marching selects it.
     AnalyticTorusIntersection,
+    /// In builds with debug assertions, a journal mark keeps the body's
+    /// geometry and reading the changes panics on a value changed without
+    /// a stamp (`topology/edit_journal_shadow.rs`). Off, a test writing a
+    /// field directly shows the panic is the shadow check's.
+    EditJournalShadow,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 8] = [
+    pub const ALL: [Mechanism; 9] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -63,6 +68,7 @@ impl Mechanism {
         Mechanism::CoincidentGlueBeforeContacts,
         Mechanism::ComplexPrimary,
         Mechanism::AnalyticTorusIntersection,
+        Mechanism::EditJournalShadow,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -77,6 +83,7 @@ impl Mechanism {
             Mechanism::CoincidentGlueBeforeContacts => "CoincidentGlueBeforeContacts",
             Mechanism::ComplexPrimary => "ComplexPrimary",
             Mechanism::AnalyticTorusIntersection => "AnalyticTorusIntersection",
+            Mechanism::EditJournalShadow => "EditJournalShadow",
         }
     }
 

@@ -256,9 +256,7 @@ fn weld_one(
     let (a, b) = if primary_from_v0 { (q0, q1) } else { (q1, q0) };
     let line = popkern_core::geometry::CurveOnEdge::line_segment(a, b, tolerance.linear())
         .ok_or("degenerate seam span")?;
-    if let Some(em) = brep.edges.get_mut(c.seam_edge) {
-        em.curve = Some(line);
-    }
+    brep.set_edge_curve(c.seam_edge, Some(line));
     // Iso pcurves in both strip charts via projection.
     let faces: Vec<FaceHandle> = {
         let e = brep.edges.get(c.seam_edge).ok_or("seam gone")?;

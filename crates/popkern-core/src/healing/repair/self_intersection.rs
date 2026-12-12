@@ -247,7 +247,7 @@ pub fn repair_self_intersection(brep: &mut BRep, face: FaceHandle) -> SelfInters
 
     // Replace the face surface with the smoothed NURBS.
     let orientation = surface_on_face.orientation;
-    if let Some(f) = brep.faces.get_mut(face) {
+    if let Some(f) = brep.face_mut(face) {
         f.surface = Some(crate::geometry::SurfaceOnFace {
             geometry: SurfaceGeometry::Nurbs(smoothed),
             orientation,
@@ -268,7 +268,7 @@ pub fn repair_self_intersection(brep: &mut BRep, face: FaceHandle) -> SelfInters
         }
     } else {
         // Revert: restore original surface since smoothing didn't help.
-        if let Some(f) = brep.faces.get_mut(face) {
+        if let Some(f) = brep.face_mut(face) {
             f.surface = Some(crate::geometry::SurfaceOnFace {
                 geometry: SurfaceGeometry::Nurbs(original_nurbs),
                 orientation,
@@ -456,7 +456,7 @@ pub fn repair_by_splitting(
 
     match split_result {
         Some(trimmed) => {
-            if let Some(f) = brep.faces.get_mut(face) {
+            if let Some(f) = brep.face_mut(face) {
                 f.surface = Some(crate::geometry::SurfaceOnFace {
                     geometry: SurfaceGeometry::Nurbs(trimmed),
                     orientation,

@@ -312,7 +312,7 @@ fn execute_face_ring(
         brep.half_edges[side].next = next;
         brep.half_edges[next].prev = side;
         brep.half_edges[side].loop_ = loop_handle;
-        brep.half_edges[side].pcurve = None;
+        brep.set_fin_pcurve(side, None);
     }
     brep.loops[loop_handle].half_edge = chain[0];
     Some(seam_vertices)

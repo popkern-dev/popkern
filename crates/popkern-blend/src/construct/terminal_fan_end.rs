@@ -258,13 +258,9 @@ fn settle(
             .map_err(|_| Reason::FanEndRejected)?;
         vertices.push(result.vertex);
     }
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = crossings[0];
-    }
+    brep.set_vertex_position(c.corner, crossings[0]);
     for (j, &v) in vertices.iter().enumerate() {
-        if let Some(vx) = brep.vertices.get_mut(v) {
-            vx.position = crossings[j];
-        }
+        brep.set_vertex_position(v, crossings[j]);
     }
 
     // Strip-side half-edges of the chain, in order: he_in, the
@@ -351,23 +347,17 @@ fn commit_stub(
     band: Option<f64>,
     pos_tol: f64,
 ) -> Result<(), Reason> {
-    if let Some(e) = brep.edges.get_mut(stub.edge) {
-        e.curve = Some(stub.curve);
-    }
+    brep.set_edge_curve(stub.edge, Some(stub.curve));
     if let Some(band) = band.filter(|b| *b > pos_tol)
         && brep.edges.contains_key(stub.edge)
     {
         brep.floor_edge(stub.edge, band);
     }
-    if let Some(he) = brep.half_edges.get_mut(stub.strip_half_edge) {
-        he.pcurve = Some(stub.strip_pcurve.clone());
-    }
+    brep.set_fin_pcurve(stub.strip_half_edge, Some(stub.strip_pcurve.clone()));
     brep.set_face_use_pcurve(strip_face, stub.strip_half_edge, stub.strip_pcurve);
     // A fan end always has its cap across the stub.
     let cap_he = stub.cap_half_edge.ok_or(Reason::FanEndRejected)?;
-    if let Some(tw) = brep.half_edges.get_mut(cap_he) {
-        tw.pcurve = Some(stub.cap_pcurve.clone());
-    }
+    brep.set_fin_pcurve(cap_he, Some(stub.cap_pcurve.clone()));
     let cap = face_of(brep, cap_he).ok_or(Reason::FanEndRejected)?;
     brep.set_face_use_pcurve(cap, cap_he, stub.cap_pcurve);
     Ok(())

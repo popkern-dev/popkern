@@ -189,7 +189,7 @@ pub(super) fn reproject_loop_pcurves_onto_gregory(
         if matches!(surface, SurfaceGeometry::Gregory(_)) {
             record_boundary_evidence_from_pcurve(brep, he, &fitted_pcurve);
         }
-        brep.half_edges[he].pcurve = Some(fitted_pcurve);
+        brep.set_fin_pcurve(he, Some(fitted_pcurve));
     }
     if matches!(surface, SurfaceGeometry::Gregory(_)) {
         record_unclassified_gregory_outer_loop_boundaries(brep, &hes);
@@ -392,9 +392,12 @@ pub(super) fn author_missing_outer_loop_pcurves_from_vertices(brep: &mut BRep, f
         {
             let start_uv = helpers::project_to_uv(&surface, &origin.position);
             let end_uv = helpers::project_to_uv(&surface, &end.position);
-            brep.half_edges[cursor].pcurve = Some(popkern_core::geometry::pcurve::Pcurve::linear(
-                start_uv, end_uv, 0.0, 1.0,
-            ));
+            brep.set_fin_pcurve(
+                cursor,
+                Some(popkern_core::geometry::pcurve::Pcurve::linear(
+                    start_uv, end_uv, 0.0, 1.0,
+                )),
+            );
         }
         cursor = he.next;
         if cursor == start {

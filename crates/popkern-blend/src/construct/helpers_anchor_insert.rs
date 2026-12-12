@@ -218,13 +218,10 @@ pub(in crate::construct) fn insert_anchor_with_spur(
     let mev = brep
         .mev(he, position)
         .map_err(|e| format!("anchor spur mev failed: {e}"))?;
-    if let Some(e) = brep.edges.get_mut(mev.edge) {
-        e.curve = popkern_core::geometry::CurveOnEdge::line_segment(
-            origin_pos,
-            position,
-            tolerance.linear(),
-        );
-    }
+    brep.set_edge_curve(
+        mev.edge,
+        popkern_core::geometry::CurveOnEdge::line_segment(origin_pos, position, tolerance.linear()),
+    );
     if popkern_core::trace::trace_enabled("anchor") {
         eprintln!(
             "[anchor] interior anchor spur on {face:?}: {origin_pos:?} -> {position:?} (vertex {:?})",
@@ -290,13 +287,10 @@ pub(in crate::construct) fn insert_interior_rail_spur(
     let mev = brep
         .mev(he, position)
         .map_err(|e| format!("interior-rail spur mev failed: {e}"))?;
-    if let Some(e) = brep.edges.get_mut(mev.edge) {
-        e.curve = popkern_core::geometry::CurveOnEdge::line_segment(
-            corner_pos,
-            position,
-            tolerance.linear(),
-        );
-    }
+    brep.set_edge_curve(
+        mev.edge,
+        popkern_core::geometry::CurveOnEdge::line_segment(corner_pos, position, tolerance.linear()),
+    );
     if popkern_core::trace::trace_enabled("anchor") {
         eprintln!(
             "[anchor] interior-rail spur on {face:?}: corner {corner:?} {corner_pos:?} -> {position:?} (vertex {:?})",

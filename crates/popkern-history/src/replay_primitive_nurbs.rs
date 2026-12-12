@@ -328,11 +328,14 @@ fn attach_boundary_curves(brep: &mut BRep, surface: &NurbsSurface, tolerance: To
             } else {
                 continue;
             };
-            brep.edges[eh].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Nurbs(c.clone()),
-                t_start,
-                t_end,
-            });
+            brep.set_edge_curve(
+                eh,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Nurbs(c.clone()),
+                    t_start,
+                    t_end,
+                }),
+            );
             // Its pcurve on the face: the iso-line it is in the chart.
             let uv = |t: f64| match k {
                 0 => (u0, t),
@@ -340,8 +343,10 @@ fn attach_boundary_curves(brep: &mut BRep, surface: &NurbsSurface, tolerance: To
                 2 => (t, v0),
                 _ => (t, v1),
             };
-            brep.half_edges[he].pcurve =
-                Some(Pcurve::linear(uv(t_start), uv(t_end), t_start, t_end));
+            brep.set_fin_pcurve(
+                he,
+                Some(Pcurve::linear(uv(t_start), uv(t_end), t_start, t_end)),
+            );
             break;
         }
     }

@@ -436,7 +436,7 @@ fn copy_component_brep(
     }
     for (old, half_edge) in &src.half_edges {
         let new = half_edges[&old];
-        out.half_edges[new].origin = vertices[&half_edge.origin];
+        out.set_fin_origin(new, vertices[&half_edge.origin]);
         match half_edge.mate() {
             Some(mate) => out.half_edges[new].set_mate(remap_half_edge(mate, &half_edges)),
             None => out.half_edges[new].clear_mate(),

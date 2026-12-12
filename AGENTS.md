@@ -717,12 +717,12 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   stamps; `structural_tolerance_writers` forbids writes elsewhere). An
   operation stamps nothing it did not touch; an operand coarser than the
   operation enters with its defaults explicit
-  (`keep_effective_tolerances_at`); a boolean's producers say what they
-  touched: the cellular assembly records each carried edge's operand
-  source (`Carried::sources`), and a carried edge is measured only when
-  it no longer equals its source by value (curve, ends, fin pcurves:
-  `serve_tolerances::reauthored_carried`), never by guessing from
-  trims; a fin straying past the ceiling is re-projected (improve or
+  (`keep_effective_tolerances_at`); a boolean's carried edges are compared with
+  their operand sources once where the assembly finishes
+  (`Carried::mark_finished`, `BRep::edge_equals`: curve, ends, fin
+  pcurves on the same surfaces) and every later write is read from the
+  edit journal (`Carried::unchanged`), never guessed from trims; a
+  producer editing a clone in place settles `Touched::since(mark)`; a fin straying past the ceiling is re-projected (improve or
   revert), a seam unwrap kept only where it cures the fin
   (`tolerance_policy_rebuild.rs`: an improved but still straying lift
   dragged a seam use onto the wrong side); past the ceiling a producer
@@ -743,6 +743,21 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   (`export_step_with_report`); import keeps the file's, and re-measures
   stamps from geometry, so a round trip keeps each within 2x
   (`step_tolerance_roundtrip` example over the CAx-IF corpus).
+- **Edit journal (PK-1394)** — a fin's pcurve or origin, an edge's
+  curve, a vertex's position and a face's surface are written only
+  through the journal (`topology/edit_journal.rs`: `set_fin_pcurve`,
+  `set_fin_origin`, `set_edge_curve`, `set_vertex_position`,
+  `set_face_surface`, the `edit_*` closures, or the stamped accessors
+  `fin_mut`, `edge_mut`, `vertex_mut`, `face_mut`; face-use pcurves
+  through their storage methods). Stamps sit in side tables on the body
+  (not serialized; a clone keeps them, a fresh body has its own id), and
+  `journal_mark` / `changes_since` read what changed after a mark
+  (`Changes::edges`: new edges or fins, written curves or pcurves, moved
+  or new ends, fins on faces whose surface was written or that are new).
+  `structural_geometry_writers` forbids raw writes (indexed, `get_mut`
+  chains, bindings from raw mutable access); in debug builds a mark keeps
+  the values and `changes_since` panics on a value changed without a
+  stamp (`Mechanism::EditJournalShadow`). Reads stay plain field reads.
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

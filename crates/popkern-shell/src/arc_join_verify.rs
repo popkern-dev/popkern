@@ -53,7 +53,7 @@ pub(crate) fn rebuild_rim_edge_curve(
     let Some((rail, _dev)) = offset_rail(&curve, offset, None, tolerance) else {
         return false;
     };
-    if let Some(edge) = skin.edges.get_mut(eh) {
+    if let Some(edge) = skin.edge_mut(eh) {
         edge.curve = Some(rail);
         true
     } else {

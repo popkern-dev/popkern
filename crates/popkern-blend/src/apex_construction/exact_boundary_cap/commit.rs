@@ -83,10 +83,13 @@ fn commit_validated_inputs(
                 Some(sector.cap_face),
             )
         })?;
-        brep.faces[sector.cap_face].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Nurbs(surface.surface.clone()),
-            orientation: true,
-        });
+        brep.set_face_surface(
+            sector.cap_face,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Nurbs(surface.surface.clone()),
+                orientation: true,
+            }),
+        );
 
         for pair in pcurves
             .pairs
@@ -108,7 +111,7 @@ fn commit_validated_inputs(
             let support_half_edge = seam.support_half_edge;
             let seam_support_face = seam.support_face;
             normalize_semantic_line_edge_curve(brep, pair.edge);
-            brep.half_edges[cap_half_edge].pcurve = Some(pair.cap_pcurve.clone());
+            brep.set_fin_pcurve(cap_half_edge, Some(pair.cap_pcurve.clone()));
             let cap_surface = brep.faces[sector.cap_face]
                 .surface
                 .as_ref()
@@ -249,8 +252,8 @@ fn commit_validated_inputs(
                 support_pcurve,
                 &support_surface,
             );
-            brep.half_edges[cap_half_edge].pcurve = Some(cap_pcurve.clone());
-            brep.half_edges[support_half_edge].pcurve = Some(support_pcurve.clone());
+            brep.set_fin_pcurve(cap_half_edge, Some(cap_pcurve.clone()));
+            brep.set_fin_pcurve(support_half_edge, Some(support_pcurve.clone()));
             let live_pair_tolerance = brep.tolerance.linear().max(5.0e-2);
             let live_pair = live_pcurve_pair_residual(
                 &cap_pcurve,
@@ -295,7 +298,7 @@ fn commit_validated_inputs(
                     &cap_pcurve,
                     &cap_surface,
                 ) {
-                    brep.edges[cap_edge].curve = Some(cap_curve);
+                    brep.set_edge_curve(cap_edge, Some(cap_curve));
                 }
                 if support_edge != cap_edge
                     && let Some(support_curve) = curve_from_pcurve_in_edge_direction(
@@ -306,7 +309,7 @@ fn commit_validated_inputs(
                         &support_surface,
                     )
                 {
-                    brep.edges[support_edge].curve = Some(support_curve);
+                    brep.set_edge_curve(support_edge, Some(support_curve));
                 }
                 continue;
             }
@@ -353,7 +356,7 @@ fn commit_validated_inputs(
             } else {
                 support_pcurve
             };
-            brep.half_edges[support_half_edge].pcurve = Some(support_pcurve.clone());
+            brep.set_fin_pcurve(support_half_edge, Some(support_pcurve.clone()));
             let shared_trim_tolerance = brep.tolerance.linear().max(5.0e-3);
             if let Err(failure) = commit_shared_trim_edge_transactionally(
                 brep,

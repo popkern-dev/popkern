@@ -351,7 +351,7 @@ fn reauthor_edge_curve_from_topology_vertices(
             "kp20 support-cell boundary reconciliation found degenerate shared edge".into(),
         ));
     };
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Ok(())
 }
 

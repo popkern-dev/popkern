@@ -85,6 +85,9 @@ pub use brep_nonmanifold_policy::{
 
 pub mod coincidence_reading;
 mod edge_tolerance_measure;
+pub mod edit_journal;
+mod edit_journal_carry;
+mod edit_journal_shadow;
 mod loop_chart_continuity;
 mod pcurve_end_snap;
 mod pcurve_image_check;

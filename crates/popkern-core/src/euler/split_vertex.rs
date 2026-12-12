@@ -185,7 +185,7 @@ impl BRep {
 
         // Re-home the sector.
         for &he in &moved {
-            self.half_edges[he].origin = new_vertex;
+            self.set_fin_origin(he, new_vertex);
         }
 
         // Splice cut wedge 1: cut1_in -> c_vu -> he_first.

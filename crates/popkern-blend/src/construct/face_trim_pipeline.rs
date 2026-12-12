@@ -335,11 +335,13 @@ pub(super) fn apply_face_trim_pipeline(
         // both trims can partition one face) — the merge is already
         // done; assign the fillet surface and attach pcurves.
         if s1.consumed == s2.consumed {
-            result.faces[s1.consumed].surface =
+            result.set_face_surface(
+                s1.consumed,
                 Some(popkern_core::geometry::surface::SurfaceOnFace {
                     geometry: eg.surface.clone(),
                     orientation: true,
-                });
+                }),
+            );
             merged_consumed.insert(s1.consumed);
             fillet_faces.insert(*idx, s1.consumed);
             let params = pcurve_attach::FilletPcurveParams {

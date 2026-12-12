@@ -200,7 +200,7 @@ pub(crate) fn splice_overflow(
     // The merged face takes the overflow surface, wound like the rolling
     // strip relative to its chart.
     let orientation = matching_orientation(&b, t_main, plan, section_1)?;
-    if let Some(face) = b.faces.get_mut(omega) {
+    if let Some(face) = b.face_mut(omega) {
         face.surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Nurbs(plan.surface.clone()),
             orientation,
@@ -219,9 +219,7 @@ pub(crate) fn splice_overflow(
     // off its edge on the F piece between the two).
     for &face in &touched {
         for h in face_half_edges(&b, face) {
-            if let Some(he) = b.half_edges.get_mut(h) {
-                he.pcurve = None;
-            }
+            b.set_fin_pcurve(h, None);
             b.face_use_pcurves
                 .remove(&popkern_core::topology::FaceUseTrimKey { face, half_edge: h });
         }
@@ -357,7 +355,7 @@ fn reauthor_wall(
     for v in interior {
         let old = b.vertices[v].position;
         let new = contact.point_at(param_of(&old));
-        b.vertices[v].position = new;
+        b.set_vertex_position(v, new);
         // Straight edges meeting the moved vertex follow it.
         let outgoing: Vec<HalfEdgeHandle> = b
             .half_edges
@@ -377,7 +375,7 @@ fn reauthor_wall(
             } else {
                 (other, new)
             };
-            let Some(edge) = b.edges.get_mut(e) else {
+            let Some(edge) = b.edge_mut(e) else {
                 continue;
             };
             let straight = match edge.curve.as_ref().map(|c| &c.geometry) {
@@ -420,9 +418,7 @@ fn reauthor_wall(
                 t_end: r0 + r1 - tz,
             }
         };
-        if let Some(edge) = b.edges.get_mut(e) {
-            edge.curve = Some(geometry);
-        }
+        b.set_edge_curve(e, Some(geometry));
     }
     Ok(())
 }

@@ -404,14 +404,17 @@ pub(crate) fn restore_corner_group(
         let (far, _) = restored[i];
         let dir = far - corner_pos;
         if dir.length() > 1e-12 {
-            out.edges[edge].curve = Some(CurveOnEdge {
-                geometry: CurveGeometry::Line {
-                    origin: corner_pos,
-                    direction: dir,
-                },
-                t_start: 0.0,
-                t_end: 1.0,
-            });
+            out.set_edge_curve(
+                edge,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Line {
+                        origin: corner_pos,
+                        direction: dir,
+                    },
+                    t_start: 0.0,
+                    t_end: 1.0,
+                }),
+            );
         }
     }
 
@@ -432,7 +435,7 @@ pub(crate) fn restore_corner_group(
                 .total_cmp(&plane_deviation(&q.geometry, &positions))
         });
         if let Some(sof) = best {
-            out.faces[f].surface = Some(sof.clone());
+            out.set_face_surface(f, Some(sof.clone()));
         }
     }
 

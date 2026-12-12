@@ -169,8 +169,8 @@ pub(crate) fn apply_corner_plan(
     //    tangent vertices. `he_out_a` now starts at `t1`, and its
     //    underlying edge's curve is a line from `t1` to `v_a_far`.
     //    Same for `he_out_b` with `t2` and `v_b_far`.
-    brep.half_edges[plan.he_out_a].origin = v_t1;
-    brep.half_edges[plan.he_out_b].origin = v_t2;
+    brep.set_fin_origin(plan.he_out_a, v_t1);
+    brep.set_fin_origin(plan.he_out_b, v_t2);
 
     // Rebuild the two support edges' curves after their endpoints
     // moved onto the tangent points. For `Line` edges this writes

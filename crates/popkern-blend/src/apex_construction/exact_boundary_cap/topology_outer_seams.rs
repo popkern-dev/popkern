@@ -196,9 +196,7 @@ fn rehydrate_unsurfaced_support_face(
     else {
         return;
     };
-    if let Some(face_data) = brep.faces.get_mut(support_face) {
-        face_data.surface = Some(surface);
-    }
+    brep.set_face_surface(support_face, Some(surface));
 }
 
 fn best_surface_for_loop(
