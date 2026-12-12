@@ -77,6 +77,8 @@ pub struct Touched {
     pub edge_floors: Vec<(EdgeHandle, f64)>,
     /// Vertex floors a producer knows beyond the measure.
     pub vertex_floors: Vec<(VertexHandle, f64)>,
+    /// Under `Admit`, the producer's own growth bound (`None`: the body's).
+    pub growth_bound: Option<f64>,
     /// The largest end gap a vertex absorbs, for every vertex: a gap
     /// past it is a defect the closure checks must see, not a tolerance
     /// (an imported file's declared precision). `None`: the body's
@@ -172,10 +174,11 @@ impl BRep {
             .copied()
             .filter(|e| self.edges.contains_key(*e))
             .collect();
-        let growth_bound = if touched.past_ceiling == PastCeiling::Admit {
-            GROWTH_PER_SIZE * self.body_diagonal()
-        } else {
-            f64::INFINITY
+        let growth_bound = match touched.past_ceiling {
+            PastCeiling::Admit => touched
+                .growth_bound
+                .unwrap_or(GROWTH_PER_SIZE * self.body_diagonal()),
+            _ => f64::INFINITY,
         };
         for &e in &edges {
             let rebuilt = touched.rebuilt.contains(&e);
@@ -264,7 +267,7 @@ impl BRep {
         vertices.retain(|v| self.vertices.contains_key(*v));
         if vertices.is_empty() {
             if touched.past_ceiling == PastCeiling::Admit {
-                self.admit_growth(&mut report);
+                self.admit_growth(&mut report, growth_bound);
             }
             return report;
         }
@@ -329,22 +332,23 @@ impl BRep {
             }
         }
         if touched.past_ceiling == PastCeiling::Admit {
-            self.admit_growth(&mut report);
+            self.admit_growth(&mut report, growth_bound);
         }
         report
     }
 
     /// The relative ceiling (contract item 10): a stamp this settle wrote
-    /// past the imprecision ceiling but within [`GROWTH_PER_SIZE`] of the
+    /// past the imprecision ceiling but within `bound` (the producer's, else
+    /// [`GROWTH_PER_SIZE`] of the
     /// body's diagonal raises the ceiling to cover it (recorded in the
     /// report and traced under `POPKERN_TRACE=tolerance-growth`); a larger
     /// one leaves the ceiling, and validation refuses it.
-    fn admit_growth(&mut self, report: &mut SettleReport) {
+    fn admit_growth(&mut self, report: &mut SettleReport, bound: f64) {
         if report.largest <= self.max_imprecision {
             return;
         }
         let diagonal = self.body_diagonal();
-        if !diagonal.is_finite() || report.largest > GROWTH_PER_SIZE * diagonal {
+        if !diagonal.is_finite() || !bound.is_finite() || report.largest > bound {
             return;
         }
         let ceiling = report.largest * 1.01;

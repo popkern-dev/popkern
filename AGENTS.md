@@ -699,21 +699,47 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   `None` reads the body's linear tolerance. One measure
   (`topology/tolerance_measure.rs`: fin deviation, the larger one-sided
   point-set distance between the curve and the fin's image, screened at
-  matched fractions; end gaps) and one writer (`topology/tolerance_policy*`:
+  matched fractions at least two per knot span of the curve or pcurve
+  (`span_stations`: a hook inside a dense fit's span was missed) and
+  offset by a golden phase so stations never sit on a fit's nodes,
+  projected past the reach; candidates found by scanning both end
+  brackets (sub-stations halving toward the end: a re-anchored end's
+  hook) and two stations either side of the eight highest station
+  maxima, ranked by the function itself and the best two refined, only
+  above a quarter of the reach (golden section alone took a side bump
+  beside a spike);
+  the fins found by walking the edge's ring, `edge_fins`; end gaps) and
+  one writer (`topology/tolerance_policy*`:
   producers report what they touched in `Touched`, `settle_tolerances`
   stamps; `structural_tolerance_writers` forbids writes elsewhere). An
   operation stamps nothing it did not touch; an operand coarser than the
   operation enters with its defaults explicit
-  (`keep_effective_tolerances_at`); a similarity scales stamps
+  (`keep_effective_tolerances_at`); a boolean's producers say what they
+  touched: the cellular assembly records each carried edge's operand
+  source (`Carried::sources`), and a carried edge is measured only when
+  it no longer equals its source by value (curve, ends, fin pcurves:
+  `serve_tolerances::reauthored_carried`), never by guessing from
+  trims; a fin straying past the ceiling is re-projected (improve or
+  revert), a seam unwrap kept only where it cures the fin
+  (`tolerance_policy_rebuild.rs`: an improved but still straying lift
+  dragged a seam use onto the wrong side); past the ceiling a producer
+  may admit growth within its own
+  bound (`Touched::growth_bound`: a blend's is ten ceilings, else the
+  body's size bound), else the result declines; a similarity scales stamps
   (`scale_tolerances`); a body stored before the contract settles on
   load (`tolerance_contract`, `POPKERN_TRACE=tolerance-load`). `validate()`
   refuses an edge wider than an end vertex; `BRep::tolerance_census`
-  counts how a body stands (`CORPUS_CENSUS=1` on the corpus replay,
+  counts how a body stands, its 1024-station audit gating on readings
+  past an edge's stamp (`audit_past_stamp`, as ACIS and Parasolid check
+  geometry against the stored tolerance; excesses over the measure are
+  reported) (`CORPUS_CENSUS=1` on the corpus replay,
   `STEP_CENSUS=<file>` on the STEP corpus example). Coincidence reads
   radii by sum (`coincidence_reading.rs`: an own tolerance past the
   reach, else half the reach). STEP export declares an uncertainty
   covering its stamps within ten linear tolerances and reports the rest
-  (`export_step_with_report`); import keeps the file's.
+  (`export_step_with_report`); import keeps the file's, and re-measures
+  stamps from geometry, so a round trip keeps each within 2x
+  (`step_tolerance_roundtrip` example over the CAx-IF corpus).
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

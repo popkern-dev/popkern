@@ -331,7 +331,7 @@ fn serve(
     super::report_phase(progress, Stage::Merge, 4, elapsed_merge, count_merge);
     finish(
         result,
-        (carried, validated),
+        (carried, validated, &[original_a, original_b]),
         tolerance,
         &|| super::empty::certify_empty_result(op, original_a, original_b),
         Some(op),
@@ -349,7 +349,7 @@ fn serve(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn finish(
     result: BRep,
-    (carried, validated): (&crate::serve_region::Carried, bool),
+    (carried, validated, operands): (&crate::serve_region::Carried, bool, &[&BRep]),
     tolerance: &Tolerance,
     certify_empty: &dyn Fn() -> Result<(), BoolError>,
     op: Option<BoolOperation>,
@@ -422,7 +422,6 @@ pub(crate) fn finish(
         super::helpers::trace_invalid_result(&result);
         return Err(BoolError::ValidationFailed(pc_errors.join("; ")));
     }
-    let trims_before = crate::serve_tolerances::carried_trim_signatures(&result, carried);
     run_output_postprocess(&mut result, tolerance, gate, region, carried);
     super::postprocess::decline_on_unrepairable_stubs(&mut result, tolerance)?;
     crate::postprocess::curveless_edge::repair_or_decline_curveless_edges(&mut result, tolerance)?;
@@ -446,7 +445,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::gate_loop_period_winding(&mut result)
         .map_err(BoolError::ValidationFailed)?;
 
-    crate::serve_tolerances::settle_served(&mut result, carried, &trims_before)?;
+    crate::serve_tolerances::settle_served(&mut result, carried, operands)?;
 
     // The output repairs can remove the last faces (a zero-height
     // sliver ring is all a line contact keeps): the same certificate

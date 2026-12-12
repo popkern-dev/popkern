@@ -27,7 +27,7 @@ mod pcurve_span;
 ///
 /// Holds the geometric form plus the parameter range
 /// `[t_start, t_end]` over which the curve is defined.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pcurve {
     /// The geometric form (analytic or NURBS).
     pub geometry: PcurveGeometry,
@@ -40,7 +40,7 @@ pub struct Pcurve {
 /// Geometric form of a pcurve. Mirrors
 /// [`crate::geometry::curve::CurveGeometry`] but with 2D-native
 /// analytic variants.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum PcurveGeometry {
     /// Linear segment in UV space: the canonical pcurve for
     /// horizontal circles on cylinders, isoparametric edges on any

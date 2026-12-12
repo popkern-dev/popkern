@@ -41,6 +41,10 @@ pub(crate) struct Carried {
     /// vertex there on every face and edge holding it (tangency design
     /// §4.8, W3b).
     pub(crate) contacts: Vec<popkern_core::geometry::Point3>,
+    /// The operand edge each carried edge was built from (the assembly
+    /// records it with the edge): what a carried edge is compared against
+    /// to report whether the boolean re-authored it.
+    pub(crate) sources: SecondaryMap<EdgeHandle, (Operand, EdgeHandle)>,
 }
 
 impl Carried {

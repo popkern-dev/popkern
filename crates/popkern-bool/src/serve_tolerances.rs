@@ -3,92 +3,137 @@
 //! served result's edges settled by the tolerance policy, and the
 //! declines a trim past the growth bound or the ceiling forces.
 
-use popkern_core::geometry::curve::CurveEval;
-use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
+use std::collections::BTreeSet;
+
+use popkern_core::geometry::Point3;
+use popkern_core::geometry::pcurve::Pcurve;
+use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
 use crate::error::BoolError;
 use crate::serve_region::Carried;
 
-/// A cheap signature of a carried fin: its trim's image and its edge's
-/// curve at three fractions each, with their parameter ranges, enough to
-/// tell a fin the output repairs re-authored (its trim, or its curve when
-/// a junction moved a vertex) from one left as it was.
-pub(crate) type TrimSignatures =
-    std::collections::BTreeMap<HalfEdgeHandle, (Option<FaceHandle>, [f64; 12])>;
+/// The positions of the ends of the edge whose canonical half-edge is `he`.
+fn edge_ends(brep: &BRep, he: HalfEdgeHandle) -> Option<[Point3; 2]> {
+    let h = brep.half_edges.get(he)?;
+    let next = brep.half_edges.get(h.next)?;
+    Some([
+        brep.vertices.get(h.origin)?.position,
+        brep.vertices.get(next.origin)?.position,
+    ])
+}
 
-/// The fins of `result`'s carried edges before the output repairs.
-pub(crate) fn carried_trim_signatures(result: &BRep, carried: &Carried) -> TrimSignatures {
-    result
-        .half_edges
+/// The carried edges of `result` the cellular assembly re-authored: a fin
+/// whose trim is neither its source edge's trim nor its reverse, a curve
+/// that is neither the source's nor the source run the other way, or ends
+/// that moved (the assembly's report, read against each carried edge's
+/// source in `operands`, by operand index).
+pub(crate) fn reauthored_carried(
+    result: &BRep,
+    carried: &Carried,
+    operands: &[&BRep],
+) -> BTreeSet<EdgeHandle> {
+    carried
+        .sources
         .iter()
-        .filter(|(_, h)| carried.edges.contains_key(h.edge))
-        .map(|(k, _)| (k, (face_of(result, k), signature(result, k))))
+        .filter(|&(re, &(operand, se))| {
+            operands
+                .get(operand.index())
+                .is_none_or(|source| !kept_from_source(result, re, source, se))
+        })
+        .map(|(re, _)| re)
         .collect()
 }
 
-fn face_of(brep: &BRep, he: HalfEdgeHandle) -> Option<FaceHandle> {
-    let h = brep.half_edges.get(he)?;
-    brep.loops.get(h.loop_).map(|l| l.face)
-}
-
-fn signature(brep: &BRep, he: HalfEdgeHandle) -> [f64; 12] {
-    let mut sig = [f64::NAN; 12];
-    let Some(h) = brep.half_edges.get(he) else {
-        return sig;
+fn kept_from_source(result: &BRep, re: EdgeHandle, source: &BRep, se: EdgeHandle) -> bool {
+    let (Some(r), Some(s)) = (result.edges.get(re), source.edges.get(se)) else {
+        return false;
     };
-    if let Some(pc) = h.pcurve.as_ref() {
-        let (a, z) = (pc.t_start, pc.t_end);
-        let (p, q, r) = (pc.point_at(a), pc.point_at(0.5 * (a + z)), pc.point_at(z));
-        sig[..6].copy_from_slice(&[p.x + p.y, q.x, q.y, r.x + r.y, a, z]);
+    let same_curve = match (&r.curve, &s.curve) {
+        (None, None) => true,
+        (Some(a), Some(b)) => {
+            a.geometry == b.geometry
+                && ((a.t_start, a.t_end) == (b.t_start, b.t_end)
+                    || (a.t_start, a.t_end) == (b.t_end, b.t_start))
+        }
+        _ => false,
+    };
+    if !same_curve {
+        return false;
     }
-    if let Some(c) = brep.edges.get(h.edge).and_then(|e| e.curve.as_ref()) {
-        let (a, z) = (c.t_start, c.t_end);
-        let g = &c.geometry;
-        let (p, q, r) = (g.point_at(a), g.point_at(0.5 * (a + z)), g.point_at(z));
-        sig[6..].copy_from_slice(&[p.x + p.y + p.z, q.x, q.y + q.z, r.x + r.y + r.z, a, z]);
+    let ends = |b: &BRep, he| {
+        edge_ends(b, he).map(|[p, q]| {
+            let key = |x: Point3| (x.x.to_bits(), x.y.to_bits(), x.z.to_bits());
+            let (a, c) = (key(p), key(q));
+            if a <= c { (a, c) } else { (c, a) }
+        })
+    };
+    if ends(result, r.half_edge).is_none() || ends(result, r.half_edge) != ends(source, s.half_edge)
+    {
+        return false;
     }
-    sig
+    // Each fin keeps a source fin's trim (or its reverse) on the same
+    // surface: a fin whose trim stands as in its operand but whose face
+    // took a coincident neighbour's surface strays from it (a carried edge
+    // 3.9e-6 off in an N-ary union).
+    fn surface(b: &BRep, h: HalfEdgeHandle) -> Option<&SurfaceGeometry> {
+        let he = b.half_edges.get(h)?;
+        let face = b.faces.get(b.loops.get(he.loop_)?.face)?;
+        face.surface.as_ref().map(|s| &s.geometry)
+    }
+    let source_fins: Vec<(&Pcurve, Option<&SurfaceGeometry>)> = source
+        .edge_fins(se)
+        .into_iter()
+        .filter_map(|h| {
+            Some((
+                source.half_edges.get(h)?.pcurve.as_ref()?,
+                surface(source, h),
+            ))
+        })
+        .collect();
+    result.edge_fins(re).into_iter().all(|h| {
+        let Some(pc) = result.half_edges.get(h).and_then(|he| he.pcurve.as_ref()) else {
+            return false;
+        };
+        let on = surface(result, h);
+        let same_surface = |ss: &Option<&SurfaceGeometry>| match (ss, &on) {
+            (Some(a), Some(b)) => std::ptr::eq(*a, *b) || a == b,
+            (None, None) => true,
+            _ => false,
+        };
+        source_fins
+            .iter()
+            .any(|(st, ss)| *st == pc && same_surface(ss))
+            || source_fins
+                .iter()
+                .any(|(st, ss)| same_surface(ss) && st.reversed() == *pc)
+    })
 }
 
-/// Bitwise equality: a NaN slot (no trim, no curve) equals itself.
-fn same(a: &[f64; 12], b: &[f64; 12]) -> bool {
-    a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
-}
-
-/// Settle `result`'s edges the boolean built and the carried edges whose
-/// trims the output repairs re-authored (`before`: carried edges 4.9e-6
-/// and 8.5e-6 off their trims, unstamped, on faces the serve region reads
-/// intact), and its vertices; decline where a trim disagrees with its
-/// curve past what a stamp may cover. Untouched carried edges keep their
-/// operands' stamps (measuring every edge made a disc's 64th slot cut
-/// 3.6x its first).
+/// Settle `result`'s edges the boolean built and the carried edges it
+/// re-authored anywhere between assembly and serve (the assembly, the
+/// pcurve completion and junction reconciliation, the output repairs:
+/// read against each carried edge's source in `operands`), and its
+/// vertices; decline where a trim disagrees with its curve past what a
+/// stamp may cover. Untouched carried edges keep their operands' stamps
+/// (measuring every edge made a disc's 64th slot cut 3.6x its first). The
+/// edges are those the boolean reports by construction, never inferred
+/// from where an edge lies; a carried edge without a source is measured.
 pub(crate) fn settle_served(
     result: &mut BRep,
     carried: &Carried,
-    before: &TrimSignatures,
+    operands: &[&BRep],
 ) -> Result<(), BoolError> {
-    // Edges built here, and carried edges on faces the assembly touched
-    // (a fragment's carried trims re-authored there: 1.3e-6..3.9e-6 off
-    // in three-body folds, operands clean at entry).
-    let region = crate::serve_region::ServeRegion::of(result, carried);
-    let mut measured: std::collections::BTreeSet<_> = result
+    let reauthored = reauthored_carried(result, carried, operands);
+    let measured: BTreeSet<_> = result
         .edges
         .keys()
-        .filter(|&e| !carried.edges.contains_key(e) || region.admits_edge(result, e))
+        .filter(|&e| {
+            !carried.edges.contains_key(e)
+                || !carried.sources.contains_key(e)
+                || reauthored.contains(&e)
+        })
         .collect();
-    // A carried edge is measured when one of its fins is new (a repair
-    // rebuilt the loop), moved to another face, or re-authored.
-    for (h, he) in &result.half_edges {
-        if !carried.edges.contains_key(he.edge) || measured.contains(&he.edge) {
-            continue;
-        }
-        let kept = before.get(&h).is_some_and(|(face, sig)| {
-            *face == face_of(result, h) && same(&signature(result, h), sig)
-        });
-        if !kept {
-            measured.insert(he.edge);
-        }
-    }
     let settled = result.settle_measured_edges_admitting(|e| measured.contains(&e));
     let raised = settled.raised_edges.clone();
     // Every vertex an edge's tube exceeds holds it (tolerance policy).

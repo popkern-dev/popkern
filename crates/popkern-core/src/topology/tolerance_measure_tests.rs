@@ -145,3 +145,58 @@ fn edge_inconsistency_is_the_worst_fin() {
     let worst = b.edge_inconsistency(edge);
     assert!((2.0e-5 * 0.999..2.0e-5 * 1.01).contains(&worst), "{worst}");
 }
+
+/// A degree-1 pcurve from `s` to `e` with `spans` uniform knot spans,
+/// its first interior control point lifted `h` across the uv line: a
+/// tent inside the first two spans, as a producer dragging an end leaves
+/// in a dense fit.
+fn hooked(pc: &Pcurve, s: (f64, f64), e: (f64, f64), spans: usize, h: f64) -> Pcurve {
+    let (d, n) = ((e.0 - s.0, e.1 - s.1), (-(e.1 - s.1), e.0 - s.0));
+    let len = (n.0 * n.0 + n.1 * n.1).sqrt();
+    let (t0, t1) = (pc.t_start, pc.t_end);
+    let fr: Vec<f64> = (0..=spans).map(|i| i as f64 / spans as f64).collect();
+    let mut knots = vec![t0];
+    knots.extend(fr.iter().map(|f| t0 + (t1 - t0) * f));
+    knots.push(t1);
+    let control_points = fr
+        .iter()
+        .enumerate()
+        .map(|(i, &f)| {
+            let lift = if i == 1 { h } else { 0.0 };
+            Point3::new(
+                s.0 + d.0 * f + n.0 / len * lift,
+                s.1 + d.1 * f + n.1 / len * lift,
+                0.0,
+            )
+        })
+        .collect();
+    let curve = NurbsCurve {
+        degree: 1,
+        knots,
+        control_points,
+        weights: vec![1.0; spans + 1],
+    };
+    let mut out = Pcurve::from_nurbs(curve);
+    out.t_start = t0;
+    out.t_end = t1;
+    out
+}
+
+#[test]
+fn a_hook_inside_a_dense_fits_first_span_is_measured() {
+    // Failing state: at 64 stations (none inside the first two of 352
+    // spans) the screen read the hooked fin as exact and left it
+    // unprojected; two stations a knot span find the tent and the
+    // projection refines its top.
+    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let (h, s, e) = cube_fin(&b);
+    let pc = b.half_edges[h].pcurve.clone().unwrap();
+    let height = 1.0e-5;
+    b.half_edges[h].pcurve = Some(hooked(&pc, s, e, 352, height));
+    let m = b.fin_measure(h).unwrap();
+    assert!(m.projected, "{m:?}");
+    assert!(
+        (height * 0.99..height * 1.01).contains(&m.deviation),
+        "{m:?}"
+    );
+}

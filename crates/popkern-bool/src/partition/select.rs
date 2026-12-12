@@ -194,7 +194,7 @@ impl Partition {
         };
         let body = crate::operation::serve::finish(
             body,
-            (&carried, false),
+            (&carried, false, &operands),
             &self.tolerance,
             &certify_empty,
             None,

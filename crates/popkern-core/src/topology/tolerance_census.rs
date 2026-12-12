@@ -75,6 +75,13 @@ pub struct ToleranceCensus {
     pub audit_excesses: usize,
     /// The largest such excess (0 when none).
     pub worst_audit_excess: f64,
+    /// Fins whose reference measure exceeds their edge's tolerance (the
+    /// edge under-stamped by the denser reading; only counted by
+    /// [`BRep::tolerance_census_audited`]). A sampled measure reads a
+    /// lower bound of the true deviation; the stamp's margin over it is
+    /// what must cover the rest.
+    #[serde(default)]
+    pub audit_past_stamp: usize,
 }
 
 impl ToleranceCensus {
@@ -152,6 +159,9 @@ impl BRep {
                     if !within(r.deviation, m.deviation.max(self.tolerance.linear_reach())) {
                         c.audit_excesses += 1;
                         c.worst_audit_excess = c.worst_audit_excess.max(excess);
+                    }
+                    if !within(r.deviation, t_e.max(self.tolerance.linear_reach())) {
+                        c.audit_past_stamp += 1;
                     }
                 }
             }

@@ -17,6 +17,14 @@ use popkern_core::geometry::Vec3;
 /// neighbourhood's lattice spacing.
 const SPLIT_ROUNDS: usize = 12;
 
+/// Ring samples the split rounds may add, past eight times the rings'
+/// own count: a few long segments resolve within it, and a ring whose
+/// every segment stays uncovered round after round is not converging (a
+/// band's 128 samples doubled toward half a million, each split shifting
+/// the ring, and a corpus scene ran 300 s where it had run 27 s). Past
+/// it the band declines and the atlas takes its next rung.
+const SPLIT_BUDGET: usize = 4096;
+
 /// Mesh the band piece (`rings` charted on one branch of the face chart,
 /// ring 0 its outer boundary): `None` when a ring segment stays uncovered
 /// after every split round or the triangulation fails.
@@ -75,6 +83,8 @@ pub(in crate::boundary_first) fn mesh_band(
         ((tall / cell).ceil() as usize).max(1),
     );
     let cells = (wide / n_u as f64, tall / n_v as f64);
+    let samples = |rings: &[BoundaryRing]| rings.iter().map(|r| r.uv.len()).sum::<usize>();
+    let budget = 8 * samples(&rings) + SPLIT_BUDGET;
     for _ in 0..SPLIT_ROUNDS {
         let index =
             super::super::super::boundary_first_ring_index::RingIndex::new(&rings, su, sv, cells);
@@ -159,9 +169,11 @@ pub(in crate::boundary_first) fn mesh_band(
             ));
         }
         for (ring, ks) in rings.iter_mut().zip(&uncovered) {
-            for &k in ks.iter().rev() {
-                split_segment(brep, (surface, descriptor), ring, k);
-            }
+            split_segments(brep, (surface, descriptor), ring, ks);
+        }
+        if samples(&rings) > budget {
+            why(face, "the ring splits are not converging");
+            return None;
         }
     }
     why(face, "a ring segment stayed uncovered");
@@ -174,16 +186,55 @@ fn why(face: FaceHandle, reason: &str) {
     }
 }
 
-/// Split ring segment `k` at its midpoint: on its edge's curve at the
-/// middle fraction (its parameters the surface's there, on the segment's
-/// branch), or, for a row or slit segment (no edge), at the middle of its
-/// parameters, an iso-line in the band chart.
-fn split_segment(
+/// Split ring segments `ks` (ascending) at their midpoints, the ring
+/// rebuilt in one pass (one insertion per split shifted the whole ring).
+fn split_segments(
+    brep: &BRep,
+    chart: (&SurfaceGeometry, &ChartDescriptor),
+    ring: &mut BoundaryRing,
+    ks: &[usize],
+) {
+    if ks.is_empty() {
+        return;
+    }
+    let n = ring.uv.len();
+    let mut out = BoundaryRing {
+        uv: Vec::with_capacity(n + ks.len()),
+        pos: Vec::with_capacity(n + ks.len()),
+        sources: Vec::with_capacity(n + ks.len()),
+    };
+    let mut next = ks.iter().peekable();
+    for k in 0..n {
+        if next.peek() == Some(&&k) {
+            next.next();
+            let (uv, p, halves) = segment_midpoint(brep, chart, ring, k);
+            out.uv.extend([ring.uv[k], uv]);
+            out.pos.extend([ring.pos[k], p]);
+            out.sources.extend([halves.0, halves.1]);
+        } else {
+            out.uv.push(ring.uv[k]);
+            out.pos.push(ring.pos[k]);
+            out.sources.push(ring.sources[k]);
+        }
+    }
+    *ring = out;
+}
+
+/// A ring segment's source: its edge and fractions at both ends.
+type Source = (EdgeHandle, f64, f64);
+/// A split's point in the chart and in space, and its halves' sources.
+type Midpoint = ((f64, f64), Point3, (Source, Source));
+
+/// Ring segment `k`'s midpoint and its two halves' sources: on its edge's
+/// curve at the middle fraction (its parameters the surface's there, on
+/// the segment's branch), or, for a row or slit segment (no edge), at the
+/// middle of its parameters, an iso-line in the band chart.
+fn segment_midpoint(
     brep: &BRep,
     (surface, descriptor): (&SurfaceGeometry, &ChartDescriptor),
-    ring: &mut BoundaryRing,
+    ring: &BoundaryRing,
     k: usize,
-) {
+) -> Midpoint {
     let n = ring.uv.len();
     let (a, b) = (ring.uv[k], ring.uv[(k + 1) % n]);
     let mid = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
@@ -209,10 +260,7 @@ fn split_segment(
             (ring.sources[k], ring.sources[k]),
         ),
     };
-    ring.uv.insert(k + 1, uv);
-    ring.pos.insert(k + 1, p);
-    ring.sources[k] = halves.0;
-    ring.sources.insert(k + 1, halves.1);
+    (uv, p, halves)
 }
 
 /// The band's face mesh: ring samples keep their positions, interior
@@ -253,5 +301,46 @@ fn materialize(
         face,
         vertices,
         triangles,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use popkern_core::tolerance::Tolerance;
+
+    /// One pass splits every asked segment at its midpoint, in place,
+    /// each half keeping the segment's source (what one insertion per
+    /// split did, without shifting the ring per split).
+    #[test]
+    fn segments_split_in_one_pass_at_their_midpoints() {
+        let plane = SurfaceGeometry::Plane {
+            origin: Point3::new(0.0, 0.0, 0.0),
+            normal: Vec3::new(0.0, 0.0, 1.0),
+            u_axis: Vec3::new(1.0, 0.0, 0.0),
+            v_axis: Vec3::new(0.0, 1.0, 0.0),
+        };
+        let brep = BRep::new(Tolerance::default());
+        let descriptor = ChartDescriptor::of(&plane, &brep.tolerance);
+        let uv = vec![(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0)];
+        let mut ring = BoundaryRing {
+            pos: uv.iter().map(|&(u, v)| Point3::new(u, v, 0.0)).collect(),
+            uv,
+            sources: vec![(EdgeHandle::default(), 0.0, 0.0); 4],
+        };
+        split_segments(&brep, (&plane, &descriptor), &mut ring, &[1, 3]);
+        assert_eq!(
+            ring.uv,
+            vec![
+                (0.0, 0.0),
+                (2.0, 0.0),
+                (2.0, 1.0),
+                (2.0, 2.0),
+                (0.0, 2.0),
+                (0.0, 1.0)
+            ]
+        );
+        assert_eq!((ring.pos.len(), ring.sources.len()), (6, 6));
+        assert!(ring.pos[5].distance_to(&Point3::new(0.0, 1.0, 0.0)) < 1e-12);
     }
 }

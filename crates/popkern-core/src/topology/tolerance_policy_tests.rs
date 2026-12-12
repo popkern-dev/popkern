@@ -87,3 +87,56 @@ fn untouched_entities_keep_their_stamps() {
     b.settle_tolerances(&touched);
     assert_eq!(b.edges[e2].tolerance, Some(3e-5));
 }
+
+#[test]
+fn an_unwrap_that_leaves_a_fin_straying_gives_way_to_the_projection() {
+    // Failing state: a lift that only improved a straying fin was kept
+    // and the re-projection skipped (a closed edge's pcurve lifted onto
+    // one seam side read 0.148 against 0.171; the seam use beside it
+    // followed it and the face meshed its far cap as material). Here the
+    // rim's image jumps a period mid-way and sits 0.05 off along the
+    // axis: the lift removes the jump, not the offset.
+    use crate::geometry::Point3;
+    use crate::geometry::nurbs_curve::NurbsCurve;
+    use crate::geometry::pcurve::Pcurve;
+    use crate::geometry::surface::SurfaceGeometry;
+    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let he = b
+        .half_edges
+        .iter()
+        .find(|(_, h)| {
+            let closed = h.origin == b.half_edges[h.mate().unwrap_or_default()].origin;
+            let face = b.loops[h.loop_].face;
+            closed
+                && matches!(
+                    b.faces[face].surface.as_ref().map(|s| &s.geometry),
+                    Some(SurfaceGeometry::Cylinder { .. })
+                )
+        })
+        .map(|(he, _)| he)
+        .unwrap();
+    let pc = b.half_edges[he].pcurve.clone().unwrap();
+    let (t0, t1) = pc.parameter_range();
+    let (a, z) = (pc.point_at(t0), pc.point_at(t1));
+    let turn = std::f64::consts::TAU * (z.x - a.x).signum();
+    let control_points = (0..5)
+        .map(|k| {
+            let u = a.x + (z.x - a.x) * k as f64 / 4.0 - if k >= 2 { turn } else { 0.0 };
+            Point3::new(u, a.y + 0.05, 0.0)
+        })
+        .collect();
+    b.half_edges[he].pcurve = Some(Pcurve::from_nurbs(NurbsCurve {
+        degree: 1,
+        knots: vec![0.0, 0.0, 0.25, 0.5, 0.75, 1.0, 1.0],
+        control_points,
+        weights: vec![1.0; 5],
+    }));
+    let edge = b.half_edges[he].edge;
+    assert!(b.edge_inconsistency(edge) > 0.5);
+    let mut touched = super::Touched::default();
+    touched.edges.insert(edge);
+    let r = b.settle_tolerances(&touched);
+    assert!(r.fins_rebuilt >= 1, "{r:?}");
+    let d = b.edge_inconsistency(edge);
+    assert!(d < 1e-6, "the projection cures the fin: {d}");
+}

@@ -26,13 +26,15 @@ impl BRep {
             .collect();
         straying
             .into_iter()
-            .filter(|&h| self.rebuild_fin_pcurve(h))
+            .filter(|&h| self.rebuild_fin_pcurve(h, past))
             .count()
     }
 
     /// Re-project fin `h`'s pcurve from its edge's curve; kept only where
-    /// it measures better than the stored one (improve or revert).
-    fn rebuild_fin_pcurve(&mut self, h: HalfEdgeHandle) -> bool {
+    /// it measures better than the stored one (improve or revert). An
+    /// unwrap is tried first and kept only where it cures the fin (within
+    /// `past`, the reading that called it straying).
+    fn rebuild_fin_pcurve(&mut self, h: HalfEdgeHandle, past: f64) -> bool {
         let Some(before) = self.fin_measure(h).map(|m| m.deviation) else {
             return false;
         };
@@ -46,7 +48,7 @@ impl BRep {
         };
         // A pcurve stepping a whole chart period between control points on
         // a closed chart is unwrapped first (exact where it applies).
-        if self.unwrap_fin_pcurve(h, face, before) {
+        if self.unwrap_fin_pcurve(h, face, before.min(past)) {
             return true;
         }
         let Some(original) = self.half_edges[h].pcurve.take() else {
@@ -75,12 +77,16 @@ impl BRep {
     /// chart period of the one before (the chart service's periods): an
     /// imported pcurve starting at v = 0 where its revolved surface closes
     /// at 2π ran its image once round in its first span. Kept only where
-    /// the fin measures better than `before`.
+    /// the fin measures within `within`: a lift that leaves the image
+    /// still straying is no repair (a closed edge's pcurve lifted onto one
+    /// seam side read 0.148 against 0.171 and was kept, the seam use
+    /// beside it followed it onto the same side, and the face's ring ran
+    /// the wrong way round: its far cap meshed as material).
     fn unwrap_fin_pcurve(
         &mut self,
         h: HalfEdgeHandle,
         face: crate::topology::FaceHandle,
-        before: f64,
+        within: f64,
     ) -> bool {
         let Some(surface) = self.faces.get(face).and_then(|f| f.surface.as_ref()) else {
             return false;
@@ -157,7 +163,7 @@ impl BRep {
         candidate.t_start = original.t_start;
         candidate.t_end = original.t_end;
         self.half_edges[h].pcurve = Some(candidate);
-        if self.fin_measure(h).is_some_and(|m| m.deviation < before) {
+        if self.fin_measure(h).is_some_and(|m| m.deviation <= within) {
             true
         } else {
             self.half_edges[h].pcurve = Some(original);

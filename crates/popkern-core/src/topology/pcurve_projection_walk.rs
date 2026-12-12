@@ -177,6 +177,8 @@ fn anchored_walk(
     let Some(anchor_uv) = anchor else {
         return uv_by_index;
     };
+    let seams = ClampedSeams::of(surface);
+    let anchor_uv = seams.nearest(anchor_uv, seed_at(anchor_index));
     uv_by_index[anchor_index] = Some(anchor_uv);
 
     let (period_u, period_v) =
@@ -216,6 +218,7 @@ fn anchored_walk(
                     v += pv;
                 }
             }
+            let (u, v) = seams.nearest((u, v), prev_uv);
             prev_uv = (u, v);
             uv_by_index[i] = Some((u, v));
         }
@@ -227,6 +230,61 @@ fn anchored_walk(
         walk(&mut ((anchor_index + 1)..n_samples));
     }
     uv_by_index
+}
+
+/// The axes of a clamped chart closed by its geometry (a revolved
+/// profile's angle): no evaluation period, so the walk's own unwrap leaves
+/// them alone, and a sample on the seam keeps whichever copy its
+/// projection returned. An imported seam-side half circle's walk started
+/// on v = 0 where its edge leaves v = 2π into the chart, and the
+/// interpolant across the jump ran 10–25 off its edge (io1-tc-214).
+struct ClampedSeams {
+    /// Per axis, the domain `[lo, hi]` it closes over.
+    axes: [Option<(f64, f64)>; 2],
+}
+
+impl ClampedSeams {
+    fn of(surface: &SurfaceGeometry) -> Self {
+        use crate::geometry::chart::ChartDescriptor;
+        use crate::geometry::surface::SurfaceEval;
+        let own = ChartDescriptor::evaluation_periods_of(surface);
+        let geometric = ChartDescriptor::periods_of(surface);
+        let ((u0, u1), (v0, v1)) = surface.parameter_range();
+        let axis = |own: Option<f64>, period: Option<f64>, lo: f64, hi: f64| {
+            let p = period.filter(|p| own.is_none() && p.is_finite() && *p > 0.0)?;
+            (lo.is_finite() && hi.is_finite() && (hi - lo - p).abs() <= 1e-9 * p)
+                .then_some((lo, hi))
+        };
+        Self {
+            axes: [
+                axis(own.0, geometric.0, u0, u1),
+                axis(own.1, geometric.1, v0, v1),
+            ],
+        }
+    }
+
+    /// `uv` with each clamped closed axis's value at the seam moved to the
+    /// copy nearest `toward` (a value inside the domain is one point).
+    fn nearest(&self, uv: (f64, f64), toward: (f64, f64)) -> (f64, f64) {
+        let seat = |value: f64, toward: f64, axis: Option<(f64, f64)>| {
+            let Some((lo, hi)) = axis else {
+                return value;
+            };
+            let seam = 1e-9 * (hi - lo);
+            if (value - lo).abs() > seam && (value - hi).abs() > seam {
+                return value;
+            }
+            if (toward - lo).abs() <= (toward - hi).abs() {
+                lo
+            } else {
+                hi
+            }
+        };
+        (
+            seat(uv.0, toward.0, self.axes[0]),
+            seat(uv.1, toward.1, self.axes[1]),
+        )
+    }
 }
 
 /// Max 3D distance between each projected sample's surface image and
@@ -250,3 +308,7 @@ fn walk_deviation(
     }
     worst
 }
+
+#[cfg(test)]
+#[path = "pcurve_projection_walk_tests.rs"]
+mod tests;
