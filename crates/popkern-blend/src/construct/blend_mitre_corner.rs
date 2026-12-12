@@ -423,13 +423,10 @@ fn author_seam_edge(
         pcurves.push((face, he, pcurve));
     }
     commit_edge_authoring(brep, edge, curve, pcurves);
-    // The band is the seam edge's own declaration; vertex tolerances
-    // stay put (the kernel's containment rule keeps a vertex's
-    // tolerance at or under every incident edge's).
-    if seam.band > (tolerance.linear() * 10.0).max(1e-9)
-        && let Some(e) = brep.edges.get_mut(edge)
-    {
-        e.tolerance = Some(e.tolerance.unwrap_or(0.0).max(seam.band));
+    // The band is the seam edge's own declaration; its vertices' balls
+    // grow to hold its tube (tolerance policy, contract item 1).
+    if seam.band > (tolerance.linear() * 10.0).max(1e-9) && brep.edges.contains_key(edge) {
+        brep.floor_edge(edge, seam.band);
     }
     if brep.measure_edge_deviation(edge) > seam.band {
         return Err(Reason::ValidationFailed);

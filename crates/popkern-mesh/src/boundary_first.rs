@@ -509,15 +509,19 @@ fn build_ring(
                 &target,
                 samples,
             )?;
-            // NOTE: widening this gate by recorded EDGE tolerance (which
-            // blends record) was tried twice and is FALSIFIED both times:
-            // it repartitions the boundary-first/uniform-grid face split
-            // and the mixed boundaries crack far worse (hexagon6_blunt
-            // 0 -> 482; pentagon5_blunt/G2 106 -> 492). Do not reintroduce
-            // it. A FACE tolerance is import provenance only: a surface
-            // missing its boundary at the file's precision (PK-644).
-            let face_tolerance = brep.faces[brep.loops[data.loop_].face].tolerance;
-            if residual > gate.max(face_tolerance.unwrap_or(0.0)) {
+            // A tolerant edge's samples sit off this face by up to THIS
+            // fin's measured miss (its curve against its image here;
+            // tolerant modelling contract items 2 and 14): within it the
+            // boundary is the shared polyline and the face is stitched to
+            // it. Widening by the EDGE's tolerance (the worse of both
+            // fins: a blend strip's on its neighbour) was falsified twice
+            // (hexagon6_blunt 0 -> 482 cracks). Faces carry no tolerance
+            // (PK-644's import face stamp is this fin's miss). The
+            // quarter's margin covers samples between the measure's
+            // stations.
+            if residual > gate
+                && residual > 1.25 * brep.fin_measure(he).map_or(0.0, |m| m.deviation)
+            {
                 if popkern_core::trace::trace_enabled("boundary-first") {
                     eprintln!(
                         "    [bf] edge {eh:?}: off-surface residual {residual:.3e} at sample {idx}/{m} \

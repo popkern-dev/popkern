@@ -160,7 +160,12 @@ impl BRep {
                 .or(face_data.tolerance)
                 .unwrap_or_else(|| self.tolerance.linear())
                 .max(1.0e-9)
-                * 10.0;
+                // At the stamp with the rounding allowance (contract item
+                // 12; tolerant-modeling-foundations T4): the policy's stamp
+                // covers its measure with a margin, and a sample of a
+                // distance never exceeds its maximum, so a sample past the
+                // stamp is a real under-stamp. The 10x band hid them.
+                * (1.0 + crate::tolerance::LINEAR_ROUNDING);
             // Witness-based sampling: the check verifies the
             // sample's distance TO THE SURFACE, and the cold
             // global projection is only a heuristic minimizer —

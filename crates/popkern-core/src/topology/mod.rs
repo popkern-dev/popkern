@@ -83,6 +83,7 @@ pub use brep_nonmanifold_policy::{
     assess_edge_pair_topology_policy,
 };
 
+pub mod coincidence_reading;
 mod edge_tolerance_measure;
 mod loop_chart_continuity;
 mod pcurve_end_snap;
@@ -95,6 +96,11 @@ mod pcurve_projection_walk;
 mod pcurve_recompute;
 mod pcurve_recompute_analytic;
 mod pcurve_recompute_helpers;
+pub mod tolerance_census;
+pub mod tolerance_measure;
+pub mod tolerance_policy;
+mod tolerance_policy_ops;
+mod tolerance_policy_rebuild;
 
 /// Identity queries and recovery operations for precision tracking.
 mod brep_precision_queries;

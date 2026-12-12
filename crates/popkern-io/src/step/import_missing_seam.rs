@@ -279,8 +279,8 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
 /// segment between the two vertices; a curved one (a revolve's
 /// meridian section) is the iso-curve trimmed at the vertices'
 /// parameters, its ends within the on-seam gate of the vertices, and
-/// that end gap is recorded on the vertices and the edge (kernel
-/// containment: vertex ≤ edge).
+/// that end gap is held by the vertices' balls (tolerance policy;
+/// contract item 1, vertex ≥ edge).
 fn seam_geometry(
     brep: &mut BRep,
     edge: EdgeHandle,
@@ -288,7 +288,6 @@ fn seam_geometry(
     (va, ta): (VertexHandle, f64),
     (vb, tb): (VertexHandle, f64),
 ) -> CurveOnEdge {
-    use popkern_core::precision::EntityHandle;
     let tol = brep.tolerance.linear();
     let first = brep.edges[edge].half_edge;
     let from_a = brep.half_edges.get(first).is_none_or(|h| h.origin == va);
@@ -331,15 +330,12 @@ fn seam_geometry(
         curve.geometry.point_at(curve.t_start).distance_to(&p),
         curve.geometry.point_at(curve.t_end).distance_to(&q),
     ];
-    let mut widest = 0.0_f64;
-    for (v, gap) in [(vp, gaps[0]), (vq, gaps[1])] {
-        if gap > brep.vertex_tolerance(v) {
-            brep.set_entity_tolerance(EntityHandle::Vertex(v), gap);
-            widest = widest.max(gap);
+    // The seam's ends sit off its vertices by the file's miss: the
+    // vertices' balls hold them and the seam's tube (tolerance policy).
+    if gaps.iter().any(|&g| g > brep.tolerance.linear()) {
+        for (v, gap) in [(vp, gaps[0]), (vq, gaps[1])] {
+            brep.settle_vertex(v, gap);
         }
-    }
-    if widest > brep.edge_tolerance(edge) {
-        brep.set_entity_tolerance(EntityHandle::Edge(edge), widest);
     }
     curve
 }

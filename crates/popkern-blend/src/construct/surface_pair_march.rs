@@ -93,10 +93,11 @@ pub(super) struct MarchedIntersection {
     pub(super) band: f64,
 }
 
-/// Cap on a derived band: under the kernel's 1e-4 Precision
-/// ceiling, as for every declared-accuracy record in the blend
-/// pipeline (`final_declared_accuracy`, `edge_reconcile_fit`).
-const DECLARED_ACCURACY_CAP: f64 = 9.9e-5;
+/// Cap on a derived band, in units of `pos_tol` (ten linear
+/// tolerances): just under the model's imprecision ceiling of a hundred
+/// linear tolerances, so the cap scales with the model (an absolute
+/// 9.9e-5 declined every fitted corner of a millimetre-tolerance part).
+const DECLARED_ACCURACY_PER_POSITION: f64 = 9.9;
 
 /// March the intersection of two surfaces from `from` to `to`.
 ///
@@ -122,10 +123,11 @@ pub(super) fn march_intersection(
         .iter()
         .map(|p| surface_distance(geom_a, p, None).max(surface_distance(geom_b, p, None)))
         .fold(0.0, f64::max);
+    let cap = DECLARED_ACCURACY_PER_POSITION * pos_tol;
     let band = if residual <= recorded {
         recorded
-    } else if recorded > pos_tol && residual <= DECLARED_ACCURACY_CAP {
-        (1.5 * residual).min(DECLARED_ACCURACY_CAP).max(recorded)
+    } else if recorded > pos_tol && residual <= cap {
+        (1.5 * residual).min(cap).max(recorded)
     } else {
         return Err(SeamReason::AnchorsOffSeam);
     };

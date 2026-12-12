@@ -136,9 +136,9 @@ impl BRep {
     /// An upper bound on [`Self::measure_half_edge_pcurve_deviation`]'s
     /// `max_deviation` from the same samples without the trace search:
     /// the measure accepts at most each sample's same-fraction distance.
-    /// A screen for callers that only act on large deviations (a
-    /// 28-edge shelled cube spent 10.7 ms measuring traces it never
-    /// needed — PK-826 regression).
+    /// The pre-contract screen, kept as the one measure's failing state
+    /// (its 20 stations miss a peak between them; `tolerance_measure`).
+    #[cfg(test)]
     pub(crate) fn half_edge_pcurve_deviation_bound(&self, heh: HalfEdgeHandle) -> Option<f64> {
         let he = self.half_edges.get(heh)?;
         let edge = self.edges.get(he.edge)?;
@@ -168,30 +168,7 @@ impl BRep {
         let loop_ = self.loops.get(he.loop_)?;
         let face = self.faces.get(loop_.face)?;
         let surface = &face.surface.as_ref()?.geometry;
-        // Which way this half-edge runs the stored [t_start, t_end]:
-        // on an OPEN edge its origin vertex says (producers disagree on
-        // whether a descending range starts at the canonical side's
-        // origin — sketch laminas store lines t [1, 0] run from t_end,
-        // extruded profile arcs t [4.71, 1.57] run from t_start); a
-        // closed edge has one vertex, so the canonical convention
-        // decides.
-        let forward = {
-            use crate::geometry::curve::CurveEval;
-            let a = curve_on_edge.geometry.point_at(curve_on_edge.t_start);
-            let b = curve_on_edge.geometry.point_at(curve_on_edge.t_end);
-            let origin = self.vertices.get(he.origin).map(|v| v.position);
-            match origin {
-                Some(o) if a.distance_to(&b) > self.tolerance.linear() => {
-                    let (da, db) = (o.distance_to(&a), o.distance_to(&b));
-                    if (da - db).abs() > 1.0e-3 * a.distance_to(&b) {
-                        da < db
-                    } else {
-                        canonical_half_edge == heh
-                    }
-                }
-                _ => canonical_half_edge == heh,
-            }
-        };
+        let forward = self.half_edge_runs_forward(heh, curve_on_edge, canonical_half_edge);
         measure_pcurve_deviation(
             heh,
             loop_.face,
@@ -202,6 +179,38 @@ impl BRep {
             DEFAULT_EDGE_SAMPLES,
             trace,
         )
+    }
+
+    /// Which way half-edge `heh` runs its edge's stored `[t_start,
+    /// t_end]`: on an OPEN edge its origin vertex says (producers
+    /// disagree on whether a descending range starts at the canonical
+    /// side's origin — sketch laminas store lines t [1, 0] run from
+    /// t_end, extruded profile arcs t [4.71, 1.57] run from t_start); a
+    /// closed edge has one vertex, so the canonical convention decides.
+    pub(crate) fn half_edge_runs_forward(
+        &self,
+        heh: HalfEdgeHandle,
+        curve_on_edge: &CurveOnEdge,
+        canonical_half_edge: HalfEdgeHandle,
+    ) -> bool {
+        let a = curve_on_edge.geometry.point_at(curve_on_edge.t_start);
+        let b = curve_on_edge.geometry.point_at(curve_on_edge.t_end);
+        let origin = self
+            .half_edges
+            .get(heh)
+            .and_then(|he| self.vertices.get(he.origin))
+            .map(|v| v.position);
+        match origin {
+            Some(o) if a.distance_to(&b) > self.tolerance.linear() => {
+                let (da, db) = (o.distance_to(&a), o.distance_to(&b));
+                if (da - db).abs() > 1.0e-3 * a.distance_to(&b) {
+                    da < db
+                } else {
+                    canonical_half_edge == heh
+                }
+            }
+            _ => canonical_half_edge == heh,
+        }
     }
 
     /// Maximum distance from a vertex position to incident edge curves

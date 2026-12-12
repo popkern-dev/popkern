@@ -120,16 +120,7 @@ impl BRep {
         // (PK-1183).
         let gone_tolerance = self.vertices[gone].tolerance;
         self.vertices.remove(gone);
-        let carried = gone_tolerance
-            .unwrap_or(0.0)
-            .max(if distance > self.tolerance.linear() {
-                distance
-            } else {
-                0.0
-            });
-        if carried > self.vertices[keep].tolerance.unwrap_or(0.0) && carried > 0.0 {
-            self.vertices[keep].tolerance = Some(carried);
-        }
+        let carried = gone_tolerance.unwrap_or(0.0).max(distance);
         if !self.half_edges.contains_key(self.vertices[keep].outgoing) {
             let first = self
                 .half_edges
@@ -140,6 +131,9 @@ impl BRep {
             self.vertices[keep].outgoing = first;
         }
         removed.extend(self.join_wire_shells_at(keep));
+        // The kept vertex's ball holds the glued-away copy's and every
+        // edge now ending there with its tube (tolerance policy).
+        self.settle_vertex(keep, carried);
         Ok(GlueVertexResult {
             distance,
             removed_shells: removed,

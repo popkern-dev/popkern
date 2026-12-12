@@ -1,0 +1,4 @@
+# Tolerance-writer RATCHET baseline (tolerant-modeling-foundations T1):
+# per-file counts of entity tolerance writes outside the tolerance
+# policy. Only ever lowered; T2 exits with this file empty.
+# total 0

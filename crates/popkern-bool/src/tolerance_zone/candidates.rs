@@ -260,29 +260,21 @@ pub(crate) fn interfering_hits(
 }
 
 /// The radius of a candidate whose sources carry no tolerance of their
-/// own: half the linear reach, so that two such candidates' balls
-/// overlap exactly when they lie within the tolerance of each other,
-/// rounding allowed (`Tolerance::linear_reach`).
+/// own: the core coincidence reading's precise radius
+/// (`Tolerance::precise_radius`, half the linear reach).
 pub(crate) fn precise_radius(linear: f64) -> f64 {
-    0.5 * popkern_core::tolerance::Tolerance::default()
+    popkern_core::tolerance::Tolerance::default()
         .with_linear(linear)
-        .linear_reach()
+        .precise_radius()
 }
 
-/// An entity's own tolerance as it widens identity: none at or under
-/// the linear reach. A result carries the model's linear tolerance on
-/// every vertex, edge and face; read as a radius, a vertex of a union
-/// joined a hit 1.5e-6 up its edge in the next boolean (2e-6 a hit's,
-/// 1e-6 the vertex's), where the same pair as operands stays two, and
-/// a closed record was pulled 1.5e-6 off its surfaces onto the vertex
-/// (PK-1180). Within the resolution an entity is as placed as precise
-/// data; a tolerance recorded past it (a curve end off its vertex, an
-/// imported file's precision) is its own.
+/// An entity's own tolerance as it widens identity: the core coincidence
+/// reading's (`Tolerance::own_tolerance`: none at or under the linear
+/// reach; PK-1180).
 pub(crate) fn own_tolerance(tolerance: Option<f64>, linear: f64) -> f64 {
-    let reach = popkern_core::tolerance::Tolerance::default()
+    popkern_core::tolerance::Tolerance::default()
         .with_linear(linear)
-        .linear_reach();
-    tolerance.filter(|&t| t > reach).unwrap_or(0.0)
+        .own_tolerance(tolerance)
 }
 
 /// A hit's tolerance radius: its edge's own plus its face's own, at

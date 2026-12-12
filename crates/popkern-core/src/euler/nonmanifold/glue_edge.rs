@@ -107,10 +107,10 @@ impl BRep {
         }
         self.link_ring(&ring);
         self.edges.remove(gone);
-        if distance > self.tolerance.linear() {
-            let t = self.edges[keep].tolerance.unwrap_or(0.0).max(distance);
-            self.edges[keep].tolerance = Some(t);
-        }
+        // The kept edge's tube holds the glued-away copy (its fins'
+        // images now on it), and its vertices' balls the tube (tolerance
+        // policy).
+        self.settle_edge(keep, distance);
         self.adopt_shells(&joins.adopt);
         let merged_shells = self.join_shells(joins.joins);
         Ok(GlueEdgeResult {

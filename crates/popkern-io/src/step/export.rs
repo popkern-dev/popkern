@@ -117,7 +117,23 @@ pub enum StepSchema {
 /// Returns [`IoError::Export`] if the document contains data that cannot be
 /// represented in STEP format.
 pub fn export_step(doc: &StepDocument, options: &StepExportOptions) -> Result<Vec<u8>, IoError> {
+    export_step_with_report(doc, options).map(|(bytes, _)| bytes)
+}
+
+/// [`export_step`] with what the export declared about its precision:
+/// the length uncertainty written and the entities it does not cover
+/// (`export_tolerance`; tolerant modelling contract item 11).
+///
+/// # Errors
+///
+/// As [`export_step`].
+pub fn export_step_with_report(
+    doc: &StepDocument,
+    options: &StepExportOptions,
+) -> Result<(Vec<u8>, super::export_tolerance::StepExportReport), IoError> {
+    let report = super::export_tolerance::declared_uncertainty(doc);
     let mut ctx = ExportContext::new();
+    ctx.declared_uncertainty = report.declared_uncertainty;
     ctx.surface_conditioning_tolerance = 0.1 * doc.units.context.uncertainty;
     ctx.gregory_form = options.gregory_form;
 
@@ -142,7 +158,7 @@ pub fn export_step(doc: &StepDocument, options: &StepExportOptions) -> Result<Ve
     }
 
     // Stage 5: Serialize to Part 21 format
-    serialize_part21(&ctx.entities, doc, options)
+    serialize_part21(&ctx.entities, doc, options).map(|bytes| (bytes, report))
 }
 
 /// Export a [`StepDocument`] to a STEP file on disk.
@@ -187,6 +203,9 @@ pub(crate) struct ExportContext {
     pub(crate) surface_conditioning_tolerance: f64,
     /// How Gregory patches are written (from [`StepExportOptions`]).
     pub(crate) gregory_form: GregoryExportForm,
+    /// The length uncertainty the representation context declares
+    /// (`export_tolerance::declared_uncertainty`).
+    pub(crate) declared_uncertainty: f64,
     /// Write faces reversed (sense and every bound negated) — set while a
     /// cavity shell's faces are exported, so the void's `CLOSED_SHELL`
     /// faces out of the void as `BREP_WITH_VOIDS` requires (PK-880).
@@ -234,6 +253,7 @@ impl ExportContext {
             surface_conditioning_tolerance: 0.1
                 * super::document::RepresentationContext::default().uncertainty,
             gregory_form: GregoryExportForm::Conditioned,
+            declared_uncertainty: super::document::RepresentationContext::default().uncertainty,
             reverse_face_uses: false,
         }
     }

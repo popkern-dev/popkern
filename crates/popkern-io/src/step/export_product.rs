@@ -234,7 +234,7 @@ impl ExportContext {
             vec![
                 crate::step::parser::types::Parameter::Typed(
                     "LENGTH_MEASURE".into(),
-                    Box::new(real(ctx.uncertainty)),
+                    Box::new(real(self.declared_uncertainty.max(ctx.uncertainty))),
                 ),
                 ref_(lu_id),
                 str_param("distance_accuracy_value"),

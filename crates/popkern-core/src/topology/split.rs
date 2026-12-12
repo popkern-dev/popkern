@@ -88,14 +88,10 @@ impl BRep {
         let pos_a = self.vertices[vertex_a].position;
         let pos_b = self.vertices[vertex_b].position;
 
-        // The caller passes `t` in the half-edge's direction:
-        // `t = 0` is at `vertex_a`, `t = 1` is at `vertex_b`. The
-        // edge's curve geometry, however, may be authored in the
-        // *opposite* direction (a common pattern in boolean-engine
-        // outputs). So we detect the curve direction by checking
-        // which curve endpoint is closer to `vertex_a`, and flip
-        // `t` if needed before sampling the curve. Without this,
-        // `split_pos` lands at the wrong end of the edge.
+        // `t` runs the half-edge's way (0 at `vertex_a`); the curve may
+        // be authored the other way (boolean outputs), so its direction
+        // is read off which end is nearer `vertex_a` and `t` flipped
+        // before sampling, or `split_pos` lands at the wrong end.
         let (split_pos, edge_a_curve_replacement, edge_b_curve) =
             split_position::split_position_and_propagation(
                 self,
@@ -107,12 +103,14 @@ impl BRep {
                 t,
             );
 
-        // Create the new vertex V.
+        // New vertex V on the parent tolerant edge's curve: its ball is
+        // the parent's tube, as both halves' (contract item 1).
+        let parent_tolerance = self.edges[edge].tolerance;
         let vertex_v = self.vertices.insert(Vertex {
             position: split_pos,
             outgoing: Default::default(),
             name: None,
-            tolerance: None,
+            tolerance: parent_tolerance,
         });
 
         // Split pcurves for he_ab (A->B direction) and he_ba (B->A direction).
@@ -150,7 +148,7 @@ impl BRep {
             half_edge: Default::default(),
             curve: edge_b_curve,
             name: None,
-            tolerance: None,
+            tolerance: parent_tolerance,
             canonical: Default::default(),
             role: Default::default(),
         });

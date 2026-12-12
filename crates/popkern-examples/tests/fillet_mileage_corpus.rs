@@ -49,6 +49,20 @@ fn corpus() -> Vec<(&'static str, CorpusBuild)> {
     ]
 }
 
+/// `CORPUS_CENSUS=1` (=2 with the measure's audit) writes each built
+/// part's stamp census (tolerant-modeling-foundations T0).
+fn census_line(name: &str, body: &popkern_core::topology::BRep) {
+    let c = match std::env::var("CORPUS_CENSUS").as_deref() {
+        Ok("1") => body.tolerance_census(),
+        Ok("2") => body.tolerance_census_audited(),
+        _ => return,
+    };
+    eprintln!(
+        "census {name} {}",
+        serde_json::to_string(&c).unwrap_or_default()
+    );
+}
+
 fn run_corpus() -> Vec<CorpusVerdict> {
     corpus()
         .into_iter()
@@ -62,10 +76,13 @@ fn run_corpus() -> Vec<CorpusVerdict> {
                     // "passed watertight" — PK-173's real story).
                     Err("EMPTY BODY (vacuous)".to_string())
                 }
-                Ok(part) => match part.open_edge_count() {
-                    Err(e) => Err(format!("open_edge_count: {e}")),
-                    Ok(opens) => Ok(opens),
-                },
+                Ok(part) => {
+                    census_line(name, part.brep());
+                    match part.open_edge_count() {
+                        Err(e) => Err(format!("open_edge_count: {e}")),
+                        Ok(opens) => Ok(opens),
+                    }
+                }
             };
             CorpusVerdict { name, outcome }
         })

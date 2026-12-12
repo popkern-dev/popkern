@@ -121,7 +121,7 @@ pub(crate) fn sweep_impl(
     )?;
     tracker.finish_stage("sweep.topology", t0, brep.faces.len());
 
-    Ok(SweepResult { brep, warnings })
+    Ok(SweepResult::settled(brep, warnings))
 }
 
 /// Honest per-run stage count of [`loft_impl`] for progress totals
@@ -171,10 +171,7 @@ pub(crate) fn loft_impl(
         && let Some(brep) = crate::hull_loft::hull_loft(sections, tolerance)
     {
         tracker.finish_stage("loft.surface", t0, sections.len());
-        return Ok(SweepResult {
-            brep,
-            warnings: vec![],
-        });
+        return Ok(SweepResult::settled(brep, vec![]));
     }
     let (surfaces, start_caps, end_caps) = if span_wise {
         let n_spans = span_sets[0].len();
@@ -258,10 +255,7 @@ pub(crate) fn loft_impl(
     }
     tracker.finish_stage("loft.topology", t0, brep.faces.len());
 
-    Ok(SweepResult {
-        brep,
-        warnings: vec![],
-    })
+    Ok(SweepResult::settled(brep, vec![]))
 }
 
 /// Honest per-run stage count of [`pipe_impl`] for progress totals
@@ -299,10 +293,7 @@ pub(crate) fn pipe_impl(
     )?;
     tracker.finish_stage("pipe.topology", t0, brep.faces.len());
 
-    Ok(SweepResult {
-        brep,
-        warnings: vec![],
-    })
+    Ok(SweepResult::settled(brep, vec![]))
 }
 
 /// Honest per-run stage count of [`guided_sweep_impl`] for progress
@@ -380,7 +371,7 @@ pub(crate) fn guided_sweep_impl(
     )?;
     tracker.finish_stage("guided_sweep.topology", t0, brep.faces.len());
 
-    Ok(SweepResult { brep, warnings })
+    Ok(SweepResult::settled(brep, warnings))
 }
 
 /// Honest per-run stage count of [`swept_blend_impl`] for progress
@@ -419,10 +410,7 @@ pub(crate) fn swept_blend_impl(
     )?;
     tracker.finish_stage("swept_blend.topology", t0, brep.faces.len());
 
-    Ok(SweepResult {
-        brep,
-        warnings: vec![],
-    })
+    Ok(SweepResult::settled(brep, vec![]))
 }
 
 /// Check if a path curve is closed (start point equals end point).

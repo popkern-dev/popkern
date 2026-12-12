@@ -69,3 +69,19 @@ fn a_sub_precision_residual_on_fitted_geometry_declares_one_and_a_half_times_it(
 fn a_residual_above_the_precision_cap_declines() {
     assert_eq!(march(2e-4, 5e-5).err(), Some(SeamReason::AnchorsOffSeam));
 }
+
+#[test]
+fn the_precision_cap_scales_with_the_model() {
+    // A millimetre-tolerance part: everything a thousand times larger.
+    let pos_tol = POS_TOL * 1e3;
+    let seam = march_intersection(
+        &cylinder(),
+        &floor_plane(),
+        Point3::new(1.0 + 6e-2, 0.0, 0.0),
+        Point3::new(0.0, 1.0, 0.0),
+        pos_tol,
+        5e-2,
+    )
+    .expect("a sub-ceiling residual at millimetre scale");
+    assert!((seam.band - 9e-2).abs() < 1e-9, "band {}", seam.band);
+}

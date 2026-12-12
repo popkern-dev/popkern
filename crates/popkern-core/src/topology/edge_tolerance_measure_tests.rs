@@ -37,9 +37,11 @@ fn a_misfit_pcurve_raises_its_edge_to_the_measured_gap() {
 }
 
 #[test]
-fn a_misfit_past_the_ceiling_is_recorded_as_measured() {
-    // A 3e-4 nudge, past the 1e-4 max_imprecision: recorded as 3e-4,
-    // not hidden at the ceiling (PK-885 removed that containment).
+fn a_misfit_past_the_ceiling_is_rebuilt_not_stamped() {
+    // A 3e-4 nudge, past the 1e-4 ceiling: once recorded as measured
+    // (PK-885), now a stale pcurve the tolerance policy rebuilds from the
+    // edge's curve (contract item 7, shrink by rebuilding), leaving the
+    // edge at its default.
     let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
     let (he, edge) = b
         .half_edges
@@ -50,7 +52,7 @@ fn a_misfit_past_the_ceiling_is_recorded_as_measured() {
     let pc = b.half_edges[he].pcurve.clone().unwrap();
     b.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 3.0e-4));
     b.record_measured_edge_tolerances();
-    let tol = b.edges[edge].tolerance.unwrap();
-    assert!((3.0e-4..3.1e-4).contains(&tol), "recorded {tol}");
-    assert!(tol > b.max_imprecision);
+    assert_eq!(b.edges[edge].tolerance, None);
+    assert!(b.fin_measure(he).unwrap().deviation < 1e-9);
+    assert!(b.tolerance_census().holds_contract());
 }

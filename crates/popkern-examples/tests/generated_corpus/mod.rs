@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 pub mod cells;
+pub mod census;
 pub mod distance;
 pub mod feasible;
 pub mod geometry;

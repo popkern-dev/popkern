@@ -106,17 +106,13 @@ pub fn cube_with_gap() -> TestModel {
 
 /// Create a cube with a tolerance hierarchy violation.
 ///
-/// Sets a vertex tolerance larger than its incident edge tolerance,
-/// violating the vertex <= edge invariant.
+/// Sets an edge tolerance past its vertices', violating the vertex >=
+/// edge ordering: an edge's tube wider than its vertices' balls.
 pub fn cube_with_tolerance_violation() -> TestModel {
     let tol = Tolerance::default();
     let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
 
-    // Set a vertex tolerance larger than the edge tolerance.
-    if let Some((_, vertex)) = brep.vertices.iter_mut().next() {
-        vertex.tolerance = Some(1.0);
-    }
-    // Set a small edge tolerance on the first edge.
+    // An edge tolerance past its vertices' (the body's default).
     if let Some((_, edge)) = brep.edges.iter_mut().next() {
         edge.tolerance = Some(0.001);
     }
@@ -127,8 +123,8 @@ pub fn cube_with_tolerance_violation() -> TestModel {
         planted_defects: vec![PlantedDefect {
             category: DefectCategory::Tolerance,
             severity: Severity::Warning,
-            description: "Vertex tolerance exceeds edge tolerance".into(),
-            entity_description: "vertex tol=1.0 > edge tol=0.001".into(),
+            description: "Vertex tolerance below edge tolerance".into(),
+            entity_description: "edge tol=0.001 > vertex tol=1e-6".into(),
         }],
     }
 }

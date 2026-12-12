@@ -191,7 +191,7 @@ pub fn curve_bounding_box_by_sampling(curve: &dyn CurveEval, t_range: (f64, f64)
 }
 
 /// Geometric curve types.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum CurveGeometry {
     /// A straight line.
     Line {
@@ -453,7 +453,7 @@ fn reverse_nurbs_curve(nurbs: &NurbsCurve) -> NurbsCurve {
 }
 
 /// Binding between an edge and its geometric curve.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurveOnEdge {
     /// The geometric curve.
     pub geometry: CurveGeometry,

@@ -58,8 +58,8 @@ pub(super) fn attach_edge_curve(
         && t > graph.linear
     {
         let body = builder.brep_mut();
-        if let Some(edge) = body.edges.get_mut(edge_h) {
-            edge.tolerance = Some(t);
+        if body.edges.contains_key(edge_h) {
+            body.carry_edge_tolerance(edge_h, t);
             body.max_imprecision = body.max_imprecision.max(t);
         }
     }

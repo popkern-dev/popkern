@@ -121,6 +121,9 @@ impl<'s> Carry<'s> {
     pub(super) fn edge(&mut self, source: &EdgeSource, edge: EdgeHandle, carried: &mut Carried) {
         if source.is_unsplit_original() {
             carried.edges.insert(edge, ());
+            if let EdgeSource::Original(operand, e) = *source {
+                carried.sources.insert(edge, (operand, e));
+            }
         }
         let (maps, e) = match *source {
             EdgeSource::Original(Operand::A, e) => (&mut self.a, e),
@@ -192,6 +195,9 @@ fn carry(
             d
         })?;
     carried.edges.extend(maps.edges.values().map(|&e| (e, ())));
+    carried
+        .sources
+        .extend(maps.edges.iter().map(|(e, &re)| (re, (maps.operand, e))));
     carried
         .of(maps.operand)
         .0

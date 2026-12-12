@@ -94,6 +94,11 @@ pub(super) fn open_sheet(mut body: BRep) -> Result<BRep, BoolError> {
     }
     // A sheet bounds no volume: its faces lie in the void, both sides.
     body.settle_open_shells();
+    // Its edges' agreement with their trims, settled by the tolerance
+    // policy before validation reads the stamp (a sheet split's edge read
+    // 1.1e-6 off its trims, unstamped).
+    body.record_measured_edge_tolerances_admitting(|_| true);
+    body.settle_vertices_under_their_edges();
     let findings = body.validate_all();
     if !findings.is_empty() {
         return Err(BoolError::ValidationFailed(format!(

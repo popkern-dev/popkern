@@ -324,11 +324,11 @@ fn runoff_one_corner(brep: &mut BRep, cand: &RunoffCandidate) -> Result<(), Stri
             t_start: 0.0,
             t_end: 1.0,
         });
-        // A residual the density cap could not bring under the linear
-        // tolerance is recorded, never hidden.
-        if deviation > linear {
-            edge.tolerance = Some(deviation);
-        }
+    }
+    // A residual the density cap could not bring under the linear
+    // tolerance is recorded, never hidden (tolerance policy).
+    if deviation > linear && brep.edges.contains_key(mef.edge) {
+        brep.floor_edge(mef.edge, deviation);
     }
     // The sliver = whichever face contains the corner vertex. Its
     // loop must be exactly the triangle [runoff edge, corner edge,

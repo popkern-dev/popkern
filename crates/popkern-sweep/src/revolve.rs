@@ -316,10 +316,7 @@ pub(crate) fn revolve_impl(
     };
     tracker.finish_stage("revolve.topology", t0, brep.faces.len());
 
-    Ok(SweepResult {
-        brep,
-        warnings: vec![],
-    })
+    Ok(SweepResult::settled(brep, vec![]))
 }
 
 /// The axis run of a sector's profile as one line from the last pole

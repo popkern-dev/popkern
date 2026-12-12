@@ -146,6 +146,9 @@ impl BRep {
 
         // Repoint shell anchors that referenced removed faces.
         candidate.repair_shell_anchors();
+        // Vertices left at a stamped edge's end hold its tube (tolerance
+        // policy, contract item 1): a removal re-reads what survives.
+        candidate.settle_vertices_under_their_edges();
 
         candidate.validate().map_err(CoreError::Validation)?;
         *self = candidate;

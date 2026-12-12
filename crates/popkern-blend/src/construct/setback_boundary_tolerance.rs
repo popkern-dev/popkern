@@ -121,20 +121,16 @@ pub(super) fn record_boundary_tolerances(brep: &mut BRep, cap_faces: &[FaceHandl
         }
         if residual > 1.0e-6 {
             let recorded = residual * 1.25;
-            let edge = &mut brep.edges[eh];
-            if edge.tolerance.map(|t| recorded > t).unwrap_or(true) {
-                edge.tolerance = Some(recorded);
-            }
-            // Entity tolerances must stay inside the body's
-            // imprecision budget or validate() fails the commit with
-            // ExceedsMaxBound (measured: the whole surgery rolled
-            // back on octagon8_mixed and the G2 vertex-blend gate,
-            // shipping fallbacks). Widening the budget for recorded
-            // inexactness is the sanctioned pattern (see
-            // brep_edge_surface_compatibility_helpers).
-            if recorded > brep.max_imprecision {
-                brep.max_imprecision = recorded * 1.01;
-            }
+            // A floor the policy stamps (its vertices holding the tube);
+            // its relative ceiling admits the growth, as this site once
+            // widened the budget itself (octagon8_mixed's surgery rolled
+            // back on ExceedsMaxBound without it).
+            let touched = popkern_core::topology::tolerance_policy::Touched {
+                edge_floors: vec![(eh, recorded)],
+                past_ceiling: popkern_core::topology::tolerance_policy::PastCeiling::Admit,
+                ..Default::default()
+            };
+            brep.settle_tolerances(&touched);
         }
     }
 }

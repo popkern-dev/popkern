@@ -100,6 +100,7 @@ mod record_coparam;
 pub(crate) mod record_side_witness;
 pub(crate) mod scope;
 pub(crate) mod serve_region;
+pub(crate) mod serve_tolerances;
 
 /// PK-478 E1 diagnostic export (see `merge::closed_side_census`):
 /// closed-edge witness census for the sense-aware-merge exploration.

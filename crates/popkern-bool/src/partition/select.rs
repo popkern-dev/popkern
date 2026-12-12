@@ -194,7 +194,7 @@ impl Partition {
         };
         let body = crate::operation::serve::finish(
             body,
-            (&carried, false),
+            (&carried, false, &operands),
             &self.tolerance,
             &certify_empty,
             None,
@@ -272,6 +272,9 @@ impl Partition {
             None,
         )
         .map_err(|d| d.into_error())?;
+        // Settled by the tolerance policy before validation reads the stamp.
+        out.record_measured_edge_tolerances_admitting(|_| true);
+        out.settle_vertices_under_their_edges();
         out.validate()
             .map_err(|e| BoolError::ValidationFailed(format!("imprint: {e:?}")))?;
         let _ = out.recompute_pcurves_where_missing();

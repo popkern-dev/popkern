@@ -153,9 +153,15 @@ fn a_face_off_its_edges_within_the_file_precision_meshes_watertight() {
         solid
             .validate()
             .expect("valid within the recorded tolerances");
+        // Faces carry no tolerance (docs/decisions/2026-12-09-tolerance-
+        // ordering.md): the miss is on the rim edges and their vertices.
+        assert!(solid.faces.values().all(|f| f.tolerance.is_none()));
         assert!(
-            solid.faces.values().any(|f| f.tolerance.is_some()),
-            "miss {miss}: the miss is recorded on the cylinder"
+            solid
+                .edges
+                .values()
+                .any(|e| e.tolerance.is_some_and(|t| t >= miss * 0.99)),
+            "miss {miss}: the miss is recorded on the rims"
         );
         let mesh = popkern_mesh::tessellate(solid, &popkern_mesh::TessellationOptions::default())
             .expect("mesh");
@@ -222,5 +228,38 @@ fn the_same_gap_beyond_the_file_precision_is_not_absorbed() {
     assert!(
         solid.validate().is_err(),
         "a gap beyond the declared precision must fail validation"
+    );
+}
+
+#[test]
+fn the_imported_document_keeps_the_files_uncertainty() {
+    // Failing state (tolerant-modeling-foundations T5): import dropped
+    // the file's representation context, the document declaring 1e-6.
+    let text = with_uncertainty(
+        "#402 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(2.5E-04), #401, 'tolerance');",
+    );
+    let imported = import_step(text.as_bytes(), &StepImportOptions::default()).expect("import");
+    assert!((imported.document.units.context.uncertainty - 2.5e-4).abs() < 1e-15);
+    for shape in imported
+        .document
+        .products
+        .iter()
+        .flat_map(|p| p.shapes.iter())
+    {
+        assert!((shape.context.uncertainty - 2.5e-4).abs() < 1e-15);
+    }
+    // And an export of it declares what the file did.
+    let out = popkern_io::export_step(
+        &imported.document,
+        &popkern_io::StepExportOptions::default(),
+    )
+    .expect("export");
+    let out = String::from_utf8(out).expect("text");
+    assert!(
+        out.contains("LENGTH_MEASURE(2.5E-4)") || out.contains("LENGTH_MEASURE(0.00025)"),
+        "{}",
+        out.lines()
+            .find(|l| l.contains("UNCERTAINTY"))
+            .unwrap_or_default()
     );
 }

@@ -133,7 +133,9 @@ impl BRep {
                 // imported curve's ends sit off it, PK-639).
                 let allowed =
                     first_vertex.map_or(self.tolerance.linear(), |v| self.vertex_tolerance(v));
-                if gap > allowed {
+                // With the rounding allowance every placement decision
+                // reads (PK-1131), as the edge-end closure check below.
+                if gap > allowed * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
                     if crate::trace::trace_enabled("closure") {
                         let face = self.loops[loop_handle].face;
                         eprintln!("  [closure] loop {loop_handle:?} face {face:?} gap {gap:.4}:");

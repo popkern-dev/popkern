@@ -24,14 +24,10 @@ fn a_scaled_curve_end_off_its_vertex_widens_the_vertex() {
     assert!(issues.is_empty(), "scaled body invalid: {issues:?}");
     let tol = scaled.vertex_tolerance(v);
     assert!(tol >= 1.2e-6 * (1.0 - 1e-6), "vertex tolerance {tol}");
-    // The edges at the vertex hold it; the vertices away from it keep
-    // the bare tolerance.
-    let far = scaled
-        .vertices
-        .keys()
-        .filter(|&w| w != v)
-        .all(|w| scaled.vertex_tolerance(w) <= Tolerance::default().linear());
-    assert!(far, "only the vertex off its curves widens");
+    // Every vertex holds its edges' tubes (the contract's ordering): the
+    // scaled fits stamp their edges, and their vertices grow with them.
+    let census = scaled.tolerance_census();
+    assert!(census.holds_contract(), "{census:?}");
 }
 
 /// Negative control: the scaled body's curve end really lies past the
@@ -46,8 +42,13 @@ fn the_scaled_miss_is_past_the_bare_tolerance() {
         scaled.edges[e].tolerance = None;
     }
     let issues = scaled.validate_all();
+    // At the stamp (no 10x band) the scaled fits' pcurve deviations are
+    // read before the gap; either way the bare body is refused.
     assert!(
-        issues.iter().any(|i| i.to_string().contains("Shell gap")),
-        "expected a shell gap at the bare tolerance: {issues:?}"
+        issues.iter().any(|i| {
+            let t = i.to_string();
+            t.contains("Shell gap") || t.contains("PcurveDeviation") || t.contains("pcurve")
+        }),
+        "expected the bare body refused: {issues:?}"
     );
 }

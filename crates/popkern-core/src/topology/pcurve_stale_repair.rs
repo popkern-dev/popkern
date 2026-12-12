@@ -256,7 +256,7 @@ impl BRep {
     /// parameter-space midpoint lands on the same branch as
     /// `reference`. Image-preserving on periodic surfaces; a no-op
     /// everywhere else.
-    fn snap_pcurve_to_reference_branch(
+    pub(crate) fn snap_pcurve_to_reference_branch(
         &mut self,
         heh: crate::topology::HalfEdgeHandle,
         reference: &crate::geometry::pcurve::Pcurve,

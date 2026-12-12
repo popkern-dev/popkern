@@ -203,30 +203,29 @@ impl BRep {
 
                 // Quick linearity check (quarter points, then the 3D trace):
                 // a straight UV image takes an exact degree-1 pcurve.
-                let (mut u_s, v_s) = match project_point_to_uv(&surface, &he_origin_pos) {
+                let (mut u_s, mut v_s) = match project_point_to_uv(&surface, &he_origin_pos) {
                     Some(uv) => uv,
                     None => {
                         trace_skip(heh, "origin projection failed");
                         continue;
                     }
                 };
-                let (raw_u_e, raw_v_e) = match project_point_to_uv(&surface, &he_dest_pos) {
+                let (mut raw_u_e, mut raw_v_e) = match project_point_to_uv(&surface, &he_dest_pos) {
                     Some(uv) => uv,
                     None => {
                         trace_skip(heh, "dest projection failed");
                         continue;
                     }
                 };
-                // Branch-honest sampling on periodic charts (PK-286): cold
-                // projections pick a seam side by ULP and spuriously failed
-                // linearity (a 7e-15 upstream change flipped a torus seam
-                // pcurve's degree on double_boss_plate), so samples chain to
-                // the branch nearest their predecessor in every periodic
-                // direction. The chain also unwraps CLOSED edges (drafted-
-                // cone rims collapsed to zero-span pcurves, ~640 cracked weld
-                // edges): the chained destination lands one period on.
-                let (period_u, period_v) =
-                    crate::geometry::chart::ChartDescriptor::evaluation_periods_of(&surface);
+                // Samples chain to the branch nearest their predecessor
+                // (PK-286), unwrapping closed edges a period on; ends on a
+                // clamped closed chart's seam are seated first.
+                let ends = [u_s, v_s, raw_u_e, raw_v_e];
+                let (period_u, period_v);
+                use pcurve_recompute_ends::seat_seam_ends;
+                let range = (t_lo, t_hi);
+                ([u_s, v_s, raw_u_e, raw_v_e], (period_u, period_v)) =
+                    seat_seam_ends(&surface, curve_on_edge, range, ends);
                 let align = |value: f64, reference: f64, period: Option<f64>| -> f64 {
                     match period {
                         Some(period) if period > 0.0 => {

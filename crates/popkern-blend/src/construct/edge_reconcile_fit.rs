@@ -99,18 +99,10 @@ pub(super) fn try_curved_fit(
             // gauges against it (measured: the boss corner chord at
             // 1.16e-5 — the sampled-skin arc-density limit — sat
             // above its 1e-6 record with nothing left to refit).
-            if worst > band / 10.0
-                && worst * 1.5 < 5.0e-5
-                && worst > brep.tolerance.linear()
-                && let Some(edge_mut) = brep.edges.get_mut(edge)
-            {
-                let recorded = edge_mut.tolerance.unwrap_or(0.0);
-                if recorded < worst * 1.5 {
-                    edge_mut.tolerance = Some(worst * 1.5);
-                    if popkern_core::trace::trace_enabled("edge-reconcile") {
-                        eprintln!("[fit-tol] {edge:?} recorded floor-skip {:.3e}", worst * 1.5);
-                    }
-                }
+            // The tolerance policy measures it (the one measure, no gate
+            // or cap: the relative ceiling admits honest growth).
+            if worst > brep.tolerance.linear() && brep.edges.contains_key(edge) {
+                expose_settle(brep, edge);
             }
             return false;
         }
@@ -363,26 +355,32 @@ pub(super) fn try_curved_fit(
             t_start: et_start,
             t_end: et_end,
         });
-        // Record only SUB-PRECISION gaps (the kernel's precision
-        // validator caps edge tolerances at 1e-4; a fit that leaves
-        // more than that is a real defect to expose, not a band to
-        // widen — measured: broad recording pushed 4.7e-2 tolerances
-        // onto corner chords and tripped 10 Precision errors).
+        // A fit leaving more than a hundredth of the body's size is a
+        // defect the relative ceiling refuses (measured: 4.7e-2 corner
+        // chords tripped Precision errors); less is honest growth.
         let model_band = brep.tolerance.linear().max(1e-9);
         if popkern_core::trace::trace_enabled("edge-reconcile") {
             eprintln!("[fit-tol] {edge:?} achieved {achieved:.3e}");
         }
-        // Record sub-precision residuals with the safety margin
-        // CAPPED at the recordable ceiling rather than rejected: an
-        // achieved of 3.35e-5 measured x1.5 = 5.02e-5 and lost its
-        // record by a hair while check 9 gauged the same edge at
-        // 1.16e-5 (the kernel Precision validator caps edge
-        // tolerances at 1e-4; 9e-5 stays under it).
-        if achieved > model_band && achieved < 5.0e-5 {
-            let recorded = edge_mut.tolerance.unwrap_or(0.0);
-            edge_mut.tolerance = Some(recorded.max((achieved * 1.5).min(9.0e-5)));
+        // The fit's residual is measured and stamped by the tolerance
+        // policy: no record-only-below gate or cap (they kept stamps under
+        // an absolute 1e-4 ceiling; the ceiling is relative now).
+        if achieved > model_band {
+            expose_settle(brep, edge);
         }
         return true;
     }
     false
+}
+
+/// Settle one fitted edge through the tolerance policy, a residual past
+/// the ceiling left exposed for the blend's typed gates
+/// (`PastCeiling::Expose`).
+fn expose_settle(brep: &mut BRep, edge: EdgeHandle) {
+    let touched = popkern_core::topology::tolerance_policy::Touched {
+        edges: [edge].into_iter().collect(),
+        past_ceiling: popkern_core::topology::tolerance_policy::PastCeiling::Expose,
+        ..Default::default()
+    };
+    brep.settle_tolerances(&touched);
 }

@@ -304,9 +304,8 @@ impl crate::topology::BRep {
     /// Under a uniform scale `s ≠ 1`, direction fields stay unit,
     /// radii scale by `s`, cylinder/cone pcurve V (arc length along
     /// the unit axis) scales by `s`, and planar inner-loop pcurves
-    /// scale isotropically. Vertex/model tolerances are NOT scaled —
-    /// callers scaling far from 1 should re-derive their tolerance
-    /// from the new model size.
+    /// scale isotropically. Stamps and ceiling scale with the body
+    /// (`scale_tolerances`); the model tolerance is the caller's.
     ///
     /// # Errors
     ///
@@ -492,8 +491,9 @@ impl crate::topology::BRep {
             result.recompute_face_pcurves(fh)?;
         }
         result.attach_planar_pcurves()?;
+        result.scale_tolerances(scale);
         if scale > 1.0 + 1.0e-12 {
-            result.record_scaled_imprecision(scale);
+            result.record_scaled_imprecision();
         }
         Ok(result)
     }

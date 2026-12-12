@@ -331,7 +331,7 @@ fn serve(
     super::report_phase(progress, Stage::Merge, 4, elapsed_merge, count_merge);
     finish(
         result,
-        (carried, validated),
+        (carried, validated, &[original_a, original_b]),
         tolerance,
         &|| super::empty::certify_empty_result(op, original_a, original_b),
         Some(op),
@@ -349,7 +349,7 @@ fn serve(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn finish(
     result: BRep,
-    (carried, validated): (&crate::serve_region::Carried, bool),
+    (carried, validated, operands): (&crate::serve_region::Carried, bool, &[&BRep]),
     tolerance: &Tolerance,
     certify_empty: &dyn Fn() -> Result<(), BoolError>,
     op: Option<BoolOperation>,
@@ -445,26 +445,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::gate_loop_period_winding(&mut result)
         .map_err(BoolError::ValidationFailed)?;
 
-    // Fitted trims record their measured agreement on the edge (PK-826);
-    // edges carried over unsplit keep their operands' (scoped: the
-    // whole-body measurement made a late slot cut 25x the first).
-    let raised = result.record_measured_edge_tolerances_where(|e| !carried.edges.contains_key(e));
-    // An edge whose trims miss its curve past the model's ceiling fails
-    // `validate()`: decline instead of serving it (PK-911: a mixed-sense
-    // disc ∩ inward-boss served four record edges whose pcurves ran
-    // against their curves, 4.0 off). The decline is what lets the
-    // mixed-sense rescue retry with the inward operand reversed.
-    if let Some((edge, measured)) = raised
-        .iter()
-        .filter_map(|&e| Some((e, result.edges.get(e)?.tolerance?)))
-        .find(|&(_, t)| t > result.max_imprecision)
-    {
-        return Err(BoolError::ValidationFailed(format!(
-            "edge {edge:?}: its curve and trims disagree by {measured:.3e}, past the model's \
-             max imprecision {:.1e}; declining rather than serving it",
-            result.max_imprecision
-        )));
-    }
+    crate::serve_tolerances::settle_served(&mut result, carried, operands)?;
 
     // The output repairs can remove the last faces (a zero-height
     // sliver ring is all a line contact keeps): the same certificate
