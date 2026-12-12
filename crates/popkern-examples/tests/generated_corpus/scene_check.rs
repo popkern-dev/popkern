@@ -28,6 +28,22 @@ fn probes(mesh: &popkern_mesh::TriMesh, cap: usize) -> Vec<Point3> {
     all.into_iter().step_by(step).collect()
 }
 
+/// Every vertex of a mesh (thinned evenly past 5000): containment holds
+/// only if each corner does. A face meshed coarsely (a planar face of a
+/// dome block, its corner a handful of vertices) can poke out where 400
+/// probes thinned from vertices and centroids test none of its vertices:
+/// six of a W block's 1813 vertices lay outside the cylinder holding it,
+/// 1.2% of its volume (OCC's cut agreeing with popkern's), and the scene
+/// expected empty from B − A (5748, 2407).
+fn every_vertex(mesh: &popkern_mesh::TriMesh) -> Vec<Point3> {
+    let step = mesh.vertices.len().div_ceil(5000).max(1);
+    mesh.vertices
+        .iter()
+        .step_by(step)
+        .map(|v| v.position)
+        .collect()
+}
+
 /// The outward normal of `mesh` at its triangle nearest `p` (by centroid;
 /// the meshes wind outward, `generated_corpus_selftest`).
 fn outward_normal_near(
@@ -209,7 +225,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                 }
             }
             if scene.cell.config != Config::V {
-                let away: Vec<Point3> = probes(&placed.b_mesh, 400)
+                let away: Vec<Point3> = every_vertex(&placed.b_mesh)
                     .into_iter()
                     .filter(|p| p.distance_to(&c) > ball)
                     .collect();
@@ -222,7 +238,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                 // inside (a steered sphere of radius 1.15 about one of
                 // 0.9, centres 0.25 apart, scene 696 of SS-E).
                 if scene.cell.config == Config::E
-                    && probes(&placed.a_mesh, 400)
+                    && every_vertex(&placed.a_mesh)
                         .into_iter()
                         .filter(|p| p.distance_to(&c) > ball)
                         .any(|p| inside(&placed.b_mesh, p))
@@ -238,7 +254,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
         }
         Config::N => {
             if closest_approach(&placed.a_mesh, &placed.b_mesh, margin, None).is_some()
-                || !probes(&placed.b_mesh, 400)
+                || !every_vertex(&placed.b_mesh)
                     .into_iter()
                     .all(|p| inside(&placed.a_mesh, p))
             {

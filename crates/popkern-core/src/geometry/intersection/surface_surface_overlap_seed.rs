@@ -63,7 +63,9 @@ pub(super) fn push_rescue_seeds(
 /// G2-rounded box's own fillet construction (plane × Gregory corner, 72
 /// pairs, no seed) went from 316 s to 1319 s in debug. So not between two
 /// NURBS surfaces, nor with a Gregory or polyhedral-spline patch; a cheaper
-/// search for those pairs is PK-1291.
+/// search for those pairs is PK-1291. (A boolean's face pairs, NURBS
+/// ones too, are searched by the typed entry, which seeds the loops round
+/// overlaps no curve met: `surface_surface_typed::unmet_overlap_seeds`.)
 fn contact_search_affordable(s1: &SurfaceGeometry, s2: &SurfaceGeometry) -> bool {
     let patch = |s: &SurfaceGeometry| {
         matches!(
@@ -93,6 +95,24 @@ fn push_overlap_seeds(
         extent,
     };
     let search = find_surface_contacts(s1, w1, s2, w2, scale);
+    for seed in overlap_loop_seeds((s1, w1), s2, &search, |_| true, tolerance) {
+        seeds.push((seed, false));
+    }
+}
+
+/// Seeds on the loops round the overlaps past the tolerance `search`
+/// found between `s1` (over `w1`) and `s2`, round each extremum `keep`
+/// accepts.
+pub(crate) fn overlap_loop_seeds(
+    (s1, w1): (&SurfaceGeometry, Window),
+    s2: &SurfaceGeometry,
+    search: &crate::geometry::intersection::contact_discovery::ContactSearch,
+    keep: impl Fn(Point3) -> bool,
+    tolerance: &Tolerance,
+) -> Vec<MarchSample> {
+    let extent =
+        crate::geometry::intersection::touch_ring::window_extent(s1, w1).max(tolerance.linear());
+    let mut seeds = Vec::new();
     // Either sign: a loop surrounds a gap extremum whose value has the
     // opposite sign to the gap round it, a negative minimum where the
     // faces face each other (an external touch), a positive maximum where
@@ -101,13 +121,11 @@ fn push_overlap_seeds(
     // while the negative-only filter skipped it). `loop_seeds` follows
     // the gap's own sign out along its rays; a separation never changes
     // sign there and seeds nothing.
-    for miss in search.near_misses {
-        if tolerance.within_linear(miss.gap.abs()) {
+    for miss in &search.near_misses {
+        if tolerance.within_linear(miss.gap.abs()) || !keep(miss.point) {
             continue;
         }
-        for seed in loop_seeds(s1, s2, miss.point, extent, false, tolerance) {
-            seeds.push((seed, false));
-        }
+        seeds.extend(loop_seeds(s1, s2, miss.point, extent, false, tolerance));
     }
     // Past the near-miss band too: an overlap thousands of tolerances
     // deep still meets in a loop no grid seeded (SW-E 759). Such an
@@ -116,17 +134,19 @@ fn push_overlap_seeds(
     // grids hold): a far extremum's rays otherwise ran into crossings
     // elsewhere in the window, off the faces' trims (a kilometre dimple
     // served self-intersecting).
-    for miss in search.deep_extrema {
-        let reach = extent / DEEP_LOOP_GRID;
-        for seed in loop_seeds(s1, s2, miss.point, reach, true, tolerance) {
-            seeds.push((seed, false));
+    for miss in &search.deep_extrema {
+        if !keep(miss.point) {
+            continue;
         }
+        let reach = extent / DEEP_LOOP_GRID;
+        seeds.extend(loop_seeds(s1, s2, miss.point, reach, true, tolerance));
     }
+    seeds
 }
 
 /// The contact search's grid stations per direction: a deep extremum's
 /// loop is seeded only within its spacing.
-const DEEP_LOOP_GRID: f64 = 24.0;
+pub(crate) const DEEP_LOOP_GRID: f64 = 24.0;
 
 /// The signed gap of `s1`'s foot of `p` from `s2`, with both feet.
 fn gap_at(s1: &SurfaceGeometry, s2: &SurfaceGeometry, p: Point3) -> Option<(f64, Uv, Uv)> {

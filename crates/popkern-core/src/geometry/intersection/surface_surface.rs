@@ -10,7 +10,7 @@ pub(crate) use surface_surface_fitting::{fit_march_samples, fit_marched_trace};
 #[path = "surface_surface_implicit_seed.rs"]
 mod surface_surface_implicit_seed;
 #[path = "surface_surface_overlap_seed.rs"]
-mod surface_surface_overlap_seed;
+pub(crate) mod surface_surface_overlap_seed;
 use surface_surface_overlap_seed::push_rescue_seeds;
 #[path = "surface_surface_torus_seed.rs"]
 mod surface_surface_torus_seed;
@@ -406,7 +406,10 @@ fn intersect_surfaces_inner(
             // around a touch, no sign change) and pairs with no analytic
             // side to certify against stay on the tangency-silent
             // contract.
-            if demoted && !tangential_crossing_certificate(surface1, surface2, &samples, tolerance)
+            if demoted
+                && !tangential_crossing_certificate(
+                    surface1, surface2, &samples, is_closed, tolerance,
+                )
             {
                 // The trace is a near-contact blob, not a crossing — but it
                 // IS the answer for every other seed lying on it. Mark it
