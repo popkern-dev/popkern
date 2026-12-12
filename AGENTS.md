@@ -704,10 +704,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   offset by a golden phase so stations never sit on a fit's nodes,
   projected past the reach; candidates found by scanning both end
   brackets (sub-stations halving toward the end: a re-anchored end's
-  hook) and two stations either side of the eight highest station
+  hook) and two stations either side of the 32 highest station
   maxima, ranked by the function itself and the best two refined, only
   above a quarter of the reach (golden section alone took a side bump
-  beside a spike);
+  beside a spike), a fin already past it scanned to a sixteenth, and a
+  point-set refinement held under the matched distance refined over the
+  same bracket (golden section padded a function jumping between
+  nearest-point basins);
   the fins found by walking the edge's ring, `edge_fins`; end gaps) and
   one writer (`topology/tolerance_policy*`:
   producers report what they touched in `Touched`, `settle_tolerances`
