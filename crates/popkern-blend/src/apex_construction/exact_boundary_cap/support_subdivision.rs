@@ -73,10 +73,13 @@ pub(super) fn materialize_support_subdivision(
         let support_face =
             insert_face_with_outer_loop(brep, template_support_face, &[support_half_edge, closing])
                 .ok()?;
-        brep.faces[support_face].surface = Some(SurfaceOnFace {
-            geometry: support_surface,
-            orientation: true,
-        });
+        brep.set_face_surface(
+            support_face,
+            Some(SurfaceOnFace {
+                geometry: support_surface,
+                orientation: true,
+            }),
+        );
         validate_support_subdivision(brep, cap_half_edge, support_half_edge, support_face)?;
         Some(ExactBoundarySupportSubdivision {
             support_half_edge,
@@ -142,7 +145,7 @@ fn author_support_patch_closing_side(
     let end_point = brep.vertices.get(end)?.position;
     let curve = CurveOnEdge::line_segment(start_point, end_point, brep.tolerance.linear())?;
     let (edge, half_edge) = insert_boundary_half_edge(brep, start);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Some(half_edge)
 }
 

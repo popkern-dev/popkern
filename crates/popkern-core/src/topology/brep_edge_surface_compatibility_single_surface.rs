@@ -127,8 +127,8 @@ pub(super) fn commit_single_surface_edge(
             evidence,
         );
     };
-    brep.edges[edge].curve = Some(curve);
-    brep.half_edges[half_edge].pcurve = Some(pcurve);
+    brep.set_edge_curve(edge, Some(curve));
+    brep.set_fin_pcurve(half_edge, Some(pcurve));
     BrepEdgeSurfaceCompatibilityRepairDecision {
         edge,
         outcome: BrepEdgeSurfaceCompatibilityRepairOutcome::RepairedFromSurfaceBoundary,

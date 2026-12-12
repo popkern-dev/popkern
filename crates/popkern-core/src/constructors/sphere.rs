@@ -144,14 +144,17 @@ impl BRep {
         // =====================================================================
 
         // -- Surface geometry --
-        brep.faces[f_sphere].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Sphere {
-                center: Point3::new(0.0, 0.0, 0.0),
-                radius,
-                axis: crate::geometry::Vec3::Z,
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            f_sphere,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Sphere {
+                    center: Point3::new(0.0, 0.0, 0.0),
+                    radius,
+                    axis: crate::geometry::Vec3::Z,
+                },
+                orientation: true,
+            }),
+        );
 
         // -- Edge curve --
         // The prime-meridian semicircle from south to north pole
@@ -163,22 +166,25 @@ impl BRep {
         // nowhere near the sphere — split the graph seam there, and
         // the boolean's sphere face lost its true seam borders).
         let w = std::f64::consts::FRAC_1_SQRT_2;
-        brep.edges[e_seam].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(NurbsCurve {
-                degree: 2,
-                knots: vec![0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0],
-                control_points: vec![
-                    Point3::new(0.0, 0.0, -radius),
-                    Point3::new(radius, 0.0, -radius),
-                    Point3::new(radius, 0.0, 0.0),
-                    Point3::new(radius, 0.0, radius),
-                    Point3::new(0.0, 0.0, radius),
-                ],
-                weights: vec![1.0, w, 1.0, w, 1.0],
+        brep.set_edge_curve(
+            e_seam,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(NurbsCurve {
+                    degree: 2,
+                    knots: vec![0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0],
+                    control_points: vec![
+                        Point3::new(0.0, 0.0, -radius),
+                        Point3::new(radius, 0.0, -radius),
+                        Point3::new(radius, 0.0, 0.0),
+                        Point3::new(radius, 0.0, radius),
+                        Point3::new(0.0, 0.0, radius),
+                    ],
+                    weights: vec![1.0, w, 1.0, w, 1.0],
+                }),
+                t_start: 0.0,
+                t_end: 1.0,
             }),
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        );
 
         // -- Pcurves --
         // UV domain: [0, TAU] x [0, PI]
@@ -193,8 +199,8 @@ impl BRep {
             }
         };
 
-        brep.half_edges[he_seam_up].pcurve = Some(line_pcurve(TAU, PI, TAU, 0.0).into());
-        brep.half_edges[he_seam_down].pcurve = Some(line_pcurve(0.0, 0.0, 0.0, PI).into());
+        brep.set_fin_pcurve(he_seam_up, Some(line_pcurve(TAU, PI, TAU, 0.0).into()));
+        brep.set_fin_pcurve(he_seam_down, Some(line_pcurve(0.0, 0.0, 0.0, PI).into()));
 
         // The chart's u × v (v colatitude from the north pole) points
         // into the ball: reverse the face, winding and flag together,

@@ -95,7 +95,7 @@ pub(super) fn rehome_all_displaced_claimers(brep: &mut BRep) -> Result<usize, Ap
         }
         let holding_face = insert_face_with_outer_loop(brep, template_face, &holding_cycle)?;
         brep.faces[holding_face].role = TopologyRole::ConstructionResidual;
-        brep.faces[holding_face].surface = None;
+        brep.set_face_surface(holding_face, None);
         created += 1;
         if crate::direct_apex_trace::enabled() {
             eprintln!(

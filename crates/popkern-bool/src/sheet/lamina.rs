@@ -105,7 +105,7 @@ pub fn single_face_sheet(body: &BRep) -> Option<BRep> {
         for h in moved {
             let twin = out.half_edges[h].mate()?;
             let reversed = out.half_edges[twin].pcurve.as_ref().map(|p| p.reversed());
-            out.half_edges[h].pcurve = reversed;
+            out.set_fin_pcurve(h, reversed);
         }
     }
     // The backside closed the pair round the solid region the

@@ -44,12 +44,15 @@ pub(super) fn ball(
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for v in vertices {
         let z = brep.vertices[v].position.z;
-        brep.vertices[v].position = if z < 0.0 { south } else { north };
+        brep.set_vertex_position(v, if z < 0.0 { south } else { north });
     }
-    brep.faces[face].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(surface.clone()),
-        orientation: true,
-    });
+    brep.set_face_surface(
+        face,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(surface.clone()),
+            orientation: true,
+        }),
+    );
     let meridian = super::boundary_curves(surface)[0].clone();
     let up = brep.edges[seam].half_edge;
     let starts_south = brep
@@ -58,11 +61,14 @@ pub(super) fn ball(
         .and_then(|h| brep.vertices.get(h.origin))
         .is_some_and(|v| v.position.distance_to(&south) <= tolerance.linear());
     let (t_start, t_end) = if starts_south { (v0, v1) } else { (v1, v0) };
-    brep.edges[seam].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(meridian),
-        t_start,
-        t_end,
-    });
+    brep.set_edge_curve(
+        seam,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(meridian),
+            t_start,
+            t_end,
+        }),
+    );
     let uses: Vec<_> = brep
         .half_edges
         .iter()
@@ -71,11 +77,14 @@ pub(super) fn ball(
         .collect();
     for (he, origin) in uses {
         let from_south = brep.vertices[origin].position.distance_to(&south) <= tolerance.linear();
-        brep.half_edges[he].pcurve = Some(if from_south {
-            Pcurve::linear((u1, v0), (u1, v1), v0, v1)
-        } else {
-            Pcurve::linear((u0, v1), (u0, v0), v1, v0)
-        });
+        brep.set_fin_pcurve(
+            he,
+            Some(if from_south {
+                Pcurve::linear((u1, v0), (u1, v1), v0, v1)
+            } else {
+                Pcurve::linear((u0, v1), (u0, v0), v1, v0)
+            }),
+        );
     }
     let faces: Vec<_> = brep.faces.keys().collect();
     if brep.folded_wedge_volume(&faces).is_some_and(|v| v < 0.0) {

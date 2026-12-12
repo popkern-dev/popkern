@@ -1,4 +1,6 @@
 use super::*;
+use popkern_core::topology::edit_journal::JournalMark;
+use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
 
 /// Chamfer the specified edges of a BRep solid. See [`BlendError`] for failure modes.
 pub fn chamfer_edges(
@@ -130,6 +132,9 @@ fn chamfer_pipeline(
     tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
 ) -> Result<BlendResult, BlendError> {
+    let mut marked = brep.clone();
+    let mark = marked.journal_mark();
+    let brep = &marked;
     macro_rules! check_cancel {
         () => {
             if let Some(tok) = cancel
@@ -278,7 +283,7 @@ fn chamfer_pipeline(
                     // PK-478 stage 2 (see fillet_pipeline exit).
                     result.repair_canonical_forward();
                     let mut result = result;
-                    settle_chamfer_tolerances(&mut result);
+                    settle_chamfer_tolerances(&mut result, &mark);
                     return Ok(BlendResult {
                         brep: result,
                         edge_warnings: Vec::new(),
@@ -451,7 +456,7 @@ fn chamfer_pipeline(
     // chamfer 0.03, vertical tangent edge's top segment 7.5e-3 off).
     // Declining here is transactional; construction support for the
     // tangent-termination class is the filed follow-up.
-    settle_chamfer_tolerances(&mut apply_result.brep);
+    settle_chamfer_tolerances(&mut apply_result.brep, &mark);
     if let Err(deviation) = apply_result.brep.validate_curve_surface() {
         return Err(BlendError::partial_failure(
             specs.len(),
@@ -484,15 +489,12 @@ fn chamfer_pipeline(
     })
 }
 
-/// Every edge of a chamfered body settled by the tolerance policy (the
-/// one measure; a silent producer until tolerant-modeling-foundations T4:
-/// bevel edges sat past the default unstamped, refused by validation at
-/// the stamp), a residual past the ceiling left exposed for check 9.
-fn settle_chamfer_tolerances(brep: &mut BRep) {
-    let touched = popkern_core::topology::tolerance_policy::Touched {
-        edges: brep.edges.keys().collect(),
-        past_ceiling: popkern_core::topology::tolerance_policy::PastCeiling::Expose,
-        ..Default::default()
+/// Every edge the chamfer changed (the edit journal since `mark`, PK-1394)
+/// settled by the tolerance policy, a residual past the ceiling exposed.
+fn settle_chamfer_tolerances(brep: &mut BRep, mark: &JournalMark) {
+    let touched = Touched {
+        past_ceiling: PastCeiling::Expose,
+        ..Touched::since(brep, mark)
     };
     brep.settle_tolerances(&touched);
 }

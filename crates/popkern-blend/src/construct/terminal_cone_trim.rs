@@ -221,9 +221,7 @@ pub(super) fn repair_corner_conic(
             tolerance,
         )?);
     }
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = new_corner;
-    }
+    brep.set_vertex_position(c.corner, new_corner);
     // Snap the anchor vertices onto their true triple points too —
     // the terminal construction placed them off-cone by the same
     // noise the settle exists to repair.
@@ -240,25 +238,17 @@ pub(super) fn repair_corner_conic(
         (anchor_vertex(c.he_out, false), anchor_out_on),
     ] {
         let Some(vh) = vh else { continue };
-        if let Some(v) = brep.vertices.get_mut(vh) {
-            v.position = target;
-        }
+        brep.set_vertex_position(vh, target);
         // Every incident edge curve must follow the moved vertex or
         // the adjacent loops open by the snap distance.
         super::topology_repair::snap_incident_edge_curve_endpoints_robust(brep, vh, target);
     }
     for stub in staged {
-        if let Some(e) = brep.edges.get_mut(stub.edge) {
-            e.curve = Some(stub.curve);
-        }
-        if let Some(he) = brep.half_edges.get_mut(stub.strip_half_edge) {
-            he.pcurve = Some(stub.strip_pcurve.clone());
-        }
+        brep.set_edge_curve(stub.edge, Some(stub.curve));
+        brep.set_fin_pcurve(stub.strip_half_edge, Some(stub.strip_pcurve.clone()));
         brep.set_face_use_pcurve(c.strip_face, stub.strip_half_edge, stub.strip_pcurve);
         if let Some(cap_he) = stub.cap_half_edge {
-            if let Some(tw) = brep.half_edges.get_mut(cap_he) {
-                tw.pcurve = Some(stub.cap_pcurve.clone());
-            }
+            brep.set_fin_pcurve(cap_he, Some(stub.cap_pcurve.clone()));
             brep.set_face_use_pcurve(cap_face, cap_he, stub.cap_pcurve);
         }
     }

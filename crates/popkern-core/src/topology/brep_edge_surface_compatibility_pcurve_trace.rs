@@ -104,7 +104,7 @@ pub(super) fn try_commit_pcurve_trace_edge(
         move_vertex_with_tolerance(brep, end_vertex, repaired_end, endpoint_gap);
     }
     let mut pcurve_source = brep.clone();
-    pcurve_source.edges[edge].curve = Some(curve.clone());
+    pcurve_source.set_edge_curve(edge, Some(curve.clone()));
     let Some(pcurve_a) =
         project_edge_curve_to_surface_pcurve(&pcurve_source, he_a, options.samples)
     else {

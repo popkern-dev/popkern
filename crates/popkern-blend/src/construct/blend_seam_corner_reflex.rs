@@ -188,8 +188,7 @@ fn recognize(
 fn repair(brep: &mut BRep, c: &ReflexChain, tolerance: &Tolerance) -> Result<(), Reason> {
     let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
     if let Some(end) = &c.wall_end {
-        brep.vertices
-            .get_mut(end.vertex)
+        brep.vertex_mut(end.vertex)
             .ok_or(Reason::EulerRejected)?
             .position = end.target;
     }

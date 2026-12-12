@@ -20,11 +20,7 @@ pub(super) fn apply_face_owned_support_frames(brep: &mut BRep, cap_face: FaceHan
         return;
     }
     let trace = crate::direct_apex_trace::support_frames_enabled();
-    let Some(surface) = brep
-        .faces
-        .get_mut(cap_face)
-        .and_then(|f| f.surface.as_mut())
-    else {
+    let Some(surface) = brep.face_mut(cap_face).and_then(|f| f.surface.as_mut()) else {
         return;
     };
     let SurfaceGeometry::Gregory(patch) = &mut surface.geometry else {

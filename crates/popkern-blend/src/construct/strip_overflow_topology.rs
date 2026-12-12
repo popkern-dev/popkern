@@ -372,7 +372,7 @@ pub(super) fn make_edge_among(
             reversed(curve)
         };
         let (g0, g1) = geometry.parameter_range();
-        if let Some(edge) = b.edges.get_mut(made.edge) {
+        if let Some(edge) = b.edge_mut(made.edge) {
             edge.curve = Some(CurveOnEdge {
                 geometry: CurveGeometry::Nurbs(geometry),
                 t_start: g0,

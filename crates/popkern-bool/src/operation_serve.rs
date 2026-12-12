@@ -331,7 +331,7 @@ fn serve(
     super::report_phase(progress, Stage::Merge, 4, elapsed_merge, count_merge);
     finish(
         result,
-        (carried, validated, &[original_a, original_b]),
+        (carried, validated),
         tolerance,
         &|| super::empty::certify_empty_result(op, original_a, original_b),
         Some(op),
@@ -349,7 +349,7 @@ fn serve(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn finish(
     result: BRep,
-    (carried, validated, operands): (&crate::serve_region::Carried, bool, &[&BRep]),
+    (carried, validated): (&crate::serve_region::Carried, bool),
     tolerance: &Tolerance,
     certify_empty: &dyn Fn() -> Result<(), BoolError>,
     op: Option<BoolOperation>,
@@ -398,10 +398,13 @@ pub(crate) fn finish(
     // (commit history) made this consistently green; if a future
     // change regresses, fail loudly.
     let t_validate = popkern_core::time::Stopwatch::start();
+    // Check 9 skips only the carried edges still equal to their sources
+    // (the journal reads every write since the assembly; PK-1394).
+    let unchanged = carried.unchanged(&result);
     let pc_errors: Vec<String> = super::helpers::validate_with_junction_reconcile_retry(
         &mut result,
         tolerance,
-        &carried.edges,
+        &unchanged,
         &mut gate,
     );
     let elapsed_validate = t_validate.elapsed();
@@ -445,7 +448,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::gate_loop_period_winding(&mut result)
         .map_err(BoolError::ValidationFailed)?;
 
-    crate::serve_tolerances::settle_served(&mut result, carried, operands)?;
+    crate::serve_tolerances::settle_served(&mut result, carried)?;
 
     // The output repairs can remove the last faces (a zero-height
     // sliver ring is all a line contact keeps): the same certificate

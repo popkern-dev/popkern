@@ -131,12 +131,12 @@ pub fn enforce_g0(
     }
 
     if let Some((vh, new_pos, _)) = start_adjustment
-        && let Some(v) = brep.vertices.get_mut(vh)
+        && let Some(v) = brep.vertex_mut(vh)
     {
         v.position = new_pos;
     }
     if let Some((vh, new_pos, _)) = end_adjustment
-        && let Some(v) = brep.vertices.get_mut(vh)
+        && let Some(v) = brep.vertex_mut(vh)
     {
         v.position = new_pos;
     }

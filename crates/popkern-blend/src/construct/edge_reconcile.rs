@@ -449,20 +449,15 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
         t_start: pick_t0,
         t_end: pick_t1,
     };
-    if let Some(edge_mut) = brep.edges.get_mut(edge) {
-        edge_mut.curve = Some(new_curve);
-    } else {
+    if !brep.edges.contains_key(edge) {
         return false;
     }
+    brep.set_edge_curve(edge, Some(new_curve));
     if side_flipped {
         // The triple's pcurves describe the SHORT side; drop them and
         // let the lenient pcurve recompute derive the complement's.
-        if let Some(he_mut) = brep.half_edges.get_mut(he) {
-            he_mut.pcurve = None;
-        }
-        if let Some(twin_mut) = brep.half_edges.get_mut(twin) {
-            twin_mut.pcurve = None;
-        }
+        brep.set_fin_pcurve(he, None);
+        brep.set_fin_pcurve(twin, None);
         brep.recompute_all_pcurves_lenient();
         return true;
     }
@@ -472,7 +467,7 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
     // closed edge's one vertex cannot tell: kept as authored.
     for (half_edge, pcurve) in [(he, &triple.pcurve_a), (twin, &triple.pcurve_b)] {
         let backward = half_edge_runs_backward(brep, half_edge, (pick_t0, pick_t1));
-        if let Some(h) = brep.half_edges.get_mut(half_edge) {
+        if let Some(h) = brep.fin_mut(half_edge) {
             h.pcurve = Some(if backward {
                 pcurve.reversed()
             } else {

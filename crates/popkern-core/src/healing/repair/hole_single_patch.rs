@@ -205,7 +205,7 @@ pub fn commit_single_patch_hole_cap(
     // + coherence + validation on a candidate clone.
     let mut candidate = brep.clone();
     let ring = candidate.cap_boundary_ring(&hole.boundary_edges)?;
-    if let Some(face) = candidate.faces.get_mut(ring.face) {
+    if let Some(face) = candidate.face_mut(ring.face) {
         face.surface = Some(SurfaceOnFace {
             geometry: cap_geometry.clone(),
             orientation: true,

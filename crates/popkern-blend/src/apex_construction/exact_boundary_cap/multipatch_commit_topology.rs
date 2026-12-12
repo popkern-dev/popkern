@@ -71,20 +71,31 @@ pub(super) fn materialize_patch_faces(
     let (left_connector_edge, left_connector, left_connector_twin) =
         insert_generated_edge_pair(brep, interface_start_vertex, outer_start);
 
-    brep.edges[right_connector_edge].curve = CurveOnEdge::line_segment(
-        brep.vertices[outer_end].position,
-        interface_end,
-        brep.tolerance.linear(),
+    brep.set_edge_curve(
+        right_connector_edge,
+        CurveOnEdge::line_segment(
+            brep.vertices[outer_end].position,
+            interface_end,
+            brep.tolerance.linear(),
+        ),
     );
-    brep.edges[interface_edge].curve = Some(CurveOnEdge {
-        geometry: popkern_core::geometry::CurveGeometry::Nurbs(candidate.interface.curve.clone()),
-        t_start: candidate.interface.curve.parameter_range().0,
-        t_end: candidate.interface.curve.parameter_range().1,
-    });
-    brep.edges[left_connector_edge].curve = CurveOnEdge::line_segment(
-        interface_start,
-        brep.vertices[outer_start].position,
-        brep.tolerance.linear(),
+    brep.set_edge_curve(
+        interface_edge,
+        Some(CurveOnEdge {
+            geometry: popkern_core::geometry::CurveGeometry::Nurbs(
+                candidate.interface.curve.clone(),
+            ),
+            t_start: candidate.interface.curve.parameter_range().0,
+            t_end: candidate.interface.curve.parameter_range().1,
+        }),
+    );
+    brep.set_edge_curve(
+        left_connector_edge,
+        CurveOnEdge::line_segment(
+            interface_start,
+            brep.vertices[outer_start].position,
+            brep.tolerance.linear(),
+        ),
     );
 
     let inner_face = insert_inner_face_like(brep, sector.cap_face)

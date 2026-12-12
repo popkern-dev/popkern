@@ -55,8 +55,8 @@ fn repair_plane_cylinder_edge_from_triple(
         .iter()
         .map(|half_edge| (*half_edge, brep.half_edges[*half_edge].pcurve.clone()))
         .collect::<Vec<_>>();
-    brep.half_edges[half_edges[0]].pcurve = Some(triple.pcurve_a.clone());
-    brep.half_edges[half_edges[1]].pcurve = Some(triple.pcurve_b.clone());
+    brep.set_fin_pcurve(half_edges[0], Some(triple.pcurve_a.clone()));
+    brep.set_fin_pcurve(half_edges[1], Some(triple.pcurve_b.clone()));
     let accepted = brep
         .measure_edge_pcurve_deviation(edge)
         .is_some_and(|updated| updated.max_deviation <= tolerance)
@@ -65,7 +65,7 @@ fn repair_plane_cylinder_edge_from_triple(
         true
     } else {
         for (half_edge, pcurve) in previous_pcurves {
-            brep.half_edges[half_edge].pcurve = pcurve;
+            brep.set_fin_pcurve(half_edge, pcurve);
         }
         false
     }

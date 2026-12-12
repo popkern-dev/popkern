@@ -162,14 +162,12 @@ fn settle_corner(
         arcs.push((*edge, arc));
     }
     for (edge, arc) in arcs {
-        let data = brep.edges.get_mut(edge)?;
+        let data = brep.edge_mut(edge)?;
         data.curve = Some(arc);
         let he = data.half_edge;
         let tw = brep.half_edges.get(he)?.mate()?;
         for h in [he, tw] {
-            if let Some(d) = brep.half_edges.get_mut(h) {
-                d.pcurve = None;
-            }
+            brep.set_fin_pcurve(h, None);
         }
     }
     // The edge's canonical half-edge must run with its curve: the arc

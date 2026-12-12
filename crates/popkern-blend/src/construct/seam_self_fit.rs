@@ -132,7 +132,7 @@ pub(in crate::construct) fn try_same_face_seam_fit(brep: &mut BRep, edge: EdgeHa
     if after >= before {
         return false;
     }
-    if let Some(edge_mut) = brep.edges.get_mut(edge) {
+    if let Some(edge_mut) = brep.edge_mut(edge) {
         edge_mut.curve = Some(candidate);
         if popkern_core::trace::trace_enabled("edge-reconcile") {
             eprintln!("[fit-tol] {edge:?} same-face seam refit {before:.3e} -> {after:.3e}");

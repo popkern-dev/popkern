@@ -47,13 +47,9 @@ pub(super) fn commit_edge_authoring(
     curve: popkern_core::geometry::CurveOnEdge,
     staged: Vec<(FaceHandle, HalfEdgeHandle, Pcurve)>,
 ) {
-    if let Some(e) = brep.edges.get_mut(edge) {
-        e.curve = Some(curve);
-    }
+    brep.set_edge_curve(edge, Some(curve));
     for (face, he, pcurve) in staged {
-        if let Some(h) = brep.half_edges.get_mut(he) {
-            h.pcurve = Some(pcurve.clone());
-        }
+        brep.set_fin_pcurve(he, Some(pcurve.clone()));
         brep.set_face_use_pcurve(face, he, pcurve);
     }
 }

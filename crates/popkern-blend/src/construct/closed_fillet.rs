@@ -213,7 +213,7 @@ pub(crate) fn apply_closed_fillet(
     let (pos_with_seam, v_fresh_pos) =
         super::closed_fillet_rail::closed_rim_anchors(brep, eg, seam_a.or(seam_b), seam_face)
             .unwrap_or((pos_with_seam, v_fresh_pos));
-    brep.vertices[v_with_seam].position = pos_with_seam;
+    brep.set_vertex_position(v_with_seam, pos_with_seam);
 
     // 5. If we moved a vertex that's an endpoint of a seam edge,
     //    update the seam edge's curve so its endpoint matches the
@@ -518,7 +518,7 @@ pub(crate) fn apply_closed_fillet(
                 // polyline fallback (PK-285 branch alignment).
                 if let Some(curve) =
                     closed_fillet_seam::author_strip_seam_curve(&eg.surface, p_out, p_in, tolerance)
-                    && let Some(edge) = brep.edges.get_mut(mekr.edge)
+                    && let Some(edge) = brep.edge_mut(mekr.edge)
                 {
                     edge.curve = Some(curve);
                 }

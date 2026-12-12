@@ -99,7 +99,9 @@ pub fn apply_offset_geometry(
         };
 
         if let Some(offset_surface) = offset_surfaces.get(&outer_fh) {
-            let face = &mut inner.faces[inner_fh];
+            let Some(face) = inner.face_mut(inner_fh) else {
+                continue;
+            };
             let orientation = face
                 .surface
                 .as_ref()

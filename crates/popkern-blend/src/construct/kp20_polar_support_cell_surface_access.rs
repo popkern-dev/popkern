@@ -41,7 +41,7 @@ pub(super) fn set_rectangular_binonic_on_face(
     face: FaceHandle,
     patch: popkern_core::geometry::gregory::RectangularGregoryBiNonic,
 ) -> Result<(), CoreError> {
-    let Some(face_data) = brep.faces.get_mut(face) else {
+    let Some(face_data) = brep.face_mut(face) else {
         return Err(CoreError::InvalidHandle(
             "kp20 support-cell boundary reconciliation face invalid".into(),
         ));
@@ -72,7 +72,7 @@ pub(super) fn set_rectangular_binonic_dual_twist_on_face(
             dual.inner_cps[slot] = *pair;
         }
     }
-    let Some(face_data) = brep.faces.get_mut(face) else {
+    let Some(face_data) = brep.face_mut(face) else {
         return Err(CoreError::InvalidHandle(
             "kp20 support-cell boundary reconciliation face invalid".into(),
         ));

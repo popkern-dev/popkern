@@ -155,7 +155,7 @@ pub(super) fn write_ring_curve(
         oriented.control_points[len - 1] = brep.vertices[v_to].position;
     }
     let (t0, t1) = oriented.parameter_range();
-    if let Some(edge_data) = brep.edges.get_mut(edge) {
+    if let Some(edge_data) = brep.edge_mut(edge) {
         edge_data.curve = Some(popkern_core::geometry::CurveOnEdge {
             geometry: popkern_core::geometry::CurveGeometry::Nurbs(oriented),
             t_start: t0,

@@ -229,7 +229,8 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
     let made = brep
         .mekr(seam_he[0], seam_he[1])
         .map_err(|e| format!("mekr: {e}"))?;
-    brep.edges[made.edge].curve = Some(seam_geometry(brep, made.edge, &seam, (va, ta), (vb, tb)));
+    let curve = seam_geometry(brep, made.edge, &seam, (va, ta), (vb, tb));
+    brep.set_edge_curve(made.edge, Some(curve));
     // The seam's two uses hold placeholders while the rims' pcurves
     // are re-synthesized (measured on jack body 56: split rims kept
     // their pre-seam branch jumps, recorded as edge tolerances up to
@@ -237,11 +238,11 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
     let placeholder = Pcurve::linear(band.chart(c0, ta), band.chart(c0, tb), 0.0, 1.0);
     let seam_uses = [made.half_edge, made.half_edge_twin];
     for he in seam_uses {
-        brep.half_edges[he].pcurve = Some(placeholder.clone());
+        brep.set_fin_pcurve(he, Some(placeholder.clone()));
     }
     for he in loop_half_edges(brep, brep.half_edges[made.half_edge].loop_) {
         if !seam_uses.contains(&he) {
-            brep.half_edges[he].pcurve = None;
+            brep.set_fin_pcurve(he, None);
         }
     }
     brep.recompute_face_pcurves(face)
@@ -264,12 +265,15 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
         } else {
             c1
         };
-        brep.half_edges[he].pcurve = Some(Pcurve::linear(
-            band.chart(side, from),
-            band.chart(side, to),
-            0.0,
-            1.0,
-        ));
+        brep.set_fin_pcurve(
+            he,
+            Some(Pcurve::linear(
+                band.chart(side, from),
+                band.chart(side, to),
+                0.0,
+                1.0,
+            )),
+        );
     }
     Ok(())
 }
@@ -365,7 +369,7 @@ fn resynthesize_neighbours(
                 continue;
             };
             if owner != face {
-                brep.half_edges[he].pcurve = None;
+                brep.set_fin_pcurve(he, None);
                 neighbours.push(owner);
             }
         }

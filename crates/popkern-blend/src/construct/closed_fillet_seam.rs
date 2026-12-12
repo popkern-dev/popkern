@@ -124,7 +124,7 @@ pub(super) fn splice_fresh_seam_side(
     brep.half_edges[rim.next].prev = new_rim;
     for h in uses {
         if brep.half_edges[h].origin == v_old {
-            brep.half_edges[h].origin = v_fresh;
+            brep.set_fin_origin(h, v_fresh);
         }
     }
     rebuild_seam_curve(brep, seam);
@@ -173,18 +173,21 @@ pub(super) fn rebuild_seam_curve(brep: &mut BRep, edge: EdgeHandle) {
         && !matches!(curve.geometry, CurveGeometry::Line { .. })
         && let Some(windowed) = rewindowed(&curve, v_start_pos, v_end_pos, brep.tolerance.linear())
     {
-        brep.edges[edge].curve = Some(windowed);
+        brep.set_edge_curve(edge, Some(windowed));
         return;
     }
 
-    brep.edges[edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Line {
-            origin: v_start_pos,
-            direction,
-        },
-        t_start: 0.0,
-        t_end: 1.0,
-    });
+    brep.set_edge_curve(
+        edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Line {
+                origin: v_start_pos,
+                direction,
+            },
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
 }
 
 /// `curve` over the parameter window running from the point nearest

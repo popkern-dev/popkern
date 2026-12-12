@@ -176,14 +176,14 @@ fn author_one_planned_seam(
     let old_cap_pcurve = brep.half_edges.get(cap_he).and_then(|he| he.pcurve.clone());
     let old_other_pcurve = brep.half_edges.get(twin).and_then(|he| he.pcurve.clone());
 
-    brep.edges[edge].curve = Some(authored.curve);
-    brep.half_edges[cap_he].pcurve = Some(authored.cap_pcurve);
-    brep.half_edges[twin].pcurve = Some(authored.other_pcurve);
+    brep.set_edge_curve(edge, Some(authored.curve));
+    brep.set_fin_pcurve(cap_he, Some(authored.cap_pcurve));
+    brep.set_fin_pcurve(twin, Some(authored.other_pcurve));
 
     if let Err(err) = validate_committed_edge(brep, cap_he, &cap_surface, &other_surface) {
-        brep.edges[edge].curve = old_edge_curve;
-        brep.half_edges[cap_he].pcurve = old_cap_pcurve;
-        brep.half_edges[twin].pcurve = old_other_pcurve;
+        brep.set_edge_curve(edge, old_edge_curve);
+        brep.set_fin_pcurve(cap_he, old_cap_pcurve);
+        brep.set_fin_pcurve(twin, old_other_pcurve);
         return Err(err);
     }
 

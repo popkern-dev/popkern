@@ -258,7 +258,7 @@ pub(crate) fn correct_face_surfaces(
                     .filter_map(crate::blend::sphere_fit_centre::fillet_nominal_radius)
                     .fold(1.0_f64, f64::max);
             if dist < assign_gate {
-                brep.faces[fh].surface = Some(sof);
+                brep.set_face_surface(fh, Some(sof));
                 reconcile_if_reauthored_blend_surface(brep, fh, fillet_surfaces);
                 continue;
             }
@@ -284,15 +284,18 @@ pub(crate) fn correct_face_surfaces(
                 let ul = u.length();
                 let u_axis = popkern_core::geometry::Vec3::new(u.x / ul, u.y / ul, u.z / ul);
                 let v_axis = normal.cross(&u_axis);
-                brep.faces[fh].surface = Some(SurfaceOnFace {
-                    geometry: SurfaceGeometry::Plane {
-                        origin: p0,
-                        normal,
-                        u_axis,
-                        v_axis,
-                    },
-                    orientation: true,
-                });
+                brep.set_face_surface(
+                    fh,
+                    Some(SurfaceOnFace {
+                        geometry: SurfaceGeometry::Plane {
+                            origin: p0,
+                            normal,
+                            u_axis,
+                            v_axis,
+                        },
+                        orientation: true,
+                    }),
+                );
             }
         }
     }

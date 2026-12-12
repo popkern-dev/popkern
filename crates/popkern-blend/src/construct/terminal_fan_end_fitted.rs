@@ -187,9 +187,7 @@ pub(super) fn settle_single_cap(
         pos_tol,
         recorded,
     )?;
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = settled;
-    }
+    brep.set_vertex_position(c.corner, settled);
     let staged = [
         (
             stage_marched_arc(brep, c.he_in, geom, &cap_surface, &arcs[0], true)?,

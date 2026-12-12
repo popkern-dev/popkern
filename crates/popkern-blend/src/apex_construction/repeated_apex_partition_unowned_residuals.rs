@@ -141,7 +141,7 @@ fn materialize_unowned_half_edge_residual_face(
     brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
     let residual_face = insert_face_with_outer_loop(brep, template_face, &[half_edge, connector])?;
     brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
-    brep.faces[residual_face].surface = None;
+    brep.set_face_surface(residual_face, None);
     brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
     // The connector twin closes no cycle, but a final model must be
     // referentially intact (`validate_topology_references`): home it

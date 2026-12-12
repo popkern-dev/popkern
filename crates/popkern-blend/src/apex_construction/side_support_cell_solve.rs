@@ -130,11 +130,10 @@ pub(crate) fn resolve_pocket_faces(
             .faces
             .get(face)
             .is_some_and(|data| data.surface.is_some());
-        if let Some(data) = brep.faces.get_mut(face) {
-            data.surface = None;
-        } else {
+        if !brep.faces.contains_key(face) {
             continue;
         }
+        brep.set_face_surface(face, None);
         match solve_one_face(brep, face, &carriers, gate) {
             Ok((cells, surfaced)) => {
                 report.cells_created += cells;
@@ -404,7 +403,7 @@ fn split_off_run(
     let mef = brep
         .mef(first_he, after_he)
         .map_err(|e| format!("mef split failed: {e}"))?;
-    brep.edges[mef.edge].curve = Some(closing);
+    brep.set_edge_curve(mef.edge, Some(closing));
     // mef: the new face carries [first_he .. after_he) + the closing twin;
     // the parent keeps `mef.half_edge` (the closing's primary side).
     assign_cell_surface(brep, mef.face, carrier, gate)?;
@@ -435,10 +434,13 @@ fn assign_cell_surface(
         .and_then(|f| f.surface.as_ref())
         .map(|s| s.orientation)
         .unwrap_or(true);
-    brep.faces[face].surface = Some(SurfaceOnFace {
-        geometry: carrier.surface.clone(),
-        orientation,
-    });
+    brep.set_face_surface(
+        face,
+        Some(SurfaceOnFace {
+            geometry: carrier.surface.clone(),
+            orientation,
+        }),
+    );
     Ok(())
 }
 

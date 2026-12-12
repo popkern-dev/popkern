@@ -95,7 +95,7 @@ pub(crate) fn extend_through_end(
         use popkern_core::geometry::CurveEval;
         poly.parameter_range()
     };
-    if let Some(e) = work.edges.get_mut(mef.edge) {
+    if let Some(e) = work.edge_mut(mef.edge) {
         e.curve = Some(popkern_core::geometry::CurveOnEdge {
             geometry: popkern_core::geometry::CurveGeometry::Nurbs(poly),
             t_start: t0,

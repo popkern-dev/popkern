@@ -221,11 +221,14 @@ pub(crate) fn reconcile_edge_curve(
         mismatch = mismatch.max(curve.geometry.point_at(tc).distance_to(&poly.point_at(tp)));
     }
     if mismatch > tolerance.linear().max(1.0e-9) * 10.0 {
-        work.edges[edge].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(poly.clone()),
-            t_start: p0,
-            t_end: p1,
-        });
+        work.set_edge_curve(
+            edge,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(poly.clone()),
+                t_start: p0,
+                t_end: p1,
+            }),
+        );
     }
 }
 
@@ -269,7 +272,7 @@ fn merge_region(
     blocked: &[EdgeHandle],
 ) -> Result<FaceHandle, BlendError> {
     for &f in &region {
-        work.faces[f].surface = None;
+        work.set_face_surface(f, None);
     }
     loop {
         let mut candidate: Option<HalfEdgeHandle> = None;
@@ -351,10 +354,13 @@ fn resurface_strip(
     let c = chain[chain.len() / 2].center;
     let n = surface.normal_at(0.5, 0.5);
     let orientation = n.dot(&(c - q)) >= 0.0;
-    work.faces[face].surface = Some(SurfaceOnFace {
-        geometry: surface,
-        orientation,
-    });
+    work.set_face_surface(
+        face,
+        Some(SurfaceOnFace {
+            geometry: surface,
+            orientation,
+        }),
+    );
 
     // Chart borders by endpoint matching (mirrors the sheet builder;
     // loop order after the merges is an implementation detail).
@@ -388,7 +394,7 @@ fn resurface_strip(
                 format!("no chart border matches the boundary edge at {origin:?}"),
             )
         })?;
-        work.half_edges[he].pcurve = Some(Pcurve::linear(b0, b1, 0.0, 1.0));
+        work.set_fin_pcurve(he, Some(Pcurve::linear(b0, b1, 0.0, 1.0)));
     }
     Ok(())
 }

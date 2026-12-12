@@ -407,11 +407,7 @@ fn line_curve_from_endpoints(points: &[Point3]) -> Option<CurveGeometry> {
 }
 
 pub(super) fn normalize_semantic_line_edge_curve(brep: &mut BRep, edge: EdgeHandle) {
-    let Some(curve) = brep
-        .edges
-        .get_mut(edge)
-        .and_then(|edge| edge.curve.as_mut())
-    else {
+    let Some(curve) = brep.edge_mut(edge).and_then(|edge| edge.curve.as_mut()) else {
         return;
     };
     if let Some(line) = curve

@@ -395,12 +395,8 @@ fn try_repair_chord_pair(brep: &mut BRep, cyl_face: FaceHandle, cand: ChordPairC
     let analytic_end = sliced_3d.point_at(et_end);
     let old_anchor_in = brep.vertices[cand.anchor_in].position;
     let old_anchor_out = brep.vertices[cand.anchor_out].position;
-    if let Some(v_in) = brep.vertices.get_mut(cand.anchor_in) {
-        v_in.position = analytic_start;
-    }
-    if let Some(v_out) = brep.vertices.get_mut(cand.anchor_out) {
-        v_out.position = analytic_end;
-    }
+    brep.set_vertex_position(cand.anchor_in, analytic_start);
+    brep.set_vertex_position(cand.anchor_out, analytic_end);
     snap_incident_edge_curve_endpoints(brep, cand.anchor_in, old_anchor_in, analytic_start);
     snap_incident_edge_curve_endpoints(brep, cand.anchor_out, old_anchor_out, analytic_end);
 
@@ -462,7 +458,7 @@ fn try_repair_chord_pair(brep: &mut BRep, cyl_face: FaceHandle, cand: ChordPairC
     // face's outer loop now ends at the analytic arc instead of
     // the chord pair through the off-cylinder vertex.
     if let Some(plane_geom) = brep.faces[plane_face].surface.clone() {
-        brep.faces[sliver_face].surface = Some(plane_geom);
+        brep.set_face_surface(sliver_face, Some(plane_geom));
     }
 
     // Re-project every pcurve on the sliver's outer loop (the new

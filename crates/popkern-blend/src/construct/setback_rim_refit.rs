@@ -217,7 +217,7 @@ pub(super) fn refit_cap_rim(brep: &mut BRep, cap_faces: &[FaceHandle]) -> Result
         let n = list.len() as f64;
         let new = Point3::new(acc[0] / n, acc[1] / n, acc[2] / n);
         if old.distance_to(&new) > 1.0e-12 {
-            brep.vertices[v].position = new;
+            brep.set_vertex_position(v, new);
             moves.insert(v, (old, new));
             if !movable_set.contains(&v) {
                 moved_windowed_neighbour = true;
@@ -298,7 +298,7 @@ pub(super) fn refit_cap_rim(brep: &mut BRep, cap_faces: &[FaceHandle]) -> Result
         } else {
             seg.iter().rev().copied().collect()
         };
-        if let Some(edge) = brep.edges.get_mut(job.edge) {
+        if let Some(edge) = brep.edge_mut(job.edge) {
             edge.curve = Some(popkern_core::geometry::CurveOnEdge {
                 geometry: popkern_core::geometry::CurveGeometry::Nurbs(NurbsCurve {
                     degree: 9,
@@ -324,7 +324,7 @@ pub(super) fn refit_cap_rim(brep: &mut BRep, cap_faces: &[FaceHandle]) -> Result
             2 => ((ta, 0.0), (tb, 0.0)),
             _ => ((ta, 1.0), (tb, 1.0)),
         };
-        if let Some(he_mut) = brep.half_edges.get_mut(job.cap_he) {
+        if let Some(he_mut) = brep.fin_mut(job.cap_he) {
             he_mut.pcurve = Some(popkern_core::geometry::pcurve::Pcurve {
                 geometry: popkern_core::geometry::pcurve::PcurveGeometry::Linear {
                     start: uv_a,
@@ -357,7 +357,7 @@ pub(super) fn refit_cap_rim(brep: &mut BRep, cap_faces: &[FaceHandle]) -> Result
                 .map(|c| c.geometry.clone())
             && let Some(fitted) =
                 crate::construct::pcurve_attach_compute::compute_pcurve_on_surface(&n, &surface)
-            && let Some(he_mut) = brep.half_edges.get_mut(twin)
+            && let Some(he_mut) = brep.fin_mut(twin)
         {
             he_mut.pcurve = Some(popkern_core::geometry::pcurve::Pcurve::from_nurbs(fitted));
         }
@@ -380,7 +380,7 @@ pub(super) fn refit_cap_rim(brep: &mut BRep, cap_faces: &[FaceHandle]) -> Result
             let Some(&(old, new)) = moves.get(&v) else {
                 continue;
             };
-            let Some(curve) = brep.edges.get_mut(eh).and_then(|e| e.curve.as_mut()) else {
+            let Some(curve) = brep.edge_mut(eh).and_then(|e| e.curve.as_mut()) else {
                 continue;
             };
             if let popkern_core::geometry::CurveGeometry::Nurbs(n) = &mut curve.geometry {

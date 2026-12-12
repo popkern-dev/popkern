@@ -44,7 +44,7 @@ pub(super) fn author_side_support_bridge_path_patch_for_cylinder_trim(
     let result = (|| {
         let (edge, cylinder_half_edge, support_half_edge) =
             insert_unwired_edge_pair(brep, start, end);
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
         let mut loop_half_edges = Vec::with_capacity(path.len() + 1);
         loop_half_edges.push(support_half_edge);
         for step in &path {
@@ -126,7 +126,8 @@ fn author_bridge_path_patch_span(
     label: &'static str,
 ) -> Result<HalfEdgeHandle, ApexBuildError> {
     let (edge, half_edge) = insert_boundary_half_edge(brep, step.start);
-    brep.edges[edge].curve = bridge_path_patch_span_curve(brep, step, fillet_index, label)?;
+    let curve = bridge_path_patch_span_curve(brep, step, fillet_index, label)?;
+    brep.set_edge_curve(edge, curve);
     if support_split_half_edge_end_vertex(brep, half_edge) != Some(step.end) {
         return Err(ApexBuildError::PlanMismatch {
             reason: format!(

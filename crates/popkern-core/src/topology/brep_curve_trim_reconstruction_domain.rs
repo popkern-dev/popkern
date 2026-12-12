@@ -28,7 +28,7 @@ pub(super) fn expand_repaired_face_domain(
     let source_surface = original.faces[face].surface.as_ref()?.geometry.clone();
     let expanded = source_surface.approximate_to_nurbs_in_range(u_range, v_range);
     let previous_surface = {
-        let face_data = repaired.faces.get_mut(face)?;
+        let face_data = repaired.face_mut(face)?;
         let previous_surface = face_data.surface.clone();
         face_data.surface.as_mut()?.geometry = SurfaceGeometry::Nurbs(expanded);
         previous_surface
@@ -39,7 +39,7 @@ pub(super) fn expand_repaired_face_domain(
             previous_surface,
         })
     } else {
-        repaired.faces.get_mut(face)?.surface = previous_surface;
+        repaired.face_mut(face)?.surface = previous_surface;
         None
     }
 }

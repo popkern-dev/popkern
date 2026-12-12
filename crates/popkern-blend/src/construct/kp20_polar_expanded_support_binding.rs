@@ -262,7 +262,7 @@ fn attach_kp20_expanded_support_surfaces_inner(
                 support_surfaces.len(),
             )));
         };
-        let Some(face) = brep.faces.get_mut(binding.face) else {
+        let Some(face) = brep.face_mut(binding.face) else {
             return Err(CoreError::InvalidHandle(
                 "kp20 expanded support surface attachment face invalid".into(),
             ));
@@ -335,7 +335,7 @@ fn author_unit_domain_boundary_pcurves(
     for (index, &half_edge) in half_edges.iter().enumerate() {
         let start = vertex_uvs[index];
         let end = vertex_uvs[(index + 1) % vertex_uvs.len()];
-        brep.half_edges[half_edge].pcurve = Some(Pcurve::linear(start, end, 0.0, 1.0));
+        brep.set_fin_pcurve(half_edge, Some(Pcurve::linear(start, end, 0.0, 1.0)));
         record_unit_domain_boundary_hint(brep, half_edge, start, end);
     }
     Ok(true)
@@ -436,7 +436,7 @@ fn clear_outer_loop_pcurves(brep: &mut BRep, face: FaceHandle) -> Result<(), Cor
     let mut cursor = start;
     for _ in 0..brep.half_edges.len().max(1) {
         let next = {
-            let half_edge = brep.half_edges.get_mut(cursor).ok_or_else(|| {
+            let half_edge = brep.fin_mut(cursor).ok_or_else(|| {
                 CoreError::InvalidHandle("kp20 expanded support pcurve half-edge invalid".into())
             })?;
             half_edge.pcurve = None;

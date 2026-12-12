@@ -78,7 +78,7 @@ impl BRep {
 
         self.half_edges[he_ab].next = he_vb;
         self.half_edges[he_ab_next].prev = he_vb;
-        self.half_edges[he_ab].pcurve = pcurve_left;
+        self.set_fin_pcurve(he_ab, pcurve_left);
 
         self.edges[edge_b].half_edge = he_vb;
         self.vertices[vertex_v].outgoing = he_vb;
@@ -137,21 +137,27 @@ impl BRep {
                 let old_geometry = old_geometry
                     .canonical_line_in_range(lr, self.tolerance.linear().max(1.0e-9))
                     .unwrap_or(old_geometry);
-                self.edges[edge].curve = Some(CurveOnEdge {
-                    geometry: old_geometry,
-                    t_start: lr.0,
-                    t_end: lr.1,
-                });
+                self.set_edge_curve(
+                    edge,
+                    Some(CurveOnEdge {
+                        geometry: old_geometry,
+                        t_start: lr.0,
+                        t_end: lr.1,
+                    }),
+                );
                 let rr = new_half.parameter_range();
                 let new_geometry = CurveGeometry::Nurbs(new_half);
                 let new_geometry = new_geometry
                     .canonical_line_in_range(rr, self.tolerance.linear().max(1.0e-9))
                     .unwrap_or(new_geometry);
-                self.edges[edge_b].curve = Some(CurveOnEdge {
-                    geometry: new_geometry,
-                    t_start: rr.0,
-                    t_end: rr.1,
-                });
+                self.set_edge_curve(
+                    edge_b,
+                    Some(CurveOnEdge {
+                        geometry: new_geometry,
+                        t_start: rr.0,
+                        t_end: rr.1,
+                    }),
+                );
             }
         }
 

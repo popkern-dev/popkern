@@ -21,7 +21,7 @@ pub(crate) fn snap_vertex_and_adjacent_chords(
     target: popkern_core::geometry::Point3,
     except: EdgeHandle,
 ) {
-    let Some(v) = brep.vertices.get_mut(vertex) else {
+    let Some(v) = brep.vertex_mut(vertex) else {
         return;
     };
     let old_pos = v.position;
@@ -70,7 +70,7 @@ pub(crate) fn snap_vertex_and_adjacent_chords(
                 let dir = pb - pa;
                 let len = dir.length();
                 if len > 1e-12
-                    && let Some(e) = brep.edges.get_mut(eh)
+                    && let Some(e) = brep.edge_mut(eh)
                 {
                     e.curve = Some(popkern_core::geometry::CurveOnEdge {
                         geometry: popkern_core::geometry::CurveGeometry::Line {
@@ -105,7 +105,7 @@ pub(crate) fn snap_vertex_and_adjacent_chords(
                     && cp.distance_to(&old_pos) < (move_len * 0.5).max(1e-6)
                 {
                     *cp = target;
-                    if let Some(e) = brep.edges.get_mut(eh) {
+                    if let Some(e) = brep.edge_mut(eh) {
                         e.curve = Some(popkern_core::geometry::CurveOnEdge {
                             geometry: popkern_core::geometry::CurveGeometry::Nurbs(n2),
                             t_start: curve.t_start,

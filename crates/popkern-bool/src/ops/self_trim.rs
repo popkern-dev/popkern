@@ -439,7 +439,7 @@ fn author_seam_curve(
             "  [trim] author {eh:?}: t_s={t_s:.4} t_e={t_e:.4} curve-mid {m:?} (pcurve mid {mid:?})"
         );
     }
-    if let Some(edge) = body.edges.get_mut(eh) {
+    if let Some(edge) = body.edge_mut(eh) {
         edge.curve = Some(popkern_core::geometry::curve::CurveOnEdge {
             geometry,
             t_start: t_s,

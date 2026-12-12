@@ -123,13 +123,16 @@ fn cut_along_seam(
     let mef = brep
         .mef(h_b, h_a)
         .map_err(|e| format!("mef seam over side {}: {e}", corner.side))?;
-    brep.vertices[v_b].position = seam.point_at(s0);
-    brep.vertices[v_a].position = seam.point_at(s1);
-    brep.edges[mef.edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(seam.clone()),
-        t_start: s0,
-        t_end: s1,
-    });
+    brep.set_vertex_position(v_b, seam.point_at(s0));
+    brep.set_vertex_position(v_a, seam.point_at(s1));
+    brep.set_edge_curve(
+        mef.edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(seam.clone()),
+            t_start: s0,
+            t_end: s1,
+        }),
+    );
     let he = brep.edges[mef.edge].half_edge;
     let twin = brep.half_edges[he]
         .require_mate()
@@ -201,7 +204,7 @@ fn author_neighbour_pcurves_outside(
             })?;
             for (h, pcurve) in authored {
                 if h == twin {
-                    brep.half_edges[twin].pcurve = Some(pcurve);
+                    brep.set_fin_pcurve(twin, Some(pcurve));
                 }
             }
         }

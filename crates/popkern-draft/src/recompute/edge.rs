@@ -106,7 +106,7 @@ pub fn recompute_draft_edges(
             } = &surf1
             {
                 if let Some(curve) = cone_seam_ruling(brep, eh, apex, axis, *half_angle) {
-                    brep.edges[eh].curve = Some(curve);
+                    brep.set_edge_curve(eh, Some(curve));
                     recomputed.push(eh);
                 } else {
                     warnings.push(DraftWarning::EdgeCurveStale { edge: eh });
@@ -118,7 +118,7 @@ pub fn recompute_draft_edges(
         // Compute new edge curve.
         match compute_edge_curve(brep, eh, &surf1, &surf2, tolerance)? {
             EdgeCurveOutcome::Recomputed(curve_on_edge) => {
-                brep.edges[eh].curve = Some(curve_on_edge);
+                brep.set_edge_curve(eh, Some(curve_on_edge));
                 recomputed.push(eh);
             }
             EdgeCurveOutcome::Degenerate => {}

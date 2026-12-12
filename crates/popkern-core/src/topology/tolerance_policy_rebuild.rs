@@ -51,7 +51,7 @@ impl BRep {
         if self.unwrap_fin_pcurve(h, face, before.min(past)) {
             return true;
         }
-        let Some(original) = self.half_edges[h].pcurve.take() else {
+        let Some(original) = self.edit_fin_pcurve(h, Option::take).flatten() else {
             return false;
         };
         let rebuilt =
@@ -59,7 +59,7 @@ impl BRep {
         if rebuilt {
             for (fin, fixed) in self.compute_pcurve_endpoint_fixes(face) {
                 if fin == h {
-                    self.half_edges[h].pcurve = Some(fixed);
+                    self.set_fin_pcurve(h, Some(fixed));
                 }
             }
         }
@@ -68,7 +68,7 @@ impl BRep {
             self.snap_pcurve_to_reference_branch(h, &original);
             true
         } else {
-            self.half_edges[h].pcurve = Some(original);
+            self.set_fin_pcurve(h, Some(original));
             false
         }
     }
@@ -162,11 +162,11 @@ impl BRep {
         let mut candidate = crate::geometry::pcurve::Pcurve::from_nurbs(lifted);
         candidate.t_start = original.t_start;
         candidate.t_end = original.t_end;
-        self.half_edges[h].pcurve = Some(candidate);
+        self.set_fin_pcurve(h, Some(candidate));
         if self.fin_measure(h).is_some_and(|m| m.deviation <= within) {
             true
         } else {
-            self.half_edges[h].pcurve = Some(original);
+            self.set_fin_pcurve(h, Some(original));
             false
         }
     }

@@ -276,9 +276,7 @@ pub(super) fn apply_multi_chord_for_face(
                         .map(|v| v.position.distance_to(&target))
                         .unwrap_or(0.0);
                     if d > tolerance.linear() && d < 0.1 {
-                        if let Some(v) = brep.vertices.get_mut(vh) {
-                            v.position = target;
-                        }
+                        brep.set_vertex_position(vh, target);
                         crate::construct::topology_repair::snap_incident_edge_curve_endpoints_robust(
                             brep, vh, target,
                         );

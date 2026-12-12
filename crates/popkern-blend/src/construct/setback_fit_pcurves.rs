@@ -67,7 +67,7 @@ pub(super) fn author_cap_pcurves(
                 .min_by(|&x, &y| miss(x, a, b).total_cmp(&miss(y, a, b)))
                 .unwrap_or(0);
             let (uv_a, uv_b) = (uv(k, along(k, a)), uv(k, along(k, b)));
-            brep.half_edges[he].pcurve = Some(Pcurve::linear(uv_a, uv_b, 0.0, 1.0));
+            brep.set_fin_pcurve(he, Some(Pcurve::linear(uv_a, uv_b, 0.0, 1.0)));
         }
     }
     Ok(())

@@ -36,7 +36,7 @@ fn build_planar_sheet(x_min: f64, x_max: f64, y_min: f64, y_max: f64, z_height: 
         .add_inner_loop(&[he30_rev, he23_rev, he12_rev, he01_rev], face)
         .unwrap();
 
-    builder.brep_mut().faces.get_mut(face).unwrap().surface = Some(SurfaceOnFace {
+    builder.brep_mut().face_mut(face).unwrap().surface = Some(SurfaceOnFace {
         geometry: SurfaceGeometry::Plane {
             origin: Point3::new(x_min, y_min, z_height),
             normal: Vec3::new(0.0, 0.0, 1.0),
@@ -265,7 +265,7 @@ fn boolean_with_sheets_sheet_sheet_union_transversal_concatenates() {
         builder
             .add_inner_loop(&[he30r, he23r, he12r, he01r], face)
             .unwrap();
-        builder.brep_mut().faces.get_mut(face).unwrap().surface = Some(SurfaceOnFace {
+        builder.brep_mut().face_mut(face).unwrap().surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: Point3::new(0.0, 0.0, 0.0),
                 normal: Vec3::new(0.0, 1.0, 0.0),

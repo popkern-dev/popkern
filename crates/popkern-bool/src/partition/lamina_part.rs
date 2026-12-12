@@ -67,7 +67,7 @@ fn run_curve_along(body: &mut BRep, h: popkern_core::topology::HalfEdgeHandle) {
     };
     let e = he.edge;
     body.edges[e].half_edge = h;
-    if reversed && let Some(curve) = body.edges[e].curve.as_mut() {
+    if reversed && let Some(curve) = body.edge_mut(e).and_then(|e| e.curve.as_mut()) {
         std::mem::swap(&mut curve.t_start, &mut curve.t_end);
     }
 }

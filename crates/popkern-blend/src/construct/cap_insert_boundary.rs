@@ -210,9 +210,7 @@ pub(super) fn author_cap_boundary(
         }
         (CapKind::Rounded, SurfaceGeometry::Sphere { center, radius, .. }) => {
             let hub = *center + normal * *radius;
-            if let Some(v) = brep.vertices.get_mut(corner) {
-                v.position = hub;
-            }
+            brep.set_vertex_position(corner, hub);
             for (stub, contact) in [(s1, from), (s2, to)] {
                 meridian(brep, stub, cap_face, &cap_surface, *center, contact, hub)?;
             }
@@ -223,9 +221,7 @@ pub(super) fn author_cap_boundary(
                 .get(surface.num_v - 1)
                 .copied()
                 .ok_or("tangent-match cap has no hub")?;
-            if let Some(v) = brep.vertices.get_mut(corner) {
-                v.position = hub;
-            }
+            brep.set_vertex_position(corner, hub);
             for (stub, contact) in [(s1, from), (s2, to)] {
                 iso_meridian(brep, stub, cap_face, surface, contact, pos_tol)?;
             }
@@ -250,13 +246,9 @@ fn commit(
     curve: CurveOnEdge,
     pcurves: &[(FaceHandle, HalfEdgeHandle, Pcurve)],
 ) {
-    if let Some(e) = brep.edges.get_mut(edge) {
-        e.curve = Some(curve);
-    }
+    brep.set_edge_curve(edge, Some(curve));
     for (face, he, pcurve) in pcurves {
-        if let Some(h) = brep.half_edges.get_mut(*he) {
-            h.pcurve = Some(pcurve.clone());
-        }
+        brep.set_fin_pcurve(*he, Some(pcurve.clone()));
         brep.set_face_use_pcurve(*face, *he, pcurve.clone());
     }
 }

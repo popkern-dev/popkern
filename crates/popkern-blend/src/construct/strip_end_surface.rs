@@ -123,9 +123,7 @@ pub(super) fn fill_missing_planar_pcurves(brep: &mut BRep, face: FaceHandle) {
                     t_start: 0.0,
                     t_end: 1.0,
                 };
-                if let Some(hm) = brep.half_edges.get_mut(he) {
-                    hm.pcurve = Some(pc);
-                }
+                brep.set_fin_pcurve(he, Some(pc));
             }
             he = next;
             if he == start {

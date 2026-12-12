@@ -195,7 +195,7 @@ fn construct_one_apex_cap(
         .split_edge(seam_eh, frac)
         .map_err(|e| format!("apex seam split failed: {e}"))?;
     let v_t = split.vertex;
-    skin.vertices[v_t].position = t_exact;
+    skin.set_vertex_position(v_t, t_exact);
 
     // The two half-edges at v_t inside the lateral loop: one climbs to
     // the apex (its edge's far vertex is the apex), one descends.
@@ -249,12 +249,12 @@ fn construct_one_apex_cap(
     // a flat ring, measured on the first probe). Move the apex vertex
     // to the sphere's pole and author the meridian as a great arc.
     let tip = *orig_apex + a_hat * (-d);
-    skin.vertices[vh].position = tip;
+    skin.set_vertex_position(vh, tip);
     let spur = loop_spur_into(skin, tip_face, vh).ok_or("apex spur not found in tip face")?;
     let seam_remnant = skin.half_edges[spur].edge;
     let meridian = crate::arc_join_geometry::great_arc(*orig_apex, d, t_exact, tip, tolerance)
         .ok_or("apex meridian arc is degenerate")?;
-    skin.edges[seam_remnant].curve = Some(meridian);
+    skin.set_edge_curve(seam_remnant, Some(meridian));
 
     // Exact tangency circle, authored from v_t's angle so the closed
     // parameter range starts at the vertex.
@@ -288,7 +288,7 @@ fn construct_one_apex_cap(
     if trace {
         eprintln!("[apex] spur retired; circle authored");
     }
-    skin.edges[mef.edge].curve = Some(circle);
+    skin.set_edge_curve(mef.edge, Some(circle));
 
     let sphere = SurfaceGeometry::Sphere {
         center: *orig_apex,
@@ -296,10 +296,13 @@ fn construct_one_apex_cap(
         axis: popkern_core::geometry::Vec3::Z,
     };
     let orientation = cap_orientation(skin, tip_face, &sphere).unwrap_or(true);
-    skin.faces[tip_face].surface = Some(SurfaceOnFace {
-        geometry: sphere,
-        orientation,
-    });
+    skin.set_face_surface(
+        tip_face,
+        Some(SurfaceOnFace {
+            geometry: sphere,
+            orientation,
+        }),
+    );
     Ok(Some(tip_face))
 }
 

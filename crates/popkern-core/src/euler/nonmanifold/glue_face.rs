@@ -112,7 +112,7 @@ impl BRep {
             work.loops.remove(l);
         }
         work.faces.remove(gone);
-        work.face_use_pcurves.retain(|key, _| key.face != gone);
+        work.remove_face_use_pcurves_on(gone);
         let old: BTreeSet<ShellHandle> = match between {
             FaceSide::Front => {
                 work.faces[keep].front = g.back;
@@ -340,7 +340,7 @@ impl BRep {
             self.edges[edge].half_edge = f;
         } else if let Some(&f) = rest.first() {
             self.edges[edge].half_edge = f;
-            if let Some(c) = self.edges[edge].curve.as_mut() {
+            if let Some(c) = self.edge_mut(edge).and_then(|e| e.curve.as_mut()) {
                 std::mem::swap(&mut c.t_start, &mut c.t_end);
             }
         }

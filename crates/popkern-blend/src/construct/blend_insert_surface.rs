@@ -30,10 +30,13 @@ pub(super) fn assign_blend_surface(
 
     let method = blend_result.method;
     let continuity = blend_result.continuity;
-    brep.faces[blend_face].surface = Some(SurfaceOnFace {
-        geometry: blend_result.surface,
-        orientation: true,
-    });
+    brep.set_face_surface(
+        blend_face,
+        Some(SurfaceOnFace {
+            geometry: blend_result.surface,
+            orientation: true,
+        }),
+    );
 
     Ok((method, continuity))
 }

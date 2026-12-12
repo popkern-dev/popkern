@@ -262,17 +262,11 @@ pub(super) fn repair_corner_swept(
                 );
             }
             let shoulder = conic.shoulder;
-            if let Some(v) = brep.vertices.get_mut(c.corner) {
-                v.position = shoulder;
-            }
+            brep.set_vertex_position(c.corner, shoulder);
             for stub in staged {
-                if let Some(e) = brep.edges.get_mut(stub.edge) {
-                    e.curve = Some(stub.curve);
-                }
+                brep.set_edge_curve(stub.edge, Some(stub.curve));
                 if let Some(cap_he) = stub.cap_half_edge {
-                    if let Some(tw) = brep.half_edges.get_mut(cap_he) {
-                        tw.pcurve = Some(stub.cap_pcurve.clone());
-                    }
+                    brep.set_fin_pcurve(cap_he, Some(stub.cap_pcurve.clone()));
                     brep.set_face_use_pcurve(cap_face, cap_he, stub.cap_pcurve);
                 }
             }
@@ -339,17 +333,11 @@ pub(super) fn repair_corner_swept(
             brep, he_strip, center, radius, &cap, start_pos, end_pos, tolerance,
         )?);
     }
-    if let Some(v) = brep.vertices.get_mut(c.corner) {
-        v.position = new_corner;
-    }
+    brep.set_vertex_position(c.corner, new_corner);
     for stub in staged {
-        if let Some(e) = brep.edges.get_mut(stub.edge) {
-            e.curve = Some(stub.curve);
-        }
+        brep.set_edge_curve(stub.edge, Some(stub.curve));
         if let Some(cap_he) = stub.cap_half_edge {
-            if let Some(tw) = brep.half_edges.get_mut(cap_he) {
-                tw.pcurve = Some(stub.cap_pcurve.clone());
-            }
+            brep.set_fin_pcurve(cap_he, Some(stub.cap_pcurve.clone()));
             brep.set_face_use_pcurve(cap_face, cap_he, stub.cap_pcurve);
         }
     }

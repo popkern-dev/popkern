@@ -17,14 +17,17 @@ fn split_boundary_edge_with_descending_curve_range_keeps_both_curves() {
     let he = brep.edges[edge].half_edge;
     let a = brep.vertices[brep.half_edges[he].origin].position;
     let b = brep.vertices[brep.half_edges[brep.half_edges[he].next].origin].position;
-    brep.edges[edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Line {
-            origin: a,
-            direction: b - a,
-        },
-        t_start: 1.0,
-        t_end: 0.0,
-    });
+    brep.set_edge_curve(
+        edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Line {
+                origin: a,
+                direction: b - a,
+            },
+            t_start: 1.0,
+            t_end: 0.0,
+        }),
+    );
     let split = brep.split_edge(edge, 0.3).unwrap();
     for e in [split.edge_a, split.edge_b] {
         let data = &brep.edges[e];

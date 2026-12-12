@@ -91,7 +91,7 @@ pub(super) fn author_boundary_preserving_adjacent_loop_repair(
             ),
         })?;
     let (edge, replacement) = insert_boundary_half_edge(brep, start);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     brep.edges[edge].role = TopologyRole::Production;
     if support_split_half_edge_end_vertex(brep, replacement) != Some(expected_end) {
         return Err(ApexBuildError::PlanMismatch {
@@ -247,7 +247,7 @@ fn clone_same_direction_boundary_side(
             ),
         })?;
     let (edge, replacement) = insert_boundary_half_edge(brep, source_data.origin);
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     brep.edges[edge].role = TopologyRole::Production;
     if support_split_half_edge_end_vertex(brep, replacement) != Some(expected_end) {
         return Err(ApexBuildError::PlanMismatch {

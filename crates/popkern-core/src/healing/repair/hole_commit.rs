@@ -258,8 +258,7 @@ fn attach_sector_geometry(
         let surface_normal = sector.surface.normal_at(0.5, 0.5);
         let orientation = newell.dot(&surface_normal) >= 0.0;
         let face = brep
-            .faces
-            .get_mut(fan.sector_faces[k])
+            .face_mut(fan.sector_faces[k])
             .ok_or_else(|| CoreError::InvalidHandle("fan sector face is not live".into()))?;
         face.surface = Some(SurfaceOnFace {
             geometry: sector.surface.clone(),
@@ -301,8 +300,7 @@ fn attach_spoke_curves(
             });
         }
         let edge = brep
-            .edges
-            .get_mut(fan.spoke_edges[k])
+            .edge_mut(fan.spoke_edges[k])
             .ok_or_else(|| CoreError::InvalidHandle("fan spoke edge is not live".into()))?;
         edge.curve = Some(spoke_curve.clone());
     }
@@ -381,7 +379,7 @@ fn snap_hub_pcurve_endpoints(
             let touches_hub = half_edge.origin == fan.hub_vertex
                 || brep.half_edges[next].origin == fan.hub_vertex;
             if let Some(nurbs) = touches_hub
-                .then(|| brep.half_edges[cursor].pcurve.as_mut())
+                .then(|| brep.fin_mut(cursor).and_then(|h| h.pcurve.as_mut()))
                 .flatten()
                 .and_then(|pcurve| pcurve.as_nurbs_mut())
                 && let (Some(first), Some(last)) = (

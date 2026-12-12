@@ -349,11 +349,14 @@ fn author_fan_geometry(
         } else {
             (v_apex, v_ring)
         };
-        body.edges[spoke].curve = Some(CurveOnEdge {
-            geometry,
-            t_start,
-            t_end,
-        });
+        body.set_edge_curve(
+            spoke,
+            Some(CurveOnEdge {
+                geometry,
+                t_start,
+                t_end,
+            }),
+        );
     }
 
     // Sector faces: torus surface + linear pcurves (rim v-line, spoke
@@ -361,10 +364,13 @@ fn author_fan_geometry(
     // v = v_pole) exactly like a sphere pole; the trim polygon is the
     // three pcurves.
     for (k, &face) in fan.sector_faces.iter().enumerate() {
-        body.faces[face].surface = Some(SurfaceOnFace {
-            geometry: torus_geometry.clone(),
-            orientation,
-        });
+        body.set_face_surface(
+            face,
+            Some(SurfaceOnFace {
+                geometry: torus_geometry.clone(),
+                orientation,
+            }),
+        );
         // Walk the sector loop and author each half-edge's pcurve from
         // its endpoint geometry.
         let loop_h = body.faces[face].outer_loop;
@@ -416,7 +422,7 @@ fn author_fan_geometry(
                 };
                 (u0, v0, u1, v1)
             };
-            body.half_edges[cursor].pcurve = Some(Pcurve::linear((u0, v0), (u1, v1), 0.0, 1.0));
+            body.set_fin_pcurve(cursor, Some(Pcurve::linear((u0, v0), (u1, v1), 0.0, 1.0)));
             phi_prev = Some(u1);
             cursor = he.next;
             if cursor == start_he {

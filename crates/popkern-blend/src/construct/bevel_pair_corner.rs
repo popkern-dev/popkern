@@ -347,9 +347,7 @@ fn settle_one(
              (residue topology differs from the non-concurrent mitre)"
         ));
     }
-    if let Some(v) = out.vertices.get_mut(x) {
-        v.position = r;
-    }
+    out.set_vertex_position(x, r);
     for he in outgoing(out, x) {
         author_segment(out, he, gate / 10.0)?;
     }
@@ -366,8 +364,6 @@ fn author_segment(out: &mut BRep, he: HalfEdgeHandle, tol: f64) -> Result<(), St
     let d = destination(out, primary).ok_or("edge without destination")?;
     let (po, pd) = (out.vertices[o].position, out.vertices[d].position);
     let segment = CurveOnEdge::line_segment(po, pd, tol).ok_or("degenerate segment")?;
-    if let Some(e) = out.edges.get_mut(edge) {
-        e.curve = Some(segment);
-    }
+    out.set_edge_curve(edge, Some(segment));
     Ok(())
 }

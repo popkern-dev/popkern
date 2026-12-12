@@ -30,10 +30,10 @@ pub(super) fn author_interior_support_trim_patch_for_cylinder_trim(
     let result = (|| {
         let (edge, cylinder_half_edge, support_half_edge) =
             insert_unwired_edge_pair(brep, start, end);
-        brep.edges[edge].curve = Some(curve);
+        brep.set_edge_curve(edge, Some(curve));
         let (connector_edge, connector_half_edge, _connector_twin) =
             insert_unwired_edge_pair(brep, start, end);
-        brep.edges[connector_edge].curve = Some(connector_curve);
+        brep.set_edge_curve(connector_edge, Some(connector_curve));
         brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
         let support_patch_face = insert_face_with_outer_loop(
             brep,
@@ -41,10 +41,12 @@ pub(super) fn author_interior_support_trim_patch_for_cylinder_trim(
             &[support_half_edge, connector_half_edge],
         )?;
         brep.faces[support_patch_face].role = TopologyRole::ConstructionResidual;
-        brep.faces[support_patch_face].surface = brep
-            .faces
-            .get(support_face)
-            .and_then(|face| face.surface.clone());
+        brep.set_face_surface(
+            support_patch_face,
+            brep.faces
+                .get(support_face)
+                .and_then(|face| face.surface.clone()),
+        );
         for half_edge in [support_half_edge, connector_half_edge] {
             let edge = brep.half_edges[half_edge].edge;
             brep.edges[edge].role = TopologyRole::ConstructionResidual;

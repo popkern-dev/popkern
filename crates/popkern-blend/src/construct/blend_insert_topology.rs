@@ -102,7 +102,7 @@ fn author_corner_split_edge_geometry(
             ..
         }) => {
             if let Some(c) = CurveOnEdge::line_segment(pos_a, pos_b, tol.max(1.0e-12)) {
-                brep.edges[edge].curve = Some(c);
+                brep.set_edge_curve(edge, Some(c));
                 brep.clear_pending_authoring_for_edge(edge);
             } else {
                 brep.record_pending_authoring(PendingCoherenceMarker::EdgeCurvePending {
@@ -112,8 +112,8 @@ fn author_corner_split_edge_geometry(
             }
             let uv_a = plane_uv(pos_a, origin, u_axis, v_axis);
             let uv_b = plane_uv(pos_b, origin, u_axis, v_axis);
-            brep.half_edges[half_edge_ab].pcurve = Some(Pcurve::linear(uv_a, uv_b, 0.0, 1.0));
-            brep.half_edges[half_edge_ba].pcurve = Some(Pcurve::linear(uv_b, uv_a, 0.0, 1.0));
+            brep.set_fin_pcurve(half_edge_ab, Some(Pcurve::linear(uv_a, uv_b, 0.0, 1.0)));
+            brep.set_fin_pcurve(half_edge_ba, Some(Pcurve::linear(uv_b, uv_a, 0.0, 1.0)));
             brep.clear_pending_authoring_for_half_edge(half_edge_ab);
             brep.clear_pending_authoring_for_half_edge(half_edge_ba);
         }

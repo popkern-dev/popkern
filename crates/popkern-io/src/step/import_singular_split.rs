@@ -191,7 +191,7 @@ fn split_at_singular_point(
                 .require_mate()
                 .map_err(|e| e.to_string())?,
         ] {
-            brep.half_edges[he].pcurve = None;
+            brep.set_fin_pcurve(he, None);
         }
     }
     for &face in faces {

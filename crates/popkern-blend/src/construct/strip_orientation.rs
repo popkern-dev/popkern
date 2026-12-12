@@ -181,11 +181,7 @@ pub(crate) fn reconcile_strip_orientation(
     if magnitude < TANGENCY_WITNESS_FLOOR {
         return None;
     }
-    if let Some(sof) = brep
-        .faces
-        .get_mut(strip_face)
-        .and_then(|f| f.surface.as_mut())
-    {
+    if let Some(sof) = brep.face_mut(strip_face).and_then(|f| f.surface.as_mut()) {
         sof.orientation = agree;
     }
     Some(agree)

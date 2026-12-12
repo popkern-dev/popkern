@@ -73,7 +73,7 @@ pub(super) fn normalize_spilled_fillet_corners(
             );
             continue;
         }
-        if let Some(face) = brep.faces.get_mut(pocket_face) {
+        if let Some(face) = brep.face_mut(pocket_face) {
             face.role = TopologyRole::ConstructionResidual;
             face.surface = None;
         }
@@ -153,7 +153,7 @@ pub(super) fn normalize_spilled_fillet_corners(
             continue;
         }
         swap_loop_positions(brep, arc_support_side, clone)?;
-        if let Some(face) = brep.faces.get_mut(pocket_face) {
+        if let Some(face) = brep.face_mut(pocket_face) {
             face.role = TopologyRole::ConstructionResidual;
             face.surface = None;
         }

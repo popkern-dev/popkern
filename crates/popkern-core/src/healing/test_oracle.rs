@@ -88,7 +88,9 @@ pub fn cube_with_gap() -> TestModel {
     let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
 
     // Displace the first vertex to create a gap.
-    if let Some((_, vertex)) = brep.vertices.iter_mut().next() {
+    if let Some(v) = brep.vertices.keys().next()
+        && let Some(vertex) = brep.vertex_mut(v)
+    {
         vertex.position.x += 0.1;
     }
 
@@ -137,8 +139,8 @@ pub fn cube_with_missing_geometry() -> TestModel {
     let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
 
     // Remove curve from the first edge.
-    if let Some((_, edge)) = brep.edges.iter_mut().next() {
-        edge.curve = None;
+    if let Some(e) = brep.edges.keys().next() {
+        brep.set_edge_curve(e, None);
     }
 
     TestModel {
@@ -172,7 +174,7 @@ pub fn cube_with_small_edge() -> TestModel {
             // Get origin position and move twin_origin very close.
             if let Some(v0) = brep.vertices.get(origin) {
                 let target = v0.position;
-                if let Some(v1) = brep.vertices.get_mut(twin_origin) {
+                if let Some(v1) = brep.vertex_mut(twin_origin) {
                     // Move to within 1e-8 of the other vertex.
                     v1.position = target;
                     v1.position.x += 1e-8;

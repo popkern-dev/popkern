@@ -59,7 +59,7 @@ pub(crate) fn author_optimized_support_cell_pcurves(
         for (index, &half_edge) in half_edges.iter().enumerate() {
             let start = uvs[index];
             let end = uvs[(index + 1) % uvs.len()];
-            brep.half_edges[half_edge].pcurve = Some(Pcurve::linear(start, end, 0.0, 1.0));
+            brep.set_fin_pcurve(half_edge, Some(Pcurve::linear(start, end, 0.0, 1.0)));
             record_unit_domain_boundary_hint(brep, half_edge, start, end);
         }
     }

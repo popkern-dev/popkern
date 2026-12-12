@@ -210,16 +210,16 @@ pub fn unfillet_face(brep: &BRep, blend_face: FaceHandle) -> Result<BRep, BlendE
     //    and removes `vk`, so we can weld each non-primary vertex
     //    against the same primary and the chain converges.
     let primary_start = corner_cluster_at_start[0];
-    out.vertices[primary_start].position = plan.restored_edge_start;
+    out.set_vertex_position(primary_start, plan.restored_edge_start);
     for &v in &corner_cluster_at_start[1..] {
-        out.vertices[v].position = plan.restored_edge_start;
+        out.set_vertex_position(v, plan.restored_edge_start);
         out.weld_vertex_pair(primary_start, v)
             .map_err(BlendError::Topology)?;
     }
     let primary_end = corner_cluster_at_end[0];
-    out.vertices[primary_end].position = plan.restored_edge_end;
+    out.set_vertex_position(primary_end, plan.restored_edge_end);
     for &v in &corner_cluster_at_end[1..] {
-        out.vertices[v].position = plan.restored_edge_end;
+        out.set_vertex_position(v, plan.restored_edge_end);
         out.weld_vertex_pair(primary_end, v)
             .map_err(BlendError::Topology)?;
     }
@@ -295,14 +295,17 @@ pub fn unfillet_face(brep: &BRep, blend_face: FaceHandle) -> Result<BRep, BlendE
         plan.restored_edge_end.z - plan.restored_edge_start.z,
     );
     if dir.length() > 1e-12 {
-        out.edges[mef_result.edge].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Line {
-                origin: plan.restored_edge_start,
-                direction: dir,
-            },
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        out.set_edge_curve(
+            mef_result.edge,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Line {
+                    origin: plan.restored_edge_start,
+                    direction: dir,
+                },
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
     }
 
     // 8. The MEF result has TWO faces sharing the new edge: the
@@ -332,13 +335,16 @@ pub fn unfillet_face(brep: &BRep, blend_face: FaceHandle) -> Result<BRep, BlendE
         // The parent is B's region: move A's inherited surface to
         // the new face and give the parent plane B.
         let parent_surface = out.faces[merged_face].surface.clone();
-        out.faces[mef_result.face].surface = parent_surface;
+        out.set_face_surface(mef_result.face, parent_surface);
         merged_face
     };
-    out.faces[b_face].surface = Some(SurfaceOnFace {
-        geometry: plane_b_geometry.0.clone(),
-        orientation: plane_b_geometry.1,
-    });
+    out.set_face_surface(
+        b_face,
+        Some(SurfaceOnFace {
+            geometry: plane_b_geometry.0.clone(),
+            orientation: plane_b_geometry.1,
+        }),
+    );
 
     // 9. Heal pcurves on the restored topology. The surgery merged
     //    loops and authored a new MEF edge with 3D geometry only, so

@@ -281,7 +281,7 @@ impl BRep {
                 break;
             }
             for face in dishonest {
-                if let Some(sof) = self.faces.get_mut(face).and_then(|f| f.surface.as_mut()) {
+                if let Some(sof) = self.face_mut(face).and_then(|f| f.surface.as_mut()) {
                     sof.orientation = !sof.orientation;
                     flipped += 1;
                 }

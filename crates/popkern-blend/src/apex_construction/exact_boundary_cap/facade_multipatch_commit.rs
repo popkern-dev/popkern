@@ -127,25 +127,34 @@ fn bind_strip_face_support_boundary(
         return;
     };
     let cap_surface = SurfaceGeometry::Nurbs(candidate.strip_candidate.surface.clone());
-    brep.half_edges[cap_half_edge].pcurve = Some(orient_pcurve_to_half_edge_vertices(
-        brep,
+    brep.set_fin_pcurve(
         cap_half_edge,
-        candidate.strip_candidate.outer_pcurve.clone(),
-        &cap_surface,
-    ));
-    if brep.half_edges.contains_key(pair.support_half_edge) {
-        brep.half_edges[pair.support_half_edge].pcurve = Some(orient_pcurve_to_half_edge_vertices(
+        Some(orient_pcurve_to_half_edge_vertices(
             brep,
+            cap_half_edge,
+            candidate.strip_candidate.outer_pcurve.clone(),
+            &cap_surface,
+        )),
+    );
+    if brep.half_edges.contains_key(pair.support_half_edge) {
+        brep.set_fin_pcurve(
             pair.support_half_edge,
-            pair.support_pcurve.clone(),
-            &pair.support_surface,
-        ));
+            Some(orient_pcurve_to_half_edge_vertices(
+                brep,
+                pair.support_half_edge,
+                pair.support_pcurve.clone(),
+                &pair.support_surface,
+            )),
+        );
     }
     if brep.faces.contains_key(pair.support_face) {
-        brep.faces[pair.support_face].surface = Some(SurfaceOnFace {
-            geometry: pair.support_surface.clone(),
-            orientation: true,
-        });
+        brep.set_face_surface(
+            pair.support_face,
+            Some(SurfaceOnFace {
+                geometry: pair.support_surface.clone(),
+                orientation: true,
+            }),
+        );
     }
 }
 
@@ -226,10 +235,13 @@ fn bind_inner_face_retained_boundaries(
     else {
         return;
     };
-    brep.faces[inner_face].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(surface.surface.clone()),
-        orientation: true,
-    });
+    brep.set_face_surface(
+        inner_face,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(surface.surface.clone()),
+            orientation: true,
+        }),
+    );
     for pair in pcurves
         .pairs
         .iter()
@@ -242,9 +254,9 @@ fn bind_inner_face_retained_boundaries(
         else {
             continue;
         };
-        brep.half_edges[cap_half_edge].pcurve = Some(pair.cap_pcurve.clone());
+        brep.set_fin_pcurve(cap_half_edge, Some(pair.cap_pcurve.clone()));
         if brep.half_edges.contains_key(pair.support_half_edge) {
-            brep.half_edges[pair.support_half_edge].pcurve = Some(pair.support_pcurve.clone());
+            brep.set_fin_pcurve(pair.support_half_edge, Some(pair.support_pcurve.clone()));
         }
     }
 }

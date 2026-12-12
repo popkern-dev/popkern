@@ -85,7 +85,9 @@ impl BRep {
             e.half_edge = remap(&m.half_edges, e.half_edge);
         }
         for &new in m.half_edges.values() {
-            let f = &mut self.half_edges[new];
+            let Some(f) = self.fin_mut(new) else {
+                continue;
+            };
             f.origin = remap(&m.vertices, f.origin);
             f.ring.next = remap(&m.half_edges, f.ring.next);
             f.ring.prev = remap(&m.half_edges, f.ring.prev);

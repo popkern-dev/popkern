@@ -256,7 +256,7 @@ pub(crate) fn wire_substituted_boundary_to_edges(
             (raw_lo, raw_hi)
         };
 
-        if let Some(edge_data) = brep.edges.get_mut(edge_h) {
+        if let Some(edge_data) = brep.edge_mut(edge_h) {
             let geometry = CurveGeometry::Nurbs(curve.clone());
             let geometry = geometry
                 .canonical_line_in_range((edge_t_start, edge_t_end), 1.0e-8)
@@ -306,11 +306,11 @@ pub(crate) fn wire_substituted_boundary_to_edges(
             None
         };
         if let Some(pc) = analytic_cap_pcurve {
-            brep.half_edges[he_handle].pcurve = Some(pc);
+            brep.set_fin_pcurve(he_handle, Some(pc));
         } else if let Some(cap_surf) = cap_surf.as_ref()
             && let Some(pc) = refit_pcurve_on_surface(&curve, cap_surf, edge_t_start, edge_t_end)
         {
-            brep.half_edges[he_handle].pcurve = Some(pc.into());
+            brep.set_fin_pcurve(he_handle, Some(pc.into()));
         }
         // When the twin face is an analytic
         // surface (Plane / Cylinder), the sphere-fit substituted
@@ -384,12 +384,12 @@ pub(crate) fn wire_substituted_boundary_to_edges(
             None
         };
         if let (Some(twin_he), Some(pc)) = (twin_he_live, analytic_twin_pcurve) {
-            brep.half_edges[twin_he].pcurve = Some(pc);
+            brep.set_fin_pcurve(twin_he, Some(pc));
         } else if let Some(other_surf) = other_surf.as_ref()
             && let Some(pc) = refit_pcurve_on_surface(&curve, other_surf, edge_t_start, edge_t_end)
             && let Some(twin_he) = twin_he_live
         {
-            brep.half_edges[twin_he].pcurve = Some(pc.into());
+            brep.set_fin_pcurve(twin_he, Some(pc.into()));
         }
     }
     wired

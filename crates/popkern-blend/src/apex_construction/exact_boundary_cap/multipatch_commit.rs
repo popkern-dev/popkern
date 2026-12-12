@@ -148,27 +148,42 @@ fn commit_preflighted_candidate(
 ) -> Result<ExactBoundaryMultiPatchCommitReport, ExactBoundaryMultiPatchDiagnostic> {
     let strip = &candidate.strip_inventory;
     let split = materialize_patch_faces(brep, sector, candidate)?;
-    brep.faces[split.strip_face].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(candidate.strip_candidate.surface.clone()),
-        orientation: true,
-    });
-    brep.faces[split.inner_face].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(candidate.inner_patch.surface.clone()),
-        orientation: true,
-    });
-    brep.half_edges[strip.cap_half_edge].pcurve =
-        Some(candidate.strip_candidate.outer_pcurve.clone());
+    brep.set_face_surface(
+        split.strip_face,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(candidate.strip_candidate.surface.clone()),
+            orientation: true,
+        }),
+    );
+    brep.set_face_surface(
+        split.inner_face,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(candidate.inner_patch.surface.clone()),
+            orientation: true,
+        }),
+    );
+    brep.set_fin_pcurve(
+        strip.cap_half_edge,
+        Some(candidate.strip_candidate.outer_pcurve.clone()),
+    );
     if let Some(curve) = &candidate.support_authority_boundary {
-        brep.edges[strip.edge].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(curve.clone()),
-            t_start: curve.parameter_range().0,
-            t_end: curve.parameter_range().1,
-        });
+        brep.set_edge_curve(
+            strip.edge,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(curve.clone()),
+                t_start: curve.parameter_range().0,
+                t_end: curve.parameter_range().1,
+            }),
+        );
     }
-    brep.half_edges[split.interface_strip_half_edge].pcurve =
-        Some(reversed_pcurve(&candidate.interface.strip_pcurve));
-    brep.half_edges[split.interface_inner_half_edge].pcurve =
-        Some(candidate.inner_patch.interface_pcurve.clone());
+    brep.set_fin_pcurve(
+        split.interface_strip_half_edge,
+        Some(reversed_pcurve(&candidate.interface.strip_pcurve)),
+    );
+    brep.set_fin_pcurve(
+        split.interface_inner_half_edge,
+        Some(candidate.inner_patch.interface_pcurve.clone()),
+    );
 
     if let Err(err) = brep.validate() {
         return Err(ExactBoundaryMultiPatchDiagnostic::commit_validation_failed(

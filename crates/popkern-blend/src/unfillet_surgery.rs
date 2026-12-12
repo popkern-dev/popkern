@@ -166,14 +166,17 @@ pub(crate) fn rebuild_curves_touching(brep: &mut BRep, welded: &[VertexHandle]) 
             continue;
         }
 
-        brep.edges[eh].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Line {
-                origin: start_pos,
-                direction,
-            },
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        brep.set_edge_curve(
+            eh,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Line {
+                    origin: start_pos,
+                    direction,
+                },
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
     }
 }
 

@@ -173,7 +173,7 @@ pub(super) fn recompute_incoherent_periodic_pcurves(result: &mut BRep) {
             let start = ld.half_edge;
             let mut cur = start;
             for _ in 0..result.half_edges.len() + 1 {
-                let Some(hd) = result.half_edges.get_mut(cur) else {
+                let Some(hd) = result.fin_mut(cur) else {
                     break;
                 };
                 hd.pcurve = None;
@@ -384,7 +384,7 @@ fn reregister_use_pcurve_anchored(
             return false;
         }
     }
-    if let Some(hd) = result.half_edges.get_mut(heh) {
+    if let Some(hd) = result.fin_mut(heh) {
         hd.pcurve = Some(fitted.into());
         return true;
     }
@@ -417,11 +417,9 @@ pub(super) fn gate_loop_period_winding(result: &mut BRep) -> Result<(), String> 
             .map(|(he, _)| he)
             .collect();
         for he in half_edges {
-            if let Some(h) = result.half_edges.get_mut(he) {
-                h.pcurve = None;
-            }
+            result.set_fin_pcurve(he, None);
         }
-        result.face_use_pcurves.retain(|key, _| key.face != face);
+        result.remove_face_use_pcurves_on(face);
     }
     result.recompute_pcurves_for_lenient(&winding);
     let still = result.validate_loop_period_winding_among(&winding);

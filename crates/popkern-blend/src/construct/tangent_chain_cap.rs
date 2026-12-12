@@ -353,7 +353,7 @@ pub(super) fn wire_cap(
                 // It changes faces: its pcurve was authored in the
                 // support's chart (kept, it read the cap's winding
                 // backwards — measured: uv area 9.3 for a 0.21 cap).
-                brep.half_edges[removed].pcurve = None;
+                brep.set_fin_pcurve(removed, None);
                 removed
             }
             CapSide::Line(out, back) => {
@@ -433,7 +433,7 @@ fn orient_cap(brep: &mut BRep, cap: &Cap, ordered: &[HalfEdgeHandle]) {
         let q = points[(j + 1) % points.len()];
         newell = newell + Vec3::new(p.x, p.y, p.z).cross(&Vec3::new(q.x, q.y, q.z));
     }
-    if let Some(sof) = brep.faces[cap.face].surface.as_mut()
+    if let Some(sof) = brep.face_mut(cap.face).and_then(|f| f.surface.as_mut())
         && let SurfaceGeometry::Plane { normal, .. } = &sof.geometry
     {
         sof.orientation = normal.dot(&newell) > 0.0;

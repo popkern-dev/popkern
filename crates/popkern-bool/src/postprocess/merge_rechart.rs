@@ -69,9 +69,7 @@ pub(crate) fn rechart_inherited(
         return;
     }
     for &h in &gone.1 {
-        if let Some(x) = brep.half_edges.get_mut(h) {
-            x.pcurve = None;
-        }
+        brep.set_fin_pcurve(h, None);
     }
     let _ = brep.recompute_face_pcurves(kept.0);
 }

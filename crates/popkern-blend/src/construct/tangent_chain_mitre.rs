@@ -264,7 +264,7 @@ pub(super) fn mitre_vertices(
     let split = brep
         .split_edge_at_point(mitre.g, mitre.on_g, tolerance)
         .map_err(|e| decline(format!("mitre: g split at m2: {e}"), mitre.on_g))?;
-    brep.vertices[split.vertex].position = mitre.on_g;
+    brep.set_vertex_position(split.vertex, mitre.on_g);
     let has_v =
         |brep: &BRep, e: EdgeHandle| brep.edge_vertices(e).is_some_and(|(a, b)| a == v || b == v);
     let corner = if has_v(brep, split.edge_a) {

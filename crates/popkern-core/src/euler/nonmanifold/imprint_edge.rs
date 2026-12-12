@@ -135,7 +135,7 @@ impl BRep {
             }
         };
         self.edges[edge].half_edge = from_v0;
-        self.edges[edge].curve = Some(curve);
+        self.set_edge_curve(edge, Some(curve));
         self.recompute_face_pcurves(face).map_err(core)?;
         if let Some(new) = new_face {
             self.recompute_face_pcurves(new).map_err(core)?;

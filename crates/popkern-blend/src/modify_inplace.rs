@@ -78,8 +78,8 @@ pub fn modify_closed_in_place(
     );
 
     let mut out = brep.clone();
-    out.vertices[layout.v_plane_side].position = new_plane_pos;
-    out.vertices[layout.v_cyl_side].position = new_cyl_pos;
+    out.set_vertex_position(layout.v_plane_side, new_plane_pos);
+    out.set_vertex_position(layout.v_cyl_side, new_cyl_pos);
 
     // Rebuild the two contact-circle edges. Each is a closed
     // circular edge centered on the cylinder axis.
@@ -129,10 +129,11 @@ pub fn modify_closed_in_place(
         major_radius: cyl_geom.radius + signs.s_radial * new_radius,
         minor_radius: new_radius,
     };
-    out.faces[fillet_face].surface = Some(SurfaceOnFace {
+    let face_surface = Some(SurfaceOnFace {
         geometry: torus,
         orientation: true,
     });
+    out.set_face_surface(fillet_face, face_surface);
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,
         fillet_face,
@@ -369,11 +370,12 @@ fn modify_open_in_place_general(
                         .to_string(),
                 });
             };
-            out.vertices[v].position = Point3::new(
+            let vertex_position = Point3::new(
                 endpoint.x + perp.x * local_radius,
                 endpoint.y + perp.y * local_radius,
                 endpoint.z + perp.z * local_radius,
             );
+            out.set_vertex_position(v, vertex_position);
             welded.push(v);
         }
     }
@@ -414,10 +416,11 @@ fn modify_open_in_place_general(
             r_start,
         )
     };
-    out.faces[fillet_face].surface = Some(SurfaceOnFace {
+    let face_surface = Some(SurfaceOnFace {
         geometry: new_surface,
         orientation: true,
     });
+    out.set_face_surface(fillet_face, face_surface);
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,
         fillet_face,

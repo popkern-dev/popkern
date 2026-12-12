@@ -58,7 +58,7 @@ pub(super) fn rebuild_line(brep: &mut BRep, edge: EdgeHandle) -> Result<(), Stri
     let p0 = brep.vertices[hd.origin].position;
     let p1 = brep.vertices[brep.half_edges[hd.require_mate().map_err(|e| e.to_string())?].origin]
         .position;
-    brep.edges[edge].curve = CurveOnEdge::line_segment(p0, p1, 1.0e-12);
+    brep.set_edge_curve(edge, CurveOnEdge::line_segment(p0, p1, 1.0e-12));
     Ok(())
 }
 
@@ -90,9 +90,7 @@ pub(super) fn split_at(
     let split = brep
         .split_edge(edge, t)
         .map_err(|e| format!("chord split failed: {e}"))?;
-    if let Some(v) = brep.vertices.get_mut(split.vertex) {
-        v.position = target;
-    }
+    brep.set_vertex_position(split.vertex, target);
     let _ = anchor;
     // Both pieces get exact segments on their landed endpoints.
     rebuild_line(brep, split.edge_a)?;
@@ -169,7 +167,7 @@ pub(super) fn author_circle_arc(
             "authored arc misses its endpoints (from {hit_from:.3e}, to {hit_to:.3e})"
         ));
     }
-    brep.edges.get_mut(edge).ok_or("arc edge vanished")?.curve = Some(arc);
+    brep.edge_mut(edge).ok_or("arc edge vanished")?.curve = Some(arc);
     Ok(())
 }
 
@@ -311,7 +309,7 @@ pub(super) fn author_section_cap(
         .normalized()
         .ok_or("degenerate cap frame")?;
     let v_axis = span_dir.cross(&u_axis);
-    if let Some(f) = brep.faces.get_mut(mef.face) {
+    if let Some(f) = brep.face_mut(mef.face) {
         f.surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: corner_pos,

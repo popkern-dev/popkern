@@ -14,7 +14,7 @@ pub(super) fn assign_loop_valid_support_surface(
     if residual > tolerance {
         return None;
     }
-    let face = brep.faces.get_mut(support_face)?;
+    let face = brep.face_mut(support_face)?;
     face.surface = Some(SurfaceOnFace {
         geometry: support_surface.clone(),
         orientation: true,

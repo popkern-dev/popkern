@@ -137,7 +137,7 @@ fn wire_trim_edge_pcurves(
             // every piece the whole rail left images spanning the
             // original rail — the stale range PK-391/PK-396 measured.
             let sliced = slice_pcurve_to_halfedge(brep, kh, eg_pcurve);
-            brep.half_edges[kh].pcurve = Some(sliced.unwrap_or_else(|| eg_pcurve.clone()).into());
+            brep.set_fin_pcurve(kh, Some(sliced.unwrap_or_else(|| eg_pcurve.clone()).into()));
         }
 
         // Compute and wire a pcurve on the fillet surface for the fillet-face half-edge.
@@ -146,7 +146,7 @@ fn wire_trim_edge_pcurves(
         {
             // Orient the pcurve to match the half-edge traversal direction.
             let pcurve = orient_pcurve_to_halfedge(brep, fh, trim_3d, &pcurve);
-            brep.half_edges[fh].pcurve = Some(pcurve.into());
+            brep.set_fin_pcurve(fh, Some(pcurve.into()));
         }
     }
 }
@@ -293,7 +293,7 @@ fn attach_remaining_fillet_pcurves(
     // Compute pcurves for the collected half-edges.
     for heh in he_handles {
         if let Some(pcurve) = compute_halfedge_pcurve(brep, heh, fillet_surface) {
-            brep.half_edges[heh].pcurve = Some(pcurve.into());
+            brep.set_fin_pcurve(heh, Some(pcurve.into()));
         }
     }
 }

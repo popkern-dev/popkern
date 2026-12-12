@@ -302,30 +302,35 @@ fn complete_cap_support_half_edge(
         let geometry = fit_nurbs_curve(&edge_samples)
             .map(CurveGeometry::Nurbs)
             .unwrap_or_else(|| line_geometry_from_endpoints(&edge_samples));
-        brep.edges[edge].curve = Some(CurveOnEdge {
-            geometry,
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        brep.set_edge_curve(
+            edge,
+            Some(CurveOnEdge {
+                geometry,
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
     }
     if needs_cap_pcurve {
         let authored_cap_pcurve = brep.half_edges[half_edge].pcurve.is_none();
-        brep.half_edges[half_edge].pcurve = if let Some(candidate) = accepted_cap_boundary_candidate
-        {
-            completion.authored_cap_boundary_pcurve = authored_cap_pcurve;
-            completion.repaired_cap_boundary_pcurve = !authored_cap_pcurve;
-            completion.inferred_cap_boundary_pcurve =
-                candidate.source == CapBoundaryPcurveSource::Inferred;
-            Some(candidate.pcurve)
-        } else {
-            completion.authored_cap_boundary_pcurve = authored_cap_pcurve;
-            completion.repaired_cap_boundary_pcurve = !authored_cap_pcurve;
-            Some(best_pcurve_for_surface_samples(
-                cap_surface,
-                &cap_uv_samples,
-                &samples,
-            ))
-        };
+        brep.set_fin_pcurve(
+            half_edge,
+            if let Some(candidate) = accepted_cap_boundary_candidate {
+                completion.authored_cap_boundary_pcurve = authored_cap_pcurve;
+                completion.repaired_cap_boundary_pcurve = !authored_cap_pcurve;
+                completion.inferred_cap_boundary_pcurve =
+                    candidate.source == CapBoundaryPcurveSource::Inferred;
+                Some(candidate.pcurve)
+            } else {
+                completion.authored_cap_boundary_pcurve = authored_cap_pcurve;
+                completion.repaired_cap_boundary_pcurve = !authored_cap_pcurve;
+                Some(best_pcurve_for_surface_samples(
+                    cap_surface,
+                    &cap_uv_samples,
+                    &samples,
+                ))
+            },
+        );
     }
     if needs_support_pcurve {
         let uv_samples = support_samples
@@ -342,7 +347,7 @@ fn complete_cap_support_half_edge(
             &support_samples,
         ) {
             let authored_support_pcurve = brep.half_edges[twin].pcurve.is_none();
-            brep.half_edges[twin].pcurve = Some(candidate);
+            brep.set_fin_pcurve(twin, Some(candidate));
             completion.authored_support_pcurve = authored_support_pcurve;
             completion.repaired_support_pcurve = !authored_support_pcurve;
             return CapSupportHalfEdgeCompletion {

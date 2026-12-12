@@ -54,7 +54,7 @@ impl BRep {
         let he_keys = self.region_half_edges(&region);
         let cleared = self.stale_pcurve_scan(&he_keys);
         for (heh, _, _) in &cleared {
-            self.half_edges[*heh].pcurve = None;
+            self.set_fin_pcurve(*heh, None);
         }
 
         let _ = self.recompute_pcurves_for(&region);
@@ -77,7 +77,7 @@ impl BRep {
             .map(|&fh| self.compute_pcurve_endpoint_fixes(fh))
             .collect();
         for (heh, fixed) in endpoint_fixes.into_iter().flatten() {
-            self.half_edges[heh].pcurve = Some(fixed);
+            self.set_fin_pcurve(heh, Some(fixed));
         }
 
         // Improve-or-revert: the recomputed-deviation measurement is
@@ -127,8 +127,8 @@ impl BRep {
                 // pcurve by whole periods back to the ORIGINAL's
                 // branch — an exact, image-preserving operation.
                 self.snap_pcurve_to_reference_branch(heh, &original);
-            } else if let Some(half_edge) = self.half_edges.get_mut(heh) {
-                half_edge.pcurve = Some(original);
+            } else {
+                self.set_fin_pcurve(heh, Some(original));
             }
         }
     }
@@ -299,7 +299,7 @@ impl BRep {
         if shift_u == 0.0 && shift_v == 0.0 {
             return;
         }
-        if let Some(half_edge) = self.half_edges.get_mut(heh)
+        if let Some(half_edge) = self.fin_mut(heh)
             && let Some(pcurve) = half_edge.pcurve.as_mut()
         {
             *pcurve = pcurve.translated_uv(shift_u, shift_v);

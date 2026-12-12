@@ -79,9 +79,9 @@ fn repair_edge_from_single_surface_pcurve(
         return false;
     };
     let snapshot = brep.clone();
-    brep.vertices[start_vertex].position = first;
-    brep.vertices[end_vertex].position = last;
-    brep.edges[edge].curve = Some(curve);
+    brep.set_vertex_position(start_vertex, first);
+    brep.set_vertex_position(end_vertex, last);
+    brep.set_edge_curve(edge, Some(curve));
     let accepted = brep
         .measure_edge_pcurve_deviation(edge)
         .is_some_and(|updated| updated.max_deviation <= tolerance)

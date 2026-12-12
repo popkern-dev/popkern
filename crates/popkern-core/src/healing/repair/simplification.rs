@@ -147,7 +147,7 @@ pub fn simplify_face(
 
     let (kind, new_geom, max_dev) = detect_analytical_form(&sof.geometry, param_range, tolerance)?;
 
-    if let Some(f) = brep.faces.get_mut(face) {
+    if let Some(f) = brep.face_mut(face) {
         f.surface = Some(SurfaceOnFace {
             geometry: new_geom,
             orientation,

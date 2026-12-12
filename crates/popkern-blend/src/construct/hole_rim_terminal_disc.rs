@@ -368,11 +368,9 @@ fn carve_disc(
              (start {hit_start:.3e}, end {hit_end:.3e})"
         ));
     }
-    if let Some(e) = result.edges.get_mut(mef.edge) {
-        e.curve = Some(curve);
-    }
+    result.set_edge_curve(mef.edge, Some(curve));
     let v_axis = normal.cross(&u_axis);
-    if let Some(f) = result.faces.get_mut(mef.face) {
+    if let Some(f) = result.face_mut(mef.face) {
         f.surface = Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: p_v,

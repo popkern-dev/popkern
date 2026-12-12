@@ -239,17 +239,23 @@ pub fn insert_pns_cap_into_blend_face(
         let assignment = measure_sub_face_patch_assignment(brep, &poke.sub_faces, &surfaces);
         for (face_idx, surface_idx) in assignment.into_iter().enumerate() {
             let sub_face = poke.sub_faces[face_idx];
-            brep.faces[sub_face].surface = Some(SurfaceOnFace {
-                geometry: surfaces[surface_idx].clone(),
-                orientation: true,
-            });
+            brep.set_face_surface(
+                sub_face,
+                Some(SurfaceOnFace {
+                    geometry: surfaces[surface_idx].clone(),
+                    orientation: true,
+                }),
+            );
         }
     } else {
         for (sub_face, geometry) in poke.sub_faces.iter().zip(surfaces) {
-            brep.faces[*sub_face].surface = Some(SurfaceOnFace {
-                geometry,
-                orientation: true,
-            });
+            brep.set_face_surface(
+                *sub_face,
+                Some(SurfaceOnFace {
+                    geometry,
+                    orientation: true,
+                }),
+            );
         }
     }
 

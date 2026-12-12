@@ -153,7 +153,7 @@ pub(crate) fn construct_corner(
             .map_err(|e| format!("split_vertex failed: {e}"))?;
         results.push(res);
     }
-    skin.vertices[v].position = targets[retained_idx].0;
+    skin.set_vertex_position(v, targets[retained_idx].0);
 
     // Seams ending at this corner declined their recompute while the
     // anchor carried an interim position (PK-344); now that every run
@@ -202,10 +202,13 @@ pub(crate) fn construct_corner(
         axis: cap_chart_axis(skin, cap_face, p_orig),
     };
     let orientation = cap_orientation(skin, cap_face, &sphere).unwrap_or(true);
-    skin.faces[cap_face].surface = Some(SurfaceOnFace {
-        geometry: sphere,
-        orientation,
-    });
+    skin.set_face_surface(
+        cap_face,
+        Some(SurfaceOnFace {
+            geometry: sphere,
+            orientation,
+        }),
+    );
 
     Ok(Some(cap_face))
 }

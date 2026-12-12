@@ -215,9 +215,7 @@ fn attempt_projection(brep: &mut BRep, constraint: &GeometricConstraint, options
 
 /// Move a vertex back to its fixed position.
 fn project_fixed_point(brep: &mut BRep, vertex: crate::topology::VertexHandle, position: &Point3) {
-    if let Some(v) = brep.vertices.get_mut(vertex) {
-        v.position = *position;
-    }
+    brep.set_vertex_position(vertex, *position);
 }
 
 /// Restore symmetry by averaging face vertex positions with their reflections.
@@ -258,12 +256,8 @@ fn project_symmetry(
                 (pos_b.z + reflected_a.z) * 0.5,
             );
 
-            if let Some(va) = brep.vertices.get_mut(vh_a) {
-                va.position = new_a;
-            }
-            if let Some(vb) = brep.vertices.get_mut(vh_b) {
-                vb.position = new_b;
-            }
+            brep.set_vertex_position(vh_a, new_a);
+            brep.set_vertex_position(vh_b, new_b);
         }
     }
 }
@@ -287,9 +281,7 @@ fn project_coplanarity(brep: &mut BRep, faces: &[crate::topology::FaceHandle]) {
             let diff = all_points[i] - plane_pt;
             let dist = diff.dot(&plane_n);
             let projected = all_points[i] - plane_n * dist;
-            if let Some(v) = brep.vertices.get_mut(*vh) {
-                v.position = projected;
-            }
+            brep.set_vertex_position(*vh, projected);
         }
     }
 }
@@ -328,12 +320,8 @@ fn project_distance(
             (pos_b.y - pos_a.y) * 0.5 * scale,
             (pos_b.z - pos_a.z) * 0.5 * scale,
         );
-        if let Some(va_data) = brep.vertices.get_mut(*va) {
-            va_data.position = midpoint - half_dir;
-        }
-        if let Some(vb_data) = brep.vertices.get_mut(*vb) {
-            vb_data.position = midpoint + half_dir;
-        }
+        brep.set_vertex_position(*va, midpoint - half_dir);
+        brep.set_vertex_position(*vb, midpoint + half_dir);
     }
 }
 

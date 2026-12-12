@@ -327,14 +327,17 @@ impl BRep {
         // =====================================================================
 
         // -- Surface geometry --
-        brep.faces[f_lateral].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Cylinder {
-                origin: Point3::new(0.0, 0.0, 0.0),
-                axis: Vec3::new(0.0, 0.0, 1.0),
-                radius,
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            f_lateral,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Cylinder {
+                    origin: Point3::new(0.0, 0.0, 0.0),
+                    axis: Vec3::new(0.0, 0.0, 1.0),
+                    radius,
+                },
+                orientation: true,
+            }),
+        );
         // Bottom cap chart is RIGHT-handed w.r.t. its −Z normal
         // (u×v = −z): with the standard CCW circle pcurve this makes
         // the cap loop traverse the rim OPPOSITE to the lateral loop
@@ -344,46 +347,61 @@ impl BRep {
         // splitting it (PK-325 arc-join rim pre-split) could not
         // produce a consistent open-edge state — one cap was forced
         // winding-dishonest no matter how the sub-curves were routed.
-        brep.faces[f_bot].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Plane {
-                origin: Point3::new(0.0, 0.0, 0.0),
-                normal: Vec3::new(0.0, 0.0, -1.0),
-                u_axis: Vec3::new(1.0, 0.0, 0.0),
-                v_axis: Vec3::new(0.0, -1.0, 0.0),
-            },
-            orientation: true,
-        });
-        brep.faces[f_top].surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Plane {
-                origin: Point3::new(0.0, 0.0, h),
-                normal: Vec3::new(0.0, 0.0, 1.0),
-                u_axis: Vec3::new(1.0, 0.0, 0.0),
-                v_axis: Vec3::new(0.0, 1.0, 0.0),
-            },
-            orientation: true,
-        });
+        brep.set_face_surface(
+            f_bot,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Plane {
+                    origin: Point3::new(0.0, 0.0, 0.0),
+                    normal: Vec3::new(0.0, 0.0, -1.0),
+                    u_axis: Vec3::new(1.0, 0.0, 0.0),
+                    v_axis: Vec3::new(0.0, -1.0, 0.0),
+                },
+                orientation: true,
+            }),
+        );
+        brep.set_face_surface(
+            f_top,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Plane {
+                    origin: Point3::new(0.0, 0.0, h),
+                    normal: Vec3::new(0.0, 0.0, 1.0),
+                    u_axis: Vec3::new(1.0, 0.0, 0.0),
+                    v_axis: Vec3::new(0.0, 1.0, 0.0),
+                },
+                orientation: true,
+            }),
+        );
 
         // -- Edge curves --
         // Circle edges: NURBS full circles starting at (radius, 0, z).
-        brep.edges[e_bot_circle].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
-            t_start: 0.0,
-            t_end: TAU,
-        });
-        brep.edges[e_top_circle].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, h)),
-            t_start: 0.0,
-            t_end: TAU,
-        });
+        brep.set_edge_curve(
+            e_bot_circle,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
+                t_start: 0.0,
+                t_end: TAU,
+            }),
+        );
+        brep.set_edge_curve(
+            e_top_circle,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, h)),
+                t_start: 0.0,
+                t_end: TAU,
+            }),
+        );
         // Seam edge: line from V_bot to V_top.
-        brep.edges[e_seam].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Line {
-                origin: Point3::new(radius, 0.0, 0.0),
-                direction: Vec3::new(0.0, 0.0, h),
-            },
-            t_start: 0.0,
-            t_end: 1.0,
-        });
+        brep.set_edge_curve(
+            e_seam,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Line {
+                    origin: Point3::new(radius, 0.0, 0.0),
+                    direction: Vec3::new(0.0, 0.0, h),
+                },
+                t_start: 0.0,
+                t_end: 1.0,
+            }),
+        );
 
         // -- Pcurves --
         // Lateral face pcurves (UV domain [0,TAU] x [0,h]):
@@ -400,14 +418,14 @@ impl BRep {
             }
         };
 
-        brep.half_edges[he_bot_arc].pcurve = Some(line_pcurve(0.0, 0.0, TAU, 0.0).into());
-        brep.half_edges[he_seam_up].pcurve = Some(line_pcurve(TAU, 0.0, TAU, h).into());
-        brep.half_edges[he_top_arc].pcurve = Some(line_pcurve(TAU, h, 0.0, h).into());
-        brep.half_edges[he_seam_down].pcurve = Some(line_pcurve(0.0, h, 0.0, 0.0).into());
+        brep.set_fin_pcurve(he_bot_arc, Some(line_pcurve(0.0, 0.0, TAU, 0.0).into()));
+        brep.set_fin_pcurve(he_seam_up, Some(line_pcurve(TAU, 0.0, TAU, h).into()));
+        brep.set_fin_pcurve(he_top_arc, Some(line_pcurve(TAU, h, 0.0, h).into()));
+        brep.set_fin_pcurve(he_seam_down, Some(line_pcurve(0.0, h, 0.0, 0.0).into()));
 
         // Cap face pcurves: degree-2 rational NURBS circles.
-        brep.half_edges[he_bot_cap].pcurve = Some(cap_circle_pcurve(radius).into());
-        brep.half_edges[he_top_cap].pcurve = Some(cap_circle_pcurve(radius).into());
+        brep.set_fin_pcurve(he_bot_cap, Some(cap_circle_pcurve(radius).into()));
+        brep.set_fin_pcurve(he_top_cap, Some(cap_circle_pcurve(radius).into()));
 
         // =====================================================================
         // Validate

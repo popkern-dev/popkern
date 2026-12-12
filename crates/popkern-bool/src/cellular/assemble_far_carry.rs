@@ -222,8 +222,8 @@ fn append_far_faces(
         carried.of(maps.operand).1.insert(rf, ());
         {
             let r = builder.brep_mut();
-            r.faces[rf].surface = face.surface.clone();
-            if let Some(s) = r.faces[rf].surface.as_mut() {
+            r.set_face_surface(rf, face.surface.clone());
+            if let Some(s) = r.face_mut(rf).and_then(|f| f.surface.as_mut()) {
                 s.orientation ^= reversed;
             }
             r.faces[rf].name = face.name;
@@ -366,7 +366,7 @@ fn carry_half_edge(
             );
             let (re, _, _) = builder.add_edge(rv0, rv1);
             let r = builder.brep_mut();
-            r.edges[re].curve = edge.curve.clone();
+            r.set_edge_curve(re, edge.curve.clone());
             r.edges[re].name = edge.name;
             r.edges[re].tolerance = edge.tolerance;
             r.edges[re].canonical = edge.canonical;
@@ -397,10 +397,13 @@ fn carry_half_edge(
             "frontier edge {e:?} has no free side at its far half-edge's origin"
         ));
     };
-    r.half_edges[pick].pcurve = if reversed {
-        src.pcurve.as_ref().map(|p| p.reversed())
-    } else {
-        src.pcurve.clone()
-    };
+    r.set_fin_pcurve(
+        pick,
+        if reversed {
+            src.pcurve.as_ref().map(|p| p.reversed())
+        } else {
+            src.pcurve.clone()
+        },
+    );
     Ok(pick)
 }

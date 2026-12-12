@@ -59,7 +59,7 @@ pub(super) fn claim_existing_support_boundary_for_cylinder_trim(
             });
         }
         if brep.edges[edge].curve.is_none() {
-            brep.edges[edge].curve = Some(curve);
+            brep.set_edge_curve(edge, Some(curve));
         }
         let half_edge = brep.half_edges.insert(HalfEdge {
             origin: start,

@@ -115,7 +115,7 @@ pub(super) fn attach_torus_pcurves(brep: &mut BRep) -> Result<(), CoreError> {
             weights: vec![1.0, 1.0],
         };
 
-        brep.half_edges[heh].pcurve = Some(pcurve.into());
+        brep.set_fin_pcurve(heh, Some(pcurve.into()));
     }
     Ok(())
 }
@@ -183,16 +183,19 @@ pub(super) fn attach_torus_edge_curves(brep: &mut BRep, major_radius: f64) {
         if (theta_b - theta_a).abs() < eps {
             continue; // degenerate (shouldn't happen on the primitive)
         }
-        brep.edges[eh].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Arc {
-                center,
-                normal,
-                radius,
-                start_angle: theta_a.min(theta_b),
-                end_angle: theta_a.max(theta_b),
-            },
-            t_start: theta_a,
-            t_end: theta_b,
-        });
+        brep.set_edge_curve(
+            eh,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Arc {
+                    center,
+                    normal,
+                    radius,
+                    start_angle: theta_a.min(theta_b),
+                    end_angle: theta_a.max(theta_b),
+                },
+                t_start: theta_a,
+                t_end: theta_b,
+            }),
+        );
     }
 }

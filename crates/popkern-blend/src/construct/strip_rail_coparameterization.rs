@@ -74,7 +74,7 @@ pub(crate) fn coparameterize_strip_rails(
             let Some(original) = result.half_edges.get(he).and_then(|h| h.pcurve.clone()) else {
                 continue;
             };
-            result.half_edges[he].pcurve = None;
+            result.set_fin_pcurve(he, None);
             cleared.push((he, original, deviation));
         }
         if cleared.is_empty() {
@@ -104,9 +104,7 @@ pub(crate) fn coparameterize_strip_rails(
                              better than {original_deviation:.3e} — reverted"
                         );
                     }
-                    if let Some(h) = result.half_edges.get_mut(he) {
-                        h.pcurve = Some(original);
-                    }
+                    result.set_fin_pcurve(he, Some(original));
                 }
             }
         }

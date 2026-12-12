@@ -34,7 +34,7 @@ pub(super) fn reauthor_from_samples(
                 "cap/support boundary solve found degenerate edge samples".into(),
             )
         })?;
-    brep.edges[edge].curve = Some(curve);
+    brep.set_edge_curve(edge, Some(curve));
     Ok(())
 }
 

@@ -213,9 +213,7 @@ pub(super) fn repair_pair_corner_mixed(
     let (stub_curve, _, _) = cylinder_plane_arc(&cyl_off, &plane, sp_from, sp_to, tolerance)?;
 
     perform_flap_surgery(brep, c)?;
-    if let Some(v) = brep.vertices.get_mut(c.anchor_near) {
-        v.position = w;
-    }
+    brep.set_vertex_position(c.anchor_near, w);
 
     // Seam pcurves: chart polylines anchored at the far-anchor end.
     let seam_staged = {

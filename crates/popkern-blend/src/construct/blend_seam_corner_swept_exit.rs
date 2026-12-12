@@ -243,9 +243,7 @@ pub(super) fn repair_swept_mismatch(
     let rail_curve_pts = intersection_samples(geom_on, &plane_geom, w, rail_far_pos, pos_tol)?;
 
     perform_flap_surgery(brep, c)?;
-    if let Some(v) = brep.vertices.get_mut(c.anchor_near) {
-        v.position = w;
-    }
+    brep.set_vertex_position(c.anchor_near, w);
     commit_edge_authoring(brep, c.seam_edge, seam_curve, seam_staged);
     commit_marched_side_edge(
         brep,

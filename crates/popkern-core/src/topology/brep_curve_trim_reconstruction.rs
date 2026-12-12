@@ -262,9 +262,7 @@ fn reconstruct_half_edge_trim(
             );
         }
     };
-    if let Some(he) = repaired.half_edges.get_mut(half_edge) {
-        he.pcurve = Some(candidate.pcurve);
-    }
+    repaired.set_fin_pcurve(half_edge, Some(candidate.pcurve));
     decision(
         half_edge,
         BrepCurveTrimReconstructionOutcome::Reconstructed {
@@ -275,9 +273,7 @@ fn reconstruct_half_edge_trim(
 }
 
 fn rollback_domain_expansion(repaired: &mut BRep, expansion: DomainExpansionCommit) {
-    if let Some(face) = repaired.faces.get_mut(expansion.face) {
-        face.surface = expansion.previous_surface;
-    }
+    repaired.set_face_surface(expansion.face, expansion.previous_surface);
 }
 
 pub(super) enum ExistingTrimStatus {

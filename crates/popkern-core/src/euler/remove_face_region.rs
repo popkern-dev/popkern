@@ -103,7 +103,7 @@ impl BRep {
                 // the canonical-forward convention true (the twin
                 // traverses the curve backward — PK-274).
                 if candidate.edges[edge_h].half_edge == heh
-                    && let Some(curve) = candidate.edges[edge_h].curve.as_mut()
+                    && let Some(curve) = candidate.edge_mut(edge_h).and_then(|e| e.curve.as_mut())
                 {
                     std::mem::swap(&mut curve.t_start, &mut curve.t_end);
                 }

@@ -177,9 +177,7 @@ pub fn rederive_edge_from_surfaces(
             t_start: 0.0,
             t_end: 1.0,
         };
-        if let Some(e) = brep.edges.get_mut(edge) {
-            e.curve = Some(new_curve_on_edge);
-        }
+        brep.set_edge_curve(edge, Some(new_curve_on_edge));
         Ok(RederiveResult {
             edge,
             old_deviation,

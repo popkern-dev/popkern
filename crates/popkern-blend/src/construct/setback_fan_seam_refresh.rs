@@ -394,12 +394,10 @@ pub(super) fn refresh_fan_seam_curves(brep: &mut BRep, cap_faces: &[FaceHandle])
         }
     }
     for (vertex, position) in &vertex_moves {
-        if let Some(v) = brep.vertices.get_mut(*vertex) {
-            v.position = *position;
-        }
+        brep.set_vertex_position(*vertex, *position);
     }
     for (eh, at_start, target) in incident_snaps {
-        let Some(edge) = brep.edges.get_mut(eh) else {
+        let Some(edge) = brep.edge_mut(eh) else {
             continue;
         };
         let Some(curve) = edge.curve.as_mut() else {
@@ -422,7 +420,7 @@ pub(super) fn refresh_fan_seam_curves(brep: &mut BRep, cap_faces: &[FaceHandle])
     let count = rewrites.len();
     for (eh, row, moved) in rewrites {
         worst_moved = worst_moved.max(moved);
-        if let Some(edge) = brep.edges.get_mut(eh) {
+        if let Some(edge) = brep.edge_mut(eh) {
             edge.curve = Some(popkern_core::geometry::CurveOnEdge {
                 geometry: popkern_core::geometry::CurveGeometry::Nurbs(NurbsCurve {
                     degree: 9,

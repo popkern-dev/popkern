@@ -243,7 +243,7 @@ fn author_poke_edge_line_curve(
     let tol = brep.tolerance.linear().max(1.0e-12);
     match CurveOnEdge::line_segment(start, end, tol) {
         Some(curve) => {
-            brep.edges[edge].curve = Some(curve);
+            brep.set_edge_curve(edge, Some(curve));
             brep.clear_pending_authoring_for_edge(edge);
         }
         None => brep.record_pending_authoring(PendingCoherenceMarker::EdgeCurvePending {

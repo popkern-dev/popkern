@@ -86,11 +86,7 @@ impl BRep {
             }
 
             // The honest pcurves stand; the authored flag follows them.
-            if let Some(sof) = self
-                .faces
-                .get_mut(face_handle)
-                .and_then(|f| f.surface.as_mut())
-            {
+            if let Some(sof) = self.face_mut(face_handle).and_then(|f| f.surface.as_mut()) {
                 sof.orientation = !sof.orientation;
             }
         }

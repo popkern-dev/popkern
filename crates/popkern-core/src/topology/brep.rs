@@ -74,6 +74,9 @@ pub struct BRep {
     /// Tracks precision degradation across operations.
     #[serde(skip)]
     degradation_tracker: Option<DegradationTracker>,
+    /// Stamps of geometry writes (not model state; PK-1394).
+    #[serde(skip)]
+    pub(crate) journal: super::edit_journal::EditJournal,
     /// Transient L1/L3 obligations recorded via
     /// [`BRep::record_pending_authoring`]. MUST be empty when the
     /// BRep returns to a steady-state boundary (operator return,
@@ -121,6 +124,7 @@ impl BRep {
             surface_boundary_audit_events: Vec::new(),
             face_use_pcurves: std::collections::BTreeMap::new(),
             degradation_tracker: None,
+            journal: Default::default(),
             pending_coherence: Vec::new(),
             edge_creator_locations: popkern_math::hash::FastHashMap::default(),
         }

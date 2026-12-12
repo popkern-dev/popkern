@@ -133,14 +133,20 @@ pub(crate) fn strip_sheet_body(
         .keys()
         .find(|f| *f != back)
         .ok_or_else(|| wrap("front face missing after mef".into()))?;
-    sheet.faces[front].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(surface.clone()),
-        orientation: true,
-    });
-    sheet.faces[back].surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Nurbs(surface),
-        orientation: false,
-    });
+    sheet.set_face_surface(
+        front,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(surface.clone()),
+            orientation: true,
+        }),
+    );
+    sheet.set_face_surface(
+        back,
+        Some(SurfaceOnFace {
+            geometry: SurfaceGeometry::Nurbs(surface),
+            orientation: false,
+        }),
+    );
 
     // Curves + chart-border pcurves assigned by ENDPOINT MATCHING —
     // the front loop's start half-edge and direction after mef are
@@ -186,10 +192,15 @@ pub(crate) fn strip_sheet_body(
         } else {
             reversed(&points)
         };
-        sheet.edges[he_data.edge].curve = Some(polyline_curve(&curve_points).map_err(wrap)?);
-        sheet.half_edges[he].pcurve = Some(Pcurve::linear(border.0, border.1, 0.0, 1.0));
-        sheet.half_edges[he_data.require_mate()?].pcurve =
-            Some(Pcurve::linear(border.1, border.0, 0.0, 1.0));
+        sheet.set_edge_curve(
+            he_data.edge,
+            Some(polyline_curve(&curve_points).map_err(wrap)?),
+        );
+        sheet.set_fin_pcurve(he, Some(Pcurve::linear(border.0, border.1, 0.0, 1.0)));
+        sheet.set_fin_pcurve(
+            he_data.require_mate()?,
+            Some(Pcurve::linear(border.1, border.0, 0.0, 1.0)),
+        );
         he = he_data.next;
     }
     let _ = radius;

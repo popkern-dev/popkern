@@ -349,7 +349,7 @@ pub(super) fn try_curved_fit(
         }
         return false;
     }
-    if let Some(edge_mut) = brep.edges.get_mut(edge) {
+    if let Some(edge_mut) = brep.edge_mut(edge) {
         edge_mut.curve = Some(CurveOnEdge {
             geometry: CurveGeometry::Nurbs(fitted),
             t_start: et_start,

@@ -28,7 +28,11 @@ pub(super) fn normalize_open_shell_boundaries(builder: &mut BRepBuilder) {
 
     for (edge, surviving_half_edge, removed_half_edge, surviving_was_reverse) in removals {
         builder.brep_mut().edges[edge].half_edge = surviving_half_edge;
-        if surviving_was_reverse && let Some(curve) = builder.brep_mut().edges[edge].curve.as_mut()
+        if surviving_was_reverse
+            && let Some(curve) = builder
+                .brep_mut()
+                .edge_mut(edge)
+                .and_then(|e| e.curve.as_mut())
         {
             std::mem::swap(&mut curve.t_start, &mut curve.t_end);
         }

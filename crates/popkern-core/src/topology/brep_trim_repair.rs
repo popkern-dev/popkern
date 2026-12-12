@@ -222,9 +222,7 @@ pub fn repair_brep_trims_transactionally(
     for finding in &before.findings {
         affected_faces.insert(finding.face);
         affected_half_edges.insert(finding.half_edge);
-        if let Some(half_edge) = repaired.half_edges.get_mut(finding.half_edge) {
-            half_edge.pcurve = None;
-        }
+        repaired.set_fin_pcurve(finding.half_edge, None);
     }
 
     for face in &affected_faces {

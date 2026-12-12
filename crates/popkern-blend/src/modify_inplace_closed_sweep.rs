@@ -97,19 +97,25 @@ pub fn modify_closed_in_place_bypoints(
     });
 
     let mut out = brep.clone();
-    out.vertices[layout.v_plane_side].position = sweep.seam_plane_pos;
-    out.vertices[layout.v_cyl_side].position = sweep.seam_cyl_pos;
+    out.set_vertex_position(layout.v_plane_side, sweep.seam_plane_pos);
+    out.set_vertex_position(layout.v_cyl_side, sweep.seam_cyl_pos);
 
-    out.edges[layout.plane_edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(sweep.plane_contact_curve),
-        t_start: 0.0,
-        t_end: 1.0,
-    });
-    out.edges[layout.cyl_edge].curve = Some(CurveOnEdge {
-        geometry: CurveGeometry::Nurbs(sweep.cyl_contact_curve),
-        t_start: 0.0,
-        t_end: 1.0,
-    });
+    out.set_edge_curve(
+        layout.plane_edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(sweep.plane_contact_curve),
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
+    out.set_edge_curve(
+        layout.cyl_edge,
+        Some(CurveOnEdge {
+            geometry: CurveGeometry::Nurbs(sweep.cyl_contact_curve),
+            t_start: 0.0,
+            t_end: 1.0,
+        }),
+    );
 
     let cyl_loop_start = out.loops[brep.half_edges[layout.cyl_twin_h].loop_].half_edge;
     if let Some(seam_edge) = find_seam_edge_at_vertex_excluding(
@@ -121,10 +127,13 @@ pub fn modify_closed_in_place_bypoints(
         rebuild_line_curve(&mut out, seam_edge);
     }
 
-    out.faces[fillet_face].surface = Some(SurfaceOnFace {
-        geometry: sweep.surface,
-        orientation: true,
-    });
+    out.set_face_surface(
+        fillet_face,
+        Some(SurfaceOnFace {
+            geometry: sweep.surface,
+            orientation: true,
+        }),
+    );
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,
         fillet_face,

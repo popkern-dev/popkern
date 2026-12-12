@@ -224,8 +224,6 @@ fn join_through_corner(
     } else {
         CurveOnEdge::line_segment(p_tip, p_far, gate / 10.0)
     };
-    if let Some(edge) = brep.edges.get_mut(kept_edge) {
-        edge.curve = segment;
-    }
+    brep.set_edge_curve(kept_edge, segment);
     Ok(())
 }

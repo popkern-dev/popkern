@@ -25,14 +25,17 @@ pub(super) fn assign_cap_surface(
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     match &plan.cap_kind {
         CapKind::Sphere { center, radius, .. } => {
-            brep.faces[cap_face].surface = Some(SurfaceOnFace {
-                geometry: SurfaceGeometry::Sphere {
-                    center: *center,
-                    radius: *radius,
-                    axis: popkern_core::geometry::Vec3::Z,
-                },
-                orientation: true,
-            });
+            brep.set_face_surface(
+                cap_face,
+                Some(SurfaceOnFace {
+                    geometry: SurfaceGeometry::Sphere {
+                        center: *center,
+                        radius: *radius,
+                        axis: popkern_core::geometry::Vec3::Z,
+                    },
+                    orientation: true,
+                }),
+            );
             Ok(vec![CornerPatchInfo {
                 vertex: plan.apex_vertex,
                 n_sides: plan.cap_kind.n_fillets(),

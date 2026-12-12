@@ -66,7 +66,7 @@ pub fn snap_vertices_to_recomputed_curves(
                 }
                 None => {
                     snapped.insert(vh, target);
-                    brep.vertices[vh].position = target;
+                    brep.set_vertex_position(vh, target);
                 }
             }
         }
@@ -118,7 +118,7 @@ pub fn snap_vertices_to_recomputed_curves(
             }
             _ => continue,
         };
-        if let Some(edge) = brep.edges.get_mut(eh)
+        if let Some(edge) = brep.edge_mut(eh)
             && let Some(c) = edge.curve.as_mut()
         {
             c.t_start = t_start;

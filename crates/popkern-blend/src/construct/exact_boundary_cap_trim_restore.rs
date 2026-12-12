@@ -152,9 +152,7 @@ fn restore_exact_boundary_route_sides(
             candidate.side_forward,
             sectors.len() >= 4,
         );
-        if let Some(half_edge) = result.half_edges.get_mut(cap_half_edge) {
-            half_edge.pcurve = Some(candidate.pcurve);
-        }
+        result.set_fin_pcurve(cap_half_edge, Some(candidate.pcurve));
         let post_all = measure_all(result);
         let post_quality = post_all[index];
         let own_improved = match (pre_quality, post_quality) {

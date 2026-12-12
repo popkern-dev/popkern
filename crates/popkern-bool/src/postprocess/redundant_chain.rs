@@ -204,9 +204,7 @@ fn reset_face_pcurves(brep: &mut BRep, face: FaceHandle) -> Result<(), String> {
         }
     }
     for h in hes {
-        if let Some(he) = brep.half_edges.get_mut(h) {
-            he.pcurve = None;
-        }
+        brep.set_fin_pcurve(h, None);
     }
     brep.recompute_face_pcurves(face)
         .map_err(|e| format!("pcurve recompute on merged face: {e}"))

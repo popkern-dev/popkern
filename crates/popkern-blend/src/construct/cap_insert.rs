@@ -281,10 +281,13 @@ fn insert_cap_face(
         return Err("neither side of the cap split holds the corner".into());
     };
     let cap_face = brep.loops[brep.half_edges[cap_half_edge].loop_].face;
-    brep.faces[cap_face].surface = Some(SurfaceOnFace {
-        geometry: surface.clone(),
-        orientation: true,
-    });
+    brep.set_face_surface(
+        cap_face,
+        Some(SurfaceOnFace {
+            geometry: surface.clone(),
+            orientation: true,
+        }),
+    );
     if let Err(reason) =
         super::cap_insert_boundary::author_cap_boundary(brep, cap_half_edge, vertex, cap, tolerance)
     {

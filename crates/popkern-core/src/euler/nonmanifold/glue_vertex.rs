@@ -103,10 +103,14 @@ impl BRep {
         for &s in &removed {
             self.shells.remove(s);
         }
-        for fin in self.half_edges.values_mut() {
-            if fin.origin == gone {
-                fin.origin = keep;
-            }
+        let repointed: Vec<crate::topology::HalfEdgeHandle> = self
+            .half_edges
+            .iter()
+            .filter(|(_, fin)| fin.origin == gone)
+            .map(|(h, _)| h)
+            .collect();
+        for h in repointed {
+            self.set_fin_origin(h, keep);
         }
         for l in self.loops.values_mut() {
             if l.vertex == Some(gone) {
@@ -183,7 +187,7 @@ impl BRep {
                 ..v.clone()
             });
             for &h in group {
-                self.half_edges[h].origin = fresh;
+                self.set_fin_origin(h, fresh);
             }
             made.push(fresh);
         }

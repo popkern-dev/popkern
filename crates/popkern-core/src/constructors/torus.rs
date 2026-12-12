@@ -109,10 +109,13 @@ impl BRep {
         };
         let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
         for fh in face_handles {
-            brep.faces[fh].surface = Some(SurfaceOnFace {
-                geometry: torus_surface.clone(),
-                orientation: true,
-            });
+            brep.set_face_surface(
+                fh,
+                Some(SurfaceOnFace {
+                    geometry: torus_surface.clone(),
+                    orientation: true,
+                }),
+            );
         }
 
         // Author exact arc edge curves, then pcurves (which anchor
@@ -159,7 +162,7 @@ fn close_torus_seam(
             .map(|(h, _)| h)
             .collect();
         for h in he_handles {
-            brep.half_edges[h].origin = vo;
+            brep.set_fin_origin(h, vo);
         }
         // Remove the duplicate vertex.
         brep.vertices.remove(vd);

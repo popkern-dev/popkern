@@ -27,8 +27,7 @@ pub(super) fn relocate_vertex_with_curve_coherence(
         }
     }
 
-    brep.vertices
-        .get_mut(vertex)
+    brep.vertex_mut(vertex)
         .ok_or_else(|| format!("vertex {vertex:?} disappeared mid-relocate"))?
         .position = target;
 
@@ -72,9 +71,7 @@ fn refit_edge_curve_for_relocated_endpoint(
         Some(coe) => refit_curve_through_endpoints(&coe, p_origin, p_dest),
     };
 
-    if let Some(edge_data) = brep.edges.get_mut(edge) {
-        edge_data.curve = Some(new_curve);
-    }
+    brep.set_edge_curve(edge, Some(new_curve));
     Ok(())
 }
 

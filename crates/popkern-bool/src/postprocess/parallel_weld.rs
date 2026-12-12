@@ -110,7 +110,7 @@ pub(crate) fn weld_parallel_self_twins_in(
                     .map(|(h, _)| h)
                     .collect();
                 for h in leaving {
-                    brep.half_edges[h].origin = keep;
+                    brep.set_fin_origin(h, keep);
                 }
                 brep.vertices.remove(kill);
             }
@@ -126,7 +126,7 @@ pub(crate) fn weld_parallel_self_twins_in(
                 .get(edge_a)
                 .and_then(|e| e.curve.clone())
                 .or_else(|| snapshot.edges.get(edge_b).and_then(|e| e.curve.clone()))
-            && let Some(e) = brep.edges.get_mut(edge_a)
+            && let Some(e) = brep.edge_mut(edge_a)
         {
             e.curve = Some(c);
         }

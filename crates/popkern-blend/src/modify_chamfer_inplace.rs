@@ -224,7 +224,7 @@ pub fn modify_chamfer_distance(
             });
         }
         let p_new = base + signed_perp_a * ((1.0 - t) * dist_a) + signed_perp_b * (t * dist_b);
-        out.vertices[v].position = p_new;
+        out.set_vertex_position(v, p_new);
         welded.push(v);
     }
     let corners = [
@@ -263,10 +263,13 @@ pub fn modify_chamfer_distance(
         u_axis: edge_dir,
         v_axis: across,
     };
-    out.faces[chamfer_face].surface = Some(SurfaceOnFace {
-        geometry: new_surface,
-        orientation: true,
-    });
+    out.set_face_surface(
+        chamfer_face,
+        Some(SurfaceOnFace {
+            geometry: new_surface,
+            orientation: true,
+        }),
+    );
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,
         chamfer_face,

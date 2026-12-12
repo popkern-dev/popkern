@@ -302,7 +302,7 @@ pub fn reduce_all_curves(brep: &mut BRep, tolerance: f64) -> ComplexityReduction
         };
 
         if let Some((reduced_curve, result)) = try_reduce_curve(&nurbs, tolerance) {
-            if let Some(edge) = brep.edges.get_mut(eh)
+            if let Some(edge) = brep.edge_mut(eh)
                 && let Some(coe) = edge.curve.as_mut()
             {
                 coe.geometry = CurveGeometry::Nurbs(reduced_curve);

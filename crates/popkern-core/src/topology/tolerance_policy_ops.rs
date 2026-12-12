@@ -94,7 +94,7 @@ impl BRep {
         target: crate::geometry::Point3,
         motion: f64,
     ) {
-        let Some(vertex) = self.vertices.get_mut(v) else {
+        let Some(vertex) = self.vertex_mut(v) else {
             return;
         };
         vertex.position = target;
@@ -217,5 +217,29 @@ impl BRep {
             return 0;
         }
         self.settle_tolerances(&touched).vertices_stamped
+    }
+}
+
+impl Touched {
+    /// What changed in `brep` since `mark`, read from the edit journal
+    /// (PK-1394): the edges whose consistency may have changed and the
+    /// vertices moved or created, so a producer editing a body in place
+    /// reports its edits by construction. Producer facts (floors, gap
+    /// allowances, the growth bound, what a stamp past the ceiling becomes)
+    /// are added by the caller.
+    pub fn since(brep: &BRep, mark: &super::edit_journal::JournalMark) -> Self {
+        let changes = brep.changes_since(mark);
+        let edges = changes.edges(brep);
+        let vertices = changes
+            .moved_vertices
+            .iter()
+            .chain(&changes.new_vertices)
+            .copied()
+            .collect();
+        Self {
+            edges,
+            vertices,
+            ..Self::default()
+        }
     }
 }

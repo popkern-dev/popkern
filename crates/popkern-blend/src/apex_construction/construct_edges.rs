@@ -311,9 +311,12 @@ pub(crate) fn attach_curve_to_edge(brep: &mut BRep, edge: EdgeHandle, curve: &Nu
     let geometry = geometry
         .canonical_line_in_range((t_start, t_end), 1.0e-9)
         .unwrap_or(geometry);
-    brep.edges[edge].curve = Some(CurveOnEdge {
-        geometry,
-        t_start,
-        t_end,
-    });
+    brep.set_edge_curve(
+        edge,
+        Some(CurveOnEdge {
+            geometry,
+            t_start,
+            t_end,
+        }),
+    );
 }

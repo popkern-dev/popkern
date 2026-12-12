@@ -341,9 +341,10 @@ pub(super) fn rehome_spur_tip(
     let mut candidate = brep.clone();
     candidate.kev(spur_out).ok()?;
     let mev = candidate.mev(root_he, pos).ok()?;
-    if let Some(e) = candidate.edges.get_mut(mev.edge) {
-        e.curve = popkern_core::geometry::CurveOnEdge::line_segment(root_pos, pos, 1e-9);
-    }
+    candidate.set_edge_curve(
+        mev.edge,
+        popkern_core::geometry::CurveOnEdge::line_segment(root_pos, pos, 1e-9),
+    );
     *brep = candidate;
     if popkern_core::trace::trace_enabled("multi-chord") {
         eprintln!(

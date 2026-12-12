@@ -100,8 +100,8 @@ pub(super) fn try_author_one(attempt: SupportSeamAttempt<'_>) -> SupportSeamAtte
             f64::INFINITY,
         );
     };
-    brep.edges[attempt.edge].curve = Some(curve);
-    brep.half_edges[attempt.half_edge].pcurve = Some(cap_pcurve);
+    brep.set_edge_curve(attempt.edge, Some(curve));
+    brep.set_fin_pcurve(attempt.half_edge, Some(cap_pcurve));
     if lift_support_face_to_edge_curve(brep, attempt.support_face, attempt.edge).is_err() {
         super::trace_decline(attempt.half_edge, "support face lift failed");
         *brep = before;
@@ -216,7 +216,7 @@ fn lift_support_face_to_edge_curve(
     };
     let mut lifted = support_surface.clone();
     lifted.geometry = SurfaceGeometry::Nurbs(surface);
-    brep.faces[support_face].surface = Some(lifted);
+    brep.set_face_surface(support_face, Some(lifted));
     Ok(())
 }
 
@@ -242,8 +242,10 @@ fn write_lifted_support_pcurve(brep: &mut BRep, support_half_edge: HalfEdgeHandl
     let u_boundary = best_lifted_support_u_boundary(&surface, curve);
     let uv_start = (u_boundary, t_start);
     let uv_end = (u_boundary, t_end);
-    brep.half_edges[support_half_edge].pcurve =
-        Some(Pcurve::linear(uv_start, uv_end, t_start, t_end));
+    brep.set_fin_pcurve(
+        support_half_edge,
+        Some(Pcurve::linear(uv_start, uv_end, t_start, t_end)),
+    );
 }
 
 fn best_lifted_support_u_boundary(surface: &SurfaceGeometry, curve: &CurveOnEdge) -> f64 {
@@ -307,8 +309,8 @@ fn relocate_support_vertices_to_boundary(
     let max_motion = old_start
         .distance_to(&target_start)
         .max(old_end.distance_to(&target_end));
-    brep.vertices[start_vertex].position = target_start;
-    brep.vertices[end_vertex].position = target_end;
+    brep.set_vertex_position(start_vertex, target_start);
+    brep.set_vertex_position(end_vertex, target_end);
     snap_incident_edge_curve_endpoints(brep, start_vertex, old_start, target_start);
     snap_incident_edge_curve_endpoints(brep, end_vertex, old_end, target_end);
     Ok(max_motion)
@@ -390,11 +392,14 @@ fn snap_incident_edge_curve_endpoints(
             *last = new_position;
         }
         let (t_start, t_end) = nurbs.parameter_range();
-        brep.edges[edge_handle].curve = Some(CurveOnEdge {
-            geometry: CurveGeometry::Nurbs(nurbs),
-            t_start,
-            t_end,
-        });
+        brep.set_edge_curve(
+            edge_handle,
+            Some(CurveOnEdge {
+                geometry: CurveGeometry::Nurbs(nurbs),
+                t_start,
+                t_end,
+            }),
+        );
     }
 }
 

@@ -174,7 +174,7 @@ impl CurveSet {
         };
         let outside = self.body.outside;
         match self.body.make_wire_edge(outside, v0, v1) {
-            Ok(made) => self.body.edges[made.edge].curve = Some(curve),
+            Ok(made) => self.body.set_edge_curve(made.edge, Some(curve)),
             Err(e) => log.warn(
                 Phase::MapTopology,
                 Some(id),

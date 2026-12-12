@@ -227,7 +227,7 @@ fn complete_edge_curve(
         if let Some((anchored_candidate, anchored_deviation)) =
             validated_anchored_surface_trim_curve(original, edge, &sources, options)
         {
-            repaired.edges[edge].curve = Some(anchored_candidate);
+            repaired.set_edge_curve(edge, Some(anchored_candidate));
             return BrepEdgeCurveCompletionDecision {
                 edge,
                 outcome: BrepEdgeCurveCompletionOutcome::CompletedFromSurfaceTrims,
@@ -240,7 +240,7 @@ fn complete_edge_curve(
         if let Some(vertex_candidate) =
             validated_vertex_curve_for_surfaced_edge(original, edge, &sources, options)
         {
-            repaired.edges[edge].curve = Some(vertex_candidate);
+            repaired.set_edge_curve(edge, Some(vertex_candidate));
             return BrepEdgeCurveCompletionDecision {
                 edge,
                 outcome: BrepEdgeCurveCompletionOutcome::CompletedFromVertices,
@@ -262,7 +262,7 @@ fn complete_edge_curve(
         if let Some((anchored_candidate, anchored_deviation)) =
             validated_anchored_surface_trim_curve(original, edge, &sources, options)
         {
-            repaired.edges[edge].curve = Some(anchored_candidate);
+            repaired.set_edge_curve(edge, Some(anchored_candidate));
             return BrepEdgeCurveCompletionDecision {
                 edge,
                 outcome: BrepEdgeCurveCompletionOutcome::CompletedFromSurfaceTrims,
@@ -275,7 +275,7 @@ fn complete_edge_curve(
         if let Some(vertex_candidate) =
             validated_vertex_curve_for_surfaced_edge(original, edge, &sources, options)
         {
-            repaired.edges[edge].curve = Some(vertex_candidate);
+            repaired.set_edge_curve(edge, Some(vertex_candidate));
             return BrepEdgeCurveCompletionDecision {
                 edge,
                 outcome: BrepEdgeCurveCompletionOutcome::CompletedFromVertices,
@@ -293,7 +293,7 @@ fn complete_edge_curve(
             sampled_disagreement,
         );
     }
-    repaired.edges[edge].curve = Some(candidate);
+    repaired.set_edge_curve(edge, Some(candidate));
     BrepEdgeCurveCompletionDecision {
         edge,
         outcome: if source_trims > 0 {

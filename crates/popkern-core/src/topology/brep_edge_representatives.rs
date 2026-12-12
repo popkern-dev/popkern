@@ -30,7 +30,7 @@ impl BRep {
                 .get(edge_handle)
                 .and_then(|edge| self.half_edges.get(edge.half_edge))
                 .is_some_and(|half_edge| half_edge.edge == edge_handle);
-            if !primary_is_valid && let Some(edge) = self.edges.get_mut(edge_handle) {
+            if !primary_is_valid && let Some(edge) = self.edge_mut(edge_handle) {
                 edge.half_edge = representative;
             }
         }
@@ -44,21 +44,27 @@ impl BRep {
     /// the semantic storage invariant without changing edge endpoints,
     /// parameter ranges, or half-edge ownership.
     pub fn normalize_semantic_line_edge_curves(&mut self, tolerance: f64) -> usize {
-        let mut normalized = 0;
-        for (_, edge) in self.edges.iter_mut() {
-            let Some(curve) = edge.curve.as_mut() else {
-                continue;
-            };
-            if matches!(curve.geometry, CurveGeometry::Line { .. }) {
-                continue;
-            }
-            if let Some(line) = curve
-                .geometry
-                .canonical_line_in_range((curve.t_start, curve.t_end), tolerance)
-            {
-                curve.geometry = line;
-                normalized += 1;
-            }
+        let lines: Vec<_> = self
+            .edges
+            .iter()
+            .filter_map(|(e, edge)| {
+                let curve = edge.curve.as_ref()?;
+                if matches!(curve.geometry, CurveGeometry::Line { .. }) {
+                    return None;
+                }
+                let line = curve
+                    .geometry
+                    .canonical_line_in_range((curve.t_start, curve.t_end), tolerance)?;
+                Some((e, line))
+            })
+            .collect();
+        let normalized = lines.len();
+        for (e, line) in lines {
+            self.edit_edge_curve(e, |c| {
+                if let Some(c) = c.as_mut() {
+                    c.geometry = line;
+                }
+            });
         }
         normalized
     }
@@ -100,8 +106,7 @@ impl BRep {
                 continue;
             };
             if let Some(curve) = self
-                .edges
-                .get_mut(edge_handle)
+                .edge_mut(edge_handle)
                 .and_then(|edge| edge.curve.as_mut())
             {
                 curve.geometry = line;
@@ -113,8 +118,7 @@ impl BRep {
             if preserves_pcurves {
                 normalized += 1;
             } else if let Some(curve) = self
-                .edges
-                .get_mut(edge_handle)
+                .edge_mut(edge_handle)
                 .and_then(|edge| edge.curve.as_mut())
             {
                 curve.geometry = previous;
@@ -150,7 +154,7 @@ impl BRep {
 
         let mut repaired = 0;
         for (edge_handle, start, end) in repairs {
-            let Some(edge) = self.edges.get_mut(edge_handle) else {
+            let Some(edge) = self.edge_mut(edge_handle) else {
                 continue;
             };
             let Some(curve) = edge.curve.as_mut() else {
@@ -174,7 +178,7 @@ impl BRep {
             })
             .collect::<Vec<_>>();
         for (edge_handle, start, end) in loop_closures {
-            let Some(edge) = self.edges.get_mut(edge_handle) else {
+            let Some(edge) = self.edge_mut(edge_handle) else {
                 continue;
             };
             let Some(curve) = edge.curve.as_mut() else {
@@ -271,7 +275,7 @@ impl BRep {
             let Some(curve) = CurveOnEdge::line_segment(start, end, tolerance) else {
                 continue;
             };
-            if let Some(edge) = self.edges.get_mut(edge_handle) {
+            if let Some(edge) = self.edge_mut(edge_handle) {
                 edge.curve = Some(curve);
                 repaired += 1;
             }

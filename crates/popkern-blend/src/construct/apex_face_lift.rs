@@ -140,7 +140,7 @@ pub(super) fn lift_apex_face_with_bridge(
     // Swap the face's surface.
     let mut new_sof = sof.clone();
     new_sof.geometry = SurfaceGeometry::Nurbs(surface);
-    brep.faces[face].surface = Some(new_sof);
+    brep.set_face_surface(face, Some(new_sof));
 
     // Project each bridge CP back gives a point on the plane;
     // double-check the construction is non-degenerate.
@@ -302,7 +302,7 @@ pub(super) fn write_analytic_boundary_pcurve_on_support_side(
         ((u_value, 1.0), (u_value, 0.0))
     };
     let pc = Pcurve::linear(start_uv, end_uv, t_start, t_end);
-    brep.half_edges[support_he].pcurve = Some(pc);
+    brep.set_fin_pcurve(support_he, Some(pc));
 }
 
 /// Write an analytic Linear pcurve `(0, 0) → (0, 1)` on the
@@ -402,6 +402,6 @@ pub(super) fn refit_face_outer_loop_pcurves(brep: &mut BRep, face: FaceHandle) {
         let Ok(fitted) = fit_curve(&points, &params, degree, n_cps) else {
             continue;
         };
-        brep.half_edges[he].pcurve = Some(fitted.into());
+        brep.set_fin_pcurve(he, Some(fitted.into()));
     }
 }

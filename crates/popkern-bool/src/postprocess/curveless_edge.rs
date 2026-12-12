@@ -53,7 +53,7 @@ pub(crate) fn repair_or_decline_curveless_edges(
             .flatten();
         match line {
             Some(curve) => {
-                result.edges[eh].curve = Some(curve);
+                result.set_edge_curve(eh, Some(curve));
                 repaired += 1;
             }
             None => left += 1,

@@ -175,7 +175,7 @@ pub(crate) fn author_pns_cap_edge_geometry(
                             let params: Vec<f64> = (0..=12).map(|j| f64::from(j) / 12.0).collect();
                             if let Ok(iso) = fitting::fit_curve(&samples, &params, 4, 6) {
                                 let (t0, t1) = iso.parameter_range();
-                                if let Some(edge_data) = brep.edges.get_mut(he_edge) {
+                                if let Some(edge_data) = brep.edge_mut(he_edge) {
                                     edge_data.curve = Some(CurveOnEdge {
                                         geometry: CurveGeometry::Nurbs(iso),
                                         t_start: t0,
@@ -197,8 +197,10 @@ pub(crate) fn author_pns_cap_edge_geometry(
                             .and_then(|e| e.curve.as_ref())
                             .map(|c| (c.t_start, c.t_end))
                             .unwrap_or((t_start, t_end));
-                        brep.half_edges[he].pcurve =
-                            Some(Pcurve::linear((0.0, v_from), (0.0, v_to), t_start, t_end));
+                        brep.set_fin_pcurve(
+                            he,
+                            Some(Pcurve::linear((0.0, v_from), (0.0, v_to), t_start, t_end)),
+                        );
                     } else {
                         // Interior side: fit the seam curve's preimage in
                         // THIS chart, seeded along the diagonal (hub at
@@ -318,11 +320,14 @@ pub(crate) fn author_pns_cap_edge_geometry(
                             );
                         }
                         if let Ok(fit) = fitting::fit_curve(&uv_points, &params, 3, 6) {
-                            brep.half_edges[he].pcurve = Some(Pcurve {
-                                geometry: PcurveGeometry::Nurbs(fit),
-                                t_start: lo_t,
-                                t_end: hi_t,
-                            });
+                            brep.set_fin_pcurve(
+                                he,
+                                Some(Pcurve {
+                                    geometry: PcurveGeometry::Nurbs(fit),
+                                    t_start: lo_t,
+                                    t_end: hi_t,
+                                }),
+                            );
                         }
                     }
                 } else {
@@ -398,11 +403,14 @@ pub(crate) fn author_pns_cap_edge_geometry(
                     }
                     let fit = fitting::fit_curve(&uv_points, &params, 3, 5);
                     if let Ok(fit) = fit {
-                        brep.half_edges[he].pcurve = Some(Pcurve {
-                            geometry: PcurveGeometry::Nurbs(fit),
-                            t_start: t_from,
-                            t_end: t_to,
-                        });
+                        brep.set_fin_pcurve(
+                            he,
+                            Some(Pcurve {
+                                geometry: PcurveGeometry::Nurbs(fit),
+                                t_start: t_from,
+                                t_end: t_to,
+                            }),
+                        );
                     }
                 }
                 he = next;
