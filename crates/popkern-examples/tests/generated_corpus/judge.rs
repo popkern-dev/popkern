@@ -181,6 +181,15 @@ pub(super) fn volume(body: &BRep, tol: &Tolerance) -> Option<f64> {
     popkern_measure::body_volume(body, tol).ok()
 }
 
+/// Why a served body's volume could not be measured: the measure's own
+/// error, so a tier line names the failing face or stage.
+pub(super) fn volume_failure(body: &BRep, tol: &Tolerance) -> String {
+    match popkern_measure::body_volume(body, tol) {
+        Err(e) => format!("volume failed: {e}"),
+        Ok(_) => "volume failed".into(),
+    }
+}
+
 /// The scene's verdict: every oracle failure (empty: passed).
 #[derive(Debug, Clone, Serialize)]
 pub struct Verdict {
@@ -352,7 +361,12 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                             }
                         }
                     }
-                    None => fail(&mut failures, "validity", Some(op), "volume failed".into()),
+                    None => fail(
+                        &mut failures,
+                        "validity",
+                        Some(op),
+                        volume_failure(body, &tol),
+                    ),
                 }
             }
             (Err(BoolError::NonManifoldResult { contacts }), Want::NonManifold) => {

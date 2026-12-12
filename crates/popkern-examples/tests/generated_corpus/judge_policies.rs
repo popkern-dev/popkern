@@ -51,7 +51,12 @@ pub(super) fn policies(
                     Some(op),
                     format!("volume {v} want {t}"),
                 ),
-                (None, _) => fail(failures, "policy-general", Some(op), "volume failed".into()),
+                (None, _) => fail(
+                    failures,
+                    "policy-general",
+                    Some(op),
+                    super::judge::volume_failure(&body, &tol),
+                ),
                 (v, _) => served = v,
             }
         }
