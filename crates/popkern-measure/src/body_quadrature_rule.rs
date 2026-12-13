@@ -6,7 +6,7 @@ use popkern_core::geometry::Vec3;
 use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 
-use super::Integrand;
+use super::{Integral, Integrand};
 
 /// A convex polygon in parameters.
 type Polygon = Vec<(f64, f64)>;
@@ -72,7 +72,7 @@ const RULE: [([f64; 3], f64); 7] = [
 pub(in super::super) fn oriented_term(
     surface: &SurfaceGeometry,
     uv: [(f64, f64); 3],
-    kind: Integrand,
+    kind: Integral,
 ) -> f64 {
     let pieces = knot_pieces(surface, uv);
     if pieces.is_empty() {
@@ -182,7 +182,7 @@ fn clip(poly: &[(f64, f64)], axis: usize, c: f64) -> (Polygon, Polygon) {
 
 /// `kind`'s integrand over a triangle within one knot span: the rule,
 /// refined adaptively where the area element varies strongly.
-fn smooth_term(surface: &SurfaceGeometry, uv: [(f64, f64); 3], kind: Integrand) -> f64 {
+fn smooth_term(surface: &SurfaceGeometry, uv: [(f64, f64); 3], kind: Integral) -> f64 {
     let (whole, magnitude, (lo, hi)) = rule_term(surface, uv, kind);
     // Refined only where the area element varies across the triangle by
     // more than `ADAPTIVE_SPREAD` (read at the rule's own points, as near
@@ -196,7 +196,7 @@ fn smooth_term(surface: &SurfaceGeometry, uv: [(f64, f64); 3], kind: Integrand) 
         surface,
         uv,
         kind,
-        (whole, ADAPTIVE_AGREEMENT * magnitude),
+        (whole, ADAPTIVE_AGREEMENT * magnitude.max(kind.face)),
         ADAPTIVE_DEPTH,
     )
 }
@@ -209,9 +209,12 @@ const ADAPTIVE_SPREAD: f64 = 1.25;
 const ADAPTIVE_DEPTH: u32 = 4;
 
 /// Agreement, relative to the integral of the integrand's magnitude over
-/// the top triangle (an integral cancelling to nothing, a volume term
-/// about a point on its surface, has no relative agreement), at which a
-/// triangle's rule value stands.
+/// the face (the top triangle's, where that is more: an integral cancelling
+/// to nothing, a volume term about a point on its surface, has no relative
+/// agreement), at which a triangle's rule value stands. Held to its own
+/// magnitude, a boundary sliver refined to the last digit of what is far
+/// under the face's: a box with G2 rounds spent 97% of its volume's 13.7 s
+/// on 6% of its triangles, 4% of those reaching no agreement (PK-1402).
 const ADAPTIVE_AGREEMENT: f64 = 1e-12;
 
 /// `whole` (the rule's value on `uv`) refined against its children
@@ -219,7 +222,7 @@ const ADAPTIVE_AGREEMENT: f64 = 1e-12;
 fn refined_term(
     surface: &SurfaceGeometry,
     uv: [(f64, f64); 3],
-    kind: Integrand,
+    kind: Integral,
     (whole, allowance): (f64, f64),
     depth: u32,
 ) -> f64 {
@@ -248,7 +251,7 @@ fn refined_term(
 fn rule_term(
     surface: &SurfaceGeometry,
     uv: [(f64, f64); 3],
-    kind: Integrand,
+    kind: Integral,
 ) -> (f64, f64, (f64, f64)) {
     let signed_area = 0.5
         * ((uv[1].0 - uv[0].0) * (uv[2].1 - uv[0].1) - (uv[2].0 - uv[0].0) * (uv[1].1 - uv[0].1));
@@ -259,7 +262,7 @@ fn rule_term(
         let v = bary[0] * uv[0].1 + bary[1] * uv[1].1 + bary[2] * uv[2].1;
         // One evaluation where the surface fuses point and partials,
         // each equal to its own call (PK-1284).
-        let (p, du, dv) = match kind {
+        let (p, du, dv) = match kind.of {
             Integrand::Volume => {
                 let (p, du, dv) = surface.point_and_first_partials(u, v);
                 (Some(p), du, dv)

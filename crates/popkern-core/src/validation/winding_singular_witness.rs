@@ -15,7 +15,12 @@
 //! coordinate) from the pole, the left step must move TOWARD the pole.
 //! A loop that encircles a pole without touching it leaves which pole
 //! the face holds undecided, and a loop touching two poles (a full
-//! sphere's seam spine) has no far side: both stay indeterminate.
+//! sphere's seam spine) has no far side: both stay indeterminate. A
+//! sphere's face is read where its seam meets its boundary instead
+//! (`winding_seam_foot`): it may hold the other pole inside it and run past
+//! its boundary's farthest point to it (a ball joined to a second and cut
+//! by a third, flagged right, was turned inside out, generated corpus
+//! SS-X3 12301, PK-1397).
 
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -62,6 +67,9 @@ impl BRep {
         if rows.iter().any(|v| (v - row_v).abs() > 1.0e-6) {
             return None; // two rows: no far side
         }
+        if matches!(surface, SurfaceGeometry::Sphere { .. }) {
+            return self.seam_foot_witness(face, surface, orientation, &members);
+        }
         // The boundary point farthest from the pole in v where the
         // boundary runs across v (its left step points mostly along v),
         // on a non-seam use with a curve. Where the boundary runs toward
@@ -73,13 +81,9 @@ impl BRep {
         let mut far: Option<(f64, bool)> = None;
         for &he in &members {
             let h = self.half_edges.get(he)?;
-            if self
-                .loops
-                .get(h.mate().and_then(|m| self.half_edges.get(m))?.loop_)
-                .map(|l| l.face)
-                == Some(face)
-            {
-                continue; // seam: both sides are this face
+            h.mate()?;
+            if self.is_seam_use(he, face) {
+                continue; // both sides are this face
             }
             let Some(edge) = self.edges.get(h.edge) else {
                 continue;

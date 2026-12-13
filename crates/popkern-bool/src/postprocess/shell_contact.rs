@@ -403,7 +403,8 @@ pub(crate) fn shell_findings(brep: &BRep, tolerance: &Tolerance) -> Vec<ShellFin
     let mut out: Vec<ShellFinding> = Vec::new();
     for (i, (f, box_f)) in faces.iter().enumerate() {
         for (g, box_g) in &faces[i + 1..] {
-            if shell(*f) == shell(*g) || !box_f.overlaps(box_g, linear) {
+            if shell(*f) == shell(*g) || !box_f.overlaps(box_g, linear) || brep.faces_apart(*f, *g)
+            {
                 continue;
             }
             let Some(at) = face_contact(brep, *f, *g, linear) else {

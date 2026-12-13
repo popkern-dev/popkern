@@ -6,10 +6,17 @@ rust-version.workspace = true
 license.workspace = true
 description = "Geometric measurement queries for popkern BRep solids"
 
+[features]
+# Faces are integrated in parallel with ordered collection, as the mesher
+# meshes them: the same sum at any thread count.
+default = ["parallel"]
+parallel = ["dep:rayon"]
+
 [dependencies]
 popkern-math = { path = "../popkern-math" }
 popkern-core = { path = "../popkern-core" }
 popkern-mesh = { path = "../popkern-mesh" }
+rayon = { workspace = true, optional = true }
 thiserror.workspace = true
 serde.workspace = true
 

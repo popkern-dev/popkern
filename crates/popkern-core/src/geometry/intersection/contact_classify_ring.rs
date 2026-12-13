@@ -135,27 +135,15 @@ pub(super) fn ring_pattern(
     linear: f64,
 ) -> Option<RingPattern> {
     let mut signs = Vec::with_capacity(RING_SAMPLES);
-    let (mut w1, mut w2) = (
-        off_degenerate_jacobian(s1, uv1),
-        off_degenerate_jacobian(s2, uv2),
-    );
+    let axes = (n, e1, e2);
+    // The way from one sample to the next: a height past it is another sheet.
+    let step = rho * std::f64::consts::TAU / RING_SAMPLES as f64;
+    let mut walk1 = RingWalk::new(s1, uv1, step);
+    let mut walk2 = RingWalk::new(s2, uv2, step);
     for k in 0..RING_SAMPLES {
         let a = std::f64::consts::TAU * k as f64 / RING_SAMPLES as f64;
         let q = p + (e1 * a.pcos() + e2 * a.psin()) * rho;
-        // Each height from the surface's own closest point to the
-        // sample (robust where the chart is not: beside a pole), else
-        // from the last sample's.
-        let start1 = s1
-            .closest_point(&q)
-            .filter(|&c| regular(s1, c))
-            .unwrap_or(w1);
-        let start2 = s2
-            .closest_point(&q)
-            .filter(|&c| regular(s2, c))
-            .unwrap_or(w2);
-        let (h1, u1) = height(s1, start1, q, (n, e1, e2))?;
-        let (h2, u2) = height(s2, start2, q, (n, e1, e2))?;
-        (w1, w2) = (u1, u2);
+        let (h1, h2) = (walk1.height(q, axes)?, walk2.height(q, axes)?);
         let g = h1 - h2;
         signs.push(if g.abs() <= linear {
             0
@@ -173,6 +161,61 @@ pub(super) fn ring_pattern(
         signs,
         sign_changes,
     })
+}
+
+/// One surface's heights round the ring, sample by sample.
+struct RingWalk<'a> {
+    surface: &'a SurfaceGeometry,
+    /// The last sample's parameter.
+    at: (f64, f64),
+    /// The last sample's height, none yet at the first.
+    last: Option<f64>,
+    step: f64,
+}
+
+impl<'a> RingWalk<'a> {
+    fn new(surface: &'a SurfaceGeometry, uv: (f64, f64), step: f64) -> Self {
+        Self {
+            surface,
+            at: off_degenerate_jacobian(surface, uv),
+            last: None,
+            step,
+        }
+    }
+
+    /// The height at `q`. A free-form surface's is continued from the last
+    /// sample's where that stays on the sheet (its closest point is a whole
+    /// search, and two rings of them took a third of a scene, PK-1402);
+    /// else from the surface's own closest point to the sample (robust
+    /// where the chart is not: beside a pole), or from the last sample's
+    /// where there is none.
+    fn height(&mut self, q: Point3, axes: (Vec3, Vec3, Vec3)) -> Option<f64> {
+        let s = self.surface;
+        let found = self.continued(q, axes).or_else(|| {
+            let start = s
+                .closest_point(&q)
+                .filter(|&c| regular(s, c))
+                .unwrap_or(self.at);
+            height(s, start, q, axes)
+        })?;
+        (self.last, self.at) = (Some(found.0), found.1);
+        Some(found.0)
+    }
+
+    fn continued(&self, q: Point3, axes: (Vec3, Vec3, Vec3)) -> Option<(f64, (f64, f64))> {
+        let last = self.last?;
+        let s = self.surface;
+        if !matches!(s, SurfaceGeometry::Nurbs(_) | SurfaceGeometry::Gregory(_)) {
+            return None;
+        }
+        let ((u0, u1), (v0, v1)) = s.parameter_range();
+        height(s, self.at, q, axes).filter(|&(h, (u, v))| {
+            (u0..=u1).contains(&u)
+                && (v0..=v1).contains(&v)
+                && (h - last).abs() <= self.step
+                && regular(s, (u, v))
+        })
+    }
 }
 
 /// A parameter beside `uv` where the chart is regular (the pole itself

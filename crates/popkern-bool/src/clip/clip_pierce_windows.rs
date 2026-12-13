@@ -400,6 +400,14 @@ pub(super) fn apply_pierce_authority(
         if ts_a.is_some() || ts_b.is_some() {
             let mut junctions = ts_a.unwrap_or_default();
             junctions.extend(ts_b.unwrap_or_default());
+            let witnessed = super::clip_pierce_witness::witnessed_crossings(
+                (brep_a, face_a),
+                (brep_b, face_b),
+                curve,
+                &joint,
+                &junctions,
+            );
+            junctions.extend(witnessed);
             junctions.sort_by(|a, b| a.0.total_cmp(&b.0));
             junctions.dedup_by(|b, a| (b.0 - a.0).abs() < span * 1e-6);
             let mut ts: Vec<f64> = junctions.iter().map(|&(t, _)| t).collect();

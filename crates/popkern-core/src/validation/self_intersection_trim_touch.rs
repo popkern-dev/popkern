@@ -46,7 +46,33 @@ fn distance_to_edge(curve: &crate::geometry::CurveOnEdge, point: &Point3) -> f64
     curve.geometry.point_at(t).distance_to(point)
 }
 
+/// Whether `point` stands off one of `surfaces` by more than the linear
+/// reach: it is no place the two meet. The pair is solved at twice the
+/// tolerance, and a cone's tip ending 0.6 of one from another's wall met
+/// it there in points 1.3 off (generated corpus CF-X3 6816).
+pub(super) fn off_either(point: &Point3, surfaces: [&SurfaceGeometry; 2], linear: f64) -> bool {
+    use crate::geometry::surface::SurfaceEval as _;
+    let reach = linear * (1.0 + crate::tolerance::LINEAR_ROUNDING);
+    surfaces.into_iter().any(|s| {
+        s.closest_point(point)
+            .is_some_and(|(u, v)| s.point_at(u, v).distance_to(point) > reach)
+    })
+}
+
 impl BRep {
+    /// True when the two faces share at least one topological vertex
+    /// (on any loop) — the licence for extended served-boundary
+    /// contact between them (see `intersection_overlaps_face_trims`).
+    pub(super) fn faces_share_any_vertex(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
+        let Some(vertices_a) = self.face_loop_vertices(face_a) else {
+            return false;
+        };
+        let Some(vertices_b) = self.face_loop_vertices(face_b) else {
+            return false;
+        };
+        vertices_a.iter().any(|vertex| vertices_b.contains(vertex))
+    }
+
     /// Whether `point` lies within `reach` of one of `face`'s boundary
     /// curves (its outer loop and holes), measured in space: what a
     /// uv in the trim test's boundary band (ten tolerances wide) needs

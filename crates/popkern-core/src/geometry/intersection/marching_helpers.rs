@@ -254,3 +254,37 @@ pub(super) fn arrival_alignment(samples: &[super::MarchSample], prev: Point3, ne
         0.0
     }
 }
+
+/// Whether a step of about `step` to `to` lands on the sample before last.
+/// Past a tangent point the normals' cross product changes sign, the march
+/// steps back, forward and back again, each step whole, and no stall guard
+/// counts it: a roller and a free-form plate's march bounced between two
+/// points 17,000 times in a minute (SR-V 13049, PK-1402).
+pub(super) fn turns_back(samples: &[super::MarchSample], to: Point3, step: f64) -> bool {
+    samples.len() >= 2 && samples[samples.len() - 2].point.distance_to(&to) < 0.01 * step
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::MarchSample;
+    use super::turns_back;
+    use crate::geometry::Point3;
+
+    #[test]
+    fn a_march_back_on_the_sample_before_last_has_turned() {
+        let at = |x: f64| MarchSample {
+            u1: x,
+            v1: 0.0,
+            u2: x,
+            v2: 0.0,
+            point: Point3::new(x, 0.0, 0.0),
+        };
+        let samples = [at(0.0), at(1e-3)];
+        let to = |x: f64| Point3::new(x, 0.0, 0.0);
+        assert!(turns_back(&samples, to(1e-12), 1e-3));
+        assert!(!turns_back(&samples, to(2e-3), 1e-3));
+        // A step shortened, not reversed.
+        assert!(!turns_back(&samples, to(1.0001e-3), 1e-3));
+        assert!(!turns_back(&samples[..1], to(0.0), 1e-3));
+    }
+}

@@ -30,6 +30,9 @@ pub(super) struct Crossing<'a> {
     s1: (&'a SurfaceGeometry, Window),
     s2: (&'a SurfaceGeometry, Window),
     tolerance: &'a Tolerance,
+    /// The way left to travel before a crossing is searched for again: to
+    /// the reach of the contact the last search found.
+    wait: std::cell::Cell<f64>,
 }
 
 /// A parameter window.
@@ -41,7 +44,12 @@ impl<'a> Crossing<'a> {
         s2: (&'a SurfaceGeometry, Window),
         tolerance: &'a Tolerance,
     ) -> Self {
-        Self { s1, s2, tolerance }
+        Self {
+            s1,
+            s2,
+            tolerance,
+            wait: std::cell::Cell::new(0.0),
+        }
     }
 
     /// Push `sample` (reached from `samples`' last, its step's direction
@@ -59,9 +67,9 @@ impl<'a> Crossing<'a> {
         step: f64,
     ) -> bool {
         let at = match samples.last() {
-            Some(prev) if self.approaching(prev, &sample, step) => {
+            Some(prev) if self.waited(prev, &sample) && self.approaching(prev, &sample, step) => {
                 let travel = (sample.point - prev.point).normalized().unwrap_or(fallback);
-                crossing_ahead(self.s1, self.s2, &sample, travel, step, self.tolerance)
+                self.crossing_ahead(&sample, travel, step)
             }
             _ => None,
         };
@@ -74,6 +82,54 @@ impl<'a> Crossing<'a> {
             }
             None => false,
         }
+    }
+
+    /// Whether the march, stepping from `prev` to `sample`, has covered the
+    /// way to the last contact found. Searched again at every step on the
+    /// way, one crossing met by hundreds of traces cost a scene its whole
+    /// minute (QW-V 20370, PK-1402).
+    fn waited(&self, prev: &MarchSample, sample: &MarchSample) -> bool {
+        let left = self.wait.get() - sample.point.distance_to(&prev.point);
+        self.wait.set(left.max(0.0));
+        left <= 0.0
+    }
+
+    /// The crossing a march at `sample`, travelling along `travel` (unit)
+    /// with steps of `step`, is about to reach (within four steps or two
+    /// zones ahead): the sample at it. `None` when the surfaces are not near
+    /// tangent there or no crossing lies ahead; a contact found farther on
+    /// sets the way to go before the next search.
+    fn crossing_ahead(
+        &self,
+        sample: &MarchSample,
+        travel: Vec3,
+        step: f64,
+    ) -> Option<(MarchSample, f64)> {
+        let scales = (64.0 * step, NEAR_TANGENT);
+        let contact = contact_near(self.s1, self.s2, sample, scales, self.tolerance)?;
+        let ahead = contact.point - sample.point;
+        let away = ahead.length();
+        let Some((zone, _)) = crossing_of(&contact, self.tolerance) else {
+            // A definite touch: halfway there before another look. A contact
+            // read otherwise, undecided or within the tolerance all round,
+            // says nothing of a crossing nearer (waited for, a cylinder and
+            // a domed block a thousand across lost the tangent crossing
+            // they meet in, and the result was served touching itself).
+            if let SurfaceContactKind::TangentPoint { .. } = contact.classification.kind {
+                self.wait.set(0.5 * away);
+            }
+            return None;
+        };
+        let reach = (4.0 * step).max(2.0 * zone);
+        if ahead.dot(&travel) < -10.0 * self.tolerance.linear() {
+            self.wait.set(0.5 * away);
+            return None;
+        }
+        if away > reach {
+            self.wait.set(away - reach);
+            return None;
+        }
+        Some((sample_at(&contact), zone))
     }
 
     /// Whether a march stepping from `prev` to `sample` may be nearing a
@@ -111,9 +167,7 @@ impl<'a> Crossing<'a> {
             _ => None,
         }
         .unwrap_or(fallback);
-        let Some((at, zone)) =
-            crossing_ahead(self.s1, self.s2, &last, travel, step, self.tolerance)
-        else {
+        let Some((at, zone)) = self.crossing_ahead(&last, travel, step) else {
             return false;
         };
         if at.point.distance_to(&last.point) > self.tolerance.linear() {
@@ -270,6 +324,25 @@ fn crossing_near(
     (extent, near_tangent): (f64, f64),
     tolerance: &Tolerance,
 ) -> Option<(SurfaceContact, f64, Vec<Vec3>)> {
+    let contact = contact_near(
+        (s1, w1),
+        (s2, w2),
+        sample,
+        (extent, near_tangent),
+        tolerance,
+    )?;
+    let (zone, branches) = crossing_of(&contact, tolerance)?;
+    Some((contact, zone, branches))
+}
+
+/// The contact at or near `sample`, of any kind.
+fn contact_near(
+    (s1, w1): (&SurfaceGeometry, Window),
+    (s2, w2): (&SurfaceGeometry, Window),
+    sample: &MarchSample,
+    (extent, near_tangent): (f64, f64),
+    tolerance: &Tolerance,
+) -> Option<SurfaceContact> {
     if normals_sine(s1, s2, sample)? >= near_tangent {
         return None;
     }
@@ -279,7 +352,11 @@ fn crossing_near(
         extent: extent.max(tolerance.linear()),
     };
     let h = 1e-6 * width(w1).max(1e-9);
-    let contact = contact_from((s1, w1), (s2, w2), (sample.u1, sample.v1), h, scale)?;
+    contact_from((s1, w1), (s2, w2), (sample.u1, sample.v1), h, scale)
+}
+
+/// The zone and branch directions of `contact` where it is a crossing.
+fn crossing_of(contact: &SurfaceContact, tolerance: &Tolerance) -> Option<(f64, Vec<Vec3>)> {
     let SurfaceContactKind::CrossingPoint { branches } = &contact.classification.kind else {
         return None;
     };
@@ -290,29 +367,7 @@ fn crossing_near(
         .map(|[l0, l1]| l0.abs().min(l1.abs()))
         .filter(|l| *l > 0.0)?;
     let zone = (2.0 * tolerance.linear() / lambda).sqrt();
-    Some((contact, zone, branches))
-}
-
-/// The crossing a march at `sample`, travelling along `travel` (unit)
-/// with steps of `step`, is about to reach (within four steps or two
-/// zones ahead): the sample at it. `None` when the surfaces are not near
-/// tangent there or no crossing lies ahead.
-fn crossing_ahead(
-    s1: (&SurfaceGeometry, Window),
-    s2: (&SurfaceGeometry, Window),
-    sample: &MarchSample,
-    travel: Vec3,
-    step: f64,
-    tolerance: &Tolerance,
-) -> Option<(MarchSample, f64)> {
-    let (contact, zone, _) = crossing_near(s1, s2, sample, (64.0 * step, NEAR_TANGENT), tolerance)?;
-    let ahead = contact.point - sample.point;
-    if ahead.length() > (4.0 * step).max(2.0 * zone)
-        || ahead.dot(&travel) < -10.0 * tolerance.linear()
-    {
-        return None;
-    }
-    Some((sample_at(&contact), zone))
+    Some((zone, branches))
 }
 
 /// The march sample at a contact.

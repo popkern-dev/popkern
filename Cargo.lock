@@ -3762,6 +3762,7 @@ dependencies = [
  "popkern-math",
  "popkern-mesh",
  "popkern-sweep",
+ "rayon",
  "serde",
  "thiserror 2.0.18",
 ]

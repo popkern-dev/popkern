@@ -202,9 +202,8 @@ impl BRep {
                     v: sample.free_form_uv.1,
                 },
             );
-            // As the sampled path reads it (FQ-X3 10803).
-            let p = &sample.point;
-            let in_space = |at, class| self.trim_reading_in_space(at, p, class, linear_tol);
+            let in_space =
+                |at, class| self.trim_reading_in_space(at, &sample.point, class, linear_tol);
             let trim_cylinder = in_space((cylinder_face, cylinder_surface), trim_cylinder);
             let trim_free_form = in_space((free_form_face, free_form_surface), trim_free_form);
             match (trim_cylinder, trim_free_form) {
@@ -260,6 +259,7 @@ impl BRep {
         linear_tol: f64,
         touch: Option<&dyn Fn(usize, bool) -> bool>,
     ) -> bool {
+        let surfaces = [surface_a, surface_b];
         let mut boundary_contacts = Vec::new();
         for (i, point) in points.iter().enumerate() {
             let read = |face, surface| {
@@ -291,6 +291,7 @@ impl BRep {
                     if touch.is_some_and(|t| t(i, true)) => {}
                 (Some(TrimContainment::Interior), Some(TrimContainment::Boundary))
                     if touch.is_some_and(|t| t(i, false)) => {}
+                _ if self_intersection_trim_touch::off_either(point, surfaces, linear_tol) => {}
                 _ => return true,
             }
         }
@@ -301,18 +302,6 @@ impl BRep {
                 .skip(i + 1)
                 .any(|b| a.distance_to(b) > linear_tol * 10.0)
         })
-    }
-
-    /// True when the two faces share at least one topological vertex
-    /// (on any loop) — the licence for extended served-boundary contact between them (see `intersection_overlaps_face_trims`).
-    fn faces_share_any_vertex(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
-        let Some(vertices_a) = self.face_loop_vertices(face_a) else {
-            return false;
-        };
-        let Some(vertices_b) = self.face_loop_vertices(face_b) else {
-            return false;
-        };
-        vertices_a.iter().any(|vertex| vertices_b.contains(vertex))
     }
 
     fn faces_share_vertex_at_point(

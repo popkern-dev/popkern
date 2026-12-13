@@ -21,6 +21,8 @@ mod region_sense;
 mod ring_order;
 mod self_intersection;
 mod self_intersection_pair_gate;
+mod windows_apart;
+pub(crate) use windows_apart::{window_box, windows_apart};
 mod self_intersection_trim;
 mod self_intersection_twist;
 mod vertex_loops;
@@ -35,6 +37,7 @@ mod pcurve_consistency;
 mod pcurve_presence;
 mod winding_honesty;
 mod winding_honesty_among;
+mod winding_seam_foot;
 mod winding_singular_witness;
 
 pub use canonical_forward::{CanonicalForwardState, CanonicalForwardVerdict};

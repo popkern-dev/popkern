@@ -355,6 +355,49 @@ impl<'a> Containment<'a> {
     }
 }
 
+impl<'a> EdgeSides<'a> {
+    /// The sides of the one edge `c` crosses, its pcurve moved by whole
+    /// periods onto the record there: read beside that crossing alone, so a
+    /// periodic chart's branch is known.
+    pub(super) fn at_crossing(
+        brep: &'a BRep,
+        face: FaceHandle,
+        curve_uv: &'a NurbsCurve,
+        c: &UvCrossing,
+        tolerance: &'a Tolerance,
+    ) -> Option<Self> {
+        let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
+        let boundary = crate::clip::face_uv_boundary(brep, face)?;
+        let (_, pc) = boundary.iter().find(|(h, _)| *h == c.boundary_he)?;
+        let mut pcurve = super::clip_crossing_reports::tight_nurbs(pc, tolerance);
+        let (pu, pv) =
+            popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
+        let (q, b) = (curve_uv.point_at(c.t_curve), pc.point_at(c.t_boundary));
+        let shift = |d: f64, period: Option<f64>| period.map_or(0.0, |p| p * (d / p).round());
+        let (du, dv) = (shift(q.x - b.x, pu), shift(q.y - b.y, pv));
+        for p in &mut pcurve.control_points {
+            p.x += du;
+            p.y += dv;
+        }
+        Some(Self {
+            surface,
+            curve_uv,
+            pcurves: vec![(c.boundary_he, pcurve)],
+            tolerance,
+        })
+    }
+
+    /// Whether the record passes from one side of the edge to the other at
+    /// `c`, each side read beyond the linear reach of it within `window`.
+    pub(super) fn crosses(&self, c: &UvCrossing, (t0, t1): (f64, f64)) -> Option<bool> {
+        let step = (t1 - t0) * 1e-9;
+        // A limit as far again as the end: the reading may go to the end.
+        let before = self.decisive_side(c.boundary_he, c.t_curve, 2.0 * t0 - c.t_curve, step)?;
+        let after = self.decisive_side(c.boundary_he, c.t_curve, 2.0 * t1 - c.t_curve, step)?;
+        Some(before != after)
+    }
+}
+
 impl EdgeSides<'_> {
     /// The record's side of edge `he` stepping from `from` toward
     /// `limit` (no farther than halfway), at the first point beyond the

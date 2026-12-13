@@ -426,6 +426,11 @@ pub(crate) fn march_one_direction(
                         }
                     }
 
+                    // Back on the sample before last: turned round at a tangency.
+                    if marching_helpers::turns_back(&samples, sample.point, step_size) {
+                        trace_march_termination("turned-back", &samples);
+                        return (samples, MarchEnd::Stalled);
+                    }
                     // STALL GUARD: steps each advancing under 1% of the step
                     // asked for are a point, not a curve (a 70 um Gregory
                     // cap's corner contact ground 200k steps per trace).
