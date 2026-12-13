@@ -58,17 +58,10 @@ pub(super) fn decisive_windows(
         intervals.push((ts[ts.len() - 1], t_max));
     }
 
-    // Same containment convention as every tuned arm of
-    // `uv_clip_one_face`: the record's own period branch, judged by
-    // `point_inside_face_uv`.
+    // The record's own period branch, as every tuned arm of
+    // `uv_clip_one_face` reads it.
     let inside_at = |t: f64| -> bool {
-        let tt = wrap(t);
-        crate::split_inner_loop::point_inside_face_uv(
-            brep,
-            face,
-            curve_uv.point_at(tt),
-            &brep.tolerance,
-        )
+        super::clip_sphere_region::outer_loop_holds(brep, face, curve_uv.point_at(wrap(t)))
     };
     let min_len = span * 1e-9;
     // Boundary-hugging guard for OPEN records (PK-114): the flush

@@ -26,6 +26,7 @@
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::validation::FaceUvContainment;
 
 use super::clip_pierce_cache::PierceInventoryCache;
 use crate::clip_endpoint_far::project_onto_curve_dense;
@@ -329,8 +330,10 @@ pub(super) fn pierce_windows(
 /// its rim. Votes 0.18 inside the rim (a ring-wall record between the
 /// cap's top and the web notch, the boss cap 0.1 inside the ring's
 /// extreme) read Outside, the override dropped that window, and the
-/// union stranded the cap's top sliver (PK-780). Periodic charts and
-/// rings without pcurves keep the tuned test.
+/// union stranded the cap's top sliver (PK-780). On a periodic chart the
+/// core trim classifier decides off its boundary band: the first 0.013 of
+/// a record starting inside a free-form face voted out there, beside a rim
+/// (generated corpus CQ-X3 8090). Else the tuned test.
 ///
 /// [`point_in_face_region_exact`]: crate::classify_uv_loops::point_in_face_region_exact
 fn region_contains(
@@ -346,7 +349,12 @@ fn region_contains(
     {
         return inside;
     }
-    crate::split_inner_loop::point_inside_face_region_uv(brep, face, uv, &brep.tolerance)
+    let surface = brep.faces.get(face).and_then(|f| f.surface.as_ref());
+    match surface.and_then(|s| brep.face_uv_trim_containment(face, &s.geometry, uv.x, uv.y)) {
+        Some(FaceUvContainment::Interior) => true,
+        Some(FaceUvContainment::Outside) => false,
+        _ => crate::split_inner_loop::point_inside_face_region_uv(brep, face, uv, &brep.tolerance),
+    }
 }
 
 /// The PIERCE-AUTHORITY override applied to a tuned joint window set

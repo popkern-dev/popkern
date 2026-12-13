@@ -181,6 +181,34 @@ fn off_degenerate_jacobian(s: &SurfaceGeometry, uv: (f64, f64)) -> (f64, f64) {
     beside_degenerate_jacobian(s, uv, 1e-3).unwrap_or(uv)
 }
 
+/// The height form at a chart's pole `uv`, where the chart has none
+/// (`form` reads it at a regular parameter): its mean over two opposite
+/// pairs of places a thousandth of the range beside the pole, whose
+/// differences from the pole's own, odd across it, cancel in pairs. Read
+/// on a ring alone, a rod tangent inside a ball at its pole was
+/// undecided, its crossing arms closing between two radii, and a march
+/// ran on through it (PK-1397). `None` at a regular `uv` or where the
+/// chart does not close round the pole.
+pub(super) fn form_across(
+    s: &SurfaceGeometry,
+    uv: (f64, f64),
+    form: &dyn Fn((f64, f64)) -> Option<[[f64; 2]; 2]>,
+) -> Option<[[f64; 2]; 2]> {
+    let (u, v) = beside_degenerate_jacobian(s, uv, 1e-3)?;
+    let period = crate::geometry::chart::ChartDescriptor::periods_of(s).0?;
+    let start = s.parameter_range().0.0;
+    let mut mean = [[0.0; 2]; 2];
+    for k in 0..4 {
+        let around =
+            crate::geometry::chart::ops::wrap_into(u + period * f64::from(k) / 4.0, start, period);
+        let f = form((around, v))?;
+        for (m, x) in mean.iter_mut().flatten().zip(f.iter().flatten()) {
+            *m += 0.25 * x;
+        }
+    }
+    Some(mean)
+}
+
 /// A parameter `fraction` of the v range beside `uv` (into the range),
 /// where a chart singular at `uv` (a pole) is read; `None` at a regular
 /// `uv`.

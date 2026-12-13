@@ -50,12 +50,15 @@ pub(super) fn record_vertex_reaches(body: &mut BRep, reaches: &[(Point3, f64)]) 
 
 /// Give each graph node a decided vertex anchors the zone the vertex
 /// grew to, where that passes the linear tolerance (`snap` finds the
-/// node at the anchor): the walk reads run directions past it.
+/// node at the anchor), and each node at a touch of `bodies` the touch's
+/// (`touch_zone`): the walk reads run directions past it.
 pub(crate) fn record_node_zones(
     graph: &mut crate::merge::graph::IntersectionGraph,
+    bodies: &[&BRep],
     reaches: &[(Point3, f64)],
     snap: f64,
 ) {
+    graph.node_zones = super::touch_zone::touch_zones(graph, bodies);
     for &(anchor, zone) in reaches {
         if zone <= graph.linear {
             continue;

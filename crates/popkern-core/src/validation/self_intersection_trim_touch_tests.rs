@@ -49,3 +49,38 @@ fn a_ball_sunk_into_the_edge_still_crosses() {
         );
     }
 }
+
+/// A point on a face's edge is near the face's boundary at any scale, and
+/// one three tolerances off it is not.
+#[test]
+fn a_point_on_an_edge_is_near_the_boundary_at_every_scale() {
+    use crate::geometry::Point3;
+    let reach = Tolerance::default().linear_reach();
+    for scale in [1e-3, 1.0, 1e3, 2.7e3] {
+        let cube = BRep::unit_cube(Tolerance::default())
+            .expect("cube")
+            .transform(&Transform3::scale_uniform(scale))
+            .expect("scales");
+        let top = cube
+            .faces
+            .keys()
+            .find(|&f| {
+                cube.face_outer_loop_positions(f)
+                    .iter()
+                    .all(|p| (p.z - scale).abs() < 1e-9)
+            })
+            .expect("a top face");
+        for k in 1..40 {
+            let on = f64::from(k) / 40.0 * scale * 0.9973;
+            let at = |off: f64| Point3::new(on, off, scale);
+            assert!(
+                cube.point_near_face_boundary(top, &at(0.0), reach),
+                "scale {scale}: a point on the edge at {on}"
+            );
+            assert!(
+                !cube.point_near_face_boundary(top, &at(3e-6), reach),
+                "scale {scale}: three tolerances in at {on}"
+            );
+        }
+    }
+}

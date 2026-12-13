@@ -177,6 +177,18 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
             {
                 return Err(Reject::SecondApproach(d));
             }
+            // A tangent crossing off its touch overlaps on both sides of
+            // it, unless a trim ends first: its judge expects a common
+            // body (RW-V 18692 has none, as OCC finds).
+            if scene.cell.config == Config::V && scene.offset.abs() > 1.0 {
+                let side: Vec<bool> = probes(&placed.b_mesh, 5000)
+                    .into_iter()
+                    .map(|p| inside(&placed.a_mesh, p))
+                    .collect();
+                if !(side.contains(&true) && side.contains(&false)) {
+                    return Err(Reject::NotOverlapping);
+                }
+            }
             // An approach exists at the contact.
             let near = closest_approach(
                 &placed.a_mesh,
@@ -296,6 +308,34 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                 return Err(Reject::NotOverlapping);
             }
         }
+    }
+    Ok(())
+}
+
+/// [`check`]'s exact half, run when a scene is drawn (seconds to minutes
+/// on a blended operand, so never by a replay): inside the ball `check`
+/// spares about a touch, no cut deeper than the scene's own. The surfaces
+/// there can lie nearly parallel far past the contact (a tube cut 1.9e-4
+/// into a torus 0.37 from its touch, OCC missing it too: TQ-E 15852).
+pub(crate) fn check_exact(scene: &Scene) -> Result<(), Reject> {
+    if !matches!(scene.cell.config, Config::E | Config::I) {
+        return Ok(());
+    }
+    let Some(c) = scene.contact.map(|p| Point3::new(p[0], p[1], p[2])) else {
+        return Ok(());
+    };
+    let tol = Tolerance::default().linear();
+    let placed = place(scene);
+    let chord = (placed.a_op.chord + placed.b_op.chord * scene.b_scale) * scene.scale;
+    let ball = 0.15 * placed.b_op.size * scene.b_scale * scene.scale;
+    let depth = super::exact_depth::deepest_about(
+        (&placed.a, &placed.a_mesh),
+        (&placed.b, &placed.b_mesh),
+        (c, ball, 4.0 * chord),
+        scene.cell.config == Config::I,
+    );
+    if depth > (3.0 - scene.offset).max(3.0) * tol {
+        return Err(Reject::SecondApproach(-depth));
     }
     Ok(())
 }

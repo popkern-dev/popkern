@@ -6,7 +6,8 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::geometry::mesh_signed_volume;
-use super::judge::{Failure, Op, fail, op_of, run, volume};
+use super::judge::{Failure, Op, fail, op_of, run};
+use super::measure::{volume, volume_failure};
 use super::scene::{Config, Placed, Scene};
 
 /// Under `General` one general body of the expected volume; under
@@ -55,7 +56,7 @@ pub(super) fn policies(
                     failures,
                     "policy-general",
                     Some(op),
-                    super::judge::volume_failure(&body, &tol),
+                    volume_failure(&body, &tol),
                 ),
                 (v, _) => served = v,
             }

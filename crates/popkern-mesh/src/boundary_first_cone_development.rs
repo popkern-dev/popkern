@@ -23,8 +23,9 @@
 //! triangulation and deviation refinement apply unchanged.
 //!
 //! The development serves only the rings it was made for: a cone ring
-//! whose run of samples within a hundredth of the face's reach from the
-//! apex, none on it, turns more than a quarter radian of chart azimuth.
+//! whose run of segments with an end within a hundredth of the face's reach
+//! from the apex, none on it, turns more than a quarter radian of chart
+//! azimuth.
 //! Every other cone face keeps the face chart. On any decline the face
 //! falls back to the face-chart meshing (`None`).
 
@@ -202,14 +203,17 @@ pub(super) fn development_for<'a>(
     let on_apex = 1.0e-6 * reach;
     // The azimuth a run of near-apex segments turns in the face chart,
     // summed (the chart may spread one position's samples along the row
-    // in small steps), each step its nearest representative.
+    // in small steps), each step its nearest representative. A segment
+    // leaving a near sample counts: an arm's whole sweep may lie inside it
+    // (a ruling sliver's two arms meeting 5e-6 from the apex, sampled at
+    // their ends, meshed 0.2 for 1.1e-3 on the fallback grid).
     let sweeps = rings.iter().any(|r| {
         let n = r.uv.len();
         let mut run = 0.0;
         (0..2 * n).any(|i| {
             let (k, j) = (i % n, (i + 1) % n);
             let (da, db) = (r.pos[k].distance_to(apex), r.pos[j].distance_to(apex));
-            if da > on_apex && db > on_apex && da < near && db < near {
+            if da > on_apex && db > on_apex && da.min(db) < near {
                 let du = r.uv[j].0 - r.uv[k].0;
                 run += (du - tau * (du / tau).round()).abs();
             } else {

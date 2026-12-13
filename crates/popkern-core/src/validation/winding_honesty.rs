@@ -87,17 +87,23 @@ impl BRep {
                 }
             }
             Err(reason) => {
-                // Pole loops: the pole-side witness (PK-882).
-                let witness = reason
-                    .starts_with("singular-")
-                    .then(|| self.singular_side_witness(face, &sof.geometry, sof.orientation))
-                    .flatten();
+                // Pole loops: the face's own holes, then the pole-side
+                // witness (PK-882).
+                let by_hole = self.hole_witness(face, &sof.geometry, sof.orientation);
+                let witness = by_hole.or_else(|| {
+                    reason
+                        .starts_with("singular-")
+                        .then(|| self.singular_side_witness(face, &sof.geometry, sof.orientation))
+                        .flatten()
+                });
                 FaceWindingHonesty {
                     face,
                     signed_uv_area: 0.0,
                     orientation: sof.orientation,
                     honest: witness,
-                    reason: if witness.is_some() {
+                    reason: if by_hole.is_some() {
+                        "hole-witness"
+                    } else if witness.is_some() {
                         "singular-side-witness"
                     } else {
                         reason
@@ -108,15 +114,14 @@ impl BRep {
         Some(verdict)
     }
 
-    /// Second tier: resolve tier-1-indeterminate faces by tangency
-    /// witness. Across a G1 trim the folded normals of one manifold
-    /// shell's faces must agree, so a face whose winding cannot be
-    /// measured (pole-crossing chart, seam-spine loop) inherits its
-    /// verdict from the best high-|cos| neighbour that HAS a
-    /// winding verdict: honest ⇔ (normals agree) == (neighbour
-    /// honest). Transverse neighbours stay below the witness floor
-    /// and cannot vote. Iterates to a fixpoint so chains of
-    /// deferred faces resolve through their first anchored member.
+    /// Second tier: resolve tier-1-indeterminate faces by their edges with
+    /// faces that HAVE a verdict. With both flags honest, the faces'
+    /// interiors `a` and folded normals `n` at an edge satisfy
+    /// `a₁·a₂ = −n₁·n₂`, smooth across it or not, so every edge whose
+    /// sides can be read votes, and the majority decides. A face with no
+    /// near-tangent neighbour keeps its authored flag. Iterates to a
+    /// fixpoint so chains of deferred faces resolve through their first
+    /// anchored member.
     pub(super) fn resolve_by_tangency_witness(&self, verdicts: &mut [FaceWindingHonesty]) {
         const WITNESS_FLOOR: f64 = 0.9;
         for _ in 0..verdicts.len() {
@@ -129,14 +134,13 @@ impl BRep {
                 if v.honest.is_some() {
                     continue;
                 }
-                let Some((dot, neighbour_honest)) = self.best_tangency_witness(v.face, &known)
-                else {
+                let Some((dot, votes)) = self.edge_votes(v.face, &known) else {
                     continue;
                 };
-                if dot.abs() < WITNESS_FLOOR {
+                if dot < WITNESS_FLOOR || votes == 0 {
                     continue;
                 }
-                v.honest = Some((dot > 0.0) == neighbour_honest);
+                v.honest = Some(votes > 0);
                 v.reason = "tangency-witness";
                 changed = true;
             }
@@ -146,14 +150,18 @@ impl BRep {
         }
     }
 
-    /// Best (max-|cos|) folded-normal agreement between `face` and
-    /// any boundary neighbour with a known verdict, sampled at edge
-    /// midpoints. Returns `(signed dot, neighbour's verdict)`.
-    fn best_tangency_witness(
+    /// The votes of `face`'s outer edges with neighbours of known verdict,
+    /// one each way, read at edge midpoints: the greatest |cos| between
+    /// folded normals at a voting edge, and the votes that the face's flag
+    /// is honest less those that it is not. The most tangent edge alone
+    /// decided before, and one misread beside a tangent crossing turned a
+    /// ball less a cone inside out against four others (generated corpus
+    /// CS-V 7051, PK-1397).
+    fn edge_votes(
         &self,
         face: FaceHandle,
         known: &std::collections::BTreeMap<FaceHandle, bool>,
-    ) -> Option<(f64, bool)> {
+    ) -> Option<(f64, i32)> {
         let folded_at =
             |f: FaceHandle, p: &crate::geometry::Point3| -> Option<crate::geometry::Vec3> {
                 let sof = self.faces.get(f)?.surface.as_ref()?;
@@ -164,7 +172,7 @@ impl BRep {
             };
         let outer = self.faces.get(face)?.outer_loop;
         let start = self.loops.get(outer)?.half_edge;
-        let mut best: Option<(f64, bool)> = None;
+        let mut tally: Option<(f64, i32)> = None;
         let mut cur = start;
         for _ in 0..self.half_edges.len() + 1 {
             let he = self.half_edges.get(cur)?;
@@ -193,15 +201,14 @@ impl BRep {
                         )
                     }
                 };
-                // A knife edge (both faces on one side) bears no
-                // witness: its folded normals oppose by geometry.
                 if let (Some(nf), Some(nn)) = (folded_at(face, &mid), folded_at(neighbour, &mid))
-                    && !self.knife_edge_at(face, neighbour, he.edge, &mid)
+                    && let Some(opposite) = self.opposite_sides_at(face, neighbour, he.edge, &mid)
                 {
                     let dot = nf.dot(&nn);
-                    if best.is_none_or(|(d, _)| dot.abs() > d.abs()) {
-                        best = Some((dot, neighbour_honest));
-                    }
+                    let agree = (dot > 0.0) == opposite;
+                    let vote = if agree == neighbour_honest { 1 } else { -1 };
+                    let (most, votes) = tally.unwrap_or((0.0, 0));
+                    tally = Some((dot.abs().max(most), votes + vote));
                 }
             }
             cur = he.next;
@@ -209,7 +216,7 @@ impl BRep {
                 break;
             }
         }
-        best
+        tally
     }
 
     /// Collecting validation form of the winding-honesty audit: one

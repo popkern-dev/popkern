@@ -88,3 +88,40 @@ fn a_pin_proud_of_an_enclosed_window_wall_serves_every_operation() {
         }
     }
 }
+
+/// Two balls joined, and a third crossing the rim they share. Where the
+/// rim meets a ball's seam it belongs to that face's outer loop, and the
+/// third's circle crosses it into the other ball: both sides of the rim
+/// read inside the face, the arc in the other ball was kept, and seven
+/// turns of eight declined.
+#[test]
+fn a_ball_crossing_the_rim_of_two_joined_balls_serves_at_every_turn() {
+    use popkern_core::geometry::PortableMath;
+    let tol = Tolerance::default();
+    let ball = |r: f64, at: Vec3, turn: f64| {
+        BRep::sphere(r, tol)
+            .expect("ball")
+            .transform(&Transform3::rotation_x(turn))
+            .expect("turned")
+            .transform(&Transform3::translation(at.x, at.y, at.z))
+            .expect("placed")
+    };
+    for k in 0..8 {
+        let a = f64::from(k) * std::f64::consts::FRAC_PI_4 + 0.2;
+        let pair = crate::boolean(
+            BoolOperation::Union,
+            ball(1.0, Vec3::new(0.0, 0.0, 0.0), 0.0),
+            ball(1.0, Vec3::new(1.0, 0.0, 0.0), 0.7),
+            tol,
+            None,
+        )
+        .expect("joined");
+        // Its centre on the shared rim, which it then crosses twice.
+        let r = 0.75_f64.sqrt();
+        let third = ball(0.5, Vec3::new(0.5, r * a.pcos(), r * a.psin()), 1.9);
+        let joined = crate::boolean(BoolOperation::Union, pair, third, tol, None)
+            .unwrap_or_else(|e| panic!("turn {k}: {e}"));
+        assert!(joined.validate_all().is_empty(), "turn {k}");
+        assert_eq!(joined.faces.len(), 3, "turn {k}");
+    }
+}

@@ -14,12 +14,11 @@
 //! same rings and served 74 open mesh edges).
 //!
 //! A Shared (record) half-edge whose midpoint lies strictly inside
-//! one of the face's own holes is dropped from that face's walk list.
-//! The face is the ORIGINAL operand face (the walk's breps predate
-//! this boolean's splits), so its holes are exactly the brought-in
-//! ones; the same graph half-edge stays registered to the other
-//! operand's face, where it is a genuine ring member (a bore-interior
-//! piece bounds the tool wall's in-bore fragment).
+//! one of the face's own holes is dropped from that face's walk list,
+//! and from the other face's: off one face, it is no intersection of the
+//! two ([`drop_record_pieces_off_either_face`]). The face is the ORIGINAL
+//! operand face (the walk's breps predate this boolean's splits), so its
+//! holes are exactly the brought-in ones.
 //!
 //! Scope: faces carrying holes on planar charts (cap faces of bored
 //! stock) and on singly-periodic analytic charts (a tube wall with a
@@ -37,22 +36,182 @@
 //! (~1e-5 of the radius) sits below the on-boundary band. Pieces
 //! within the band of a hole rim are never filtered.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval as _;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-use crate::merge::graph::{EdgeSource, FaceRef, IntersectionGraph};
+use crate::merge::graph::{EdgeSource, FaceRef, IntersectionGraph, Operand};
 
 /// Stations per hole pcurve for the containment polygon.
 const HOLE_CONTOUR_STATIONS: usize = 256;
+
+/// A projected midpoint stands for its record within this many linear
+/// tolerances (a fitted record's slop).
+const ON_SURFACE_TOLERANCES: f64 = 10.0;
+
+/// The holes each operand's scope carries.
+type CarriedHoles<'a> =
+    [Option<&'a popkern_math::hash::FastHashSet<popkern_core::topology::LoopHandle>>; 2];
+
+/// Drop the Shared record pieces of `face_ref`'s list lying strictly inside
+/// a hole, or outside the outer loop, of either face they are shared between; `None` when there are
+/// none. The pieces in the other face's holes stayed here before
+/// and the record was registered on one side only (generated corpus CS-X3
+/// 7190, PK-1401).
+pub(super) fn drop_record_pieces_off_either_face(
+    graph: &IntersectionGraph,
+    face_ref: &FaceRef,
+    he_indices: &[usize],
+    operands: &[&BRep],
+    carried: CarriedHoles<'_>,
+    tolerance: &Tolerance,
+) -> Option<Vec<usize>> {
+    let mut lists: BTreeMap<FaceRef, Vec<usize>> = BTreeMap::new();
+    for &h in he_indices {
+        if let EdgeSource::Shared {
+            face_a,
+            face_b,
+            operands: [a, b],
+        } = graph.half_edges[h].source
+        {
+            for (operand, face) in [(a, face_a), (b, face_b)] {
+                lists.entry(FaceRef { operand, face }).or_default().push(h);
+            }
+        }
+    }
+    let mut off: BTreeSet<usize> = BTreeSet::new();
+    for (face, pieces) in &lists {
+        let carried = carried[usize::from(face.operand == Operand::B)];
+        let kept =
+            drop_hole_interior_record_pieces(graph, face, pieces, operands, carried, tolerance);
+        let brep = operands[face.operand.index()];
+        let dropped = pieces.iter().copied().filter(|&h| {
+            kept.as_ref().is_some_and(|k| !k.contains(&h))
+                || outside_outer_loop(graph, brep, face, h, tolerance)
+        });
+        if face == face_ref {
+            off.extend(dropped);
+        } else {
+            // Where the faces' bodies lie flush the record stands for this
+            // face's own edge, its boundary whatever the other's holes.
+            let brep = operands[face_ref.operand.index()];
+            off.extend(dropped.filter(|&h| {
+                record_midpoint(graph, h).is_some_and(|mid| {
+                    !brep.point_near_face_boundary(face_ref.face, &mid, tolerance.linear())
+                })
+            }));
+        }
+    }
+    if off.is_empty() {
+        return None;
+    }
+    if popkern_core::trace::trace_enabled("boolean") {
+        eprintln!(
+            "  [region-filter] {face_ref:?}: dropped {} record piece(s) off a face",
+            off.len()
+        );
+    }
+    Some(
+        he_indices
+            .iter()
+            .copied()
+            .filter(|h| !off.contains(h))
+            .collect(),
+    )
+}
+
+/// Whether the other face of the record piece `h` has another edge at both
+/// its ends. Leaving `face` over its rim, the records go on over the
+/// neighbour the rim is shared with; where that one is missing (a cap's arc
+/// too shallow to be found, generated corpus FQ-X3 10803), the piece stands
+/// in for it, and dropped it left the other face's cut open.
+fn carried_on_without(graph: &IntersectionGraph, face: &FaceRef, h: usize) -> bool {
+    let on = |k: usize| -> Vec<FaceRef> {
+        match graph.half_edges[k].source {
+            EdgeSource::Shared {
+                face_a,
+                face_b,
+                operands: [a, b],
+            } => [(a, face_a), (b, face_b)]
+                .into_iter()
+                .map(|(operand, face)| FaceRef { operand, face })
+                .collect(),
+            _ => {
+                let twin = graph.half_edges[k].twin;
+                [graph.half_edges[k].face, graph.half_edges[twin].face]
+                    .into_iter()
+                    .flatten()
+                    .collect()
+            }
+        }
+    };
+    let twin = graph.half_edges[h].twin;
+    let Some(other) = on(h).into_iter().find(|f| f != face) else {
+        return false;
+    };
+    [h, twin].into_iter().all(|end| {
+        let node = graph.half_edges[end].origin;
+        // The pieces running on from here are two: this one's own
+        // continuation and what takes its place.
+        let meeting = (0..graph.half_edges.len())
+            .filter(|&k| k != h && k != twin && graph.half_edges[k].origin == node)
+            .filter(|&k| on(k).contains(&other))
+            .count();
+        meeting >= 2
+    })
+}
+
+/// Whether the record piece `h` runs outside `face`'s trim, its middle off
+/// the face by more than the tolerance. The clip keeps an open record's
+/// span between its first and last crossings where the pieces beside a
+/// grazed rim read ambiguous, the stretch that leaves the face with it;
+/// registered, it joined the regions on both sides of the rim (generated
+/// corpus CR-V 7684, FR-V 10388). A trim residue (both sides on one face)
+/// lies off the other by design.
+fn outside_outer_loop(
+    graph: &IntersectionGraph,
+    brep: &BRep,
+    face: &FaceRef,
+    h: usize,
+    tolerance: &Tolerance,
+) -> bool {
+    use popkern_core::geometry::surface::SurfaceEval as _;
+    use popkern_core::validation::FaceUvContainment;
+    let he = &graph.half_edges[h];
+    if he.face == graph.half_edges[he.twin].face || !carried_on_without(graph, face, h) {
+        return false;
+    }
+    let verdict = || {
+        let mid = record_midpoint(graph, h)?;
+        let surface = &brep.faces.get(face.face)?.surface.as_ref()?.geometry;
+        let (u, v) = popkern_core::geometry::uv_projection::project_point_to_uv(surface, &mid)?;
+        // A projection onto another sheet (a helical flank's next turn)
+        // says nothing of this one.
+        let off_surface = surface.point_at(u, v).distance_to(&mid);
+        (off_surface <= ON_SURFACE_TOLERANCES * tolerance.linear()).then_some(())?;
+        let outside =
+            brep.face_uv_trim_containment(face.face, surface, u, v)? == FaceUvContainment::Outside;
+        let off = outside && !brep.point_near_face_boundary(face.face, &mid, tolerance.linear());
+        if off && popkern_core::trace::trace_enabled("fragment-walk") {
+            eprintln!(
+                "    [region-filter] {face:?} drop he {h} mid ({:.5},{:.5},{:.5}) uv ({u:.4},{v:.4}) outside",
+                mid.x, mid.y, mid.z
+            );
+        }
+        Some(off)
+    };
+    verdict().unwrap_or(false)
+}
 
 /// Drop Shared record pieces lying strictly inside one of the face's
 /// own holes. Returns `None` when the filter does not apply (no
 /// surface, non-planar chart, or a face without holes) — the caller
 /// then walks the unfiltered list.
-pub(super) fn drop_hole_interior_record_pieces(
+fn drop_hole_interior_record_pieces(
     graph: &IntersectionGraph,
     face_ref: &FaceRef,
     he_indices: &[usize],
@@ -233,11 +392,6 @@ pub(super) fn drop_hole_interior_record_pieces(
     }
     if dropped == 0 {
         return None;
-    }
-    if popkern_core::trace::trace_enabled("boolean") {
-        eprintln!(
-            "  [region-filter] {face_ref:?}: dropped {dropped} hole-interior record piece(s)"
-        );
     }
     Some(kept)
 }

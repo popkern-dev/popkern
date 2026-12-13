@@ -151,7 +151,7 @@ fn torus_march_stays_on_circle() {
         (-4.0, 4.0),
         (-4.0, 4.0),
         &start,
-        1.0,
+        (1.0, true),
         &tol,
         &DefaultDegeneracyHandler,
     );

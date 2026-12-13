@@ -160,18 +160,30 @@ pub(super) fn ruling_loops(
                 let phi = std::f64::consts::PI * i as f64 / m as f64;
                 theta_in + span * 0.5 * (1.0 - phi.pcos())
             };
+            // The turning rulings touch: their one root is the double root,
+            // both ways. Read as −b ± √D there, the rounding of D (1e-10 on
+            // a ball and a rod a metre across) stood the loop's first and
+            // last points 2.6e-5 apart, an open record no face held, and a
+            // ball ten tolerances through the rod's wall was served as
+            // inside it (generated corpus YS-I 3910, PK-1398).
+            let root = |i: usize, low: bool| {
+                let theta = at(i);
+                if i == 0 || i == m {
+                    -quad(theta).1 / (2.0 * a_coef)
+                } else {
+                    root(theta, low)
+                }
+            };
             let mut pts: Vec<(f64, f64)> = Vec::with_capacity(2 * m + 2);
             for i in 0..=m {
-                let theta = at(i);
-                pts.push((theta, root(theta, true)));
+                pts.push((at(i), root(i, true)));
             }
             // Back along the high root from before the far tangency
             // point (the low root's last sample already stands there: a
             // repeated sample is a zero chord, and the fit through it rang
             // out to 2 units round a loop 0.1 long).
             for i in (0..m).rev() {
-                let theta = at(i);
-                pts.push((theta, root(theta, false)));
+                pts.push((at(i), root(i, false)));
             }
             // Close back to the start point (same tangency point).
             loops.push(pts);

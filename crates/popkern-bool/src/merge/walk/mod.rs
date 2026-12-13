@@ -188,17 +188,16 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
         ref mut chart_views,
         ref mut walk_fallbacks,
     } = ctx;
-    // Record pieces inside one of this face's own holes are
-    // phantoms for it — they bound the OTHER operand's material
-    // (see `region_filter`). Walking them chained zero-area
+    // Record pieces inside a hole of either of their faces lie on
+    // neither's boundary (see `region_filter`). Walking them chained zero-area
     // doubled rings into the face's inner loops (PK-428).
     let filtered_hes;
-    let he_indices = match region_filter::drop_hole_interior_record_pieces(
+    let he_indices = match region_filter::drop_record_pieces_off_either_face(
         graph,
         face_ref,
         he_indices,
         operands,
-        carried_holes[(face_ref.operand == super::graph::Operand::B) as usize],
+        carried_holes,
         tolerance,
     ) {
         Some(kept) => {

@@ -7,6 +7,7 @@
 pub mod cells;
 pub mod census;
 pub mod distance;
+pub mod exact_depth;
 pub mod feasible;
 pub mod geometry;
 pub mod judge;
@@ -14,6 +15,7 @@ pub mod judge_contact;
 pub mod judge_policies;
 pub mod k_templates;
 pub mod known;
+pub mod measure;
 pub mod minimize;
 pub mod occ;
 pub mod operand;

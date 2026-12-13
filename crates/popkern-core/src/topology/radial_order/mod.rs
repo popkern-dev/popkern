@@ -17,6 +17,9 @@
 //! edge, one on a straight edge between planes) and must agree at all
 //! of them: a change means faces cross inside the edge, an intersection
 //! the edge does not record ([`RadialOrderDecline::Inconsistent`]).
+//! Where the edge runs into a tangent crossing, its faces' lens there
+//! is thinner than the tolerance and their order beyond it is the other
+//! branch's: such stations say nothing where others see the faces apart.
 //!
 //! The engine is generic over where the fins come from
 //! ([`RadialFins`]): a body's edge ([`BRep::radial_order`]) or the
@@ -184,14 +187,25 @@ fn decide_order(
         linear: tolerance.linear,
     };
     let stations = stations(src, length, tolerance.linear);
-    let first = order_at(src, stations[0], &scale)?;
-    for &s in &stations[1..] {
-        let other = order_at(src, s, &scale)?;
-        if !same_cycle(&first, &other) {
-            return Err(RadialOrderDecline::Inconsistent {
-                stations: vec![(stations[0], first), (s, other)],
-            });
-        }
+    let mut read: Vec<(f64, StationOrder)> = Vec::with_capacity(stations.len());
+    for &s in stations {
+        read.push((s, order_at(src, s, &scale)?));
+    }
+    // Where some station sees the faces apart, those inside a lens
+    // thinner than the tolerance do not vote (generated corpus PR-V 1492:
+    // a box's face crossing a surface of revolution, the edge ending at
+    // their tangent crossing, its three-quarter station 7e-5 short of it).
+    if read.iter().any(|(_, o)| !o.across_lens) {
+        read.retain(|(_, o)| !o.across_lens);
+    }
+    let mut read = read.into_iter().map(|(s, o)| (s, o.fins));
+    let (at, first) = read
+        .next()
+        .ok_or(RadialOrderDecline::Unevaluable { fin: None })?;
+    if let Some((s, other)) = read.find(|(_, other)| !same_cycle(&first, other)) {
+        return Err(RadialOrderDecline::Inconsistent {
+            stations: vec![(at, first), (s, other)],
+        });
     }
     let start = first.iter().position(|&f| f == 0).unwrap_or(0);
     Ok((0..m).map(|k| first[(start + k) % m]).collect())
@@ -345,12 +359,20 @@ fn break_tie(
     Ok(ordered)
 }
 
+/// The fins' order at one station.
+struct StationOrder {
+    fins: Vec<usize>,
+    /// Whether some fins were ordered as their faces lie beyond a lens
+    /// between them thinner than the tolerance.
+    across_lens: bool,
+}
+
 /// The fins in order about the tangent at station `s`.
 fn order_at(
     src: &impl RadialFins,
     s: f64,
     scale: &EdgeScale,
-) -> Result<Vec<usize>, RadialOrderDecline> {
+) -> Result<StationOrder, RadialOrderDecline> {
     let (p, t) = src
         .station(s)
         .ok_or(RadialOrderDecline::Unevaluable { fin: None })?;
@@ -385,7 +407,9 @@ fn order_at(
         .map(|f| ladder::cross_section_curvature(f.surface, f.uv, f.d, t))
         .collect();
     let mut out = Vec::with_capacity(keyed.len());
+    let mut across_lens = false;
     for (cluster, beyond) in tie_runs(keyed, &kappa, scale) {
+        across_lens |= beyond > 0.0;
         let cluster = if cluster.len() > 1 {
             break_tie(src, cluster, &frames, (p, t), (s, beyond), scale)?
         } else {
@@ -393,7 +417,10 @@ fn order_at(
         };
         out.extend(cluster.iter().map(|k| k.fin));
     }
-    Ok(out)
+    Ok(StationOrder {
+        fins: out,
+        across_lens,
+    })
 }
 
 /// The first-order ties among `keyed` (sorted by angle), each with the

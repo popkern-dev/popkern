@@ -37,13 +37,12 @@ const CONTROLS: &[(Mechanism, &[&str])] = &[
             "ball-on-a-face-inside-one-shell",
         ],
     ),
-    // Without the ring a resting ball's union declines its undecided
-    // contact (audit G1) and the touching-union answer reads the touch
-    // on its own (a `TouchingUnionAnswer` rung), so that row no longer
-    // shows the ring; these two do.
+    // Touches on a ball's pole read their curvature there without the
+    // ring (the form across the pole, PK-1397), so a ball's rows no longer
+    // show it; a cone's tip in a ball and a rod along a cube's faces do.
     (
         Mechanism::ClassifierRing,
-        &["inscribed-ball-cut", "ball-on-a-face-inside-one-shell"],
+        &["ice-cream-cone", "cylinder-inscribed-through-a-cube"],
     ),
     (
         Mechanism::CoincidentGlueBeforeContacts,

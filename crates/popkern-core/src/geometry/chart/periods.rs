@@ -61,6 +61,38 @@ pub fn geometric_chart_periods(geometry: &SurfaceGeometry) -> (Option<f64>, Opti
     geometry.periodicity()
 }
 
+/// `surface` in a form whose evaluation is periodic along every closed
+/// direction: a clamped closed NURBS in its exact periodic form (the same
+/// parameters, the same points over the domain), any other surface
+/// itself. For a consumer whose chart region runs across the closure (an
+/// atlas band slit at a meridian inside the domain): the clamped form
+/// evaluates past its domain by extrapolating its end span. `linear` is
+/// the reach within which the end rows count as one.
+pub fn periodic_evaluation(
+    surface: &SurfaceGeometry,
+    linear: f64,
+) -> std::borrow::Cow<'_, SurfaceGeometry> {
+    use std::borrow::Cow;
+    let SurfaceGeometry::Nurbs(clamped) = surface else {
+        return Cow::Borrowed(surface);
+    };
+    let (closed_u, closed_v) = geometric_chart_periods(surface);
+    let (wraps_u, wraps_v) = (clamped.u_period(), clamped.v_period());
+    let mut periodic = None;
+    if closed_u.is_some() && wraps_u.is_none() {
+        periodic = clamped.periodic_u_from_closed_clamped(linear);
+    }
+    if closed_v.is_some() && wraps_v.is_none() {
+        let turned = periodic.as_ref().unwrap_or(clamped).transposed();
+        if let Some(ring) = turned.periodic_u_from_closed_clamped(linear) {
+            periodic = Some(ring.transposed());
+        }
+    }
+    periodic.map_or(Cow::Borrowed(surface), |n| {
+        Cow::Owned(SurfaceGeometry::Nurbs(n))
+    })
+}
+
 /// Per-direction flags for the marching wrap: true where the surface
 /// is analytically periodic OR its NURBS chart closes geometrically.
 pub fn marching_periodicity(geometry: &SurfaceGeometry) -> (bool, bool) {

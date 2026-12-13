@@ -202,6 +202,11 @@ impl BRep {
                     v: sample.free_form_uv.1,
                 },
             );
+            // As the sampled path reads it (FQ-X3 10803).
+            let p = &sample.point;
+            let in_space = |at, class| self.trim_reading_in_space(at, p, class, linear_tol);
+            let trim_cylinder = in_space((cylinder_face, cylinder_surface), trim_cylinder);
+            let trim_free_form = in_space((free_form_face, free_form_surface), trim_free_form);
             match (trim_cylinder, trim_free_form) {
                 (Some(TrimContainment::Outside), _) | (_, Some(TrimContainment::Outside)) => {}
                 (Some(TrimContainment::Boundary), Some(TrimContainment::Boundary)) => {
@@ -299,8 +304,7 @@ impl BRep {
     }
 
     /// True when the two faces share at least one topological vertex
-    /// (on any loop: a hole's rim, a vertex loop) — the licence for extended served-boundary
-    /// contact between them (see `intersection_overlaps_face_trims`).
+    /// (on any loop) — the licence for extended served-boundary contact between them (see `intersection_overlaps_face_trims`).
     fn faces_share_any_vertex(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
         let Some(vertices_a) = self.face_loop_vertices(face_a) else {
             return false;

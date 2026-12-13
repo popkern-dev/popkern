@@ -302,6 +302,10 @@ pub(super) fn consolidate_records(
                 && d < gate
                 && d < 0.5 * ext
                 && !gap::gap_bridged(&records[i], others, band)
+                // Cut there by the clip, it is an arc (generated corpus SW-V
+                // 14239: 320 degrees of a lens, its ends 0.03 apart where it
+                // leaves the dome, closed into a ring).
+                && !gap::gap_leaves_a_face(a, b, &records[i], true, &records[i], false, tolerance)
             {
                 let weld = popkern_core::geometry::Point3::new(
                     0.5 * (s3.x + e3.x),

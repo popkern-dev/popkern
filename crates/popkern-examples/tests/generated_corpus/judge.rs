@@ -8,6 +8,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 use serde::Serialize;
 
+use super::measure::{volume, volume_failure};
 use super::scene::{Config, Placed, Scene, place};
 
 /// The measure's own relative precision (as the tangency corpus): the
@@ -172,22 +173,6 @@ pub fn run(
             non_manifold: policy,
         },
     )
-}
-
-pub(super) fn volume(body: &BRep, tol: &Tolerance) -> Option<f64> {
-    if body.faces.is_empty() {
-        return Some(0.0);
-    }
-    popkern_measure::body_volume(body, tol).ok()
-}
-
-/// Why a served body's volume could not be measured: the measure's own
-/// error, so a tier line names the failing face or stage.
-pub(super) fn volume_failure(body: &BRep, tol: &Tolerance) -> String {
-    match popkern_measure::body_volume(body, tol) {
-        Err(e) => format!("volume failed: {e}"),
-        Ok(_) => "volume failed".into(),
-    }
 }
 
 /// The scene's verdict: every oracle failure (empty: passed).

@@ -156,6 +156,51 @@ pub(super) fn seed_closed_curve(at: &dyn Fn(f64) -> Point3, fractions: &mut Vec<
     }
 }
 
+/// Give each edge of a two-edge loop a middle sample where neither has
+/// one: two edges between the same vertices, each within the chord height
+/// of its chord, sample to one segment run out and back, a ring that
+/// bounds nothing. A thin overlap's lens, 7.2e-3 long and 1.6e-5 wide,
+/// declined on every rung (generated corpus YR-V 4621, PK-1400). The
+/// other faces on the edges read the same samples.
+pub(super) fn seed_two_edge_loops(
+    brep: &popkern_core::topology::BRep,
+    samples: &mut popkern_math::hash::FastHashMap<
+        popkern_core::topology::EdgeHandle,
+        super::EdgeSamples,
+    >,
+) {
+    use popkern_core::geometry::curve::CurveEval as _;
+    for l in brep.loops.values() {
+        let Some(first) = brep.half_edges.get(l.half_edge) else {
+            continue;
+        };
+        let Some(second) = brep.half_edges.get(first.next) else {
+            continue;
+        };
+        if second.next != l.half_edge || first.edge == second.edge {
+            continue;
+        }
+        let bare = |e| {
+            samples
+                .get(&e)
+                .is_some_and(|s: &super::EdgeSamples| s.fractions.len() == 2)
+        };
+        if !(bare(first.edge) && bare(second.edge)) {
+            continue;
+        }
+        for edge in [first.edge, second.edge] {
+            let Some(c) = brep.edges.get(edge).and_then(|e| e.curve.as_ref()) else {
+                continue;
+            };
+            if let Some(s) = samples.get_mut(&edge) {
+                s.fractions.insert(1, 0.5);
+                s.points
+                    .insert(1, c.geometry.point_at(0.5 * (c.t_start + c.t_end)));
+            }
+        }
+    }
+}
+
 /// How far a curve-end sample may sit from its vertex and still be that
 /// vertex: the larger effective tolerance of the edge's two vertices
 /// (recorded where imported curve ends sit off them, PK-639), floored

@@ -74,29 +74,24 @@ impl BRep {
         flipped
     }
 
-    /// Whether `face` and `neighbour` meet at `p` on `edge` as a knife
-    /// edge: both faces lie on one side of the edge (each face's
-    /// interior read in space by even-odd trim containment, never by a
-    /// flag), so their folded normals oppose whatever the flags (a
-    /// boolean's sphere band and the cylinder wall it was cut against
-    /// near-tangentially, YS-V 1288: the tangency witness read the
-    /// honest band as flipped). `false` when either side cannot be read.
-    pub(super) fn knife_edge_at(
+    /// Whether `face` and `neighbour` lie on opposite sides of `edge` at
+    /// `p`, each face's interior read in space by even-odd trim
+    /// containment, never by a flag; on one side of it they meet as a
+    /// knife edge (a boolean's sphere band and the cylinder wall it was cut
+    /// against near-tangentially, YS-V 1288). `None` where either side
+    /// cannot be read.
+    pub(super) fn opposite_sides_at(
         &self,
         face: FaceHandle,
         neighbour: FaceHandle,
         edge: crate::topology::EdgeHandle,
         p: &crate::geometry::Point3,
-    ) -> bool {
+    ) -> Option<bool> {
         use crate::geometry::CurveEval;
         use crate::geometry::surface::SurfaceEval;
-        let Some(curve) = self.edges.get(edge).and_then(|e| e.curve.as_ref()) else {
-            return false;
-        };
+        let curve = self.edges.get(edge).and_then(|e| e.curve.as_ref())?;
         let t_mid = 0.5 * (curve.t_start + curve.t_end);
-        let Some(tangent) = curve.geometry.derivative_at(t_mid, 1).normalized() else {
-            return false;
-        };
+        let tangent = curve.geometry.derivative_at(t_mid, 1).normalized()?;
         let chord = curve
             .geometry
             .point_at(curve.t_start)
@@ -117,10 +112,7 @@ impl BRep {
                 _ => None,
             }
         };
-        match (interior(face), interior(neighbour)) {
-            (Some(a), Some(b)) => a.dot(&b) > 0.0,
-            _ => false,
-        }
+        Some(interior(face)?.dot(&interior(neighbour)?) < 0.0)
     }
 
     /// The faces across `face`'s outer-loop edges (the second tier's

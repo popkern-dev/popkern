@@ -3,6 +3,7 @@
 //! The off-axis cylinder×sphere pierce: the branch count of each regime
 //! and every curve, and both its pcurves' images, on both surfaces.
 
+use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::cylinder_sphere::try_cylinder_sphere;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
@@ -329,4 +330,52 @@ fn a_branch_is_cut_at_each_pole_it_passes() {
     assert!(!closed);
     assert_eq!((arc.first(), arc.last()), (Some(&corner), Some(&corner)));
     assert_eq!(arc.len(), 5);
+}
+
+/// A ball ten tolerances through the wall of a rod a thousand across, off
+/// the origin: one small loop, closed. Its turning rulings' double roots
+/// read as two roots `√D` apart, the rounding of `D` left the loop's ends
+/// 2.6e-5 apart, an open record (generated corpus YS-I 3910, PK-1398).
+#[test]
+fn a_shallow_loop_at_a_large_scale_closes() {
+    let tol = Tolerance::default();
+    let (rc, rs, depth) = (1000.0, 780.0, 1e-5);
+    for turn in [0.1_f64, 0.7, 1.3, 2.9] {
+        let origin = Point3::new(-179.36, -3902.29, 482.75);
+        let axis = Vec3::new(0.45, 0.62, -0.64).normalized().unwrap();
+        let (e1, e2) = orthonormal_basis(axis);
+        let out = e1 * turn.cos() + e2 * turn.sin();
+        let rod = SurfaceGeometry::Cylinder {
+            origin,
+            axis,
+            radius: rc,
+        };
+        let ball = SurfaceGeometry::Sphere {
+            center: origin + axis * 1034.0 + out * (rc - rs + depth),
+            radius: rs,
+            axis: Vec3::new(0.2, 0.1, 0.97).normalized().unwrap(),
+        };
+        let wide = ((0.0, TAU), (-1500.0, 4500.0));
+        let found = try_cylinder_sphere(
+            &rod,
+            wide,
+            &ball,
+            ((0.0, TAU), (0.0, std::f64::consts::PI)),
+            &tol,
+        )
+        .expect("answered");
+        assert_eq!(found.len(), 1, "turn {turn}: one loop");
+        let SurfaceSurfaceIntersection::Curve(c) = &found[0] else {
+            panic!("a curve");
+        };
+        let (t0, t1) = c.curve_3d.parameter_range();
+        let gap = c
+            .curve_3d
+            .point_at(t0)
+            .distance_to(&c.curve_3d.point_at(t1));
+        assert!(
+            gap < 1e-9,
+            "turn {turn}: the loop's ends stand {gap:.2e} apart"
+        );
+    }
 }
