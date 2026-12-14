@@ -10,7 +10,7 @@ pub(crate) use surface_surface_fitting::{fit_march_samples, fit_marched_trace};
 #[path = "surface_surface_implicit_seed.rs"]
 mod surface_surface_implicit_seed;
 #[path = "surface_surface_overlap_seed.rs"]
-mod surface_surface_overlap_seed;
+pub(crate) mod surface_surface_overlap_seed;
 use surface_surface_overlap_seed::push_rescue_seeds;
 #[path = "surface_surface_torus_seed.rs"]
 mod surface_surface_torus_seed;
@@ -26,7 +26,7 @@ use crate::geometry::intersection::degeneracy::{DegeneracyHandler, RobustDegener
 use crate::geometry::intersection::marching::{MarchSample, departures_at_ends, march};
 use crate::geometry::intersection::starting_points::{find_branch_points, find_starting_points};
 use crate::geometry::intersection::surface_surface_consumed::{
-    ConsumedTrace, consumed_reach, point_near_polylines,
+    ConsumedTrace, consume_march, consumed_reach, point_near_polylines,
 };
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
@@ -83,7 +83,7 @@ pub fn intersect_surfaces_with_handler(
         v2_range,
         tolerance,
         handler,
-        &[],
+        (&[], &[]),
     );
     trace_ssi(
         &result, surface1, surface2, u1_range, v1_range, u2_range, v2_range,
@@ -94,19 +94,19 @@ pub fn intersect_surfaces_with_handler(
 /// Intersect two surfaces with caller-supplied junction seed points.
 ///
 /// Each seed is a 3D point known to lie ON the intersection — typically
-/// an edge-face pierce point from a 1D edge×surface solve, which stays
-/// robust exactly where the 2D patch-midpoint seeding goes blind: a
-/// narrow near-tangent lens. Measured on the angled tap (PK-465): the
-/// thread-runout crest band crosses the tilted bore wall in
-/// 0.05–0.15-long lens segments; uniform patch sampling produced zero
-/// seeds and the whole face pair came back empty while every lens
-/// endpoint was already known as an edge pierce. Seeds are projected
-/// onto both surfaces, converged by the same Newton the interior
-/// seeding uses, and marched like any transversal seed; a seed landing
-/// on an already-traced curve is consumed by the standard segment
-/// dedup, so over-seeding costs only the checks.
+/// an edge-face pierce point, robust exactly where the 2D seeding goes
+/// blind: a narrow near-tangent lens (PK-465: a thread crest crossing a
+/// tilted bore in 0.05–0.15-long segments got no seed while each end was
+/// a known pierce). Seeds are projected onto both surfaces, converged by
+/// the interior seeding's Newton and marched; one on a traced curve is
+/// consumed by the segment dedup.
+///
+/// `loops` are samples already solved onto both surfaces, round overlaps
+/// no curve met (`surface_surface_typed`): marched as they are, on
+/// analytic pairs too, where pierce seeds are not taken (a cylinder two
+/// tolerances out of a torus, TY-I 4301).
 #[allow(clippy::too_many_arguments)]
-pub fn intersect_surfaces_with_seeds(
+pub(crate) fn intersect_surfaces_with_seeds(
     surface1: &SurfaceGeometry,
     u1_range: (f64, f64),
     v1_range: (f64, f64),
@@ -114,7 +114,7 @@ pub fn intersect_surfaces_with_seeds(
     u2_range: (f64, f64),
     v2_range: (f64, f64),
     tolerance: &Tolerance,
-    seed_points: &[Point3],
+    seeds: (&[Point3], &[MarchSample]),
 ) -> Result<SurfaceSurfaceIntersectionResult, CoreError> {
     let result = intersect_surfaces_inner(
         surface1,
@@ -125,7 +125,7 @@ pub fn intersect_surfaces_with_seeds(
         v2_range,
         tolerance,
         &RobustDegeneracyHandler,
-        seed_points,
+        seeds,
     );
     trace_ssi(
         &result, surface1, surface2, u1_range, v1_range, u2_range, v2_range,
@@ -149,7 +149,7 @@ fn intersect_surfaces_inner(
     v2_range: (f64, f64),
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
-    seed_points: &[Point3],
+    (seed_points, loops): (&[Point3], &[MarchSample]),
 ) -> Result<SurfaceSurfaceIntersectionResult, CoreError> {
     // Analytic fast paths (exact solvers + coincidence detection);
     // `None` falls through to the marching solver.
@@ -317,6 +317,7 @@ fn intersect_surfaces_inner(
                 None
             }
         })
+        .chain(loops.iter().map(|s| (s.clone(), false)))
         .collect();
 
     // March windows: non-periodic ranges padded by 1% of extent. A seed
@@ -406,7 +407,10 @@ fn intersect_surfaces_inner(
             // around a touch, no sign change) and pairs with no analytic
             // side to certify against stay on the tangency-silent
             // contract.
-            if demoted && !tangential_crossing_certificate(surface1, surface2, &samples, tolerance)
+            if demoted
+                && !tangential_crossing_certificate(
+                    surface1, surface2, &samples, is_closed, tolerance,
+                )
             {
                 // The trace is a near-contact blob, not a crossing — but it
                 // IS the answer for every other seed lying on it. Mark it
@@ -426,11 +430,7 @@ fn intersect_surfaces_inner(
             // A closed trace consumes as a RING: the closure gap the
             // step loop never walked is claimed at the gap's own
             // radius (PK-484 — see `ConsumedTrace`).
-            if is_closed {
-                consumed.push(ConsumedTrace::closed(full_trace));
-            } else {
-                consumed.push(ConsumedTrace::open(full_trace));
-            }
+            consume_march(&mut consumed, &seed.point, (full_trace, is_closed), reach);
 
             // 4. Segment at UV period jumps, weld marched closure, fit
             //    (PK-304) — mechanism and measured rationale in

@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use super::geometry::inside;
 use super::judge::{Failure, MEASURE_REL, Verdict};
+use super::measure::volume;
 use super::operand::operand;
 use super::rng::Rng;
 
@@ -87,13 +88,6 @@ pub fn third_body(
         v.position = t.apply_point(&v.position);
     }
     (brep, mesh)
-}
-
-fn volume(b: &BRep, tol: &Tolerance) -> Option<f64> {
-    if b.faces.is_empty() {
-        return Some(0.0);
-    }
-    popkern_measure::body_volume(b, tol).ok()
 }
 
 /// Judge the N-ary results against their pairwise folds; `full` adds

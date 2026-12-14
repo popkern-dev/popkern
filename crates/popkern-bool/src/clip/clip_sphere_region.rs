@@ -42,3 +42,22 @@ pub(super) fn sample_inside(
 ) -> bool {
     sphere_sample_inside(brep, face, q).unwrap_or_else(|| probe.contains(q))
 }
+
+/// Whether `face`'s outer loop holds the chart sample `q` (a hole's records
+/// stay whole): [`sphere_sample_inside`] on a face without holes where it
+/// answers, else the tuned polygon. A ball's face whose loop joins the seam
+/// to the rim of the ball it was joined to read inside on both sides of
+/// that rim, and a third ball's circle kept the arc in the other ball
+/// (PK-1401).
+pub(super) fn outer_loop_holds(brep: &BRep, face: FaceHandle, q: Point3) -> bool {
+    let holed = brep
+        .faces
+        .get(face)
+        .is_some_and(|f| !f.inner_loops.is_empty());
+    (!holed)
+        .then(|| sphere_sample_inside(brep, face, q))
+        .flatten()
+        .unwrap_or_else(|| {
+            crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
+        })
+}

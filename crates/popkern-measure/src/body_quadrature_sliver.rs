@@ -23,7 +23,7 @@ use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::topology::{BRep, FaceHandle};
 
-use super::{Integrand, oriented_term};
+use super::{Integral, oriented_term};
 
 /// Pcurve samples a trim is located against before refinement.
 const LOCATE_SAMPLES: usize = 64;
@@ -158,7 +158,7 @@ pub(super) fn sliver_term(
     a: (f64, f64),
     b: (f64, f64),
     gate: f64,
-    kind: Integrand,
+    kind: Integral,
 ) -> Option<f64> {
     let chord = uv_distance(a, b);
     if chord.is_nan() || chord <= 0.0 {

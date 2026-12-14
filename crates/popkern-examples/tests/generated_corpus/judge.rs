@@ -8,6 +8,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 use serde::Serialize;
 
+use super::measure::{volume, volume_failure};
 use super::scene::{Config, Placed, Scene, place};
 
 /// The measure's own relative precision (as the tangency corpus): the
@@ -172,13 +173,6 @@ pub fn run(
             non_manifold: policy,
         },
     )
-}
-
-pub(super) fn volume(body: &BRep, tol: &Tolerance) -> Option<f64> {
-    if body.faces.is_empty() {
-        return Some(0.0);
-    }
-    popkern_measure::body_volume(body, tol).ok()
 }
 
 /// The scene's verdict: every oracle failure (empty: passed).
@@ -352,7 +346,12 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                             }
                         }
                     }
-                    None => fail(&mut failures, "validity", Some(op), "volume failed".into()),
+                    None => fail(
+                        &mut failures,
+                        "validity",
+                        Some(op),
+                        volume_failure(body, &tol),
+                    ),
                 }
             }
             (Err(BoolError::NonManifoldResult { contacts }), Want::NonManifold) => {

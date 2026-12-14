@@ -4,6 +4,7 @@
 //!
 //! Split out of `marching.rs` to keep the parent under the 500-line cap.
 
+use super::MarchSample;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
@@ -241,7 +242,7 @@ pub(super) fn recover_singular_normal(
 /// trace closing on its start or orbiting it arrives the start's way
 /// (positive), one passing it on the far branch of a hairpin the other
 /// way (negative). Zero when either step is degenerate.
-pub(super) fn arrival_alignment(samples: &[super::MarchSample], prev: Point3, next: Point3) -> f64 {
+pub(super) fn arrival_alignment(samples: &[MarchSample], prev: Point3, next: Point3) -> f64 {
     let (Some(first), Some(second)) = (samples.first(), samples.get(1)) else {
         return 0.0;
     };
@@ -252,5 +253,85 @@ pub(super) fn arrival_alignment(samples: &[super::MarchSample], prev: Point3, ne
         step.dot(&start) / lens
     } else {
         0.0
+    }
+}
+
+/// Whether a step of about `step` to `to` lands on the sample before last.
+/// Past a tangent point the normals' cross product changes sign, the march
+/// steps back, forward and back again, each step whole, and no stall guard
+/// counts it: a roller and a free-form plate's march bounced between two
+/// points 17,000 times in a minute (SR-V 13049, PK-1402).
+pub(super) fn turns_back(samples: &[super::MarchSample], to: Point3, step: f64) -> bool {
+    samples.len() >= 2 && samples[samples.len() - 2].point.distance_to(&to) < 0.01 * step
+}
+
+/// `samples` less those of a step back within the trace: forward, back and
+/// forward again, two turns past a right angle in a row, beside a tangent
+/// crossing where the surfaces lie within the tolerance of each other along
+/// the curve (two free-form faces, FF-V 9390, whose union and common opened
+/// there). One such turn is a curve's own: a thin loop ten steps round turns
+/// about at each end (a cylinder touching a cone). The ends stay.
+pub(super) fn without_back_steps(mut samples: Vec<MarchSample>) -> Vec<MarchSample> {
+    let mut k = 0;
+    while k + 3 < samples.len() {
+        let [a, b, c, d] = [0, 1, 2, 3].map(|i| samples[k + i].point);
+        if (b - a).dot(&(c - b)) >= 0.0 || (c - b).dot(&(d - c)) >= 0.0 {
+            k += 1;
+            continue;
+        }
+        // Where the trace goes on past the first turn, the second's place was
+        // the step back; where it falls short of it, the first overshot.
+        let past = (d - b).dot(&(b - a)) >= 0.0;
+        samples.remove(if past { k + 2 } else { k + 1 });
+        k = k.saturating_sub(2);
+    }
+    samples
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::MarchSample;
+    use super::{turns_back, without_back_steps};
+    use crate::geometry::Point3;
+
+    #[test]
+    fn a_march_back_on_the_sample_before_last_has_turned() {
+        let at = |x: f64| MarchSample {
+            u1: x,
+            v1: 0.0,
+            u2: x,
+            v2: 0.0,
+            point: Point3::new(x, 0.0, 0.0),
+        };
+        let samples = [at(0.0), at(1e-3)];
+        let to = |x: f64| Point3::new(x, 0.0, 0.0);
+        assert!(turns_back(&samples, to(1e-12), 1e-3));
+        assert!(!turns_back(&samples, to(2e-3), 1e-3));
+        // A step shortened, not reversed.
+        assert!(!turns_back(&samples, to(1.0001e-3), 1e-3));
+        assert!(!turns_back(&samples[..1], to(0.0), 1e-3));
+    }
+    #[test]
+    fn a_step_back_is_dropped_and_a_loops_end_kept() {
+        let at = |x: f64, y: f64| MarchSample {
+            u1: x,
+            v1: y,
+            u2: x,
+            v2: y,
+            point: Point3::new(x, y, 0.0),
+        };
+        let line = |xs: &[f64]| xs.iter().map(|&x| at(x, 0.0)).collect::<Vec<_>>();
+        let xs = |s: &[MarchSample]| s.iter().map(|p| p.point.x).collect::<Vec<_>>();
+        let spur = without_back_steps(line(&[0.0, 1.0, 0.9, 2.0, 3.0]));
+        assert_eq!(xs(&spur), [0.0, 1.0, 2.0, 3.0]);
+        let overshot = without_back_steps(line(&[0.0, 1.0, 0.8, 0.9, 2.0]));
+        assert!(xs(&overshot).windows(2).all(|w| w[1] > w[0]));
+        // A thin loop turns about once at each end.
+        let thin: Vec<MarchSample> = [(0.0, 0.0), (1.0, 0.01), (2.0, 0.0), (1.0, -0.01)]
+            .into_iter()
+            .chain([(0.0, 0.0), (1.0, 0.01)])
+            .map(|(x, y)| at(x, y))
+            .collect();
+        assert_eq!(without_back_steps(thin.clone()).len(), thin.len());
     }
 }

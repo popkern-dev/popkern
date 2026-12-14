@@ -10,9 +10,12 @@ use popkern_core::geometry::{Point3, PortableMath};
 
 #[path = "boundary_first_delaunay_audit.rs"]
 mod boundary_first_delaunay_audit;
+#[path = "boundary_first_edge_direction.rs"]
+mod boundary_first_edge_direction;
 #[path = "boundary_first_edge_seed.rs"]
 mod boundary_first_edge_seed;
 pub(crate) use boundary_first_delaunay_audit::delaunay_audit;
+pub(super) use boundary_first_edge_direction::{pcurve_forward_along_walk, ring_walk_direction};
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::topology::{BRep, EdgeHandle};
 
@@ -223,6 +226,7 @@ pub(crate) fn sample_edges(
         }
         map.insert(eh, EdgeSamples { fractions, points });
     }
+    boundary_first_edge_seed::seed_two_edge_loops(brep, &mut map);
     map
 }
 
@@ -245,34 +249,6 @@ pub(crate) fn edge_endpoint_positions(
         brep.vertices.get(he.origin)?.position,
         brep.vertices.get(end_vertex)?.position,
     ))
-}
-
-/// Whether a half-edge's pcurve runs ALONG the ring-walk direction —
-/// the walk mirrors the pcurve window when it does not. Detected from
-/// the pcurve endpoint images against the walk origin, EXCEPT closed
-/// edges on APERIODIC charts (closed NURBS walls), which walk IN
-/// pcurve direction by construction: the endpoint test is 0-vs-0
-/// noise there (both ends image to the same 3D point) and a flip
-/// lands the seam junction on the wrong geometric-closure copy,
-/// which no ring unwrap repairs (PK-449). Periodic charts keep the
-/// endpoint test: their ring-level unwrap absorbs copy jumps, and
-/// forcing pcurve direction turned a cap-cut sphere's rim into a
-/// phantom full wrap.
-pub(super) fn pcurve_forward_along_walk(
-    pc: &popkern_core::geometry::pcurve::Pcurve,
-    surface: &popkern_core::geometry::SurfaceGeometry,
-    origin: &Point3,
-    closed_edge: bool,
-) -> bool {
-    use popkern_core::geometry::surface::SurfaceEval as _;
-    if closed_edge && ChartDescriptor::evaluation_periods_of(surface) == (None, None) {
-        return true;
-    }
-    let p_start = pc.point_at(pc.t_start);
-    let p_end = pc.point_at(pc.t_end);
-    let s_start = surface.point_at(p_start.x, p_start.y);
-    let s_end = surface.point_at(p_end.x, p_end.y);
-    s_start.distance_to(origin) <= s_end.distance_to(origin)
 }
 
 /// Start the ring walk at a NON-closed edge when the loop has one: a
@@ -299,109 +275,6 @@ pub(super) fn rotate_ring_start(
         }
     }
     start
-}
-
-/// Ring-walk direction decision for one half-edge: returns
-/// `(closed_edge, closed_entry_forward, forward)`.
-///
-/// For a CLOSED edge on an APERIODIC chart the pcurve's authored
-/// direction is PHASE-ARBITRARY (a boolean record's fitted pcurve
-/// runs whichever way the march seeded), and a seam-crossing edge has
-/// its two pcurve ends on the two closure branches: entering on the
-/// wrong one span-jumps the ring across the whole chart, the jump
-/// segment is uncovered, and encroachment splits churn without
-/// converging (PK-454: 1100 open mesh edges on an OCC-valid body).
-/// The ENTRY end is the one branch-continuous with the previous ring
-/// exit uv; the sample-walk direction is then DERIVED — never probed
-/// at the closure point, where every distance is knife-edge — from
-/// the pcurve-vs-curve alignment measured at 25% along:
-/// `forward = entry == along`. Open edges keep the origin-distance
-/// test; closed edges on periodic charts keep the early-image test
-/// (their ring-level unwrap absorbs closure-copy jumps — PK-449).
-pub(super) fn ring_walk_direction(
-    pc: &popkern_core::geometry::pcurve::Pcurve,
-    surface: &popkern_core::geometry::SurfaceGeometry,
-    samples: &EdgeSamples,
-    uv_last: Option<(f64, f64)>,
-    origin: &Point3,
-) -> Option<(bool, Option<bool>, bool)> {
-    use popkern_core::geometry::surface::SurfaceEval as _;
-    let closed_edge = samples
-        .points
-        .first()
-        .zip(samples.points.last())
-        .map(|(a, b)| a.distance_to(b) < 1e-9)
-        .unwrap_or(false);
-    let aperiodic = ChartDescriptor::evaluation_periods_of(surface) == (None, None);
-    // `uv_last` is the previous ring exit ONLY on mixed loops (the
-    // caller passes None for all-closed loops, whose pcurve family is
-    // authored consistently and keeps the historical rules).
-    let closed_entry_forward = if closed_edge && aperiodic {
-        uv_last.map(|(lu, lv)| {
-            let (pt0, pt1) = pc.parameter_range();
-            let a = pc.point_at(pt0);
-            let b = pc.point_at(pt1);
-            let da = (a.x - lu).powi(2) + (a.y - lv).powi(2);
-            let db = (b.x - lu).powi(2) + (b.y - lv).powi(2);
-            da <= db
-        })
-    } else {
-        None
-    };
-    let forward = if let (Some(entry_forward), true) =
-        (closed_entry_forward, samples.points.len() >= 5)
-    {
-        let (pt0, pt1) = pc.parameter_range();
-        let q_uv = pc.point_at(pt0 + (pt1 - pt0) * 0.25);
-        let q = surface.point_at(q_uv.x, q_uv.y);
-        let n = samples.points.len();
-        let along =
-            q.distance_to(&samples.points[n / 4]) <= q.distance_to(&samples.points[n - 1 - n / 4]);
-        entry_forward == along
-    } else if closed_edge && samples.points.len() >= 3 {
-        closed_pcurve_along_curve(pc, surface, samples).unwrap_or_else(|| {
-            // Three or four samples: no interior to locate against, the
-            // early image against the samples beside the closure.
-            let (pt0, pt1) = pc.parameter_range();
-            let early_uv = pc.point_at(pt0 + (pt1 - pt0) * 0.05);
-            let early = surface.point_at(early_uv.x, early_uv.y);
-            early.distance_to(&samples.points[1])
-                <= early.distance_to(&samples.points[samples.points.len() - 2])
-        })
-    } else {
-        samples.points.first()?.distance_to(origin) <= samples.points.last()?.distance_to(origin)
-    };
-    Some((closed_edge, closed_entry_forward, forward))
-}
-
-/// Whether a CLOSED edge's pcurve runs in its canonical samples' curve
-/// order: the sample nearest the pcurve's image a sixth of the way
-/// along lies in the first half of the samples. Both ends image to the
-/// closure point, so comparing a pcurve point with the samples next to
-/// it is knife-edge, and a pcurve's parameter need not follow arc
-/// length: a grind's cut round a periodic coil wall imaged its 5%
-/// point 12% round the wire, nearer the sample one side of the seam
-/// than the sample the other, and the walk took the wire backwards
-/// (the ring wound twice; 4082 open mesh edges, PK-892). `None` below
-/// five samples.
-fn closed_pcurve_along_curve(
-    pc: &popkern_core::geometry::pcurve::Pcurve,
-    surface: &popkern_core::geometry::SurfaceGeometry,
-    samples: &EdgeSamples,
-) -> Option<bool> {
-    use popkern_core::geometry::surface::SurfaceEval as _;
-    let n = samples.points.len();
-    if n < 5 {
-        return None;
-    }
-    let (pt0, pt1) = pc.parameter_range();
-    let q_uv = pc.point_at(pt0 + (pt1 - pt0) / 6.0);
-    let q = surface.point_at(q_uv.x, q_uv.y);
-    let nearest = (1..n - 1).min_by(|&a, &b| {
-        q.distance_to(&samples.points[a])
-            .total_cmp(&q.distance_to(&samples.points[b]))
-    })?;
-    Some(2 * nearest < n)
 }
 
 /// Refine a boundary sample's UV from its pcurve seed by point

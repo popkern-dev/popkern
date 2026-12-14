@@ -438,5 +438,6 @@ pub fn draw(cell: Cell, seed: u64, index: u64, rung: Rung) -> Result<Scene, Reje
         scene
     };
     super::scene_check::check(&scene)?;
+    super::scene_check::check_exact(&scene)?;
     Ok(scene)
 }

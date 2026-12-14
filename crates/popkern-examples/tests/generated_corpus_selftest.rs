@@ -200,3 +200,26 @@ fn a_touch_beside_a_vertex_on_the_other_body_fails_its_check() {
         Err(generated_corpus::scene::Reject::SecondApproach(_))
     ));
 }
+
+/// A touch's neighbourhood is read on the exact surfaces: a cylinder that
+/// leaves the tube holding it by 2.6e-3 inside the ball `check` spares
+/// about the contact is a second contact, and a cone and a ball touching
+/// beside the cone's rim are not (a point past a rim is on no face).
+#[test]
+fn a_cut_beside_the_contact_is_a_second_approach() {
+    let scene = |json: &str| -> generated_corpus::scene::Scene {
+        serde_json::from_str(json).expect("a scene descriptor")
+    };
+    let cut = scene(
+        r#"{"cell":{"a":"Q","b":"Y","config":"I"},"seed":1,"index":10093042,"variant_a":2,"variant_b":2,"b_scale":0.2792127859756828,"place_b":[[0.8557552168012912,0.35062704156585295,-0.38045195050118064,0.3672152923246386],[-0.20075842552258683,0.9027600504665989,0.380421274199059,-0.39733861318143526],[0.47684280795568995,-0.24916855540842497,0.8429329555169922,-0.25670419899416946],[0.0,0.0,0.0,1.0]],"scene":[[0.7266139441301601,0.1595522956085011,0.6682628533456504,1.675452355103511],[-0.17009511269272282,0.9841569874004246,-0.0500267607283406,1.1609187952749096],[-0.6656574410563308,-0.07731810342331351,0.7422412559601894,2.302376738630251],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-10.0,"rung":{"offset":-10.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[1.844689809472238,0.37210533593770834,1.6972805182592017],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+    assert!(generated_corpus::scene_check::check(&cut).is_ok());
+    assert!(matches!(
+        generated_corpus::scene_check::check_exact(&cut),
+        Err(generated_corpus::scene::Reject::SecondApproach(_))
+    ));
+    let touch = scene(
+        r#"{"cell":{"a":"C","b":"S","config":"E"},"seed":1,"index":10090001,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.058046561142033076,-0.50112185324693,-0.863427753166382,-2.1009018071700494],[0.949703631397759,0.29431383066978906,-0.10696906836269982,-0.011375950941846073],[0.30772326731902067,-0.8137912860646992,0.49300114956830443,-0.8894040325720736],[0.0,0.0,0.0,1.0]],"scene":[[0.00036558766856194225,-0.0006564798301129914,0.000659833228361729,-0.0024824205816129557],[0.0003307446722773565,0.0007542650734362657,0.0005671791258097647,0.0010776780562565813],[-0.000870030814601177,0.000010882630610417833,0.0004928772159426825,0.002447027363055602],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[-0.003804025735236537,-0.00008897301838473601,0.002937703043387962],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+    assert!(generated_corpus::scene_check::check_exact(&touch).is_ok());
+}

@@ -190,3 +190,82 @@ fn a_surface_with_the_angle_in_u_is_read_through_its_transpose() {
     let found = try_revolved_nurbs(&cup, CHART, &p, WIDE, &tol).expect("coaxial");
     assert_circle(&found, &cup, &p, 1e-4, 8e-4f64.sqrt());
 }
+
+/// The half circle of radius `r` about the origin, pole to pole, revolved:
+/// a NURBS ball.
+fn nurbs_ball(r: f64) -> SurfaceGeometry {
+    let w = std::f64::consts::FRAC_1_SQRT_2;
+    let p = |x: f64, z: f64| Point3::new(x, 0.0, z);
+    revolved(&NurbsCurve {
+        degree: 2,
+        knots: vec![0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0],
+        control_points: vec![p(0.0, -r), p(r, -r), p(r, 0.0), p(r, r), p(0.0, r)],
+        weights: vec![1.0, w, 1.0, w, 1.0],
+    })
+}
+
+/// A plane through `at`, tilted `tilt` radians off z, its origin `away`
+/// along its own x from there.
+fn tilted_plane(at: Point3, tilt: f64, away: f64) -> SurfaceGeometry {
+    let (sin, cos) = (tilt.sin(), tilt.cos());
+    let u_axis = Vec3::new(cos, 0.0, -sin);
+    SurfaceGeometry::Plane {
+        origin: at + u_axis * away,
+        normal: Vec3::new(sin, 0.0, cos),
+        u_axis,
+        v_axis: Vec3::new(0.0, 1.0, 0.0),
+    }
+}
+
+/// A ball touching a plane a hair off square to its axis meets it in no
+/// curve, wherever the plane keeps its origin: read at the origin's
+/// height, the plane stood 1e-5 into the ball and the arm served a
+/// circle 2.6e-3 round the touch (generated corpus PB-I 2026, PK-1400).
+#[test]
+fn a_touch_a_hair_off_square_is_no_circle() {
+    let tol = Tolerance::default();
+    let (r, tilt) = (0.33_f64, 1e-6_f64);
+    let b = nurbs_ball(r);
+    let contact = Point3::new(r * tilt.sin(), 0.0, r * tilt.cos());
+    // Within the tolerance over the ball, the origin 20 away: 2e-5 off.
+    let p = tilted_plane(contact, tilt, 20.0);
+    let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
+    assert!(found.is_empty(), "{} curve(s) at a touch", found.len());
+    // Control: the same plane a hundred tolerances into the ball cuts it.
+    let p = tilted_plane(contact - Vec3::Z * 1e-4, tilt, 20.0);
+    let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
+    assert_eq!(found.len(), 1, "the section a hundred tolerances deep");
+    // Leaning past the tolerance across the ball: not this arm's.
+    let p = tilted_plane(contact, 1e-5, 1.0);
+    assert!(try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).is_none());
+}
+
+/// A cap no deeper than the linear tolerance has no inside: no circle;
+/// three tolerances deep it has one.
+#[test]
+fn a_cap_thinner_than_the_tolerance_is_a_touch() {
+    let tol = Tolerance::default();
+    let b = nurbs_ball(0.33);
+    for (depth, circles) in [(5e-7, 0), (3e-6, 1)] {
+        for side in [1.0, -1.0] {
+            let p = plane(side * (0.33 - depth));
+            let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
+            assert_eq!(found.len(), circles, "depth {depth} at {side}");
+        }
+    }
+}
+
+/// A cylinder leaning within the angular tolerance strays from the axis
+/// along a long body: past the linear tolerance it is not coaxial.
+#[test]
+fn a_rod_leaning_past_the_tolerance_is_not_coaxial() {
+    let tol = Tolerance::default();
+    let b = nurbs_ball(0.33);
+    let rod = |sine: f64| SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(sine, 0.0, (1.0 - sine * sine).sqrt()),
+        radius: 0.1,
+    };
+    assert!(try_revolved_nurbs(&b, CHART, &rod(1e-6), WIDE, &tol).is_some());
+    assert!(try_revolved_nurbs(&b, CHART, &rod(5e-5), WIDE, &tol).is_none());
+}

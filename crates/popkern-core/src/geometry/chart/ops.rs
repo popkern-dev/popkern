@@ -5,7 +5,8 @@
 use crate::geometry::Point3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 
-use super::descriptor::{Axis, ChartDescriptor};
+use super::descriptor::{Axis, ChartDescriptor, SingularKind};
+use crate::tolerance::Tolerance;
 
 pub use super::interpolate::{centroid, evaluate, interpolate};
 
@@ -375,6 +376,73 @@ pub fn neighbourhood_chart(
         .find(|row| row.point.distance_to(p0) <= radius)
         .and_then(|row| super::regular::pole_projection(d, s, row))
         .unwrap_or(super::RegularChart::Face)
+}
+
+/// `uv` wrapped into the domain along each closure the surface does not
+/// evaluate across (a clamped closed NURBS), or `None` when it lies in
+/// the domain there. Past such a closure the surface evaluates its end
+/// span carried on, so the wrapped parameters need not name the same
+/// point: a caller holding the point checks that they do.
+pub fn wrapped_past_closure(surface: &SurfaceGeometry, uv: (f64, f64)) -> Option<(f64, f64)> {
+    let ((u0, u1), (v0, v1)) = surface.parameter_range();
+    let out = |x: f64, lo: f64, hi: f64| x < lo || x > hi;
+    let (past_u, past_v) = (out(uv.0, u0, u1), out(uv.1, v0, v1));
+    if !(past_u || past_v) {
+        return None;
+    }
+    let closed = ChartDescriptor::periods_of(surface);
+    let evaluated = ChartDescriptor::evaluation_periods_of(surface);
+    let wrap = |x: f64, past: bool, lo: f64, period: Option<f64>, own: Option<f64>| match period {
+        Some(p) if past && own.is_none() => (wrap_into(x, lo, p), true),
+        _ => (x, false),
+    };
+    let (u, moved_u) = wrap(uv.0, past_u, u0, closed.0, evaluated.0);
+    let (v, moved_v) = wrap(uv.1, past_v, v0, closed.1, evaluated.1);
+    (moved_u || moved_v).then_some((u, v))
+}
+
+/// How far `uv` lies past the surface's domain in each parameter (zero
+/// inside it).
+pub fn overshoot(surface: &SurfaceGeometry, uv: (f64, f64)) -> (f64, f64) {
+    let (u, v) = surface.parameter_range();
+    let past = |x: f64, (lo, hi): (f64, f64)| (lo - x).max(x - hi).max(0.0);
+    (past(uv.0, u), past(uv.1, v))
+}
+
+/// In-domain parameters of `p`, whose parameters `uv` run past a chart
+/// singularity's row, or `None` when they do not (or the surface does not
+/// answer there within `reach`). Past the row the chart carries on over
+/// the surface a second time with its sense reversed: the point is right
+/// and `S_u × S_v` points the other way, so whatever reads a side off the
+/// normal turns round. A walk crossing a pole re-charts here.
+pub fn before_singular_row(
+    surface: &SurfaceGeometry,
+    tolerance: &Tolerance,
+    uv: (f64, f64),
+    p: &Point3,
+    reach: f64,
+) -> Option<(f64, f64)> {
+    let ((u0, u1), (v0, v1)) = surface.parameter_range();
+    let inside = |x: f64, lo: f64, hi: f64| !(x < lo || x > hi);
+    if inside(uv.0, u0, u1) && inside(uv.1, v0, v1) {
+        return None;
+    }
+    let d = ChartDescriptor::of(surface, tolerance);
+    let past = d.singular_rows.iter().any(|r| {
+        let (x, (lo, hi)) = match r.axis {
+            Axis::U => (uv.0, d.domain.0),
+            Axis::V => (uv.1, d.domain.1),
+        };
+        // The row ends the domain on the side nearer it.
+        r.kind == SingularKind::Chart
+            && if r.at - lo < hi - r.at {
+                x < r.at
+            } else {
+                x > r.at
+            }
+    });
+    let q = past.then(|| surface.closest_point(p)).flatten()?;
+    (surface.point_at(q.0, q.1).distance_to(p) <= reach).then_some(q)
 }
 
 /// The shortest distance between `a` and `b` along an axis of period

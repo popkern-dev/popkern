@@ -135,27 +135,15 @@ pub(super) fn ring_pattern(
     linear: f64,
 ) -> Option<RingPattern> {
     let mut signs = Vec::with_capacity(RING_SAMPLES);
-    let (mut w1, mut w2) = (
-        off_degenerate_jacobian(s1, uv1),
-        off_degenerate_jacobian(s2, uv2),
-    );
+    let axes = (n, e1, e2);
+    // The way from one sample to the next: a height past it is another sheet.
+    let step = rho * std::f64::consts::TAU / RING_SAMPLES as f64;
+    let mut walk1 = RingWalk::new(s1, uv1, step);
+    let mut walk2 = RingWalk::new(s2, uv2, step);
     for k in 0..RING_SAMPLES {
         let a = std::f64::consts::TAU * k as f64 / RING_SAMPLES as f64;
         let q = p + (e1 * a.pcos() + e2 * a.psin()) * rho;
-        // Each height from the surface's own closest point to the
-        // sample (robust where the chart is not: beside a pole), else
-        // from the last sample's.
-        let start1 = s1
-            .closest_point(&q)
-            .filter(|&c| regular(s1, c))
-            .unwrap_or(w1);
-        let start2 = s2
-            .closest_point(&q)
-            .filter(|&c| regular(s2, c))
-            .unwrap_or(w2);
-        let (h1, u1) = height(s1, start1, q, (n, e1, e2))?;
-        let (h2, u2) = height(s2, start2, q, (n, e1, e2))?;
-        (w1, w2) = (u1, u2);
+        let (h1, h2) = (walk1.height(q, axes)?, walk2.height(q, axes)?);
         let g = h1 - h2;
         signs.push(if g.abs() <= linear {
             0
@@ -175,10 +163,93 @@ pub(super) fn ring_pattern(
     })
 }
 
+/// One surface's heights round the ring, sample by sample.
+struct RingWalk<'a> {
+    surface: &'a SurfaceGeometry,
+    /// The last sample's parameter.
+    at: (f64, f64),
+    /// The last sample's height, none yet at the first.
+    last: Option<f64>,
+    step: f64,
+}
+
+impl<'a> RingWalk<'a> {
+    fn new(surface: &'a SurfaceGeometry, uv: (f64, f64), step: f64) -> Self {
+        Self {
+            surface,
+            at: off_degenerate_jacobian(surface, uv),
+            last: None,
+            step,
+        }
+    }
+
+    /// The height at `q`. A free-form surface's is continued from the last
+    /// sample's where that stays on the sheet (its closest point is a whole
+    /// search, and two rings of them took a third of a scene, PK-1402);
+    /// else from the surface's own closest point to the sample (robust
+    /// where the chart is not: beside a pole), or from the last sample's
+    /// where there is none.
+    fn height(&mut self, q: Point3, axes: (Vec3, Vec3, Vec3)) -> Option<f64> {
+        let s = self.surface;
+        let found = self.continued(q, axes).or_else(|| {
+            let start = s
+                .closest_point(&q)
+                .filter(|&c| regular(s, c))
+                .unwrap_or(self.at);
+            height(s, start, q, axes)
+        })?;
+        (self.last, self.at) = (Some(found.0), found.1);
+        Some(found.0)
+    }
+
+    fn continued(&self, q: Point3, axes: (Vec3, Vec3, Vec3)) -> Option<(f64, (f64, f64))> {
+        let last = self.last?;
+        let s = self.surface;
+        if !matches!(s, SurfaceGeometry::Nurbs(_) | SurfaceGeometry::Gregory(_)) {
+            return None;
+        }
+        let ((u0, u1), (v0, v1)) = s.parameter_range();
+        height(s, self.at, q, axes).filter(|&(h, (u, v))| {
+            (u0..=u1).contains(&u)
+                && (v0..=v1).contains(&v)
+                && (h - last).abs() <= self.step
+                && regular(s, (u, v))
+        })
+    }
+}
+
 /// A parameter beside `uv` where the chart is regular (the pole itself
 /// has no Jacobian for Newton).
 fn off_degenerate_jacobian(s: &SurfaceGeometry, uv: (f64, f64)) -> (f64, f64) {
     beside_degenerate_jacobian(s, uv, 1e-3).unwrap_or(uv)
+}
+
+/// The height form at a chart's pole `uv`, where the chart has none
+/// (`form` reads it at a regular parameter): its mean over two opposite
+/// pairs of places a thousandth of the range beside the pole, whose
+/// differences from the pole's own, odd across it, cancel in pairs. Read
+/// on a ring alone, a rod tangent inside a ball at its pole was
+/// undecided, its crossing arms closing between two radii, and a march
+/// ran on through it (PK-1397). `None` at a regular `uv` or where the
+/// chart does not close round the pole.
+pub(super) fn form_across(
+    s: &SurfaceGeometry,
+    uv: (f64, f64),
+    form: &dyn Fn((f64, f64)) -> Option<[[f64; 2]; 2]>,
+) -> Option<[[f64; 2]; 2]> {
+    let (u, v) = beside_degenerate_jacobian(s, uv, 1e-3)?;
+    let period = crate::geometry::chart::ChartDescriptor::periods_of(s).0?;
+    let start = s.parameter_range().0.0;
+    let mut mean = [[0.0; 2]; 2];
+    for k in 0..4 {
+        let around =
+            crate::geometry::chart::ops::wrap_into(u + period * f64::from(k) / 4.0, start, period);
+        let f = form((around, v))?;
+        for (m, x) in mean.iter_mut().flatten().zip(f.iter().flatten()) {
+            *m += 0.25 * x;
+        }
+    }
+    Some(mean)
 }
 
 /// A parameter `fraction` of the v range beside `uv` (into the range),

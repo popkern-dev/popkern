@@ -3,7 +3,7 @@
 
 use super::{MarchEnd, MarchSample, march_one_direction, principal_branch_seed};
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
-use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 
 /// March along a surface-surface intersection curve from a starting point.
@@ -22,17 +22,73 @@ pub(crate) fn march(
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
 ) -> (Vec<MarchSample>, bool) {
+    let run = |refine| {
+        trace(
+            surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, tolerance, handler,
+            refine,
+        )
+    };
+    let (samples, is_closed, stopped_short) = run(true);
+    if !stopped_short {
+        return (samples, is_closed);
+    }
+    // About a tangent crossing the surfaces lie within the tolerance of
+    // each other far wider than it, and the vertices there are decided by
+    // where the records pass (PK-1292 owns the zone): a trace ending at one
+    // keeps its samples as accepted. Refined, a cone's and a torus's
+    // records ran 1e-5 beside a rim's hit, their ends on neither. So does a
+    // trace stalled short: creeping round a parabola's vertex 5e-6 from a
+    // cone's apex the refined samples met it, and the trace as accepted
+    // ran on to the window (PC-K 299).
+    let (samples, is_closed, _) = run(false);
+    (samples, is_closed)
+}
+
+/// The trace through `start` both ways: its samples, whether it closed,
+/// and whether either way ended at a tangent crossing or stalled. `refine` brings each sample
+/// onto the curve.
+#[allow(clippy::too_many_arguments)]
+fn trace(
+    surface1: &SurfaceGeometry,
+    u1_range: (f64, f64),
+    v1_range: (f64, f64),
+    surface2: &SurfaceGeometry,
+    u2_range: (f64, f64),
+    v2_range: (f64, f64),
+    start: &MarchSample,
+    tolerance: &Tolerance,
+    handler: &dyn DegeneracyHandler,
+    refine: bool,
+) -> (Vec<MarchSample>, bool, bool) {
     // The SEED must sit on the principal period branch every marched
     // step is wrapped onto — mechanism and measured rationale in
     // [`principal_branch_seed`] (PK-454).
     let start = principal_branch_seed(
         start, surface1, u1_range, v1_range, surface2, u2_range, v2_range,
     );
+    // A seed is an estimate: solved onto the curve as every step is, and
+    // refined. Off the loop of a lens two tolerances deep, every trace from
+    // it closed beside its start (PK-1398); 1.8e-3 off a ball's, the loop
+    // closed back over itself to reach it, a spike its face could not be
+    // meshed with (FB-V).
+    let start = match refine {
+        true => seed_on_curve((surface1, surface2), &start, tolerance).unwrap_or(start),
+        false => start,
+    };
     let start = &start;
 
     // March in +T direction.
     let (forward, forward_end) = march_one_direction(
-        surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, 1.0, tolerance, handler,
+        surface1,
+        u1_range,
+        v1_range,
+        surface2,
+        u2_range,
+        v2_range,
+        start,
+        (1.0, refine),
+        tolerance,
+        handler,
     );
 
     // A forward trace that CLOSED already covers the whole loop —
@@ -53,7 +109,15 @@ pub(crate) fn march(
         (Vec::new(), MarchEnd::Open)
     } else {
         march_one_direction(
-            surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, -1.0, tolerance,
+            surface1,
+            u1_range,
+            v1_range,
+            surface2,
+            u2_range,
+            v2_range,
+            start,
+            (-1.0, refine),
+            tolerance,
             handler,
         )
     };
@@ -67,7 +131,7 @@ pub(crate) fn march(
         backward.pop(); // remove duplicate start point
     }
     backward.extend(forward);
-    let samples = backward;
+    let samples = super::marching_helpers::without_back_steps(backward);
 
     // Check if closed: last sample within a step-sized tolerance of first.
     // The march steps in discrete increments, so exact closure is impossible.
@@ -96,7 +160,35 @@ pub(crate) fn march(
             false
         };
 
-    (samples, is_closed)
+    let stalled = [forward_end, backward_end].contains(&MarchEnd::Stalled);
+    (samples, is_closed, forward_node || backward_node || stalled)
+}
+
+/// `seed` solved onto the surfaces' curve, in the plane through it across
+/// their curve's direction there, and refined; `None` where they are
+/// tangent or the solve gives out.
+fn seed_on_curve(
+    (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
+    seed: &MarchSample,
+    tolerance: &Tolerance,
+) -> Option<MarchSample> {
+    use super::marching_newton::{march_project_with_iters, polished};
+    let along = surface1
+        .normal_at(seed.u1, seed.v1)
+        .cross(&surface2.normal_at(seed.u2, seed.v2))
+        .normalized()?;
+    let (on, _) = march_project_with_iters(
+        surface1,
+        seed.u1,
+        seed.v1,
+        surface2,
+        seed.u2,
+        seed.v2,
+        &seed.point,
+        &along,
+        tolerance,
+    )?;
+    Some(polished((surface1, surface2), &on, &along, tolerance.linear()).unwrap_or(on))
 }
 
 /// One `march` trace line per directional trace naming WHY it ended —

@@ -202,6 +202,10 @@ impl BRep {
                     v: sample.free_form_uv.1,
                 },
             );
+            let in_space =
+                |at, class| self.trim_reading_in_space(at, &sample.point, class, linear_tol);
+            let trim_cylinder = in_space((cylinder_face, cylinder_surface), trim_cylinder);
+            let trim_free_form = in_space((free_form_face, free_form_surface), trim_free_form);
             match (trim_cylinder, trim_free_form) {
                 (Some(TrimContainment::Outside), _) | (_, Some(TrimContainment::Outside)) => {}
                 (Some(TrimContainment::Boundary), Some(TrimContainment::Boundary)) => {
@@ -255,6 +259,7 @@ impl BRep {
         linear_tol: f64,
         touch: Option<&dyn Fn(usize, bool) -> bool>,
     ) -> bool {
+        let surfaces = [surface_a, surface_b];
         let mut boundary_contacts = Vec::new();
         for (i, point) in points.iter().enumerate() {
             let read = |face, surface| {
@@ -286,6 +291,7 @@ impl BRep {
                     if touch.is_some_and(|t| t(i, true)) => {}
                 (Some(TrimContainment::Interior), Some(TrimContainment::Boundary))
                     if touch.is_some_and(|t| t(i, false)) => {}
+                _ if self_intersection_trim_touch::off_either(point, surfaces, linear_tol) => {}
                 _ => return true,
             }
         }
@@ -296,19 +302,6 @@ impl BRep {
                 .skip(i + 1)
                 .any(|b| a.distance_to(b) > linear_tol * 10.0)
         })
-    }
-
-    /// True when the two faces share at least one topological vertex
-    /// (on any loop: a hole's rim, a vertex loop) — the licence for extended served-boundary
-    /// contact between them (see `intersection_overlaps_face_trims`).
-    fn faces_share_any_vertex(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
-        let Some(vertices_a) = self.face_loop_vertices(face_a) else {
-            return false;
-        };
-        let Some(vertices_b) = self.face_loop_vertices(face_b) else {
-            return false;
-        };
-        vertices_a.iter().any(|vertex| vertices_b.contains(vertex))
     }
 
     fn faces_share_vertex_at_point(
@@ -373,24 +366,25 @@ impl BRep {
         surface: &SurfaceGeometry,
         query: UvPoint,
     ) -> Option<TrimContainment> {
-        let param_tol = self
-            .tolerance
-            .parametric_base()
-            .max(self.tolerance.linear())
-            .max(1.0e-9)
-            * 10.0;
-        self.face_trim_classify_uv_band(face_handle, surface, query, param_tol)
+        self.face_trim_classify_uv_band(face_handle, surface, query, self.trim_band(), &|_| false)
+    }
+
+    /// The parametric band a trim reading calls `Boundary`.
+    pub(in crate::validation) fn trim_band(&self) -> f64 {
+        let base = self.tolerance.parametric_base();
+        base.max(self.tolerance.linear()).max(1.0e-9) * 10.0
     }
 
     /// [`Self::face_trim_classify_uv`] with an explicit parametric
     /// boundary band `param_tol` (a query within it of a trim is
-    /// `Boundary`).
+    /// `Boundary`), the holes `clear` names known not to hold it unread.
     pub(in crate::validation) fn face_trim_classify_uv_band(
         &self,
         face_handle: FaceHandle,
         surface: &SurfaceGeometry,
         query: UvPoint,
         param_tol: f64,
+        clear: &dyn Fn(crate::topology::LoopHandle) -> bool,
     ) -> Option<TrimContainment> {
         let face = self.faces.get(face_handle)?;
 
@@ -404,7 +398,7 @@ impl BRep {
 
         for &inner_loop in &face.inner_loops {
             // A sheet's free-boundary mirror is no hole (PK-978).
-            if self.is_mirror_loop(face_handle, inner_loop) {
+            if clear(inner_loop) || self.is_mirror_loop(face_handle, inner_loop) {
                 continue;
             }
             let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query);

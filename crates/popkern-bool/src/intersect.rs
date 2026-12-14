@@ -400,6 +400,14 @@ pub(crate) fn find_intersections_with_aabbs(
         (a, b),
         tolerance,
     );
+    // A crossing under the tolerance deep has no pierce at all: the records
+    // meeting on the edge witness it (PK-1398).
+    let edge_face_hits = crate::intersect_edge_face_shared_ends::with_shared_record_ends(
+        edge_face_hits,
+        &records,
+        (a, b),
+        tolerance,
+    );
 
     // Build the coincidence map from dedicated coincidence detection.
     let bool_tol2 = crate::tolerance::BoolTolerance::from(*tolerance);

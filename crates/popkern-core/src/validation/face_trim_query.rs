@@ -16,7 +16,7 @@
 //! interior-on-the-left rule silently mirrors on those faces).
 
 use crate::geometry::surface::SurfaceGeometry;
-use crate::topology::{BRep, FaceHandle};
+use crate::topology::{BRep, FaceHandle, LoopHandle};
 
 use super::self_intersection_trim::{TrimContainmentForSense, UvPointForSense};
 
@@ -51,7 +51,22 @@ impl BRep {
         u: f64,
         v: f64,
     ) -> Option<FaceUvContainment> {
-        let containment = self.face_trim_classify_uv(face, surface, UvPointForSense { u, v })?;
+        self.face_uv_trim_containment_clear_of(face, surface, (u, v), &|_| false)
+    }
+
+    /// [`Self::face_uv_trim_containment`] for a point the caller knows to lie
+    /// in none of the holes `clear` names: they are not read, so a query
+    /// beside one hole of many costs that hole.
+    pub fn face_uv_trim_containment_clear_of(
+        &self,
+        face: FaceHandle,
+        surface: &SurfaceGeometry,
+        (u, v): (f64, f64),
+        clear: &dyn Fn(LoopHandle) -> bool,
+    ) -> Option<FaceUvContainment> {
+        let band = self.trim_band();
+        let query = UvPointForSense { u, v };
+        let containment = self.face_trim_classify_uv_band(face, surface, query, band, clear)?;
         Some(match containment {
             TrimContainmentForSense::Outside => FaceUvContainment::Outside,
             TrimContainmentForSense::Boundary => FaceUvContainment::Boundary,
@@ -115,8 +130,13 @@ impl BRep {
         let surface = &self.faces.get(face)?.surface.as_ref()?.geometry;
         let (u, v) =
             crate::geometry::uv_projection::project_point_to_uv_multisheet(surface, point)?;
-        let containment =
-            self.face_trim_classify_uv_band(face, surface, UvPointForSense { u, v }, band)?;
+        let containment = self.face_trim_classify_uv_band(
+            face,
+            surface,
+            UvPointForSense { u, v },
+            band,
+            &|_| false,
+        )?;
         Some(FacePointContainment {
             uv: (u, v),
             distance: surface.point_at(u, v).distance_to(point),

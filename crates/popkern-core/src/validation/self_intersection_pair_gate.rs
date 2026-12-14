@@ -90,7 +90,7 @@ fn split_box(((u0, u1), (v0, v1)): ((f64, f64), (f64, f64))) -> [((f64, f64), (f
 }
 
 /// Sampled AABB inflated by the largest adjacent-sample gap.
-fn sample_aabb(
+pub(super) fn sample_aabb(
     surface: &SurfaceGeometry,
     ((u0, u1), (v0, v1)): ((f64, f64), (f64, f64)),
 ) -> Option<Aabb> {

@@ -32,14 +32,47 @@ use super::self_intersection_uv_containment::TrimContainment;
 /// stays inside the band a sixty-fourth of a small circle away).
 const SIDE_STEPS: [f64; 4] = [1.0 / 64.0, 1.0 / 32.0, 1.0 / 16.0, 1.0 / 8.0];
 
-/// Stations along a boundary edge for the coarse distance search.
-const EDGE_STATIONS: usize = 32;
-/// Ternary-search rounds refining the nearest station.
-const EDGE_ROUNDS: usize = 40;
 /// The parametric band of a sharp trim reading.
 const SHARP_BAND: f64 = 1e-12;
 
+/// The distance from `point` to an edge's curve over its window, solved:
+/// forty rounds of ternary search on the distance stood 1e-5 along an
+/// edge two metres long from its foot, past any reach, so a box-edge end
+/// exact to 4e-8 read off the boundary and was dragged 18.7 along its
+/// record (generated corpus PT-X 1231, PK-1397).
+fn distance_to_edge(curve: &crate::geometry::CurveOnEdge, point: &Point3) -> f64 {
+    let (t0, t1) = (curve.t_start, curve.t_end);
+    let t = crate::geometry::curve::closest_point_in_window(&curve.geometry, point, t0, t1);
+    curve.geometry.point_at(t).distance_to(point)
+}
+
+/// Whether `point` stands off one of `surfaces` by more than the linear
+/// reach: it is no place the two meet. The pair is solved at twice the
+/// tolerance, and a cone's tip ending 0.6 of one from another's wall met
+/// it there in points 1.3 off (generated corpus CF-X3 6816).
+pub(super) fn off_either(point: &Point3, surfaces: [&SurfaceGeometry; 2], linear: f64) -> bool {
+    use crate::geometry::surface::SurfaceEval as _;
+    let reach = linear * (1.0 + crate::tolerance::LINEAR_ROUNDING);
+    surfaces.into_iter().any(|s| {
+        s.closest_point(point)
+            .is_some_and(|(u, v)| s.point_at(u, v).distance_to(point) > reach)
+    })
+}
+
 impl BRep {
+    /// True when the two faces share at least one topological vertex
+    /// (on any loop) — the licence for extended served-boundary
+    /// contact between them (see `intersection_overlaps_face_trims`).
+    pub(super) fn faces_share_any_vertex(&self, face_a: FaceHandle, face_b: FaceHandle) -> bool {
+        let Some(vertices_a) = self.face_loop_vertices(face_a) else {
+            return false;
+        };
+        let Some(vertices_b) = self.face_loop_vertices(face_b) else {
+            return false;
+        };
+        vertices_a.iter().any(|vertex| vertices_b.contains(vertex))
+    }
+
     /// Whether `point` lies within `reach` of one of `face`'s boundary
     /// curves (its outer loop and holes), measured in space: what a
     /// uv in the trim test's boundary band (ten tolerances wide) needs
@@ -68,34 +101,22 @@ impl BRep {
                         .and_then(|n| self.vertices.get(n.origin))
                         .map(|v| v.position),
                 );
-                let at = |s: f64| -> Option<Point3> {
-                    match (curve, ends) {
-                        (Some(c), _) => {
-                            Some(c.geometry.point_at(c.t_start + (c.t_end - c.t_start) * s))
-                        }
-                        (None, (Some(a), Some(b))) => Some(a + (b - a) * s),
-                        _ => None,
-                    }
-                };
-                if at(0.0).is_some() {
-                    let dist = |s: f64| at(s).map_or(f64::INFINITY, |p| p.distance_to(point));
-                    let step = 1.0 / EDGE_STATIONS as f64;
-                    let best = (0..=EDGE_STATIONS)
-                        .map(|i| i as f64 * step)
-                        .min_by(|a, b| dist(*a).total_cmp(&dist(*b)))
-                        .unwrap_or(0.0);
-                    let (mut lo, mut hi) = ((best - step).max(0.0), (best + step).min(1.0));
-                    for _ in 0..EDGE_ROUNDS {
-                        let (m1, m2) = (lo + (hi - lo) / 3.0, hi - (hi - lo) / 3.0);
-                        if dist(m1) <= dist(m2) {
-                            hi = m2;
+                let distance = match (curve, ends) {
+                    (Some(c), _) => Some(distance_to_edge(c, point)),
+                    (None, (Some(a), Some(b))) => {
+                        let (chord, along) = (b - a, *point - a);
+                        let length = chord.dot(&chord);
+                        let s = if length > 0.0 {
+                            (along.dot(&chord) / length).clamp(0.0, 1.0)
                         } else {
-                            lo = m1;
-                        }
+                            0.0
+                        };
+                        Some((a + chord * s).distance_to(point))
                     }
-                    if dist(0.5 * (lo + hi)) <= reach {
-                        return true;
-                    }
+                    _ => None,
+                };
+                if distance.is_some_and(|d| d <= reach) {
+                    return true;
                 }
                 cursor = he.next;
                 if cursor == start {
@@ -140,6 +161,7 @@ impl BRep {
             surface,
             super::self_intersection_uv_containment::UvPoint { u, v },
             SHARP_BAND,
+            &|_| false,
         );
         // Only off the face: a point sharply inside but past the reach
         // from the boundary stays on the band, where a curve grazing the

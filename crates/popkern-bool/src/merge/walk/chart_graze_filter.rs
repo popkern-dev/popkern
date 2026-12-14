@@ -25,8 +25,8 @@ pub(super) fn filter_hairpins_and_grazes(
     // pairs — 3D extent under 1e-3 of the node cloud's diagonal:
     // an unscoped retrace cull removed a LOAD-BEARING full-size
     // pair on the keyed-bore fixture and its merge stranded. The
-    // RETRACE test (not area) is the fold discriminator: a thin but
-    // genuine ring's reversed run walks the far side.
+    // RETRACE test (not area) is the fold discriminator, read in space:
+    // a thin but genuine ring's reversed run walks the far side.
     {
         let diag = {
             let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
@@ -71,27 +71,11 @@ pub(super) fn filter_hairpins_and_grazes(
                 if extent3 > small_gate {
                     return false;
                 }
-                let (mut lo_u, mut hi_u, mut lo_v, mut hi_v) =
-                    (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
-                for &(u, v) in &emb.uv {
-                    lo_u = lo_u.min(u);
-                    hi_u = hi_u.max(u);
-                    lo_v = lo_v.min(v);
-                    hi_v = hi_v.max(v);
-                }
-                let extent = (hi_u - lo_u) + (hi_v - lo_v);
-                if extent <= 0.0 {
-                    return false;
-                }
-                let n = emb.uv.len();
-                let retrace = (0..n)
-                    .map(|i| {
-                        let (u1, v1) = emb.uv[i];
-                        let (u2, v2) = emb.uv[n - 1 - i];
-                        ((u1 - u2).powi(2) + (v1 - v2).powi(2)).sqrt()
-                    })
-                    .fold(0.0_f64, f64::max);
-                retrace < extent * 0.25
+                let he = &graph.half_edges[h];
+                he.curve
+                    .as_ref()
+                    .or_else(|| graph.half_edges[he.twin].curve.as_ref())
+                    .is_none_or(|c| folds_back(c, tolerance.linear()))
             })
             .map(|(&h, _)| h)
             .collect();
@@ -173,4 +157,29 @@ pub(super) fn filter_hairpins_and_grazes(
             sub.report.filtered.push(FilteredRecord::InteriorGraze(h));
         }
     }
+}
+
+/// Whether the closed `curve` runs back over itself within `linear`: every
+/// point of the run out from its start to its farthest point lies on the
+/// run back. The chart could not say: the lens two bodies just overlap in
+/// is a ring a few times longer than wide, and dropped as a fold it left
+/// one face whole and the other cut (generated corpus PQ-I 1734, RS-I
+/// 12997, YT-E 4243).
+fn folds_back(curve: &popkern_core::geometry::CurveOnEdge, linear: f64) -> bool {
+    use popkern_core::geometry::curve::{CurveEval as _, closest_point_in_window};
+    const SAMPLES: usize = 32;
+    let (g, t0, t1) = (&curve.geometry, curve.t_start, curve.t_end);
+    let at = |k: usize| t0 + (t1 - t0) * k as f64 / SAMPLES as f64;
+    let start = g.point_at(t0);
+    let tip = (0..=SAMPLES)
+        .max_by(|&a, &b| {
+            let d = |k| g.point_at(at(k)).distance_to(&start);
+            d(a).total_cmp(&d(b))
+        })
+        .unwrap_or(0);
+    (1..tip).all(|k| {
+        let p = g.point_at(at(k));
+        let t = closest_point_in_window(g, &p, at(tip), t1);
+        g.point_at(t).distance_to(&p) <= linear
+    })
 }

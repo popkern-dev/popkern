@@ -37,6 +37,7 @@ mod operand_winding;
 mod probe_clearance;
 pub(crate) mod record_rotation;
 pub mod select;
+mod touch_zone;
 mod vertex_identity;
 pub(crate) mod vertex_reach;
 

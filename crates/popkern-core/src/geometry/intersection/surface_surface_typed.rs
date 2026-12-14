@@ -19,6 +19,7 @@ use crate::error::CoreError;
 use crate::geometry::Point3;
 use crate::geometry::intersection::contact_classify::ContactScale;
 use crate::geometry::intersection::contact_discovery::{ContactSearch, find_surface_contacts};
+use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::surface_surface::{
     SurfaceSurfaceIntersection, SurfaceSurfaceIntersectionResult, intersect_surfaces_with_seeds,
 };
@@ -106,8 +107,16 @@ pub fn intersect_surfaces_typed_with(
     tolerance: &Tolerance,
     options: TypedIntersectionOptions<'_>,
 ) -> Result<TypedSurfaceIntersection, CoreError> {
-    let mut curves =
-        intersect_surfaces_with_seeds(s1, w1.0, w1.1, s2, w2.0, w2.1, tolerance, options.seeds)?;
+    let mut curves = intersect_surfaces_with_seeds(
+        s1,
+        w1.0,
+        w1.1,
+        s2,
+        w2.0,
+        w2.1,
+        tolerance,
+        (options.seeds, &[]),
+    )?;
     let ring_extent = touch_ring::window_extent(s1, w1).max(touch_ring::window_extent(s2, w2));
     let ring_scale = (tolerance.linear(), tolerance.linear_reach(), ring_extent);
     curves.intersections.retain(|i| match i {
@@ -121,8 +130,8 @@ pub fn intersect_surfaces_typed_with(
         ContactSearchPolicy::WhereNoCurve => curves.intersections.is_empty(),
         ContactSearchPolicy::Never => false,
     };
-    let contacts = search.then(|| {
-        let mut found = find_surface_contacts(
+    let mut contacts = search.then(|| {
+        find_surface_contacts(
             s1,
             w1,
             s2,
@@ -131,17 +140,78 @@ pub fn intersect_surfaces_typed_with(
                 linear: tolerance.linear(),
                 extent: options.extent,
             },
-        );
+        )
+    });
+    if let Some(found) = &contacts {
+        let seeds = unmet_overlap_seeds((s1, w1), s2, found, &curves, tolerance);
+        if !seeds.is_empty() {
+            let seeds = (options.seeds, seeds.as_slice());
+            curves =
+                intersect_surfaces_with_seeds(s1, w1.0, w1.1, s2, w2.0, w2.1, tolerance, seeds)?;
+            curves.intersections.retain(|i| match i {
+                SurfaceSurfaceIntersection::Curve(c) => {
+                    !touch_ring::is_touch_band(c, (s1, w1), (s2, w2), ring_scale)
+                }
+                _ => true,
+            });
+        }
+    }
+    if let Some(found) = &mut contacts {
         found
             .contacts
             .retain(|c| !rimmed_by_a_curve(c, &curves, tolerance.linear_reach()));
-        found
-    });
+    }
     Ok(TypedSurfaceIntersection { curves, contacts })
 }
 
 /// Samples along a curve for [`rimmed_by_a_curve`].
 const RIM_SAMPLES: usize = 16;
+
+/// Linear reaches from a solved curve within which a loop's point is on it.
+const MET_REACHES: f64 = 10.0;
+
+/// Points on the loops round the overlaps past the tolerance the contact
+/// search found (`found`'s near misses past the reach and deep extrema)
+/// that no solved curve runs through:
+/// the curve solve seeds from the faces' boxes and its own Newton, both
+/// of which a loop a few tolerances deep can slip past, while the
+/// contact search found its middle. Seeded, the solve traces the loop
+/// (a NURBS tube holding a cylinder that pokes two tolerances out of it
+/// met in curves only off both faces' trims, the pair's rescue never
+/// ran, and the difference was served empty, scene 4937). A curve merely
+/// passing near is another: asked within the contact grid's spacing, a
+/// third of a unit on a whole torus, a curve off the trims hid the lens of
+/// a cylinder poking two tolerances out of it (TY-I 4301). Empty when
+/// every overlap is met, so the solve runs again only where one is not.
+fn unmet_overlap_seeds(
+    (s1, w1): SurfaceWindow<'_>,
+    s2: &SurfaceGeometry,
+    found: &ContactSearch,
+    curves: &SurfaceSurfaceIntersectionResult,
+    tolerance: &Tolerance,
+) -> Vec<MarchSample> {
+    use crate::geometry::curve::{CurveEval as _, closest_point_in_window};
+    use crate::geometry::intersection::surface_surface::surface_surface_overlap_seed::overlap_loop_seeds;
+    let past = |g: f64| !tolerance.within_linear(g.abs());
+    if !found.near_misses.iter().any(|m| past(m.gap)) && found.deep_extrema.is_empty() {
+        return Vec::new();
+    }
+    let near = MET_REACHES * tolerance.linear_reach();
+    let met = |p: &Point3| {
+        curves.intersections.iter().any(|i| match i {
+            SurfaceSurfaceIntersection::Curve(c) => {
+                let (t0, t1) = c.curve_3d.parameter_range();
+                let t = closest_point_in_window(&c.curve_3d, p, t0, t1);
+                c.curve_3d.point_at(t).distance_to(p) <= near
+            }
+            _ => false,
+        })
+    };
+    overlap_loop_seeds((s1, w1), s2, found, |_| true, tolerance)
+        .into_iter()
+        .filter(|s| !met(&s.point))
+        .collect()
+}
 
 /// Whether `contact`, a definite touch, is the middle of a lens one of
 /// the kept `curves` closes round: every point of the curve within

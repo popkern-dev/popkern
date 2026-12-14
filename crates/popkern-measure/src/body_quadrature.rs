@@ -55,6 +55,33 @@ pub(crate) enum Integrand {
     Area,
 }
 
+/// An integrand over a face, with its magnitude there.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Integral {
+    of: Integrand,
+    /// The integral of the integrand's magnitude over the face, read from
+    /// its facets: what a triangle's error is small beside.
+    face: f64,
+}
+
+/// `kind`'s magnitude over a face mesh's facets.
+fn facet_magnitude(fm: &popkern_mesh::FaceMesh, kind: Integrand) -> f64 {
+    fm.triangles
+        .iter()
+        .map(|t| {
+            let [a, b, c] = t.map(|i| fm.vertices[i].position);
+            let area = facet_area(a, b, c);
+            match kind {
+                Integrand::Area => area,
+                Integrand::Volume => {
+                    let reach = [a, b, c].map(|p| as_vec(p).length());
+                    area * reach.into_iter().fold(0.0, f64::max) / 3.0
+                }
+            }
+        })
+        .sum()
+}
+
 /// Flat facet term `⅙ a · (b × c)`.
 fn facet_term(a: Point3, b: Point3, c: Point3) -> f64 {
     as_vec(a).dot(&as_vec(b).cross(&as_vec(c))) / 6.0
@@ -68,7 +95,7 @@ fn surface_term(
     uv: [(f64, f64); 3],
     points: [Point3; 3],
     (gate, vertices): (f64, &FaceRows),
-    kind: Integrand,
+    kind: Integral,
 ) -> Option<f64> {
     // A corner at a chart pole (one partial vanishes: a sphere's pole,
     // a cone's apex) carries an arbitrary value of the collapsed
@@ -144,8 +171,7 @@ pub(crate) fn quadrature_face_volumes(
     mesh: &TriMesh,
     gate: f64,
 ) -> Vec<(popkern_core::topology::FaceHandle, f64)> {
-    let mut out = Vec::with_capacity(mesh.face_meshes.len());
-    for fm in &mesh.face_meshes {
+    let term_of = |fm: &popkern_mesh::FaceMesh| {
         let surface = brep
             .faces
             .get(fm.face)
@@ -169,8 +195,7 @@ pub(crate) fn quadrature_face_volumes(
             } else {
                 -exact
             };
-            out.push((fm.face, term));
-            continue;
+            return (fm.face, term);
         }
         // A sphere, cylinder or cone face the mesh misread takes its
         // exact term (`body_quadrature_analytic`).
@@ -184,9 +209,15 @@ pub(crate) fn quadrature_face_volumes(
             });
         let term =
             exact.unwrap_or_else(|| face_quadrature(brep, fm, surface, gate, Integrand::Volume));
-        out.push((fm.face, term));
+        (fm.face, term)
+    };
+    #[cfg(feature = "parallel")]
+    {
+        use rayon::prelude::*;
+        mesh.face_meshes.par_iter().map(term_of).collect()
     }
-    out
+    #[cfg(not(feature = "parallel"))]
+    mesh.face_meshes.iter().map(term_of).collect()
 }
 
 /// `kind` over one face's mesh triangles, each on the exact `surface`
@@ -200,6 +231,10 @@ fn face_quadrature(
     kind: Integrand,
 ) -> f64 {
     let mut out = 0.0;
+    let integral = Integral {
+        of: kind,
+        face: facet_magnitude(fm, kind),
+    };
     // Chords on the face's boundary: mesh edges of one triangle.
     let mut uses = popkern_math::hash::FastHashMap::<(usize, usize), u32>::default();
     for t in &fm.triangles {
@@ -248,8 +283,15 @@ fn face_quadrature(
                     .unwrap_or(a.uv);
                 let [a, b, c] =
                     into_domain(descriptor, corners.map(|q| aligned(descriptor, q, anchor)));
-                let exact = surface_term(s, descriptor, [a, b, c], points, (gate, &vertices), kind)
-                    .filter(|x| x.is_finite())?;
+                let exact = surface_term(
+                    s,
+                    descriptor,
+                    [a, b, c],
+                    points,
+                    (gate, &vertices),
+                    integral,
+                )
+                .filter(|x| x.is_finite())?;
                 // The (u, v) triangle must be this facet's patch: its
                 // centroid's image lies within the facet's diameter
                 // of the facet's centroid.
@@ -332,7 +374,7 @@ fn face_quadrature(
                     .filter(|&k| boundary[k] && !trims.is_empty())
                     .filter_map(|k| {
                         let (p, q) = chord(k);
-                        sliver::sliver_term(s, descriptor, &trims, p, q, gate, kind)
+                        sliver::sliver_term(s, descriptor, &trims, p, q, gate, integral)
                     })
                     .sum();
                 Some(match kind {

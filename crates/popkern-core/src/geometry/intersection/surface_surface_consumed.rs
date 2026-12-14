@@ -134,6 +134,29 @@ pub(super) fn point_near_polylines(p: &Point3, traces: &[ConsumedTrace], radius:
     })
 }
 
+/// Registers the trace `points` marched from `seed`, and the seed itself
+/// where the trace passes it by farther than `radius`: a seed marched is
+/// done with. The queue ends only by that. Where a march drops its own
+/// start (a step past the crossing it ends in), two crossings 1.3e-4 apart
+/// sent each other's departures back for ever (CB-V 8310).
+pub(super) fn consume_march(
+    consumed: &mut Vec<ConsumedTrace>,
+    seed: &Point3,
+    (points, closed): (Vec<Point3>, bool),
+    radius: f64,
+) {
+    let trace = if closed {
+        ConsumedTrace::closed(points)
+    } else {
+        ConsumedTrace::open(points)
+    };
+    let held = point_near_polylines(seed, std::slice::from_ref(&trace), radius);
+    consumed.push(trace);
+    if !held {
+        consumed.push(ConsumedTrace::open(vec![*seed]));
+    }
+}
+
 /// The normals' sine under which a seed's band stops widening: there the
 /// surfaces are tangent to within a thousandth, and tangency is decided by
 /// the contact classification, not by seed consumption.

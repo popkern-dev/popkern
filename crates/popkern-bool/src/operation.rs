@@ -294,6 +294,22 @@ pub(super) fn execute_boolean_pipeline(
     intersection_result
         .contact_curves
         .extend(tangent.iter().map(crate::contact_curves::as_contact_curve));
+    // A residue alone is one operand's face crossing the other's surface
+    // outside its trim: with nothing else met and nothing coincident the
+    // boundaries cross nowhere, and the bodies' relation is their
+    // touches' to say. Taken as an intersection, two millimetre cones
+    // touching from outside beside their rims went to the arrangement,
+    // which dropped both residues and read one cone inside the other by
+    // rays (the union served it alone; generated corpus CF-E 6695,
+    // PK-1397).
+    let residues_only = intersection_result.coincidence.is_empty()
+        && intersection_result
+            .records
+            .iter()
+            .all(|r| r.residue_owner_a.is_some());
+    if residues_only {
+        intersection_result.records.clear();
+    }
     // Coincident-body containment shortcut — verified geometrically
     // (see `operation_containment.rs`), with or without records: two
     // identical cones a thousandth the size met in no record, and the

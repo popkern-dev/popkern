@@ -142,6 +142,51 @@ fn newton_project(
     None
 }
 
+/// `sample`, converged to the linear tolerance, after one more Newton
+/// step, its plane across the trace (`along` its direction there), where
+/// that brings the surfaces closer together. The acceptance bounds the gap
+/// between the surfaces, not the distance from their curve: crossing at an
+/// angle of sine `s`, a point 1e-6 off one surface is 1e-6 / s from the
+/// curve along the other. Records so far off passed 3.3e-6 and 5.9e-6
+/// beside a ball's seam crossings, which were never paves, and the ball's
+/// face kept a seam joined to nothing (generated corpus SQ-X 13520,
+/// PK-1397). `None` where the step is singular (a tangency) or gains
+/// nothing, and where the sample stands within `linear` of the curve
+/// already: there it is the tolerance's to say, and moving every sample
+/// under it turned scenes deciding on less (RW-X3 18753, TL-X3 17041).
+pub(super) fn polished(
+    (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
+    sample: &MarchSample,
+    along: &Vec3,
+    linear: f64,
+) -> Option<MarchSample> {
+    let gap = |u1: f64, v1: f64, u2: f64, v2: f64| {
+        let p = surface1.point_at(u1, v1);
+        (p, p - surface2.point_at(u2, v2))
+    };
+    let (p, f) = gap(sample.u1, sample.v1, sample.u2, sample.v2);
+    let (s1u, s1v) = surface1.first_partials(sample.u1, sample.v1);
+    let (s2u, s2v) = surface2.first_partials(sample.u2, sample.v2);
+    let j = [
+        [s1u.x, s1v.x, -s2u.x, -s2v.x],
+        [s1u.y, s1v.y, -s2u.y, -s2v.y],
+        [s1u.z, s1v.z, -s2u.z, -s2v.z],
+        [along.dot(&s1u), along.dot(&s1v), 0.0, 0.0],
+    ];
+    let d = solve_4x4(j, [f.x, f.y, f.z, (p - sample.point).dot(along)])?;
+    let (u1, v1) = (sample.u1 - d[0], sample.v1 - d[1]);
+    let (u2, v2) = (sample.u2 - d[2], sample.v2 - d[3]);
+    let (point, after) = gap(u1, v1, u2, v2);
+    let off = point.distance_to(&sample.point) > linear;
+    (off && after.length() < f.length()).then_some(MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point,
+    })
+}
+
 /// The advancing direction for a Newton seed whose chart normals are
 /// `n1` and `n2`: the cross product of the UNIT normals, the
 /// intersection's tangent scaled by the sine of their angle, where that
@@ -412,3 +457,7 @@ pub fn project_point_to_surface_pair(
     }
     Some((q, (cu1, cv1), (fu2, fv2)))
 }
+
+#[cfg(test)]
+#[path = "marching_newton_tests.rs"]
+mod tests;

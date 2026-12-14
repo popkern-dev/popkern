@@ -172,6 +172,16 @@ pub(super) fn tessellate_on_atlas(
     (descriptor, options, meshing): (&ChartDescriptor, &TessellationOptions, PieceMeshing),
     split_requests: &mut Vec<SplitRequest>,
 ) -> Option<Option<FaceMesh>> {
+    // A clamped closed chart evaluated periodically: the band is slit at a
+    // meridian inside the domain and runs a period past it. Read by the
+    // evaluation's own periods, a clamped NURBS ball whose seam a boolean
+    // dissolved had none: its band kept two rings closing across the
+    // seam, and every rung declined (generated corpus PK-1400).
+    let periodic = popkern_core::geometry::chart::periods::periodic_evaluation(
+        surface,
+        brep.tolerance.linear(),
+    );
+    let surface: &SurfaceGeometry = &periodic;
     let cut_at = |cap: CapRow| cut_at(descriptor, cap);
     // Each singular row's cap row at the candidate turn lying farthest
     // from every ring's turning points in the row coordinate (a loop

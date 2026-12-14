@@ -10,6 +10,9 @@ use popkern_core::topology::BRep;
 /// before the face abstains from that edge's vote.
 const TRAVERSAL_OVERRUN: f64 = 1.01;
 
+/// The share of an edge's length a face must match to vote on it.
+const VOTE_COVERAGE: f64 = 0.5;
+
 pub(super) fn orient_face_meshes_coherently(
     brep: &BRep,
     face_meshes: &mut [crate::mesh::FaceMesh],
@@ -244,13 +247,14 @@ pub(super) fn orient_face_meshes_coherently(
             .collect();
         let d1 = advance_along(&boundary_segments[f1], &segment_starts[f1], &polyline, eval);
         let d2 = advance_along(&boundary_segments[f2], &segment_starts[f2], &polyline, eval);
-        // Require a non-trivial matched length on BOTH sides before
-        // trusting the vote (a lone straggler segment is sew noise).
+        // Both sides must match most of the edge: a face's boundary runs
+        // along all of it, and the twentieth one matched, the wrong way,
+        // turned a sliver's cone face inside out (CQ-X 8041).
         let mut edge_len = 0.0;
         for w in polyline.windows(2) {
             edge_len += w[0].1.distance_to(&w[1].1);
         }
-        let significant = edge_len * 1.0e-3;
+        let significant = edge_len * VOTE_COVERAGE;
         if d1.abs() < significant || d2.abs() < significant {
             if popkern_core::trace::trace_enabled("mesh-orientation") {
                 eprintln!(
@@ -320,12 +324,16 @@ pub(super) fn orient_face_meshes_coherently(
         let enclosed = crate::winding_side::component_is_enclosed(&component, face_meshes);
         // Only a CLOSED component's signed volume says which side it
         // faces. An open one — faces cut off from the rest of the
-        // body by missing votes — keeps the winding its faces' flags
-        // gave it (measured: turbine.stp's fillet strip, unlinked
-        // from its planes, was flipped on an open strip's volume and
-        // the solid meshed 66 % over; PK-648).
+        // body by missing votes — takes the side its faces' flags say
+        // (measured: turbine.stp's fillet strip, unlinked from its
+        // planes, was flipped on an open strip's volume and the solid
+        // meshed 66 % over; PK-648).
         let closed = component_is_closed(brep, &component, face_meshes);
-        let wrong_side = closed && if enclosed { vol6 > 0.0 } else { vol6 < 0.0 };
+        let wrong_side = match closed {
+            true if enclosed => vol6 > 0.0,
+            true => vol6 < 0.0,
+            false => flag_agreement(brep, &component, &flip, face_meshes) < 0.0,
+        };
         if popkern_core::trace::trace_enabled("mesh-orientation") {
             eprintln!(
                 "  [orient] component {component:?} vol6 {vol6:.4} enclosed={enclosed} \
@@ -348,6 +356,35 @@ pub(super) fn orient_face_meshes_coherently(
             }
         }
     }
+}
+
+/// The area of a component's facets facing out by their faces' flags less
+/// that facing in, as `flip` turns them. A mesher winds a face by its ring,
+/// and a cone's face cut off from its neighbours kept a winding its flag
+/// denied: the body's volume read 1.277 for 1.134 (generated corpus CQ-X
+/// 8041, PK-1397).
+fn flag_agreement(
+    brep: &BRep,
+    component: &[usize],
+    flip: &[Option<bool>],
+    face_meshes: &[crate::mesh::FaceMesh],
+) -> f64 {
+    let mut agreement = 0.0;
+    for &f in component {
+        let fm = &face_meshes[f];
+        let Some(sof) = brep.faces.get(fm.face).and_then(|x| x.surface.as_ref()) else {
+            continue;
+        };
+        let turned = if flip[f] == Some(true) { -1.0 } else { 1.0 };
+        for t in &fm.triangles {
+            let [a, b, c] = t.map(|i| &fm.vertices[i]);
+            let twice = (b.position - a.position).cross(&(c.position - a.position));
+            if let Some(out) = sof.folded_normal(a.uv.0, a.uv.1) {
+                agreement += turned * twice.length() * out.dot(&twice).signum();
+            }
+        }
+    }
+    agreement
 }
 
 /// The face mesh's boundary as directed segments: triangle edges used

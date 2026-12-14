@@ -1,5 +1,6 @@
 use super::clip_boundary_riding::rides_boundary_everywhere;
 use super::clip_crossing_side::certified_clip;
+use super::clip_short_side::short_side_window;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -311,14 +312,11 @@ pub(super) fn uv_clip_one_face(
         }
         Some(crossings) if crossings.len() == 1 && !is_closed => {
             // ONE boundary crossing: the curve END lies inside the
-            // face — the input was pre-truncated by a padded
-            // parameter box, so the in-face span is bounded by the
-            // curve end, not by a second crossing (measured: a seat
-            // tool wall's trim on a flipped-slope deck top was
-            // truncated mid-face by the tool's own padded box; the
-            // single surviving crossing hit the `1 => None` arm and
-            // a REAL ring record was dropped as Outside). Decide
-            // which side is inside by endpoint containment.
+            // face, the input truncated by a padded parameter box
+            // (measured: a seat tool wall's trim on a deck top, cut
+            // mid-face by the tool's own box, was dropped as Outside).
+            // Which side is inside is read by endpoint containment, a
+            // side too short for it by the crossing (`clip_short_side`).
             use popkern_core::geometry::curve::CurveEval;
             let t_cross = crossings[0].t_curve;
             let (t_min, t_max) = curve_uv.parameter_range();
@@ -360,7 +358,8 @@ pub(super) fn uv_clip_one_face(
             match (start_in, end_in) {
                 (true, false) => UvClipResult::Windows(vec![(t_min, t_cross)]),
                 (false, true) => UvClipResult::Windows(vec![(t_cross, t_max)]),
-                (false, false) => UvClipResult::Outside,
+                (false, false) => short_side_window(brep, face, curve_uv, &crossings[0])
+                    .map_or(UvClipResult::Outside, |w| UvClipResult::Windows(vec![w])),
                 // Both inside with one crossing = a numeric graze of
                 // the boundary; keep the whole curve.
                 (true, true) => UvClipResult::Windows(vec![(t_min, t_max)]),

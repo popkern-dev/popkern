@@ -16,9 +16,43 @@
 //! audit's perimeter-relative degeneracy floor.
 
 use crate::error::ValidationError;
-use crate::topology::BRep;
+use crate::geometry::SurfaceGeometry;
+use crate::topology::{BRep, FaceHandle, LoopHandle};
 
 impl BRep {
+    /// Whether `face`'s flag agrees with its holes, whose winding is
+    /// measured where the outer loop's is not (through a pole): `None`
+    /// with no measurable hole, or where two disagree. A neighbour's
+    /// normal decided such a face before, across an edge near tangent, and
+    /// a ball cut twice by a torus was served inside out with its hole
+    /// wound like its outer loop (generated corpus TB-V 16376, PK-1397).
+    pub(super) fn hole_witness(
+        &self,
+        face: FaceHandle,
+        surface: &SurfaceGeometry,
+        orientation: bool,
+    ) -> Option<bool> {
+        let mut verdict = None;
+        for &l in &self.faces.get(face)?.inner_loops {
+            let Some(clockwise) = self.measured_clockwise(l, surface) else {
+                continue;
+            };
+            let honest = clockwise == orientation;
+            if verdict.is_some_and(|v| v != honest) {
+                return None;
+            }
+            verdict = Some(honest);
+        }
+        verdict
+    }
+
+    /// Whether `l` runs clockwise in `surface`'s chart; `None` where it has
+    /// no winding there or is under the audit's degeneracy floor.
+    fn measured_clockwise(&self, l: LoopHandle, surface: &SurfaceGeometry) -> Option<bool> {
+        let area = self.loop_signed_uv_area(l, surface).ok()?;
+        (area.signed.abs() > area.perimeter.powi(2) * 1.0e-12).then_some(area.signed < 0.0)
+    }
+
     /// One [`ValidationError::InnerLoopWinding`] per determinate inner
     /// loop that winds the same way as its face's flag says the outer
     /// loop does.

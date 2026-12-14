@@ -97,6 +97,13 @@ pub fn find_surface_contacts(
     if planes::planes_meet_at_an_angle(s1, w1, s2, scale.linear) {
         return ContactSearch::default();
     }
+    // Proved farther apart than any gap reported: each side's grid is a
+    // closest point per station, and a boolean asks of every face pair
+    // whose boxes meet (PK-1402).
+    let clearance = NEAR_MISS_FACTOR * scale.linear;
+    if crate::validation::windows_apart((s1, w1), (s2, w2), clearance) {
+        return ContactSearch::default();
+    }
     let mut out = one_sided(s1, w1, s2, w2, scale);
     let back = one_sided(s2, w2, s1, w1, scale);
     let near = 10.0 * scale.linear;
@@ -182,9 +189,14 @@ fn one_sided(
     let station = |i: usize, j: usize| (u0 + (i as f64 + 0.5) * du, v0 + (j as f64 + 0.5) * dv);
     // The gap on the grid.
     let mut g = vec![None; GRID * GRID];
+    let held = HeldStations::of(s2, w2, scale.linear);
     for i in 0..GRID {
         for j in 0..GRID {
-            g[i * GRID + j] = gap.at(s1, station(i, j)).map(|(x, _)| x);
+            let uv = station(i, j);
+            if held.misses(s1, uv, (du, dv)) {
+                continue;
+            }
+            g[i * GRID + j] = gap.at(s1, uv).map(|(x, _)| x);
         }
     }
     // Its discrete gradient's size: central differences, wrapping
@@ -466,8 +478,11 @@ fn into_window(s: &SurfaceGeometry, uv: (f64, f64), w: ParamWindow) -> Option<(f
 #[path = "contact_discovery_newton.rs"]
 mod newton;
 
+#[path = "contact_discovery_held.rs"]
+mod held;
 #[path = "contact_discovery_planes.rs"]
 mod planes;
+use held::HeldStations;
 use newton::newton_critical;
 pub(crate) use planes::planes_meet_at_an_angle;
 

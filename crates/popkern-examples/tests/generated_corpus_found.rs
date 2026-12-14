@@ -21,6 +21,8 @@ mod edge_face_witnesses;
 mod glue_declines;
 #[path = "generated_corpus_found/junction_identity.rs"]
 mod junction_identity;
+#[path = "generated_corpus_found/open_fragments.rs"]
+mod open_fragments;
 #[path = "generated_corpus_found/pinch_faces.rs"]
 mod pinch_faces;
 #[path = "generated_corpus_found/pole_faces.rs"]
@@ -39,6 +41,8 @@ mod touch_bands;
 mod touch_crossings;
 #[path = "generated_corpus_found/trim_residues.rs"]
 mod trim_residues;
+#[path = "generated_corpus_found/wrong_answers.rs"]
+mod wrong_answers;
 
 fn passes(json: &str) {
     let scene: Scene = serde_json::from_str(json).expect("a scene descriptor");
@@ -412,7 +416,7 @@ fn a_box_face_cutting_a_frustum_keeps_its_record_on_the_cone() {
     );
 }
 
-/// Failed in the baseline (W3 V cells, tangency design §4.8): a sphere minus a cylinder running internally tangent to it, the cylinder's circle crossing the sphere's seam twice. The served body was right, but the winding audit borrowed a verdict across the sphere band's knife edge with the cylinder wall (both faces on one side, their folded normals opposed by geometry), called the honest band flipped, and the serving reconcile turned it inside out: a shell of negative volume, no tessellation (`BRep::knife_edge_at`: a knife edge bears no tangency witness).
+/// Failed in the baseline (W3 V cells, tangency design §4.8): a sphere minus a cylinder running internally tangent to it, the cylinder's circle crossing the sphere's seam twice. The served body was right, but the winding audit borrowed a verdict across the sphere band's knife edge with the cylinder wall (both faces on one side, their folded normals opposed by geometry), called the honest band flipped, and the serving reconcile turned it inside out: a shell of negative volume, no tessellation (`BRep::opposite_sides_at`: a knife edge bears no tangency witness).
 #[test]
 fn a_sphere_band_beside_a_tangent_cylinder_wall_keeps_its_orientation() {
     passes(

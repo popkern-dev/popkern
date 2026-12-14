@@ -153,6 +153,21 @@ fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
         ),
         "the far row lies outside the sliver"
     );
+    // The pole left by one edge and entered by the next, a sample each,
+    // the second at a longitude of its own: the same sliver.
+    let mut twice = uv.clone();
+    let at_pole = twice.iter().position(|q| q.1 == pole).unwrap();
+    twice.insert(at_pole, (1.2, pole));
+    let twice = [ring(twice)];
+    assert!(
+        !parity::row_in_face_by_parity(
+            &cuts[k_far],
+            surface,
+            (&twice, &descriptor, reach),
+            orientation
+        ),
+        "a pole visited by two samples is visited once"
+    );
     // Negative control: no singular row to unfold (a descriptor of a
     // plane), the chords read as boundary.
     let plane = popkern_core::geometry::SurfaceGeometry::Plane {
@@ -166,4 +181,127 @@ fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
         parity::row_in_face_by_parity(&cuts[k_far], surface, (&sliver, &flat, reach), orientation),
         "with the chords as boundary the far row reads in the face"
     );
+}
+
+/// A small circular ring of `n` samples on `surface`, the unit ball about
+/// the origin, round the direction `(polar, azimuth)`, counter-clockwise
+/// seen from outside (reversed for a hole's sense).
+fn small_ring(
+    surface: &SurfaceGeometry,
+    (polar, azimuth): (f64, f64),
+    (radius, n, reversed): (f64, usize, bool),
+) -> BoundaryRing {
+    use popkern_core::geometry::Vec3;
+    let axis = Vec3::new(
+        polar.sin() * azimuth.cos(),
+        polar.sin() * azimuth.sin(),
+        polar.cos(),
+    );
+    let e1 = Vec3::new(
+        polar.cos() * azimuth.cos(),
+        polar.cos() * azimuth.sin(),
+        -polar.sin(),
+    );
+    let e2 = axis.cross(&e1);
+    let pos: Vec<Point3> = (0..n)
+        .map(|k| {
+            let a = std::f64::consts::TAU * k as f64 / n as f64;
+            let a = if reversed { -a } else { a };
+            Point3::new(0.0, 0.0, 0.0)
+                + axis * radius.cos()
+                + (e1 * a.cos() + e2 * a.sin()) * radius.sin()
+        })
+        .collect();
+    BoundaryRing {
+        uv: pos
+            .iter()
+            .map(|p| surface.closest_point(p).unwrap())
+            .collect(),
+        sources: vec![(EdgeHandle::default(), 0.0, 0.0); n],
+        pos,
+    }
+}
+
+/// The area the atlas meshes for a face of the unit ball's `surface`
+/// bounded by `ring`, its flag set so the face lies left of the ring seen
+/// from outside.
+fn atlas_area(surface: &SurfaceGeometry, ring: BoundaryRing) -> Option<f64> {
+    let brep = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let (face, _) = brep.faces.iter().next().unwrap();
+    let uv = surface.closest_point(&Point3::new(0.6, 0.0, 0.8)).unwrap();
+    let outward = surface
+        .normal_at(uv.0, uv.1)
+        .dot(&popkern_core::geometry::Vec3::new(0.6, 0.0, 0.8))
+        > 0.0;
+    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let options = TessellationOptions {
+        chord_height: 1e-3,
+        ..TessellationOptions::default()
+    };
+    let mesh = tessellate_on_atlas(
+        &brep,
+        face,
+        (surface, outward),
+        &[ring],
+        (&descriptor, &options, PieceMeshing::Structured),
+        &mut Vec::new(),
+    )??;
+    Some(
+        mesh.triangles
+            .iter()
+            .map(|t| {
+                let [a, b, c] = t.map(|i| mesh.vertices[i].position);
+                0.5 * (b - a).cross(&(c - a)).length()
+            })
+            .sum(),
+    )
+}
+
+/// A face whose one ring lies wholly inside a cap: the disc it bounds,
+/// and the rest of the ball round it. Read by the band alone, the cap's
+/// own row had no reference and stood out of the face while the far
+/// cap's, whose band holds the ring, stood in it: the rest of the ball
+/// was assembled without the row between (generated corpus PB-I 2026,
+/// PK-1400). On the ball's analytic surface and its clamped NURBS, whose
+/// band, its seam dissolved, is slit only where the chart's closure is
+/// read as its period.
+#[test]
+fn a_ring_inside_a_cap_bounds_its_disc_or_the_rest_of_the_ball() {
+    let sphere = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, 0.0),
+        radius: 1.0,
+        axis: popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
+    };
+    let nurbs = SurfaceGeometry::Nurbs(sphere.to_nurbs());
+    assert_eq!(
+        ChartDescriptor::evaluation_periods_of(&nurbs),
+        (None, None),
+        "clamped: closed, evaluated without a period"
+    );
+    let whole = 4.0 * std::f64::consts::PI;
+    for (name, surface) in [("sphere", &sphere), ("nurbs", &nurbs)] {
+        for polar in [0.3, std::f64::consts::PI - 0.3] {
+            // Azimuths off and across the chart's seam.
+            for azimuth in [2.0, 0.0] {
+                let at = |radius, reversed| {
+                    atlas_area(
+                        surface,
+                        small_ring(surface, (polar, azimuth), (radius, 24, reversed)),
+                    )
+                };
+                let disc = 2.0 * std::f64::consts::PI * (1.0 - 0.05f64.cos());
+                let inside = at(0.05, false).expect("the disc meshes");
+                assert!(
+                    (inside - disc).abs() < 0.03 * disc,
+                    "{name} at ({polar}, {azimuth}): disc {inside} for {disc}"
+                );
+                let rest = at(0.05, true).expect("the rest of the ball meshes");
+                assert!(
+                    (rest - (whole - disc)).abs() < 5e-3 * whole,
+                    "{name} at ({polar}, {azimuth}): rest {rest} for {}",
+                    whole - disc
+                );
+            }
+        }
+    }
 }

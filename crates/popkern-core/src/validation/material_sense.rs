@@ -362,6 +362,7 @@ impl BRep {
                             &sof.geometry,
                             super::self_intersection_trim::UvPointForSense { u, v },
                             classify_band,
+                            &|_| false,
                         ),
                         Some(super::self_intersection_trim::TrimContainmentForSense::Interior)
                     );

@@ -27,8 +27,11 @@ fn along_step(cut: &Cut, a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
 /// the call site): a reference point a hair to the face side of a ring
 /// sample lying in the band (the face lies left of its loops when the
 /// flag is set), the vertical segment from it to the row at its own
-/// along coordinate, and the rings' crossings of that segment. `false`
-/// when no ring sample lies in the band.
+/// along coordinate, and the rings' crossings of that segment. With no
+/// ring in the band (a small face, or the rest of a ball round one, whose
+/// loop lies wholly inside the cap) the reference is the cap's: answering
+/// `false` there dropped the cap's row while the far cap's, whose band
+/// holds the loop, was kept (generated corpus PB-I 2026, PK-1400).
 pub(super) fn row_in_face_by_parity(
     cut: &Cut,
     surface: &SurfaceGeometry,
@@ -42,29 +45,42 @@ pub(super) fn row_in_face_by_parity(
     let coordinate_of =
         |uv: (f64, f64), p: &Point3| cut.coordinate(surface.closest_point(p).unwrap_or(uv));
     let in_band = |c: f64| (c - cut.cap.at) * cut.toward_band > cut.eps;
-    // The reference: the band sample of the longest ring segment (a
-    // well-conditioned left side), offset a thousandth of its length.
-    let mut reference: Option<((f64, f64), f64)> = None;
-    for (uv, pos) in &unfolded {
-        let n = uv.len();
-        for i in 0..n {
-            // The step on one branch: across the seam a raw step runs back
-            // nearly a period (a dome's rim: it was the longest, its left
-            // the wrong pole).
-            let (a, b) = (uv[i], along_step(cut, uv[i], uv[(i + 1) % n]));
-            let len = (b.0 - a.0).phypot(b.1 - a.1);
-            if len > 0.0
-                && in_band(coordinate_of(a, &pos[i]))
-                && in_band(coordinate_of(b, &pos[(i + 1) % n]))
-                && reference.is_none_or(|(_, l)| len > l)
-            {
-                let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
-                let side = if orientation { 1.0 } else { -1.0 };
-                let left = (-(b.1 - a.1) / len * side, (b.0 - a.0) / len * side);
-                reference = Some(((m.0 + 1e-3 * len * left.0, m.1 + 1e-3 * len * left.1), len));
+    // The reference: the longest ring segment in the band (a
+    // well-conditioned left side), offset a thousandth of its length; a
+    // ring wholly inside the cap has none there, and its longest segment
+    // in the cap serves (the path from it to the row runs away from the
+    // pole, so parity reads the same).
+    let reference = |admits: &dyn Fn(f64) -> bool| {
+        let mut best: Option<((f64, f64), f64)> = None;
+        for (uv, pos) in &unfolded {
+            let n = uv.len();
+            for i in 0..n {
+                // The step on one branch: across the seam a raw step runs
+                // back nearly a period (a dome's rim: it was the longest,
+                // its left the wrong pole).
+                let (a, b) = (uv[i], along_step(cut, uv[i], uv[(i + 1) % n]));
+                let len = (b.0 - a.0).phypot(b.1 - a.1);
+                if len > 0.0
+                    && best.is_none_or(|(_, l)| len > l)
+                    && admits(coordinate_of(a, &pos[i]))
+                    && admits(coordinate_of(b, &pos[(i + 1) % n]))
+                {
+                    let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
+                    let side = if orientation { 1.0 } else { -1.0 };
+                    let left = (-(b.1 - a.1) / len * side, (b.0 - a.0) / len * side);
+                    best = Some(((m.0 + 1e-3 * len * left.0, m.1 + 1e-3 * len * left.1), len));
+                }
             }
         }
-    }
+        best
+    };
+    // A segment along the pole row itself (an unfolded pole sample's) has
+    // no length in space to be left of.
+    let off_singular_row = |c: f64| {
+        let span = cut.cap.at - cut.cap.singular.at;
+        (c - cut.cap.singular.at) / span > 1e-9
+    };
+    let reference = reference(&in_band).or_else(|| reference(&off_singular_row));
     let Some((r, _)) = reference else {
         return false;
     };
@@ -143,28 +159,41 @@ type Unfolded = (Vec<(f64, f64)>, Vec<Point3>);
 /// sliver at its pole (two meridians and a rim close to the row) read its
 /// chord to the pole as its longest segment, the reference left of it
 /// fell outside the sliver, and the far cap's row read as in the face
-/// (generated corpus SL-X 688, PK-1308).
+/// (generated corpus SL-X 688, PK-1308). Two edges meeting at the pole
+/// leave a sample each there: one visit, unfolded once between the
+/// samples either side of the run (one by one, the ring ran out and back
+/// along the row and its longest step was that fold: CB-V 8310, PK-1400).
 fn rows_unfolded(ring: &BoundaryRing, descriptor: &ChartDescriptor, reach: f64) -> Unfolded {
     let n = ring.uv.len();
+    let rows: Vec<Option<(f64, bool)>> = ring
+        .pos
+        .iter()
+        .map(|p| {
+            (n >= 3)
+                .then(|| {
+                    popkern_core::geometry::chart::ops::singular_point_near(descriptor, p, reach)
+                })
+                .flatten()
+                .map(|(row, collapses_u)| (row.at, collapses_u))
+        })
+        .collect();
     let mut uv = Vec::with_capacity(n + 2);
     let mut pos = Vec::with_capacity(n + 2);
     for i in 0..n {
-        let singular = (n >= 3)
-            .then(|| {
-                popkern_core::geometry::chart::ops::singular_point_near(
-                    descriptor,
-                    &ring.pos[i],
-                    reach,
-                )
-            })
-            .flatten();
-        match singular {
-            Some((row, collapses_u)) => {
-                let (prev, next) = (ring.uv[(i + n - 1) % n], ring.uv[(i + 1) % n]);
+        let before = (i + n - 1) % n;
+        match rows[i] {
+            // Inside a run: unfolded at its first sample.
+            Some(_) if rows[before] == rows[i] => {}
+            Some((at, collapses_u)) => {
+                let after = (1..n)
+                    .map(|k| (i + k) % n)
+                    .find(|&j| rows[j] != rows[i])
+                    .unwrap_or(before);
+                let (prev, next) = (ring.uv[before], ring.uv[after]);
                 let (a, b) = if collapses_u {
-                    ((prev.0, row.at), (next.0, row.at))
+                    ((prev.0, at), (next.0, at))
                 } else {
-                    ((row.at, prev.1), (row.at, next.1))
+                    ((at, prev.1), (at, next.1))
                 };
                 uv.extend([a, b]);
                 pos.extend([ring.pos[i], ring.pos[i]]);

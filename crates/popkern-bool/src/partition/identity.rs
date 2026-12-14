@@ -99,6 +99,7 @@ pub(super) fn insert_with_table(
     }
     crate::cellular::vertex_reach::record_node_zones(
         graph,
+        bodies,
         &over.table.vertex_reaches(&over.records),
         snap,
     );

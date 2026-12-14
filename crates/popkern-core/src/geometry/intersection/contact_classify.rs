@@ -190,10 +190,12 @@ fn classify_contact_at(
     }
     let (e1, e2) = frame(s1, uv1, n);
     let floor = scale.curvature_floor();
-    let (form1, form2) = (
-        frame_form(s1, uv1, n, e1, e2),
-        frame_form(s2, uv2, n, e1, e2),
-    );
+    // At a pole the chart has no form of its own: the one across it.
+    let form = |s: &SurfaceGeometry, uv: (f64, f64)| {
+        frame_form(s, uv, n, e1, e2)
+            .or_else(|| ring::form_across(s, uv, &|w| frame_form(s, w, n, e1, e2)))
+    };
+    let (form1, form2) = (form(s1, uv1), form(s2, uv2));
     // The surfaces' own sharpest bending there: a ring wider than a
     // quarter of its radius leaves the surface's neighbourhood (a ball
     // of radius 1 in a cup, read on a ring of radius 2.5, PK-1179).

@@ -21,7 +21,11 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Whether `curve_uv` crosses (or touches) an inner loop of `face` in
-/// its chart.
+/// its chart, each rim met at every period copy the record reaches: the
+/// two are lifted apart freely on a closed surface, and a ball's circle
+/// lifted one turn from the rim of the ball it was joined to met nothing,
+/// went to the vote, and was dropped though a third of it lay on the face
+/// (generated corpus SS-X3 12322, PK-1401).
 pub(super) fn crosses_inner_loop(
     brep: &BRep,
     face: FaceHandle,
@@ -34,7 +38,11 @@ pub(super) fn crosses_inner_loop(
         .get(face)
         .and_then(|f| f.surface.as_ref())
         .map(|s| &s.geometry);
-    let curve = CurveGeometry::Nurbs(curve_uv.clone());
+    let periods = surface.map_or(
+        (None, None),
+        super::chart_periods::classification_chart_periods,
+    );
+    let copies = period_copies(curve_uv, periods);
     let curve_range = curve_uv.parameter_range();
     let pad = super::clip_rim_reach::RIM_REACH_TOLERANCES * tolerance.linear();
     crate::clip::face_uv_inner_boundary_refs(brep, face)
@@ -46,7 +54,11 @@ pub(super) fn crosses_inner_loop(
                 return false;
             }
             // A rim the record cannot reach is not converted (PK-1168).
-            if super::clip_rim_reach::rim_clear_of_query(pc, curve_uv, pad) {
+            let reached: Vec<&NurbsCurve> = copies
+                .iter()
+                .filter(|q| !super::clip_rim_reach::rim_clear_of_query(pc, q, pad))
+                .collect();
+            if reached.is_empty() {
                 return false;
             }
             let rim = match surface {
@@ -54,15 +66,35 @@ pub(super) fn crosses_inner_loop(
                 None => pc.to_nurbs(),
             };
             let rim_range = rim.parameter_range();
-            intersect_curves(
-                &CurveGeometry::Nurbs(rim),
-                rim_range,
-                &curve,
-                curve_range,
-                tolerance,
-            )
-            .is_ok_and(|r| !r.intersections.is_empty())
+            let rim = CurveGeometry::Nurbs(rim);
+            reached.into_iter().any(|q| {
+                let query = CurveGeometry::Nurbs(q.clone());
+                intersect_curves(&rim, rim_range, &query, curve_range, tolerance)
+                    .is_ok_and(|r| !r.intersections.is_empty())
+            })
         })
+}
+
+/// `curve_uv` and its copies up to two whole periods away either way (a
+/// rim and a record are each lifted within a period of the chart's own).
+fn period_copies(curve_uv: &NurbsCurve, (pu, pv): (Option<f64>, Option<f64>)) -> Vec<NurbsCurve> {
+    let shifts = |p: Option<f64>| match p {
+        Some(p) => (-2..=2).map(|k| f64::from(k) * p).collect(),
+        None => vec![0.0],
+    };
+    let dv = shifts(pv);
+    shifts(pu)
+        .into_iter()
+        .flat_map(|u| dv.iter().map(move |&v| (u, v)))
+        .map(|(u, v)| {
+            let mut copy = curve_uv.clone();
+            for p in &mut copy.control_points {
+                p.x += u;
+                p.y += v;
+            }
+            copy
+        })
+        .collect()
 }
 
 #[cfg(test)]

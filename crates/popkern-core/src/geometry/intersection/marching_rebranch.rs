@@ -72,6 +72,52 @@ pub(crate) fn rebranch_out_of_window(
                v: &mut f64,
                p: &Point3|
      -> bool {
+        // Past a pole the chart runs back over the surface with its
+        // normal turned: the march's n1 × n2 turned with it, and a trace
+        // crossing a ball's pole walked 2e-5 back and forth over it four
+        // times, a fold its surfaces could not show (generated corpus
+        // CS-X 7156, PK-1400).
+        if let Some((nu, nv)) = crate::geometry::chart::ops::before_singular_row(
+            surface,
+            tolerance,
+            (*u, *v),
+            p,
+            tolerance.linear(),
+        ) {
+            (*u, *v) = (nu, nv);
+        }
+        // Past a clamped chart's closure the solve ran on the end span
+        // carried on, and the parameters it wraps to name another point.
+        // A step over the seam (under a quarter of the domain) leaves them
+        // apart by no more than the step
+        // (a prism's corner on its seam: the trace's splitter pins it);
+        // beside an ellipsoid's pole, where a span of u is no distance, a
+        // seed at u = 1.046 wrapped to 0.046 stood 0.14 off its point and
+        // the trace from it wandered 538 steps in 1.6e-3 (generated corpus
+        // CB-V 8310, PK-1400).
+        let strays = |(wu, wv): (f64, f64)| {
+            let gap = surface.point_at(wu, wv).distance_to(p);
+            let (du, dv) = surface.first_partials(wu, wv);
+            let past = crate::geometry::chart::ops::overshoot(surface, (*u, *v));
+            let ((u0, u1), (v0, v1)) = surface.parameter_range();
+            let a_step = past.0 <= 0.25 * (u1 - u0) && past.1 <= 0.25 * (v1 - v0);
+            let step = past.0 * du.length() + past.1 * dv.length();
+            gap > tolerance.linear() && !(a_step && gap <= 2.0 * step)
+        };
+        if let Some((wu, wv)) = crate::geometry::chart::ops::wrapped_past_closure(surface, (*u, *v))
+            .filter(|w| strays(*w))
+        {
+            let near = crate::geometry::uv_projection::project_point_to_uv_near(surface, p, wu, wv);
+            let holds =
+                |q: &(f64, f64)| surface.point_at(q.0, q.1).distance_to(p) <= tolerance.linear();
+            let Some(q) = near
+                .filter(holds)
+                .or_else(|| surface.closest_point(p).filter(holds))
+            else {
+                return false;
+            };
+            (*u, *v) = q;
+        }
         if !far(*u, ur, periodic.0) && !far(*v, vr, periodic.1) {
             return true;
         }
@@ -174,3 +220,7 @@ pub(crate) fn rebranch_sample_pub(
         phantom_cache,
     )
 }
+
+#[cfg(test)]
+#[path = "marching_rebranch_tests.rs"]
+mod tests;

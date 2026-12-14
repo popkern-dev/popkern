@@ -120,3 +120,99 @@ fn assert_arms_meet(a: (&SurfaceGeometry, Window), b: (&SurfaceGeometry, Window)
         assert!(met, "curve {k}'s end {p:?} meets no other end");
     }
 }
+
+/// A ball and a thinner rod tangent inside it at its pole cross there:
+/// four arms. Marched from far off, in either operand order, the trace
+/// ends at the crossing on reaching it, never turning back. The classifier
+/// had no curvature at the pole and left the crossing undecided; the march
+/// stepped over it, the normals' cross product pointed back past it, and
+/// the trace ran between the two points either side (generated corpus YS-V
+/// 3932, PK-1397).
+#[test]
+fn a_march_reaching_a_crossing_on_a_pole_ends_at_it() {
+    use crate::geometry::intersection::degeneracy::RobustDegeneracyHandler;
+    use crate::geometry::intersection::marching::{MarchEnd, MarchSample, march_one_direction};
+    use crate::geometry::surface::SurfaceEval;
+    let tol = Tolerance::default();
+    let (tau, pi) = (std::f64::consts::TAU, std::f64::consts::PI);
+    let pole = Point3::new(0.0, 0.0, 1.0);
+    for tilt in [0.0, 5e-7, 3e-4] {
+        let ball = SurfaceGeometry::Sphere {
+            center: Point3::new(0.0, 0.0, 0.0),
+            radius: 1.0,
+            // The chart's pole a hair off the tangency.
+            axis: Vec3::new(f64::sin(tilt), 0.0, f64::cos(tilt)),
+        };
+        let r = 0.8;
+        let rod = SurfaceGeometry::Cylinder {
+            origin: Point3::new(0.0, 0.0, 1.0 - r),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            radius: r,
+        };
+        // On both: round the rod by `a` from the pole.
+        let a = 1.1_f64;
+        let (x, z) = (r * a.sin(), 1.0 - r + r * a.cos());
+        let from = Point3::new(x, (1.0 - x * x - z * z).sqrt(), z);
+        let (b, c) = ((0.0, tau), (0.0, pi));
+        let wide = ((0.0, tau), (-2.0, 2.0));
+        for (s1, w1, s2, w2) in [(&rod, wide, &ball, (b, c)), (&ball, (b, c), &rod, wide)] {
+            let (p, q) = (
+                s1.closest_point(&from).unwrap(),
+                s2.closest_point(&from).unwrap(),
+            );
+            let start = MarchSample {
+                point: from,
+                u1: p.0,
+                v1: p.1,
+                u2: q.0,
+                v2: q.1,
+            };
+            for sign in [1.0, -1.0] {
+                let (samples, end) = march_one_direction(
+                    s1,
+                    w1.0,
+                    w1.1,
+                    s2,
+                    w2.0,
+                    w2.1,
+                    &start,
+                    (sign, false),
+                    &tol,
+                    &RobustDegeneracyHandler,
+                );
+                let last = samples.last().unwrap().point;
+                assert!(
+                    end == MarchEnd::Node && last.distance_to(&pole) < 1e-6,
+                    "tilt {tilt} sign {sign}: {} samples to {last:?}",
+                    samples.len()
+                );
+                for w in samples.windows(3) {
+                    let (p, q) = (w[1].point - w[0].point, w[2].point - w[1].point);
+                    assert!(
+                        p.dot(&q) > 0.0,
+                        "tilt {tilt}: turned back at {:?}",
+                        w[1].point
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_trace_ending_in_a_crossing_loses_the_step_past_it() {
+    use super::{MarchSample, drop_overshoot};
+    let at = |x: f64| MarchSample {
+        u1: x,
+        v1: 0.0,
+        u2: x,
+        v2: 0.0,
+        point: crate::geometry::Point3::new(x, 0.0, 0.0),
+    };
+    let mut past = vec![at(0.0), at(1.0), at(2.1)];
+    drop_overshoot(&mut past, &at(2.0));
+    assert_eq!(past.len(), 2, "the step past the crossing goes");
+    let mut short = vec![at(0.0), at(1.0), at(1.9)];
+    drop_overshoot(&mut short, &at(2.0));
+    assert_eq!(short.len(), 3, "a step short of it stays");
+}

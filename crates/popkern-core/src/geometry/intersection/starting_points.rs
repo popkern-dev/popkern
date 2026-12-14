@@ -377,36 +377,10 @@ pub(crate) fn push_junction_seeds(
         return;
     }
     let mut injected: Vec<StartingPoint> = Vec::new();
-    // Project a junction point onto one surface, verified on-carrier.
-    // A cold NURBS projection can SUCCEED into the wrong basin (a
-    // multi-turn helical flank walks the adjacent turn, landing
-    // 0.05–0.9 of surface away — the PK-463 class), so a projection
-    // that lands off-carrier retries through the knot-span-seeded
-    // multi-start before the seed is given up.
     let on_gate = tolerance.linear() * 10.0;
-    let project_on =
-        |surface: &SurfaceGeometry, p: &crate::geometry::Point3| -> Option<(f64, f64)> {
-            let uv = crate::geometry::uv_projection::project_point_to_uv(surface, p);
-            if let Some((u, v)) = uv
-                && surface.point_at(u, v).distance_to(p) <= on_gate
-            {
-                return Some((u, v));
-            }
-            if let SurfaceGeometry::Nurbs(nurbs) = surface {
-                let seeds = nurbs.projection_seeds()?;
-                let (u, v) = crate::geometry::surface::closest_point_from_seeds(
-                    nurbs,
-                    p,
-                    &seeds,
-                    (false, false),
-                    6,
-                )?;
-                if surface.point_at(u, v).distance_to(p) <= on_gate {
-                    return Some((u, v));
-                }
-            }
-            None
-        };
+    let project_on = |surface: &SurfaceGeometry, p: &crate::geometry::Point3| {
+        crate::geometry::uv_projection_on_surface::project_point_on_surface(surface, p, on_gate)
+    };
     for p in seed_points {
         let Some((u1s, v1s)) = project_on(surface1, p) else {
             continue;

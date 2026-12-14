@@ -52,6 +52,31 @@ fn boundary_tangent_at(brep: &BRep, face: FaceHandle, p: &Point3) -> Option<[f64
     best.map(|(_, v)| v)
 }
 
+/// The end of an open piece that may not pin, when both ends are nearest to
+/// one junction: it ends the piece once, at the nearer end. A curve crossing
+/// one operand's edge 5e-6 after the other's has a piece that short between
+/// them; with one of the two junctions in the inventory, both its ends went
+/// to it and the piece was lost (a torus and a free-form ball, TB-X 16406).
+fn shared_junction_end(
+    piece: &CurveOnSurface,
+    junctions: &[(Point3, FaceHandle, bool)],
+    linear: f64,
+) -> Option<bool> {
+    let (t0, t1) = piece.curve_3d.parameter_range();
+    let (p0, p1) = (piece.curve_3d.point_at(t0), piece.curve_3d.point_at(t1));
+    if p0.distance_to(&p1) <= linear {
+        return None;
+    }
+    let nearest = |p: &Point3| {
+        junctions
+            .iter()
+            .map(|(j, ..)| (j.distance_to(p), *j))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+    };
+    let ((d0, j0), (d1, j1)) = (nearest(&p0)?, nearest(&p1)?);
+    (j0.distance_to(&j1) <= linear).then_some(d1 > d0)
+}
+
 /// Pin `piece`'s ends onto exact junctions their offset is explained
 /// by the crossing angle (see the module docs). A face without a
 /// surface leaves the piece as it is.
@@ -83,7 +108,11 @@ pub(super) fn pin_shallow_crossing_ends(
         return;
     }
     let (t0, t1) = piece.curve_3d.parameter_range();
+    let shared = shared_junction_end(piece, &junctions, linear);
     for (end, t) in [(false, t0), (true, t1)] {
+        if shared == Some(end) {
+            continue;
+        }
         let p_end = piece.curve_3d.point_at(t);
         let tr = piece.curve_3d.tangent_at(t);
         let tr_len = (tr.x * tr.x + tr.y * tr.y + tr.z * tr.z).sqrt();

@@ -64,7 +64,7 @@ pub(crate) fn try_revolved_nurbs(
         }
     };
     let axis = revolution_axis(view, tolerance)?;
-    let meridian = Meridian::of(other, axis, tolerance)?;
+    let meridian = Meridian::of(other, axis, Extent::of(view, axis), tolerance)?;
     let roots = profile_roots(view, profile_window, axis, &meridian, tolerance)?;
     let (v0, v1) = domain(&view.knots_v, view.degree_v);
     let mut out = Vec::with_capacity(roots.len());
@@ -212,6 +212,32 @@ pub(crate) fn revolution_axis(s: &NurbsSurface, tolerance: &Tolerance) -> Option
     Some(axis)
 }
 
+/// How far a surface of revolution reaches about its axis, read from its
+/// control net (which holds it).
+#[derive(Clone, Copy)]
+struct Extent {
+    /// Axial stations.
+    z: (f64, f64),
+    /// Distance from the axis.
+    radius: f64,
+}
+
+impl Extent {
+    fn of(s: &NurbsSurface, axis: Axis) -> Self {
+        let none = Extent {
+            z: (f64::INFINITY, f64::NEG_INFINITY),
+            radius: 0.0,
+        };
+        s.control_points.iter().fold(none, |e, p| {
+            let (z, r) = axis.meridian_of(*p);
+            Extent {
+                z: (e.z.0.min(z), e.z.1.max(z)),
+                radius: e.radius.max(r),
+            }
+        })
+    }
+}
+
 /// The other surface's meridian as a signed distance in the `(z, r)`
 /// half-plane about the shared axis.
 enum Meridian {
@@ -226,30 +252,50 @@ enum Meridian {
 }
 
 impl Meridian {
-    /// The meridian of `surface` about `axis`, when the two are coaxial.
-    fn of(surface: &SurfaceGeometry, axis: Axis, tolerance: &Tolerance) -> Option<Self> {
+    /// The meridian of `surface` about `axis`, when the two are coaxial
+    /// over the revolved surface's `extent`: parallel within the angular
+    /// tolerance, and strayed by no more than the linear tolerance from
+    /// the shared axis at any point of it. The angle alone let a plane
+    /// tilted 9.4e-6 rad be read at its origin's height, 1e-5 off the
+    /// height at the axis: a ball touching it from inside was served a
+    /// circle 2.6e-3 round the touch, and A − B the union (PK-1400).
+    fn of(
+        surface: &SurfaceGeometry,
+        axis: Axis,
+        extent: Extent,
+        tolerance: &Tolerance,
+    ) -> Option<Self> {
         let (lin, ang) = (tolerance.linear(), tolerance.angular());
-        let parallel = |d: &Vec3| {
-            d.normalized()
-                .is_some_and(|d| d.cross(&axis.dir).length() <= ang)
+        // The sine of the angle between the axes, when they are parallel.
+        let tilt = |d: &Vec3| {
+            let sine = d.normalized()?.cross(&axis.dir).length();
+            (sine <= ang).then_some(sine)
         };
-        let on_axis = |p: &Point3| axis.meridian_of(*p).1 <= lin;
+        // An axis through `p` leaning by `sine` stays within the linear
+        // tolerance of the shared one along the extent.
+        let on_axis = |p: &Point3, sine: f64| {
+            let (z, offset) = axis.meridian_of(*p);
+            let reach = (extent.z.0 - z).abs().max((extent.z.1 - z).abs());
+            offset + sine * reach <= lin
+        };
         match surface {
-            SurfaceGeometry::Plane { origin, normal, .. } if parallel(normal) => {
-                Some(Self::Plane {
-                    h: axis.meridian_of(*origin).0,
-                })
+            SurfaceGeometry::Plane { origin, normal, .. }
+                if tilt(normal)? * extent.radius <= lin =>
+            {
+                // The height where the axis pierces the plane.
+                let h = (*origin - axis.origin).dot(normal) / axis.dir.dot(normal);
+                Some(Self::Plane { h })
             }
             SurfaceGeometry::Cylinder {
                 origin,
                 axis: a,
                 radius,
-            } if parallel(a) && on_axis(origin) => Some(Self::Cylinder { radius: *radius }),
+            } if on_axis(origin, tilt(a)?) => Some(Self::Cylinder { radius: *radius }),
             SurfaceGeometry::Cone {
                 apex,
                 axis: a,
                 half_angle,
-            } if parallel(a) && on_axis(apex) => {
+            } if on_axis(apex, tilt(a)?) => {
                 let (sin, cos) = (half_angle.psin(), half_angle.pcos());
                 (cos.abs() > ang && sin.abs() > ang).then(|| Self::Cone {
                     apex: axis.meridian_of(*apex).0,
@@ -257,7 +303,7 @@ impl Meridian {
                     cos: cos.abs(),
                 })
             }
-            SurfaceGeometry::Sphere { center, radius, .. } if on_axis(center) => {
+            SurfaceGeometry::Sphere { center, radius, .. } if on_axis(center, 0.0) => {
                 Some(Self::Sphere {
                     centre: axis.meridian_of(*center).0,
                     radius: *radius,
@@ -339,6 +385,27 @@ fn profile_roots(
     // Off the axis only: a root there is a point, discovery's to type.
     roots.retain(|&u| axis.meridian_of(s.point_at(u, v0)).1 > lin);
     roots.dedup_by(|a, b| (*a - *b).abs() <= 1e-12 * (hi - lo).max(1.0));
+    // A cap between the pole and its nearest root no deeper than the
+    // linear tolerance has no inside: a touch, emitted by discovery.
+    let shallow = |from: f64, to: f64| {
+        (0..=32).all(|k| {
+            let u = from + (to - from) * f64::from(k) / 32.0;
+            tolerance.within_linear(g(u).abs())
+        })
+    };
+    let on_the_axis = |u: f64| axis.meridian_of(s.point_at(u, v0)).1 <= lin;
+    if let Some(&first) = roots.first()
+        && on_the_axis(lo)
+        && shallow(lo, first)
+    {
+        roots.remove(0);
+    }
+    if let Some(&last) = roots.last()
+        && on_the_axis(hi)
+        && shallow(last, hi)
+    {
+        roots.pop();
+    }
     Some(roots)
 }
 

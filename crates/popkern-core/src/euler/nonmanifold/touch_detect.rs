@@ -362,7 +362,7 @@ impl BRep {
                 }
                 for &f in &faces_of[i] {
                     for &g in &faces_of[j] {
-                        if boxes[&f].meets(&boxes[&g]) {
+                        if boxes[&f].meets(&boxes[&g]) && !self.faces_apart(f, g) {
                             self.tangent_contacts(f, g, &boxes, &mut plan);
                             // An edge of one resting on the other: a
                             // ball on a box's edge (PK-1155).
@@ -384,6 +384,7 @@ impl BRep {
                 for &g in &faces[k + 1..] {
                     if boxes[&f].meets(&boxes[&g])
                         && !self.face_vertices(g).iter().any(|v| fv.contains(v))
+                        && !self.faces_apart(f, g)
                     {
                         self.tangent_contacts(f, g, &boxes, &mut plan);
                         // An edge of one resting on the other (PK-1155).

@@ -39,7 +39,8 @@ use marching_rebranch::rebranch_out_of_window;
 pub(crate) use marching_rebranch::rebranch_sample_pub;
 
 /// March in one direction along the intersection curve: its samples,
-/// and how it ended (`MarchEnd`).
+/// and how it ended (`MarchEnd`); `refine` brings each step onto the
+/// curve (`marching_newton::polished`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn march_one_direction(
     surface1: &SurfaceGeometry,
@@ -49,7 +50,7 @@ pub(crate) fn march_one_direction(
     u2_range: (f64, f64),
     v2_range: (f64, f64),
     start: &MarchSample,
-    direction_sign: f64,
+    (direction_sign, refine): (f64, bool),
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
 ) -> (Vec<MarchSample>, MarchEnd) {
@@ -61,26 +62,22 @@ pub(crate) fn march_one_direction(
     // when the local curvature justifies more than the
     // tolerance-scaled default: a tolerance-scaled ceiling caps the
     // marchable arc length at max_steps × 1000·tol regardless of the
-    // geometry's scale, and an M6 thread's helical flank × shank
-    // curve (arc ≈ 28 at radius 3, PK-460) silently truncated at
-    // arc 10 while the sag bound allowed 3.4× the step. Flat regions
+    // geometry's scale (an M6 thread's flank × shank curve of arc 28
+    // truncated at 10, PK-460). Flat regions
     // (curvature below resolution) keep the tolerance-scaled ceiling
     // — sag imposes no bound there and unbounded growth would jump
     // features. Past the ×16 cap: `sag_step_ceiling`.
     let mut step_ceiling = max_step;
     let mut step_size = tolerance.linear() * 50.0;
-    // Branch point candidates detected during march (spec §2.4), seeds
-    // for further traces (find_branch_points in starting_points.rs).
+    // Branch point candidates (spec §2.4), seeds for further traces.
     #[allow(unused_assignments)]
     let mut branch_points: Vec<BranchPoint> = Vec::new();
 
     let mut samples = vec![start.clone()];
     let mut termination = "step-budget"; // the trace's cause; breaks overwrite
-    // Wrong-preimage landings allow a few halve-and-retry attempts
-    // (a smaller step near the phantom boundary can stay real), but
-    // a march that keeps converging into the extrapolated basin must
-    // STOP: unbounded retries re-projected the same phantom family
-    // ~800k times on one two-start rod cut (5× wall time, measured).
+    // Wrong-preimage landings allow a few halve-and-retry attempts; a
+    // march that keeps converging into the extrapolated basin must stop
+    // (~800k re-projections on one two-start rod cut, 5× wall time).
     let mut phantom_retries = 0u32;
     let mut phantom_cache: Vec<Point3> = Vec::new();
     // ORBIT GUARD state (see the near-return check after the strict closure
@@ -204,6 +201,11 @@ pub(crate) fn march_one_direction(
                 tolerance,
             ) {
                 Some((mut sample, iters)) => {
+                    if refine {
+                        let (at, linear) = ((surface1, surface2), tolerance.linear());
+                        sample = marching_newton::polished(at, &sample, &t_normalized, linear)
+                            .unwrap_or(sample);
+                    }
                     // Wrong-preimage landings re-branch into the query
                     // windows before the domain check; a landing that
                     // cannot re-branch is an extrapolation phantom and
@@ -255,19 +257,16 @@ pub(crate) fn march_one_direction(
                     if curvature_cap < step_size {
                         step_size = step_size * 0.7 + curvature_cap * 0.3;
                     }
-                    // Measurable curvature makes the sag bound the
-                    // honest ceiling (never below the tolerance-scaled
-                    // default; see the declaration).
+                    // Measurable curvature makes the sag bound the honest
+                    // ceiling (never below the tolerance-scaled default).
                     step_ceiling = if curvature > 1e-12 {
                         max_step.max(curvature_cap)
                     } else {
                         max_step
                     };
 
-                    // Near-tangent / branch point detection: monitor the
-                    // Jacobian condition via |N1 × N2| / (|N1| * |N2|).
-                    // When this drops toward zero, the surfaces are tangent
-                    // and the intersection curve may branch.
+                    // Near-tangent / branch point detection by the Jacobian
+                    // condition |N1 × N2| / (|N1| * |N2|).
                     let n1_post = surface1.normal_at(sample.u1, sample.v1);
                     let n2_post = surface2.normal_at(sample.u2, sample.v2);
                     let cross_len = n1_post.cross(&n2_post).length();
@@ -275,11 +274,9 @@ pub(crate) fn march_one_direction(
                     if norms > tolerance.numerical_floor() {
                         let sin_angle = cross_len / norms;
 
-                        // Branch point detection: record location where
-                        // condition drops below threshold (spec §2.4).
-                        // Also performs second-order contact analysis (§2.5)
-                        // using curvature comparison to determine crossing
-                        // vs touching.
+                        // Branch point detection (spec §2.4) and second-order
+                        // contact analysis (§2.5): crossing or touching by
+                        // curvature comparison.
                         if sin_angle < 0.05 && sin_angle > tolerance.solver() {
                             // Second-order analysis: compare curvatures
                             let suu1 = surface1.second_partial_uu(sample.u1, sample.v1);
@@ -347,14 +344,11 @@ pub(crate) fn march_one_direction(
                         termination = "domain-exit";
                         let flags = [exits_u1, exits_v1, exits_u2, exits_v2];
                         trace_march_exit(&sample, flags, [u1_range, v1_range, u2_range, v2_range]);
-                        // Exited domain; stop marching in this
-                        // direction. The exiting sample IS emitted:
-                        // window trimming downstream refines the
-                        // exact boundary crossing from the straddling
-                        // pair, and discarding the outside sample
-                        // left the trace up to one whole step short
-                        // of the window when the last inside sample
-                        // did not reach the pad band (measured: a
+                        // Exited domain; stop marching in this direction. The
+                        // exiting sample IS emitted: window trimming
+                        // downstream refines the exact boundary crossing from
+                        // the straddling pair, and discarding it left the
+                        // trace up to one step short of the window (measured: a
                         // blade-girdle record ended 9.1e-5 shy of its
                         // span-boundary junction, the open-chain weld
                         // bridged the gap, and the welded tail bent
@@ -428,14 +422,18 @@ pub(crate) fn march_one_direction(
                         if near_returns >= 2 {
                             samples.push(sample);
                             trace_march_termination("orbit-no-closure", &samples);
-                            return (samples, MarchEnd::Open);
+                            return (samples, MarchEnd::Stalled);
                         }
                     }
 
-                    // STALL GUARD: steps each advancing under 1% of the
-                    // step asked for are a point, not a curve (a 70 um
-                    // Gregory cap's isolated corner contact ground 200k
-                    // steps per trace, 8.3 s per check).
+                    // Back on the sample before last: turned round at a tangency.
+                    if marching_helpers::turns_back(&samples, sample.point, step_size) {
+                        trace_march_termination("turned-back", &samples);
+                        return (samples, MarchEnd::Stalled);
+                    }
+                    // STALL GUARD: steps each advancing under 1% of the step
+                    // asked for are a point, not a curve (a 70 um Gregory
+                    // cap's corner contact ground 200k steps per trace).
                     let stalled = sample.point.distance_to(&prev_point) < 0.01 * step_size;
                     stalls = if stalled { stalls + 1 } else { 0 };
                     if stalls >= 64 {
@@ -475,6 +473,7 @@ pub(crate) fn march_one_direction(
     trace_march_termination(termination, &samples);
     let end = match termination {
         "tangent-crossing" => MarchEnd::Node,
+        "newton-exhausted" => MarchEnd::Stalled,
         _ => MarchEnd::Open,
     };
     (samples, end)
