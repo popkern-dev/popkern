@@ -76,6 +76,7 @@ impl<'a> Crossing<'a> {
         samples.push(sample);
         match at {
             Some((at, zone)) => {
+                drop_overshoot(samples, &at);
                 self.approach(samples, &at, zone, step);
                 samples.push(at);
                 true
@@ -171,6 +172,7 @@ impl<'a> Crossing<'a> {
             return false;
         };
         if at.point.distance_to(&last.point) > self.tolerance.linear() {
+            drop_overshoot(samples, &at);
             self.approach(samples, &at, zone, step);
             samples.push(at);
         } else if let Some(end) = samples.last_mut() {
@@ -257,6 +259,18 @@ impl Crossing<'_> {
                 prev = q;
             }
         }
+    }
+}
+
+/// Drops `samples`' last where it stepped past the crossing `at` its trace
+/// ends in: the crossing pushed after it lay behind, and the record ran past
+/// its own end and back by up to 1.5e-5. A ball's face took the spur for its
+/// boundary, crossed itself there and could not be meshed (ST-V 12601).
+fn drop_overshoot(samples: &mut Vec<MarchSample>, at: &MarchSample) {
+    if let [.., prev, last] = samples.as_slice()
+        && (last.point - prev.point).dot(&(at.point - last.point)) < 0.0
+    {
+        samples.pop();
     }
 }
 

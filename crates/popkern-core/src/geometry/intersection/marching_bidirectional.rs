@@ -131,7 +131,7 @@ fn trace(
         backward.pop(); // remove duplicate start point
     }
     backward.extend(forward);
-    let samples = backward;
+    let samples = super::marching_helpers::without_back_steps(backward);
 
     // Check if closed: last sample within a step-sized tolerance of first.
     // The march steps in discrete increments, so exact closure is impossible.

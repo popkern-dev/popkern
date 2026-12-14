@@ -758,6 +758,22 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   chains, bindings from raw mutable access); in debug builds a mark keeps
   the values and `changes_since` panics on a value changed without a
   stamp (`Mechanism::EditJournalShadow`). Reads stay plain field reads.
+- **Mini hardening (PK-1397..1402)** — a march ends at a tangent crossing
+  without its step past it (`marching_crossing.rs` `drop_overshoot`) and
+  without a step back within it (`marching_helpers::without_back_steps`:
+  two turns in a row; one is a thin loop's end). The branch queue ends
+  only because a marched seed is consumed
+  (`surface_surface_consumed::consume_march`); a pass that drops samples
+  must keep that. An overlap the contact search finds is met only by a
+  curve through its loop, else its loop samples are marched, on analytic
+  pairs too (`surface_surface_typed::unmet_overlap_seeds`). Records of an
+  edge's two faces ending at one point of it are its crossing, unless the
+  edge stays on the face from there to its end, whose vertex it then is
+  (`intersect_edge_face_shared_ends.rs`). A point known to lie on a
+  surface is projected with `project_point_on_surface` (a cold free-form
+  projection can stop at a seam or on the next turn). A record piece off
+  either of its faces is dropped from both (`merge/walk/region_filter.rs`),
+  carried holes unread.
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

@@ -161,6 +161,7 @@ impl BRep {
             surface,
             super::self_intersection_uv_containment::UvPoint { u, v },
             SHARP_BAND,
+            &|_| false,
         );
         // Only off the face: a point sharply inside but past the reach
         // from the boundary stays on the band, where a curve grazing the

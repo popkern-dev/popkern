@@ -63,3 +63,18 @@ fn point_beside_a_box_is_near() {
         0.5
     ));
 }
+
+/// A seed its own trace no longer runs through is consumed all the same.
+#[test]
+fn a_marched_seed_is_consumed() {
+    let seed = Point3::new(5.0, 1.0, 0.0);
+    let line = || vec![Point3::new(0.0, 0.0, 0.0), Point3::new(9.0, 0.0, 0.0)];
+    let mut consumed = Vec::new();
+    consume_march(&mut consumed, &seed, (line(), false), 0.1);
+    assert!(point_near_polylines(&seed, &consumed, 0.1));
+    assert!(!point_near_polylines(&seed, &consumed[..1], 0.1));
+    let on = Point3::new(5.0, 0.0, 0.0);
+    let mut consumed = Vec::new();
+    consume_march(&mut consumed, &on, (line(), false), 0.1);
+    assert_eq!(consumed.len(), 1);
+}

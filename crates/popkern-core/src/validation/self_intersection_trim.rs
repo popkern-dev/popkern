@@ -366,24 +366,25 @@ impl BRep {
         surface: &SurfaceGeometry,
         query: UvPoint,
     ) -> Option<TrimContainment> {
-        let param_tol = self
-            .tolerance
-            .parametric_base()
-            .max(self.tolerance.linear())
-            .max(1.0e-9)
-            * 10.0;
-        self.face_trim_classify_uv_band(face_handle, surface, query, param_tol)
+        self.face_trim_classify_uv_band(face_handle, surface, query, self.trim_band(), &|_| false)
+    }
+
+    /// The parametric band a trim reading calls `Boundary`.
+    pub(in crate::validation) fn trim_band(&self) -> f64 {
+        let base = self.tolerance.parametric_base();
+        base.max(self.tolerance.linear()).max(1.0e-9) * 10.0
     }
 
     /// [`Self::face_trim_classify_uv`] with an explicit parametric
     /// boundary band `param_tol` (a query within it of a trim is
-    /// `Boundary`).
+    /// `Boundary`), the holes `clear` names known not to hold it unread.
     pub(in crate::validation) fn face_trim_classify_uv_band(
         &self,
         face_handle: FaceHandle,
         surface: &SurfaceGeometry,
         query: UvPoint,
         param_tol: f64,
+        clear: &dyn Fn(crate::topology::LoopHandle) -> bool,
     ) -> Option<TrimContainment> {
         let face = self.faces.get(face_handle)?;
 
@@ -397,7 +398,7 @@ impl BRep {
 
         for &inner_loop in &face.inner_loops {
             // A sheet's free-boundary mirror is no hole (PK-978).
-            if self.is_mirror_loop(face_handle, inner_loop) {
+            if clear(inner_loop) || self.is_mirror_loop(face_handle, inner_loop) {
                 continue;
             }
             let inner_polygon = self.loop_uv_polygon(inner_loop, surface, query);

@@ -42,7 +42,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval as _;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::BRep;
+use popkern_core::topology::{BRep, LoopHandle};
 
 use crate::merge::graph::{EdgeSource, FaceRef, IntersectionGraph, Operand};
 
@@ -54,8 +54,7 @@ const HOLE_CONTOUR_STATIONS: usize = 256;
 const ON_SURFACE_TOLERANCES: f64 = 10.0;
 
 /// The holes each operand's scope carries.
-type CarriedHoles<'a> =
-    [Option<&'a popkern_math::hash::FastHashSet<popkern_core::topology::LoopHandle>>; 2];
+type CarriedHoles<'a> = [Option<&'a popkern_math::hash::FastHashSet<LoopHandle>>; 2];
 
 /// Drop the Shared record pieces of `face_ref`'s list lying strictly inside
 /// a hole, or outside the outer loop, of either face they are shared between; `None` when there are
@@ -91,7 +90,7 @@ pub(super) fn drop_record_pieces_off_either_face(
         let brep = operands[face.operand.index()];
         let dropped = pieces.iter().copied().filter(|&h| {
             kept.as_ref().is_some_and(|k| !k.contains(&h))
-                || outside_outer_loop(graph, brep, face, h, tolerance)
+                || outside_outer_loop(graph, (brep, carried), face, h, tolerance)
         });
         if face == face_ref {
             off.extend(dropped);
@@ -174,12 +173,11 @@ fn carried_on_without(graph: &IntersectionGraph, face: &FaceRef, h: usize) -> bo
 /// lies off the other by design.
 fn outside_outer_loop(
     graph: &IntersectionGraph,
-    brep: &BRep,
+    (brep, carried): (&BRep, Option<&popkern_math::hash::FastHashSet<LoopHandle>>),
     face: &FaceRef,
     h: usize,
     tolerance: &Tolerance,
 ) -> bool {
-    use popkern_core::geometry::surface::SurfaceEval as _;
     use popkern_core::validation::FaceUvContainment;
     let he = &graph.half_edges[h];
     if he.face == graph.half_edges[he.twin].face || !carried_on_without(graph, face, h) {
@@ -188,13 +186,18 @@ fn outside_outer_loop(
     let verdict = || {
         let mid = record_midpoint(graph, h)?;
         let surface = &brep.faces.get(face.face)?.surface.as_ref()?.geometry;
-        let (u, v) = popkern_core::geometry::uv_projection::project_point_to_uv(surface, &mid)?;
-        // A projection onto another sheet (a helical flank's next turn)
-        // says nothing of this one.
-        let off_surface = surface.point_at(u, v).distance_to(&mid);
-        (off_surface <= ON_SURFACE_TOLERANCES * tolerance.linear()).then_some(())?;
-        let outside =
-            brep.face_uv_trim_containment(face.face, surface, u, v)? == FaceUvContainment::Outside;
+        // Placed elsewhere (a helical flank's next turn) it says nothing.
+        let (u, v) = popkern_core::geometry::uv_projection_on_surface::project_point_on_surface(
+            surface,
+            &mid,
+            ON_SURFACE_TOLERANCES * tolerance.linear(),
+        )?;
+        // A carried hole's box is clear of the other operand's, which holds
+        // every record: read, a disc's 63 other slots doubled the cut of the
+        // 64th.
+        let clear = |l: LoopHandle| carried.is_some_and(|c| c.contains(&l));
+        let side = brep.face_uv_trim_containment_clear_of(face.face, surface, (u, v), &clear)?;
+        let outside = side == FaceUvContainment::Outside;
         let off = outside && !brep.point_near_face_boundary(face.face, &mid, tolerance.linear());
         if off && popkern_core::trace::trace_enabled("fragment-walk") {
             eprintln!(
@@ -216,7 +219,7 @@ fn drop_hole_interior_record_pieces(
     face_ref: &FaceRef,
     he_indices: &[usize],
     operands: &[&BRep],
-    carried: Option<&popkern_math::hash::FastHashSet<popkern_core::topology::LoopHandle>>,
+    carried: Option<&popkern_math::hash::FastHashSet<LoopHandle>>,
     tolerance: &Tolerance,
 ) -> Option<Vec<usize>> {
     let brep = operands[face_ref.operand.index()];

@@ -198,3 +198,21 @@ fn a_march_reaching_a_crossing_on_a_pole_ends_at_it() {
         }
     }
 }
+
+#[test]
+fn a_trace_ending_in_a_crossing_loses_the_step_past_it() {
+    use super::{MarchSample, drop_overshoot};
+    let at = |x: f64| MarchSample {
+        u1: x,
+        v1: 0.0,
+        u2: x,
+        v2: 0.0,
+        point: crate::geometry::Point3::new(x, 0.0, 0.0),
+    };
+    let mut past = vec![at(0.0), at(1.0), at(2.1)];
+    drop_overshoot(&mut past, &at(2.0));
+    assert_eq!(past.len(), 2, "the step past the crossing goes");
+    let mut short = vec![at(0.0), at(1.0), at(1.9)];
+    drop_overshoot(&mut short, &at(2.0));
+    assert_eq!(short.len(), 3, "a step short of it stays");
+}

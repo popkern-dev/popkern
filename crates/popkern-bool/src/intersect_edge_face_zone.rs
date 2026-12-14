@@ -272,7 +272,7 @@ fn surface_gap(surface: &SurfaceGeometry, p: &Point3) -> f64 {
 }
 
 /// The two faces an edge bounds (one face twice for a seam).
-fn faces_of_edge(brep: &BRep, eh: EdgeHandle) -> Option<(FaceHandle, FaceHandle)> {
+pub(crate) fn faces_of_edge(brep: &BRep, eh: EdgeHandle) -> Option<(FaceHandle, FaceHandle)> {
     let he = brep.half_edges.get(brep.edges.get(eh)?.half_edge)?;
     let f1 = brep.loops.get(he.loop_)?.face;
     let tw = he.mate().and_then(|m| brep.half_edges.get(m))?;
