@@ -86,6 +86,7 @@ pub(crate) mod mitre_apex_tree;
 mod plane_ridge_tree;
 pub(crate) mod pns_setback_candidate;
 pub(crate) mod rim_chain_chamfer;
+mod rolling_ball_opening_fill;
 pub(crate) mod setback_cap_fairness;
 pub(crate) mod setback_cap_presolve;
 pub(crate) mod setback_decline;

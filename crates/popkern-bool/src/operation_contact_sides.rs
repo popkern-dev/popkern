@@ -84,7 +84,7 @@ fn touch_relation(a: &BRep, b: &BRep, c: &FaceContact) -> Option<Relation> {
 
 /// `face`'s outward unit normal at `uv`, and whether its surface's
 /// evaluated normal points out.
-fn outward(
+pub(super) fn outward(
     body: &BRep,
     face: FaceHandle,
     uv: (f64, f64),

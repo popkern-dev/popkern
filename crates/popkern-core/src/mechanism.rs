@@ -33,6 +33,9 @@ pub enum Mechanism {
     /// A boolean meeting in no curve is classified by its touches'
     /// sides (popkern-bool `operation_contact_sides.rs`).
     ContactSides,
+    /// A result holding no contact where its operands' tangent crossing
+    /// makes it pinch declines (popkern-bool `operation_tangent_pinch.rs`).
+    TangentPinches,
     /// A record its faces are tangent along leaves the arrangement for
     /// the contact reading (popkern-bool `contact_curves.rs`).
     TangentRecordsToContacts,
@@ -59,11 +62,12 @@ pub enum Mechanism {
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 9] = [
+    pub const ALL: [Mechanism; 10] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
         Mechanism::ContactSides,
+        Mechanism::TangentPinches,
         Mechanism::TangentRecordsToContacts,
         Mechanism::CoincidentGlueBeforeContacts,
         Mechanism::ComplexPrimary,
@@ -79,6 +83,7 @@ impl Mechanism {
             Mechanism::ContactCandidates => "ContactCandidates",
             Mechanism::ClassifierRing => "ClassifierRing",
             Mechanism::ContactSides => "ContactSides",
+            Mechanism::TangentPinches => "TangentPinches",
             Mechanism::TangentRecordsToContacts => "TangentRecordsToContacts",
             Mechanism::CoincidentGlueBeforeContacts => "CoincidentGlueBeforeContacts",
             Mechanism::ComplexPrimary => "ComplexPrimary",

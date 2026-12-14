@@ -17,6 +17,7 @@ pub mod ops;
 pub mod periods;
 pub mod regular;
 pub mod singularity;
+mod sphere_axis;
 pub mod wrap;
 
 pub use authored::{AuthoredRowMismatch, authored_row};
@@ -27,6 +28,7 @@ pub use descriptor::{
 /// Named period arithmetic (`wrap_from`, `offset_mod`, `modulo`).
 pub use popkern_math::periodic;
 pub use regular::{ChartError, RegularChart, regular_chart};
+pub use sphere_axis::sphere_axis_clear_of;
 
 #[cfg(test)]
 mod tests;

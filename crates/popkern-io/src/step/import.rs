@@ -174,9 +174,12 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
                 ),
             );
         }
-        // Edges through a sphere pole split there (import_singular_split);
+        // A whole ball or torus bounded by no edge gets its seams
+        // (import_whole_surface). Edges through a sphere pole split
+        // there (import_singular_split);
         // closed NURBS bands bounded by their rims alone get the seam
         // their chart needs (import_missing_seam).
+        crate::step::import_whole_surface::seam_whole_faces(brep, &mut log);
         crate::step::import_singular_split::split_edges_at_chart_singularities(brep, &mut log);
         crate::step::import_missing_seam::add_missing_seams(brep, &mut log);
         // Deviations are measured once every half-edge has its pcurve:

@@ -95,3 +95,36 @@ fn outer_loop_half_edge_count(brep: &BRep, face: FaceHandle) -> Option<usize> {
     }
     None
 }
+
+/// The setback rung's decline, named for the user (PK-594) and carried
+/// into the corner's decline verdicts
+/// (`corner_resolution::route_decline_verdicts`), first: the setback
+/// cap is the corner's primary construction, and the fallbacks' own
+/// verdicts alone (PnS cap-support gaps, Gregory creases) described
+/// the last route tried, not why the corner has no cap.
+pub(super) fn setback_decline_diagnostic(reason: &str) -> ApexConstructionDiagnostic {
+    let class = if reason.contains(crate::construct::setback_decline::ARC_OVERRUN) {
+        "setback arcs overrun a narrow strip: a neighbouring fillet's \
+         setback carries this strip's setback arc across its own \
+         boundary near the apex (reduce the radius disparity at this \
+         corner)"
+    } else if reason.contains("fold") {
+        "every setback cap folds at this corner"
+    } else {
+        "the setback cap declined"
+    };
+    ApexConstructionDiagnostic::ExactBoundaryCap(crate::types::ExactBoundaryCapDiagnostic {
+        stage: "setback_rung".to_string(),
+        code: "setback.declined".to_string(),
+        detail_code: Some(format!("{class} ({reason})")),
+        sector_name: String::new(),
+        edge: None,
+        support_half_edge: None,
+        support_face: None,
+        residual: None,
+        outer_side: None,
+        sample_parameter: None,
+        tolerance: None,
+        shared_fact_ids: Vec::new(),
+    })
+}

@@ -186,6 +186,7 @@ mod fillet_pipeline;
 mod fillet_pipeline_pcurve_backstop;
 mod fillet_serving_retry;
 mod rolling_ball_corner;
+mod rolling_ball_opening;
 pub(crate) use fillet_serving_retry::fillet_edges_internal;
 mod chamfer_face_consumption;
 mod chamfer_grown;

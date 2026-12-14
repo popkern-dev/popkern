@@ -103,6 +103,8 @@ pub(crate) struct IntersectionResult {
     /// (traced from the contacts, `ff_parallel_contact_curves`): the
     /// contact reading's and the general glue's (W3c).
     pub contact_curves: Vec<popkern_core::geometry::curve::CurveOnEdge>,
+    /// Where faces are tangent and their surfaces cross.
+    pub crossings: Vec<crate::parallel::ff_parallel::ff_parallel_contacts::FaceCrossing>,
     /// Coincidence map: vertex merges, edge overlaps, and face overlaps.
     #[allow(dead_code)]
     pub coincidence: crate::coincidence::CoincidenceMap,
@@ -329,7 +331,7 @@ pub(crate) fn find_intersections_with_aabbs(
     // First-failure fold in task order: records from pairs before the
     // failing pair are preserved in the diagnostics, exactly as the
     // sequential loop reported them.
-    let (outcomes, (contacts, contact_curves, undecided)) =
+    let (outcomes, (contacts, contact_curves, undecided, crossings)) =
         crate::parallel::ff_parallel::process_pairs(&tasks, a, b, tolerance, trace);
     for outcome in outcomes {
         match outcome {
@@ -421,6 +423,7 @@ pub(crate) fn find_intersections_with_aabbs(
         edge_face_hits,
         contacts,
         contact_curves,
+        crossings,
         coincidence,
     })
 }

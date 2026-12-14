@@ -27,6 +27,9 @@ pub(crate) struct Touches {
     /// there (empty where it touches nowhere). What piece serving
     /// decides by (W3e, `split_serve::Pieces`).
     pub contacts: Vec<crate::error::NonManifoldContact>,
+    /// Where the operands' tangent crossings make the result pinch: a
+    /// body holding no contact there is wrong.
+    pub pinches: Vec<crate::operation::tangent_pinch::Pinch>,
 }
 
 /// Stations along a record where its tangency is read.

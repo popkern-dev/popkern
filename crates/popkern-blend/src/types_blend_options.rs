@@ -124,7 +124,9 @@ pub enum CapKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CornerConstruction {
     /// The kernel's ladder: the setback G2 cap, its measured G1
-    /// downgrade, the fitted cap, then the classic vertex-blend paths.
+    /// downgrade, under a G1 request the exact rolling ball where the
+    /// rounds carry one, the fitted cap, then the classic vertex-blend
+    /// paths.
     #[default]
     Auto,
     /// The setback G2 cap first (as `Auto`, stated): direct-apex
@@ -136,10 +138,11 @@ pub enum CornerConstruction {
     /// Skip the setback rung: the classic vertex-blend paths (direct
     /// apex, boundary ring, exact-boundary ring, Gregory, mitre).
     Classic,
-    /// The exact rolling-ball sphere (G1 to every round) where three
-    /// rounds of one radius meet on planar supports: the setback cap
-    /// is built, then replaced by the ball's spherical triangle
-    /// (PK-861). Other corners keep the setback cap, or decline when
+    /// The exact rolling ball (G1 to every round) where every edge of a
+    /// corner of planar supports carries a round of one radius: one
+    /// spherical patch where a ball touches every support (PK-861), else
+    /// the balls at rest and the cylinders the ball rolls between them
+    /// (PK-1395). Other corners keep the setback cap, or decline when
     /// strict.
     RollingBall,
 }

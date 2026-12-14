@@ -105,6 +105,7 @@ fn continuity_rank(level: ContinuityLevel) -> u8 {
 fn method_spelling(method: CornerMethod) -> &'static str {
     match method {
         CornerMethod::RollingBallSphere => "rolling_ball_sphere",
+        CornerMethod::RollingBallRidge => "rolling_ball_ridge",
         CornerMethod::PolarNurbs => "polar_nurbs",
         CornerMethod::Mitred => "mitre",
         CornerMethod::Coons => "coons",

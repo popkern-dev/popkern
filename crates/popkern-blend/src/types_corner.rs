@@ -10,6 +10,9 @@ use crate::types::ContinuityLevel;
 pub enum CornerMethod {
     /// Rolling-ball sphere — equal-radius cube-corner case. G1.
     RollingBallSphere,
+    /// The cylinder a rolling ball sweeps between two balls at rest, where
+    /// a corner of four or more faces holds no single ball (PK-1395). G1.
+    RollingBallRidge,
     /// Polar NURBS surface fit through the boundary curves. G0.
     PolarNurbs,
     /// Flat (mitred) plane fit — the mitred G0 fallback.
@@ -232,6 +235,7 @@ impl CornerMethod {
     pub fn as_str(&self) -> &'static str {
         match self {
             CornerMethod::RollingBallSphere => "RollingBallSphere",
+            CornerMethod::RollingBallRidge => "RollingBallRidge",
             CornerMethod::PolarNurbs => "PolarNurbs",
             CornerMethod::Mitred => "Mitred",
             CornerMethod::Coons => "Coons",

@@ -60,7 +60,11 @@ pub fn on_touch(
 /// arms close again inside the touch's patch, its faces under the
 /// tolerance apart throughout, has none at the resolution (PK-1131)
 /// (measured: 963, B − A's wedge a lens 3.8e-5 long, its faces at most
-/// 3.4e-7 apart, closing at a second crossing). Drains the process's
+/// 3.4e-7 apart, closing at a second crossing). The kernel's event alone
+/// excuses nothing: the wedges are measured too ([`wedge_too_thin`]; 4330's
+/// thinnest stands 1.24 tolerances open where a rim ends it, and its
+/// decline is right though a sliver beside the touch was dropped).
+/// Drains the process's
 /// sub-tolerance events.
 pub fn unless_wedge_vanished(
     want: super::judge::Want,
@@ -85,9 +89,107 @@ pub fn unless_wedge_vanished(
                 )
         })
     });
-    if vanished {
+    if vanished && wedge_too_thin(placed, scene) {
         super::judge::Want::Body(None)
     } else {
         want
     }
+}
+
+/// Whether `scene` is a tangent crossing at a point (a `V` cell) one of
+/// whose wedges has no inside ([`wedges_open`]).
+pub fn wedge_too_thin(placed: &super::scene::Placed, scene: &super::scene::Scene) -> bool {
+    let linear = popkern_core::tolerance::Tolerance::default().linear();
+    scene.cell.config == super::scene::Config::V
+        && scene.curve.is_empty()
+        && scene.contact.is_some_and(|c| {
+            !wedges_open(
+                (&placed.a, &placed.b),
+                Point3::new(c[0], c[1], c[2]),
+                linear,
+            )
+        })
+}
+
+/// Whether the operands' surfaces part into at least four wedges round
+/// `contact`, each with an inside: along each of 72 directions in the
+/// tangent plane the gap is read outward until the surfaces stand more
+/// than `linear` apart, both still carrying faces there, and the signs
+/// met round the circle change at least four times. Where an operand's
+/// edge, or the gap's own return, ends a wedge thinner than that, its
+/// material or void has no inside at the resolution (PK-1131) and the
+/// tangent crossing pinches nothing: a body served there is as right as
+/// a decline (measured, thickest point of the thinnest wedge in
+/// tolerances: 15971 0.04, 7698 0.13, 2310 0.55, 8853 0.57, 3030 0.88).
+fn wedges_open((a, b): (&BRep, &BRep), contact: Point3, linear: f64) -> bool {
+    let nearest = |body: &BRep| {
+        body.faces
+            .iter()
+            .filter_map(|(h, f)| {
+                let s = &f.surface.as_ref()?.geometry;
+                let (u, v) = s.closest_point(&contact)?;
+                let inside = body.face_uv_trim_containment(h, s, u, v)?;
+                let d = s.point_at(u, v).distance_to(&contact);
+                (inside != FaceUvContainment::Outside).then_some((d, s.clone()))
+            })
+            .min_by(|x, y| x.0.total_cmp(&y.0))
+            .map(|x| x.1)
+    };
+    let (Some(sa), Some(sb)) = (nearest(a), nearest(b)) else {
+        return true;
+    };
+    let Some(n) = sa
+        .closest_point(&contact)
+        .and_then(|(u, v)| sa.normal_at(u, v).normalized())
+    else {
+        return true;
+    };
+    let (x, y) = popkern_core::geometry::analytic_surfaces::orthonormal_basis(n);
+    let carries = |body: &BRep, s: &popkern_core::geometry::SurfaceGeometry, q: &Point3| {
+        s.closest_point(q).is_some_and(|(u, v)| {
+            body.faces.iter().any(|(h, f)| {
+                f.surface.as_ref().is_some_and(|g| g.geometry == *s)
+                    && !matches!(
+                        body.face_uv_trim_containment(h, s, u, v),
+                        None | Some(FaceUvContainment::Outside)
+                    )
+            })
+        })
+    };
+    let height = |s: &popkern_core::geometry::SurfaceGeometry, q: &Point3| {
+        s.closest_point(q)
+            .map(|(u, v)| (s.point_at(u, v) - *q).dot(&n))
+    };
+    let size = |body: &BRep| {
+        body.vertices
+            .values()
+            .map(|v| v.position.distance_to(&contact))
+            .fold(0.0, f64::max)
+    };
+    let far = size(a).min(size(b));
+    let opens = |d: popkern_core::geometry::Vec3| -> Option<bool> {
+        let mut r = linear;
+        while r <= far {
+            let q = contact + d * r;
+            if !carries(a, &sa, &q) || !carries(b, &sb, &q) {
+                return None;
+            }
+            let g = height(&sb, &q)? - height(&sa, &q)?;
+            if g.abs() > linear {
+                return Some(g > 0.0);
+            }
+            r *= 1.2;
+        }
+        None
+    };
+    let signs: Vec<bool> = (0..72)
+        .filter_map(|k| {
+            let t = f64::from(k) * std::f64::consts::TAU / 72.0;
+            opens(x * t.cos() + y * t.sin())
+        })
+        .collect();
+    let turns = (0..signs.len())
+        .filter(|&i| signs[i] != signs[(i + 1) % signs.len()])
+        .count();
+    turns >= 4
 }

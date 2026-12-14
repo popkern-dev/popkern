@@ -150,8 +150,9 @@ fn row_876_cube_corners_and_g1_requests_serve_with_kp20_forced_off() {
         ),
         (
             "pentagon G1 request",
-            Box::new(|| pyramid_apex(5, 1.2, &[0.16], ContinuityLevel::G1)),
-            SetbackFitMode::Tangent,
+            // Unequal radii: equal ones take the rolling ball first (PK-1395).
+            Box::new(|| pyramid_apex(5, 1.2, &[0.16, 0.15, 0.16, 0.14, 0.15], ContinuityLevel::G1)),
+            SetbackFitMode::TangentCornerCells,
             ContinuityLevel::G1,
         ),
     ]);

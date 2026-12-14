@@ -97,17 +97,27 @@ pub(crate) fn touches_on_no_record(
         .isolated_contacts((a, b), linear)
 }
 
+/// How an edge rests on a face at a hit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Rest {
+    /// Inside its span, leaving the face on one side both ways.
+    Inside,
+    /// At its end, a vertex on the face.
+    End,
+}
+
 /// Whether the edge-face hit `hit` is its edge resting on the face, not
 /// crossing it: the edge's signed distance from the face's surface has
 /// one sign either side of the hit, read at steps growing from a
 /// millionth of the edge's span until both sides lie past the linear
 /// reach (inside it the side is noise). A crossing changes sides. A hit
-/// at the edge's end (its vertex) is judged on its one side.
+/// at the edge's end (its vertex) is judged on its one side. `None` when
+/// it crosses, or never leaves the reach.
 pub(crate) fn hit_rests_on_face(
     (a, b): (&BRep, &BRep),
     hit: &CandidateVertex,
     linear: f64,
-) -> bool {
+) -> Option<Rest> {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
     let operands = [a, b];
@@ -119,23 +129,15 @@ pub(crate) fn hit_rests_on_face(
             .iter()
             .find(|i| matches!(i, Incidence::Face { .. })),
     ) else {
-        return false;
+        return None;
     };
-    let Some(curve) = operands[operand]
-        .edges
-        .get(edge)
-        .and_then(|e| e.curve.as_ref())
-    else {
-        return false;
-    };
-    let Some(surface) = operands[1 - operand]
+    let curve = operands[operand].edges.get(edge)?.curve.as_ref()?;
+    let surface = &operands[1 - operand]
         .faces
-        .get(face)
-        .and_then(|f| f.surface.as_ref())
-        .map(|s| &s.geometry)
-    else {
-        return false;
-    };
+        .get(face)?
+        .surface
+        .as_ref()?
+        .geometry;
     let reach = popkern_core::tolerance::Tolerance::default()
         .with_linear(linear)
         .linear_reach();
@@ -161,18 +163,20 @@ pub(crate) fn hit_rests_on_face(
         let side = |s: f64| (lo..=hi).contains(&s).then(|| signed(s)).flatten();
         match (side(sm), side(sp)) {
             (Some(dm), Some(dp)) if dm.abs() > reach && dp.abs() > reach => {
-                return dm.signum() == dp.signum();
+                return (dm.signum() == dp.signum()).then_some(Rest::Inside);
             }
             // At the edge's end, its vertex: the edge leaves the face on
             // one side, and an edge of the vertex crossing it would end a
             // record there; on no record the vertex rests on the face.
-            (None, Some(d)) | (Some(d), None) if d.abs() > reach => return true,
-            (None, None) => return false,
+            (None, Some(d)) | (Some(d), None) if d.abs() > reach => {
+                return Some(Rest::End);
+            }
+            (None, None) => return None,
             _ => {}
         }
         step *= 4.0;
     }
-    false
+    None
 }
 
 #[cfg(test)]

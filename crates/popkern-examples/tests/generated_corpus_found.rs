@@ -41,6 +41,8 @@ mod touch_bands;
 mod touch_crossings;
 #[path = "generated_corpus_found/trim_residues.rs"]
 mod trim_residues;
+#[path = "generated_corpus_found/unsaid_pinches.rs"]
+mod unsaid_pinches;
 #[path = "generated_corpus_found/wrong_answers.rs"]
 mod wrong_answers;
 
