@@ -35,6 +35,7 @@ use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
 use popkern_core::topology::{
     BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle,
 };
@@ -204,7 +205,8 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
     // parametric test at the chart's end missed a rim vertex sitting
     // exactly on it — its projection is ambiguous between the ends).
     // The result is the across parameter.
-    let gate = 10.0 * brep.tolerance.linear();
+    let gate = seam_gate(brep);
+    let mark = brep.journal_mark();
     let on_seam = |p: &Point3| -> Option<f64> {
         let t = closest_point_on_curve(&seam, p)?;
         (seam.point_at(t).distance_to(p) <= gate).then_some(t)
@@ -275,7 +277,23 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
             )),
         );
     }
+    // A rim split where the file's curve sits off its surface has an end
+    // there now: the new vertex holds that miss within the seam's gate.
+    // Left to the whole-body settle it passed the file's declared
+    // precision, and the edge went unstamped (PK-1396, jack body 55:
+    // an end 6e-6 off, its rim 1.6e-4 off and read as precise).
+    let touched = Touched {
+        gap_allowance: Some(gate),
+        past_ceiling: PastCeiling::Admit,
+        ..Touched::since(brep, &mark)
+    };
+    brep.settle_tolerances(&touched);
     Ok(())
+}
+
+/// How far a point may lie from the seam iso-curve and be on it.
+fn seam_gate(brep: &BRep) -> f64 {
+    10.0 * brep.tolerance.linear()
 }
 
 /// The seam edge's curve, running from the edge's own half-edge's

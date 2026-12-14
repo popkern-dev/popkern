@@ -161,6 +161,20 @@ pub(crate) fn answer_contacts(
     // the served body stays as built.
     let marked = marked_with(&served, touches)?;
     let contacts = crate::postprocess::zero_thickness::zero_thickness_contacts(&marked, tolerance)?;
+    // A pinch the operands' tangent crossings make that the topology does
+    // not hold: an arm of the crossing was lost and a wedge with it, so
+    // the body is wrong under every policy (PK-1409).
+    let held: Vec<_> = contacts.iter().chain(&touches.contacts).cloned().collect();
+    let unmet = super::tangent_pinch::unmet(&touches.pinches, &held);
+    if let Some(at) = unmet.first() {
+        crate::complex_shadow::append_log_line(&format!(
+            "TangentPinchUnmet {} at {:?}",
+            unmet.len(),
+            at.location
+        ));
+        let contacts = contacts.into_iter().chain(unmet).collect();
+        return Err(BoolError::NonManifoldResult { contacts });
+    }
     if contacts.is_empty() {
         // Construction split the pieces itself, where they meet carried
         // beside them (the complex's split plan): already accepted.

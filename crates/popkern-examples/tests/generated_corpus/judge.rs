@@ -401,6 +401,9 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                     volumes.insert(op, v);
                 }
             }
+            (Ok(body), Want::NonManifold)
+                if body.validate_all().is_empty()
+                    && super::judge_contact::wedge_too_thin(&placed, scene) => {}
             (Ok(body), Want::NonManifold) => fail(
                 &mut failures,
                 "policy",

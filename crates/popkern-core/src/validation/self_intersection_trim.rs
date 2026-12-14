@@ -3,6 +3,7 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::topology::{BRep, FaceHandle};
+use self_intersection_trim_touch::same_place;
 use self_intersection_trim_trace::{
     TrimOverlapTraceSample, trace_trim_overlap_point, trace_trim_overlap_sample,
 };
@@ -98,6 +99,12 @@ impl BRep {
                 let alpha = i as f64 / (SAMPLE_COUNT - 1) as f64;
                 let uv_a = curve.curve_uv1.point_at(uv1_t0 + (uv1_t1 - uv1_t0) * alpha);
                 let uv_b = curve.curve_uv2.point_at(uv2_t0 + (uv2_t1 - uv2_t0) * alpha);
+                let p = surface_a.point_at(uv_a.x, uv_a.y);
+                let uv_b = (uv_b.x, uv_b.y);
+                let Some((u, v)) = same_place(surface_b, &p, uv_b, linear_tol) else {
+                    continue;
+                };
+                let uv_b = UvPoint { u, v };
                 let trim_a_contains = self.face_trim_classify_uv(
                     face_a,
                     surface_a,
@@ -106,14 +113,7 @@ impl BRep {
                         v: uv_a.y,
                     },
                 );
-                let trim_b_contains = self.face_trim_classify_uv(
-                    face_b,
-                    surface_b,
-                    UvPoint {
-                        u: uv_b.x,
-                        v: uv_b.y,
-                    },
-                );
+                let trim_b_contains = self.face_trim_classify_uv(face_b, surface_b, uv_b);
                 trace_trim_overlap_sample(
                     TrimOverlapTraceSample {
                         face: face_a,
@@ -128,16 +128,12 @@ impl BRep {
                         face: face_b,
                         surface: surface_b,
                         trim_contains: trim_b_contains,
-                        uv: UvPoint {
-                            u: uv_b.x,
-                            v: uv_b.y,
-                        },
+                        uv: uv_b,
                     },
                 );
                 match (trim_a_contains, trim_b_contains) {
                     (Some(TrimContainment::Outside), _) | (_, Some(TrimContainment::Outside)) => {}
                     (Some(TrimContainment::Boundary), Some(TrimContainment::Boundary)) => {
-                        let p = surface_a.point_at(uv_a.x, uv_a.y);
                         if !faces_share_topology
                             && self.point_near_face_boundary(face_a, &p, 2.0 * linear_tol)
                             && self.point_near_face_boundary(face_b, &p, 2.0 * linear_tol)

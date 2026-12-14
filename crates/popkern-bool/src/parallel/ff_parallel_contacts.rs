@@ -39,15 +39,35 @@ pub(crate) struct FaceContact {
     pub side: Option<popkern_core::geometry::intersection::contact_classify::ContactSide>,
 }
 
+/// Two operand faces tangent at a point where branches of their
+/// intersection cross: the records carry the branches, the expected
+/// pinch of the result (`operation_tangent_pinch`) is read from this.
+#[derive(Debug, Clone)]
+pub(crate) struct FaceCrossing {
+    /// Operand A's face.
+    pub face_a: FaceHandle,
+    /// Operand B's face.
+    pub face_b: FaceHandle,
+    /// The point, on A's face.
+    pub point: Point3,
+    /// Its parameters on A's face.
+    pub uv_a: (f64, f64),
+    /// Its parameters on B's face.
+    pub uv_b: (f64, f64),
+    /// The two branches' unit tangents.
+    pub branches: [popkern_core::geometry::Vec3; 2],
+}
+
 /// What the pass found its faces touch at where they meet in no curve:
 /// isolated touches, tangent curves, and the points within the reach on
 /// both faces the classifier left undecided (each with its reason),
 /// which the intersection stage declines where no record carries them
-/// (`contact_undecided`).
+/// (`contact_undecided`); and where they are tangent and cross.
 pub(crate) type PassContacts = (
     Vec<FaceContact>,
     Vec<popkern_core::geometry::curve::CurveOnEdge>,
     Vec<(FaceContact, String)>,
+    Vec<FaceCrossing>,
 );
 
 /// The faces' size: the larger window's size in space
@@ -133,6 +153,7 @@ pub(super) fn discover(
     let mut out = Vec::new();
     let mut curves = Vec::new();
     let mut undecided = Vec::new();
+    let mut crossings = Vec::new();
     for (task, ui) in tasks.iter().zip(unique_of_task) {
         let Some(Some(found)) = ui.map(|ui| &searches[ui]) else {
             continue;
@@ -176,6 +197,19 @@ pub(super) fn discover(
             };
             match &c.classification.kind {
                 SurfaceContactKind::TangentPoint { .. } => {}
+                SurfaceContactKind::CrossingPoint { branches } => {
+                    if let [p, q] = branches[..] {
+                        crossings.push(FaceCrossing {
+                            face_a: task.face_a,
+                            face_b: task.face_b,
+                            point: c.point,
+                            uv_a: c.uv1,
+                            uv_b: c.uv2,
+                            branches: [p, q],
+                        });
+                    }
+                    continue;
+                }
                 // Rings agreeing there is no crossing leave only which
                 // kind of non-crossing contact it is undecided: a tangent
                 // curve or a coincidence goes to its own path as those
@@ -211,7 +245,7 @@ pub(super) fn discover(
             out.len(),
         ));
     }
-    (out, curves, undecided)
+    (out, curves, undecided, crossings)
 }
 
 fn surface(brep: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {

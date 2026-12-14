@@ -774,6 +774,28 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   projection can stop at a seam or on the next turn). A record piece off
   either of its faces is dropped from both (`merge/walk/region_filter.rs`),
   carried holes unread.
+- **Results that must pinch, and corners on the ball (PK-1395, 1396,
+  1408, 1409)** — two faces tangent where their surfaces cross make a
+  result pinch, known from the operands alone (popkern-bool
+  `operation_tangent_pinch.rs`): the differences where their outward
+  normals agree, the union and the common where they oppose, and only
+  where all four wedges come a tolerance apart before an edge ends them.
+  A body served with no contact there lost an arm of the crossing and
+  declines `NonManifoldResult` naming it, under every policy
+  (`Mechanism::TangentPinches`, a `TangentPinchUnmet` shadow line). An
+  edge resting on a face inside its span is a touch on a record or off
+  (`table.rs` `isolated_contacts`). The validator reads both images of an
+  intersection curve's sample at one place (`same_place`). A corner all
+  of whose edges carry one radius closes on the rolling ball whatever its
+  valence (`rolling_ball_opening.rs`: the balls at rest and the ridges
+  between them, from the face planes moved in; `construct/
+  rolling_ball_opening_fill.rs` carves and fills them): the first choice
+  under `corner_cap: "rolling_ball"`, and under `auto` with a G1 request
+  the rung after the KP20 cap and before any fitted cap, which cut oblique
+  corners back twice as far. A ball's chart axis keeps both poles clear of
+  its patch. A whole ball or ring torus bounded by no edge gets its
+  chart's seams (`BRep::seam_whole_face`); STEP import calls it, since
+  writers bound one by a `VERTEX_LOOP` alone.
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

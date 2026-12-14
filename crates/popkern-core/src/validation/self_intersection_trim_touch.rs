@@ -59,6 +59,30 @@ pub(super) fn off_either(point: &Point3, surfaces: [&SurfaceGeometry; 2], linear
     })
 }
 
+/// Where `point`, a sample of an intersection curve read on one surface,
+/// lies on `other`, whose own image of the sample is `uv`; `None` when it
+/// is not on `other` at all. The two images of a fitted curve can part:
+/// beside the seam vertex of a revolved NURBS body one ran across a
+/// face's disc while the other stood still, and two faces sharing only
+/// that vertex read as crossing (tier scene 15634); on a lens cut at
+/// milli scale one named a point inside a face 0.1 of the lens away
+/// from the other's (4730, PK-1408). Past the trim test's boundary
+/// band apart they are two places, and `point` is found on `other`.
+pub(super) fn same_place(
+    other: &SurfaceGeometry,
+    point: &Point3,
+    uv: (f64, f64),
+    linear: f64,
+) -> Option<(f64, f64)> {
+    use crate::geometry::surface::SurfaceEval as _;
+    let band = 10.0 * linear;
+    let there = |(u, v): &(f64, f64)| other.point_at(*u, *v).distance_to(point) <= band;
+    if there(&uv) {
+        return Some(uv);
+    }
+    crate::geometry::uv_projection::project_point_to_uv_multisheet(other, point).filter(there)
+}
+
 impl BRep {
     /// True when the two faces share at least one topological vertex
     /// (on any loop) — the licence for extended served-boundary

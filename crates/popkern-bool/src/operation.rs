@@ -31,6 +31,8 @@ mod postprocess_gate;
 pub(crate) mod serve;
 #[path = "operation_shortcut_oracle.rs"]
 mod shortcut_oracle;
+#[path = "operation_tangent_pinch.rs"]
+pub(crate) mod tangent_pinch;
 
 use postprocess::log_validation_issues;
 
@@ -269,6 +271,7 @@ pub(super) fn execute_boolean_pipeline(
         count_intersect,
     );
     check_cancel(cancel)?;
+    let pinches = tangent_pinch::pinches(op, (a, b), &intersection_result.crossings, tolerance);
 
     // No-intersection shortcut.
     if popkern_core::trace::trace_enabled("boolean") {
@@ -347,6 +350,7 @@ pub(super) fn execute_boolean_pipeline(
             ),
             curves: intersection_result.contact_curves.clone(),
             contacts: Vec::new(),
+            pinches,
         };
         let result = handle_no_intersection(
             op,
@@ -397,7 +401,10 @@ pub(super) fn execute_boolean_pipeline(
     // them skipped the workspace suite (10101 tests) passed unchanged,
     // and a 64-slot disc's late cut took 8.0 ms instead of 10.2 (the
     // first 3.9 instead of 5.0; PK-814).
-    let mut touches = crate::contact_curves::Touches::default();
+    let mut touches = crate::contact_curves::Touches {
+        pinches,
+        ..Default::default()
+    };
     serve::select_and_serve(
         a,
         b,

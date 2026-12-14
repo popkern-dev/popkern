@@ -9,40 +9,6 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use super::{Ball, face_of, loop_half_edges};
 
-/// The ball's chart axis for a corner whose cap faces `toward` from the
-/// centre and reaches `reach` (radians) from that direction: +Z when
-/// both of its poles stay clear of the cap by a margin, else
-/// perpendicular to `toward`, so both poles sit 90° from the cap's
-/// middle (a +Z chart put a pole ON one rim of each tetrahedron corner:
-/// that rim's chart image jumps at the pole and its pcurve sat 8.5e-3
-/// off), turned about `toward` so the chart's u seam (its `e1`
-/// direction) lies behind the cap.
-fn ball_chart_axis(toward: Vec3, reach: f64) -> Vec3 {
-    let Some(d) = toward.normalized() else {
-        return Vec3::Z;
-    };
-    let margin = 10f64.to_radians();
-    let to_axis =
-        d.z.clamp(-1.0, 1.0)
-            .pacos()
-            .min((-d.z).clamp(-1.0, 1.0).pacos());
-    if to_axis > reach + margin {
-        return Vec3::Z;
-    }
-    let (p, q) = popkern_core::geometry::analytic_surfaces::orthonormal_basis(d);
-    let mut best = (f64::INFINITY, Vec3::Z);
-    for k in 0..64 {
-        let angle = std::f64::consts::TAU * f64::from(k) / 64.0;
-        let axis = p * angle.pcos() + q * angle.psin();
-        let (e1, _) = popkern_core::geometry::analytic_surfaces::orthonormal_basis(axis);
-        let facing = e1.dot(&d);
-        if facing < best.0 {
-            best = (facing, axis);
-        }
-    }
-    best.1
-}
-
 /// Give `face` the ball's sphere, oriented like the face it replaces
 /// (its normal at `probe` away from the centre or toward it, as
 /// `outward_from_center` says), and fresh pcurves.
@@ -72,7 +38,7 @@ pub(crate) fn set_ball_surface(
     let sphere = SurfaceGeometry::Sphere {
         center: ball.center,
         radius: ball.radius,
-        axis: ball_chart_axis(toward, reach),
+        axis: popkern_core::geometry::chart::sphere_axis_clear_of(&dirs, toward, reach),
     };
     let chart_outward = sphere
         .closest_point(&probe)

@@ -16,7 +16,7 @@ use super::{face_of, loop_half_edges};
 
 /// The arc of the circle about `center` (radius `radius`, plane normal
 /// `normal`) from `start` to `end` the short way, as an edge curve.
-fn short_arc(
+pub(crate) fn short_arc(
     center: Point3,
     normal: Vec3,
     radius: f64,

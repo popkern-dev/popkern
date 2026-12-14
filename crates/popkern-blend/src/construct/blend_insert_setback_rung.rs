@@ -4,6 +4,7 @@
 //! `docs/architecture/variational-corner-fit.md` for the ladder.
 
 use super::InsertVertexBlendOutput;
+use super::blend_insert_diagnostics::setback_decline_diagnostic;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
@@ -66,8 +67,9 @@ struct SetbackRung<'a> {
 /// same carve. The order follows the corner-cap preference (PK-603):
 ///
 /// - `Auto` / `Setback`: the KP20 cap, its G1 downgrade on a
-///   seam-G2-only failure, then the variational fit (curvature-weighted
-///   under a G2 request, then tangent);
+///   seam-G2-only failure, under a tangent `Auto` request the rolling
+///   ball (`ball_before_fit`), then the variational fit
+///   (curvature-weighted under a G2 request, then tangent);
 /// - `Fitted`: the variational fit first, then the KP20 cap and its
 ///   downgrade;
 /// - `Classic`: the rung is skipped.
@@ -170,6 +172,15 @@ pub(super) fn try_setback_rung(
         [false, true]
     };
     for fit in order {
+        // PK-1395: after the KP20 cap, the ball before any fitted cap.
+        if fit
+            && !fitted_first
+            && let Some((infos, boundary, mut diagnostics)) =
+                rung.ball_before_fit(brep, corner_cap.construction)
+        {
+            diagnostics.push(ApexConstructionDiagnostic::SetbackFit(record));
+            return (Some(Ok((infos, boundary, diagnostics))), Vec::new());
+        }
         let step = match (fit, try_fit, try_kp20) {
             (true, true, _) => {
                 // Attempts the KP20 step already ran (PK-612) are not rerun.
@@ -184,7 +195,7 @@ pub(super) fn try_setback_rung(
                 rung.fit(brep, &mut record, &ladder, None, None)
             }
             (false, _, true) => {
-                let step = rung.kp20(brep, &mut record, try_fit);
+                let step = rung.kp20(brep, &mut record, try_fit, corner_cap.construction);
                 if let RungStep::Declined(reason) | RungStep::CarveDeclined(reason) = &step {
                     record.kp20_decline = reason.clone();
                 }
@@ -233,39 +244,6 @@ pub(super) fn try_setback_rung(
         return (Some(Ok((Vec::new(), None, diagnostics))), Vec::new());
     }
     (None, diagnostics)
-}
-
-/// The setback rung's decline, named for the user (PK-594) and carried
-/// into the corner's decline verdicts
-/// (`corner_resolution::route_decline_verdicts`), first: the setback
-/// cap is the corner's primary construction, and the fallbacks' own
-/// verdicts alone (PnS cap-support gaps, Gregory creases) described
-/// the last route tried, not why the corner has no cap.
-fn setback_decline_diagnostic(reason: &str) -> ApexConstructionDiagnostic {
-    let class = if reason.contains(crate::construct::setback_decline::ARC_OVERRUN) {
-        "setback arcs overrun a narrow strip: a neighbouring fillet's \
-         setback carries this strip's setback arc across its own \
-         boundary near the apex (reduce the radius disparity at this \
-         corner)"
-    } else if reason.contains("fold") {
-        "every setback cap folds at this corner"
-    } else {
-        "the setback cap declined"
-    };
-    ApexConstructionDiagnostic::ExactBoundaryCap(crate::types::ExactBoundaryCapDiagnostic {
-        stage: "setback_rung".to_string(),
-        code: "setback.declined".to_string(),
-        detail_code: Some(format!("{class} ({reason})")),
-        sector_name: String::new(),
-        edge: None,
-        support_half_edge: None,
-        support_face: None,
-        residual: None,
-        outer_side: None,
-        sample_parameter: None,
-        tolerance: None,
-        shared_fact_ids: Vec::new(),
-    })
 }
 
 impl SetbackRung<'_> {
@@ -334,7 +312,13 @@ impl SetbackRung<'_> {
     /// see `setback_cap_fairness`) tries every fit the request admits,
     /// and the fit serves when its own interior is fairer. Otherwise
     /// the fan serves, with both readings on the record.
-    fn kp20(&self, brep: &mut BRep, record: &mut SetbackFitDiagnostic, try_fit: bool) -> RungStep {
+    fn kp20(
+        &self,
+        brep: &mut BRep,
+        record: &mut SetbackFitDiagnostic,
+        try_fit: bool,
+        construction: CornerConstruction,
+    ) -> RungStep {
         let outcome = match self.surgery(brep, SetbackCapStrategy::Kp20) {
             Ok(outcome) => outcome,
             Err(d) if d.stage == SetbackStage::Carve => return RungStep::CarveDeclined(d.reason),
@@ -399,6 +383,9 @@ impl SetbackRung<'_> {
         let ladder = self.fit_ladder(record, modes);
         if try_fit && !ladder.is_empty() {
             let fan_model = std::mem::replace(brep, self.commit_snapshot.clone());
+            if unfair && let Some(served) = self.ball_before_fit(brep, construction) {
+                return RungStep::Decided(Ok(served));
+            }
             if let RungStep::Decided(Ok((infos, boundary, mut diagnostics))) = self.fit(
                 brep,
                 record,

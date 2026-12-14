@@ -36,7 +36,7 @@ use crate::types::{BlendResult, ContinuityLevel, CornerMethod, CornerPatchInfo};
 
 #[path = "rolling_ball_rims.rs"]
 mod rims;
-pub(crate) use rims::exact_ball_rims;
+pub(crate) use rims::{exact_ball_rims, short_arc};
 #[path = "rolling_ball_surface.rs"]
 mod surface;
 pub(crate) use surface::{round_sense, set_ball_surface};
@@ -48,7 +48,7 @@ pub(crate) struct Ball {
     pub(crate) rounds: usize,
 }
 
-fn loop_half_edges(brep: &BRep, face: FaceHandle) -> Vec<HalfEdgeHandle> {
+pub(crate) fn loop_half_edges(brep: &BRep, face: FaceHandle) -> Vec<HalfEdgeHandle> {
     let Some(f) = brep.faces.get(face) else {
         return Vec::new();
     };
@@ -72,7 +72,7 @@ fn loop_half_edges(brep: &BRep, face: FaceHandle) -> Vec<HalfEdgeHandle> {
     out
 }
 
-fn face_of(brep: &BRep, he: HalfEdgeHandle) -> Option<FaceHandle> {
+pub(crate) fn face_of(brep: &BRep, he: HalfEdgeHandle) -> Option<FaceHandle> {
     let h = brep.half_edges.get(he)?;
     Some(brep.loops.get(h.loop_)?.face)
 }
@@ -342,18 +342,26 @@ pub(crate) fn settle_rolling_ball_corners(
             .map(|&k| result.corner_patches[k].face)
             .collect();
         // A corner already served as the exact ball (cube-class corners:
-        // the vertex blend's surface fix) stays as it is.
-        let already_ball = cap.iter().all(|&f| {
+        // the vertex blend's surface fix; an opening's balls and ridges)
+        // stays as it is.
+        let opening = patches.iter().all(|&k| {
             matches!(
-                result
-                    .brep
-                    .faces
-                    .get(f)
-                    .and_then(|x| x.surface.as_ref())
-                    .map(|s| &s.geometry),
-                Some(SurfaceGeometry::Sphere { .. })
+                result.corner_patches[k].method,
+                CornerMethod::RollingBallSphere | CornerMethod::RollingBallRidge
             )
         });
+        let already_ball = opening
+            || cap.iter().all(|&f| {
+                matches!(
+                    result
+                        .brep
+                        .faces
+                        .get(f)
+                        .and_then(|x| x.surface.as_ref())
+                        .map(|s| &s.geometry),
+                    Some(SurfaceGeometry::Sphere { .. })
+                )
+            });
         if already_ball {
             continue;
         }

@@ -8,6 +8,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 use super::candidates::{CandidateVertex, Incidence, SourceKind, collect_candidates};
+use super::contact_candidates::Rest;
 use super::resolve::{
     Resolution, ResolutionContext, ResolutionDecline, ResolutionOptions, resolve,
 };
@@ -172,8 +173,8 @@ fn emit_decline_artifact(
 impl VertexTable {
     /// The touches the result must show: each group holding a surface
     /// contact candidate, or an edge-face hit of an edge resting on its
-    /// face (on one side of it either way, `hit_rests_on_face`) with no
-    /// record incidence, as its touch. The contact reading gives a copy
+    /// face (on one side of it either way, `hit_rests_on_face`; at its
+    /// end, only with no record incidence), as its touch. The contact reading gives a copy
     /// of the result a vertex there on every face and edge holding it
     /// (tangency design §4.8, W3b); a hit on a record is that record's
     /// end or pave. Empty when the resolution declined.
@@ -184,12 +185,11 @@ impl VertexTable {
         let mut out: Vec<Point3> = Vec::new();
         for g in &res.groups {
             let members = || g.members.iter().map(|&m| &self.cands[m]);
-            let touch = |c: &CandidateVertex| match c.source {
-                SourceKind::Contact => true,
+            let rests = |c: &CandidateVertex| match c.source {
                 SourceKind::EdgeFaceHit => {
                     super::contact_candidates::hit_rests_on_face(operands, c, linear)
                 }
-                _ => false,
+                _ => None,
             };
             // A surface contact is the touch whatever records its group
             // holds: a marcher's degenerate record ending at a tangent
@@ -197,12 +197,22 @@ impl VertexTable {
             // rested on without a vertex there. The reading copy's marking
             // adds a vertex only where two entities hold the point without
             // sharing one, so a record's own vertex there makes nothing.
-            // A hit on a record is that record's end or pave.
+            // So is an edge resting inside its span: dipping through the
+            // face by less than the reach it bounds records with it, a
+            // lens no thicker than the tolerance, and the arrangement
+            // drops both (a cutter's rim 5e-7 through a cap left the
+            // cavity's rim on the cap unsaid, tier scene 3708, PK-1408).
+            // Another hit on a record is that record's end or pave.
             let contact = members().any(|c| c.source == SourceKind::Contact);
             let on_record = members()
                 .flat_map(|c| &c.incidence)
                 .any(|i| matches!(i, Incidence::Record { .. }));
-            if !(contact || (!on_record && members().any(touch))) {
+            let rest = |c: &CandidateVertex| match rests(c) {
+                Some(Rest::Inside) => true,
+                Some(Rest::End) => !on_record,
+                None => false,
+            };
+            if !(contact || members().any(rest)) {
                 continue;
             }
             // At the group's surface contact when it has one: found by

@@ -90,7 +90,7 @@ mod setback_rim_reconcile;
 mod setback_shared_net_unify;
 #[path = "setback_trim_pcurve.rs"]
 mod setback_trim_pcurve;
-pub(crate) use boundary_ring::try_boundary_ring_carve;
+pub(crate) use boundary_ring::{RingSide, carve_ring_sides, try_boundary_ring_carve};
 use setback_arc_crossings::arc_boundary_crossings;
 
 #[path = "setback_cap_commit.rs"]
