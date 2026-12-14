@@ -158,6 +158,7 @@ pub(crate) fn feature_entity_names(feature: &Feature) -> Vec<&EntityName> {
         Feature::TappedHole { axis, .. } | Feature::ClearanceHole { axis, .. } => {
             axis_desc_entity_names(axis)
         }
+        Feature::DriveRecess(d) => d.entity_names(),
         Feature::HelicalSweep { face, axis, .. } => {
             let mut names = vec![face];
             names.extend(axis_desc_entity_names(axis));

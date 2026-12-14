@@ -132,6 +132,27 @@ pub(crate) fn union(
     .and_then(|r| validated(r, stage, tolerance))
 }
 
+/// Boolean intersection with the fastener stage named.
+pub(crate) fn intersect(
+    body: &BRep,
+    other: &BRep,
+    stage: &str,
+    tolerance: Tolerance,
+) -> Result<BRep, FastenerError> {
+    popkern_bool::boolean(
+        popkern_bool::BoolOperation::Intersection,
+        body.clone(),
+        other.clone(),
+        tolerance,
+        None,
+    )
+    .map_err(|source| FastenerError::Boolean {
+        stage: stage.to_string(),
+        source,
+    })
+    .and_then(|r| validated(r, stage, tolerance))
+}
+
 /// Subtract one helical tool per thread start from `body`.
 ///
 /// `stage` names the fastener stage for diagnostics (e.g.

@@ -1112,6 +1112,38 @@
       ]
     },
     {
+      "name": "drive_recess",
+      "section": "5",
+      "mark": "stable",
+      "signature": "drive_recess(where, drive, at?, depth?, clearance?, angle?)",
+      "parameters": [
+        {
+          "name": "where",
+          "optional": false
+        },
+        {
+          "name": "drive",
+          "optional": false
+        },
+        {
+          "name": "at",
+          "optional": true
+        },
+        {
+          "name": "depth",
+          "optional": true
+        },
+        {
+          "name": "clearance",
+          "optional": true
+        },
+        {
+          "name": "angle",
+          "optional": true
+        }
+      ]
+    },
+    {
       "name": "extrude",
       "section": "5",
       "mark": "stable",

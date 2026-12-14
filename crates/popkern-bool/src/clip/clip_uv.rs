@@ -40,16 +40,16 @@ pub(crate) fn clip_curve_wrapped(
     if t_wrap <= t_min + 1e-12 {
         return clip_curve_to_crossings(curve, t_enter, t_max);
     }
+    // A periodic-form ring's end control points are its ends once clamped.
+    let curve = &curve.clamped().ok()?;
     let head = clip_curve_to_crossings(curve, t_enter, t_max)?;
     let mut tail = clip_curve_to_crossings(curve, t_min, t_wrap)?;
     // Re-anchor the tail by the curve's CLOSURE OFFSET: zero (to
     // round-off) on a closed 3D curve, one whole chart period on a
     // periodic pcurve, whose start sits a period below its end. The
-    // splice previously accepted that period jump (its join gate
-    // was the closure distance itself), folding every seam-crossing
-    // pcurve back across the chart (measured: a cap circle's cylinder
-    // pcurve ran 2π → 1.03 the wrong way and the face split's rim
-    // crossings came out by luck).
+    // splice once accepted that jump, folding every seam-crossing pcurve
+    // back across the chart (a cap circle's cylinder pcurve ran 2π → 1.03
+    // the wrong way).
     // A closed curve's round-off closure gap is NOT a period: only a
     // closure comparable to the curve's own extent re-anchors
     // (relative, so millimetre parts stored in metres behave alike).

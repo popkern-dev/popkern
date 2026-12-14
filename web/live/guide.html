@@ -110,11 +110,37 @@ m
 <tr><td><code>nut(spec)</code></td><td>as <code>bolt</code> (no length)</td><td><code>label</code>, <code>clearance</code>, <code>thickness</code>, <code>left_hand</code>, <code>starts</code>, <code>corner_chamfer</code>, <code>mouth_chamfer</code></td><td><code>clearance</code> grows the internal form for printed fits (0.15–0.3 typical); <code>thickness</code> overrides the ISO 4032 nominal; <code>corner_chamfer: false</code> / <code>mouth_chamfer: false</code> drop the 30° hex corner and 45° thread-mouth chamfers (both on by default).</td></tr>
 <tr><td><code>tapped_hole(axis, spec, depth)</code></td><td><code>axis_at(origin, direction)</code> with the direction pointing INTO the material; <code>spec</code> as above; <code>depth</code>: <code>blind(d)</code> or <code>through_all()</code></td><td><code>label</code>, <code>clearance</code>, <code>left_hand</code>, <code>starts</code>, <code>entry_chamfer</code></td><td>Bore at the internal minor diameter plus a modeled internal thread; a fastener on the same axis mates by construction. Blind taps thread to ¾ lead above the bottom (the tap-relief shoulder).</td></tr>
 <tr><td><code>clearance_hole(axis, spec, depth)</code></td><td>as <code>tapped_hole</code></td><td><code>label</code>, <code>fit</code> (<code>"close"</code>, <code>"normal"</code> default, <code>"loose"</code>), <code>diameter</code>, <code>countersink</code>, <code>counterbore</code>, <code>entry_chamfer</code></td><td>ISO 273 hole series, or an explicit <code>diameter</code>; <code>countersink</code>/<code>counterbore</code> sink the matching head standard plus the given extra room.</td></tr>
+<tr><td><code>drive_recess(where, drive)</code></td><td><code>where</code>: <code>axis_at(origin, direction)</code> starting on the surface and pointing INTO the material, or <code>faces()...</code> for one face, entered square at its middle or at the point nearest <code>at</code>; <code>drive</code>: a designation in millimetres or <code>#{ style, size, width, pin }</code> in model units (styles and sizes below)</td><td><code>label</code>, <code>at</code> (a point, with a face), <code>depth</code> (to the deepest point; default the style's usual depth), <code>clearance</code> (moves every wall out; 0.1–0.2 for printed parts), <code>angle</code> (degrees about the axis)</td><td>The recess a screwdriver fits, in a surface of any kind: flat, domed, a cylinder's wall, free-form. Two on one axis make a combination head.</td></tr>
 <tr><td><code>hinge(kind, length)</code></td><td>on <code>Model</code>: <code>kind</code> is <code>"butt"</code> (two leaves and a pin; many knuckles make a piano hinge) or <code>"print_in_place"</code> (the pin is part of leaf A, gaps printed open); <code>length</code> along the pin axis</td><td><code>label</code>, <code>leaf_width</code>, <code>thickness</code>, <code>knuckles</code>, <code>pin</code>, <code>knuckle_diameter</code>, <code>clearance</code>, <code>gap</code>, <code>angle</code>, <code>holes</code>, <code>screw</code>, <code>countersink</code>, <code>only</code></td><td>Returns <code>#{ leaf_a, leaf_b, pin }</code> built in the hinge frame — pin axis +Z from z = 0, leaf A toward −X, leaf B at <code>angle</code> (180 flat, 0 folded shut). Unset sizes follow the length; <code>screw: "M3"</code> adds countersunk holes (<code>holes:</code> per leaf, default 2); <code>only: "leaf_b"</code> records one leaf (an assembly part). One parameter set per hinge.</td></tr>
 <tr><td><code>hinge_component(owner, component)</code></td><td><code>owner</code> is the label of a hinge's first component; <code>component</code> <code>"leaf_a"</code>, <code>"leaf_b"</code> or <code>"pin"</code></td><td><code>label</code></td><td>Another component of that hinge, sharing its parameters.</td></tr>
 <tr><td><code>living_hinge(style, span, length)</code></td><td><code>style</code> <code>"straight"</code> (a thin web with rounded roots) or <code>"slotted"</code> (serpentine kerf slots, for rigid materials); <code>span</code> is the flex zone's width, <code>length</code> along the bend axis (+Z)</td><td><code>label</code>, <code>panel_width</code>, <code>thickness</code>, <code>web</code>, <code>root_radius</code>, <code>slot_pitch</code>, <code>slot_width</code>, <code>bridge</code></td><td>One body: two panels and the flexure, mounting face y = 0. The style's own sizes only (<code>web</code>/<code>root_radius</code> straight, <code>slot_*</code>/<code>bridge</code> slotted).</td></tr>
 <tr><td><code>helical_sweep(axis, radius, pitch, turns)</code></td><td><code>axis_at([o], [d])</code> or <code>axis(edges()...)</code>; then helix radius, pitch (advance per turn), turns (fractional allowed)</td><td><code>label</code>, <code>mode</code>, <code>taper_to</code>, <code>start_angle</code>, <code>left_hand</code></td><td>Springs, coils, auger flights, thread forms. <code>taper_to</code> is the end radius of a conical helix; <code>start_angle</code> (degrees) phases multiple helical bodies apart — multi-start threads, blades; <code>left_hand: true</code> mirrors the winding. The profile contributes its shape; placement comes from the helix.</td></tr>
 </table>
+<p>Screw drives (<code>drive_recess</code>), with what <code>size</code> and <code>width</code> measure:</p>
+<table>
+<tr><th>Style</th><th>Designations</th><th><code>size</code></th><th><code>width</code></th></tr>
+<tr><td><code>"slotted"</code></td><td><code>"SL5.5"</code> (ISO 2380 blades), <code>"SL1.0x5.5"</code> (thickness x width)</td><td>blade width</td><td>blade thickness</td></tr>
+<tr><td><code>"phillips"</code></td><td><code>"PH0"</code> to <code>"PH4"</code> (ISO 8764-1)</td><td>blade diameter</td><td></td></tr>
+<tr><td><code>"pozidriv"</code></td><td><code>"PZ0"</code> to <code>"PZ4"</code> (ISO 8764-1)</td><td>blade diameter</td><td></td></tr>
+<tr><td><code>"hex"</code></td><td><code>"H5"</code>: millimetres across flats; <code>pin: true</code> for a security pin</td><td>across flats</td><td></td></tr>
+<tr><td><code>"torx"</code></td><td><code>"T1"</code> to <code>"T100"</code> (ISO 10664); <code>"TR25"</code> or <code>pin: true</code> for a security pin</td><td>across the lobes</td><td></td></tr>
+<tr><td><code>"square"</code></td><td><code>"SQ00"</code> to <code>"SQ4"</code>, or <code>"R2"</code> (Robertson, ASME B18.6.3)</td><td>across flats</td><td></td></tr>
+<tr><td><code>"triangle"</code></td><td><code>"TA20"</code>: ten times the height</td><td>height</td><td></td></tr>
+<tr><td><code>"pentalobe"</code></td><td><code>"P2"</code>, <code>"P5"</code>, <code>"P6"</code></td><td>across the lobes</td><td></td></tr>
+<tr><td><code>"double_hex"</code>, <code>"triple_square"</code> (XZN)</td><td></td><td>across flats</td><td></td></tr>
+<tr><td><code>"tri_point"</code> (Y)</td><td></td><td>blade diameter</td><td></td></tr>
+<tr><td><code>"tri_wing"</code>, <code>"torq_set"</code></td><td></td><td>across the wings</td><td>wing width</td></tr>
+<tr><td><code>"spanner"</code> (snake-eye)</td><td></td><td>between the hole centres</td><td>hole diameter</td></tr>
+</table>
+<p>Styles without designations have no published size table popkern can cite: measure the driver. Their proportions, and the security pins', are representative.</p>
+<pre class="lang-rhai"><code>let m = model();
+let head = m.cylinder(5.0, 4.0);
+head = head.drive_recess(faces().facing("z").at_height(4.0), "T25", #{ clearance: 0.1 });
+let knob = m.cylinder(10.0, 20.0, #{ at: [30.0, 0.0, 0.0] });
+knob = knob.drive_recess(faces().kind("cylinder"), "PH2", #{ at: [30.0, -10.0, 10.0] });
+m.assert_watertight();
+m
+</code></pre>
 <pre class="lang-rhai"><code>let m = model();
 let block = m.profile(xy()).rect(1.2, 0.8).sketch("block_sketch").extrude(blind(0.5));
 let bore = m.tool(|m| m.profile(xy_at(-0.1)).circle(0.18).sketch("bore_sketch").extrude(blind(0.7)));
@@ -547,6 +573,7 @@ m.hinge("butt"|"print_in_place", len, #{knuckles, pin, clearance, gap, angle, sc
 m.nut(SPEC, #{label, clearance, thickness, left_hand, starts, corner_chamfer, mouth_chamfer})
 body.tapped_hole(AXIS, SPEC, DEPTH, #{label, clearance, left_hand, starts, entry_chamfer})
 body.clearance_hole(AXIS, SPEC, DEPTH, #{label, fit, diameter, countersink, counterbore, entry_chamfer})
+body.drive_recess(AXIS|F, DRIVE, #{label, at, depth, clearance, angle})   DRIVE: "PH2" "PZ2" "T25" "TR25" "H5" "SQ2" "SL5.5" "TA20" "P5" (mm) or #{ style, size, width, pin }
 SPEC: "M6" "M6x0.75" "1/4-20" "#8-32" (mm) or #{ major, pitch } (model units)   DEPTH: blind(d) through_all()
 E: edges().circular().straight().conic().nurbs().between(k, k).at_height(z).direction(d)
    .chord_length_between(a, b).not_seam().labeled(l).named(n).or(E).allow_empty()

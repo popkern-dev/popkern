@@ -2,8 +2,8 @@
 //! design: `docs/decisions/pk460-fastener-subsystem.md`): thread
 //! specifications, standard dimension tables, and brep-level builders
 //! for threaded rods, hex bolts, socket-cap and countersunk screws,
-//! hex nuts, tapped/clearance holes, and external threads on existing
-//! shanks.
+//! hex nuts, tapped/clearance holes, external threads on existing
+//! shanks, and screw drive recesses in any surface ([`drive`]).
 //!
 //! One thread mechanism serves every fastener: a **transversal
 //! helical groove cut**. External threads subtract a thread-space
@@ -32,6 +32,7 @@ mod builders_shank;
 mod closed_side_census_probe;
 #[cfg(test)]
 mod deep_plunge_probe_tests;
+pub mod drive;
 mod engine;
 mod entry_ring;
 pub mod holes;
@@ -65,6 +66,7 @@ mod thread_edge_fidelity_tests;
 #[path = "thread_form_tests.rs"]
 mod thread_form_tests;
 
+pub use drive::{DriveRecessOptions, DriveSpec, DriveStyle};
 pub use holes::{ClearanceHoleOptions, HoleDepth, TapOptions};
 pub use spec::{Handedness, ThreadSpec};
 pub use standards::ClearanceFit;
@@ -96,6 +98,20 @@ pub enum FastenerError {
         value: f64,
         /// The requirement it violated.
         requirement: &'static str,
+    },
+    /// A screw drive's dimensions or options make no drive.
+    #[error("invalid {style} drive: {detail}")]
+    InvalidDrive {
+        /// The style's spelling.
+        style: &'static str,
+        /// What does not fit.
+        detail: String,
+    },
+    /// A drive recess has no usable place on the body.
+    #[error("drive recess placement: {detail}")]
+    DrivePlacement {
+        /// What went wrong and what to give instead.
+        detail: String,
     },
     /// The thread profile would overlap itself or consume the crest
     /// flat: adjacent turns of the cut tool (or of the thread

@@ -17,6 +17,7 @@
 
 pub mod bodies;
 pub mod body;
+pub mod body_drive;
 pub mod body_fastener;
 pub mod body_generative;
 pub mod body_hinge;
@@ -47,6 +48,7 @@ pub mod selection_parse;
 pub mod source;
 
 pub use body::{Body, End, RevolveEnd};
+pub use body_drive::{DriveArg, DrivePlacement, DriveRecessArgs};
 pub use body_fastener::{
     ClearanceFitArg, ClearanceHoleArgs, FastenerOptions, TapHoleOptions, ThreadSpecArg,
 };

@@ -10,12 +10,10 @@
 //! keep the marching path.
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
-use crate::geometry::curve::CurveEval;
 use crate::geometry::curve_on_surface::CurveOnSurface;
+use crate::geometry::intersection::circle_of_revolution::{fit_chart_uv_curve, nurbs_circle};
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
-use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
-use crate::geometry::uv_projection::project_point_to_uv;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
@@ -179,16 +177,14 @@ fn intersect_impl(
         }
         let (p1, p2) = orthonormal_basis(ca_n);
         let curve_3d = nurbs_circle(center, p1, p2, cr);
-        // UV images: horizontal lines in each chart, anchored by
-        // PROJECTION so the phase and direction are exact for any
-        // axis-orientation combination (the two surfaces' angular
-        // bases need not agree).
-        let uv_cyl = uv_hline_of(cyl_surface, &curve_3d)?;
-        let uv_cone = uv_hline_of(cone_surface, &curve_3d)?;
+        // The chart images run with the circle: each is a row of its
+        // chart, at the rational circle's own uneven speed.
+        let uv_cyl = fit_chart_uv_curve(cyl_surface, &curve_3d, tolerance)?;
+        let uv_cone = fit_chart_uv_curve(cone_surface, &curve_3d, tolerance)?;
         let (uv1, uv2) = if swapped {
-            (uv_cone.clone(), uv_cyl.clone())
+            (uv_cone, uv_cyl)
         } else {
-            (uv_cyl.clone(), uv_cone.clone())
+            (uv_cyl, uv_cone)
         };
         curves.push(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
             curve_3d,
@@ -198,59 +194,6 @@ fn intersect_impl(
         }));
     }
     Some(curves)
-}
-
-/// Exact rational-quadratic full circle (parameter 0..1).
-fn nurbs_circle(c: Point3, a1: Vec3, a2: Vec3, r: f64) -> NurbsCurve {
-    let w = std::f64::consts::FRAC_1_SQRT_2;
-    NurbsCurve {
-        degree: 2,
-        knots: vec![
-            0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0,
-        ],
-        control_points: vec![
-            c + a1 * r,
-            c + a1 * r + a2 * r,
-            c + a2 * r,
-            c - a1 * r + a2 * r,
-            c - a1 * r,
-            c - a1 * r - a2 * r,
-            c - a2 * r,
-            c + a1 * r - a2 * r,
-            c + a1 * r,
-        ],
-        weights: vec![1.0, w, 1.0, w, 1.0, w, 1.0, w, 1.0],
-    }
-}
-
-/// The UV image of a full circle on a coaxial periodic chart: a
-/// degree-1 line at constant v sweeping one signed period in u,
-/// anchored and oriented by projecting the curve's 0 and quarter
-/// points into the chart.
-pub(super) fn uv_hline_of(surface: &SurfaceGeometry, circle: &NurbsCurve) -> Option<NurbsCurve> {
-    let p0 = circle.point_at(0.0);
-    let pq = circle.point_at(0.25);
-    let (u0, v0) = project_point_to_uv(surface, &p0)?;
-    let (uq, _) = project_point_to_uv(surface, &pq)?;
-    // Quarter-turn unwrap: the angular step is ±π/2.
-    let mut du = uq - u0;
-    while du > std::f64::consts::PI {
-        du -= std::f64::consts::TAU;
-    }
-    while du < -std::f64::consts::PI {
-        du += std::f64::consts::TAU;
-    }
-    let sweep = if du >= 0.0 {
-        std::f64::consts::TAU
-    } else {
-        -std::f64::consts::TAU
-    };
-    Some(NurbsCurve {
-        degree: 1,
-        knots: vec![0.0, 0.0, 1.0, 1.0],
-        control_points: vec![Point3::new(u0, v0, 0.0), Point3::new(u0 + sweep, v0, 0.0)],
-        weights: vec![1.0, 1.0],
-    })
 }
 
 #[cfg(test)]

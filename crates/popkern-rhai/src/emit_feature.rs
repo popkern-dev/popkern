@@ -16,6 +16,8 @@ use popkern_script::Model;
 use crate::emit::EmitError;
 use crate::emit_spelling::{Speller, label_option, options, plane, quoted, scalar, shape, vec3};
 
+#[path = "emit_feature_drive.rs"]
+mod emit_feature_drive;
 #[path = "emit_feature_fastener.rs"]
 mod emit_feature_fastener;
 #[path = "emit_feature_generative.rs"]
@@ -343,6 +345,9 @@ pub fn statement(
                 Ok(call) => call,
                 Err(statement) => return Ok(statement),
             }
+        }
+        Feature::DriveRecess(d) => {
+            emit_feature_drive::drive_call(tree, model.length_unit(), context, label, spell, d)?
         }
         Feature::TappedHole { .. } | Feature::ClearanceHole { .. } => {
             emit_feature_fastener::hole_call(

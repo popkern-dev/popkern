@@ -13,4 +13,5 @@ popkern-sketch = { path = "../popkern-sketch" }
 popkern-sweep = { path = "../popkern-sweep" }
 popkern-bool = { path = "../popkern-bool" }
 popkern-blend = { path = "../popkern-blend" }
+serde.workspace = true
 thiserror.workspace = true

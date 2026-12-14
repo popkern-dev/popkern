@@ -110,3 +110,40 @@ fn a_window_of_a_polyline_keeps_its_vertices() {
         "window mid-span {corner:?} left the polyline's corner"
     );
 }
+
+/// A closed ring in periodic form (uniform knots running past both ends
+/// of its range, as a spline wall's rows are) keeps its arc through the
+/// closure. The splice joins clamped ends and these are not: the arc was
+/// dropped, and a slot over a spline wall's seam left its loops open
+/// (PK-1414).
+#[test]
+fn a_wrapped_window_of_a_periodic_form_ring_is_extracted() {
+    let (degree, n) = (3, 8);
+    let points: Vec<Point3> = (0..n + degree)
+        .map(|i| {
+            let a = TAU * (i % n) as f64 / n as f64;
+            Point3::new(5.0 * a.pcos(), 4.0 * a.psin(), 1.0)
+        })
+        .collect();
+    let ring = NurbsCurve {
+        degree,
+        knots: (0..points.len() + degree + 1)
+            .map(|i| (i as f64 - degree as f64) / n as f64)
+            .collect(),
+        weights: vec![1.0; points.len()],
+        control_points: points,
+    };
+    let (t_min, t_max) = ring.parameter_range();
+    assert!((t_min - 0.0).abs() < 1e-15 && (t_max - 1.0).abs() < 1e-15);
+    let Some(piece) = clip_curve_wrapped(&ring, 0.9, 1.15) else {
+        panic!("the arc through the closure must extract");
+    };
+    let (a, b) = piece.parameter_range();
+    for k in 0..=50 {
+        let s = k as f64 / 50.0;
+        let t = 0.9 + 0.25 * s;
+        let on_ring = ring.point_at(if t > 1.0 { t - 1.0 } else { t });
+        let gap = piece.point_at(a + (b - a) * s).distance_to(&on_ring);
+        assert!(gap < 1e-12, "{gap:e} off at {t}");
+    }
+}

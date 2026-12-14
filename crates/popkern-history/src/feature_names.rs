@@ -124,6 +124,7 @@ pub(crate) fn for_each_entity_name_mut(feature: &mut Feature, f: &mut dyn FnMut(
         Feature::TappedHole { axis, .. } | Feature::ClearanceHole { axis, .. } => {
             visit_axis_desc(axis, f);
         }
+        Feature::DriveRecess(d) => d.for_each_name_mut(f),
         Feature::HelicalSweep { face, axis, .. } => {
             f(face);
             visit_axis_desc(axis, f);

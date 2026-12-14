@@ -18,8 +18,11 @@
 //! unwound pcurve leaves the face's chart past its seam edge and the
 //! merge strands the record (22 fastener and thread tests).
 //!
-//! A trace that winds around the axis (net displacement of half a
-//! period or more) keeps the wrapped-record path it is tuned on.
+//! A closed trace that winds once around the axis has one jump, where
+//! it crosses the seam ([`winds_round_axis`]). It is cut there and
+//! rejoined at its closure, so its record runs from the seam to the seam
+//! on one branch (PK-1414: fitted through the jump, the pcurve swept the
+//! chart back within a step, and the sweep crossed every wall it passed).
 
 use crate::geometry::intersection::marching::MarchSample;
 
@@ -58,6 +61,24 @@ pub(crate) fn dips_across_seam(samples: &[MarchSample], periods: [Option<f64>; 4
             (run_lo, run_hi) = (run_lo.min(at), run_hi.max(at));
         }
         jumped && (at - first).abs() < 0.5 * p && (run_lo < raw_lo || run_hi > raw_hi)
+    })
+}
+
+/// Whether a closed trace winds round a periodic axis: it jumps a period
+/// and its minimal-image run ends a whole period from its start.
+pub(crate) fn winds_round_axis(samples: &[MarchSample], periods: [Option<f64>; 4]) -> bool {
+    let coords = |s: &MarchSample| [s.u1, s.v1, s.u2, s.v2];
+    (0..4).any(|axis| {
+        let Some(p) = periods[axis].filter(|p| p.is_finite() && *p > 0.0) else {
+            return false;
+        };
+        let (mut jumped, mut run) = (false, 0.0);
+        for w in samples.windows(2) {
+            let d = coords(&w[1])[axis] - coords(&w[0])[axis];
+            jumped |= d.abs() > 0.5 * p;
+            run += d - p * (d / p).round();
+        }
+        jumped && run.abs() > 0.5 * p
     })
 }
 

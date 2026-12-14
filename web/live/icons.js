@@ -57,6 +57,7 @@ const ALIASES = {
   pattern: "linear_pattern",
   tapped_hole: "hole",
   clearance_hole: "hole",
+  drive_recess: "hole",
   holes: "hole",
   pipe: "sweep",
   helical_sweep: "helix",

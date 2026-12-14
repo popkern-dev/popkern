@@ -796,6 +796,27 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   its patch. A whole ball or ring torus bounded by no edge gets its
   chart's seams (`BRep::seam_whole_face`); STEP import calls it, since
   writers bound one by a `VERTEX_LOOP` alone.
+- **Screw drives, and records that run with their pcurves (PK-1414)** —
+  `popkern_fastener::drive` cuts the recess of 14 drive styles into any
+  surface (`drive_recess`, placed by an axis or by `drive_axis_on_face`:
+  the face's middle or the point nearest one given, the side the material
+  is on read by classification). Cross points are built as ISO 8764-1
+  draws them: a coned blank less straight flutes whose section stands
+  square to a root tilted off the axis (Pozidriv's root and flanks tilt
+  apart, so its flute is the common part of two prisms). Only styles with
+  a published size table have designations; the rest take dimensions. A
+  bit whose top lies in material, or a cut that adds no face, declines
+  `DrivePlacement`. An intersection record is co-parameterised: one
+  parameter is one point of its 3D curve and both pcurves, since trims
+  clip in the charts and place the piece in space by parameter. A chart
+  row paired with the rational circle must be fitted (`fit_chart_uv_curve`),
+  never a straight line at even speed: the coaxial cylinder x ball,
+  cylinder x cone and cone x ball arms did that, right for whole circles
+  and 0.03-0.1 off for arcs (`circle_records_tests.rs` holds every coaxial
+  arm to it). A closed march once round a periodic axis is cut at the seam
+  and rejoined (`winds_round_axis`), so its pcurve has no period jump. A
+  periodic-form ring is clamped before an arc through its closure is
+  spliced (`NurbsCurve::clamped`).
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

@@ -303,6 +303,7 @@ mod script {
         threaded_stud,
         hex_bolt,
         countersunk_joint,
+        screw_drives,
         fastener_kit,
         angled_fitting,
         door_hinge,

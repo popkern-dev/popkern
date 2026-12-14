@@ -60,6 +60,15 @@ const CLEARANCE_OPTIONS: &[&str] = &[
     "entry_chamfer",
 ];
 
+/// What a designation's millimetre is worth in a model's length `unit`
+/// (see [`thread_spec`]).
+pub(crate) fn per_millimetre(unit: Unit) -> f64 {
+    match unit {
+        Unit::Millimeters | Unit::Centimeters | Unit::Inches => 1.0e-3 / unit.to_si(1.0),
+        _ => 1.0,
+    }
+}
+
 /// Parse a thread spec argument: a designation string (millimetre
 /// dimensions, converted into the model's length `unit`) or a
 /// `#{ major, pitch }` map (model units). A metre (default-unit)
@@ -72,10 +81,7 @@ pub(crate) fn thread_spec(
     options: &Options,
     unit: Unit,
 ) -> Result<ThreadSpecArg, Box<EvalAltResult>> {
-    let per_mm = match unit {
-        Unit::Millimeters | Unit::Centimeters | Unit::Inches => 1.0e-3 / unit.to_si(1.0),
-        _ => 1.0,
-    };
+    let per_mm = per_millimetre(unit);
     let mut arg = if let Ok(text) = value.clone().into_string() {
         let parsed = popkern_fastener::ThreadSpec::parse(&text)
             .map_err(|e| argument_error("spec", &e.to_string()[..]))?;
