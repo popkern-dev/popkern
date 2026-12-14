@@ -148,10 +148,42 @@ least `label`.
 | `nut(spec)` | as `bolt` (no length) | `label`, `clearance`, `thickness`, `left_hand`, `starts`, `corner_chamfer`, `mouth_chamfer` | `clearance` grows the internal form for printed fits (0.15–0.3 typical); `thickness` overrides the ISO 4032 nominal; `corner_chamfer: false` / `mouth_chamfer: false` drop the 30° hex corner and 45° thread-mouth chamfers (both on by default). |
 | `tapped_hole(axis, spec, depth)` | `axis_at(origin, direction)` with the direction pointing INTO the material; `spec` as above; `depth`: `blind(d)` or `through_all()` | `label`, `clearance`, `left_hand`, `starts`, `entry_chamfer` | Bore at the internal minor diameter plus a modeled internal thread; a fastener on the same axis mates by construction. Blind taps thread to ¾ lead above the bottom (the tap-relief shoulder). |
 | `clearance_hole(axis, spec, depth)` | as `tapped_hole` | `label`, `fit` (`"close"`, `"normal"` default, `"loose"`), `diameter`, `countersink`, `counterbore`, `entry_chamfer` | ISO 273 hole series, or an explicit `diameter`; `countersink`/`counterbore` sink the matching head standard plus the given extra room. |
+| `drive_recess(where, drive)` | `where`: `axis_at(origin, direction)` starting on the surface and pointing INTO the material, or `faces()...` for one face, entered square at its middle or at the point nearest `at`; `drive`: a designation in millimetres or `#{ style, size, width, pin }` in model units (styles and sizes below) | `label`, `at` (a point, with a face), `depth` (to the deepest point; default the style's usual depth), `clearance` (moves every wall out; 0.1–0.2 for printed parts), `angle` (degrees about the axis) | The recess a screwdriver fits, in a surface of any kind: flat, domed, a cylinder's wall, free-form. Two on one axis make a combination head. |
 | `hinge(kind, length)` | on `Model`: `kind` is `"butt"` (two leaves and a pin; many knuckles make a piano hinge) or `"print_in_place"` (the pin is part of leaf A, gaps printed open); `length` along the pin axis | `label`, `leaf_width`, `thickness`, `knuckles`, `pin`, `knuckle_diameter`, `clearance`, `gap`, `angle`, `holes`, `screw`, `countersink`, `only` | Returns `#{ leaf_a, leaf_b, pin }` built in the hinge frame — pin axis +Z from z = 0, leaf A toward −X, leaf B at `angle` (180 flat, 0 folded shut). Unset sizes follow the length; `screw: "M3"` adds countersunk holes (`holes:` per leaf, default 2); `only: "leaf_b"` records one leaf (an assembly part). One parameter set per hinge. |
 | `hinge_component(owner, component)` | `owner` is the label of a hinge's first component; `component` `"leaf_a"`, `"leaf_b"` or `"pin"` | `label` | Another component of that hinge, sharing its parameters. |
 | `living_hinge(style, span, length)` | `style` `"straight"` (a thin web with rounded roots) or `"slotted"` (serpentine kerf slots, for rigid materials); `span` is the flex zone's width, `length` along the bend axis (+Z) | `label`, `panel_width`, `thickness`, `web`, `root_radius`, `slot_pitch`, `slot_width`, `bridge` | One body: two panels and the flexure, mounting face y = 0. The style's own sizes only (`web`/`root_radius` straight, `slot_*`/`bridge` slotted). |
 | `helical_sweep(axis, radius, pitch, turns)` | `axis_at([o], [d])` or `axis(edges()...)`; then helix radius, pitch (advance per turn), turns (fractional allowed) | `label`, `mode`, `taper_to`, `start_angle`, `left_hand` | Springs, coils, auger flights, thread forms. `taper_to` is the end radius of a conical helix; `start_angle` (degrees) phases multiple helical bodies apart — multi-start threads, blades; `left_hand: true` mirrors the winding. The profile contributes its shape; placement comes from the helix. |
+
+Screw drives (`drive_recess`), with what `size` and `width` measure:
+
+| Style | Designations | `size` | `width` |
+|---|---|---|---|
+| `"slotted"` | `"SL5.5"` (ISO 2380 blades), `"SL1.0x5.5"` (thickness x width) | blade width | blade thickness |
+| `"phillips"` | `"PH0"` to `"PH4"` (ISO 8764-1) | blade diameter | |
+| `"pozidriv"` | `"PZ0"` to `"PZ4"` (ISO 8764-1) | blade diameter | |
+| `"hex"` | `"H5"`: millimetres across flats; `pin: true` for a security pin | across flats | |
+| `"torx"` | `"T1"` to `"T100"` (ISO 10664); `"TR25"` or `pin: true` for a security pin | across the lobes | |
+| `"square"` | `"SQ00"` to `"SQ4"`, or `"R2"` (Robertson, ASME B18.6.3) | across flats | |
+| `"triangle"` | `"TA20"`: ten times the height | height | |
+| `"pentalobe"` | `"P2"`, `"P5"`, `"P6"` | across the lobes | |
+| `"double_hex"`, `"triple_square"` (XZN) | | across flats | |
+| `"tri_point"` (Y) | | blade diameter | |
+| `"tri_wing"`, `"torq_set"` | | across the wings | wing width |
+| `"spanner"` (snake-eye) | | between the hole centres | hole diameter |
+
+Styles without designations have no published size table popkern can
+cite: measure the driver. Their proportions, and the security pins', are
+representative.
+
+```rhai
+let m = model();
+let head = m.cylinder(5.0, 4.0);
+head = head.drive_recess(faces().facing("z").at_height(4.0), "T25", #{ clearance: 0.1 });
+let knob = m.cylinder(10.0, 20.0, #{ at: [30.0, 0.0, 0.0] });
+knob = knob.drive_recess(faces().kind("cylinder"), "PH2", #{ at: [30.0, -10.0, 10.0] });
+m.assert_watertight();
+m
+```
 
 ```rhai
 let m = model();
@@ -845,6 +877,7 @@ m.hinge("butt"|"print_in_place", len, #{knuckles, pin, clearance, gap, angle, sc
 m.nut(SPEC, #{label, clearance, thickness, left_hand, starts, corner_chamfer, mouth_chamfer})
 body.tapped_hole(AXIS, SPEC, DEPTH, #{label, clearance, left_hand, starts, entry_chamfer})
 body.clearance_hole(AXIS, SPEC, DEPTH, #{label, fit, diameter, countersink, counterbore, entry_chamfer})
+body.drive_recess(AXIS|F, DRIVE, #{label, at, depth, clearance, angle})   DRIVE: "PH2" "PZ2" "T25" "TR25" "H5" "SQ2" "SL5.5" "TA20" "P5" (mm) or #{ style, size, width, pin }
 SPEC: "M6" "M6x0.75" "1/4-20" "#8-32" (mm) or #{ major, pitch } (model units)   DEPTH: blind(d) through_all()
 E: edges().circular().straight().conic().nurbs().between(k, k).at_height(z).direction(d)
    .chord_length_between(a, b).not_seam().labeled(l).named(n).or(E).allow_empty()

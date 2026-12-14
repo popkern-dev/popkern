@@ -15,6 +15,8 @@ use crate::replay_report::FeatureEvidence;
 
 #[path = "replay_blend.rs"]
 mod replay_blend;
+#[path = "replay_drive.rs"]
+mod replay_drive;
 #[path = "replay_fastener.rs"]
 mod replay_fastener;
 #[path = "replay_fns.rs"]
@@ -391,6 +393,7 @@ pub(crate) fn execute_feature(
         | Feature::ClearanceHole { .. }) => {
             replay_fastener::execute_any(f, brep, tolerance, param_table)
         }
+        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, tolerance, param_table),
         f @ (Feature::Hinge { .. } | Feature::SeamHinge { .. } | Feature::LivingHinge { .. }) => {
             replay_hinge::execute_any(f, brep, tolerance, param_table)
         }

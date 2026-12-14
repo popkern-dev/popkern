@@ -108,6 +108,13 @@ pub(crate) const MORE_BINDINGS: &[Binding] = &[
         &[],
     ),
     b(
+        "drive_recess",
+        "drive_recess",
+        &["where", "drive"],
+        &["label", "at", "depth", "clearance", "angle"],
+        &[],
+    ),
+    b(
         "generative",
         "generative",
         &[],

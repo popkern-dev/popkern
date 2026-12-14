@@ -93,8 +93,7 @@ pub enum Feature {
         corner: ChamferCornerDesc,
     },
     /// Move the whole current body by a rigid (similarity) motion
-    /// (PK-362). Topology and stable names are preserved; only
-    /// geometry moves.
+    /// (PK-362); topology and stable names are preserved.
     Transform {
         /// The motion to apply.
         motion: RigidMotionDesc,
@@ -341,8 +340,9 @@ pub enum Feature {
         #[serde(default)]
         entry_chamfer: bool,
     },
-    /// A plain clearance hole for a screw, with optional countersink
-    /// or counterbore (PK-460).
+    /// A screw drive recess cut into the body (PK-1414).
+    DriveRecess(crate::feature_drive::DriveRecessDesc),
+    /// A plain clearance hole for a screw, countersunk or counterbored.
     ClearanceHole {
         /// The hole axis (origin on the entry surface, direction
         /// into the material).

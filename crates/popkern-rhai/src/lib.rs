@@ -51,6 +51,7 @@ mod conformance_bindings_more;
 pub mod conformance_rust_bindings;
 pub mod conformance_unbound;
 pub mod document_report;
+pub mod drive_api;
 pub mod emit;
 pub mod emit_assembly;
 pub mod emit_feature;

@@ -209,14 +209,18 @@ pub(crate) fn fit_marched_trace(
         let (p2u, p2v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface2);
         crosses(0, p1u) || crosses(1, p1v) || crosses(2, p2u) || crosses(3, p2v)
     };
-    // A seam dip (jumps, no net winding) splits at its seam crossings
-    // too (`surface_surface_seam_dip`).
-    let seam_dip = {
+    // A seam dip (jumps, no net winding) and a closed trace once round an
+    // axis split at their seam crossings too (`surface_surface_seam_dip`).
+    let (seam_dip, winds_round) = {
+        use crate::geometry::intersection::surface_surface_seam_dip::{
+            dips_across_seam, winds_round_axis,
+        };
         let (p1u, p1v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface1);
         let (p2u, p2v) = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface2);
-        crate::geometry::intersection::surface_surface_seam_dip::dips_across_seam(
-            samples,
-            [p1u, p1v, p2u, p2v],
+        let periods = [p1u, p1v, p2u, p2v];
+        (
+            dips_across_seam(samples, periods),
+            is_closed && winds_round_axis(samples, periods),
         )
     };
     let segments = if both_periodic
@@ -224,6 +228,7 @@ pub(crate) fn fit_marched_trace(
         || multi_wrap
         || open_seam_crossing
         || seam_dip
+        || winds_round
     {
         // A closed trace is closed first, so a seam crossing in its
         // closure gap is split like any other (`close_marched_loop`).

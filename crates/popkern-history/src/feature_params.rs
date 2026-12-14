@@ -131,6 +131,7 @@ fn static_param_ids(feature: &Feature) -> Vec<(&'static str, ParameterId)> {
             }
         }
         Feature::LivingHinge { spec, .. } => spec.param_ids(),
+        Feature::DriveRecess(d) => d.param_ids(),
         Feature::TappedHole {
             thread,
             depth,
@@ -286,6 +287,7 @@ impl Feature {
             Feature::LivingHinge { .. } => "living_hinge",
             Feature::TappedHole { .. } => "tapped_hole",
             Feature::ClearanceHole { .. } => "clearance_hole",
+            Feature::DriveRecess(_) => "drive_recess",
             Feature::Revolve { .. } => "revolve",
             Feature::Reference { .. } => "reference",
             Feature::LinearPattern { .. } => "linear_pattern",

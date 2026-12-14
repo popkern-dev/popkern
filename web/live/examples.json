@@ -203,6 +203,14 @@
       "title": "Countersunk joint"
     },
     {
+      "blurb": "The recess of every screwdriver in the drawer — slotted, Phillips, Pozidriv, hex, Torx, security, square, triangle, pentalobe, spline, tri-wing, Torq-set and snake-eye — cut into a plate, and four of them into domed heads.",
+      "demonstrates": "drive_recess on flat and domed faces, drive designations, styles by their dimensions, security pins",
+      "features": 32,
+      "file": "screw_drives.rhai",
+      "thumbnail": "examples/screw_drives.png",
+      "title": "Screw drives"
+    },
+    {
       "blurb": "An M6 hex bolt with its nut, a socket-head cap screw, and a countersunk screw as an assembly — the three screws are one parametric part family — with real modeled ISO threads, heads, tip lead-ins, and runout from the nominal tables.",
       "demonstrates": "bolt and nut generators, ISO thread designations, head styles, printed-fit clearance, part families (one parametric part, several sizes)",
       "features": 4,

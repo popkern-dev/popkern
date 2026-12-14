@@ -39,6 +39,7 @@ pub(crate) fn feature_mode(feature: &Feature) -> OperationMode {
         | Feature::LivingHinge { .. }
         | Feature::TappedHole { .. }
         | Feature::ClearanceHole { .. }
+        | Feature::DriveRecess(_)
         | Feature::RawBody { .. }
         | Feature::Fillet { .. }
         | Feature::Chamfer { .. }

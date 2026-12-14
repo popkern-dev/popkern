@@ -174,6 +174,16 @@ pub(crate) const GALLERY: &[(&str, &str, &str, usize, &str)] = &[
         "clearance_hole with countersink, countersunk head bolts, axis_at placement",
     ),
     (
+        "screw_drives",
+        "Screw drives",
+        "The recess of every screwdriver in the drawer — slotted, Phillips, Pozidriv, \
+         hex, Torx, security, square, triangle, pentalobe, spline, tri-wing, Torq-set \
+         and snake-eye — cut into a plate, and four of them into domed heads.",
+        32,
+        "drive_recess on flat and domed faces, drive designations, styles by their \
+         dimensions, security pins",
+    ),
+    (
         "fastener_kit",
         "Fastener kit",
         "An M6 hex bolt with its nut, a socket-head cap screw, and a countersunk \

@@ -409,6 +409,9 @@ mod tests;
 #[cfg(test)]
 mod derivative_tests;
 
+#[path = "clamped.rs"]
+mod clamped;
+
 #[path = "exact_derivatives.rs"]
 mod exact_derivatives;
 

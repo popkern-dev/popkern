@@ -20,7 +20,7 @@
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::curve_on_surface::CurveOnSurface;
-use crate::geometry::intersection::cylinder_cone::uv_hline_of;
+use crate::geometry::intersection::circle_of_revolution::fit_chart_uv_curve;
 use crate::geometry::intersection::plane_sphere::{fit_sphere_uv_curve, nurbs_circle_3d};
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
@@ -123,7 +123,7 @@ fn circle_at(
 ) -> Option<SurfaceSurfaceIntersection> {
     let (p1, p2) = orthonormal_basis(a);
     let curve_3d = nurbs_circle_3d(apex + a * v, p1, p2, rho);
-    let on_cone = uv_hline_of(cone, &curve_3d)?;
+    let on_cone = fit_chart_uv_curve(cone, &curve_3d, tolerance)?;
     let on_sphere = fit_sphere_uv_curve(&curve_3d, sphere, tolerance);
     let (curve_uv1, curve_uv2) = if swapped {
         (on_cone, on_sphere)

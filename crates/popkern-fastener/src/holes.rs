@@ -124,7 +124,7 @@ pub fn insertion_x_seed(direction: Vec3) -> Vec3 {
     }
 }
 
-fn axis_placement(
+pub(crate) fn axis_placement(
     origin: Point3,
     direction: Vec3,
     stage: &str,

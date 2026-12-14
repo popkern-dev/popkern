@@ -60,6 +60,7 @@ pub fn build_engine(print: impl Fn(&str) + 'static) -> Engine {
     crate::body_shaping_api::register(&mut engine);
     crate::partition_api::register(&mut engine);
     crate::fastener_api::register(&mut engine);
+    crate::drive_api::register(&mut engine);
     crate::primitive_api::register(&mut engine);
     crate::wire_api::register(&mut engine);
     crate::sheet_api::register(&mut engine);

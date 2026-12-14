@@ -72,6 +72,7 @@ pub const RUST_BINDINGS: &[(&str, &str)] = &[
     ("generative", "fn generative"),
     ("tapped_hole", "fn tapped_hole"),
     ("clearance_hole", "fn clearance_hole"),
+    ("drive_recess", "fn drive_recess"),
     ("union", "fn union"),
     ("split", "fn split"),
     ("keep_pieces", "fn keep_pieces"),

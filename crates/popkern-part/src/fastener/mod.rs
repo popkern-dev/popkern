@@ -26,6 +26,8 @@
 //! whose direction points into the material, so a fastener built on
 //! the same axis mates by construction.
 
+mod drive;
+
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_fastener::builders::{
@@ -33,8 +35,8 @@ use popkern_fastener::builders::{
 };
 
 pub use popkern_fastener::{
-    ClearanceFit, ClearanceHoleOptions, FastenerError, Handedness, HoleDepth, TapOptions,
-    ThreadSpec, standards,
+    ClearanceFit, ClearanceHoleOptions, DriveRecessOptions, DriveSpec, DriveStyle, FastenerError,
+    Handedness, HoleDepth, TapOptions, ThreadSpec, standards,
 };
 
 use crate::error::PartError;
