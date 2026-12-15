@@ -11,8 +11,13 @@ pub(super) use self_intersection_helpers::{
 
 #[path = "self_intersection_helpers.rs"]
 mod self_intersection_helpers;
+#[path = "self_intersection_pair_adjacency.rs"]
+mod self_intersection_pair_adjacency;
 #[path = "self_intersection_pair_fast_paths.rs"]
 mod self_intersection_pair_fast_paths;
+#[path = "self_intersection_pair_memo.rs"]
+mod self_intersection_pair_memo;
+pub use self_intersection_pair_memo::{clear_self_intersection_memo, self_intersection_memo_stats};
 #[path = "self_intersection_pair_scan.rs"]
 mod self_intersection_pair_scan;
 #[path = "self_intersection_same_surface.rs"]
