@@ -156,6 +156,13 @@ impl DriveSpec {
         self
     }
 
+    /// The depth a recess of this drive takes when none is given (its
+    /// deepest point below the surface), about what the common screw
+    /// standards give the style.
+    pub fn usual_depth(&self) -> f64 {
+        super::bit::default_depth(self)
+    }
+
     /// Set the model units one millimetre spans.
     pub fn with_millimetre(mut self, millimetre: f64) -> DriveSpec {
         self.millimetre = millimetre;

@@ -89,7 +89,7 @@ pub enum Feature {
         #[serde(default)]
         kind: ChamferKindDesc,
         /// How corners close (PK-1217; older trees: the apex).
-        #[serde(default = "ChamferCornerDesc::legacy")]
+        #[serde(default = "ChamferCornerDesc::of_trees_before_the_choice")]
         corner: ChamferCornerDesc,
     },
     /// Move the whole current body by a rigid (similarity) motion
@@ -294,9 +294,8 @@ pub enum Feature {
     /// spline) by its dimensions, placed by a frame (new body;
     /// PK-1083).
     Primitive(crate::feature_primitive::PrimitiveDesc),
-    /// A generated fastener body with a real modeled thread
-    /// (PK-460): bolt/screw/rod/nut, built in the insertion frame
-    /// (axis +Z, origin at the bearing plane). Always a new body.
+    /// A generated bolt/screw/rod/nut with a real thread (PK-460), built in the
+    /// insertion frame (axis +Z, origin at the bearing plane). Always a new body.
     Fastener {
         /// Which fastener to build.
         kind: crate::feature_fastener::FastenerKind,
@@ -304,11 +303,9 @@ pub enum Feature {
         thread: crate::feature_fastener::ThreadDesc,
         /// Under-head / overall / rod length; a nut's thickness (≤ 0 = nominal).
         length: ParameterId,
-        /// Thread only the last `thread_length` of the shank
-        /// (`None` = full thread).
+        /// Thread only the last `thread_length` of the shank (`None` = all).
         thread_length: Option<ParameterId>,
-        /// Internal fit clearance (nut only; `None` = exact basic
-        /// profile).
+        /// Internal fit clearance (nut only; `None` = exact basic profile).
         clearance: Option<ParameterId>,
         /// 45° lead-in chamfer on the threaded tip (screws/rods).
         #[serde(default = "crate::feature_fastener::default_true")]
@@ -322,6 +319,9 @@ pub enum Feature {
         /// Cosmetic thread (screws/rods): a root-diameter cylinder, no helix (PK-847).
         #[serde(default)]
         cosmetic_thread: bool,
+        /// The head's drive (PK-1416); `None` is the head as before it.
+        #[serde(default)]
+        drive: Option<crate::feature_fastener::HeadDriveDesc>,
     },
     /// A tapped (threaded) hole cut into the body: bore at the
     /// internal minor diameter plus a real modeled internal thread

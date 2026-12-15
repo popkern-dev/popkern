@@ -806,7 +806,12 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   apart, so its flute is the common part of two prisms). Only styles with
   a published size table have designations; the rest take dimensions. A
   bit whose top lies in material, or a cut that adds no face, declines
-  `DrivePlacement`. An intersection record is co-parameterised: one
+  `DrivePlacement`. Screw heads carry drives (`popkern_fastener::heads`,
+  PK-1416): hex, socket, countersunk, pan (ISO 14583) and button
+  (ISO 7380-1) heads take their standard drive, none, or any drive, the
+  recess cut into the head before the shank joins it, the shank's top in
+  the middle of the web under the floor; `Feature::Fastener`'s `drive:
+  None` keeps the older heads' geometry. An intersection record is co-parameterised: one
   parameter is one point of its 3D curve and both pcurves, since trims
   clip in the charts and place the piece in space by parameter. A chart
   row paired with the rational circle must be fitted (`fit_chart_uv_curve`),

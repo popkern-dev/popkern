@@ -14,7 +14,9 @@
 //! millimetres, and the kernel's absolute floors were made relative).
 
 use popkern_history::feature::Feature;
-use popkern_history::feature_fastener::{ClearanceFitDesc, FastenerKind, ThreadDesc};
+use popkern_history::feature_fastener::{
+    ClearanceFitDesc, FastenerKind, HeadDriveDesc, ThreadDesc,
+};
 
 use crate::body::Body;
 use crate::body_recipes::AxisSpec;
@@ -49,6 +51,23 @@ impl ThreadSpecArg {
     }
 }
 
+/// A screw head's drive (PK-1416), lengths in the model unit.
+#[derive(Debug, Clone)]
+pub enum HeadDriveArg {
+    /// The head's standard drive.
+    Standard,
+    /// No drive.
+    Plain,
+    /// A recess of `drive`, its deepest point `depth` below the head's
+    /// top (`None`: the drive's usual depth).
+    Recess {
+        /// The drive.
+        drive: crate::body_drive::DriveArg,
+        /// Depth of the deepest point.
+        depth: Option<Scalar>,
+    },
+}
+
 /// Options for [`Model::fastener`].
 #[derive(Debug, Clone, Default)]
 pub struct FastenerOptions {
@@ -66,6 +85,9 @@ pub struct FastenerOptions {
     /// Cosmetic thread (screws and rods): a plain root-diameter
     /// cylinder over the thread length, no modelled helix (PK-847).
     pub cosmetic_thread: bool,
+    /// A screw head's drive (`None`: the head as before drives, its
+    /// standard one for pan and button heads).
+    pub drive: Option<HeadDriveArg>,
 }
 
 /// Options for [`Body::tapped_hole`].
@@ -184,6 +206,21 @@ impl Model {
                 )
             })
             .transpose()?;
+        let mut bind = |name: &str, s: &Scalar| {
+            bind_scalar(&mut self.tree, &mut self.pending_counter, name, s, unit)
+        };
+        let drive = match options.drive {
+            None => None,
+            Some(HeadDriveArg::Standard) => Some(HeadDriveDesc::Standard),
+            Some(HeadDriveArg::Plain) => Some(HeadDriveDesc::Plain),
+            Some(HeadDriveArg::Recess { drive, depth }) => Some(HeadDriveDesc::Recess {
+                style: drive.style,
+                size: bind("drive_size", &drive.size)?,
+                width: drive.width.map(|s| bind("drive_width", &s)).transpose()?,
+                pin: drive.pin,
+                depth: depth.map(|s| bind("drive_depth", &s)).transpose()?,
+            }),
+        };
         let feature = Feature::Fastener {
             kind,
             thread,
@@ -194,6 +231,7 @@ impl Model {
             corner_chamfer: !options.no_corner_chamfer,
             mouth_chamfer: !options.no_mouth_chamfer,
             cosmetic_thread: options.cosmetic_thread,
+            drive,
         };
         let id = record_feature(
             &mut self.tree,

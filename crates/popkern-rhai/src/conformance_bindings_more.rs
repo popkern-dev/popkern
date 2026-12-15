@@ -13,6 +13,8 @@ pub(crate) const MORE_BINDINGS: &[Binding] = &[
         &[
             "label",
             "head",
+            "drive",
+            "drive_depth",
             "thread_length",
             "left_hand",
             "starts",

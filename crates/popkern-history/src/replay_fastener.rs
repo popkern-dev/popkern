@@ -7,11 +7,13 @@ use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::builders;
-use popkern_fastener::{ClearanceHoleOptions, HoleDepth, TapOptions, ThreadSpec};
+use popkern_fastener::{
+    ClearanceHoleOptions, DriveSpec, HeadDrive, HeadStyle, HoleDepth, TapOptions, ThreadSpec,
+};
 
 use crate::error::ReplayError;
 use crate::feature::AxisDesc;
-use crate::feature_fastener::{ClearanceFitDesc, FastenerKind, ThreadDesc};
+use crate::feature_fastener::{ClearanceFitDesc, FastenerKind, HeadDriveDesc, ThreadDesc};
 use crate::parameter::{ParameterId, ParameterTable};
 use crate::replay::replay_fns::resolve_param;
 use crate::replay_side_effects::ExecuteSideEffects;
@@ -84,6 +86,7 @@ pub(super) fn execute_any(
             corner_chamfer,
             mouth_chamfer,
             cosmetic_thread,
+            drive,
         } => execute_fastener(
             brep,
             *kind,
@@ -96,6 +99,7 @@ pub(super) fn execute_any(
                 corner: *corner_chamfer,
                 mouth: *mouth_chamfer,
                 cosmetic_thread: *cosmetic_thread,
+                drive: *drive,
             },
             tolerance,
             param_table,
@@ -157,6 +161,8 @@ struct FastenerToggles {
     mouth: bool,
     /// The screw/rod thread is cosmetic (PK-847).
     cosmetic_thread: bool,
+    /// A screw head's drive (PK-1416).
+    drive: Option<HeadDriveDesc>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -178,6 +184,21 @@ fn execute_fastener(
     let thread_length = optional_param(param_table, thread_length)?;
     let clearance = optional_param(param_table, clearance)?.unwrap_or(0.0);
     let label = kind.spelling();
+    if let Some(head) = head_style(kind, chamfers.drive) {
+        let drive = head_drive(chamfers.drive, param_table)?;
+        let params = popkern_fastener::ScrewParams {
+            spec,
+            length,
+            thread_length,
+            head,
+            drive,
+            tip_chamfer,
+            cosmetic_thread,
+        };
+        *brep =
+            popkern_fastener::screw(&params, *tolerance).map_err(|e| fastener_failed(label, &e))?;
+        return Ok(ExecuteSideEffects::empty());
+    }
     let built = match kind {
         FastenerKind::ThreadedRod => builders::threaded_rod(
             &builders::RodParams {
@@ -221,6 +242,13 @@ fn execute_fastener(
             },
             *tolerance,
         ),
+        // Built by `popkern_fastener::screw` above (dispatch invariant).
+        FastenerKind::PanHeadScrew | FastenerKind::ButtonHeadScrew => {
+            Err(popkern_fastener::FastenerError::Construction {
+                stage: label.into(),
+                detail: "pan and button heads are built as screws".into(),
+            })
+        }
         FastenerKind::HexNut => builders::hex_nut(
             &builders::NutParams {
                 spec,
@@ -309,4 +337,45 @@ fn execute_clearance_hole(
     .map_err(|e| fastener_failed("clearance_hole", &e))?;
     *brep = result;
     Ok(ExecuteSideEffects::empty())
+}
+
+/// The head [`popkern_fastener::screw`] builds for `kind`: pan and button
+/// heads always, the older heads only when a drive was chosen (`None`
+/// keeps their documents' geometry and builders).
+fn head_style(kind: FastenerKind, drive: Option<HeadDriveDesc>) -> Option<HeadStyle> {
+    match (kind, drive) {
+        (FastenerKind::PanHeadScrew, _) => Some(HeadStyle::Pan),
+        (FastenerKind::ButtonHeadScrew, _) => Some(HeadStyle::Button),
+        (FastenerKind::HexBolt, Some(_)) => Some(HeadStyle::Hex),
+        (FastenerKind::SocketCapScrew, Some(_)) => Some(HeadStyle::Socket),
+        (FastenerKind::CountersunkScrew, Some(_)) => Some(HeadStyle::Countersunk),
+        _ => None,
+    }
+}
+
+/// The stored drive resolved: `None` is the head's standard drive.
+fn head_drive(
+    drive: Option<HeadDriveDesc>,
+    table: &ParameterTable,
+) -> Result<HeadDrive, ReplayError> {
+    Ok(match drive {
+        None | Some(HeadDriveDesc::Standard) => HeadDrive::Standard,
+        Some(HeadDriveDesc::Plain) => HeadDrive::Plain,
+        Some(HeadDriveDesc::Recess {
+            style,
+            size,
+            width,
+            pin,
+            depth,
+        }) => HeadDrive::Recess {
+            drive: DriveSpec {
+                style,
+                size: resolve_param(table, size)?,
+                width: optional_param(table, width)?,
+                pin,
+                millimetre: millimetre_of(table, size),
+            },
+            depth: optional_param(table, depth)?,
+        },
+    })
 }
