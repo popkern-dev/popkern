@@ -20,6 +20,7 @@ mod region;
 mod region_sense;
 mod ring_order;
 mod self_intersection;
+pub use self_intersection::{clear_self_intersection_memo, self_intersection_memo_stats};
 mod self_intersection_pair_gate;
 mod windows_apart;
 pub(crate) use windows_apart::{window_box, windows_apart};

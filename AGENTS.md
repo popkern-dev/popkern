@@ -184,7 +184,12 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
 ## Known Gotchas
 
 - **Seam edges** — edges where `face_1 == face_2` (e.g., cylinder seam). Can't be filleted. The fillet analysis rejects them, but other operations should also check.
-- **`validate()` vs `validate_all()`** — `validate()` is the fast path (structural + geometric, no self-intersection). `validate_all()` adds the expensive O(n^2) self-intersection check. Don't call `validate_all()` in hot paths.
+- **`validate()` vs `validate_all()`** — `validate()` is the fast path (structural + geometric, no self-intersection). `validate_all()` adds the expensive O(n^2) self-intersection check. Don't call `validate_all()` in hot paths. Pairs of faces the
+  self-intersection scan marched apart are remembered per thread, keyed
+  by both faces' content (surface, loops, pcurves, edges, vertices, their
+  tolerances) and the body's tolerance, and answered again without
+  marching, still counted in the pair budget (`self_intersection_pair_memo`,
+  PK-1405; `self_intersection_memo_stats`). Only "apart" is remembered.
 - **`find_starting_points` queue cap** — capped at 50k pairs. Near-coincident NURBS surfaces may produce incomplete results (missing branches). The coincident fast path in `intersect_surfaces` handles the common case.
 - **Non-manifold boolean results decline** — operands touching only
   along an edge, a line or at a point make a result with zero-thickness

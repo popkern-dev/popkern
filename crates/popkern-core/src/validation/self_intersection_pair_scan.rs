@@ -3,6 +3,7 @@
 //! share (PK-327). Split from `self_intersection.rs` (PK-329) to
 //! honour the 500-line structural cap.
 
+use super::self_intersection_pair_memo as memo;
 use crate::geometry::intersection::degeneracy::DefaultDegeneracyHandler;
 use crate::geometry::intersection::intersect_surfaces_with_handler;
 use crate::geometry::intersection::surface_subdivision::Aabb;
@@ -11,7 +12,6 @@ use crate::geometry::surface::SurfaceEval;
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 use crate::validation::bvh::Bvh;
-use popkern_math::hash::FastHashSet as HashSet;
 
 use super::self_intersection_helpers::{TraceSurfacePatch, trace_self_intersection_candidate};
 
@@ -65,63 +65,8 @@ impl BRep {
             return found;
         }
 
-        // ------------------------------------------------------------------ //
-        // 1. Build adjacency set (by face index pairs, not handles)           //
-        // ------------------------------------------------------------------ //
-        let mut adjacent: HashSet<(usize, usize)> = HashSet::default();
-
-        for (i, &fk) in face_keys.iter().enumerate() {
-            let face = &self.faces[fk];
-            // ALL loops: faces welded along an INNER rim are
-            // adjacent exactly like outer-loop neighbours; the
-            // outer-only walk missed them and ran the SI probe
-            // against the pair's own shared weld.
-            let loop_handles: Vec<crate::topology::LoopHandle> = std::iter::once(face.outer_loop)
-                .chain(face.inner_loops.iter().copied())
-                .collect();
-            for lh in loop_handles {
-                let Some(loop_data) = self.loops.get(lh) else {
-                    continue;
-                };
-                let start_he_handle = loop_data.half_edge;
-                // Empty loop — skip
-                if !self.half_edges.contains_key(start_he_handle) {
-                    continue;
-                }
-                let mut he_handle = start_he_handle;
-                // Walk the outer loop; guard against cycles larger than the mesh.
-                let bound = self.half_edges.len().max(1);
-                for _ in 0..=bound {
-                    let he = match self.half_edges.get(he_handle) {
-                        Some(h) => h,
-                        None => break,
-                    };
-                    // A mate's face directly; a longer ring's (a general
-                    // body's) collected.
-                    let mate_face = he
-                        .mate()
-                        .and_then(|m| self.half_edges.get(m))
-                        .and_then(|t| self.loops.get(t.loop_))
-                        .map(|l| l.face);
-                    let ring_faces = match mate_face {
-                        Some(_) => Vec::new(),
-                        None => self.ring_neighbour_faces(he_handle),
-                    };
-                    for twin_face in mate_face.into_iter().chain(ring_faces) {
-                        if let Some(j) = face_keys.iter().position(|&k| k == twin_face)
-                            && i != j
-                        {
-                            let pair = if i < j { (i, j) } else { (j, i) };
-                            adjacent.insert(pair);
-                        }
-                    }
-                    he_handle = he.next;
-                    if he_handle == start_he_handle {
-                        break;
-                    }
-                }
-            }
-        }
+        // 1. Faces sharing an edge (or a longer ring): never a pair.
+        let adjacent = self.adjacent_face_pairs(&face_keys);
 
         // ------------------------------------------------------------------ //
         // 2. Compute face AABBs via 5×5 sampling; build BVH                  //
@@ -214,6 +159,13 @@ impl BRep {
         // BVH pair order, feeding the budget-capped job list the
         // parallel phase below consumes.
         let mut jobs: Vec<(usize, usize)> = Vec::new();
+        // Pairs already found apart are answered from the memo
+        // (`self_intersection_pair_memo`), still counted in the budget.
+        let mut content: Vec<Option<Option<memo::FaceKey>>> = vec![None; n];
+        let mut key_of = |idx: usize| -> Option<memo::FaceKey> {
+            *content[idx].get_or_insert_with(|| memo::face_key(self, face_keys[idx]))
+        };
+        let mut job_keys: Vec<Option<memo::PairKey>> = Vec::new();
 
         for (i, j) in overlapping {
             if pairs_checked >= MAX_PAIRS_CHECKED {
@@ -249,6 +201,17 @@ impl BRep {
             } else {
                 (i, j)
             };
+
+            // A pair marched apart before passed every gate below then
+            // (they read only the two faces): answered here, counted in
+            // the budget as the gates would have.
+            let pair_key = key_of(i)
+                .zip(key_of(j))
+                .map(|(a, b)| memo::PairKey::new(a, b, &self.tolerance, tangential_band_is_clean));
+            if pair_key.as_ref().is_some_and(memo::known_apart) {
+                pairs_checked += 1;
+                continue;
+            }
 
             let surf_i = match self.faces[face_keys[i]].surface.as_ref() {
                 Some(s) => s,
@@ -366,6 +329,7 @@ impl BRep {
                 },
             );
             jobs.push((i, j));
+            job_keys.push(pair_key);
         }
 
         // Expensive phase (parallel, PK-329): the surviving jobs carry the
@@ -479,6 +443,11 @@ impl BRep {
             jobs.iter().map(evaluate).collect()
         };
 
+        for (key, hit) in job_keys.iter().zip(&verdicts) {
+            if let (Some(key), false) = (key, hit) {
+                memo::record_apart(*key);
+            }
+        }
         for (&(i, j), hit) in jobs.iter().zip(verdicts) {
             if !hit {
                 continue;
