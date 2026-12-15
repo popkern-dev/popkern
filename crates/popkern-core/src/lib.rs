@@ -10,6 +10,7 @@ pub mod adaptive_precision;
 pub mod cancellation;
 pub mod check_finite;
 pub mod constructors;
+pub mod decision;
 pub mod diagnostics;
 pub mod error;
 pub mod euler;

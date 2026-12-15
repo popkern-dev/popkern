@@ -57,6 +57,12 @@ fn log_label() -> String {
         .unwrap_or_else(|| "?".to_string())
 }
 
+/// Whether a shadow file is named (`POPKERN_COMPLEX_SHADOW_LOG`), so a
+/// decision site renders its line only when someone will read it.
+pub fn shadow_log_enabled() -> bool {
+    std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG").is_some()
+}
+
 /// Append `line` to `POPKERN_COMPLEX_SHADOW_LOG`, when set, labelled
 /// with the test it ran under, so a whole test-suite or corpus run (one
 /// process per test or scene) is measured at once. Observability only:

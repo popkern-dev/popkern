@@ -164,7 +164,14 @@ fn every_undecided_outcome_is_registered_and_counted() {
             .expect("register"),
     );
     let sources = library_sources(&root);
-    let variants = undecided_variants(&sources);
+    let mut variants = undecided_variants(&sources);
+    // The decision record's kind labels a record as undecided; it is not
+    // an outcome of its own (each undecided site's record names its
+    // register entry as its site).
+    variants.remove(&(
+        "crates/popkern-core/src/decision/mod.rs".to_string(),
+        "DecisionKind::Undecided".to_string(),
+    ));
     let recorded = recorded_names(&sources);
 
     let keys = [
