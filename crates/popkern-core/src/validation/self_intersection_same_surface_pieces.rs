@@ -13,6 +13,10 @@
 
 use crate::geometry::surface::SurfaceGeometry;
 use crate::topology::{BRep, FaceHandle};
+use uv_segment_index::IndexedPolygon;
+
+#[path = "uv_segment_index.rs"]
+mod uv_segment_index;
 
 type Uv = (f64, f64);
 
@@ -61,9 +65,10 @@ impl BRep {
         }
         let span = extent(&pa).max(extent(&pb));
         let margin = 1.0e-9 * (1.0 + span);
-        !polygons_cross(&pa, &pb, margin)
-            && !holds_strictly(&pa, &pb, margin)
-            && !holds_strictly(&pb, &pa, margin)
+        let (ia, ib) = (IndexedPolygon::new(&pa), IndexedPolygon::new(&pb));
+        !polygons_cross(&ia, &ib, margin)
+            && !holds_strictly(&ia, &ib, margin)
+            && !holds_strictly(&ib, &ia, margin)
     }
 
     /// The outer loop's pcurve samples of `face`, unwrapped along the
@@ -123,37 +128,33 @@ fn orient(a: Uv, b: Uv, c: Uv) -> f64 {
 /// Whether an edge of `p` crosses an edge of `q` properly: each strictly
 /// on both sides of the other by more than `margin` (relative to its
 /// length), so segments meeting at an end or along a line do not count.
-fn polygons_cross(p: &[Uv], q: &[Uv], margin: f64) -> bool {
-    let seg = |s: &[Uv], i: usize| (s[i], s[(i + 1) % s.len()]);
-    for i in 0..p.len() {
-        let (a, b) = seg(p, i);
+/// Only `q`'s segments whose boxes meet the edge's box are tried.
+fn polygons_cross(p: &IndexedPolygon, q: &IndexedPolygon, margin: f64) -> bool {
+    (0..p.poly.len()).any(|i| {
+        let (a, b) = p.segment(i);
         let lab = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
         let (bx0, bx1) = ((a.0.min(b.0), a.1.min(b.1)), (a.0.max(b.0), a.1.max(b.1)));
-        for j in 0..q.len() {
-            let (c, d) = seg(q, j);
+        q.any_near(bx0, bx1, |j| {
+            let (c, d) = q.segment(j);
             if c.0.max(d.0) < bx0.0
                 || c.0.min(d.0) > bx1.0
                 || c.1.max(d.1) < bx0.1
                 || c.1.min(d.1) > bx1.1
             {
-                continue;
+                return false;
             }
             let lcd = ((d.0 - c.0).powi(2) + (d.1 - c.1).powi(2)).sqrt();
             let (o1, o2) = (orient(a, b, c), orient(a, b, d));
             let (o3, o4) = (orient(c, d, a), orient(c, d, b));
             let apart = |x: f64, len: f64| x.abs() > margin * len.max(f64::MIN_POSITIVE);
-            if apart(o1, lab)
+            apart(o1, lab)
                 && apart(o2, lab)
                 && apart(o3, lcd)
                 && apart(o4, lcd)
                 && (o1 > 0.0) != (o2 > 0.0)
                 && (o3 > 0.0) != (o4 > 0.0)
-            {
-                return true;
-            }
-        }
-    }
-    false
+        })
+    })
 }
 
 /// Whether polygon `p` holds a sample of `q` strictly inside (winding
@@ -162,16 +163,18 @@ fn polygons_cross(p: &[Uv], q: &[Uv], margin: f64) -> bool {
 /// inside `q` from it (so a face laid over another, its edges on the
 /// other's, is held), are tried; a polygon touching `p` only at shared
 /// vertices or along its edges is not held.
-fn holds_strictly(p: &[Uv], q: &[Uv], margin: f64) -> bool {
-    let strictly_in =
-        |poly: &[Uv], m: Uv| winding(poly, m) != 0 && boundary_distance(poly, m) > margin;
-    let inward = if signed_area(q) >= 0.0 { 1.0 } else { -1.0 };
-    let step = (1.0e-4 * extent(q)).max(10.0 * margin);
-    (0..q.len()).any(|i| {
-        let (c, d) = (q[i], q[(i + 1) % q.len()]);
+fn holds_strictly(p: &IndexedPolygon, q: &IndexedPolygon, margin: f64) -> bool {
+    let inward = if signed_area(q.poly) >= 0.0 {
+        1.0
+    } else {
+        -1.0
+    };
+    let step = (1.0e-4 * extent(q.poly)).max(10.0 * margin);
+    (0..q.poly.len()).any(|i| {
+        let (c, d) = q.segment(i);
         let m = ((c.0 + d.0) * 0.5, (c.1 + d.1) * 0.5);
         let len = ((d.0 - c.0).powi(2) + (d.1 - c.1).powi(2)).sqrt();
-        if strictly_in(p, m) {
+        if strictly_in(p, m, margin) {
             return true;
         }
         if len <= 0.0 {
@@ -180,8 +183,14 @@ fn holds_strictly(p: &[Uv], q: &[Uv], margin: f64) -> bool {
         // The left normal points into a counter-clockwise polygon.
         let n = (-(d.1 - c.1) / len * inward, (d.0 - c.0) / len * inward);
         let w = (m.0 + n.0 * step, m.1 + n.1 * step);
-        strictly_in(q, w) && strictly_in(p, w)
+        strictly_in(q, w, margin) && strictly_in(p, w, margin)
     })
+}
+
+/// Whether `m` lies inside `p` (winding number non-zero) and further
+/// than `margin` from its boundary.
+fn strictly_in(p: &IndexedPolygon, m: Uv, margin: f64) -> bool {
+    winding(p, m) != 0 && !within_of_boundary(p, m, margin)
 }
 
 fn signed_area(p: &[Uv]) -> f64 {
@@ -194,10 +203,12 @@ fn signed_area(p: &[Uv]) -> f64 {
         * 0.5
 }
 
-fn winding(p: &[Uv], m: Uv) -> i32 {
+/// The winding number of `p` about `m`: only segments straddling the
+/// line `v = m.1` contribute, and the v bands offer each of them once.
+fn winding(p: &IndexedPolygon, m: Uv) -> i32 {
     let mut w = 0;
-    for i in 0..p.len() {
-        let (a, b) = (p[i], p[(i + 1) % p.len()]);
+    for &i in p.band_at(m.1) {
+        let (a, b) = p.segment(i as usize);
         if a.1 <= m.1 {
             if b.1 > m.1 && orient(a, b, m) > 0.0 {
                 w += 1;
@@ -209,20 +220,25 @@ fn winding(p: &[Uv], m: Uv) -> i32 {
     w
 }
 
-fn boundary_distance(p: &[Uv], m: Uv) -> f64 {
-    (0..p.len())
-        .map(|i| {
-            let (a, b) = (p[i], p[(i + 1) % p.len()]);
-            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-            let len2 = dx * dx + dy * dy;
-            let t = if len2 > 0.0 {
-                (((m.0 - a.0) * dx + (m.1 - a.1) * dy) / len2).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            ((a.0 + t * dx - m.0).powi(2) + (a.1 + t * dy - m.1).powi(2)).sqrt()
-        })
-        .fold(f64::MAX, f64::min)
+/// Whether some segment of `p` lies within `margin` of `m`. Segments are
+/// read in a box twice the margin about `m`, so every segment whose
+/// distance comes out at or under the margin is read.
+fn within_of_boundary(p: &IndexedPolygon, m: Uv, margin: f64) -> bool {
+    let r = 2.0 * margin;
+    p.any_near((m.0 - r, m.1 - r), (m.0 + r, m.1 + r), |i| {
+        segment_distance(p.segment(i), m) <= margin
+    })
+}
+
+fn segment_distance((a, b): (Uv, Uv), m: Uv) -> f64 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let len2 = dx * dx + dy * dy;
+    let t = if len2 > 0.0 {
+        (((m.0 - a.0) * dx + (m.1 - a.1) * dy) / len2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    ((a.0 + t * dx - m.0).powi(2) + (a.1 + t * dy - m.1).powi(2)).sqrt()
 }
 
 #[cfg(test)]

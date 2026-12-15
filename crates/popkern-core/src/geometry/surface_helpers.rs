@@ -98,15 +98,32 @@ pub fn closest_point_from_seed_points(
     if seeds.len() != seed_points.len() {
         return closest_point_from_seeds(surface, point, seeds, periodic, refine);
     }
-    let mut ranked: Vec<(f64, (f64, f64))> = seeds
-        .iter()
-        .zip(seed_points)
-        .map(|(&(u, v), q)| (q.distance_to(point), (u, v)))
-        .collect();
-    ranked.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-    ranked.truncate(refine.max(1));
-    let starts: Vec<(f64, f64)> = ranked.into_iter().map(|(_, s)| s).collect();
+    let starts = nearest_seeds(point, seeds, seed_points, refine.max(1));
     gauss_newton_over_starts(surface, point, &starts, periodic)
+}
+
+/// The `keep` seeds whose points lie nearest `point`, nearest first, ties
+/// in seed order: what a stable sort of every seed by distance keeps,
+/// found by selection (sorting all of them cost the arm's and the tap
+/// tests 3-17% of their time).
+fn nearest_seeds(
+    point: &Point3,
+    seeds: &[(f64, f64)],
+    seed_points: &[Point3],
+    keep: usize,
+) -> Vec<(f64, f64)> {
+    let mut ranked: Vec<(f64, usize)> = seed_points
+        .iter()
+        .enumerate()
+        .map(|(i, q)| (q.distance_to(point), i))
+        .collect();
+    let by_rank = |a: &(f64, usize), b: &(f64, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+    if keep > 0 && ranked.len() > keep {
+        ranked.select_nth_unstable_by(keep - 1, by_rank);
+        ranked.truncate(keep);
+    }
+    ranked.sort_unstable_by(by_rank);
+    ranked.into_iter().map(|(_, i)| seeds[i]).collect()
 }
 
 fn closest_point_gauss_newton_impl(
