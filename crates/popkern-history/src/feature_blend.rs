@@ -293,7 +293,7 @@ pub enum ChamferCornerDesc {
 
 impl ChamferCornerDesc {
     /// The corner of a chamfer saved before the choice existed.
-    pub fn legacy() -> Self {
+    pub fn of_trees_before_the_choice() -> Self {
         Self::Apex
     }
 }

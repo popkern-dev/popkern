@@ -7,7 +7,9 @@
 
 use popkern_history::FeatureTree;
 use popkern_history::feature::Feature;
-use popkern_history::feature_fastener::{ClearanceFitDesc, FastenerKind, ThreadDesc};
+use popkern_history::feature_fastener::{
+    ClearanceFitDesc, FastenerKind, HeadDriveDesc, ThreadDesc,
+};
 
 use super::{Statement, axis, label_option, options};
 use crate::emit::EmitError;
@@ -30,6 +32,44 @@ fn thread_pairs(thread: &ThreadDesc, pairs: &mut Vec<(&'static str, String)>) {
     }
 }
 
+/// A head's drive as the `drive` (and `drive_depth`) options (PK-1416).
+fn head_drive_pairs(
+    tree: &FeatureTree,
+    context: &str,
+    drive: &HeadDriveDesc,
+    pairs: &mut Vec<(&'static str, String)>,
+) -> Result<(), EmitError> {
+    match drive {
+        HeadDriveDesc::Standard => pairs.push(("drive", quoted("standard"))),
+        HeadDriveDesc::Plain => pairs.push(("drive", quoted("none"))),
+        HeadDriveDesc::Recess {
+            style,
+            size,
+            width,
+            pin,
+            depth,
+        } => {
+            let mut map = format!(
+                "#{{ style: {}, size: {}",
+                quoted(style.spelling()),
+                scalar(tree, *size, context)?
+            );
+            if let Some(id) = width {
+                map.push_str(&format!(", width: {}", scalar(tree, *id, context)?));
+            }
+            if *pin {
+                map.push_str(", pin: true");
+            }
+            map.push_str(" }");
+            pairs.push(("drive", map));
+            if let Some(id) = depth {
+                pairs.push(("drive_depth", scalar(tree, *id, context)?));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The model-level `m.bolt(..)` / `m.threaded_rod(..)` / `m.nut(..)`
 /// statement.
 pub(super) fn fastener_statement(
@@ -48,6 +88,7 @@ pub(super) fn fastener_statement(
         corner_chamfer,
         mouth_chamfer,
         cosmetic_thread,
+        drive,
     } = feature
     else {
         return Err(EmitError::not_applicable(
@@ -61,7 +102,12 @@ pub(super) fn fastener_statement(
     match kind {
         FastenerKind::SocketCapScrew => pairs.push(("head", quoted("socket"))),
         FastenerKind::CountersunkScrew => pairs.push(("head", quoted("countersunk"))),
+        FastenerKind::PanHeadScrew => pairs.push(("head", quoted("pan"))),
+        FastenerKind::ButtonHeadScrew => pairs.push(("head", quoted("button"))),
         FastenerKind::HexBolt | FastenerKind::ThreadedRod | FastenerKind::HexNut => {}
+    }
+    if let Some(drive) = drive {
+        head_drive_pairs(tree, context, drive, &mut pairs)?;
     }
     if let Some(id) = thread_length {
         pairs.push(("thread_length", scalar(tree, *id, context)?));

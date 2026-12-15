@@ -99,6 +99,7 @@ fn static_param_ids(feature: &Feature) -> Vec<(&'static str, ParameterId)> {
             length,
             thread_length,
             clearance,
+            drive,
             ..
         } => {
             let mut v = vec![
@@ -112,6 +113,7 @@ fn static_param_ids(feature: &Feature) -> Vec<(&'static str, ParameterId)> {
             if let Some(id) = clearance {
                 v.push(("clearance", *id));
             }
+            v.extend(drive.iter().flat_map(|d| d.param_ids()));
             v
         }
         // A hinge's components share one parameter set; only the owning
@@ -271,6 +273,8 @@ impl Feature {
                 crate::feature_fastener::FastenerKind::HexBolt => "hex_bolt",
                 crate::feature_fastener::FastenerKind::SocketCapScrew => "socket_cap_screw",
                 crate::feature_fastener::FastenerKind::CountersunkScrew => "countersunk_screw",
+                crate::feature_fastener::FastenerKind::PanHeadScrew => "pan_head_screw",
+                crate::feature_fastener::FastenerKind::ButtonHeadScrew => "button_head_screw",
                 crate::feature_fastener::FastenerKind::ThreadedRod => "threaded_rod",
                 crate::feature_fastener::FastenerKind::HexNut => "hex_nut",
             },

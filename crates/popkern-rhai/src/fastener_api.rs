@@ -14,7 +14,8 @@
 use popkern_history::feature_fastener::FastenerKind;
 use popkern_history::unit::Unit;
 use popkern_script::body_fastener::{
-    ClearanceFitArg, ClearanceHoleArgs, FastenerOptions, TapHoleOptions, ThreadSpecArg,
+    ClearanceFitArg, ClearanceHoleArgs, FastenerOptions, HeadDriveArg, TapHoleOptions,
+    ThreadSpecArg,
 };
 use popkern_script::scalar::Scalar;
 use rhai::{Dynamic, Engine, EvalAltResult};
@@ -28,6 +29,8 @@ use crate::profile_api::ScriptEnd;
 const BOLT_OPTIONS: &[&str] = &[
     "label",
     "head",
+    "drive",
+    "drive_depth",
     "thread_length",
     "left_hand",
     "starts",
@@ -198,12 +201,50 @@ fn fastener_body(
         // no modelled helix.
         cosmetic_thread: allowed.contains(&"cosmetic_thread")
             && matches!(options.with("cosmetic_thread", args::boolean)?, Some(true)),
+        drive: if allowed.contains(&"drive") {
+            head_drive(&options, unit)?
+        } else {
+            None
+        },
     };
     let body = m
         .borrow_mut()
         .fastener(kind, thread, length, fastener_options, &options.label()?)
         .script()?;
     Ok(ScriptBody::new(m.clone(), body))
+}
+
+/// A bolt head's drive (PK-1416): `"standard"`, `"none"`, a designation
+/// (`"T25"`, `"PH2"`) or a `#{ style, size }` map; `drive_depth` sets a
+/// recess's depth.
+fn head_drive(
+    options: &Options,
+    unit: popkern_history::unit::Unit,
+) -> Result<Option<HeadDriveArg>, Box<EvalAltResult>> {
+    let depth = options.with("drive_depth", args::scalar)?;
+    let Some(value) = options.with("drive", |_, v| Ok(v.clone()))? else {
+        return match depth {
+            Some(_) => Err(argument_error("drive_depth", "a depth needs a 'drive'")),
+            None => Ok(None),
+        };
+    };
+    let word = value.clone().into_string().ok();
+    let fixed = match word.as_deref() {
+        Some("standard") => Some(HeadDriveArg::Standard),
+        Some("none") => Some(HeadDriveArg::Plain),
+        _ => None,
+    };
+    match (fixed, depth) {
+        (Some(_), Some(_)) => Err(argument_error(
+            "drive_depth",
+            "a depth goes with a chosen drive ('T25', #{ style, size }), not 'standard' or 'none'",
+        )),
+        (Some(fixed), None) => Ok(Some(fixed)),
+        (None, depth) => Ok(Some(HeadDriveArg::Recess {
+            drive: crate::drive_api::drive(&value, unit)?,
+            depth,
+        })),
+    }
 }
 
 fn bolt(
@@ -222,6 +263,8 @@ fn bolt(
                     ("hex", FastenerKind::HexBolt),
                     ("socket", FastenerKind::SocketCapScrew),
                     ("countersunk", FastenerKind::CountersunkScrew),
+                    ("pan", FastenerKind::PanHeadScrew),
+                    ("button", FastenerKind::ButtonHeadScrew),
                 ],
             )
         })?

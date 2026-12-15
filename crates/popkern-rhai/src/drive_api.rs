@@ -22,7 +22,7 @@ use crate::profile_api::ScriptAxis;
 const OPTIONS: &[&str] = &["label", "at", "depth", "clearance", "angle"];
 
 /// A drive from a designation or a `#{ style, size, width?, pin? }` map.
-fn drive(value: &Dynamic, unit: Unit) -> Result<DriveArg, Box<EvalAltResult>> {
+pub(crate) fn drive(value: &Dynamic, unit: Unit) -> Result<DriveArg, Box<EvalAltResult>> {
     if let Ok(text) = value.clone().into_string() {
         let spec = DriveSpec::parse(&text).map_err(|e| argument_error("drive", e.to_string()))?;
         let scale = per_millimetre(unit);

@@ -50,7 +50,8 @@ pub mod source;
 pub use body::{Body, End, RevolveEnd};
 pub use body_drive::{DriveArg, DrivePlacement, DriveRecessArgs};
 pub use body_fastener::{
-    ClearanceFitArg, ClearanceHoleArgs, FastenerOptions, TapHoleOptions, ThreadSpecArg,
+    ClearanceFitArg, ClearanceHoleArgs, FastenerOptions, HeadDriveArg, TapHoleOptions,
+    ThreadSpecArg,
 };
 pub use body_generative::{GenerativeLoad, GenerativeSpec};
 pub use body_recipes::{AxisSpec, ChamferSpec, RadiusLaw, ShellOptions};

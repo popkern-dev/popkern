@@ -35,12 +35,14 @@ mod deep_plunge_probe_tests;
 pub mod drive;
 mod engine;
 mod entry_ring;
+pub mod heads;
 pub mod holes;
 #[cfg(test)]
 mod serve_cost_probe_tests;
 mod spec;
 mod spec_standards;
 pub mod standards;
+mod standards_heads;
 mod tap_tool;
 mod thread_form;
 
@@ -67,6 +69,7 @@ mod thread_edge_fidelity_tests;
 mod thread_form_tests;
 
 pub use drive::{DriveRecessOptions, DriveSpec, DriveStyle};
+pub use heads::{HeadDrive, HeadStyle, ScrewParams, screw};
 pub use holes::{ClearanceHoleOptions, HoleDepth, TapOptions};
 pub use spec::{Handedness, ThreadSpec};
 pub use standards::ClearanceFit;
