@@ -158,3 +158,47 @@ fn logs_compare_by_site_kind_and_line() {
     assert_ne!(a, c);
     assert_eq!(DecisionLog::default(), record(|| ()).1);
 }
+
+/// Each core site's line is the text `trace::undecided` wrote before
+/// decision records existed: `Undecided <name> <detail>`.
+#[test]
+fn core_sites_render_their_lines_unchanged() {
+    let old = |name: &str, detail: &str| format!("Undecided {name} {detail}");
+    let (fins, station) = (vec![0usize, 2], 0.25);
+    let stations = vec![(0.0, vec![0usize, 1, 2]), (0.5, vec![0, 2, 1])];
+    let cases = [
+        (
+            CoreDecision::RadialOrderAmbiguous {
+                fins: fins.clone(),
+                station,
+            },
+            old(
+                "RadialOrderDecline::Ambiguous",
+                &format!("fins {fins:?} at {station}"),
+            ),
+        ),
+        (
+            CoreDecision::RadialOrderInconsistent {
+                stations: stations.clone(),
+            },
+            old("RadialOrderDecline::Inconsistent", &format!("{stations:?}")),
+        ),
+        (
+            CoreDecision::RingCrossingUndecided { pair: (3, 4) },
+            old("BoundedRingCrossing::Undecided", "pair 3 4"),
+        ),
+        (
+            CoreDecision::ContactUndecided {
+                reason: "a ring height did not converge".into(),
+            },
+            old(
+                "SurfaceContactKind::Undecided",
+                "a ring height did not converge",
+            ),
+        ),
+    ];
+    for (detail, line) in cases {
+        assert_eq!(detail.kind(), DecisionKind::Undecided);
+        assert_eq!(detail.render(), line);
+    }
+}

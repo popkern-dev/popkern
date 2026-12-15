@@ -165,7 +165,11 @@ where
         return DetachOutcome::Detached;
     }
     let (sender, receiver) = mpsc::channel();
-    let worker = std::thread::spawn(move || work(EventSink { sender }));
+    // The operation's decisions are captured on the worker and placed
+    // in the caller's scope when it completes; a detached (cancelled)
+    // operation's are abandoned with it.
+    let worker =
+        std::thread::spawn(move || crate::decision::capture(|| work(EventSink { sender })));
     loop {
         for event in receiver.try_iter() {
             on_event(event);
@@ -174,7 +178,10 @@ where
         // is never discarded on a tie.
         if worker.is_finished() {
             let result = match worker.join() {
-                Ok(value) => value,
+                Ok((value, log)) => {
+                    crate::decision::extend(log);
+                    value
+                }
                 Err(panic) => std::panic::resume_unwind(panic),
             };
             // The worker's sink is dropped; drain whatever it sent

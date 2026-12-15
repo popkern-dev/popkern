@@ -434,8 +434,14 @@ impl BRep {
         let verdicts: Vec<bool> = if serial_for_trace {
             jobs.iter().map(evaluate).collect()
         } else {
+            // A pair's march can classify a contact (an undecided one
+            // is a decision): captured per job, placed in job order.
             use rayon::prelude::*;
-            jobs.par_iter().map(evaluate).collect()
+            crate::decision::extend_each(
+                jobs.par_iter()
+                    .map(|job| crate::decision::capture(|| evaluate(job)))
+                    .collect(),
+            )
         };
         #[cfg(not(feature = "parallel"))]
         let verdicts: Vec<bool> = {

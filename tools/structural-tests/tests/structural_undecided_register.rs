@@ -3,9 +3,10 @@
 //!
 //! Every enum variant named `Undecided` or `*Undecided` in library code
 //! has a register entry naming it, every entry names a variant that
-//! exists, and every name an entry is recorded as is passed to
-//! `popkern_core::trace::undecided` by library code, so the corpus counts
-//! it. An entry's `permitted` is `none`, `internal`, or the cells and
+//! exists, and every name an entry is recorded as is a site of a
+//! crate's decision catalogue, emitted through
+//! `popkern_core::decision::emit` and rendered as a shadow line, so the
+//! corpus counts it. An entry's `permitted` is `none`, `internal`, or the cells and
 //! offsets where it is a pass.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -140,16 +141,32 @@ fn undecided_variants(sources: &[(String, String)]) -> BTreeSet<(String, String)
     out
 }
 
-/// The names library code passes to `trace::undecided`.
+/// Whether `file` is a crate's decision catalogue.
+fn is_decision_catalogue(file: &str) -> bool {
+    file.ends_with("/src/decision.rs") || file.contains("/src/decision/")
+}
+
+/// The site names of the decision catalogue: the string literals of
+/// every `fn site` in a crate's decision module (`src/decision.rs` or
+/// `src/decision/`), each an emitted record's site
+/// (`docs/architecture/decision-records.md` §7).
 fn recorded_names(sources: &[(String, String)]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for (_, text) in sources {
-        for (i, _) in text.match_indices("undecided(") {
-            let rest = text[i + "undecided(".len()..].trim_start();
-            if let Some(lit) = rest.strip_prefix('"')
-                && let Some(end) = lit.find('"')
-            {
-                out.insert(lit[..end].to_string());
+    for (file, text) in sources {
+        if !is_decision_catalogue(file) {
+            continue;
+        }
+        for (i, _) in text.match_indices("fn site(&self)") {
+            let body = &text[i..];
+            let end = body.find("\n    }").unwrap_or(body.len());
+            let mut rest = &body[..end];
+            while let Some(q) = rest.find('"') {
+                let lit = &rest[q + 1..];
+                let Some(close) = lit.find('"') else {
+                    break;
+                };
+                out.insert(lit[..close].to_string());
+                rest = &lit[close + 1..];
             }
         }
     }
@@ -164,14 +181,15 @@ fn every_undecided_outcome_is_registered_and_counted() {
             .expect("register"),
     );
     let sources = library_sources(&root);
-    let mut variants = undecided_variants(&sources);
-    // The decision record's kind labels a record as undecided; it is not
-    // an outcome of its own (each undecided site's record names its
-    // register entry as its site).
-    variants.remove(&(
-        "crates/popkern-core/src/decision/mod.rs".to_string(),
-        "DecisionKind::Undecided".to_string(),
-    ));
+    // The decision catalogues hold records of outcomes, not outcomes:
+    // `DecisionKind::Undecided` labels a record, and a detail such as
+    // `CoreDecision::ContactUndecided` records the registered outcome
+    // whose register name is its site (checked below through
+    // `recorded_as`).
+    let variants: BTreeSet<_> = undecided_variants(&sources)
+        .into_iter()
+        .filter(|(file, _)| !is_decision_catalogue(file))
+        .collect();
     let recorded = recorded_names(&sources);
 
     let keys = [
@@ -211,8 +229,8 @@ fn every_undecided_outcome_is_registered_and_counted() {
         for r in entry["recorded_as"].split_whitespace() {
             assert!(
                 recorded.contains(r),
-                "[{name}] is recorded as `{r}`, which no library code passes to \
-                 popkern_core::trace::undecided"
+                "[{name}] is recorded as `{r}`, which is no site of a decision catalogue \
+                 (a crate's decision module, emitted through popkern_core::decision::emit)"
             );
         }
     }

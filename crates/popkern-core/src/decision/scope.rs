@@ -154,11 +154,27 @@ pub fn extend(log: DecisionLog) {
     });
 }
 
+/// Place the logs of handed-off work in input order and return the
+/// values: `items` as a parallel map's ordered `collect` of
+/// [`capture`] results.
+pub fn extend_each<T>(items: Vec<(T, DecisionLog)>) -> Vec<T> {
+    items
+        .into_iter()
+        .map(|(value, log)| {
+            extend(log);
+            value
+        })
+        .collect()
+}
+
 /// Emit one decision: rendered to the shadow file when one is named,
 /// and appended to this thread's innermost scope when one is open.
 pub fn emit(detail: impl DecisionDetail) {
     if crate::trace::shadow_log_enabled() {
         crate::trace::shadow_line(&detail.render());
+    }
+    if detail.kind() == super::DecisionKind::Undecided && crate::trace::trace_enabled("undecided") {
+        eprintln!("[undecided] {}", detail.render());
     }
     let mut detail = Some(detail);
     let received = STACK

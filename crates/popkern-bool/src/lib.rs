@@ -54,6 +54,7 @@ mod contact_curves;
 mod contact_undecided;
 pub mod csg;
 mod curve_projection;
+pub mod decision;
 mod diagnostics_contacts;
 mod entity_lineage;
 mod entity_lineage_carry;

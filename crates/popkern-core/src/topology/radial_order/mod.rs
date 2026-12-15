@@ -154,15 +154,10 @@ pub fn order_fins(
     tolerance: RadialTolerance,
 ) -> Result<Vec<usize>, RadialOrderDecline> {
     let decided = decide_order(src, tolerance);
-    match &decided {
-        Err(RadialOrderDecline::Ambiguous { fins, station, .. }) => crate::trace::undecided(
-            "RadialOrderDecline::Ambiguous",
-            &format!("fins {fins:?} at {station}"),
-        ),
-        Err(RadialOrderDecline::Inconsistent { stations }) => {
-            crate::trace::undecided("RadialOrderDecline::Inconsistent", &format!("{stations:?}"))
-        }
-        _ => {}
+    if let Err(d) = &decided
+        && let Some(undecided) = crate::decision::CoreDecision::of_radial_order(d)
+    {
+        crate::decision::emit(undecided);
     }
     decided
 }

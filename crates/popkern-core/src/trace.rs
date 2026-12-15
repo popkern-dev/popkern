@@ -80,16 +80,3 @@ pub fn shadow_line(line: &str) {
         let _ = writeln!(f, "{}\t{line}", log_label());
     }
 }
-
-/// Record an undecided outcome (foundations plan W6.2): `name` is its
-/// entry in the `Undecided` register
-/// (`tools/structural-tests/undecided_register.txt`), and a structural
-/// test ties every undecided variant in the workspace to an entry whose
-/// name a non-test source passes here. Written as an `Undecided <name>
-/// <detail>` shadow line, which the corpus counts per cell.
-pub fn undecided(name: &'static str, detail: &str) {
-    if trace_enabled("undecided") {
-        eprintln!("[undecided] {name} {detail}");
-    }
-    shadow_line(&format!("Undecided {name} {detail}"));
-}

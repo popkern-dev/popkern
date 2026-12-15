@@ -1,0 +1,47 @@
+# Thread hand-offs in library code (docs/architecture/decision-records.md §5).
+#
+# A decision emitted on a thread other than the caller's reaches the
+# caller's scope only if the work there runs in
+# `popkern_core::decision::capture` and the handing thread `extend`s
+# the log. `structural_decision_handoffs` counts, per library file, the
+# rayon parallel calls (`par_iter`, `into_par_iter`, `par_chunks`,
+# `par_bridge`, `rayon::join`, `rayon::scope`) and the std thread
+# spawns (`thread::spawn`, `thread::scope`, `thread::Builder::new`),
+# and fails unless the file is listed here with that count and a
+# verdict:
+#   captures       the file calls `decision::capture` (checked);
+#   emits-nothing  the reason, reviewed: the work there makes no
+#                  catalogued decision and calls nothing that does.
+#
+# Format: `<path> <count> <verdict> <reason>`.
+
+crates/popkern-bool/src/ops/self_intersect.rs 1 captures pair intersections classify contacts
+crates/popkern-bool/src/parallel/ff_parallel.rs 2 captures face-pair solves classify contacts
+crates/popkern-core/src/cancellation.rs 1 captures runs whole cancellable operations
+crates/popkern-core/src/geometry/edge_triple/analytic.rs 1 captures the marching worker intersects surfaces
+crates/popkern-core/src/healing/parallel.rs 1 captures healing passes run per region
+crates/popkern-core/src/validation/self_intersection_pair_scan.rs 2 captures pair marches classify contacts (the trim-window pass makes no decision)
+crates/popkern-shell/src/parallel_dispatch.rs 1 captures generic ordered map of shell stages
+crates/popkern-analysis/src/linalg/sparse.rs 1 emits-nothing sparse linear algebra; the analysis solver does not depend on core
+crates/popkern-analysis/src/linalg/sparse_mul.rs 1 emits-nothing sparse linear algebra; the analysis solver does not depend on core
+crates/popkern-analysis/src/parallel.rs 1 emits-nothing the analysis solver's map; it does not depend on core
+crates/popkern-assembly/src/parallel_map.rs 1 emits-nothing each part's replay records on its own thread and reports per part
+crates/popkern-blend/src/blend_continuity_certification.rs 1 emits-nothing interval certification of seams, no catalogued decision
+crates/popkern-blend/src/construct/blend_insert_setback_fit_groups.rs 1 emits-nothing setback cap fitting, numeric only
+crates/popkern-blend/src/construct/setback_cap_presolve.rs 1 emits-nothing setback cap presolve, numeric only
+crates/popkern-blend/src/construct/setback_fan_commit.rs 1 emits-nothing setback fan evaluation, numeric only
+crates/popkern-blend/src/construct/setback_fit_certify.rs 1 emits-nothing fit certification, numeric only
+crates/popkern-blend/src/construct/strip_rail_coparameterization.rs 1 emits-nothing rail coparameterisation, numeric only
+crates/popkern-cli/src/film_browser.rs 1 emits-nothing application server thread
+crates/popkern-core/src/geometry/gregory/kp20_bi9_fair.rs 1 emits-nothing KP20 fairing solve, numeric only
+crates/popkern-core/src/geometry/gregory/kp20_bi9_fair_curvature.rs 1 emits-nothing KP20 curvature fairing, numeric only
+crates/popkern-core/src/geometry/gregory/kp20_bi9_resample.rs 1 emits-nothing KP20 resampling, numeric only
+crates/popkern-core/src/geometry/variational_cap/energy.rs 1 emits-nothing variational cap energy, numeric only
+crates/popkern-core/src/geometry/variational_cap/linalg.rs 1 emits-nothing variational cap linear algebra, numeric only
+crates/popkern-core/src/topology/pcurve_stale_repair.rs 3 emits-nothing stale pcurve measurement and refit, no catalogued decision
+crates/popkern-examples/src/kp20_paper_cap_showcase.rs 1 emits-nothing a showcase binary's big-stack thread
+crates/popkern-measure/src/body_quadrature.rs 1 emits-nothing face quadrature, numeric only
+crates/popkern-mesh/src/face_pass.rs 1 emits-nothing face tessellation, no catalogued decision
+crates/popkern-server/src/lib.rs 1 emits-nothing application connection thread; each session replays and reports on its own thread
+crates/popkern-server/src/socket.rs 1 emits-nothing application socket worker; each session reports on its own thread
+crates/popkern-viz/src/film_frame/mod.rs 1 emits-nothing film frame rendering

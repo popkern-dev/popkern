@@ -204,8 +204,16 @@ pub(crate) fn process_pairs(
         #[cfg(feature = "parallel")]
         {
             if !trace.any() {
+                // Decisions made in the tasks (a contact the classifier
+                // leaves undecided) are captured per task and placed in
+                // input order, as a sequential run makes them.
                 use rayon::prelude::*;
-                unique.par_iter().map(|u| solve(u)).collect()
+                popkern_core::decision::extend_each(
+                    unique
+                        .par_iter()
+                        .map(|u| popkern_core::decision::capture(|| solve(u)))
+                        .collect(),
+                )
             } else {
                 unique.iter().map(|u| solve(u)).collect()
             }
@@ -266,10 +274,13 @@ pub(crate) fn process_pairs(
     {
         if !trace.any() {
             use rayon::prelude::*;
-            return (
-                (0..tasks.len()).into_par_iter().map(one_task).collect(),
-                contacts,
+            let records = popkern_core::decision::extend_each(
+                (0..tasks.len())
+                    .into_par_iter()
+                    .map(|ti| popkern_core::decision::capture(|| one_task(ti)))
+                    .collect(),
             );
+            return (records, contacts);
         }
     }
     ((0..tasks.len()).map(one_task).collect(), contacts)
