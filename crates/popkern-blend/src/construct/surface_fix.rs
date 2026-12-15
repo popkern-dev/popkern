@@ -10,12 +10,16 @@ use super::strip_orientation::reconcile_if_reauthored_blend_surface;
 /// all" gate, before falling through to candidate replacement.
 fn max_fit_score(geom: &SurfaceGeometry, positions: &[popkern_core::geometry::Point3]) -> f64 {
     use popkern_core::geometry::surface::SurfaceEval;
-    use popkern_core::geometry::uv_projection::project_point_to_uv;
+    // A distance question, so the multi-sheet projection (PK-1415): the
+    // construction projector's basin on a coiled thread wall lands a
+    // turn away, and read the wall's own vertices 0.69 off it.
+    use popkern_core::geometry::uv_projection::project_point_to_uv_multisheet;
 
     positions
         .iter()
         .filter_map(|p| {
-            project_point_to_uv(geom, p).map(|(u, v)| p.distance_to(&geom.point_at(u, v)))
+            project_point_to_uv_multisheet(geom, p)
+                .map(|(u, v)| p.distance_to(&geom.point_at(u, v)))
         })
         .fold(0.0_f64, f64::max)
 }
@@ -68,9 +72,11 @@ pub(crate) fn correct_face_surfaces(
     let fit_window = (smallest_radius * FIT_WINDOW_PER_RADIUS).min(FIT_WINDOW_MAX);
 
     let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
+    // Faces the blend did not author keep their surfaces.
+    let untouched = super::untouched_faces::untouched_faces(original, brep);
 
     for fh in face_handles {
-        if brep.faces[fh].role == TopologyRole::ConstructionResidual {
+        if brep.faces[fh].role == TopologyRole::ConstructionResidual || untouched.contains(&fh) {
             continue;
         }
         let positions = brep.face_outer_loop_positions(fh);
@@ -352,3 +358,7 @@ fn is_adjacent_to_sphere_or_gregory(brep: &BRep, face: FaceHandle) -> bool {
 #[path = "surface_fix_sphere.rs"]
 mod sphere;
 use sphere::try_sphere_for_corner;
+
+#[cfg(test)]
+#[path = "surface_fix_tests.rs"]
+mod tests;

@@ -213,6 +213,7 @@ mod three_quad_spoke_seam_curves;
 mod three_quad_support_pcurve_completion;
 pub(crate) mod topology_repair;
 mod torus_end_section_caps;
+mod untouched_faces;
 pub use blend_geometry_apply::apply_blend_geometry;
 
 #[allow(unused_imports)]

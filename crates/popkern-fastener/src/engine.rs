@@ -196,6 +196,30 @@ pub(crate) fn cut_thread(
     stage: &str,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
+    // No tool reversal (PK-475, retired): the boolean normalizes
+    // operand material sense at entry (PK-478 stage 4).
+    match thread_tool(
+        spec, profile, z_start, z_end, tool_floor, placement, stage, tolerance,
+    )? {
+        Some(tool) => subtract(body, &tool, stage, tolerance),
+        None => Ok(body.clone()),
+    }
+}
+
+/// The thread tool [`cut_thread`] subtracts: every start's helical
+/// groove or ridge, placed by `placement`, as one multi-shell body;
+/// `None` when the span holds no turn.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn thread_tool(
+    spec: &ThreadSpec,
+    profile: &ToolProfile,
+    z_start: f64,
+    z_end: f64,
+    tool_floor: Option<f64>,
+    placement: Option<&Transform3>,
+    stage: &str,
+    tolerance: Tolerance,
+) -> Result<Option<BRep>, FastenerError> {
     let (mut z0, turns) = plan_turns(z_start, z_end, spec.lead());
     if let Some(floor) = tool_floor {
         z0 = z0.max(floor);
@@ -233,14 +257,7 @@ pub(crate) fn cut_thread(
             })?,
         });
     }
-    let Some(tool) = combined else {
-        return Ok(body.clone());
-    };
-    // The PK-475 tool-sense containment (reverse the tool to match a
-    // folded-inward body) is retired: the boolean normalizes operand
-    // material sense at entry (PK-478 stage 4), so mixed-sense pairs
-    // are handled by the kernel, not per caller.
-    subtract(body, &tool, stage, tolerance)
+    Ok(combined)
 }
 
 /// Build the helical tool body for one thread start.

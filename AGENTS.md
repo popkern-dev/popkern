@@ -817,6 +817,18 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   and rejoined (`winds_round_axis`), so its pcurve has no period jump. A
   periodic-form ring is clamped before an arc through its closure is
   spliced (`NurbsCurve::clamped`).
+- **Holes name their results, and blend repairs keep to their own faces
+  (PK-1415)** — `tapped_hole_tracked` / `clearance_hole_tracked` (the
+  replay's path) name a hole's result from the body and every tool it
+  subtracted (`popkern_bool::name_from_operands`), so later features
+  pick its faces and edges. A blend's post-pipeline repairs that read the
+  whole body (`surface_fix::correct_face_surfaces`, `sliver_absorb`) skip
+  faces it left as they were in its input (`construct/untouched_faces.rs`:
+  same handle, surface and fins): a fillet on a block's top edge gave a
+  tapped hole's thread runout faces the bore's cylinder and merged them
+  into it. A surface-fit score is a distance question and uses
+  `project_point_to_uv_multisheet`: the construction projector lands a
+  turn away on a coiled thread wall.
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks

@@ -391,7 +391,7 @@ pub(crate) fn execute_feature(
         f @ (Feature::Fastener { .. }
         | Feature::TappedHole { .. }
         | Feature::ClearanceHole { .. }) => {
-            replay_fastener::execute_any(f, brep, tolerance, param_table)
+            replay_fastener::execute_any(f, brep, tracking, tolerance, param_table)
         }
         Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, tolerance, param_table),
         f @ (Feature::Hinge { .. } | Feature::SeamHinge { .. } | Feature::LivingHinge { .. }) => {
