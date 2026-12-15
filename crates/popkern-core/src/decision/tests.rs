@@ -1,0 +1,160 @@
+use super::*;
+
+/// A detail for these tests only.
+#[derive(Debug, Clone, PartialEq)]
+enum Probe {
+    Fell(u32),
+    Looked(u32),
+}
+
+impl DecisionDetail for Probe {
+    fn site(&self) -> &'static str {
+        match self {
+            Self::Fell(_) => "ProbeFell",
+            Self::Looked(_) => "ProbeLooked",
+        }
+    }
+    fn kind(&self) -> DecisionKind {
+        match self {
+            Self::Fell(_) => DecisionKind::FellBack {
+                from: "strong",
+                to: "weak",
+            },
+            Self::Looked(_) => DecisionKind::Observed,
+        }
+    }
+    fn render(&self) -> String {
+        match self {
+            Self::Fell(n) => format!("ProbeFell {n}"),
+            Self::Looked(n) => format!("ProbeLooked {n}"),
+        }
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
+fn values(log: &DecisionLog) -> Vec<Probe> {
+    log.details::<Probe>().cloned().collect()
+}
+
+#[test]
+fn a_scope_collects_what_ran_inside_it_in_order() {
+    emit(Probe::Fell(0)); // no scope: nobody listening, nothing counted
+    let ((), log) = record(|| {
+        emit(Probe::Fell(1));
+        emit(Probe::Looked(2));
+    });
+    assert_eq!(values(&log), vec![Probe::Fell(1), Probe::Looked(2)]);
+    assert_eq!(log.fallbacks().count(), 1);
+    assert_eq!(log.by_site("ProbeLooked").count(), 1);
+    assert_eq!(log.rendered(), vec!["ProbeFell 1", "ProbeLooked 2"]);
+}
+
+#[test]
+fn a_record_scope_passes_its_records_to_the_scope_around_it() {
+    let (inner, outer) = record(|| {
+        emit(Probe::Fell(1));
+        let ((), inner) = record(|| emit(Probe::Looked(2)));
+        emit(Probe::Fell(3));
+        inner
+    });
+    assert_eq!(values(&inner), vec![Probe::Looked(2)]);
+    assert_eq!(
+        values(&outer),
+        vec![Probe::Fell(1), Probe::Looked(2), Probe::Fell(3)]
+    );
+}
+
+#[test]
+fn a_capture_scope_appends_nowhere_until_extended() {
+    let ((), outer) = record(|| {
+        let ((), captured) = capture(|| emit(Probe::Fell(1)));
+        emit(Probe::Looked(2));
+        extend(captured);
+    });
+    assert_eq!(values(&outer), vec![Probe::Looked(2), Probe::Fell(1)]);
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn parallel_tasks_captured_and_extended_keep_input_order() {
+    use rayon::prelude::*;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(8)
+        .build()
+        .expect("pool");
+    let ((), log) = record(|| {
+        let logs: Vec<DecisionLog> = pool.install(|| {
+            (0..200u32)
+                .into_par_iter()
+                .map(|i| capture(|| emit(Probe::Looked(i))).1)
+                .collect()
+        });
+        for l in logs {
+            extend(l);
+        }
+    });
+    let expect: Vec<Probe> = (0..200).map(Probe::Looked).collect();
+    assert_eq!(values(&log), expect);
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn an_emission_on_a_worker_with_no_scope_is_caught() {
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(2)
+        .build()
+        .expect("pool");
+    let before = unscoped_count();
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        record(|| pool.install(|| rayon::join(|| emit(Probe::Fell(9)), || ())))
+    }));
+    assert!(unscoped_count() > before);
+    // The test profile has debug assertions: the forgotten capture panics.
+    assert!(outcome.is_err() == cfg!(debug_assertions));
+}
+
+#[test]
+fn a_panic_inside_a_scope_leaves_no_scope_open() {
+    let outcome = std::panic::catch_unwind(|| {
+        record(|| {
+            emit(Probe::Fell(1));
+            panic!("boom");
+        })
+    });
+    assert!(outcome.is_err());
+    let ((), log) = record(|| emit(Probe::Looked(2)));
+    assert_eq!(values(&log), vec![Probe::Looked(2)]);
+    assert_eq!(super::scope::open_scopes(), 0);
+}
+
+#[test]
+fn a_scope_past_its_cap_counts_and_closes_with_one_capped_record() {
+    let ((), log) = record(|| {
+        for i in 0..(SCOPE_CAP as u32 + 1) {
+            emit(Probe::Looked(i));
+        }
+    });
+    assert_eq!(log.len(), SCOPE_CAP + 1);
+    assert_eq!(log.overflow(), 1);
+    let last = log.records().last().expect("capped record");
+    assert_eq!(last.kind, DecisionKind::Capped);
+    assert_eq!(
+        last.detail_as::<CoreDecision>(),
+        Some(&CoreDecision::ScopeCapped {
+            site: "ProbeLooked",
+            dropped: 1
+        })
+    );
+}
+
+#[test]
+fn logs_compare_by_site_kind_and_line() {
+    let a = record(|| emit(Probe::Fell(1))).1;
+    let b = record(|| emit(Probe::Fell(1))).1;
+    let c = record(|| emit(Probe::Fell(2))).1;
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+    assert_eq!(DecisionLog::default(), record(|| ()).1);
+}
