@@ -182,6 +182,22 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         crate::step::import_whole_surface::seam_whole_faces(brep, &mut log);
         crate::step::import_singular_split::split_edges_at_chart_singularities(brep, &mut log);
         crate::step::import_missing_seam::add_missing_seams(brep, &mut log);
+        // A seam's two uses read a file's pcurves alike where both of
+        // its ends are one vertex (OpenCASCADE's torus: two seam circles
+        // through one vertex): both took the seam's first pcurve and the
+        // loop held no chart area. Whole-period shifts make each loop
+        // chain round its chart, image-preserving (PK-1413); recorded.
+        let mark = brep.journal_mark();
+        let faces: Vec<_> = brep.faces.keys().collect();
+        brep.normalize_loop_chart_continuity(&faces);
+        let lifted = brep.changes_since(&mark).fins.len();
+        if lifted > 0 {
+            log.warn(
+                Phase::MapTopology,
+                Some(*id),
+                format!("{lifted} pcurve(s) moved whole periods to chain their loops in the chart"),
+            );
+        }
         // Deviations are measured once every half-edge has its pcurve:
         // an edge without one measures zero, so measuring first left
         // the synthesized edges' file imprecision untracked and part

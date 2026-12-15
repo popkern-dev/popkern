@@ -795,7 +795,11 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   corners back twice as far. A ball's chart axis keeps both poles clear of
   its patch. A whole ball or ring torus bounded by no edge gets its
   chart's seams (`BRep::seam_whole_face`); STEP import calls it, since
-  writers bound one by a `VERTEX_LOOP` alone.
+  writers bound one by a `VERTEX_LOOP` alone. Every imported loop is then made
+  chart-continuous (`normalize_loop_chart_continuity`, whole periods,
+  recorded): a seam whose ends are one vertex reads both its file pcurves
+  alike, and OCC's torus (two seams through one vertex) imported with no
+  chart area (PK-1413).
 - **Screw drives, and records that run with their pcurves (PK-1414)** —
   `popkern_fastener::drive` cuts the recess of 14 drive styles into any
   surface (`drive_recess`, placed by an axis or by `drive_axis_on_face`:
