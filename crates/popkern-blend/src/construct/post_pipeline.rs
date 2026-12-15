@@ -156,6 +156,7 @@ pub(super) fn run_post_blend_pipeline(inputs: PostBlendPipelineInputs<'_>) {
     if !inputs.setback_blend_present {
         sliver_absorb::run_and_route_warnings_with_protected(
             result,
+            brep,
             tolerance,
             edge_geometries,
             &protected_caps,

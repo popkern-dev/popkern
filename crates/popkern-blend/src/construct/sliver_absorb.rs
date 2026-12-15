@@ -69,7 +69,8 @@ pub(crate) fn run_and_route_warnings(
         crate::error::BlendWarning,
     )>,
 ) {
-    run_and_route_warnings_with_protected(brep, tolerance, edge_geometries, &[], warnings)
+    let source = brep.clone();
+    run_and_route_warnings_with_protected(brep, &source, tolerance, edge_geometries, &[], warnings)
 }
 
 /// As [`run_and_route_warnings`], plus an opt-in set of cap faces
@@ -84,8 +85,12 @@ pub(crate) fn run_and_route_warnings(
 /// stalls at 1-6 cm regardless of how well the L-M solver fits the
 /// interior.  Skipping absorption for these caps preserves the
 /// per-fillet hex topology.
+///
+/// Faces the blend left as they were in `source` are not its slivers
+/// and are never absorbed (`untouched_faces`).
 pub(crate) fn run_and_route_warnings_with_protected(
     brep: &mut BRep,
+    source: &BRep,
     tolerance: &Tolerance,
     edge_geometries: &[crate::construct::EdgeGeometry],
     protected: &[FaceHandle],
@@ -95,7 +100,8 @@ pub(crate) fn run_and_route_warnings_with_protected(
     )>,
 ) {
     let protected_set: std::collections::BTreeSet<FaceHandle> = protected.iter().copied().collect();
-    let sliver_warnings = absorb_slivers_with_protected(brep, tolerance, &protected_set);
+    let outside = super::untouched_faces::untouched_faces(source, brep);
+    let sliver_warnings = absorb_slivers_with_protected(brep, tolerance, &protected_set, &outside);
     let fallback = edge_geometries
         .first()
         .map(|eg| eg.analysis.edge)
@@ -187,17 +193,25 @@ impl SliverKind {
 /// pass moves on rather than spinning.
 #[allow(dead_code)]
 pub(crate) fn absorb_slivers(brep: &mut BRep, tolerance: &Tolerance) -> Vec<SliverAbsorbWarning> {
-    absorb_slivers_with_protected(brep, tolerance, &std::collections::BTreeSet::new())
+    absorb_slivers_with_protected(
+        brep,
+        tolerance,
+        &std::collections::BTreeSet::new(),
+        &popkern_math::hash::FastHashSet::default(),
+    )
 }
 
 /// Variant of [`absorb_slivers`] that refuses any kef whose surviving
 /// face is in `protected`.  Used by the sliver-absorb protection pass to keep
 /// substituted-boundary cap faces from absorbing adjacent Plane
-/// fragments and growing across multiple fillets' boundaries.
+/// fragments and growing across multiple fillets' boundaries. A face in
+/// `outside` (one the operation did not author) never dies: it is no
+/// sliver of this operation, and no warning is raised for it.
 fn absorb_slivers_with_protected(
     brep: &mut BRep,
     tolerance: &Tolerance,
     protected: &std::collections::BTreeSet<FaceHandle>,
+    outside: &popkern_math::hash::FastHashSet<FaceHandle>,
 ) -> Vec<SliverAbsorbWarning> {
     let mut warnings: Vec<SliverAbsorbWarning> = Vec::new();
     let cap = brep.faces.len() * 2 + 16;
@@ -241,6 +255,10 @@ fn absorb_slivers_with_protected(
         let Some((face, kind, he)) = candidate else {
             break;
         };
+        if outside.contains(&face) {
+            retained.insert(face);
+            continue;
+        }
         // Sliver-absorb protection and exact-boundary ownership: if the
         // candidate face or surviving face is protected, skip the kef.
         // Protected caps and exact-boundary support fragments carry

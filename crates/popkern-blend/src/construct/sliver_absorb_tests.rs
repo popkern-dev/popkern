@@ -296,3 +296,54 @@ fn surfaces_equal_rejects_mismatched_surface_types() {
     };
     assert!(!surfaces_equal(&plane, &sphere, &tol()));
 }
+
+// ---------------------------------------------------------------------------
+// Scope (PK-1415): faces the operation did not author are not its slivers
+// ---------------------------------------------------------------------------
+
+/// A unit cube whose top face is split along a diagonal into two
+/// triangles on one plane: a redundant edge in the input.
+fn cube_with_split_top() -> BRep {
+    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let top = brep
+        .faces
+        .keys()
+        .find(|&f| {
+            brep.face_outer_loop_positions(f)
+                .iter()
+                .all(|p| (p.z - 1.0).abs() < 1e-12)
+        })
+        .unwrap();
+    let he = brep.loops[brep.faces[top].outer_loop].half_edge;
+    let across = brep.half_edges[brep.half_edges[he].next].next;
+    let made = brep.mef(he, across).unwrap();
+    let surface = brep.faces[top].surface.clone();
+    brep.set_face_surface(made.face, surface);
+    brep
+}
+
+/// The input's redundant edge stays: both triangles are faces the
+/// operation never touched. Read with no source (every face the
+/// operation's), the same edge is absorbed (the contrast, and the
+/// failing state of the scope).
+#[test]
+fn a_redundant_edge_in_the_input_is_not_absorbed() {
+    let source = cube_with_split_top();
+    let faces = source.faces.len();
+    let mut served = source.clone();
+    let mut warnings = Vec::new();
+    run_and_route_warnings_with_protected(&mut served, &source, &tol(), &[], &[], &mut warnings);
+    assert_eq!(served.faces.len(), faces, "the input's faces are kept");
+    assert!(
+        warnings.is_empty(),
+        "no retained-sliver warning: {warnings:?}"
+    );
+
+    let mut unscoped = source.clone();
+    absorb_slivers(&mut unscoped, &tol());
+    assert_eq!(
+        unscoped.faces.len(),
+        faces - 1,
+        "an authored redundant edge is absorbed"
+    );
+}

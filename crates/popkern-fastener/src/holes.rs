@@ -15,7 +15,7 @@ use popkern_core::topology::BRep;
 use popkern_sketch::ProfileShape;
 
 use crate::FastenerError;
-use crate::engine::{cut_thread, extrude_shape, revolved_tool, subtract};
+use crate::engine::{cut_thread, extrude_shape, revolved_tool, subtract, thread_tool};
 use crate::entry_ring::{EntryProbe, entry_ring_profile, probe_entry};
 use crate::spec::ThreadSpec;
 use crate::standards::ClearanceFit;
@@ -139,13 +139,14 @@ pub(crate) fn axis_placement(
 }
 
 /// Place a canonical-frame (+Z axis) tool onto the hole axis and
-/// subtract it.
+/// subtract it; a cut that serves adds the placed tool to `tools` (the
+/// operands the result is named from).
 fn subtract_placed(
     body: &BRep,
     tool: &BRep,
     placement: &Transform3,
-    stage: &str,
-    tolerance: Tolerance,
+    (stage, tolerance): (&str, Tolerance),
+    tools: &mut Vec<BRep>,
 ) -> Result<BRep, FastenerError> {
     let placed = tool
         .transform(placement)
@@ -153,7 +154,9 @@ fn subtract_placed(
             stage: stage.to_string(),
             detail: format!("tool placement failed: {source}"),
         })?;
-    subtract(body, &placed, stage, tolerance)
+    let result = subtract(body, &placed, stage, tolerance)?;
+    tools.push(placed);
+    Ok(result)
 }
 
 /// Cut a tapped (threaded) hole: a bore at the internal minor
@@ -178,7 +181,20 @@ pub fn tapped_hole(
     options: &TapOptions,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
+    tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
+}
+
+/// [`tapped_hole`] with the placed tools it subtracted.
+pub(crate) fn tapped_hole_cut(
+    body: &BRep,
+    spec: &ThreadSpec,
+    (origin, direction): (Point3, Vec3),
+    depth: HoleDepth,
+    options: &TapOptions,
+    tolerance: Tolerance,
+) -> Result<(BRep, Vec<BRep>), FastenerError> {
     let stage = "tapped hole";
+    let mut tools = Vec::new();
     popkern_bool::require_operand_kind(body, stage, 0, &[popkern_core::topology::BodyKind::Solid])
         .map_err(|source| FastenerError::Boolean {
             stage: stage.into(),
@@ -248,10 +264,10 @@ pub fn tapped_hole(
         ring: ring.as_deref(),
     };
     if one_tool_enabled() {
-        match tap_tool(&inputs, stage, tolerance)
-            .and_then(|tool| subtract_placed(body, &tool, &placement, stage, tolerance))
-        {
-            Ok(result) => return Ok(result),
+        match tap_tool(&inputs, stage, tolerance).and_then(|tool| {
+            subtract_placed(body, &tool, &placement, (stage, tolerance), &mut tools)
+        }) {
+            Ok(result) => return Ok((result, tools)),
             Err(decline) => record_fallback(&decline),
         }
     }
@@ -262,9 +278,8 @@ pub fn tapped_hole(
         "tap bore",
         tolerance,
     )?;
-    let mut result = subtract_placed(body, &bore, &placement, stage, tolerance)?;
-    result = cut_thread(
-        &result,
+    let mut result = subtract_placed(body, &bore, &placement, (stage, tolerance), &mut tools)?;
+    let thread = thread_tool(
         spec,
         &ridge,
         z_start,
@@ -274,12 +289,16 @@ pub fn tapped_hole(
         stage,
         tolerance,
     )?;
+    if let Some(thread) = thread {
+        result = subtract(&result, &thread, stage, tolerance)?;
+        tools.push(thread);
+    }
     if options.entry_chamfer {
         let profile = entry_ring(spec, options, r_bore, &entry, stage)?;
         let ring = revolved_tool(&profile, "tap entry chamfer", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, stage, tolerance)?;
+        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
     }
-    Ok(result)
+    Ok((result, tools))
 }
 
 /// The tapped hole's 45° entry chamfer ring profile (local frame).
@@ -324,7 +343,20 @@ pub fn clearance_hole(
     options: &ClearanceHoleOptions,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
+    clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
+}
+
+/// [`clearance_hole`] with the placed tools it subtracted.
+pub(crate) fn clearance_hole_cut(
+    body: &BRep,
+    spec: &ThreadSpec,
+    (origin, direction): (Point3, Vec3),
+    depth: HoleDepth,
+    options: &ClearanceHoleOptions,
+    tolerance: Tolerance,
+) -> Result<(BRep, Vec<BRep>), FastenerError> {
     let stage = "clearance hole";
+    let mut tools = Vec::new();
     popkern_bool::require_operand_kind(body, stage, 0, &[popkern_core::topology::BodyKind::Solid])
         .map_err(|source| FastenerError::Boolean {
             stage: stage.into(),
@@ -357,7 +389,7 @@ pub fn clearance_hole(
         "clearance bore",
         tolerance,
     )?;
-    let mut result = subtract_placed(body, &bore, &placement, stage, tolerance)?;
+    let mut result = subtract_placed(body, &bore, &placement, (stage, tolerance), &mut tools)?;
     let r_hole = hole_d / 2.0;
     if let Some(extra) = options.countersink {
         let r_head = spec.iso_countersunk_head_diameter() / 2.0 + extra;
@@ -367,7 +399,7 @@ pub fn clearance_hole(
         let r_in = r_hole - eps;
         let profile = entry_ring_profile(r_in, r_head, eps, &entry, stage)?;
         let ring = revolved_tool(&profile, "countersink", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, stage, tolerance)?;
+        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
     } else if let Some(extra) = options.counterbore {
         let dims = spec.iso_socket_head();
         let r_cb = dims.diameter / 2.0 + extra;
@@ -378,15 +410,15 @@ pub fn clearance_hole(
             "counterbore",
             tolerance,
         )?;
-        result = subtract_placed(&result, &cb, &placement, stage, tolerance)?;
+        result = subtract_placed(&result, &cb, &placement, (stage, tolerance), &mut tools)?;
     } else if options.entry_chamfer {
         let c = 0.1 * spec.major_diameter();
         let eps = 0.25 * spec.pitch();
         let profile = entry_ring_profile(r_hole - eps, r_hole + c, eps, &entry, stage)?;
         let ring = revolved_tool(&profile, "hole entry chamfer", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, stage, tolerance)?;
+        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
     }
-    Ok(result)
+    Ok((result, tools))
 }
 
 /// Cut an external thread onto an existing (cylindrical) shank
@@ -434,6 +466,10 @@ pub fn external_thread(
         tolerance,
     )
 }
+
+#[path = "holes_named.rs"]
+mod holes_named;
+pub use holes_named::{clearance_hole_tracked, tapped_hole_tracked};
 
 #[cfg(test)]
 #[path = "seated_tap_tests.rs"]

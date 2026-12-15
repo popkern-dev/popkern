@@ -3,6 +3,7 @@
 //! plus the `TappedHole` / `ClearanceHole` cuts, executed through
 //! [`popkern_fastener`].
 
+use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::builders;
@@ -67,6 +68,7 @@ fn optional_param(
 pub(super) fn execute_any(
     feature: &crate::feature::Feature,
     brep: &mut BRep,
+    tracking: &mut TrackingContext,
     tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -105,7 +107,7 @@ pub(super) fn execute_any(
             clearance,
             entry_chamfer,
         } => execute_tapped_hole(
-            brep,
+            (brep, tracking),
             axis,
             thread,
             *depth,
@@ -123,7 +125,7 @@ pub(super) fn execute_any(
             counterbore,
             entry_chamfer,
         } => execute_clearance_hole(
-            brep,
+            (brep, tracking),
             axis,
             thread,
             fit,
@@ -239,7 +241,7 @@ fn execute_fastener(
 /// The `Feature::TappedHole` arm: cut a threaded hole into the body.
 #[allow(clippy::too_many_arguments)]
 fn execute_tapped_hole(
-    brep: &mut BRep,
+    (brep, tracking): (&mut BRep, &mut TrackingContext),
     axis: &AxisDesc,
     thread: &ThreadDesc,
     depth: Option<ParameterId>,
@@ -258,8 +260,8 @@ fn execute_tapped_hole(
         clearance: resolve_param(param_table, clearance)?,
         entry_chamfer,
     };
-    let result = popkern_fastener::holes::tapped_hole(
-        brep, &spec, origin, direction, depth, &options, *tolerance,
+    let result = popkern_fastener::holes::tapped_hole_tracked(
+        brep, &spec, origin, direction, depth, &options, *tolerance, tracking,
     )
     .map_err(|e| fastener_failed("tapped_hole", &e))?;
     *brep = result;
@@ -270,7 +272,7 @@ fn execute_tapped_hole(
 /// body.
 #[allow(clippy::too_many_arguments)]
 fn execute_clearance_hole(
-    brep: &mut BRep,
+    (brep, tracking): (&mut BRep, &mut TrackingContext),
     axis: &AxisDesc,
     thread: &ThreadDesc,
     fit: &ClearanceFitDesc,
@@ -301,8 +303,8 @@ fn execute_clearance_hole(
         counterbore: optional_param(param_table, counterbore)?,
         entry_chamfer,
     };
-    let result = popkern_fastener::holes::clearance_hole(
-        brep, &spec, origin, direction, depth, &options, *tolerance,
+    let result = popkern_fastener::holes::clearance_hole_tracked(
+        brep, &spec, origin, direction, depth, &options, *tolerance, tracking,
     )
     .map_err(|e| fastener_failed("clearance_hole", &e))?;
     *brep = result;
