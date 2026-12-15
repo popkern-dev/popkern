@@ -37,3 +37,24 @@ b = b.drive_recess(faces().facing("z").at_height(6.0), "H3", #{ at: [15.0, 10.0,
 m.assert_watertight();
 m"#);
 }
+
+/// PK-958: a bore a clearance hole cuts along x is named, so a label
+/// takes it (the generative bracket's keep list), and a later feature
+/// selects a labelled bore. Failed with "1 of 1 matched faces carry no
+/// stable name" before holes named their results (PK-1415). The moved
+/// bore is cut without its entry chamfer: `offset_faces` moves only
+/// faces whose neighbours stand square to them, and the chamfer's cone
+/// leans onto its bore.
+#[test]
+fn a_clearance_bore_takes_a_label() {
+    run(r#"
+let m = model();
+let space = m.box(30.0, 20.0, 20.0);
+space = space.clearance_hole(axis_at([0.0, 10.0, 10.0], [1.0, 0.0, 0.0]), "M4", through_all());
+m.label_face("bore", faces().kind("cylinder").at_height(10.0));
+space = space.clearance_hole(axis_at([15.0, 4.0, 20.0], [0.0, 0.0, -1.0]), "M3", through_all(), #{ entry_chamfer: false });
+m.label_face("plain_bore", faces().kind("cylinder").except(faces().labeled("bore")));
+space = space.offset_faces(faces().labeled("plain_bore"), 0.1);
+m.assert_watertight();
+m"#);
+}
