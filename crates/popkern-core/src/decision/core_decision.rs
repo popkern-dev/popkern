@@ -1,10 +1,37 @@
 //! Decisions made in popkern-core.
 
 use super::{DecisionDetail, DecisionKind};
+use crate::topology::radial_order::RadialOrderDecline;
 
 /// A decision made in popkern-core: one variant per site.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CoreDecision {
+    /// The radial order of an edge's fins kept a tie through the ladder
+    /// (`RadialOrderDecline::Ambiguous`).
+    RadialOrderAmbiguous {
+        /// The fins still tied.
+        fins: Vec<usize>,
+        /// The station (fraction of the edge from its start).
+        station: f64,
+    },
+    /// The radial order of an edge's fins changes along it
+    /// (`RadialOrderDecline::Inconsistent`).
+    RadialOrderInconsistent {
+        /// The first station's order and the first that disagrees.
+        stations: Vec<(f64, Vec<usize>)>,
+    },
+    /// A spoke-neighbour pair of a Gregory ring the separation
+    /// certificate could not clear (`BoundedRingCrossing::Undecided`).
+    RingCrossingUndecided {
+        /// The ring pieces.
+        pair: (usize, usize),
+    },
+    /// A surface contact the relative curvature and the ring gaps did
+    /// not decide (`SurfaceContactKind::Undecided`).
+    ContactUndecided {
+        /// Why, as the classifier reports it.
+        reason: String,
+    },
     /// A scope reached [`super::SCOPE_CAP`] records: `dropped` more were
     /// counted and not kept, the first of them from `site`.
     ScopeCapped {
@@ -15,16 +42,43 @@ pub enum CoreDecision {
     },
 }
 
+impl CoreDecision {
+    /// The undecided outcome a radial-order decline is, if it is one
+    /// (a face that cannot be evaluated is an error, not undecided).
+    pub fn of_radial_order(decline: &RadialOrderDecline) -> Option<Self> {
+        match decline {
+            RadialOrderDecline::Ambiguous { fins, station, .. } => {
+                Some(Self::RadialOrderAmbiguous {
+                    fins: fins.clone(),
+                    station: *station,
+                })
+            }
+            RadialOrderDecline::Inconsistent { stations } => Some(Self::RadialOrderInconsistent {
+                stations: stations.clone(),
+            }),
+            _ => None,
+        }
+    }
+}
+
 impl DecisionDetail for CoreDecision {
     fn site(&self) -> &'static str {
         match self {
             Self::ScopeCapped { .. } => "DecisionScopeCapped",
+            Self::RadialOrderAmbiguous { .. } => "RadialOrderDecline::Ambiguous",
+            Self::RadialOrderInconsistent { .. } => "RadialOrderDecline::Inconsistent",
+            Self::RingCrossingUndecided { .. } => "BoundedRingCrossing::Undecided",
+            Self::ContactUndecided { .. } => "SurfaceContactKind::Undecided",
         }
     }
 
     fn kind(&self) -> DecisionKind {
         match self {
             Self::ScopeCapped { .. } => DecisionKind::Capped,
+            Self::RadialOrderAmbiguous { .. }
+            | Self::RadialOrderInconsistent { .. }
+            | Self::RingCrossingUndecided { .. }
+            | Self::ContactUndecided { .. } => DecisionKind::Undecided,
         }
     }
 
@@ -33,6 +87,16 @@ impl DecisionDetail for CoreDecision {
             Self::ScopeCapped { site, dropped } => {
                 format!("DecisionScopeCapped {site} dropped {dropped}")
             }
+            Self::RadialOrderAmbiguous { fins, station } => {
+                format!("Undecided {} fins {fins:?} at {station}", self.site())
+            }
+            Self::RadialOrderInconsistent { stations } => {
+                format!("Undecided {} {stations:?}", self.site())
+            }
+            Self::RingCrossingUndecided { pair: (a, b) } => {
+                format!("Undecided {} pair {a} {b}", self.site())
+            }
+            Self::ContactUndecided { reason } => format!("Undecided {} {reason}", self.site()),
         }
     }
 

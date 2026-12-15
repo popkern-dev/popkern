@@ -43,7 +43,7 @@ use std::sync::Arc;
 
 pub use core_decision::CoreDecision;
 pub use log::DecisionLog;
-pub use scope::{capture, emit, extend, record, unscoped_count};
+pub use scope::{capture, emit, extend, extend_each, record, unscoped_count};
 
 /// The most records one scope holds; past it, emissions are counted
 /// ([`DecisionLog::overflow`]) and one [`DecisionKind::Capped`] record

@@ -128,15 +128,19 @@ pub(super) fn try_dispatch_marching(
                 .name("edge-triple-marching".into())
                 .stack_size(MARCHING_WORKER_STACK_BYTES)
                 .spawn(move || {
-                    let result = dispatch_marching_inner(
-                        &surf_a_owned,
-                        &surf_b_owned,
-                        &anchors_owned,
-                        hint_owned.as_ref(),
-                        &tol_owned,
-                        &opts_owned,
-                    );
-                    let _ = tx.send(result);
+                    // The march's decisions travel back with its result;
+                    // a march past its deadline is abandoned with them.
+                    let sent = crate::decision::capture(|| {
+                        dispatch_marching_inner(
+                            &surf_a_owned,
+                            &surf_b_owned,
+                            &anchors_owned,
+                            hint_owned.as_ref(),
+                            &tol_owned,
+                            &opts_owned,
+                        )
+                    });
+                    let _ = tx.send(sent);
                 });
             if spawned.is_err() {
                 // Spawn failure (OS resource exhaustion) — run inline
@@ -152,6 +156,10 @@ pub(super) fn try_dispatch_marching(
             // discards its result.
             rx.recv_timeout(std::time::Duration::from_millis(deadline_ms))
                 .ok()
+                .map(|(result, log)| {
+                    crate::decision::extend(log);
+                    result
+                })
         }
     }
 }

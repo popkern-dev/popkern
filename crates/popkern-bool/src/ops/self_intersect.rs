@@ -139,7 +139,12 @@ pub fn find_self_intersections(
     #[cfg(feature = "parallel")]
     let outcomes: Vec<Result<(Vec<SelfIntersectionCurve>, usize), BoolError>> = {
         use rayon::prelude::*;
-        pairs.par_iter().map(per_pair).collect()
+        popkern_core::decision::extend_each(
+            pairs
+                .par_iter()
+                .map(|p| popkern_core::decision::capture(|| per_pair(p)))
+                .collect(),
+        )
     };
     #[cfg(not(feature = "parallel"))]
     let outcomes: Vec<Result<(Vec<SelfIntersectionCurve>, usize), BoolError>> =

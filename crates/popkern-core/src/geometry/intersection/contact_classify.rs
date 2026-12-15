@@ -142,7 +142,9 @@ pub fn classify_contact(
 ) -> Result<ContactClassification, CoreError> {
     let classified = classify_contact_at(s1, uv1, s2, uv2, scale)?;
     if let SurfaceContactKind::Undecided { reason } = &classified.kind {
-        crate::trace::undecided("SurfaceContactKind::Undecided", reason);
+        crate::decision::emit(crate::decision::CoreDecision::ContactUndecided {
+            reason: reason.clone(),
+        });
     }
     Ok(classified)
 }

@@ -20,8 +20,14 @@ pub(crate) fn dispatch_ordered<I: Sync, T: Send>(
     #[cfg(feature = "parallel")]
     {
         if !serial {
+            // Decisions made in a task are placed in item order.
             use rayon::prelude::*;
-            return items.par_iter().map(f).collect();
+            return popkern_core::decision::extend_each(
+                items
+                    .par_iter()
+                    .map(|i| popkern_core::decision::capture(|| f(i)))
+                    .collect(),
+            );
         }
     }
     let _ = serial;

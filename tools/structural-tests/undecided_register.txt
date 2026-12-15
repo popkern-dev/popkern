@@ -4,9 +4,10 @@
 # does not decide (not because the input is wrong) has an entry here.
 # `structural_undecided_register` ties every enum variant named
 # `Undecided` or `*Undecided` in library code to an entry (`variant`), and
-# every entry's `recorded_as` names to a `popkern_core::trace::undecided`
-# call in library code, which writes an `Undecided <name> <detail>` shadow
-# line: the corpus counts each per cell.
+# every entry's `recorded_as` names to a site of a decision catalogue (a
+# crate's decision module; `popkern_core::decision::emit`), whose record
+# renders an `Undecided <name> <detail>` shadow line: the corpus counts
+# each per cell.
 #
 # `permitted` is fixed in advance, never widened to make a run pass:
 #   none            an occurrence in the corpus is a failure;

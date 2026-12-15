@@ -950,7 +950,18 @@ consumer at a time.
   (`tools/structural-tests/undecided_register.txt`): its trigger, where
   it is permitted, its corpus count, its stronger mechanism and task;
   `structural_undecided_register` ties every `*Undecided` variant to an
-  entry, and each records an `Undecided <name>` shadow line
-  (`popkern_core::trace::undecided`).
+  entry, and each is a site of a decision catalogue, emitted as a typed
+  record (`popkern_core::decision::emit`) and rendered as an
+  `Undecided <name>` shadow line.
+- **Decisions are typed records** (`popkern_core::decision`, FD1 of the
+  foundations-first plan): a hard decision is emitted where it is made
+  as a typed detail (one enum per crate, `CoreDecision`, `BoolDecision`);
+  a caller collects an operation's with `decision::record`, in every
+  build, no environment variable, no state shared between threads.
+  Work on another thread runs in `decision::capture` and is placed with
+  `extend` in input order (an uncaptured rayon task panics in debug
+  builds); every thread hand-off in library code is listed in
+  `tools/structural-tests/decision_handoffs.txt`. The kernel never reads
+  its records; the shadow file is their rendering.
 - **An acceptance test needs a recorded failing state:** it failed before
   its mechanism existed, or its negative control fails without it.

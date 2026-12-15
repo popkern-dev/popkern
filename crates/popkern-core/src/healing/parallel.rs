@@ -65,12 +65,21 @@ pub fn parallel_map<T: Sync, R: Send>(
     std::thread::scope(|s| {
         let handles: Vec<_> = items
             .chunks(chunk_size)
-            .map(|chunk| s.spawn(|| chunk.iter().map(&f).collect::<Vec<_>>()))
+            .map(|chunk| {
+                s.spawn(|| crate::decision::capture(|| chunk.iter().map(&f).collect::<Vec<_>>()))
+            })
             .collect();
 
+        // Each chunk's decisions are placed in chunk order.
         handles
             .into_iter()
-            .flat_map(|h| h.join().unwrap_or_default())
+            .flat_map(|h| match h.join() {
+                Ok((values, log)) => {
+                    crate::decision::extend(log);
+                    values
+                }
+                Err(_) => Vec::new(),
+            })
             .collect()
     })
 }
