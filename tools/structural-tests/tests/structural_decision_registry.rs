@@ -2,8 +2,9 @@
 //! §1.1 item 3, `decision_registry.txt`).
 //!
 //! Every entry's owners exist and hold their entry symbols, every
-//! fallback rung it names is written as a shadow line by library code
-//! (an unrecorded fallback would be a second authority), and every
+//! fallback rung and recorded decline it names is a site of a decision
+//! catalogue, emitted as a typed record (an unrecorded fallback would be
+//! a second authority; each catalogue's tests check the site's kind), and every
 //! retired duplicate (a deleted file, a removed identifier) stays gone
 //! from library code, comments aside.
 
@@ -119,6 +120,32 @@ fn has_word(code: &str, ident: &str) -> bool {
     })
 }
 
+/// The site names of every decision catalogue (a library
+/// `impl DecisionDetail for`): the string literals of its `fn site`.
+/// A catalogued site is emitted as a typed record and rendered to the
+/// shadow file (`docs/architecture/decision-records.md` §7).
+fn catalogued_sites(code: &[(PathBuf, String)]) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    for (_, text) in code {
+        let Some(i) = text.find("impl DecisionDetail for ") else {
+            continue;
+        };
+        let Some(j) = text[i..].find("fn site(&self)") else {
+            continue;
+        };
+        let body = &text[i + j..];
+        let end = body.find("\n    }\n").unwrap_or(body.len());
+        out.extend(
+            body[..end]
+                .split('"')
+                .skip(1)
+                .step_by(2)
+                .map(str::to_string),
+        );
+    }
+    out
+}
+
 /// What is wrong with `registry` against the library `code` under `root`.
 fn check(
     root: &Path,
@@ -146,10 +173,15 @@ fn check(
                 problems.push(format!("[{name}] {file} does not hold `{}`", symbol.trim()));
             }
         }
-        for rung in list(entry, "rungs") {
-            let recorded = code.iter().any(|(_, c)| c.contains(&format!("\"{rung} ")));
-            if !recorded {
-                problems.push(format!("[{name}] rung {rung} writes no shadow line"));
+        let sites = catalogued_sites(code);
+        for rung in list(entry, "rungs")
+            .into_iter()
+            .chain(list(entry, "declines"))
+        {
+            if !sites.contains(&rung) {
+                problems.push(format!(
+                    "[{name}] rung {rung} is no catalogued decision site"
+                ));
             }
         }
         for retired in list(entry, "retired") {

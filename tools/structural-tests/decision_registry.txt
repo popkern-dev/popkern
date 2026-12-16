@@ -4,9 +4,14 @@
 # every entry against the library code:
 #   owner     files that must exist (the authority);
 #   entry     `file symbol` pairs: the symbol must appear in that file;
-#   rungs     shadow-line names of explicit fallback rungs: each must be
+#   rungs     site names of explicit fallback rungs: each must be
 #             written by library code (an unrecorded fallback is a second
-#             authority); `none` when there is none;
+#             authority) and is a catalogued site of kind `FellBack`
+#             (checked by each catalogue's tests); `none` when there is
+#             none;
+#   declines  site names of the recorded declines where the decision's
+#             authority refuses (no weaker path is taken): written by
+#             library code, catalogued as `Declined`; optional;
 #   retired   paths that must not exist and identifiers that must not
 #             appear in library code: the duplicate authorities this plan
 #             deleted, so they cannot come back.
@@ -32,7 +37,8 @@ owner: crates/popkern-core/src/topology/neighbourhood.rs
 entry: crates/popkern-core/src/topology/neighbourhood.rs fn vertex_neighbourhood;
   crates/popkern-core/src/topology/neighbourhood.rs fn edge_neighbourhood;
   crates/popkern-bool/src/postprocess/zero_thickness.rs fn zero_thickness_findings
-rungs: CoincidentGlueDeclined
+rungs: none
+declines: CoincidentGlueDeclined
 retired: glued_if_manifold; CopyTriggerShadow
 note: a result's contacts are read from its glued topology (W5); where
   the glue declines the result declines VertexIdentityDefect (audit G2),

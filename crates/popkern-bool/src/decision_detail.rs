@@ -108,8 +108,7 @@ impl DecisionDetail for BoolDecision {
         use DecisionKind::{Declined, FellBack, Observed, Resolved, Undecided};
         match self {
             Self::RelationUndecided { .. } => Undecided,
-            Self::TouchingUnionAnswer { .. }
-            | Self::PinchFaceSplit { .. }
+            Self::PinchFaceSplit { .. }
             | Self::ContactSidesDecided { .. }
             | Self::IdentityRepair { .. }
             | Self::PerturbationServed { .. }
@@ -120,6 +119,10 @@ impl DecisionDetail for BoolDecision {
             | Self::UndecidedContact { .. }
             | Self::GeneralDeclined { .. }
             | Self::CoincidentGlueDeclined { .. } => Declined,
+            Self::TouchingUnionAnswer { .. } => FellBack {
+                from: "boolean pipeline",
+                to: "answer from where the operands touch",
+            },
             Self::ImprintFallback { .. } => FellBack {
                 from: "partition imprint",
                 to: "split along the intersection curves",

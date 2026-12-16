@@ -67,7 +67,7 @@ pub fn shadow_log_enabled() -> bool {
 /// with the test it ran under, so a whole test-suite or corpus run (one
 /// process per test or scene) is measured at once. Observability only:
 /// nothing reads the file back.
-pub fn shadow_line(line: &str) {
+pub(crate) fn shadow_line(line: &str) {
     let Some(path) = std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG") else {
         return;
     };

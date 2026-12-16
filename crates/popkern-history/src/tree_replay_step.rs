@@ -25,6 +25,8 @@ use crate::measure_query::MeasureContext;
 use crate::node::{BodyId, FeatureId};
 use crate::parameter::{EvaluationWarning, ParamScope, ParameterId};
 use crate::replay::{self};
+use popkern_core::decision::Recording;
+
 use crate::replay_report::{FeatureEvidence, FeatureReport, ReplayOutcome, SuppressionReason};
 use crate::{FeatureTree, failure::FeatureFailure};
 
@@ -182,7 +184,8 @@ impl FeatureTree {
         // Pattern features are executed by the pattern_execute module.
         if is_pattern_feature(&node.feature) {
             let timer = popkern_core::time::Stopwatch::start();
-            let (fr, evidence) = match self.execute_pattern_feature(id, body_breps, tolerance) {
+            let recording = Recording::start();
+            let (fr, mut evidence) = match self.execute_pattern_feature(id, body_breps, tolerance) {
                 Ok(pattern_result) => {
                     carry.measure_cache.invalidate();
                     (
@@ -199,9 +202,14 @@ impl FeatureTree {
                     FeatureEvidence::empty(),
                 ),
             };
+            let decisions = recording.finish();
+            if matches!(fr, FeatureResult::Success { .. }) {
+                evidence.record_decisions(&decisions);
+            }
             let mut row =
                 FeatureReport::new(id, &label, operation, outcome_of(&fr)).with_evidence(evidence);
             row.elapsed = timer.elapsed();
+            row.decisions = decisions;
             self.features[id].last_result = Some(fr.clone());
             return Ok(StepPublished {
                 result: fr.clone(),
@@ -234,6 +242,10 @@ impl FeatureTree {
         };
 
         let timer = popkern_core::time::Stopwatch::start();
+        // One scope holds every decision this feature's execution makes,
+        // its auto-merge included (docs/architecture/decision-records.md
+        // §8).
+        let recording = Recording::start();
         // The body carrying the face this feature's sketch was placed
         // on (detected through the on-face reference): the Boss/Cut
         // merge host, and the BRep an on-face sketch plane or an
@@ -318,28 +330,25 @@ impl FeatureTree {
                 {
                     let mut merge_ctx = TrackingContext::new(self.features[id].operation_id)
                         .with_naming_scheme(self.naming_scheme);
-                    let (merged, decisions) = popkern_core::decision::record(|| {
-                        auto_merge::execute_auto_merge(
-                            mode,
-                            body,
-                            host,
-                            body_breps,
-                            &mut merge_ctx,
-                            tolerance,
-                        )
-                    });
-                    merged?;
+                    auto_merge::execute_auto_merge(
+                        mode,
+                        body,
+                        host,
+                        body_breps,
+                        &mut merge_ctx,
+                        tolerance,
+                    )?;
                     self.merged_into.insert(id, host);
                     merged_into = Some(host);
                     touched.insert(host);
-                    evidence.record_boolean_fallbacks(
-                        popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions),
-                    );
                 }
 
+                let decisions = recording.finish();
+                evidence.record_decisions(&decisions);
                 let mut row = FeatureReport::new(id, &label, operation, ReplayOutcome::Served)
                     .with_evidence(evidence);
                 row.elapsed = timer.elapsed();
+                row.decisions = decisions;
                 Ok(StepPublished {
                     result: fr.clone(),
                     last_result: Some(fr),
@@ -363,6 +372,7 @@ impl FeatureTree {
                     },
                 );
                 row.elapsed = timer.elapsed();
+                row.decisions = recording.finish();
                 let fr = FeatureResult::Failed { error };
                 self.features[id].last_result = Some(fr.clone());
                 body_breps.insert(body, brep_backup);

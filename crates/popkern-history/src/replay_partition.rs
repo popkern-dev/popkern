@@ -40,27 +40,23 @@ pub(crate) fn execute_boolean(
     let options = BoolOptions {
         non_manifold: *non_manifold,
     };
-    // The boolean's decisions are this feature's, collected on this
-    // thread (docs/architecture/decision-records.md).
-    let (bodies, decisions) = popkern_core::decision::record(|| {
-        popkern_bool::boolean_bodies(
-            crate::replay::replay_fns::to_bool_operation(*operation),
-            brep.clone(),
-            tool_brep,
-            *tolerance,
-            Some(tracking),
-            &options,
-        )
-    });
-    let bodies = bodies.map_err(|e| {
+    // The boolean's decisions go to the replay step's scope around this
+    // feature (docs/architecture/decision-records.md §8).
+    let bodies = popkern_bool::boolean_bodies(
+        crate::replay::replay_fns::to_bool_operation(*operation),
+        brep.clone(),
+        tool_brep,
+        *tolerance,
+        Some(tracking),
+        &options,
+    )
+    .map_err(|e| {
         let op = format!("{operation:?}").to_lowercase();
         failed_with("boolean", FeatureFailure::boolean(&op, &e).into())
     })?;
-    let mut evidence = FeatureEvidence::empty();
-    evidence.record_decisions(&decisions);
     Ok(ExecuteSideEffects {
         consumed_bodies: vec![*tool_body],
-        evidence,
+        evidence: FeatureEvidence::empty(),
         written_bodies: Vec::new(),
         served_bodies: bodies,
     })
@@ -90,9 +86,9 @@ pub(crate) fn execute(
         })
         .collect::<Result<_, _>>()?;
     let refs: Vec<&BRep> = tool_breps.iter().collect();
-    // The operation's decisions are this feature's, collected on this
-    // thread (docs/architecture/decision-records.md).
-    let (outcome, decisions) = popkern_core::decision::record(|| {
+    // The operation's decisions go to the replay step's scope around
+    // this feature (docs/architecture/decision-records.md §8).
+    let outcome = (|| {
         let mut classes = Vec::new();
         let (result, touching_pieces) = match feature {
             Feature::Split { keep, .. } => (split(brep, &refs, keep, tolerance)?, false),
@@ -117,7 +113,7 @@ pub(crate) fn execute(
             }
         };
         Ok::<_, ReplayError>((result, touching_pieces, classes))
-    });
+    })();
     let (mut result, touching_pieces, classes) = outcome?;
     popkern_bool::name_from_operands(&mut result, brep, &refs, tolerance, tracking);
     let mut evidence = FeatureEvidence::empty();
@@ -133,9 +129,6 @@ pub(crate) fn execute(
             .collect();
         evidence.imprint = Some(crate::replay_report::ImprintRecord { classes });
     }
-    // Fallbacks taken, and gaps at or under the tolerance the selection
-    // closed (PK-1162).
-    evidence.record_decisions(&decisions);
     // Named as one, then served as its pieces: a split serves a body
     // per kept piece, an N-ary boolean a body per touching piece
     // (PK-1120); an imprint changes its body in place.

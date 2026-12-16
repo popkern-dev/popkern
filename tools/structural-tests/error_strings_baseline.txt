@@ -1,0 +1,36 @@
+# Strings in error types, per crate (structural_error_strings; FD1 of
+# the foundations-first plan, docs/architecture/decision-records.md §7).
+# Bare `String` tuple fields and named `String` fields inside enums
+# deriving `Error`, in library code. Exact: a crate over its entry
+# fails, and one under it fails until the entry is lowered (delete it
+# at 0). Written when the ratchet landed (2026-12-15): 233 in all.
+popkern-analysis 25
+popkern-analysis-brep 2
+popkern-analysis-cli 8
+popkern-analysis-fixtures 2
+popkern-analysis-setup 10
+popkern-assembly 23
+popkern-blend 11
+popkern-bool 12
+popkern-cli 2
+popkern-constraint 3
+popkern-core 35
+popkern-draft 5
+popkern-examples 1
+popkern-fastener 12
+popkern-generative 2
+popkern-hinge 4
+popkern-history 8
+popkern-io 4
+popkern-live 1
+popkern-measure 4
+popkern-mesh 2
+popkern-part 8
+popkern-project 17
+popkern-rhai 3
+popkern-script 10
+popkern-server 4
+popkern-shell 4
+popkern-sketch 2
+popkern-sweep 6
+popkern-viz 3
