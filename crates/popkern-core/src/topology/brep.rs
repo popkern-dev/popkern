@@ -90,6 +90,11 @@ pub struct BRep {
     /// raw `edges.insert()` path will be absent from this map.
     #[serde(skip)]
     pub edge_creator_locations: popkern_math::hash::FastHashMap<EdgeHandle, (&'static str, u32)>,
+    /// The report of the body's last kept check and the content digest
+    /// it was made on (`BRep::check_and_keep`, `BRep::check_report`):
+    /// not model state, not serialized; a clone carries it.
+    #[serde(skip)]
+    pub(crate) kept_check: Option<Box<crate::validation::report::KeptReport>>,
 }
 
 impl BRep {
@@ -127,6 +132,7 @@ impl BRep {
             journal: Default::default(),
             pending_coherence: Vec::new(),
             edge_creator_locations: popkern_math::hash::FastHashMap::default(),
+            kept_check: None,
         }
     }
 

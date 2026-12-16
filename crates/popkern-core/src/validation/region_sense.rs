@@ -16,6 +16,15 @@ impl BRep {
     /// Every solid region shell whose folded normals point into the
     /// material ([`ValidationError::RegionSense`]).
     pub fn validate_region_sense_all(&self) -> Vec<ValidationError> {
+        self.region_sense_findings(&mut Vec::new())
+    }
+
+    /// [`Self::validate_region_sense_all`], pushing to `unmeasured` each
+    /// shell whose enclosed volume it cannot measure.
+    pub(crate) fn region_sense_findings(
+        &self,
+        unmeasured: &mut Vec<crate::validation::report::EntityRef>,
+    ) -> Vec<ValidationError> {
         let mut errors = Vec::new();
         for region in self.solid_regions() {
             let outer_shell = self.region_outer_shell(region);
@@ -32,6 +41,7 @@ impl BRep {
                     continue;
                 }
                 let Some(volume) = self.enclosed_folded_volume(&faces) else {
+                    unmeasured.push(crate::validation::report::EntityRef::Shell(shell));
                     continue;
                 };
                 let outer = Some(shell) == outer_shell;

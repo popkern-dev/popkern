@@ -42,6 +42,20 @@ impl BRep {
         self.validate_self_intersection_among(&face_keys)
     }
 
+    /// [`Self::validate_self_intersection`] with the candidate pairs its
+    /// pair budget left untested.
+    pub(crate) fn self_intersection_findings(
+        &self,
+    ) -> (Result<(), ValidationError>, Vec<(FaceHandle, FaceHandle)>) {
+        let face_keys: Vec<_> = self.faces.keys().collect();
+        let mut untested = Vec::new();
+        let found = self
+            .scan_self_intersecting_pairs(&face_keys, None, false, false, Some(&mut untested))
+            .first()
+            .map(|&(face_a, face_b)| ValidationError::SelfIntersection { face_a, face_b });
+        (found.map_or(Ok(()), Err), untested)
+    }
+
     /// As [`Self::validate_self_intersection`], restricted to pairs
     /// drawn from `face_keys` (the same adjacency exemption, AABB/BVH
     /// pruning, and pair budget). Operators that mutate a bounded
@@ -77,7 +91,7 @@ impl BRep {
     ) -> Result<(), ValidationError> {
         let focus: std::collections::BTreeSet<FaceHandle> = focus.iter().copied().collect();
         match self
-            .scan_self_intersecting_pairs(face_keys, Some(&focus), false, false)
+            .scan_self_intersecting_pairs(face_keys, Some(&focus), false, false, None)
             .first()
         {
             Some(&(face_a, face_b)) => Err(ValidationError::SelfIntersection { face_a, face_b }),
