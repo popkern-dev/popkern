@@ -66,7 +66,10 @@ pub(crate) struct FaceCrossing {
 pub(crate) type PassContacts = (
     Vec<FaceContact>,
     Vec<popkern_core::geometry::curve::CurveOnEdge>,
-    Vec<(FaceContact, String)>,
+    Vec<(
+        FaceContact,
+        popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason,
+    )>,
     Vec<FaceCrossing>,
 );
 
@@ -217,7 +220,7 @@ pub(super) fn discover(
                 // `sub_tolerance_slot.rs`), never to a decline.
                 SurfaceContactKind::Undecided { .. } if c.classification.no_crossing => continue,
                 SurfaceContactKind::Undecided { reason } => {
-                    undecided.push((held, reason.clone()));
+                    undecided.push((held, *reason));
                     continue;
                 }
                 _ => continue,

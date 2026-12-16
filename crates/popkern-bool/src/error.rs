@@ -255,8 +255,9 @@ pub enum BoolError {
         location: Point3,
         /// Operand A's face and operand B's.
         faces: (FaceHandle, FaceHandle),
-        /// The classifier's evidence (why its readings disagreed).
-        reason: String,
+        /// The classifier's evidence (why its readings disagreed),
+        /// boxed so the error stays small.
+        reason: Box<popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason>,
     },
 }
 

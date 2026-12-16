@@ -128,7 +128,7 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
         (
             BoolDecision::UndecidedContact {
                 contact: face_contact.clone(),
-                reason: "a ring height did not converge".into(),
+                reason: popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason::RingNotConverged,
             },
             format!(
                 "UndecidedContact faces {:?} {:?} at {:?} gap {:.3e}: {}",

@@ -99,7 +99,7 @@ pub enum SurfaceContactKind {
     /// The classification is not decided at the given scale.
     Undecided {
         /// Why.
-        reason: String,
+        reason: ContactUndecidedReason,
     },
 }
 
@@ -142,9 +142,7 @@ pub fn classify_contact(
 ) -> Result<ContactClassification, CoreError> {
     let classified = classify_contact_at(s1, uv1, s2, uv2, scale)?;
     if let SurfaceContactKind::Undecided { reason } = &classified.kind {
-        crate::decision::emit(crate::decision::CoreDecision::ContactUndecided {
-            reason: reason.clone(),
-        });
+        crate::decision::emit(crate::decision::CoreDecision::ContactUndecided { reason: *reason });
     }
     Ok(classified)
 }
@@ -261,7 +259,7 @@ fn classify_contact_at(
     if !crate::mechanism::enabled(crate::mechanism::Mechanism::ClassifierRing) {
         return Ok(ContactClassification {
             kind: SurfaceContactKind::Undecided {
-                reason: "second order cannot tell (the ring step is off)".into(),
+                reason: ContactUndecidedReason::RingStepOff,
             },
             ..base
         });
@@ -285,7 +283,7 @@ fn classify_contact_at(
     let (Some(outer), Some(inner)) = (outer, inner) else {
         return Ok(ContactClassification {
             kind: SurfaceContactKind::Undecided {
-                reason: "a ring height did not converge".into(),
+                reason: ContactUndecidedReason::RingNotConverged,
             },
             ..base
         });
@@ -293,11 +291,11 @@ fn classify_contact_at(
     if outer.summary() != inner.summary() {
         return Ok(ContactClassification {
             kind: SurfaceContactKind::Undecided {
-                reason: format!(
-                    "the ring at {rho:.3e} reads {:?}, at half that {:?}",
-                    outer.summary(),
-                    inner.summary()
-                ),
+                reason: ContactUndecidedReason::RingsDisagree {
+                    radius: rho,
+                    outer: outer.summary(),
+                    inner: inner.summary(),
+                },
             },
             ring: Some((rho, outer.sign_changes)),
             no_crossing: outer.sign_changes == 0 && inner.sign_changes == 0,
@@ -413,6 +411,10 @@ fn symmetric_eigen(m: [[f64; 2]; 2]) -> ([f64; 2], [[f64; 2]; 2]) {
     let v_lo = [-v_hi[1], v_hi[0]];
     ([lo, hi], [v_lo, v_hi])
 }
+
+#[path = "contact_undecided_reason.rs"]
+mod undecided_reason;
+pub use undecided_reason::{ContactUndecidedReason, RingReading};
 
 #[path = "contact_classify_ring.rs"]
 mod ring;

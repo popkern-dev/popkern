@@ -3,7 +3,9 @@
 # Bare `String` tuple fields and named `String` fields inside enums
 # deriving `Error`, in library code. Exact: a crate over its entry
 # fails, and one under it fails until the entry is lowered (delete it
-# at 0). Written when the ratchet landed (2026-12-15): 233 in all.
+# at 0). Written when the ratchet landed (2026-12-15): 233 in all;
+# the counter then corrected (a struct variant holding a tuple field
+# read as a tuple variant) and PK-1438 typing the contact reason: 232.
 popkern-analysis 25
 popkern-analysis-brep 2
 popkern-analysis-cli 8
@@ -30,7 +32,7 @@ popkern-project 17
 popkern-rhai 3
 popkern-script 10
 popkern-server 4
-popkern-shell 4
+popkern-shell 3
 popkern-sketch 2
 popkern-sweep 6
 popkern-viz 3

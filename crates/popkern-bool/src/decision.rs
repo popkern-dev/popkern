@@ -111,7 +111,7 @@ pub enum BoolDecision {
         /// The contact.
         contact: FaceContact,
         /// Why the classifier could not decide.
-        reason: String,
+        reason: popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason,
     },
     /// The partition's imprint declined; the imprint split the target
     /// along the intersection curves instead.

@@ -49,7 +49,14 @@ fn faces() -> (FaceHandle, FaceHandle) {
     (map.insert(()), map.insert(()))
 }
 
-fn contact(face_a: FaceHandle, face_b: FaceHandle, at: Point3) -> (FaceContact, String) {
+fn contact(
+    face_a: FaceHandle,
+    face_b: FaceHandle,
+    at: Point3,
+) -> (
+    FaceContact,
+    popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason,
+) {
     let held = FaceContact {
         face_a,
         face_b,
@@ -59,7 +66,10 @@ fn contact(face_a: FaceHandle, face_b: FaceHandle, at: Point3) -> (FaceContact, 
         gap: 0.0,
         side: None,
     };
-    (held, "rings disagree".to_string())
+    (
+        held,
+        popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason::RingNotConverged,
+    )
 }
 
 #[test]

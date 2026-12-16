@@ -30,7 +30,7 @@ pub enum CoreDecision {
     /// not decide (`SurfaceContactKind::Undecided`).
     ContactUndecided {
         /// Why, as the classifier reports it.
-        reason: String,
+        reason: crate::geometry::intersection::contact_classify::ContactUndecidedReason,
     },
     /// A scope reached [`super::SCOPE_CAP`] records: `dropped` more were
     /// counted and not kept, the first of them from `site`.

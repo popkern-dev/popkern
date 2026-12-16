@@ -1,4 +1,5 @@
 use super::*;
+use crate::geometry::intersection::contact_classify::{ContactUndecidedReason, RingReading};
 
 /// A detail for these tests only.
 #[derive(Debug, Clone, PartialEq)]
@@ -189,7 +190,7 @@ fn core_sites_render_their_lines_unchanged() {
         ),
         (
             CoreDecision::ContactUndecided {
-                reason: "a ring height did not converge".into(),
+                reason: ContactUndecidedReason::RingNotConverged,
             },
             old(
                 "SurfaceContactKind::Undecided",
@@ -249,4 +250,56 @@ fn a_finished_recording_returns_its_log_and_passes_it_up_as_record_does() {
         vec![Probe::Fell(1), Probe::Looked(2), Probe::Fell(3)]
     );
     assert_eq!(super::scope::open_scopes(), 0);
+}
+
+/// The contact classifier's undecided reasons, typed, render the text
+/// the classifier wrote when they were strings (PK-1438).
+#[test]
+fn contact_undecided_reasons_render_their_old_text() {
+    let (rho, outer, inner) = (
+        6.25e-2,
+        RingReading {
+            sign_changes: 0,
+            zero_arcs: 0,
+            one_sign: Some(1),
+        },
+        RingReading {
+            sign_changes: 0,
+            zero_arcs: 2,
+            one_sign: Some(1),
+        },
+    );
+    let (changes, zero_runs) = (3usize, 1usize);
+    let cases = [
+        (
+            ContactUndecidedReason::RingStepOff,
+            "second order cannot tell (the ring step is off)".to_string(),
+        ),
+        (
+            ContactUndecidedReason::RingNotConverged,
+            "a ring height did not converge".to_string(),
+        ),
+        (
+            ContactUndecidedReason::RingsDisagree {
+                radius: rho,
+                outer,
+                inner,
+            },
+            format!(
+                "the ring at {rho:.3e} reads {:?}, at half that {:?}",
+                (0usize, 0usize, Some(1i8)),
+                (0usize, 2usize, Some(1i8))
+            ),
+        ),
+        (
+            ContactUndecidedReason::RingPatternUnread {
+                sign_changes: changes,
+                zero_arcs: zero_runs,
+            },
+            format!("the ring's gap changes sign {changes} times over {zero_runs} zero arcs"),
+        ),
+    ];
+    for (reason, old) in cases {
+        assert_eq!(reason.to_string(), old);
+    }
 }
