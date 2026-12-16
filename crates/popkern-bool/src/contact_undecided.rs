@@ -21,7 +21,10 @@ use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 /// The first undecided contact no record of its face pair carries, as
 /// the intersection stage's decline; `None` when every one is carried.
 pub(crate) fn decline_uncarried(
-    undecided: &[(FaceContact, String)],
+    undecided: &[(
+        FaceContact,
+        popkern_core::geometry::intersection::contact_classify::ContactUndecidedReason,
+    )],
     records: &[IntersectionRecord],
     tolerance: &Tolerance,
 ) -> Option<BoolDiagnostics> {
@@ -39,12 +42,12 @@ pub(crate) fn decline_uncarried(
     let (c, reason) = undecided.iter().find(|(c, _)| !carried(c))?;
     popkern_core::decision::emit(crate::decision::BoolDecision::UndecidedContact {
         contact: c.clone(),
-        reason: reason.clone(),
+        reason: *reason,
     });
     let error = BoolError::UndecidedContact {
         location: c.point,
         faces: (c.face_a, c.face_b),
-        reason: reason.clone(),
+        reason: Box::new(*reason),
     };
     let mut diagnostics = BoolDiagnostics {
         failed_stage: Some(Stage::Intersection),

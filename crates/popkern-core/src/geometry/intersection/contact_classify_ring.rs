@@ -1,7 +1,7 @@
 //! The ring test of `contact_classify`: the gap between two tangent
 //! surfaces sampled on a circle about the contact, in its tangent plane.
 
-use super::{ContactSide, SurfaceContactKind, regular};
+use super::{ContactSide, ContactUndecidedReason, RingReading, SurfaceContactKind, regular};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, PortableMath, Vec3};
 
@@ -17,14 +17,18 @@ pub(super) struct RingPattern {
 
 impl RingPattern {
     /// What the pattern says, for comparing two radii.
-    pub(super) fn summary(&self) -> (usize, usize, Option<i8>) {
+    pub(super) fn summary(&self) -> RingReading {
         let zero_runs = runs(&self.signs, |s| s == 0);
         let nonzero: Vec<i8> = self.signs.iter().copied().filter(|&s| s != 0).collect();
         let one_sign = nonzero
             .first()
             .copied()
             .filter(|&f| nonzero.iter().all(|&s| s == f));
-        (self.sign_changes, zero_runs.len(), one_sign)
+        RingReading {
+            sign_changes: self.sign_changes,
+            zero_arcs: zero_runs.len(),
+            one_sign,
+        }
     }
 
     pub(super) fn kind(&self, e1: Vec3, e2: Vec3) -> SurfaceContactKind {
@@ -35,7 +39,11 @@ impl RingPattern {
                 ContactSide::AlongNormal
             }
         };
-        let (changes, zero_runs, one_sign) = self.summary();
+        let RingReading {
+            sign_changes: changes,
+            zero_arcs: zero_runs,
+            one_sign,
+        } = self.summary();
         let n = self.signs.len();
         let angle = |k: f64| std::f64::consts::TAU * k / n as f64;
         let dir = |a: f64| e1 * a.pcos() + e2 * a.psin();
@@ -69,9 +77,10 @@ impl RingPattern {
             return SurfaceContactKind::CrossingPoint { branches };
         }
         SurfaceContactKind::Undecided {
-            reason: format!(
-                "the ring's gap changes sign {changes} times over {zero_runs} zero arcs"
-            ),
+            reason: ContactUndecidedReason::RingPatternUnread {
+                sign_changes: changes,
+                zero_arcs: zero_runs,
+            },
         }
     }
 }

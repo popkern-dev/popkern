@@ -71,12 +71,53 @@ pub(crate) fn shadow_line(line: &str) {
     let Some(path) = std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG") else {
         return;
     };
+    append_line(std::path::Path::new(&path), &log_label(), line);
+}
+
+/// Append `label`, a tab, `line` and a newline to `path` in one write:
+/// parallel workers emit at once, and a line written in pieces (the
+/// label, then the text) interleaved with another worker's.
+fn append_line(path: &std::path::Path, label: &str, line: &str) {
     use std::io::Write;
+    let whole = format!("{label}\t{line}\n");
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(path)
     {
-        let _ = writeln!(f, "{}\t{line}", log_label());
+        let _ = f.write_all(whole.as_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Eight threads appending at once leave only whole lines: the
+    /// shadow file is read line by line, per scene.
+    #[test]
+    fn concurrent_appends_keep_whole_lines() {
+        let dir = std::env::temp_dir().join(format!("popkern-shadow-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("shadow.log");
+        let _ = std::fs::remove_file(&path);
+        let text = "x".repeat(300);
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let (path, text) = (&path, &text);
+                s.spawn(move || {
+                    for i in 0..500 {
+                        super::append_line(path, &format!("t{t}"), &format!("{i} {text}"));
+                    }
+                });
+            }
+        });
+        let read = std::fs::read_to_string(&path).expect("read");
+        let _ = std::fs::remove_dir_all(&dir);
+        let lines: Vec<&str> = read.lines().collect();
+        assert_eq!(lines.len(), 8 * 500);
+        for l in lines {
+            let (label, rest) = l.split_once('\t').expect("a label");
+            assert!(label.starts_with('t') && label.len() == 2, "{l:.80}");
+            assert!(rest.ends_with(&text) && !rest.contains('\t'), "{l:.80}");
+        }
     }
 }

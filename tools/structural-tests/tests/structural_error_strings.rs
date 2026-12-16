@@ -165,7 +165,16 @@ fn count(text: &str) -> usize {
         let body = &code[open + 1..end];
         for variant in top_level_items(body) {
             let v = field_type(&variant);
-            let fields = if let Some(i) = v.find('(') {
+            // A tuple variant when its first bracket is `(`: a struct
+            // variant's fields may hold tuples (`faces: (A, B)`).
+            let paren = v.find('(');
+            let brace = v.find('{');
+            let tuple = match (paren, brace) {
+                (Some(p), Some(b)) => p < b,
+                (Some(_), None) => true,
+                _ => false,
+            };
+            let fields = if let (true, Some(i)) = (tuple, paren) {
                 let inner = &v[i + 1..v.rfind(')').unwrap_or(v.len())];
                 top_level_items(inner)
                     .iter()
@@ -253,8 +262,9 @@ fn strings_in_error_types_only_fall() {
 }
 
 /// The counter's own failing state: each bare `String` field of an error
-/// enum counts once; typed fields, other enums, structs, `Option<String>`
-/// and strings in `#[error]` attributes do not.
+/// enum counts once, a struct variant holding a tuple field included;
+/// typed fields, other enums, structs, `Option<String>` and strings in
+/// `#[error]` attributes do not.
 #[test]
 fn the_counter_sees_bare_strings_in_error_enums_only() {
     let text = r#"
@@ -268,6 +278,8 @@ pub enum PlantedError {
     Typed { cause: Box<PlantedError>, note: Option<String> },
     #[error("two")]
     Two(#[source] std::io::Error, String),
+    #[error("pair")]
+    Pair { faces: (usize, usize), reason: String },
 }
 
 #[derive(Debug)]
@@ -281,5 +293,5 @@ pub struct StructError {
     message: String,
 }
 "#;
-    assert_eq!(count(text), 3);
+    assert_eq!(count(text), 4);
 }

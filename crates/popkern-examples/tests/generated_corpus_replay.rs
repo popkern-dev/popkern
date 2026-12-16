@@ -10,6 +10,11 @@
 //! `CORPUS_DISABLE=<Mechanism,..>` runs the scene with those mechanisms
 //! off (`popkern_core::mechanism`, names as `Mechanism::name`): the
 //! negative controls' census (foundations plan W6.4).
+//! `CORPUS_DECISIONS=<file>` writes every decision the scene made
+//! (`popkern_core::decision`, one scope over its check and judge), one
+//! JSON object a line: `site`, `kind` (`from`, `to` for a fallback),
+//! `line` (the shadow line). `tools/decision-log-diff.py` compares two
+//! runs' files by site and kind.
 //!
 //! `CORPUS_DUMP=<file>` (test `dump`) writes the full tier's scenes, one
 //! descriptor a line, every feasible cell of every kind pair in the
@@ -31,10 +36,16 @@ fn replay() {
         return;
     };
     let scene: Scene = serde_json::from_str(&text).expect("a scene descriptor");
+    // One scope over everything the scene runs, its independent check
+    // included, so its decisions are its shadow file's lines.
+    let recording = popkern_core::decision::Recording::start();
     // A stored scene the generator drew before a fix may no longer meet
     // its independent check: its expectations are void, not the kernel's.
     if let Err(reject) = generated_corpus::scene_check::check(&scene) {
         eprintln!("scene {reject:?}: the descriptor fails its independent check");
+        if let Ok(path) = std::env::var("CORPUS_DECISIONS") {
+            write_decisions(std::path::Path::new(&path), &recording.finish());
+        }
         panic!("an invalid scene");
     }
     let disabled: Vec<popkern_core::mechanism::Mechanism> = std::env::var("CORPUS_DISABLE")
@@ -57,6 +68,10 @@ fn replay() {
             judge(&scene)
         }
     });
+    let decisions = recording.finish();
+    if let Ok(path) = std::env::var("CORPUS_DECISIONS") {
+        write_decisions(std::path::Path::new(&path), &decisions);
+    }
     for f in &verdict.failures {
         eprintln!("{} {:?}: {}", f.oracle, f.op, f.detail);
     }
@@ -65,6 +80,32 @@ fn replay() {
         "{} oracle failures",
         verdict.failures.len()
     );
+}
+
+/// The scene's decisions as JSON lines (site, kind, line).
+fn write_decisions(path: &std::path::Path, log: &popkern_core::decision::DecisionLog) {
+    use popkern_core::decision::DecisionKind;
+    let mut out = String::new();
+    for r in log.records() {
+        let mut row = serde_json::json!({ "site": r.site, "line": r.render() });
+        let kind = match r.kind {
+            DecisionKind::Resolved => "Resolved",
+            DecisionKind::Declined => "Declined",
+            DecisionKind::FellBack { from, to } => {
+                row["from"] = from.into();
+                row["to"] = to.into();
+                "FellBack"
+            }
+            DecisionKind::Capped => "Capped",
+            DecisionKind::Terminated => "Terminated",
+            DecisionKind::Undecided => "Undecided",
+            DecisionKind::Observed => "Observed",
+        };
+        row["kind"] = kind.into();
+        out.push_str(&row.to_string());
+        out.push('\n');
+    }
+    std::fs::write(path, out).expect("the decisions file");
 }
 
 #[test]
