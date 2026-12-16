@@ -10,9 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::geometry::Point3;
 use crate::geometry::intersection::surface_subdivision::Aabb;
-use crate::topology::{
-    EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, ShellHandle, VertexHandle,
-};
+use crate::topology::{EdgeHandle, FaceHandle, VertexHandle};
 
 /// Severity level for diagnostic entries.
 ///
@@ -68,28 +66,7 @@ impl fmt::Display for DefectCategory {
     }
 }
 
-/// Reference to one or more affected topological entities.
-///
-/// Used by UI for selection highlighting and by repair for targeting.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum EntityRef {
-    /// A single vertex.
-    Vertex(VertexHandle),
-    /// A single edge.
-    Edge(EdgeHandle),
-    /// A single half-edge.
-    HalfEdge(HalfEdgeHandle),
-    /// A single face.
-    Face(FaceHandle),
-    /// A single loop.
-    Loop(LoopHandle),
-    /// A single shell.
-    Shell(ShellHandle),
-    /// A pair of edges (e.g., a gap between two edges).
-    EdgePair(EdgeHandle, EdgeHandle),
-    /// A pair of faces (e.g., self-intersection between two faces).
-    FacePair(FaceHandle, FaceHandle),
-}
+pub use crate::validation::report::EntityRef;
 
 /// Geometric location of a defect — for UI camera positioning and highlighting.
 #[derive(Debug, Clone, Serialize, Deserialize)]

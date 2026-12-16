@@ -55,7 +55,7 @@ fn report_with_critical_defects_gets_grade_f() {
 
     // Push enough critical defects to drive the score well below 0.40.
     for _ in 0..3 {
-        report.push(defect_with_entity(Severity::Critical, entity.clone()));
+        report.push(defect_with_entity(Severity::Critical, entity));
     }
 
     let profile = ScoringProfile::manufacturing();
@@ -249,7 +249,7 @@ fn score_clamps_to_zero_not_negative() {
     let entity = EntityRef::Edge(Default::default());
     // 10 critical defects on the same entity.
     for _ in 0..10 {
-        report.push(defect_with_entity(Severity::Critical, entity.clone()));
+        report.push(defect_with_entity(Severity::Critical, entity));
     }
 
     let profile = ScoringProfile::manufacturing();

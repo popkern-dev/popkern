@@ -78,18 +78,22 @@ impl BRep {
         Some((turns(du, periods.0)?, turns(dv, periods.1)?))
     }
 
-    /// Every face whose loops leave a net period winding on a chart
-    /// with no collapsed row (see the module docs).
-    pub(crate) fn validate_loop_period_winding_all(&self) -> Vec<ValidationError> {
-        let faces: Vec<FaceHandle> = self.faces.keys().collect();
-        self.validate_loop_period_winding_among(&faces)
-    }
-
     /// [`ValidationError::LoopPeriodWinding`] for each of `faces` whose
     /// loops leave a net period winding on a chart with no collapsed
     /// row: an operator's region-scoped postcondition (a corner cap and
     /// the strips whose rims it rewrote).
     pub fn validate_loop_period_winding_among(&self, faces: &[FaceHandle]) -> Vec<ValidationError> {
+        self.loop_period_winding_findings(faces, &mut Vec::new())
+    }
+
+    /// [`Self::validate_loop_period_winding_among`], pushing to
+    /// `unmeasured` each periodic face whose loops' winding it cannot
+    /// read.
+    pub(crate) fn loop_period_winding_findings(
+        &self,
+        faces: &[FaceHandle],
+        unmeasured: &mut Vec<crate::validation::report::EntityRef>,
+    ) -> Vec<ValidationError> {
         let mut errors = Vec::new();
         for &face in faces {
             let Some(data) = self.faces.get(face) else {
@@ -112,7 +116,11 @@ impl BRep {
                     None => determinate = false,
                 }
             }
-            if !determinate || net == (0, 0) {
+            if !determinate {
+                unmeasured.push(crate::validation::report::EntityRef::Face(face));
+                continue;
+            }
+            if net == (0, 0) {
                 continue;
             }
             let collapsed_u = net.0 != 0 && has_collapsed_row(surface, true);

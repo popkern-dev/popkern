@@ -30,6 +30,11 @@ mod vertex_loops;
 mod wire_shells;
 pub use self_intersection_trim::InteriorOverlapSample;
 mod canonical_forward;
+pub mod report;
+pub use report::{
+    BodyCheck, CheckOutcome, CheckProfile, CheckReport, CheckRequest, ContentDigest, Defect,
+    EntityRef, Findings, SkipReason,
+};
 mod canonical_forward_arbitration;
 mod curve_window;
 mod inner_loop_winding;
@@ -50,36 +55,21 @@ use crate::topology::BRep;
 impl BRep {
     /// Run all validation checks (structural + geometric). Returns on the first failure.
     pub fn validate(&self) -> Result<(), ValidationError> {
-        // Structural checks (1-6). Euler–Poincaré is the GENUS-AWARE
-        // form: solids with through-holes (a bored plate, a torus)
-        // are legitimate kernel outputs — the strict genus-0 form
-        // rejected the kernel's own torus constructor. Contexts that
-        // require sphere-like topology call
-        // `validate_euler_poincare()` directly.
-        self.validate_euler_poincare_any_genus()?;
-        self.validate_half_edge_pairing()?;
-        self.validate_half_edge_cycles()?;
-        self.validate_loop_junctions()?;
-        self.validate_vertex_consistency()?;
-        self.validate_manifold_edges()?;
-        self.validate_vertex_valence()?;
-        // Geometric checks (7-10). Check 9 (curve-surface) is NOT
-        // in the fast path: pipelines carry transient curve lies
-        // mid-rewrite that later stages repair (kve-chi-contract
-        // analogue) and acceptance ladders gate on this method;
-        // serving boundaries (Part ops, validate_all) arm it.
-        self.validate_face_orientation()?;
-        let ends = self.edge_curve_endpoints();
-        self.validate_loop_closure_with(&ends)?;
-        self.validate_watertight_with(&ends)?;
-        // Precision checks (11)
-        self.validate_precision_fast()?;
-        // Note: validate_self_intersection is intentionally excluded from
-        // the fast validation path. It is O(n²) in face count, involves
-        // surface-surface intersection solving, and should only be used
-        // in thorough validation (validate_all). Builders and operators
-        // use this method for quick correctness checks.
-        Ok(())
+        // The fast profile: Euler–Poincaré in its GENUS-AWARE form
+        // (solids with through-holes are legitimate; contexts requiring
+        // sphere-like topology call `validate_euler_poincare()`), the
+        // structural checks, orientation, closure, watertightness and
+        // precision, stopping at the first failure. Check 9
+        // (curve-surface) is not in it: pipelines carry transient curve
+        // lies mid-rewrite that later stages repair, and acceptance
+        // ladders gate on this method; serving boundaries (Part,
+        // `validate_all`) run it. Self-intersection, O(n²), is in
+        // `validate_all` only. `check_profile(CheckProfile::Fast)` names
+        // every check this leaves out.
+        match self.check_profile(CheckProfile::Fast).into_first_error() {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
     }
 
     /// Collect all errors from the FAST checks — everything in
@@ -92,11 +82,8 @@ impl BRep {
     /// terminate in practical time (PK-094: >16 CPU-minutes on a
     /// 5-fillet pyramid apex).
     pub fn validate_collect_fast(&self) -> Vec<ValidationError> {
-        let mut errors = self.validate_collect_structural();
-        if let Err(e) = self.validate_gregory_self_intersection() {
-            errors.push(e);
-        }
-        errors
+        self.check_profile(CheckProfile::StructuralWithFolds)
+            .into_errors()
     }
 
     /// Everything in [`BRep::validate_collect_fast`] EXCEPT the
@@ -110,39 +97,7 @@ impl BRep {
     /// [`BRep::validate_collect_fast`] or scope the sweep with
     /// [`BRep::validate_region_collect_fast`].
     pub fn validate_collect_structural(&self) -> Vec<ValidationError> {
-        let mut errors = Vec::new();
-        if let Err(e) = self.validate_euler_poincare_any_genus() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_half_edge_pairing() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_half_edge_cycles() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_loop_junctions() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_vertex_consistency() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_manifold_edges() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_vertex_valence() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_face_orientation() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_loop_closure() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_watertight() {
-            errors.push(e);
-        }
-        errors.extend(self.validate_precision_thorough());
-        errors
+        self.check_profile(CheckProfile::Structural).into_errors()
     }
 
     /// Referential integrity of the topology DAG: every loop's face
@@ -242,112 +197,21 @@ impl BRep {
 
     /// Run all validation checks and collect all errors.
     pub fn validate_all(&self) -> Vec<ValidationError> {
-        let mut errors = Vec::new();
-
-        // Structural checks (1-6; genus-aware Euler, see validate())
-        if let Err(e) = self.validate_euler_poincare_any_genus() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_topology_references() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_half_edge_pairing() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_half_edge_cycles() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_loop_junctions() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_vertex_consistency() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_manifold_edges() {
-            errors.push(e);
-        }
-        if let Err(e) = self.validate_vertex_valence() {
-            errors.push(e);
-        }
-        // The cell structure (PK-1103): rings hold every fin of their
-        // edge in radial order, wedges lie in one shell, shells are connected closed
-        // surfaces, regions are well formed.
-        errors.extend(self.validate_ring_membership_all());
-        errors.extend(self.validate_ring_order_all());
-        errors.extend(self.validate_wedges_all());
-        errors.extend(self.validate_shell_cells_all());
-        errors.extend(self.validate_regions_all());
-        errors.extend(self.validate_vertex_loops_all());
-        // Geometric checks (7-10)
-        if let Err(e) = self.validate_face_orientation() {
-            errors.push(e);
-        }
-        // Check 7's deferred half, armed at the serving boundary
-        // (PK-245): the stored orientation flag must agree with the
-        // measured outer-loop winding on every determinate face.
-        // Mid-pipeline states may carry transient dishonesty that
-        // operator tails reconcile, so this is validate_all-only.
-        errors.extend(self.validate_winding_honesty_all());
-        // Holes wind against the outer loop (PK-923): the audit above
-        // reads outer loops only.
-        errors.extend(self.validate_inner_loop_winding_all());
-        // Pcurve presence (PK-331): a face with surface geometry but
-        // pcurve-less loop half-edges is trim-unreadable — the winding
-        // audit above defers to its tangency witness and the mesher
-        // falls back to untrimmed grids. Serving-boundary only:
-        // mid-pipeline states clear pcurves for re-authoring.
-        errors.extend(self.validate_pcurve_presence_all());
-        // A face's loops must bound a region of a periodic chart
-        // (PK-792): a net period winding is an edge run the long way.
-        errors.extend(self.validate_loop_period_winding_all());
-        // Pcurves must run along their edges (PK-819/820): check 9
-        // measures edge-to-surface only.
-        errors.extend(self.validate_pcurve_consistency_all());
-        // Closed edges: twin pcurves must oppose, the canonical side
-        // running the curve forward (PK-478; a bored tube's start-cap
-        // hole ran with its outer loop, PK-819).
-        errors.extend(self.validate_canonical_forward_all());
-        // Arc/Ellipse windows inside their declared spans (PK-906).
-        errors.extend(self.validate_curve_window_all());
-        if let Err(e) = self.validate_loop_closure() {
-            errors.push(e);
-        }
-        // Check 9 uses the collect-all form (PK-235): the early-exit
-        // form reported one error carrying the FIRST deviation found,
-        // so a model with a dozen broken edges looked like one mild
-        // defect (saddle fixture: reported 4.685e-4, true worst
-        // ~1.3e-1).
-        errors.extend(self.validate_curve_surface_all());
-        if let Err(e) = self.validate_watertight() {
-            errors.push(e);
-        }
-        // Precision checks (11)
-        errors.extend(self.validate_precision_thorough());
-        // Geometric check 12: self-intersection (most expensive — run last,
-        // and only when there are no structural errors to avoid false reports
-        // from broken topology).
-        let crossing = if errors.is_empty() {
-            self.validate_self_intersection().err()
-        } else {
-            None
-        };
-        // A solid region's faces point out of its material (§5.9). A
-        // body crossing itself has no inside to judge them by: its
-        // crossing is the finding.
-        match crossing {
-            Some(e) => errors.push(e),
-            None => errors.extend(self.validate_region_sense_all()),
-        }
-        // §5.3 item #10 — within-face Gregory self-intersection check.
-        // Fast (O(face count) with bounded per-face work); run
-        // unconditionally on Gregory-carrying BReps even when other
-        // errors are present, because a folded Gregory sub-patch often
-        // CAUSES the downstream manifold / intersection errors.
-        if let Err(e) = self.validate_gregory_self_intersection() {
-            errors.push(e);
-        }
-
-        errors
+        // Every check, in order (`report/table.rs`): the structural
+        // checks; the cell structure (PK-1103: rings hold every fin of
+        // their edge in radial order, wedges lie in one shell, shells
+        // are connected closed surfaces, regions are well formed); the
+        // geometric checks, with the serving-boundary ones that
+        // mid-pipeline states may fail transiently (winding honesty
+        // PK-245, hole winding PK-923, pcurve presence PK-331, chart
+        // period winding PK-792, pcurve consistency PK-819/820,
+        // canonical forward PK-478, curve windows PK-906); check 9 in
+        // its collect-all form (PK-235); precision; self-intersection
+        // only when nothing earlier failed (broken topology gives false
+        // crossings), region sense only when the body does not cross
+        // itself (§5.9); and the Gregory fold check unconditionally (a
+        // folded sub-patch often causes the other errors).
+        self.check_profile(CheckProfile::Full).into_errors()
     }
 }
 

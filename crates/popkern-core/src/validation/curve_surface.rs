@@ -40,7 +40,8 @@ fn popkern_trace_check9() -> bool {
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::uv_projection::project_point_to_uv_multisheet;
-use crate::topology::{BRep, Edge};
+use crate::topology::{BRep, Edge, EdgeHandle};
+use crate::validation::report::EntityRef;
 
 /// Curve stations checked per (edge, face) pairing: both endpoints
 /// plus three interior points — enough to catch off-surface chords
@@ -59,15 +60,36 @@ impl BRep {
     /// [`BRep::validate_curve_surface_all`] when the full failing
     /// set (or the true worst deviation) matters.
     pub fn validate_curve_surface(&self) -> Result<(), ValidationError> {
+        match self.curve_surface_findings(true).0.into_iter().next() {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+
+    /// Check 9 with what it could not measure: the findings (the first
+    /// when `stop_at_first`, else every failing edge's worst) and each
+    /// edge, or edge on a face, it passed without measuring (no curve,
+    /// no surface, no closest-point solve for the surface kind).
+    pub(crate) fn curve_surface_findings(
+        &self,
+        stop_at_first: bool,
+    ) -> (Vec<ValidationError>, Vec<EntityRef>) {
+        let mut errors = Vec::new();
+        let mut unmeasured = Vec::new();
         for (edge_handle, edge) in &self.edges {
-            if let Some(deviation) = self.curve_surface_edge_violation(edge, true) {
-                return Err(ValidationError::CurveSurfaceDeviation {
+            if let Some(deviation) =
+                self.curve_surface_edge_violation(edge_handle, edge, stop_at_first, &mut unmeasured)
+            {
+                errors.push(ValidationError::CurveSurfaceDeviation {
                     edge: edge_handle,
                     max_deviation: deviation,
                 });
+                if stop_at_first {
+                    break;
+                }
             }
         }
-        Ok(())
+        (errors, unmeasured)
     }
 
     /// Check 9: Curve-surface consistency (collect-all form).
@@ -81,16 +103,7 @@ impl BRep {
     /// per-edge worst, and the number of errors is the number of
     /// broken edges.
     pub fn validate_curve_surface_all(&self) -> Vec<ValidationError> {
-        let mut errors = Vec::new();
-        for (edge_handle, edge) in &self.edges {
-            if let Some(deviation) = self.curve_surface_edge_violation(edge, false) {
-                errors.push(ValidationError::CurveSurfaceDeviation {
-                    edge: edge_handle,
-                    max_deviation: deviation,
-                });
-            }
-        }
-        errors
+        self.curve_surface_findings(false).0
     }
 
     /// Check 9 over a chosen edge set (collect-all form).
@@ -109,7 +122,9 @@ impl BRep {
             let Some(edge) = self.edges.get(edge_handle) else {
                 continue;
             };
-            if let Some(deviation) = self.curve_surface_edge_violation(edge, false) {
+            if let Some(deviation) =
+                self.curve_surface_edge_violation(edge_handle, edge, false, &mut Vec::new())
+            {
                 errors.push(ValidationError::CurveSurfaceDeviation {
                     edge: edge_handle,
                     max_deviation: deviation,
@@ -123,12 +138,22 @@ impl BRep {
     ///
     /// Returns `Some(worst_over_band_deviation)` when any sample
     /// exceeds the edge's tolerance band after the refinement retry,
-    /// `None` when the edge passes (or is unverifiable). With
+    /// `None` when the edge passes (or is unverifiable: the edge, or
+    /// the edge on a face, is then pushed to `unmeasured`). With
     /// `stop_at_first` the scan returns at the first confirmed
     /// violation (early-exit form); otherwise it keeps scanning and
     /// returns the per-edge maximum.
-    fn curve_surface_edge_violation(&self, edge: &Edge, stop_at_first: bool) -> Option<f64> {
-        let curve = edge.curve.as_ref()?;
+    fn curve_surface_edge_violation(
+        &self,
+        handle: EdgeHandle,
+        edge: &Edge,
+        stop_at_first: bool,
+        unmeasured: &mut Vec<EntityRef>,
+    ) -> Option<f64> {
+        let Some(curve) = edge.curve.as_ref() else {
+            unmeasured.push(EntityRef::Edge(handle));
+            return None;
+        };
         let mut sides = Vec::with_capacity(2);
         if let Some(half_edge) = self.half_edges.get(edge.half_edge) {
             sides.push(edge.half_edge);
@@ -153,6 +178,7 @@ impl BRep {
                 continue;
             };
             let Some(surface) = face_data.surface.as_ref() else {
+                unmeasured.push(EntityRef::EdgeOnFace(handle, face));
                 continue;
             };
             let tolerance = edge
@@ -239,7 +265,8 @@ impl BRep {
                 let Some((deviation, uv)) = best else {
                     // No closest-point solve for this surface
                     // kind: the pairing is unverifiable here, not
-                    // failed.
+                    // failed, and reported as unmeasured.
+                    unmeasured.push(EntityRef::EdgeOnFace(handle, face));
                     break;
                 };
                 prev_uv = Some(uv);

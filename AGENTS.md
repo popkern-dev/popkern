@@ -184,7 +184,15 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
 ## Known Gotchas
 
 - **Seam edges** — edges where `face_1 == face_2` (e.g., cylinder seam). Can't be filleted. The fillet analysis rejects them, but other operations should also check.
-- **`validate()` vs `validate_all()`** — `validate()` is the fast path (structural + geometric, no self-intersection). `validate_all()` adds the expensive O(n^2) self-intersection check. Don't call `validate_all()` in hot paths. Pairs of faces the
+- **`validate()` vs `validate_all()`** — `validate()` is the fast path (structural + geometric, no self-intersection). `validate_all()` adds the expensive O(n^2) self-intersection check. Don't call `validate_all()` in hot paths. Both are
+  profiles of one check table (`validation/report/`, FD2): `BRep::check`
+  returns a `CheckReport` naming every check that ran, was skipped (by
+  profile, at the first failure, or for a precondition) or passed only
+  where it could measure (`unmeasured`: missing geometry, undecided
+  windings, face pairs past the self-intersection budget, PK-1440);
+  `checked_clean()` is the strict answer. A body keeps its last report
+  (`check_and_keep`) while a content digest says it is unchanged
+  (`check_report()`; names are not content). Pairs of faces the
   self-intersection scan marched apart are remembered per thread, keyed
   by both faces' content (surface, loops, pcurves, edges, vertices, their
   tolerances) and the body's tolerance, and answered again without
@@ -220,8 +228,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   contact list loads and is ignored. The cell complex
   (`popkern-bool/src/complex/`) decides membership by region and is
   the primary classifier, falling back to the cellular classifier on a
-  decline (a `PrimaryFallback` shadow line). Only a test makes the
-  cellular classifier primary with the complex as its rescue
+  decline (a `PrimaryFallback` shadow line); when the cellular
+  classifier fails too (a `MergeFallback` line), the complex runs again
+  as the rescue (`complex::serve::rescue`, a `ComplexRescue` line), and
+  when that declines so does the boolean: graph-merge selection is
+  retired, though the `MergeFallback` record still names it as its
+  target (corrected when the ladder is declared, PK-1425). A test can
+  make the cellular classifier primary
   (`Mechanism::ComplexPrimary` off, see Mechanism registry);
   `POPKERN_COMPLEX_SHADOW=1` (with `POPKERN_COMPLEX_SHADOW_LOG=<file>`,
   the cellular classifier primary) records its agreement with the

@@ -57,6 +57,17 @@ impl BRep {
     /// loop that winds the same way as its face's flag says the outer
     /// loop does.
     pub fn validate_inner_loop_winding_all(&self) -> Vec<ValidationError> {
+        self.inner_loop_winding_findings(&mut Vec::new())
+    }
+
+    /// [`Self::validate_inner_loop_winding_all`], pushing to `unmeasured`
+    /// each hole it cannot read (wrapping a period or touching a pole, or
+    /// under the degeneracy floor).
+    pub(crate) fn inner_loop_winding_findings(
+        &self,
+        unmeasured: &mut Vec<crate::validation::report::EntityRef>,
+    ) -> Vec<ValidationError> {
+        use crate::validation::report::EntityRef;
         let mut errors = Vec::new();
         for (face, fd) in &self.faces {
             let Some(sof) = fd.surface.as_ref() else {
@@ -64,9 +75,11 @@ impl BRep {
             };
             for &l in &fd.inner_loops {
                 let Ok(area) = self.loop_signed_uv_area(l, &sof.geometry) else {
+                    unmeasured.push(EntityRef::Loop(l));
                     continue;
                 };
                 if area.signed.abs() <= area.perimeter.powi(2) * 1.0e-12 {
+                    unmeasured.push(EntityRef::Loop(l));
                     continue;
                 }
                 if (area.signed > 0.0) == sof.orientation {

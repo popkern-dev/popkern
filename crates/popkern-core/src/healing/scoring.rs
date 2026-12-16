@@ -199,6 +199,7 @@ fn entity_key(entity: &EntityRef) -> String {
         EntityRef::Shell(h) => format!("s:{h:?}"),
         EntityRef::EdgePair(a, b) => format!("ep:{a:?},{b:?}"),
         EntityRef::FacePair(a, b) => format!("fp:{a:?},{b:?}"),
+        EntityRef::EdgeOnFace(e, f) => format!("ef:{e:?},{f:?}"),
     }
 }
 
@@ -222,7 +223,7 @@ pub fn score_model(report: &HealingReport, profile: &ScoringProfile) -> QualityS
             let key = entity_key(entity);
             entity_defects
                 .entry(key)
-                .or_insert_with(|| (entity.clone(), Vec::new()))
+                .or_insert_with(|| (*entity, Vec::new()))
                 .1
                 .push(defect.severity);
         }

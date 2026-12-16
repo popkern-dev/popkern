@@ -374,7 +374,7 @@ pub fn check_representation_discontinuities(
                 nurbs.degree_u,
                 "NURBS surface",
                 " in u-direction",
-                entity.clone(),
+                entity,
                 report,
             );
             emit_knot_defects(
@@ -408,7 +408,7 @@ fn emit_knot_defects(
                      knot index {knot_idx} (multiplicity {mult} = degree {degree}); \
                      possible conversion artifact"
                 ),
-                entities: vec![entity.clone()],
+                entities: vec![entity],
                 location: None,
                 measured_value: Some(mult as f64),
                 threshold: Some(degree as f64),
@@ -431,7 +431,7 @@ fn emit_knot_defects(
                      knot index {knot_idx} (multiplicity {mult} = degree {degree} - 1); \
                      possible conversion artifact"
                 ),
-                entities: vec![entity.clone()],
+                entities: vec![entity],
                 location: None,
                 measured_value: Some(mult as f64),
                 threshold: Some(degree as f64),

@@ -99,6 +99,8 @@ pub(crate) fn entity_representative_point(brep: &BRep, entity: &EntityRef) -> Op
             let he = brep.half_edges.get(loop_.half_edge)?;
             Some(brep.vertices.get(he.origin)?.position)
         }
+        // An edge on one of its faces lies where the edge does.
+        EntityRef::EdgeOnFace(e, _) => entity_representative_point(brep, &EntityRef::Edge(*e)),
         EntityRef::Shell(_) | EntityRef::EdgePair(_, _) | EntityRef::FacePair(_, _) => None,
     }
 }

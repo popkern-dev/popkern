@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::geometry::Point3;
+use crate::topology::{HalfEdgeHandle, LoopHandle, ShellHandle};
 
 fn sample_defect(severity: Severity, category: DefectCategory) -> DefectRecord {
     DefectRecord {

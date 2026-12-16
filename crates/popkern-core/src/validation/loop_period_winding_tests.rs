@@ -4,7 +4,8 @@ use crate::geometry::{Point3, Transform3};
 use crate::tolerance::Tolerance;
 
 fn winding_errors(brep: &BRep) -> Vec<ValidationError> {
-    brep.validate_loop_period_winding_all()
+    let faces: Vec<FaceHandle> = brep.faces.keys().collect();
+    brep.validate_loop_period_winding_among(&faces)
 }
 
 /// Valid bodies on every periodic chart kind read clean: cylinder,

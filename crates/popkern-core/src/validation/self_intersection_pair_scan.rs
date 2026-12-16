@@ -38,18 +38,27 @@ impl BRep {
         collect_all: bool,
         tangential_band_is_clean: bool,
     ) -> Vec<(FaceHandle, FaceHandle)> {
-        self.scan_self_intersecting_pairs(face_keys, None, collect_all, tangential_band_is_clean)
+        self.scan_self_intersecting_pairs(
+            face_keys,
+            None,
+            collect_all,
+            tangential_band_is_clean,
+            None,
+        )
     }
 
     /// The scan behind [`Self::collect_self_intersecting_pairs_among`];
     /// `focus`, when set, keeps only pairs with at least one face in it
-    /// (see [`Self::validate_self_intersection_touching`]).
+    /// (see [`Self::validate_self_intersection_touching`]). Candidate
+    /// pairs past the budget are not tested; with `beyond_budget` they
+    /// are listed there, so a report can say which pairs went unchecked.
     pub(crate) fn scan_self_intersecting_pairs(
         &self,
         face_keys: &[FaceHandle],
         focus: Option<&std::collections::BTreeSet<FaceHandle>>,
         collect_all: bool,
         tangential_band_is_clean: bool,
+        mut beyond_budget: Option<&mut Vec<(FaceHandle, FaceHandle)>>,
     ) -> Vec<(FaceHandle, FaceHandle)> {
         let mut found: Vec<(FaceHandle, FaceHandle)> = Vec::new();
         let face_keys: Vec<FaceHandle> = {
@@ -168,14 +177,23 @@ impl BRep {
         let mut job_keys: Vec<Option<memo::PairKey>> = Vec::new();
 
         for (i, j) in overlapping {
-            if pairs_checked >= MAX_PAIRS_CHECKED {
-                break;
-            }
             let pair = if i < j { (i, j) } else { (j, i) };
             if adjacent.contains(&pair)
                 || focus.is_some_and(|f| !f.contains(&face_keys[i]) && !f.contains(&face_keys[j]))
             {
                 continue;
+            }
+            // Past the budget no pair is tested (adjacent and out-of-focus
+            // pairs never counted toward it, so the pairs tested are the
+            // same with or without the list of the rest).
+            if pairs_checked >= MAX_PAIRS_CHECKED {
+                match beyond_budget.as_deref_mut() {
+                    Some(rest) => {
+                        rest.push((face_keys[pair.0], face_keys[pair.1]));
+                        continue;
+                    }
+                    None => break,
+                }
             }
 
             // Canonical pair orientation: the intersection solver is
