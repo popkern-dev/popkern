@@ -227,7 +227,8 @@ pub fn run_oracle(tolerance: &Tolerance) -> Vec<OracleResult> {
 
     for model in &models {
         let report = crate::healing::analyze(&model.brep, tolerance);
-        let detected_categories: Vec<DefectCategory> = report.iter().map(|d| d.category).collect();
+        let detected_categories: Vec<DefectCategory> =
+            report.iter().map(|d| d.category()).collect();
 
         let mut found = 0usize;
         let mut missed = Vec::new();

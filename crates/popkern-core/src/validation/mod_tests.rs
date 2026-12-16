@@ -32,10 +32,20 @@ fn cube_passes_full_validation() {
     assert!(brep.validate().is_ok());
 }
 
+/// An Euler-built cube whose base face was never given a surface (the
+/// extrusion surfaces the faces it makes) is invalid in that way only
+/// (a face's geometry is its surface, FD2 S2).
 #[test]
-fn cube_validate_all_returns_no_errors() {
+fn a_cube_with_an_unsurfaced_face_fails_surface_presence_alone() {
     let brep = make_cube();
-    assert!(brep.validate_all().is_empty());
+    let errors = brep.validate_all();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(
+        errors
+            .iter()
+            .all(|e| matches!(e, crate::error::ValidationError::MissingSurface { .. })),
+        "{errors:?}"
+    );
 }
 
 #[test]

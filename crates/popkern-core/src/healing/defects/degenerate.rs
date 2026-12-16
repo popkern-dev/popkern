@@ -6,52 +6,11 @@
 //! further boolean operations.
 
 use crate::geometry::curve::CurveEval;
-use crate::healing::diagnostics::{
-    DefectCategory, DefectRecord, EntityRef, HealingReport, Remediation, RemediationAction,
-    Severity,
-};
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
+use crate::validation::report::QualityDefect;
 
-/// Classification of small face topology.
-///
-/// Used in defect descriptions to help the user understand the nature
-/// of the degenerate face. The classification is based on the face's
-/// vertex configuration and aspect ratio.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SmallFaceKind {
-    /// A face collapsed to a near-point (all vertices very close together).
-    Pin,
-    /// A very thin, elongated face.
-    Sliver,
-    /// A face that bridges two regions with near-zero width.
-    Bridge,
-    /// A narrow slot-shaped face.
-    Slot,
-    /// A generally small face that doesn't fit other categories.
-    Micro,
-}
-
-impl std::fmt::Display for SmallFaceKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SmallFaceKind::Pin => write!(f, "pin"),
-            SmallFaceKind::Sliver => write!(f, "sliver"),
-            SmallFaceKind::Bridge => write!(f, "bridge"),
-            SmallFaceKind::Slot => write!(f, "slot"),
-            SmallFaceKind::Micro => write!(f, "micro"),
-        }
-    }
-}
-
-/// Run all degenerate entity checks.
-pub fn check_all(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport) {
-    check_small_edges(brep, tolerance.linear(), report);
-    check_missing_edge_geometry(brep, report);
-    check_missing_face_geometry(brep, report);
-    check_small_faces(brep, tolerance, report);
-    check_zero_length_singularity_edges(brep, tolerance, report);
-}
+pub use crate::validation::report::SmallFaceKind;
 
 /// Check for edges shorter than the minimum length.
 ///
@@ -59,7 +18,7 @@ pub fn check_all(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport)
 /// `curve.length_between(t_start, t_end)`. For edges without curve
 /// geometry, falls back to the Euclidean distance between the origin
 /// vertices of the two half-edges.
-pub fn check_small_edges(brep: &BRep, min_length: f64, report: &mut HealingReport) {
+pub fn check_small_edges(brep: &BRep, min_length: f64, out: &mut impl Extend<QualityDefect>) {
     for (edge_handle, edge_data) in &brep.edges {
         let length = if let Some(ref curve_on_edge) = edge_data.curve {
             curve_on_edge
@@ -83,24 +42,11 @@ pub fn check_small_edges(brep: &BRep, min_length: f64, report: &mut HealingRepor
         };
 
         if length < min_length {
-            report.push(DefectRecord {
-                category: DefectCategory::Degenerate,
-                severity: Severity::Warning,
-                description: format!(
-                    "Edge length {:.6} is below minimum {:.6}",
-                    length, min_length
-                ),
-                entities: vec![EntityRef::Edge(edge_handle)],
-                location: None,
-                measured_value: Some(length),
-                threshold: Some(min_length),
-                remediation: Some(Remediation {
-                    action: RemediationAction::RemoveEntity,
-                    parameter: None,
-                    value: None,
-                    rationale: "Collapse small edge by merging its endpoints".into(),
-                }),
-            });
+            out.extend([QualityDefect::ShortEdge {
+                edge: edge_handle,
+                length,
+                min_length,
+            }]);
         }
     }
 }
@@ -109,45 +55,10 @@ pub fn check_small_edges(brep: &BRep, min_length: f64, report: &mut HealingRepor
 ///
 /// Edges without curve geometry may be intentional (topology-only BReps)
 /// or may indicate incomplete import. Recorded as Info severity.
-pub fn check_missing_edge_geometry(brep: &BRep, report: &mut HealingReport) {
+pub fn check_missing_edge_geometry(brep: &BRep, out: &mut impl Extend<QualityDefect>) {
     for (edge_handle, edge_data) in &brep.edges {
         if edge_data.curve.is_none() {
-            report.push(DefectRecord {
-                category: DefectCategory::Degenerate,
-                severity: Severity::Info,
-                description: "Edge has no curve geometry".into(),
-                entities: vec![EntityRef::Edge(edge_handle)],
-                location: None,
-                measured_value: None,
-                threshold: None,
-                remediation: Some(Remediation {
-                    action: RemediationAction::RecomputeEdgeCurve,
-                    parameter: None,
-                    value: None,
-                    rationale: "Derive edge curve from adjacent face surfaces".into(),
-                }),
-            });
-        }
-    }
-}
-
-/// Check for faces with missing surface geometry.
-///
-/// Faces without surface geometry may be intentional (topology-only BReps)
-/// or may indicate incomplete import. Recorded as Info severity.
-pub fn check_missing_face_geometry(brep: &BRep, report: &mut HealingReport) {
-    for (face_handle, face_data) in &brep.faces {
-        if face_data.surface.is_none() {
-            report.push(DefectRecord {
-                category: DefectCategory::Degenerate,
-                severity: Severity::Info,
-                description: "Face has no surface geometry".into(),
-                entities: vec![EntityRef::Face(face_handle)],
-                location: None,
-                measured_value: None,
-                threshold: None,
-                remediation: None,
-            });
+            out.extend([QualityDefect::MissingCurve { edge: edge_handle }]);
         }
     }
 }
@@ -307,7 +218,7 @@ fn classify_small_face(brep: &BRep, face: crate::topology::FaceHandle) -> SmallF
 /// Computes the bounding box diagonal of the face's outer loop vertex
 /// positions. If the diagonal is smaller than `tolerance.linear * 10`,
 /// the face is flagged as a small face.
-pub fn check_small_faces(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport) {
+pub fn check_small_faces(brep: &BRep, tolerance: &Tolerance, out: &mut impl Extend<QualityDefect>) {
     let threshold = tolerance.linear() * 10.0;
 
     for (face_handle, _face_data) in &brep.faces {
@@ -340,24 +251,12 @@ pub fn check_small_faces(brep: &BRep, tolerance: &Tolerance, report: &mut Healin
 
         if diagonal < threshold {
             let kind = classify_small_face(brep, face_handle);
-            report.push(DefectRecord {
-                category: DefectCategory::Degenerate,
-                severity: Severity::Warning,
-                description: format!(
-                    "Small face ({kind}): bounding box diagonal {:.6} is below threshold {:.6}",
-                    diagonal, threshold
-                ),
-                entities: vec![EntityRef::Face(face_handle)],
-                location: None,
-                measured_value: Some(diagonal),
-                threshold: Some(threshold),
-                remediation: Some(Remediation {
-                    action: RemediationAction::RemoveEntity,
-                    parameter: None,
-                    value: None,
-                    rationale: "Remove or merge small face with an adjacent face".into(),
-                }),
-            });
+            out.extend([QualityDefect::SmallFace {
+                face: face_handle,
+                kind,
+                diagonal,
+                threshold,
+            }]);
         }
     }
 }
@@ -372,7 +271,7 @@ pub fn check_small_faces(brep: &BRep, tolerance: &Tolerance, report: &mut Healin
 pub fn check_zero_length_singularity_edges(
     brep: &BRep,
     tolerance: &Tolerance,
-    report: &mut HealingReport,
+    out: &mut impl Extend<QualityDefect>,
 ) {
     for (edge_handle, edge_data) in &brep.edges {
         let Some(he) = brep.half_edges.get(edge_data.half_edge) else {
@@ -394,21 +293,11 @@ pub fn check_zero_length_singularity_edges(
             (v_end.position.x, v_end.position.y, v_end.position.z),
             tolerance.linear() * tolerance.linear(),
         ) {
-            report.push(DefectRecord {
-                category: DefectCategory::Degenerate,
-                severity: Severity::Info,
-                description: "Zero-length edge at surface singularity".into(),
-                entities: vec![EntityRef::Edge(edge_handle)],
-                location: None,
-                measured_value: Some(dist),
-                threshold: Some(tolerance.linear()),
-                remediation: Some(Remediation {
-                    action: RemediationAction::RemoveEntity,
-                    parameter: None,
-                    value: None,
-                    rationale: "Remove degenerate zero-length edge".into(),
-                }),
-            });
+            out.extend([QualityDefect::SingularityEdge {
+                edge: edge_handle,
+                length: dist,
+                tolerance: tolerance.linear(),
+            }]);
         }
     }
 }

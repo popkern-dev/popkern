@@ -13,16 +13,22 @@
 
 mod content_hasher;
 mod coverage;
+mod defect;
 mod entity;
+mod healing_checks;
 mod kept;
+mod quality;
 mod run;
 mod table;
 
+pub use defect::{Defect, DefectCategory, Severity};
 pub use entity::EntityRef;
 pub use kept::ContentDigest;
 pub(crate) use kept::KeptReport;
+pub use quality::{KnotSite, QualityDefect, QualityMeasure, SmallFaceKind};
 
 use crate::error::ValidationError;
+use crate::healing::options::AnalysisOptions;
 
 /// One check of a body.
 ///
@@ -59,6 +65,9 @@ pub enum BodyCheck {
     Regions,
     /// Vertex loops name their vertex and lie on their face.
     VertexLoops,
+    /// Every face has a surface (an edge may lack a curve; a face may
+    /// not lack its surface).
+    SurfacePresence,
     /// Each face's surface has a non-degenerate normal at a sample
     /// point. Agreement of neighbouring faces' normals is not this
     /// check's (its own docs defer it): winding honesty and region sense
@@ -93,6 +102,36 @@ pub enum BodyCheck {
     RegionSense,
     /// No Gregory face folds over itself.
     GregoryFolds,
+    // Healing's detectors (the `Healing` profile): a valid body's poor or
+    // suspect features, each a `QualityDefect`.
+    /// Loops whose non-adjacent edges pass within the tolerance.
+    LoopSimplicity,
+    /// Edges shorter than the minimum length.
+    ShortEdges,
+    /// Edges with no curve.
+    MissingCurves,
+    /// Faces under the size threshold.
+    SmallFaces,
+    /// Zero-length edges at surface singularities.
+    SingularityEdges,
+    /// Near-degenerate or distorted surface parameterizations.
+    ParameterizationQuality,
+    /// Self-overlapping surface parameterizations.
+    SelfOverlappingParameterization,
+    /// Pcurve points outside their surface's parameter domain.
+    PcurveDomain,
+    /// Periodic faces with no seam edge.
+    LostSeams,
+    /// Faces at a singularity with no degenerate edge.
+    LostSingularities,
+    /// Entity tolerances far from the model's.
+    ToleranceScale,
+    /// Vertices suspiciously near the origin.
+    CoordinateArtifacts,
+    /// B-spline knots that drop continuity.
+    KnotDiscontinuities,
+    /// A quality profile's dimensions.
+    QualityProfile,
 }
 
 /// Which checks run, in what order, collecting what.
@@ -113,8 +152,11 @@ pub enum CheckProfile {
     /// Part's serving gate: `Fast`, then the curve-surface check (first
     /// finding), stopping at the first failure.
     Serving,
-    /// `BRep::validate_all()`: every check.
+    /// `BRep::validate_all()`: every validation check.
     Full,
+    /// Healing's analysis: `Full` and healing's own detectors, filtered
+    /// by the request's categories (`healing::options::CheckSet`).
+    Healing,
 }
 
 /// How many of a check's findings a report holds.
@@ -125,37 +167,6 @@ pub enum Findings {
     First,
     /// Every finding the check makes.
     All,
-}
-
-/// What is wrong with a body: one finding of one check.
-#[derive(Debug, Clone)]
-pub enum Defect {
-    /// The body is invalid: a validation finding.
-    Invalid(ValidationError),
-}
-
-impl Defect {
-    /// The validation finding, when the defect is one, taken out.
-    pub fn into_invalid(self) -> Option<ValidationError> {
-        match self {
-            Defect::Invalid(error) => Some(error),
-        }
-    }
-
-    /// The validation finding, when the defect is one.
-    pub fn as_invalid(&self) -> Option<&ValidationError> {
-        match self {
-            Defect::Invalid(error) => Some(error),
-        }
-    }
-}
-
-impl std::fmt::Display for Defect {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Defect::Invalid(error) => error.fmt(f),
-        }
-    }
 }
 
 /// Why a check did not run.
@@ -214,18 +225,33 @@ impl CheckOutcome {
     }
 }
 
-/// What to check: a profile (and, for the checks that need them, their
-/// parameters; validation's checks read the body's own tolerance).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What to check: a profile and, for the checks that need them, their
+/// parameters (validation's checks read the body's own tolerance;
+/// healing's take the analysis options explicitly).
+#[derive(Debug, Clone)]
 pub struct CheckRequest {
     /// The checks to run.
     pub profile: CheckProfile,
+    /// Healing's tolerance, categories and quality tier; `None` reads
+    /// the body's tolerance with every category.
+    pub analysis: Option<AnalysisOptions>,
 }
 
 impl CheckRequest {
     /// A request for `profile`.
     pub fn new(profile: CheckProfile) -> Self {
-        Self { profile }
+        Self {
+            profile,
+            analysis: None,
+        }
+    }
+
+    /// Healing's analysis with `options`.
+    pub fn healing(options: AnalysisOptions) -> Self {
+        Self {
+            profile: CheckProfile::Healing,
+            analysis: Some(options),
+        }
     }
 }
 

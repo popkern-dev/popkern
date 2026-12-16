@@ -2,27 +2,16 @@
 //!
 //! Detects defects that commonly occur during STEP/IGES import:
 //! lost periodic topology (seam edges missing on cylinders, tori, etc.),
-//! orientation inconsistencies introduced by translator bugs, and
-//! representation discontinuities from format conversion artifacts.
+//! lost singularity edges, tolerances far from the model's, coordinate
+//! artifacts, and representation discontinuities from format conversion.
+//! Face orientation is validation's check; healing reads it from the
+//! check report (FD2 S2).
 
 use crate::geometry::curve::CurveGeometry;
 use crate::geometry::surface::SurfaceGeometry;
-use crate::healing::diagnostics::{
-    DefectCategory, DefectRecord, EntityRef, HealingReport, Remediation, RemediationAction,
-    Severity,
-};
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
-
-/// Run all import-specific defect checks.
-pub fn check_all(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport) {
-    check_lost_periodic_topology(brep, report);
-    check_orientation_inconsistencies(brep, report);
-    check_lost_singularity_topology(brep, report);
-    check_coordinate_artifacts(brep, tolerance, report);
-    check_tolerance_mismatch(brep, tolerance, report);
-    check_representation_discontinuities(brep, tolerance, report);
-}
+use crate::validation::report::{EntityRef, KnotSite, QualityDefect};
 
 /// Check for lost periodic topology on faces with periodic surfaces.
 ///
@@ -35,7 +24,7 @@ pub fn check_all(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport)
 /// whether any edge has both half-edges belonging to the same face (a seam
 /// edge). If no seam edge is found on a face whose surface is periodic in
 /// at least one direction, a Warning is recorded.
-pub fn check_lost_periodic_topology(brep: &BRep, report: &mut HealingReport) {
+pub fn check_lost_periodic_topology(brep: &BRep, out: &mut impl Extend<QualityDefect>) {
     for (face_handle, face_data) in &brep.faces {
         let Some(ref surface_on_face) = face_data.surface else {
             continue;
@@ -77,65 +66,12 @@ pub fn check_lost_periodic_topology(brep: &BRep, report: &mut HealingReport) {
         }
 
         if !found_seam {
-            let direction = match (periodic_u, periodic_v) {
-                (true, true) => "u and v",
-                (true, false) => "u",
-                (false, true) => "v",
-                (false, false) => unreachable!(),
-            };
-
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Warning,
-                description: format!(
-                    "Periodic surface (periodic in {direction}) has no seam edge; \
-                     topology may have been lost during import"
-                ),
-                entities: vec![EntityRef::Face(face_handle)],
-                location: None,
-                measured_value: None,
-                threshold: None,
-                remediation: Some(Remediation {
-                    action: RemediationAction::RestorePeriodicTopology,
-                    parameter: None,
-                    value: None,
-                    rationale: "Reconstruct missing seam edge to restore \
-                                periodic surface closure"
-                        .into(),
-                }),
-            });
+            out.extend([QualityDefect::MissingSeam {
+                face: face_handle,
+                periodic_u,
+                periodic_v,
+            }]);
         }
-    }
-}
-
-/// Check for orientation inconsistencies that may have been introduced
-/// during import.
-///
-/// Delegates to `brep.validate_face_orientation()` and converts any
-/// error into an Import category defect. Import-induced orientation
-/// issues are common in STEP files from certain CAD systems.
-pub fn check_orientation_inconsistencies(brep: &BRep, report: &mut HealingReport) {
-    if let Err(e) = brep.validate_face_orientation() {
-        report.push(DefectRecord {
-            category: DefectCategory::Import,
-            severity: Severity::Warning,
-            description: format!("Possible import-induced orientation inconsistency: {e}"),
-            entities: match &e {
-                crate::error::ValidationError::InconsistentOrientation { face } => {
-                    vec![EntityRef::Face(*face)]
-                }
-                _ => Vec::new(),
-            },
-            location: None,
-            measured_value: None,
-            threshold: None,
-            remediation: Some(Remediation {
-                action: RemediationAction::AdjustGeometry,
-                parameter: None,
-                value: None,
-                rationale: "Flip surface orientation or recompute face normals".into(),
-            }),
-        });
     }
 }
 
@@ -149,7 +85,7 @@ pub fn check_orientation_inconsistencies(brep: &BRep, report: &mut HealingReport
 /// This is a heuristic check: not all spherical/conical faces necessarily
 /// cover a pole. The check looks for faces whose outer loop vertex positions
 /// are close to the pole location but lack a zero-length edge there.
-pub fn check_lost_singularity_topology(brep: &BRep, report: &mut HealingReport) {
+pub fn check_lost_singularity_topology(brep: &BRep, out: &mut impl Extend<QualityDefect>) {
     for (face_handle, face_data) in &brep.faces {
         let Some(ref surface_on_face) = face_data.surface else {
             continue;
@@ -176,26 +112,10 @@ pub fn check_lost_singularity_topology(brep: &BRep, report: &mut HealingReport) 
                 .iter()
                 .any(|p| p.distance_to(point) <= brep.tolerance.linear());
             if near_singular && !has_zero_length_edge {
-                report.push(DefectRecord {
-                    category: DefectCategory::Import,
-                    severity: Severity::Warning,
-                    description: format!(
-                        "Face near a surface singularity at ({:.4}, {:.4}, {:.4}) \
-                         but has no degenerate edge; singularity topology \
-                         may have been lost during import",
-                        point.x, point.y, point.z
-                    ),
-                    entities: vec![EntityRef::Face(face_handle)],
-                    location: None,
-                    measured_value: None,
-                    threshold: None,
-                    remediation: Some(Remediation {
-                        action: RemediationAction::RestoreSingularityTopology,
-                        parameter: None,
-                        value: None,
-                        rationale: "Reconstruct degenerate edge at the surface singularity".into(),
-                    }),
-                });
+                out.extend([QualityDefect::MissingSingularityEdge {
+                    face: face_handle,
+                    at: *point,
+                }]);
             }
         }
     }
@@ -243,7 +163,11 @@ fn has_zero_length_edge_in_loop(brep: &BRep, loop_handle: crate::topology::LoopH
 /// Flags entities whose tracked tolerance is significantly larger or
 /// smaller than the BRep's linear tolerance, suggesting the model was
 /// imported from a system with different precision conventions.
-pub fn check_tolerance_mismatch(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport) {
+pub fn check_tolerance_mismatch(
+    brep: &BRep,
+    tolerance: &Tolerance,
+    out: &mut impl Extend<QualityDefect>,
+) {
     let linear = tolerance.linear();
 
     // Collect (entity_ref, entity_tolerance) triples.
@@ -265,33 +189,17 @@ pub fn check_tolerance_mismatch(brep: &BRep, tolerance: &Tolerance, report: &mut
 
     for (entity, tol) in entities {
         if tol > linear * 100.0 {
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Warning,
-                description: format!(
-                    "Entity tolerance {tol:.2e} is much larger than model tolerance \
-                     {linear:.2e} — possible import from a coarser system"
-                ),
-                entities: vec![entity],
-                location: None,
-                measured_value: Some(tol),
-                threshold: Some(linear),
-                remediation: None,
-            });
+            out.extend([QualityDefect::CoarseTolerance {
+                entity,
+                tolerance: tol,
+                model: linear,
+            }]);
         } else if tol < linear * 0.01 {
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Info,
-                description: format!(
-                    "Entity tolerance {tol:.2e} is much tighter than model tolerance \
-                     {linear:.2e} — possible import from a finer system"
-                ),
-                entities: vec![entity],
-                location: None,
-                measured_value: Some(tol),
-                threshold: Some(linear),
-                remediation: None,
-            });
+            out.extend([QualityDefect::FineTolerance {
+                entity,
+                tolerance: tol,
+                model: linear,
+            }]);
         }
     }
 }
@@ -302,7 +210,11 @@ pub fn check_tolerance_mismatch(brep: &BRep, tolerance: &Tolerance, report: &mut
 /// but not exactly zero, suggesting floating-point errors from coordinate
 /// transformations during import. These near-origin vertices may indicate
 /// that a transform collapsed geometry to the origin.
-pub fn check_coordinate_artifacts(brep: &BRep, tolerance: &Tolerance, report: &mut HealingReport) {
+pub fn check_coordinate_artifacts(
+    brep: &BRep,
+    tolerance: &Tolerance,
+    out: &mut impl Extend<QualityDefect>,
+) {
     let linear_tol = tolerance.linear();
 
     for (vertex_handle, vertex) in &brep.vertices {
@@ -315,27 +227,11 @@ pub fn check_coordinate_artifacts(brep: &BRep, tolerance: &Tolerance, report: &m
         if x > 1e-15 && x < linear_tol && y > 1e-15 && y < linear_tol && z > 1e-15 && z < linear_tol
         {
             let dist = (x * x + y * y + z * z).sqrt();
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Info,
-                description: format!(
-                    "Vertex at ({:.2e}, {:.2e}, {:.2e}) is suspiciously \
-                     close to origin — possible coordinate transform artifact",
-                    vertex.position.x, vertex.position.y, vertex.position.z
-                ),
-                entities: vec![EntityRef::Vertex(vertex_handle)],
-                location: None,
-                measured_value: Some(dist),
-                threshold: Some(linear_tol),
-                remediation: Some(Remediation {
-                    action: RemediationAction::AdjustGeometry,
-                    parameter: None,
-                    value: None,
-                    rationale: "Snap vertex to exact origin if intended to be \
-                                at the coordinate system origin"
-                        .into(),
-                }),
-            });
+            out.extend([QualityDefect::NearOrigin {
+                vertex: vertex_handle,
+                distance: dist,
+                threshold: linear_tol,
+            }]);
         }
     }
 }
@@ -348,7 +244,7 @@ pub fn check_coordinate_artifacts(brep: &BRep, tolerance: &Tolerance, report: &m
 pub fn check_representation_discontinuities(
     brep: &BRep,
     _tolerance: &Tolerance,
-    report: &mut HealingReport,
+    out: &mut impl Extend<QualityDefect>,
 ) {
     for (edge_handle, edge) in &brep.edges {
         if let Some(ref coe) = edge.curve
@@ -357,10 +253,9 @@ pub fn check_representation_discontinuities(
             emit_knot_defects(
                 &nurbs.knots,
                 nurbs.degree,
-                "NURBS curve",
-                "",
+                KnotSite::Curve,
                 EntityRef::Edge(edge_handle),
-                report,
+                out,
             );
         }
     }
@@ -372,18 +267,16 @@ pub fn check_representation_discontinuities(
             emit_knot_defects(
                 &nurbs.knots_u,
                 nurbs.degree_u,
-                "NURBS surface",
-                " in u-direction",
+                KnotSite::SurfaceU,
                 entity,
-                report,
+                out,
             );
             emit_knot_defects(
                 &nurbs.knots_v,
                 nurbs.degree_v,
-                "NURBS surface",
-                " in v-direction",
+                KnotSite::SurfaceV,
                 entity,
-                report,
+                out,
             );
         }
     }
@@ -393,50 +286,21 @@ pub fn check_representation_discontinuities(
 fn emit_knot_defects(
     knots: &[f64],
     degree: usize,
-    entity_label: &str,
-    dir_suffix: &str,
+    site: KnotSite,
     entity: EntityRef,
-    report: &mut HealingReport,
+    out: &mut impl Extend<QualityDefect>,
 ) {
-    for (knot_idx, mult) in knot_multiplicities(knots, degree) {
-        if mult >= degree {
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Warning,
-                description: format!(
-                    "{entity_label} has C0 discontinuity{dir_suffix} at interior \
-                     knot index {knot_idx} (multiplicity {mult} = degree {degree}); \
-                     possible conversion artifact"
-                ),
-                entities: vec![entity],
-                location: None,
-                measured_value: Some(mult as f64),
-                threshold: Some(degree as f64),
-                remediation: Some(Remediation {
-                    action: RemediationAction::AdjustGeometry,
-                    parameter: None,
-                    value: None,
-                    rationale: format!(
-                        "Remove or reduce knot multiplicity to restore \
-                         smoothness{dir_suffix}"
-                    ),
-                }),
-            });
-        } else if mult + 1 >= degree && degree >= 2 {
-            report.push(DefectRecord {
-                category: DefectCategory::Import,
-                severity: Severity::Info,
-                description: format!(
-                    "{entity_label} has C1 discontinuity{dir_suffix} at interior \
-                     knot index {knot_idx} (multiplicity {mult} = degree {degree} - 1); \
-                     possible conversion artifact"
-                ),
-                entities: vec![entity],
-                location: None,
-                measured_value: Some(mult as f64),
-                threshold: Some(degree as f64),
-                remediation: None,
-            });
+    for (knot_index, mult) in knot_multiplicities(knots, degree) {
+        // C0 where the multiplicity reaches the degree, C1 one under it
+        // (for degree two and up): the finding's severity reads which.
+        if mult >= degree || (mult + 1 >= degree && degree >= 2) {
+            out.extend([QualityDefect::KnotDiscontinuity {
+                entity,
+                site,
+                knot_index,
+                multiplicity: mult,
+                degree,
+            }]);
         }
     }
 }

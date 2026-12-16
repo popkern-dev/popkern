@@ -6,7 +6,7 @@
 
 use crate::error::CoreError;
 use crate::healing::defects;
-use crate::healing::diagnostics::EntityRef;
+use crate::healing::diagnostics::{Defect, EntityRef, Remediation};
 use crate::healing::options::{AnalysisOptions, HealOptions};
 use crate::healing::repair::pipeline::{self, HealResult};
 use crate::topology::BRep;
@@ -16,12 +16,21 @@ use crate::topology::BRep;
 pub struct RepairProposal {
     /// Index of this proposal within the preview (stable for apply selection).
     pub index: usize,
-    /// Human-readable description of the repair.
-    pub description: String,
+    /// The defect the repair addresses.
+    pub defect: Defect,
+    /// The remedy for its kind.
+    pub remediation: Remediation,
     /// Topological entities that would be affected.
     pub entities: Vec<EntityRef>,
     /// Estimated maximum geometry displacement (model units).
     pub estimated_displacement: f64,
+}
+
+impl RepairProposal {
+    /// Human-readable description: the defect and the remedy.
+    pub fn description(&self) -> String {
+        format!("{} ({})", self.defect, self.remediation.rationale())
+    }
 }
 
 /// Collection of proposed repairs with an estimate of the resulting model state.
@@ -50,13 +59,14 @@ pub fn compute_preview(brep: &BRep, options: &HealOptions) -> RepairPreview {
     let mut fixable_count = 0;
 
     for (i, defect) in report.iter().enumerate() {
-        if defect.remediation.is_some() {
-            let estimated_displacement = defect.measured_value.map(|v| v * 0.5).unwrap_or(0.0);
+        if let Some(remediation) = defect.remediation {
+            let estimated_displacement = defect.measured_value().map(|v| v * 0.5).unwrap_or(0.0);
 
             proposals.push(RepairProposal {
                 index: i,
-                description: defect.description.clone(),
-                entities: defect.entities.clone(),
+                defect: defect.defect.clone(),
+                remediation,
+                entities: defect.entities(),
                 estimated_displacement,
             });
             fixable_count += 1;

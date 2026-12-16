@@ -185,7 +185,7 @@ pub fn heal_with(brep: &mut BRep, options: &HealOptions) -> Result<HealResult, C
 /// ```ignore
 /// let preview = healing::preview_repairs(&brep, &options);
 /// for proposal in &preview.proposals {
-///     println!("{}: displacement {:.6}", proposal.description, proposal.estimated_displacement);
+///     println!("{}: displacement {:.6}", proposal.description(), proposal.estimated_displacement);
 /// }
 /// preview.apply_all(&mut brep)?;
 /// ```
@@ -210,59 +210,72 @@ pub fn analyze_with_telemetry(
 ) -> (HealingReport, HealingTelemetry) {
     let mut telemetry = HealingTelemetry::new();
     let mut report = HealingReport::new();
-
     let entity_count = brep.vertices.len() + brep.edges.len() + brep.faces.len();
-
-    if options.checks.topological {
-        let start = HealingTelemetry::start_timer();
-        defects::topological::check_all(brep, &options.tolerance, &mut report);
-        telemetry.record_elapsed("topological_checks", start, entity_count);
-    }
-
-    if options.checks.geometric {
-        let start = HealingTelemetry::start_timer();
-        defects::geometric::check_all(
-            brep,
-            &options.tolerance,
-            &options.sample_density,
-            &mut report,
-        );
-        telemetry.record_elapsed("geometric_checks", start, entity_count);
-    }
-
-    if options.checks.degenerate {
-        let start = HealingTelemetry::start_timer();
-        defects::degenerate::check_all(brep, &options.tolerance, &mut report);
-        telemetry.record_elapsed("degenerate_checks", start, entity_count);
-    }
-
-    if options.checks.import {
-        let start = HealingTelemetry::start_timer();
-        defects::import::check_all(brep, &options.tolerance, &mut report);
-        telemetry.record_elapsed("import_checks", start, entity_count);
-    }
-
-    if options.checks.quality_profile
-        && let Some(tier) = options.quality_tier
-    {
-        let start = HealingTelemetry::start_timer();
-        let profile = quality::QualityProfile::from_tier(tier);
-        let qr = quality::validate_against_profile(brep, &profile, &options.tolerance);
-        for dim in &qr.dimensions {
-            if !dim.passed {
-                report.push(diagnostics::DefectRecord {
-                    category: diagnostics::DefectCategory::Geometric,
-                    severity: diagnostics::Severity::Warning,
-                    description: format!("Quality check failed: {dim}"),
-                    entities: Vec::new(),
-                    location: None,
-                    measured_value: Some(dim.measured),
-                    threshold: Some(dim.threshold),
-                    remediation: None,
-                });
-            }
+    // One category at a time through the one check table, so each
+    // category's time is its own; a check runs under its category only.
+    let none = options::CheckSet {
+        topological: false,
+        geometric: false,
+        degenerate: false,
+        import: false,
+        continuity: false,
+        quality_profile: false,
+    };
+    let categories = [
+        (
+            "topological_checks",
+            options.checks.topological,
+            options::CheckSet {
+                topological: true,
+                ..none.clone()
+            },
+        ),
+        (
+            "geometric_checks",
+            options.checks.geometric,
+            options::CheckSet {
+                geometric: true,
+                ..none.clone()
+            },
+        ),
+        (
+            "degenerate_checks",
+            options.checks.degenerate,
+            options::CheckSet {
+                degenerate: true,
+                ..none.clone()
+            },
+        ),
+        (
+            "import_checks",
+            options.checks.import,
+            options::CheckSet {
+                import: true,
+                ..none.clone()
+            },
+        ),
+        (
+            "quality_profile",
+            options.checks.quality_profile && options.quality_tier.is_some(),
+            options::CheckSet {
+                quality_profile: true,
+                ..none.clone()
+            },
+        ),
+    ];
+    for (label, enabled, checks) in categories {
+        if !enabled {
+            continue;
         }
-        telemetry.record_elapsed("quality_profile", start, entity_count);
+        let start = HealingTelemetry::start_timer();
+        let one = AnalysisOptions {
+            checks,
+            ..options.clone()
+        };
+        for record in defects::run_all_checks(brep, &one).into_defects() {
+            report.push(record);
+        }
+        telemetry.record_elapsed(label, start, entity_count);
     }
 
     (report, telemetry)

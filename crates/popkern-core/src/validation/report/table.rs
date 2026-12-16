@@ -10,14 +10,14 @@
 use slotmap::SecondaryMap;
 
 use super::coverage;
-use super::{BodyCheck, CheckProfile, EntityRef, Findings};
+use super::{BodyCheck, CheckProfile, CheckRequest, Defect, EntityRef, Findings};
 use crate::error::ValidationError;
 use crate::geometry::Point3;
 use crate::topology::{BRep, EdgeHandle};
 
 /// What one check found on one run.
 pub(super) struct CheckRun {
-    pub(super) defects: Vec<ValidationError>,
+    pub(super) defects: Vec<Defect>,
     pub(super) findings: Findings,
     pub(super) unmeasured: Vec<EntityRef>,
 }
@@ -35,8 +35,8 @@ impl RunCache {
     }
 }
 
-/// Every check, in `validate_all`'s order.
-pub(super) const ALL_CHECKS: [BodyCheck; 29] = [
+/// Every check: validation's in `validate_all`'s order, then healing's.
+pub(super) const ALL_CHECKS: [BodyCheck; 44] = [
     BodyCheck::EulerPoincare,
     BodyCheck::TopologyReferences,
     BodyCheck::HalfEdgePairing,
@@ -51,6 +51,7 @@ pub(super) const ALL_CHECKS: [BodyCheck; 29] = [
     BodyCheck::ShellCells,
     BodyCheck::Regions,
     BodyCheck::VertexLoops,
+    BodyCheck::SurfacePresence,
     BodyCheck::FaceOrientation,
     BodyCheck::WindingHonesty,
     BodyCheck::InnerLoopWinding,
@@ -66,7 +67,24 @@ pub(super) const ALL_CHECKS: [BodyCheck; 29] = [
     BodyCheck::SelfIntersection,
     BodyCheck::RegionSense,
     BodyCheck::GregoryFolds,
+    BodyCheck::LoopSimplicity,
+    BodyCheck::ShortEdges,
+    BodyCheck::MissingCurves,
+    BodyCheck::SmallFaces,
+    BodyCheck::SingularityEdges,
+    BodyCheck::ParameterizationQuality,
+    BodyCheck::SelfOverlappingParameterization,
+    BodyCheck::PcurveDomain,
+    BodyCheck::LostSeams,
+    BodyCheck::LostSingularities,
+    BodyCheck::ToleranceScale,
+    BodyCheck::CoordinateArtifacts,
+    BodyCheck::KnotDiscontinuities,
+    BodyCheck::QualityProfile,
 ];
+
+/// `validate_all()`'s checks: every validation check.
+const FULL: usize = 30;
 
 /// `validate()`'s checks, in its order.
 const FAST: [BodyCheck; 11] = [
@@ -121,7 +139,8 @@ pub(super) fn profile_checks(profile: CheckProfile) -> &'static [BodyCheck] {
         CheckProfile::Fast | CheckProfile::Structural => &FAST,
         CheckProfile::StructuralWithFolds => &STRUCTURAL_WITH_FOLDS,
         CheckProfile::Serving => &SERVING,
-        CheckProfile::Full => &ALL_CHECKS,
+        CheckProfile::Full => &ALL_CHECKS[..FULL],
+        CheckProfile::Healing => &ALL_CHECKS,
     }
 }
 
@@ -130,7 +149,10 @@ pub(super) fn profile_checks(profile: CheckProfile) -> &'static [BodyCheck] {
 pub(super) fn collects_all(profile: CheckProfile) -> bool {
     match profile {
         CheckProfile::Fast | CheckProfile::Serving => false,
-        CheckProfile::Structural | CheckProfile::StructuralWithFolds | CheckProfile::Full => true,
+        CheckProfile::Structural
+        | CheckProfile::StructuralWithFolds
+        | CheckProfile::Full
+        | CheckProfile::Healing => true,
     }
 }
 
@@ -141,7 +163,7 @@ pub(super) fn has_all_form(check: BodyCheck) -> bool {
 
 fn first(result: Result<(), ValidationError>) -> CheckRun {
     CheckRun {
-        defects: result.err().into_iter().collect(),
+        defects: result.err().into_iter().map(Defect::Invalid).collect(),
         findings: Findings::First,
         unmeasured: Vec::new(),
     }
@@ -149,7 +171,7 @@ fn first(result: Result<(), ValidationError>) -> CheckRun {
 
 fn all(defects: Vec<ValidationError>) -> CheckRun {
     CheckRun {
-        defects,
+        defects: defects.into_iter().map(Defect::Invalid).collect(),
         findings: Findings::All,
         unmeasured: Vec::new(),
     }
@@ -161,9 +183,13 @@ pub(super) fn run_check(
     brep: &BRep,
     check: BodyCheck,
     collect: bool,
+    request: &CheckRequest,
     cache: &mut RunCache,
 ) -> CheckRun {
-    let mut run = measure(brep, check, collect, cache);
+    let mut run = match super::healing_checks::run(brep, check, request) {
+        Some(run) => run,
+        None => measure(brep, check, collect, cache),
+    };
     coverage::missing_geometry(brep, coverage::needs(check), &mut run.unmeasured);
     if check == BodyCheck::Watertight {
         coverage::residual_edges(brep, &mut run.unmeasured);
@@ -178,7 +204,7 @@ fn with_unmeasured(
     unmeasured: Vec<EntityRef>,
 ) -> CheckRun {
     CheckRun {
-        defects,
+        defects: defects.into_iter().map(Defect::Invalid).collect(),
         findings,
         unmeasured,
     }
@@ -201,6 +227,7 @@ fn measure(brep: &BRep, check: BodyCheck, collect: bool, cache: &mut RunCache) -
         BodyCheck::ShellCells => all(brep.validate_shell_cells_all()),
         BodyCheck::Regions => all(brep.validate_regions_all()),
         BodyCheck::VertexLoops => all(brep.validate_vertex_loops_all()),
+        BodyCheck::SurfacePresence => all(brep.validate_surface_presence_all()),
         BodyCheck::FaceOrientation => first(brep.validate_face_orientation()),
         BodyCheck::WindingHonesty => {
             let mut defects = Vec::new();
@@ -250,7 +277,7 @@ fn measure(brep: &BRep, check: BodyCheck, collect: bool, cache: &mut RunCache) -
         BodyCheck::CurveSurface => {
             let (defects, unmeasured) = brep.curve_surface_findings(!collect);
             CheckRun {
-                defects,
+                defects: defects.into_iter().map(Defect::Invalid).collect(),
                 findings: if collect {
                     Findings::All
                 } else {
@@ -279,5 +306,20 @@ fn measure(brep: &BRep, check: BodyCheck, collect: bool, cache: &mut RunCache) -
             with_unmeasured(defects, Findings::All, unmeasured)
         }
         BodyCheck::GregoryFolds => first(brep.validate_gregory_self_intersection()),
+        // Healing's detectors run in `healing_checks::run` before this.
+        BodyCheck::LoopSimplicity
+        | BodyCheck::ShortEdges
+        | BodyCheck::MissingCurves
+        | BodyCheck::SmallFaces
+        | BodyCheck::SingularityEdges
+        | BodyCheck::ParameterizationQuality
+        | BodyCheck::SelfOverlappingParameterization
+        | BodyCheck::PcurveDomain
+        | BodyCheck::LostSeams
+        | BodyCheck::LostSingularities
+        | BodyCheck::ToleranceScale
+        | BodyCheck::CoordinateArtifacts
+        | BodyCheck::KnotDiscontinuities
+        | BodyCheck::QualityProfile => all(Vec::new()),
     }
 }

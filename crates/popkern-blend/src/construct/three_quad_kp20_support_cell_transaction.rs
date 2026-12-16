@@ -178,9 +178,9 @@ fn validation_error_class(error: &ValidationError) -> &'static str {
         ValidationError::ShellGap { .. } => "shared_boundary_geometry_mismatch",
         ValidationError::CurveSurfaceDeviation { .. } => "surface_curve_compatibility_mismatch",
         ValidationError::OpenLoop { .. } => "topology_loop_closure_mismatch",
-        ValidationError::SelfIntersection { .. } | ValidationError::TwistedSurface { .. } => {
-            "surface_shape_invalid"
-        }
+        ValidationError::SelfIntersection { .. }
+        | ValidationError::TwistedSurface { .. }
+        | ValidationError::MissingSurface { .. } => "surface_shape_invalid",
         ValidationError::LoopPeriodWinding { .. }
         | ValidationError::PcurveDeviation { .. }
         | ValidationError::CurveWindowOutsideSpan { .. } => "trim_domain_invalid",
@@ -214,6 +214,7 @@ fn validation_error_kind(error: &ValidationError) -> &'static str {
     match error {
         ValidationError::EulerPoincare { .. } => "EulerPoincare",
         ValidationError::DanglingReference { .. } => "DanglingReference",
+        ValidationError::MissingSurface { .. } => "MissingSurface",
         ValidationError::BrokenTwin { .. } => "BrokenTwin",
         ValidationError::BrokenCycle { .. } => "BrokenCycle",
         ValidationError::LoopJunctionMismatch { .. } => "LoopJunctionMismatch",

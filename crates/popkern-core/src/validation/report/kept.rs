@@ -128,3 +128,7 @@ fn write_content(b: &BRep, w: &mut ContentHasher) {
     declines.sort_by_key(|(h, _)| **h);
     w.value(&declines);
 }
+
+#[cfg(test)]
+#[path = "kept_tests.rs"]
+mod tests;

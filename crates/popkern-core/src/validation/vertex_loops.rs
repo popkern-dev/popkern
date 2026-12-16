@@ -18,17 +18,17 @@ impl BRep {
             if self.half_edges.contains_key(data.half_edge) {
                 continue;
             }
-            let finding = |reason: String| ValidationError::VertexLoop {
+            let finding = |reason: crate::error::VertexLoopRefusal| ValidationError::VertexLoop {
                 loop_: l,
                 face: data.face,
                 reason,
             };
             let Some(vertex) = data.vertex.and_then(|v| self.vertices.get(v)) else {
-                errors.push(finding("names no live vertex".into()));
+                errors.push(finding(crate::error::VertexLoopRefusal::NoVertex));
                 continue;
             };
             let Some(face) = self.faces.get(data.face) else {
-                errors.push(finding("its face is gone".into()));
+                errors.push(finding(crate::error::VertexLoopRefusal::FaceGone));
                 continue;
             };
             // The first Euler step's empty face has no trim to stand in.

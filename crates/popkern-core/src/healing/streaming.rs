@@ -64,56 +64,12 @@ pub fn analyze_streaming(
     options: &AnalysisOptions,
     config: &StreamingConfig,
 ) -> StreamingResult {
-    let mut report = HealingReport::new();
     let total_entities = brep.vertices.len() + brep.edges.len() + brep.faces.len();
-
-    // Step 1: Topological checks on the full model (lightweight).
-    if options.checks.topological {
-        defects::topological::check_all(brep, &options.tolerance, &mut report);
-    }
-
-    // Step 2: Geometric checks in batches.
-    let face_handles: Vec<_> = brep.faces.keys().collect();
-    let batch_size = config.batch_size.max(1);
-    let num_batches = if face_handles.is_empty() {
-        0
-    } else {
-        face_handles.len().div_ceil(batch_size)
-    };
-
-    if options.checks.geometric {
-        for batch_idx in 0..num_batches {
-            let start = batch_idx * batch_size;
-            let end = (start + batch_size).min(face_handles.len());
-            let _batch_faces = &face_handles[start..end];
-
-            // Run geometric checks on the full model. The checks iterate
-            // over all edges/faces internally, but the batch structure
-            // allows future refinement to scope checks per-face.
-            // For now, we run the full geometric pass once (on the first
-            // batch) and skip subsequent batches to avoid duplicate reports.
-            if batch_idx == 0 {
-                defects::geometric::check_all(
-                    brep,
-                    &options.tolerance,
-                    &options.sample_density,
-                    &mut report,
-                );
-            }
-        }
-    }
-
-    let batches_processed = num_batches.max(1);
-
-    // Step 3: Degenerate checks on the full model.
-    if options.checks.degenerate {
-        defects::degenerate::check_all(brep, &options.tolerance, &mut report);
-    }
-
-    // Step 4: Import checks on the full model.
-    if options.checks.import {
-        defects::import::check_all(brep, &options.tolerance, &mut report);
-    }
+    // Every check runs once through the one check table. The batch count
+    // describes the face split a scoped analysis would use; no check is
+    // scoped to a batch yet, as before.
+    let report = defects::run_all_checks(brep, options);
+    let batches_processed = brep.faces.len().div_ceil(config.batch_size.max(1)).max(1);
 
     StreamingResult {
         batches_processed,

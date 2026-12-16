@@ -26,6 +26,7 @@ mod windows_apart;
 pub(crate) use windows_apart::{window_box, windows_apart};
 mod self_intersection_trim;
 mod self_intersection_twist;
+mod surface_presence;
 mod vertex_loops;
 mod wire_shells;
 pub use self_intersection_trim::InteriorOverlapSample;
@@ -129,15 +130,19 @@ impl BRep {
             }
             let Some(l) = self.loops.get(he.loop_) else {
                 return Err(ValidationError::DanglingReference {
-                    what: format!("half-edge {heh:?} references missing loop {:?}", he.loop_),
+                    what: crate::error::DanglingKind::MissingLoop {
+                        half_edge: heh,
+                        loop_: he.loop_,
+                    },
                 });
             };
             if !self.faces.contains_key(l.face) {
                 return Err(ValidationError::DanglingReference {
-                    what: format!(
-                        "half-edge {heh:?} walks loop {:?} whose face {:?} is missing",
-                        he.loop_, l.face
-                    ),
+                    what: crate::error::DanglingKind::MissingFace {
+                        half_edge: heh,
+                        loop_: he.loop_,
+                        face: l.face,
+                    },
                 });
             }
         }
@@ -167,11 +172,11 @@ impl BRep {
             .count();
         if isolated.len() > empty_loops {
             return Err(ValidationError::DanglingReference {
-                what: format!(
-                    "{} vertex(es) no half-edge leaves (first {:?}) against {empty_loops} empty loop(s)",
-                    isolated.len(),
-                    isolated[0]
-                ),
+                what: crate::error::DanglingKind::UnreachedVertices {
+                    count: isolated.len(),
+                    first: isolated[0],
+                    empty_loops,
+                },
             });
         }
         // Shell-anchored counterpart (PK-966). A shell no face lies in
@@ -189,7 +194,7 @@ impl BRep {
             (!bounded.contains(&h) && s.wire_edges.is_empty() && s.acorn.is_none()).then_some(h)
         }) {
             return Err(ValidationError::DanglingReference {
-                what: format!("shell {shell:?} contains no face"),
+                what: crate::error::DanglingKind::EmptyShell { shell },
             });
         }
         self.validate_wire_shells()

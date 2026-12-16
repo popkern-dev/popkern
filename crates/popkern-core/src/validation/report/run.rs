@@ -2,7 +2,7 @@
 //! recorded, the skips named.
 
 use super::table::{ALL_CHECKS, RunCache, collects_all, profile_checks, run_check};
-use super::{BodyCheck, CheckOutcome, CheckProfile, CheckReport, CheckRequest, Defect, SkipReason};
+use super::{BodyCheck, CheckOutcome, CheckProfile, CheckReport, CheckRequest, SkipReason};
 use crate::topology::BRep;
 
 impl BRep {
@@ -16,10 +16,13 @@ impl BRep {
         let mut outcomes: Vec<(BodyCheck, CheckOutcome)> = Vec::with_capacity(ALL_CHECKS.len());
         let mut first_failure: Option<BodyCheck> = None;
         for &check in checks {
-            let outcome = match skip_reason(check, profile, first_failure, &outcomes) {
+            let requested = super::healing_checks::requested(check, request);
+            let outcome = match skip_reason(check, profile, first_failure, &outcomes)
+                .or((!requested).then_some(SkipReason::NotInProfile))
+            {
                 Some(reason) => CheckOutcome::Skipped(reason),
                 None => {
-                    let run = run_check(self, check, collect, &mut cache);
+                    let run = run_check(self, check, collect, request, &mut cache);
                     if run.defects.is_empty() {
                         if run.unmeasured.is_empty() {
                             CheckOutcome::Passed
@@ -31,7 +34,7 @@ impl BRep {
                     } else {
                         first_failure.get_or_insert(check);
                         CheckOutcome::Failed {
-                            defects: run.defects.into_iter().map(Defect::Invalid).collect(),
+                            defects: run.defects,
                             findings: run.findings,
                             unmeasured: run.unmeasured,
                         }

@@ -5,7 +5,9 @@
 # fails, and one under it fails until the entry is lowered (delete it
 # at 0). Written when the ratchet landed (2026-12-15): 233 in all;
 # the counter then corrected (a struct variant holding a tuple field
-# read as a tuple variant) and PK-1438 typing the contact reason: 232.
+# read as a tuple variant) and PK-1438 typing the contact reason: 232;
+# FD2 S2 typing the dangling reference, the vertex-loop refusal and its
+# Euler decline: 229.
 popkern-analysis 25
 popkern-analysis-brep 2
 popkern-analysis-cli 8
@@ -16,7 +18,7 @@ popkern-blend 11
 popkern-bool 12
 popkern-cli 2
 popkern-constraint 3
-popkern-core 35
+popkern-core 32
 popkern-draft 5
 popkern-examples 1
 popkern-fastener 12

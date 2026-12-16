@@ -9,11 +9,8 @@
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::tight_bounded_parameter_range;
 use crate::healing::curvature::fundamental_forms::first_fundamental_form;
-use crate::healing::diagnostics::{
-    DefectCategory, DefectRecord, EntityRef, HealingReport, Remediation, RemediationAction,
-    Severity,
-};
 use crate::topology::BRep;
+use crate::validation::report::QualityDefect;
 
 /// Grid size for Jacobian sampling.
 const GRID_SIZE: usize = 6;
@@ -29,7 +26,7 @@ const GRID_SIZE: usize = 6;
 /// Only NURBS surfaces are checked — analytical surfaces (plane, cylinder,
 /// sphere, cone, torus) have globally injective parameterizations by
 /// construction.
-pub fn check_self_overlapping_parameterization(brep: &BRep, report: &mut HealingReport) {
+pub fn check_self_overlapping_parameterization(brep: &BRep, out: &mut impl Extend<QualityDefect>) {
     for (face_handle, face_data) in &brep.faces {
         let Some(ref surface_on_face) = face_data.surface else {
             continue;
@@ -82,25 +79,7 @@ pub fn check_self_overlapping_parameterization(brep: &BRep, report: &mut Healing
         }
 
         if has_positive && has_negative {
-            report.push(DefectRecord {
-                category: DefectCategory::Geometric,
-                severity: Severity::Warning,
-                description: "Self-overlapping parameterization on face \
-                     — Jacobian sign reversal detected"
-                    .into(),
-                entities: vec![EntityRef::Face(face_handle)],
-                location: None,
-                measured_value: None,
-                threshold: None,
-                remediation: Some(Remediation {
-                    action: RemediationAction::ReparameterizeSurface,
-                    parameter: None,
-                    value: None,
-                    rationale: "Reparameterize surface to eliminate \
-                                self-overlapping UV mapping"
-                        .into(),
-                }),
-            });
+            out.extend([QualityDefect::SelfOverlappingParameterization { face: face_handle }]);
         }
     }
 }

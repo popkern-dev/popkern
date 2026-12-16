@@ -11,6 +11,7 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::SurfaceEval;
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
+use crate::validation::report::{QualityDefect, QualityMeasure};
 
 /// Geometric continuity level.
 ///
@@ -158,19 +159,19 @@ pub fn validate_against_profile(
 
     let dimensions = vec![
         QualityDimension {
-            name: "Max position gap".into(),
+            measure: QualityMeasure::MaxPositionGap,
             measured: max_gap,
             threshold: profile.max_position_gap,
             passed: max_gap <= profile.max_position_gap,
         },
         QualityDimension {
-            name: "Max normal angle (deg)".into(),
+            measure: QualityMeasure::MaxNormalAngleDegrees,
             measured: max_angle,
             threshold: profile.max_normal_angle_deg,
             passed: max_angle <= profile.max_normal_angle_deg,
         },
         QualityDimension {
-            name: "Min edge length".into(),
+            measure: QualityMeasure::MinEdgeLength,
             measured: min_len,
             threshold: profile.min_edge_length,
             // For min edge length, pass when measured >= threshold.
@@ -179,6 +180,25 @@ pub fn validate_against_profile(
     ];
 
     QualityResult::new(profile.tier, dimensions)
+}
+
+/// The failed dimensions of `tier`'s profile on `brep`, as quality
+/// findings (healing's quality-profile check).
+pub fn profile_defects(
+    brep: &BRep,
+    tier: QualityTier,
+    tolerance: &Tolerance,
+    out: &mut impl Extend<QualityDefect>,
+) {
+    let profile = QualityProfile::from_tier(tier);
+    let result = validate_against_profile(brep, &profile, tolerance);
+    out.extend(result.dimensions.iter().filter(|d| !d.passed).map(|d| {
+        QualityDefect::QualityDimension {
+            measure: d.measure,
+            measured: d.measured,
+            threshold: d.threshold,
+        }
+    }));
 }
 
 /// Measure worst-case position gap across all edges.
@@ -361,8 +381,8 @@ fn measure_min_edge_length(brep: &BRep) -> f64 {
 /// Result of a single quality dimension check.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QualityDimension {
-    /// Name of the checked dimension (e.g., "Max position gap").
-    pub name: String,
+    /// The checked dimension.
+    pub measure: QualityMeasure,
     /// Measured value.
     pub measured: f64,
     /// Threshold from the quality profile.
@@ -377,7 +397,7 @@ impl std::fmt::Display for QualityDimension {
         write!(
             f,
             "[{status}] {}: {:.6} (threshold: {:.6})",
-            self.name, self.measured, self.threshold
+            self.measure, self.measured, self.threshold
         )
     }
 }

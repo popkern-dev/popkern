@@ -1,6 +1,7 @@
 use super::*;
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
+use crate::validation::report::QualityMeasure;
 
 #[test]
 fn continuity_level_ordering() {
@@ -28,7 +29,7 @@ fn quality_result_passes_when_all_dimensions_pass() {
     let result = QualityResult::new(
         QualityTier::Tier3,
         vec![QualityDimension {
-            name: "gap".into(),
+            measure: QualityMeasure::MaxPositionGap,
             measured: 1e-6,
             threshold: 1e-3,
             passed: true,
@@ -44,13 +45,13 @@ fn quality_result_fails_when_any_dimension_fails() {
         QualityTier::Tier1,
         vec![
             QualityDimension {
-                name: "gap".into(),
+                measure: QualityMeasure::MaxPositionGap,
                 measured: 1e-6,
                 threshold: 1e-3,
                 passed: true,
             },
             QualityDimension {
-                name: "angle".into(),
+                measure: QualityMeasure::MaxNormalAngleDegrees,
                 measured: 5.0,
                 threshold: 0.1,
                 passed: false,
@@ -113,7 +114,9 @@ fn validate_against_profile_tier1_unit_cube_fails_normal_angle() {
     assert_eq!(result.tier, QualityTier::Tier1);
 
     let failures = result.failures();
-    let has_angle_failure = failures.iter().any(|d| d.name.contains("normal angle"));
+    let has_angle_failure = failures
+        .iter()
+        .any(|d| d.measure == QualityMeasure::MaxNormalAngleDegrees);
     assert!(
         has_angle_failure,
         "Expected a normal angle failure for 90-degree cube edges, got: {result}"
@@ -166,7 +169,9 @@ fn validate_against_profile_fails_on_tight_edge_length() {
     let result = validate_against_profile(&brep, &profile, &tol);
     assert!(!result.passed, "Cube should fail with min_edge_length=100");
     let failures = result.failures();
-    let has_edge_failure = failures.iter().any(|d| d.name.contains("edge length"));
+    let has_edge_failure = failures
+        .iter()
+        .any(|d| d.measure == QualityMeasure::MinEdgeLength);
     assert!(
         has_edge_failure,
         "Expected edge length failure, got: {result}"
@@ -205,7 +210,9 @@ fn validate_against_profile_tier2_unit_cube() {
         "Unit cube should fail Tier2 due to 90-degree edges"
     );
     let failures = result.failures();
-    let has_angle_failure = failures.iter().any(|d| d.name.contains("normal angle"));
+    let has_angle_failure = failures
+        .iter()
+        .any(|d| d.measure == QualityMeasure::MaxNormalAngleDegrees);
     assert!(
         has_angle_failure,
         "Expected a normal angle failure: {result}"
@@ -217,7 +224,7 @@ fn quality_result_display_contains_status() {
     let result = QualityResult::new(
         QualityTier::Tier3,
         vec![QualityDimension {
-            name: "gap".into(),
+            measure: QualityMeasure::MaxPositionGap,
             measured: 0.0,
             threshold: 1.0,
             passed: true,
@@ -236,7 +243,7 @@ fn quality_result_display_failed() {
     let result = QualityResult::new(
         QualityTier::Tier1,
         vec![QualityDimension {
-            name: "angle".into(),
+            measure: QualityMeasure::MaxNormalAngleDegrees,
             measured: 90.0,
             threshold: 0.1,
             passed: false,
@@ -249,14 +256,17 @@ fn quality_result_display_failed() {
 #[test]
 fn quality_dimension_display() {
     let dim = QualityDimension {
-        name: "test".into(),
+        measure: QualityMeasure::MinEdgeLength,
         measured: 0.5,
         threshold: 1.0,
         passed: true,
     };
     let display = dim.to_string();
     assert!(display.contains("PASS"), "Passing dimension shows PASS");
-    assert!(display.contains("test"), "Dimension name is shown");
+    assert!(
+        display.contains("Min edge length"),
+        "Dimension name is shown"
+    );
 }
 
 #[test]
