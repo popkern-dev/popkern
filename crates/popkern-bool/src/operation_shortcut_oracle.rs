@@ -11,6 +11,7 @@
 //! operands' boxes, the probes that disagree, and both bodies'
 //! topology counts.
 
+use crate::decision::{BodyCounts, OracleVerdict};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
@@ -31,7 +32,7 @@ pub(super) fn oracle_enabled() -> bool {
 /// Run the general path on the boolean `shortcut` answered and log
 /// whether the two agree.
 pub(super) fn compare(
-    name: &str,
+    name: &'static str,
     op: BoolOperation,
     (a, b): (&BRep, &BRep),
     ix: &IntersectionResult,
@@ -62,22 +63,31 @@ pub(super) fn compare(
                 .iter()
                 .filter(|p| membership(s, &sb, p, tolerance) != membership(g, &gb, p, tolerance))
                 .count();
-            format!(
-                "{} probes={} mismatched={mismatched} short={} general={}",
-                if mismatched == 0 { "agree" } else { "disagree" },
-                probes.len(),
-                counts(s),
-                counts(g)
-            )
+            OracleVerdict::Compared {
+                probes: probes.len(),
+                mismatched,
+                short: counts(s),
+                general: counts(g),
+            }
         }
-        (Err(_), Err(_)) => "agree both-declined".to_string(),
-        (Ok(s), Err(e)) => format!("disagree general-declined short={} ({e})", counts(s)),
-        (Err(e), Ok(g)) => format!("disagree short-declined general={} ({e})", counts(g)),
+        (Err(_), Err(_)) => OracleVerdict::BothDeclined,
+        (Ok(s), Err(e)) => OracleVerdict::GeneralDeclined {
+            short: counts(s),
+            error: e.clone(),
+        },
+        (Err(e), Ok(g)) => OracleVerdict::ShortDeclined {
+            general: counts(g),
+            error: e.clone(),
+        },
     };
-    crate::complex_shadow::append_log_line(&format!("ShortcutOracle {name} {op:?} {verdict}"));
-    if verdict.starts_with("disagree") {
+    if verdict.disagrees() {
         emit_operands(name, op, (a, b));
     }
+    popkern_core::decision::emit(crate::decision::BoolDecision::ShortcutOracle {
+        shortcut: name,
+        operation: op,
+        verdict,
+    });
 }
 
 /// With `POPKERN_COMPLEX_ARTIFACT=<dir>`, write a disagreeing boolean's
@@ -101,14 +111,13 @@ fn emit_operands(name: &str, op: BoolOperation, (a, b): (&BRep, &BRep)) {
 }
 
 /// V/E/F/shells.
-fn counts(b: &BRep) -> String {
-    format!(
-        "V{}E{}F{}S{}",
-        b.vertices.len(),
-        b.edges.len(),
-        b.faces.len(),
-        b.back_shell_count()
-    )
+fn counts(b: &BRep) -> BodyCounts {
+    BodyCounts {
+        vertices: b.vertices.len(),
+        edges: b.edges.len(),
+        faces: b.faces.len(),
+        shells: b.back_shell_count(),
+    }
 }
 
 /// Inside (true), outside (false), or no verdict (`None`): on the

@@ -14,7 +14,7 @@
 //!
 //! Process-global registry: safe under nextest (process per test).
 
-use popkern_bool::merge_fallback::{MergeFallbackReason, take_merge_fallback_events};
+use popkern_bool::merge_fallback::MergeFallbackReason;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
@@ -35,7 +35,7 @@ fn shifted_cube(dx: f64, dy: f64, dz: f64, scale: f64) -> BRep {
 
 #[test]
 fn cellular_serves_the_corpus_without_fallback() {
-    let _ = take_merge_fallback_events(); // drain any prior state
+    let decisions = popkern_core::decision::Recording::start();
     let cube = shifted_cube(0.0, 0.0, 0.0, 1.0);
     let offset_cube = shifted_cube(0.5, 0.5, 0.5, 1.0);
     let cylinder = BRep::cylinder(0.4, 2.0, tol()).expect("cylinder builds");
@@ -75,7 +75,7 @@ fn cellular_serves_the_corpus_without_fallback() {
         assert!(result.validate().is_ok(), "{label}: result must validate");
     }
 
-    let events = take_merge_fallback_events();
+    let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         events.is_empty(),
         "cellular selection must serve the corpus; fallbacks fired: {events:?}"
@@ -91,11 +91,11 @@ fn cellular_serves_the_corpus_without_fallback() {
 /// a silent route change or a silently-wrong body.
 #[test]
 fn corner_centered_sphere_union_records_fallback_and_declines() {
-    let _ = take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let cube = shifted_cube(0.0, 0.0, 0.0, 1.0);
     let sphere = BRep::sphere(0.7, tol()).expect("sphere builds");
     let result = boolean(BoolOperation::Union, cube, sphere, tol(), None);
-    let events = take_merge_fallback_events();
+    let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     match result {
         Err(_) => {
             assert!(

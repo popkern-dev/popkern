@@ -49,6 +49,7 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
     let mut rows = Vec::new();
     let mut failures = 0;
     let mut events = Vec::new();
+    let mut decisions = popkern_core::decision::Recording::start();
     for (pname, place, scale3) in placements() {
         let tol = Tolerance::default();
         for case in cases() {
@@ -90,7 +91,9 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
         }
         // The corpus rows' rescue events, before the two-cut row (whose
         // split declines by design).
-        events.extend(popkern_bool::complex_shadow::take_complex_rescue_events());
+        events.extend(popkern_bool::decision::BoolDecision::complex_rescues(
+            &decisions.take(),
+        ));
         // Two overshooting cuts: one solid touching itself along an edge.
         // It has no separate bodies to split into, so the split policy
         // declines it; the general policy serves it as one solid region
@@ -164,7 +167,7 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
             Ok(())
         });
         let _ = two_cut_nm_edge;
-        let _ = popkern_bool::complex_shadow::take_complex_rescue_events();
+        let _ = decisions.take();
         if verdict.is_err() {
             failures += 1;
         }

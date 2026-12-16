@@ -51,7 +51,7 @@ const REFINE: usize = 40;
 
 /// What a pave block is a piece of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum BlockOwner {
+pub enum BlockOwner {
     /// A record.
     Record(usize),
     /// An operand edge, by operand and the edge's handle bits.

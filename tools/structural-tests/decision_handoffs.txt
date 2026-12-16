@@ -15,6 +15,7 @@
 #
 # Format: `<path> <count> <verdict> <reason>`.
 
+crates/popkern-assembly/src/parallel_map.rs 1 captures interference pairs run booleans; part builds replay
 crates/popkern-bool/src/ops/self_intersect.rs 1 captures pair intersections classify contacts
 crates/popkern-bool/src/parallel/ff_parallel.rs 2 captures face-pair solves classify contacts
 crates/popkern-core/src/cancellation.rs 1 captures runs whole cancellable operations
@@ -25,7 +26,6 @@ crates/popkern-shell/src/parallel_dispatch.rs 1 captures generic ordered map of 
 crates/popkern-analysis/src/linalg/sparse.rs 1 emits-nothing sparse linear algebra; the analysis solver does not depend on core
 crates/popkern-analysis/src/linalg/sparse_mul.rs 1 emits-nothing sparse linear algebra; the analysis solver does not depend on core
 crates/popkern-analysis/src/parallel.rs 1 emits-nothing the analysis solver's map; it does not depend on core
-crates/popkern-assembly/src/parallel_map.rs 1 emits-nothing each part's replay records on its own thread and reports per part
 crates/popkern-blend/src/blend_continuity_certification.rs 1 emits-nothing interval certification of seams, no catalogued decision
 crates/popkern-blend/src/construct/blend_insert_setback_fit_groups.rs 1 emits-nothing setback cap fitting, numeric only
 crates/popkern-blend/src/construct/setback_cap_presolve.rs 1 emits-nothing setback cap presolve, numeric only

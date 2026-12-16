@@ -27,7 +27,7 @@ pub enum RegionDefect {
 }
 
 /// Errors from geometric/topological validation checks.
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, Error)]
 pub enum ValidationError {
     /// A topology entity references another that no longer exists or
     /// does not own it (loop→face, half-edge→loop).

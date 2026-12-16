@@ -59,7 +59,7 @@ pub enum PointClassification {
 }
 
 /// Top-level error type for boolean operations.
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, Error)]
 pub enum BoolError {
     /// The two solids do not intersect; no boolean result is possible for this operation.
     #[error("solids do not intersect")]

@@ -63,14 +63,15 @@ pub(crate) fn glue_result(
         return Ok(pieces);
     }
     let mut body = pieces;
-    let reason = match body.glue_touching() {
-        Ok(_) => match body.validate_all().first() {
+    let cause = match body.glue_touching() {
+        Ok(_) => match body.validate_all().into_iter().next() {
             None => return Ok(body),
-            Some(issue) => format!("glued body invalid: {issue}"),
+            Some(issue) => crate::decision::GeneralDeclineCause::GluedInvalid(issue),
         },
-        Err(e) => e.to_string(),
+        Err(e) => crate::decision::GeneralDeclineCause::GlueFailed(e),
     };
-    crate::complex_shadow::append_log_line(&format!("GeneralDeclined: {reason}"));
+    let reason = cause.to_string();
+    popkern_core::decision::emit(crate::decision::BoolDecision::GeneralDeclined { cause });
     Err(BoolError::GeneralBodyDeclined { reason })
 }
 
@@ -99,10 +100,9 @@ pub(crate) fn glue_at_touches(
         // The given contacts declined (a curve core cannot imprint yet):
         // the detecting glue, recorded (temporary containment).
         outcome => {
-            crate::complex_shadow::append_log_line(&format!(
-                "GlueAtTouchesFallback {:?}",
-                outcome.err().map(|e| e.to_string())
-            ));
+            popkern_core::decision::emit(crate::decision::BoolDecision::GlueAtTouchesFallback {
+                glue: outcome.err(),
+            });
             glue_result(pieces, &touches.contacts)
         }
     }

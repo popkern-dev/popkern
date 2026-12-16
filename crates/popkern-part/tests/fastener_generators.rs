@@ -109,7 +109,7 @@ fn m6_bolt_nine_turn_thread_serves_watertight() {
 #[test]
 fn m6_nut_with_chamfers_serves_watertight() {
     let spec = ThreadSpec::parse("M6").expect("M6");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let nut = HexNut::new(spec)
         .clearance(0.15)
         .build(Tolerance::default())
@@ -120,7 +120,7 @@ fn m6_nut_with_chamfers_serves_watertight() {
         lo[2].abs() < 1e-6 && (hi[2] - 5.2).abs() < 1e-6,
         "ISO thickness 5.2"
     );
-    assert_cellular_served("M6 nut, clearance 0.15");
+    assert_cellular_served(&decisions, "M6 nut, clearance 0.15");
 }
 
 /// PK-566: at clearance 0.2 both mouth-chamfer cuts fell back from
@@ -133,17 +133,17 @@ fn m6_nut_with_chamfers_serves_watertight() {
 #[test]
 fn m6_nut_clearance_0p2_mouth_chamfers_serve_cellular() {
     let spec = ThreadSpec::parse("M6").expect("M6");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let nut = HexNut::new(spec)
         .clearance(0.2)
         .build(Tolerance::default())
         .expect("nut");
     assert_eq!(nut.open_edge_count().expect("mesh"), 0, "watertight");
-    assert_cellular_served("M6 nut, clearance 0.2");
+    assert_cellular_served(&decisions, "M6 nut, clearance 0.2");
 }
 
-fn assert_cellular_served(fixture: &str) {
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+fn assert_cellular_served(decisions: &popkern_core::decision::Recording, fixture: &str) {
+    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         fallbacks.is_empty(),
         "{fixture}: {} boolean(s) fell back to graph-merge: {fallbacks:?}",
@@ -297,7 +297,7 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
     for &(size, hex, occ_volume) in cases {
         let label = format!("{size} {}", if hex { "hex" } else { "socket" });
         let spec = ThreadSpec::parse(size).expect("spec");
-        let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let built = if hex {
             HexBolt::new(spec, 12.0)
                 .thread_length(6.0)
@@ -314,7 +314,7 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
                 continue;
             }
         };
-        let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+        let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
         if !fallbacks.is_empty() {
             failures.push(format!("{label}: graph-merge fallbacks {fallbacks:?}"));
         }
@@ -370,12 +370,15 @@ fn hex_head_chamfer_meets_the_face_on_its_circle() {
 #[test]
 fn full_thread_socket_cap_screws_serve_cellular() {
     for (size, length) in [("M4", 10.0), ("M5", 12.0), ("M6", 16.0), ("M8", 20.0)] {
-        let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let spec = ThreadSpec::parse(size).expect("spec");
         let screw = SocketCapScrew::new(spec, length)
             .build(Tolerance::default())
             .expect("socket cap screw");
-        assert_cellular_served(&format!("{size}x{length} socket cap, full thread"));
+        assert_cellular_served(
+            &decisions,
+            &format!("{size}x{length} socket cap, full thread"),
+        );
         assert_eq!(
             screw.open_edge_count().expect("mesh"),
             0,

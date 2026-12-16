@@ -59,7 +59,9 @@ pub(crate) fn shadow_compare(
         }
         Err(decline) => ComplexShadowEvent {
             operation: op,
-            outcome: ComplexShadowOutcome::Declined(format!("{decline:?}")),
+            outcome: ComplexShadowOutcome::Declined(crate::complex_shadow::ComplexDeclineEvidence(
+                decline,
+            )),
             fragments,
             classifications: 0,
             nonmanifold: (0, 0),

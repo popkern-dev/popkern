@@ -138,7 +138,9 @@ fn glued_reading(brep: &BRep) -> Result<Vec<(NonManifoldContact, Vec<ContactEnti
     match glued.glue_coincident() {
         Ok(_) => Ok(topology_contacts(&glued)),
         Err(e) => {
-            crate::complex_shadow::append_log_line(&format!("CoincidentGlueDeclined {e}"));
+            popkern_core::decision::emit(crate::decision::BoolDecision::CoincidentGlueDeclined {
+                error: e.clone(),
+            });
             Err(e)
         }
     }
@@ -315,10 +317,9 @@ pub(crate) fn repair_identity_copies(brep: &mut BRep, _tolerance: &Tolerance) ->
         return false;
     }
     *brep = glued;
-    crate::complex_shadow::append_log_line(&format!(
-        "IdentityRepair {}",
-        count.vertices + count.edges
-    ));
+    popkern_core::decision::emit(crate::decision::BoolDecision::IdentityRepair {
+        repaired: count.vertices + count.edges,
+    });
     true
 }
 

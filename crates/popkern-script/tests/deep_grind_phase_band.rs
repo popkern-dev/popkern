@@ -124,7 +124,7 @@ fn grind_serves_watertight(z: f64) {
         .expect("plate sketch")
         .extrude(&mut m, End::Blind(Scalar::from(0.2)))
         .expect("plate");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let ground = spring
         .subtract(&mut m, top)
         .unwrap_or_else(|e| panic!("deep grind at z={z} must serve: {e:?}"));
@@ -139,7 +139,7 @@ fn grind_serves_watertight(z: f64) {
         "z={z}: curve-surface lie: {:?}",
         brep.validate_curve_surface().err()
     );
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         fallbacks.is_empty(),
         "z={z}: fell back to graph-merge: {fallbacks:?}"

@@ -306,7 +306,7 @@ fn spring_end_grind_subtraction_serves() {
         .expect("plate sketch")
         .extrude(&mut m, End::Blind(Scalar::from(0.1)))
         .expect("plate");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let ground = spring.subtract(&mut m, plate).expect("grind");
     let brep = m.brep_of(ground).expect("brep");
     assert!(
@@ -321,7 +321,7 @@ fn spring_end_grind_subtraction_serves() {
     );
     // PK-444: the grind serves through the PRIMARY cellular route —
     // the graph-merge fallback registry must stay silent.
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         fallbacks.is_empty(),
         "grind fell back to graph-merge: {fallbacks:?}"
@@ -361,7 +361,7 @@ fn spring_double_end_grind_serves() {
         .expect("plate sketch")
         .extrude(&mut m, End::Blind(Scalar::from(0.1)))
         .expect("plate");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let ground = spring.subtract(&mut m, plate_bot).expect("bottom grind");
     let plate_top = m
         .profile(Plane::xy_at(0.905))
@@ -385,7 +385,7 @@ fn spring_double_end_grind_serves() {
     // PK-444: BOTH grinds serve through the PRIMARY cellular route —
     // the graph-merge fallback registry must stay silent through the
     // full double-cut chain.
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         fallbacks.is_empty(),
         "a grind fell back to graph-merge: {fallbacks:?}"
@@ -455,7 +455,7 @@ fn station_aligned_deep_grind_serves_census_clean() {
         .expect("plate sketch")
         .extrude(&mut m, End::Blind(Scalar::from(0.2)))
         .expect("plate");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let ground = spring
         .subtract(&mut m, top)
         .expect("station-aligned deep grind serves");
@@ -470,7 +470,7 @@ fn station_aligned_deep_grind_serves_census_clean() {
         "station-aligned grind curve-surface lie: {:?}",
         brep.validate_curve_surface().err()
     );
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         fallbacks.is_empty(),
         "station-aligned grind fell back to graph-merge: {fallbacks:?}"

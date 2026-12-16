@@ -12,8 +12,6 @@
 //! the analytic 569.15391936. A sliver would show as an extra wall face
 //! or a decline.
 
-use popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events;
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -53,16 +51,15 @@ fn rect(w: f64, h: f64, center: [f64; 2], z: f64, height: f64) -> BRep {
 }
 
 fn union_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
-    let _ = take_merge_fallback_events();
-    let _ = take_chart_walk_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let out = boolean(BoolOperation::Union, a, b, Tolerance::default(), None)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate_curve_surface()
         .unwrap_or_else(|e| panic!("{name}: {e}"));
-    let merges = take_merge_fallback_events();
+    let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(merges.is_empty(), "{name}: graph-merge fallback {merges:?}");
-    let walks = take_chart_walk_fallback_events();
+    let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
     assert!(walks.is_empty(), "{name}: faces walked off-chart {walks:?}");
     out
 }

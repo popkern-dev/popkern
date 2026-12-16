@@ -4,7 +4,7 @@ use super::{DecisionDetail, DecisionKind, DecisionRecord};
 
 /// The decisions an operation made, in the order it made them.
 ///
-/// Equality compares each record's site, kind and rendered line, so a
+/// Equality compares each record's site, kind and comparable line, so a
 /// report that holds a log keeps `PartialEq`.
 #[derive(Debug, Clone, Default)]
 pub struct DecisionLog {
@@ -50,6 +50,13 @@ impl DecisionLog {
         self.overflow
     }
 
+    /// Each record's line without measurements of the run
+    /// ([`DecisionDetail::comparable`]), in order: what two runs that
+    /// decided alike agree on.
+    pub fn comparable(&self) -> Vec<String> {
+        self.records.iter().map(|r| r.detail.comparable()).collect()
+    }
+
     /// Each record's rendered line, in order.
     pub fn rendered(&self) -> Vec<String> {
         self.records.iter().map(DecisionRecord::render).collect()
@@ -60,10 +67,10 @@ impl PartialEq for DecisionLog {
     fn eq(&self, other: &Self) -> bool {
         self.overflow == other.overflow
             && self.records.len() == other.records.len()
-            && self
-                .records
-                .iter()
-                .zip(&other.records)
-                .all(|(a, b)| a.site == b.site && a.kind == b.kind && a.render() == b.render())
+            && self.records.iter().zip(&other.records).all(|(a, b)| {
+                a.site == b.site
+                    && a.kind == b.kind
+                    && a.detail.comparable() == b.detail.comparable()
+            })
     }
 }

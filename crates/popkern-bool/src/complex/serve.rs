@@ -132,15 +132,12 @@ fn rescue_from(
     match merged {
         Ok((mut r, carried)) => {
             if let Err(e) = r.validate() {
-                record_complex_rescue(op, ComplexRescueOutcome::Invalid(e.to_string()));
+                record_complex_rescue(op, ComplexRescueOutcome::Invalid(e));
                 return Ok(None);
             }
             let _ = r.recompute_pcurves_where_missing();
-            if crate::operation::first_missing_pcurve_face(&r).is_some() {
-                record_complex_rescue(
-                    op,
-                    ComplexRescueOutcome::Invalid("pcurve-incomplete".into()),
-                );
+            if let Some(face) = crate::operation::first_missing_pcurve_face(&r) {
+                record_complex_rescue(op, ComplexRescueOutcome::PcurveIncomplete { face });
                 return Ok(None);
             }
             record_complex_rescue(op, ComplexRescueOutcome::Served);
@@ -152,7 +149,7 @@ fn rescue_from(
                 Err(nm)
             }
             other => {
-                record_complex_rescue(op, ComplexRescueOutcome::Declined(other.to_string()));
+                record_complex_rescue(op, ComplexRescueOutcome::Declined(other));
                 Ok(None)
             }
         },

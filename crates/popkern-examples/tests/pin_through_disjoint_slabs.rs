@@ -4,7 +4,6 @@
 //! print-in-place hinge's integral pin is this boolean: one pin
 //! through every knuckle of leaf A, exposed in leaf B's zones.
 
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -120,7 +119,6 @@ fn a_pin_through_several_disjoint_teeth_unions_watertight() {
     ];
     for (teeth, z0, z1) in cases {
         let label = format!("{} teeth, pin z [{z0}, {z1}]", teeth.len());
-        let _ = take_merge_fallback_events();
         let result = boolean(BoolOperation::Union, comb(teeth), pin(z0, z1), tol(), None)
             .unwrap_or_else(|e| panic!("{label}: {e}"));
         result

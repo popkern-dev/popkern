@@ -38,7 +38,7 @@ const PROBE_BUDGET: usize = 48;
 
 /// What the probes of one body against another found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) struct ProbeTally {
+pub struct ProbeTally {
     /// Probes classified.
     pub probes: usize,
     /// Probes inside the other body.

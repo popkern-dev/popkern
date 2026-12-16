@@ -18,7 +18,7 @@
 //! the validator's pair scan, run at twice the tolerance, read faces
 //! 1.5e-6 apart as one lying on the other.
 
-use popkern_bool::sub_tolerance::{SubToleranceKind, take_sub_tolerance_events};
+use popkern_bool::sub_tolerance::SubToleranceKind;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -109,7 +109,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                         slack: 0.0,
                     }
                 };
-                let _ = take_sub_tolerance_events();
+                let decisions = popkern_core::decision::Recording::start();
                 problems.extend(check(
                     &name("union"),
                     boolean(BoolOperation::Union, a(), b(), tol, None),
@@ -118,7 +118,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 ));
                 // A slot set at a gap is reported closed; blocks set
                 // flush, or apart, or overlapping, have none.
-                let slots = take_sub_tolerance_events()
+                let slots = popkern_bool::decision::BoolDecision::sub_tolerance(&decisions.log())
                     .into_iter()
                     .filter(|e| e.kind == SubToleranceKind::SlotClosed)
                     .collect::<Vec<_>>();

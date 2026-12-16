@@ -132,10 +132,12 @@ pub(super) fn select_and_serve(
                         None => Some((r, carried)),
                         Some(fh) => {
                             let why = format!("face {fh:?} pcurve-incomplete after recompute");
-                            cellular_error = Some(BoolError::ValidationFailed(why.clone()));
+                            cellular_error = Some(BoolError::ValidationFailed(why));
                             crate::merge_fallback::record_merge_fallback(
                                 op,
-                                crate::merge_fallback::MergeFallbackReason::CellularInvalid(why),
+                                crate::merge_fallback::MergeFallbackReason::PcurveIncomplete {
+                                    face: fh,
+                                },
                             );
                             None
                         }
@@ -148,7 +150,7 @@ pub(super) fn select_and_serve(
                     )));
                     crate::merge_fallback::record_merge_fallback(
                         op,
-                        crate::merge_fallback::MergeFallbackReason::CellularInvalid(e.to_string()),
+                        crate::merge_fallback::MergeFallbackReason::CellularInvalid(e),
                     );
                     None
                 }
@@ -157,7 +159,7 @@ pub(super) fn select_and_serve(
                 let e = diag.into_error();
                 crate::merge_fallback::record_merge_fallback(
                     op,
-                    crate::merge_fallback::MergeFallbackReason::CellularError(e.to_string()),
+                    crate::merge_fallback::MergeFallbackReason::CellularError(e.clone()),
                 );
                 cellular_error = Some(e);
                 None
@@ -277,9 +279,7 @@ pub(super) fn select_and_serve(
                     .map_err(|e| {
                         crate::complex_shadow::record_complex_rescue(
                             op,
-                            crate::complex_shadow::ComplexRescueOutcome::SplitRejected(
-                                e.to_string(),
-                            ),
+                            crate::complex_shadow::ComplexRescueOutcome::SplitRejected(e),
                         );
                         nm
                     })
@@ -295,9 +295,7 @@ pub(super) fn select_and_serve(
     }
     crate::merge_fallback::record_merge_fallback(
         op,
-        crate::merge_fallback::MergeFallbackReason::CellularInvalid(format!(
-            "served body carries {open} free half-edge(s) after post-processing"
-        )),
+        crate::merge_fallback::MergeFallbackReason::FreeHalfEdges { open },
     );
     Err(unclosed(open))
 }

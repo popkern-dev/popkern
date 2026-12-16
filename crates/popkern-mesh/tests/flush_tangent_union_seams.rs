@@ -25,8 +25,6 @@
 //! orientation flags: the caps stayed split (8 faces) at every such
 //! placement (PK-778).
 
-use popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events;
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
@@ -103,8 +101,7 @@ fn a_seamed_rod_unions_with_the_flush_tangent_box_wherever_its_seam_lies() {
     // the coplanar overlap, and on the far side.
     for k in -6..=18 {
         let seam_deg = 15.0 * k as f64;
-        let _ = take_merge_fallback_events();
-        let _ = take_chart_walk_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let served = boolean(
             BoolOperation::Union,
             seamed_rod(seam_deg),
@@ -123,8 +120,8 @@ fn a_seamed_rod_unions_with_the_flush_tangent_box_wherever_its_seam_lies() {
             failures.push(format!("{seam_deg}°: invalid {e}"));
             continue;
         }
-        let merges = take_merge_fallback_events();
-        let walks = take_chart_walk_fallback_events();
+        let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
         if !merges.is_empty() || !walks.is_empty() {
             failures.push(format!("{seam_deg}°: fallbacks {merges:?} {walks:?}"));
         }

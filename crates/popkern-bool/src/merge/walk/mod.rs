@@ -24,6 +24,7 @@ pub(crate) mod chart_seam_axes;
 mod chart_seam_reach;
 pub(crate) mod chart_singular_nodes;
 pub(crate) mod chart_subdivision;
+pub(crate) mod chart_subdivision_issue;
 pub(crate) mod chart_walk;
 #[cfg(test)]
 mod chart_walk_tests;
@@ -78,7 +79,7 @@ pub(crate) fn walk_all_fragments_ext(
     coincident_interface: bool,
     chart_primary: bool,
     overlap_pairs: &[crate::merge::graph::FacePair],
-    walk_fallbacks: &mut Vec<(FaceRef, String)>,
+    walk_fallbacks: &mut Vec<(FaceRef, crate::chart_walk_fallback::ChartWalkFallbackReason)>,
     identity: Option<&OperandHalfEdgeMaps<'_>>,
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> Vec<Fragment> {
@@ -169,7 +170,7 @@ struct FaceWalk<'g, 'o> {
     tolerance: &'g popkern_core::tolerance::Tolerance,
     fragments: &'o mut Vec<Fragment>,
     chart_views: &'o mut popkern_math::hash::FastHashMap<FaceRef, fragment_chart::WalkView>,
-    walk_fallbacks: &'o mut Vec<(FaceRef, String)>,
+    walk_fallbacks: &'o mut Vec<(FaceRef, crate::chart_walk_fallback::ChartWalkFallbackReason)>,
 }
 
 /// Walk one face's half-edges `he_indices` into fragments appended to
@@ -386,18 +387,27 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
                     }
                 }
             } else {
-                walk_fallbacks.push((*face_ref, "chart orbit collision".to_string()));
+                walk_fallbacks.push((
+                    *face_ref,
+                    crate::chart_walk_fallback::ChartWalkFallbackReason::OrbitCollision,
+                ));
                 if popkern_core::trace::trace_enabled("boolean") {
                     eprintln!("  [walk] {face_ref:?}: chart orbit collision — 3D-Newell fallback");
                 }
             }
         } else {
-            let issues: Vec<String> = sub.report.issues.iter().map(|i| i.to_string()).collect();
-            walk_fallbacks.push((*face_ref, issues.join("; ")));
+            walk_fallbacks.push((
+                *face_ref,
+                crate::chart_walk_fallback::ChartWalkFallbackReason::Subdivision(
+                    sub.report.issues.clone(),
+                ),
+            ));
             if popkern_core::trace::trace_enabled("boolean") {
                 eprintln!(
                     "  [walk] {face_ref:?}: chart substrate incomplete — 3D-Newell fallback ({})",
-                    issues.join("; ")
+                    crate::chart_walk_fallback::ChartWalkFallbackReason::Subdivision(
+                        sub.report.issues.clone()
+                    )
                 );
             }
         }

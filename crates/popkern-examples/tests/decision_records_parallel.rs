@@ -62,8 +62,8 @@ fn decisions_in_parallel_stages_come_back_in_sequential_order() {
         for run in 0..10 {
             let parallel = on_pool(8);
             assert_eq!(
-                parallel.rendered(),
-                serial.rendered(),
+                parallel.comparable(),
+                serial.comparable(),
                 "run {run}: eight threads recorded a different log"
             );
         }
@@ -78,6 +78,6 @@ fn a_cancellable_operation_brings_its_decisions_back_from_its_worker() {
         let (outcome, via_worker) = decision::record(|| run_detach_on_cancel(&token, run_boolean));
         assert!(matches!(outcome, DetachOutcome::Completed(_)));
         assert!(!direct.is_empty());
-        assert_eq!(via_worker.rendered(), direct.rendered());
+        assert_eq!(via_worker.comparable(), direct.comparable());
     });
 }

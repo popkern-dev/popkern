@@ -30,6 +30,7 @@
 pub mod builders;
 mod builders_shank;
 mod closed_side_census_probe;
+pub mod decision;
 #[cfg(test)]
 mod deep_plunge_probe_tests;
 pub mod drive;
@@ -73,7 +74,7 @@ pub use heads::{HeadDrive, HeadStyle, ScrewParams, screw};
 pub use holes::{ClearanceHoleOptions, HoleDepth, TapOptions};
 pub use spec::{Handedness, ThreadSpec};
 pub use standards::ClearanceFit;
-pub use tap_tool::{TapToolFallback, take_tap_tool_fallbacks};
+pub use tap_tool::TapToolFallback;
 
 /// Errors from fastener specification and construction.
 ///

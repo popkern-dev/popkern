@@ -64,14 +64,14 @@ pub fn on_touch(
 /// excuses nothing: the wedges are measured too ([`wedge_too_thin`]; 4330's
 /// thinnest stands 1.24 tolerances open where a rim ends it, and its
 /// decline is right though a sliver beside the touch was dropped).
-/// Drains the process's
-/// sub-tolerance events.
+/// Reads the boolean's sub-tolerance decisions from `decisions`.
 pub fn unless_wedge_vanished(
     want: super::judge::Want,
     placed: &super::scene::Placed,
     scene: &super::scene::Scene,
+    decisions: &popkern_core::decision::DecisionLog,
 ) -> super::judge::Want {
-    let events = popkern_bool::sub_tolerance::take_sub_tolerance_events();
+    let events = popkern_bool::decision::BoolDecision::sub_tolerance(decisions);
     if want != super::judge::Want::NonManifold {
         return want;
     }

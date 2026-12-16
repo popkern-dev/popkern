@@ -9,42 +9,60 @@
 //! and its removal untestable (PK-750: a rod wall whose seam a cut line
 //! took over walked on the fallback with every gate green).
 //!
-//! The registry is process-global and drained by
-//! [`take_chart_walk_fallback_events`], like
-//! [`crate::merge_fallback`].
+//! Each fallback is a decision record
+//! ([`crate::decision::BoolDecision::ChartWalkFallback`], read from a
+//! caller's log with `BoolDecision::chart_walk_fallbacks`).
 
 use crate::merge::graph::Operand;
-use std::sync::Mutex;
+pub use crate::merge::walk::chart_subdivision::SubdivisionIssue;
+
+/// Why the chart substrate declined a face.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChartWalkFallbackReason {
+    /// The walk's orbits collided in the chart.
+    OrbitCollision,
+    /// The chart subdivision has structural defects.
+    Subdivision(Vec<SubdivisionIssue>),
+}
+
+impl std::fmt::Display for ChartWalkFallbackReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::OrbitCollision => f.write_str("chart orbit collision"),
+            Self::Subdivision(issues) => {
+                for (i, issue) in issues.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str("; ")?;
+                    }
+                    write!(f, "{issue}")?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
 
 /// One face that walked on the 3D-Newell fallback.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ChartWalkFallbackEvent {
     /// Whether the face belongs to the first operand (else the second).
     pub operand_a: bool,
     /// The face, in its operand's BRep.
     pub face: popkern_core::topology::FaceHandle,
     /// Why the chart substrate declined.
-    pub reason: String,
+    pub reason: ChartWalkFallbackReason,
 }
 
-static EVENTS: Mutex<Vec<ChartWalkFallbackEvent>> = Mutex::new(Vec::new());
-
-/// Record one face's chart-walk fallback.
-pub(crate) fn record_chart_walk_fallback(face: &crate::merge::graph::FaceRef, reason: &str) {
-    if let Ok(mut events) = EVENTS.lock() {
-        events.push(ChartWalkFallbackEvent {
+/// Record one face's chart-walk fallback as a decision.
+pub(crate) fn record_chart_walk_fallback(
+    face: &crate::merge::graph::FaceRef,
+    reason: ChartWalkFallbackReason,
+) {
+    popkern_core::decision::emit(crate::decision::BoolDecision::ChartWalkFallback(
+        ChartWalkFallbackEvent {
             operand_a: face.operand == Operand::A,
             face: face.face,
-            reason: reason.to_string(),
-        });
-    }
-}
-
-/// Drain and return every chart-walk fallback recorded by this process
-/// since the last call.
-pub fn take_chart_walk_fallback_events() -> Vec<ChartWalkFallbackEvent> {
-    EVENTS
-        .lock()
-        .map(|mut events| std::mem::take(&mut *events))
-        .unwrap_or_default()
+            reason,
+        },
+    ));
 }

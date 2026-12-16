@@ -21,7 +21,7 @@ use super::{FacePairTask, PairInputs};
 /// other there: found by the face-pair pass where the pair meets in no
 /// curve.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct FaceContact {
+pub struct FaceContact {
     /// Operand A's face.
     pub face_a: FaceHandle,
     /// Operand B's face.
@@ -236,14 +236,14 @@ pub(super) fn discover(
             });
         }
     }
-    if std::env::var_os("POPKERN_COMPLEX_SHADOW_LOG").is_some() && !unique.is_empty() {
-        let searched = searches.iter().flatten().count();
-        let contacts: usize = searches.iter().flatten().map(|s| s.contacts.len()).sum();
-        crate::complex_shadow::append_log_line(&format!(
-            "ContactDiscovery pairs {} searched {searched} contacts {contacts} kept {} solve_ms {solve_ms:.2}",
-            unique.len(),
-            out.len(),
-        ));
+    if !unique.is_empty() {
+        popkern_core::decision::emit(crate::decision::BoolDecision::ContactDiscovery {
+            pairs: unique.len(),
+            searched: searches.iter().flatten().count(),
+            contacts: searches.iter().flatten().map(|s| s.contacts.len()).sum(),
+            kept: out.len(),
+            solve_ms,
+        });
     }
     (out, curves, undecided, crossings)
 }

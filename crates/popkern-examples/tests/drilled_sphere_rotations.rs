@@ -41,6 +41,7 @@ fn rotations() -> Vec<(&'static str, Transform3)> {
 
 #[test]
 fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
+    let decisions = popkern_core::decision::Recording::start();
     let tol = Tolerance::default();
     // Two caps of height 0.5 - sqrt(0.21) leave the radius-0.5 sphere.
     let want = PI - 2.0 * 2.0 * PI * 0.5 * (0.5 - 0.21_f64.sqrt());
@@ -90,7 +91,7 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
             );
         }
     }
-    let declines = popkern_bool::merge_fallback::take_merge_fallback_events();
+    let declines = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(
         declines.is_empty(),
         "the cellular stage serves every case: {declines:?}"

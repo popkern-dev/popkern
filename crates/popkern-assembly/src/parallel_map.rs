@@ -27,29 +27,33 @@ where
         if workers > 1 {
             let next = AtomicUsize::new(0);
             let (f, next) = (&f, &next);
-            let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
-                let handles: Vec<_> = (0..workers)
-                    .map(|_| {
-                        scope.spawn(move || {
-                            let mut out = Vec::new();
-                            loop {
-                                let i = next.fetch_add(1, Ordering::Relaxed);
-                                let Some(item) = items.get(i) else {
-                                    break;
-                                };
-                                out.push((i, f(item)));
-                            }
-                            out
+            let mut done: Vec<(usize, (R, popkern_core::decision::DecisionLog))> =
+                std::thread::scope(|scope| {
+                    let handles: Vec<_> = (0..workers)
+                        .map(|_| {
+                            scope.spawn(move || {
+                                let mut out = Vec::new();
+                                loop {
+                                    let i = next.fetch_add(1, Ordering::Relaxed);
+                                    let Some(item) = items.get(i) else {
+                                        break;
+                                    };
+                                    // A pair's boolean decides things: its
+                                    // decisions return with it and are placed
+                                    // in item order below.
+                                    out.push((i, popkern_core::decision::capture(|| f(item))));
+                                }
+                                out
+                            })
                         })
-                    })
-                    .collect();
-                handles
-                    .into_iter()
-                    .flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
-                    .collect()
-            });
+                        .collect();
+                    handles
+                        .into_iter()
+                        .flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+                        .collect()
+                });
             done.sort_unstable_by_key(|(i, _)| *i);
-            return done.into_iter().map(|(_, r)| r).collect();
+            return popkern_core::decision::extend_each(done.into_iter().map(|(_, r)| r).collect());
         }
     }
     items.iter().map(f).collect()

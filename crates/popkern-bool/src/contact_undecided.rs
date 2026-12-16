@@ -37,10 +37,10 @@ pub(crate) fn decline_uncarried(
             })
     };
     let (c, reason) = undecided.iter().find(|(c, _)| !carried(c))?;
-    crate::complex_shadow::append_log_line(&format!(
-        "UndecidedContact faces {:?} {:?} at {:?} gap {:.3e}: {reason}",
-        c.face_a, c.face_b, c.point, c.gap
-    ));
+    popkern_core::decision::emit(crate::decision::BoolDecision::UndecidedContact {
+        contact: c.clone(),
+        reason: reason.clone(),
+    });
     let error = BoolError::UndecidedContact {
         location: c.point,
         faces: (c.face_a, c.face_b),

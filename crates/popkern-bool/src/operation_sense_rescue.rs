@@ -90,7 +90,9 @@ pub(crate) fn execute_boolean_touches(
             // A recorded rung (decision registry, the relation of bodies
             // meeting in no curve): the pipeline's decline, answered by
             // where the operands touch.
-            crate::complex_shadow::append_log_line(&format!("TouchingUnionAnswer {e}"));
+            popkern_core::decision::emit(crate::decision::BoolDecision::TouchingUnionAnswer {
+                declined: e,
+            });
             // Split: the union of bodies that only touch is the two
             // bodies side by side, meeting at the contacts.
             return match policy {
@@ -149,7 +151,9 @@ pub(crate) fn answer_contacts(
     // bound a piece is two faces (tangency design §6.2, audit G3).
     let parted = served.split_faces_at_pinches();
     if parted > 0 {
-        crate::complex_shadow::append_log_line(&format!("PinchFaceSplit {parted}"));
+        popkern_core::decision::emit(crate::decision::BoolDecision::PinchFaceSplit {
+            faces: parted,
+        });
     }
     crate::postprocess::zero_thickness::repair_identity_copies(&mut served, tolerance);
     if popkern_core::trace::trace_enabled("contacts") {
@@ -166,12 +170,10 @@ pub(crate) fn answer_contacts(
     // the body is wrong under every policy (PK-1409).
     let held: Vec<_> = contacts.iter().chain(&touches.contacts).cloned().collect();
     let unmet = super::tangent_pinch::unmet(&touches.pinches, &held);
-    if let Some(at) = unmet.first() {
-        crate::complex_shadow::append_log_line(&format!(
-            "TangentPinchUnmet {} at {:?}",
-            unmet.len(),
-            at.location
-        ));
+    if !unmet.is_empty() {
+        popkern_core::decision::emit(crate::decision::BoolDecision::TangentPinchUnmet {
+            unmet: unmet.clone(),
+        });
         let contacts = contacts.into_iter().chain(unmet).collect();
         return Err(BoolError::NonManifoldResult { contacts });
     }
@@ -221,7 +223,11 @@ pub(crate) fn marked_with<'a>(
         let mut trial = marked.clone();
         match trial.mark_contact_curve(c) {
             Ok(_) => marked = trial,
-            Err(e) => crate::complex_shadow::append_log_line(&format!("ContactCurveUnmarked {e}")),
+            Err(error) => {
+                popkern_core::decision::emit(crate::decision::BoolDecision::ContactCurveUnmarked {
+                    error,
+                })
+            }
         }
     }
     for &p in &touches.points {
@@ -251,18 +257,17 @@ pub(crate) fn validate_no_missed_contact(served: &BRep, tolerance: &Tolerance) {
     let shell = crate::postprocess::shell_contact::shell_contacts(served, tolerance);
     let (search, contacts) = if shell.is_empty() {
         (
-            "self",
+            crate::decision::MissedContactSearch::SelfContact,
             crate::postprocess::self_contact::self_contacts(served, tolerance),
         )
     } else {
-        ("shell", shell)
+        (crate::decision::MissedContactSearch::Shell, shell)
     };
-    if let Some(c) = contacts.first() {
-        crate::complex_shadow::append_log_line(&format!(
-            "MissedContact {search} {} at {:?}",
-            contacts.len(),
-            c.location
-        ));
+    if !contacts.is_empty() {
+        popkern_core::decision::emit(crate::decision::BoolDecision::MissedContact {
+            search,
+            contacts,
+        });
     }
 }
 

@@ -90,7 +90,7 @@ pub(crate) struct VertexGroup {
 
 /// A resolution that cannot commit its vertices.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum ResolutionDecline {
+pub enum ResolutionDecline {
     /// A candidate touches a group only the growth cap keeps it out of.
     ToleranceGrowthExceeded {
         /// The group.

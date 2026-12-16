@@ -1,8 +1,10 @@
 //! Running a scene and judging it (design §6.2, §6.3).
 
+use super::judge_contact::unless_wedge_vanished;
 use popkern_bool::{
     BoolError, BoolOperation, BoolOptions, NonManifoldPolicy, boolean_with_options,
 };
+use popkern_core::decision::record;
 use popkern_core::geometry::Point3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
@@ -266,10 +268,8 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
         Err(e) => format!("{e}"),
     };
     for op in super::judge::OPS {
-        let _ = popkern_bool::sub_tolerance::take_sub_tolerance_events();
-        let result = run(&placed, op, NonManifoldPolicy::Decline, tol);
-        let expect =
-            super::judge_contact::unless_wedge_vanished(want(scene, op, va, vb), &placed, scene);
+        let (result, log) = record(|| run(&placed, op, NonManifoldPolicy::Decline, tol));
+        let expect = unless_wedge_vanished(want(scene, op, va, vb), &placed, scene, &log);
         if op == Op::Union {
             union_sig = Some(sig(&result));
         }

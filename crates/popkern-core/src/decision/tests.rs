@@ -202,3 +202,34 @@ fn core_sites_render_their_lines_unchanged() {
         assert_eq!(detail.render(), line);
     }
 }
+
+#[test]
+fn a_recording_reads_what_ran_since_its_last_take_and_passes_the_rest_up() {
+    let ((), outer) = record(|| {
+        let mut recording = Recording::start();
+        emit(Probe::Fell(1));
+        assert_eq!(values(&recording.log()), vec![Probe::Fell(1)]);
+        assert_eq!(values(&recording.take()), vec![Probe::Fell(1)]);
+        emit(Probe::Looked(2));
+        assert_eq!(values(&recording.take()), vec![Probe::Looked(2)]);
+        emit(Probe::Fell(3));
+        drop(recording);
+        emit(Probe::Looked(4));
+    });
+    // Taken records were the recording's; what it still held when it
+    // closed passed up, as a `record` scope's do.
+    assert_eq!(values(&outer), vec![Probe::Fell(3), Probe::Looked(4)]);
+    assert_eq!(super::scope::open_scopes(), 0);
+}
+
+/// Popkern run on a caller's own pool with nobody recording is not a
+/// forgotten capture: no scope is open anywhere, so nothing is caught.
+#[cfg(feature = "parallel")]
+#[test]
+fn an_emission_on_a_worker_with_nobody_listening_is_not_caught() {
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(2)
+        .build()
+        .expect("pool");
+    pool.install(|| rayon::join(|| emit(Probe::Fell(9)), || ()));
+}

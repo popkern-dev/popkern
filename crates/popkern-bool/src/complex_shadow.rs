@@ -3,17 +3,31 @@
 //!
 //! With `POPKERN_COMPLEX_SHADOW=1` every cellular boolean also
 //! classifies its fragments through the cell complex and records how
-//! the two verdicts compare. Nothing served changes. The registry is
-//! process-global and drained by [`take_complex_shadow_events`]; the
-//! suite-wide measurement (walk completeness, agreement, ray counts)
-//! reads it.
+//! the two verdicts compare. Nothing served changes. Each comparison
+//! and each complex rescue is a decision record
+//! ([`crate::decision::BoolDecision`]); the suite-wide measurement (walk
+//! completeness, agreement, ray counts) reads them from a log.
 
-use std::sync::Mutex;
+use crate::error::{BoolError, BoolOperation};
+use popkern_core::error::ValidationError;
+use popkern_core::topology::FaceHandle;
 
-use crate::error::BoolOperation;
+/// Why classification through the complex declined, held typed. The
+/// decline's types are the complex's own; outside popkern-bool it reads
+/// through `Debug`.
+#[derive(Clone, PartialEq)]
+pub struct ComplexDeclineEvidence(pub(crate) crate::complex::pipeline::ComplexDecline);
+
+impl std::fmt::Debug for ComplexDeclineEvidence {
+    /// The decline's debug form, quoted: the shadow line's spelling from
+    /// when it was carried as text.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", format!("{:?}", self.0))
+    }
+}
 
 /// How the complex verdict compared with the cellular one.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ComplexShadowOutcome {
     /// Identical keep/flip for every fragment.
     Agree,
@@ -22,8 +36,8 @@ pub enum ComplexShadowOutcome {
         /// Fragment indices whose keep or flip differ, each with how.
         fragments: Vec<(usize, ShadowDifference)>,
     },
-    /// The complex declined; the decline's debug form.
-    Declined(String),
+    /// The complex declined.
+    Declined(ComplexDeclineEvidence),
 }
 
 /// How the complex's verdict on one fragment differs from the cellular
@@ -69,24 +83,28 @@ pub struct ComplexShadowEvent {
     pub nonmanifold: (usize, usize),
 }
 
-static EVENTS: Mutex<Vec<ComplexShadowEvent>> = Mutex::new(Vec::new());
-
 /// What the complex did where the cellular classifier could not serve.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum ComplexRescueOutcome {
     /// It served the boolean.
     Served,
     /// Its selected boundary is non-manifold: the boolean declines
     /// unless graph-merge produces a body `validate_all` accepts.
     NonManifold,
-    /// It declined (the decline's display form); graph-merge follows.
-    Declined(String),
-    /// Its body failed the cellular acceptance; graph-merge follows.
-    Invalid(String),
+    /// It declined; graph-merge follows.
+    Declined(BoolError),
+    /// Its body failed validation; graph-merge follows.
+    Invalid(ValidationError),
+    /// A face of its body still had no pcurve after the recompute;
+    /// graph-merge follows.
+    PcurveIncomplete {
+        /// The face.
+        face: FaceHandle,
+    },
     /// Its split of a non-manifold boundary served, but the pieces
     /// failed `validate_all` with their contacts recorded; graph-merge's
     /// coincident copies follow.
-    SplitRejected(String),
+    SplitRejected(BoolError),
 }
 
 /// One complex rescue attempt.
@@ -98,15 +116,13 @@ pub struct ComplexRescueEvent {
     pub outcome: ComplexRescueOutcome,
 }
 
-static RESCUES: Mutex<Vec<ComplexRescueEvent>> = Mutex::new(Vec::new());
-
-/// Record a rescue attempt (and say it once on stderr: a rescue changes
-/// which classifier served the result).
+/// Record a rescue attempt as a decision (and say it once on stderr: a
+/// rescue changes which classifier served the result).
 pub(crate) fn record_complex_rescue(operation: BoolOperation, outcome: ComplexRescueOutcome) {
     eprintln!("[boolean] complex rescue ({operation:?}): {outcome:?}");
-    if let Ok(mut events) = RESCUES.lock() {
-        events.push(ComplexRescueEvent { operation, outcome });
-    }
+    popkern_core::decision::emit(crate::decision::BoolDecision::ComplexRescue(
+        ComplexRescueEvent { operation, outcome },
+    ));
 }
 
 /// Record that the complex, serving as the primary classifier, declined
@@ -116,22 +132,17 @@ pub(crate) fn record_complex_primary_fallback(
     operation: BoolOperation,
     diag: &crate::error::BoolDiagnostics,
 ) {
-    let reason = diag
-        .error
-        .as_ref()
-        .map_or_else(|| "no error".to_string(), |e| e.to_string());
     if popkern_core::trace::trace_enabled("complex") {
+        let reason = diag
+            .error
+            .as_ref()
+            .map_or_else(|| "no error".to_string(), |e| e.to_string());
         eprintln!("[complex] primary declined ({operation:?}), cellular decides: {reason}");
     }
-    append_log_line(&format!("PrimaryFallback {operation:?} {reason}"));
-}
-
-/// Drain every rescue attempt recorded since the last call.
-pub fn take_complex_rescue_events() -> Vec<ComplexRescueEvent> {
-    RESCUES
-        .lock()
-        .map(|mut events| std::mem::take(&mut *events))
-        .unwrap_or_default()
+    popkern_core::decision::emit(crate::decision::BoolDecision::PrimaryFallback {
+        operation,
+        declined: diag.error.clone(),
+    });
 }
 
 /// Whether shadow lines are written for this process
@@ -146,38 +157,25 @@ pub(crate) fn shadow_enabled() -> bool {
     std::env::var_os("POPKERN_COMPLEX_SHADOW").is_some_and(|v| v == "1")
 }
 
-/// Log that a pass the vertex table's resolution subsumes changed
+/// Record that a pass the vertex table's resolution subsumes changed
 /// something (`count` edits, the largest `moved` distance): plan §4.3a
 /// retires each only when its counter reads 0 over the suite.
-pub(crate) fn subsumed_pass_fired(pass: &str, count: usize, moved: f64) {
+pub(crate) fn subsumed_pass_fired(pass: &'static str, count: usize, moved: f64) {
     if count > 0 {
-        append_log_line(&format!("SubsumedPass {pass} {count} {moved:.3e}"));
+        popkern_core::decision::emit(crate::decision::BoolDecision::SubsumedPass {
+            pass,
+            count,
+            moved,
+        });
     }
 }
 
-/// Append `line` to `POPKERN_COMPLEX_SHADOW_LOG`, when set
-/// (`popkern_core::trace::shadow_line`).
-pub(crate) fn append_log_line(line: &str) {
-    popkern_core::trace::shadow_line(line);
-}
-
-/// Record one comparison. With `POPKERN_COMPLEX_SHADOW_LOG=<path>` the
-/// event is also appended to that file as one line, so a whole
-/// test-suite run (one process per test) can be measured at once.
+/// Record one comparison as a decision (with a shadow file named, it is
+/// also appended to it as one line, so a whole test-suite run, one
+/// process per test, can be measured at once).
 pub(crate) fn record_complex_shadow(event: ComplexShadowEvent) {
     if popkern_core::trace::trace_enabled("complex") {
         eprintln!("[complex] shadow {event:?}");
     }
-    append_log_line(&format!("{event:?}"));
-    if let Ok(mut events) = EVENTS.lock() {
-        events.push(event);
-    }
-}
-
-/// Drain every shadow comparison recorded since the last call.
-pub fn take_complex_shadow_events() -> Vec<ComplexShadowEvent> {
-    EVENTS
-        .lock()
-        .map(|mut events| std::mem::take(&mut *events))
-        .unwrap_or_default()
+    popkern_core::decision::emit(crate::decision::BoolDecision::ComplexShadow(event));
 }

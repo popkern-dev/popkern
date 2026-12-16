@@ -37,7 +37,10 @@ pub(super) fn solid_pieces(
 
 /// Record that `kind` fell back from the complex after `decline`.
 pub(super) fn log_fallback(kind: super::SheetOperationKind, decline: &BoolError) {
-    crate::complex_shadow::append_log_line(&format!("PartitionFallback sheet {kind:?}: {decline}"));
+    popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallbackSheet {
+        kind,
+        declined: decline.clone(),
+    });
 }
 
 /// A one-face sheet for the constructors' two-face form (a front face

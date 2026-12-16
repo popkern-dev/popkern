@@ -12,7 +12,8 @@
 
 use popkern_bool::BoolOptions;
 use popkern_bool::partition::{SetExpr, nary_boolean, nary_boolean_where, partition};
-use popkern_bool::sub_tolerance::{SubToleranceKind, take_sub_tolerance_events};
+use popkern_bool::sub_tolerance::SubToleranceKind;
+use popkern_core::decision::Recording;
 use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -31,9 +32,10 @@ fn block(x0: f64, tol: Tolerance, place: &Transform3) -> BRep {
         .expect("block")
 }
 
-/// The widths of the slots recorded since the last drain.
-fn slots() -> Vec<f64> {
-    take_sub_tolerance_events()
+/// The widths of the slots recorded since the last call (the call takes
+/// them).
+fn slots(decisions: &mut Recording) -> Vec<f64> {
+    popkern_bool::decision::BoolDecision::sub_tolerance(&decisions.take())
         .into_iter()
         .filter(|e| e.kind == SubToleranceKind::SlotClosed)
         .map(|e| e.measured_width)
@@ -48,6 +50,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
             .expect("axis");
     let options = BoolOptions::default();
     let mut problems = Vec::new();
+    let mut decisions = Recording::start();
     for (place_name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for gap in [0.0, 5e-7, 1e-6, 1e-5] {
             let blocks: Vec<BRep> = (0..3)
@@ -66,7 +69,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
             ];
             for (expr_name, expr, kept) in cases {
                 let name = format!("{place_name} gap {gap:e} {expr_name}");
-                let _ = slots();
+                let _ = slots(&mut decisions);
                 match nary_boolean(&refs, &expr, tol, &options) {
                     Ok(body) => {
                         if let Some(first) = body.validate_all().first() {
@@ -76,16 +79,16 @@ fn an_nary_selection_reports_each_gap_it_closes() {
                     Err(e) => problems.push(format!("{name}: declined {e}")),
                 }
                 let want = if closes { kept } else { 0 };
-                let got = slots();
+                let got = slots(&mut decisions);
                 if got.len() != want || got.iter().any(|w| (w - gap).abs() > 1e-6 * gap) {
                     problems.push(format!("{name}: slots {got:?}, want {want} of {gap:e}"));
                 }
             }
             // The predicate form and a partition selected directly.
-            let _ = slots();
+            let _ = slots(&mut decisions);
             let any = nary_boolean_where(&refs, |m| !m.is_empty(), tol, &options);
             let want = if closes { 2 } else { 0 };
-            let got = slots();
+            let got = slots(&mut decisions);
             if any.is_err() || got.len() != want {
                 problems.push(format!(
                     "{place_name} gap {gap:e} where: {:?}, slots {got:?}",
@@ -93,7 +96,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
                 ));
             }
             let selected = partition(&refs, tol).and_then(|p| p.select(&SetExpr::Any, &options));
-            let got = slots();
+            let got = slots(&mut decisions);
             if selected.is_err() || got.len() != want {
                 problems.push(format!(
                     "{place_name} gap {gap:e} select: {:?}, slots {got:?}",

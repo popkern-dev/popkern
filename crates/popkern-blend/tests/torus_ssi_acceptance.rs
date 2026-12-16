@@ -445,8 +445,7 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     let tol = Tolerance::default();
     let part = rim_filleted_cylinder(tol);
     let cutter = single_bite_cutter(tol);
-    let _ = popkern_bool::complex_shadow::take_complex_shadow_events();
-    let _ = popkern_bool::complex_shadow::take_complex_rescue_events();
+    let decisions = popkern_core::decision::Recording::start();
     // The cellular classifier serves and the complex shadows it: the
     // complex made the rescue for this call (complex-primary, the
     // default, records no shadow).
@@ -459,9 +458,9 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     unsafe { std::env::remove_var("POPKERN_COMPLEX_SHADOW") };
     let body = cut.expect("the single bite serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let rescues = popkern_bool::complex_shadow::take_complex_rescue_events();
+    let rescues = popkern_bool::decision::BoolDecision::complex_rescues(&decisions.log());
     assert!(rescues.is_empty(), "cellular declined: {rescues:?}");
-    let shadow = popkern_bool::complex_shadow::take_complex_shadow_events();
+    let shadow = popkern_bool::decision::BoolDecision::complex_shadows(&decisions.log());
     assert!(
         !shadow.is_empty()
             && shadow

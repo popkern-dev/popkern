@@ -10,10 +10,9 @@
 //! wall of an 80 mm thread for two days, taking its merge stage from
 //! 1.5 s to 30 s, and only the release perf gate noticed (PK-786).
 //!
-//! The registry is process-global and drained by
-//! [`take_propagation_declines`], like `merge_fallback`.
-
-use std::sync::Mutex;
+//! Each decline is a decision record
+//! ([`crate::decision::BoolDecision::PropagationDecline`], read from a
+//! caller's log with `BoolDecision::propagation_declines`).
 
 /// Why a propagation component declined to the per-fragment path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,27 +36,16 @@ pub struct PropagationDecline {
     pub reason: PropagationDeclineReason,
 }
 
-static DECLINES: Mutex<Vec<PropagationDecline>> = Mutex::new(Vec::new());
-
-/// Record a decline: append to the process registry and say so once
-/// on stderr. A decline is a cost cliff, so it is never silent.
+/// Record a decline as a decision and say so once on stderr. A
+/// decline is a cost cliff, so it is never silent.
 pub(crate) fn record_propagation_decline(component_size: usize, reason: PropagationDeclineReason) {
     eprintln!(
         "[boolean] verdict propagation declined for a component of {component_size} fragments: {reason:?}"
     );
-    if let Ok(mut declines) = DECLINES.lock() {
-        declines.push(PropagationDecline {
+    popkern_core::decision::emit(crate::decision::BoolDecision::PropagationDecline(
+        PropagationDecline {
             component_size,
             reason,
-        });
-    }
-}
-
-/// Drain and return every decline recorded by this process since the
-/// last call. Empty when every planned component propagated.
-pub fn take_propagation_declines() -> Vec<PropagationDecline> {
-    DECLINES
-        .lock()
-        .map(|mut declines| std::mem::take(&mut *declines))
-        .unwrap_or_default()
+        },
+    ));
 }

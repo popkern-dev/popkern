@@ -7,7 +7,7 @@ mod validation_error;
 pub use validation_error::{RegionDefect, ValidationError};
 
 /// Errors from healing analysis and repair operations.
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, Error)]
 pub enum HealingError {
     /// Gap repair failed on a specific edge.
     #[error("gap repair failed on edge {edge:?}: {reason}")]
@@ -62,7 +62,7 @@ pub enum HealingError {
 }
 
 /// Top-level error type for popkern-core operations.
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, Error)]
 pub enum CoreError {
     /// A validation check failed.
     #[error(transparent)]

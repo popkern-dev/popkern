@@ -50,16 +50,19 @@ pub(super) fn handle_no_intersection(
     let relation = match contact_sides::decide(sides, probed) {
         contact_sides::Decision::Serve(r) => {
             if probed.is_none() {
-                crate::complex_shadow::append_log_line(&format!(
-                    "ContactSidesDecided {r:?} probes {forward:?} {reverse:?}"
-                ));
+                popkern_core::decision::emit(crate::decision::BoolDecision::ContactSidesDecided {
+                    relation: r,
+                    forward,
+                    reverse,
+                });
             }
             Ok(r)
         }
         contact_sides::Decision::Contradicted => {
-            crate::complex_shadow::append_log_line(&format!(
-                "ContactSidesContradicted {sides:?} probes {probed:?}"
-            ));
+            popkern_core::decision::emit(crate::decision::BoolDecision::ContactSidesContradicted {
+                sides,
+                probed,
+            });
             Err(reverse.map_or_else(|| forward.undecided(0), |r| r.undecided(1)))
         }
         contact_sides::Decision::Probes => match (forward.verdict(), probed) {
