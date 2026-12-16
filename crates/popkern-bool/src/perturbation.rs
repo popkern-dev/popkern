@@ -60,7 +60,10 @@ pub fn boolean_with_perturbation(
             }
             // Each retry ladder is logged (observability for the
             // explicit opt-in).
-            crate::complex_shadow::append_log_line(&format!("PerturbationFallback {op:?} {e}"));
+            popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationFallback {
+                operation: op,
+                declined: e,
+            });
         }
     }
 
@@ -94,9 +97,10 @@ pub fn boolean_with_perturbation(
                 // Project result vertices back toward original surfaces.
                 // For small perturbations this is approximately correct.
                 project_back(&mut result, a, b, &tolerance);
-                crate::complex_shadow::append_log_line(&format!(
-                    "PerturbationServed {op:?} offset {offset:?}"
-                ));
+                popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationServed {
+                    operation: op,
+                    offset,
+                });
                 return Ok(result);
             }
             Err(e) => {

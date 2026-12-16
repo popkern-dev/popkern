@@ -114,10 +114,9 @@ pub(super) fn decide(
         table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
     }
     let Some(ends) = table.record_ends(records.len()) else {
-        crate::complex_shadow::append_log_line(&format!(
-            "VertexTableFallback {:?}",
-            table.resolution.as_ref().err()
-        ));
+        popkern_core::decision::emit(crate::decision::BoolDecision::VertexTableFallback {
+            decline: table.resolution.as_ref().err().cloned(),
+        });
         let records = records
             .iter()
             .map(|r| {

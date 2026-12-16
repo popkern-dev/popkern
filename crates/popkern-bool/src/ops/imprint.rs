@@ -198,7 +198,11 @@ fn imprinted(
         match crate::partition::partition(&[target, tool], *tolerance).and_then(|p| p.imprinted(0))
         {
             Ok(body) => return Ok(body),
-            Err(e) => crate::complex_shadow::append_log_line(&format!("ImprintFallback {e}")),
+            Err(declined) => {
+                popkern_core::decision::emit(crate::decision::BoolDecision::ImprintFallback {
+                    declined,
+                })
+            }
         }
     }
     let (imprinted_target, _) =

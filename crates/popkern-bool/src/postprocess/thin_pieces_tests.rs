@@ -34,13 +34,13 @@ fn cube_and_slab_at_a_corner(thickness: f64) -> BRep {
 #[test]
 fn a_shell_under_the_tolerance_touching_at_a_vertex_is_dropped() {
     let tol = Tolerance::default();
-    let _ = crate::sub_tolerance::take_sub_tolerance_events();
+    let decisions = popkern_core::decision::Recording::start();
     let served = drop_thin_shells(cube_and_slab_at_a_corner(0.5e-6), &tol);
     assert_eq!(served.faces.len(), 6);
     assert_eq!(served.body_kind(), BodyKind::Solid);
     let errors = served.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
-    let events = crate::sub_tolerance::take_sub_tolerance_events();
+    let events = crate::decision::BoolDecision::sub_tolerance(&decisions.log());
     let vanished: Vec<_> = events
         .iter()
         .filter(|e| e.kind == SubToleranceKind::PieceVanished)

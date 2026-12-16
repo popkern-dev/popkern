@@ -1,10 +1,42 @@
 //! Decisions made in popkern-bool (`docs/architecture/decision-records.md`):
-//! one variant per site, emitted through `popkern_core::decision::emit`.
+//! one variant per site, emitted through `popkern_core::decision::emit`,
+//! each carrying its evidence as typed data. A decision that wraps an
+//! error carries the error itself.
+//!
+//! [`BoolDecision::render`](DecisionDetail::render) writes the shadow
+//! line each site wrote before records existed, text for text.
 
-use popkern_core::decision::{DecisionDetail, DecisionKind};
+use popkern_core::euler::EulerError;
+use popkern_core::geometry::Vec3;
+
+pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
+pub use crate::complex_shadow::{ComplexRescueEvent, ComplexRescueOutcome, ComplexShadowEvent};
+pub use crate::error::NonManifoldContact;
+pub use crate::error::{BoolError, BoolOperation};
+pub use crate::merge_fallback::{MergeFallbackEvent, MergeFallbackReason};
+pub use crate::operation::contact_sides::{Relation, Sides};
+pub use crate::operation::relation_probes::ProbeTally;
+pub use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
+pub use crate::partition::SetExpr;
+pub use crate::propagation_report::PropagationDecline;
+pub use crate::sheet::SheetOperationKind;
+pub use crate::sub_tolerance::SubToleranceFeature;
+pub use crate::tolerance_zone::pave_blocks::BlockOwner;
+pub use crate::tolerance_zone::resolve::ResolutionDecline;
+pub use crate::tolerance_zone::shadow::ResolutionShadow;
+
+#[path = "decision_detail.rs"]
+mod detail;
+#[path = "decision_evidence.rs"]
+mod evidence;
+#[cfg(test)]
+#[path = "decision_tests.rs"]
+mod tests;
+
+pub use evidence::{BodyCounts, GeneralDeclineCause, MissedContactSearch, OracleVerdict};
 
 /// A decision made in popkern-bool.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum BoolDecision {
     /// An operand's relation to the other body was undecided: no
     /// intersection curve, and its probes disagree or all lie on the
@@ -21,41 +53,182 @@ pub enum BoolDecision {
         /// Probes on its boundary.
         on_boundary: usize,
     },
+    /// The pipeline declined a union of bodies meeting in no curve; it
+    /// was answered by where the operands touch.
+    TouchingUnionAnswer {
+        /// The pipeline's decline.
+        declined: BoolError,
+    },
+    /// Faces whose runs through a pinch vertex each bound a piece were
+    /// split there (canonical form).
+    PinchFaceSplit {
+        /// Faces split.
+        faces: usize,
+    },
+    /// A pinch the operands' tangent crossings make that the result's
+    /// topology does not hold: the body lost an arm and is declined.
+    TangentPinchUnmet {
+        /// The pinches not held.
+        unmet: Vec<NonManifoldContact>,
+    },
+    /// A contact curve core could not imprint was left unmarked
+    /// (recorded temporary containment).
+    ContactCurveUnmarked {
+        /// The imprint's decline.
+        error: EulerError,
+    },
+    /// A post-construction search found a touch construction missed.
+    MissedContact {
+        /// Which search found it.
+        search: MissedContactSearch,
+        /// The touches found.
+        contacts: Vec<NonManifoldContact>,
+    },
+    /// Bodies meeting in no curve were classified by their touches'
+    /// sides, the probes not deciding.
+    ContactSidesDecided {
+        /// The relation the touches say.
+        relation: Relation,
+        /// The first body's probes against the second.
+        forward: ProbeTally,
+        /// The second body's probes against the first, when cast.
+        reverse: Option<ProbeTally>,
+    },
+    /// The touches' sides and the probes contradict each other.
+    ContactSidesContradicted {
+        /// What the touches say.
+        sides: Sides,
+        /// What the probes say.
+        probed: Option<Relation>,
+    },
+    /// A surface contact undecided within the linear reach on both
+    /// faces, with no record of the pair through it: the boolean
+    /// declines (`BoolError::UndecidedContact`).
+    UndecidedContact {
+        /// The contact.
+        contact: FaceContact,
+        /// Why the classifier could not decide.
+        reason: String,
+    },
+    /// The partition's imprint declined; the imprint split the target
+    /// along the intersection curves instead.
+    ImprintFallback {
+        /// The partition's decline.
+        declined: BoolError,
+    },
+    /// The cellular selection did not serve; graph-merge selection
+    /// decided.
+    MergeFallback(MergeFallbackEvent),
+    /// The complex declined; the cellular classifier decided.
+    PrimaryFallback {
+        /// The operation.
+        operation: BoolOperation,
+        /// The complex's decline, when it reported one.
+        declined: Option<BoolError>,
+    },
+    /// The vertex table declined its resolution; graph identity decided.
+    VertexTableFallback {
+        /// The table's decline.
+        decline: Option<ResolutionDecline>,
+    },
+    /// The N-ary partition declined; the pairwise fold (or the
+    /// disjunctive predicate's evaluation) served.
+    PartitionFallback {
+        /// Operand bodies.
+        bodies: usize,
+        /// The selection, or `None` for a predicate selection.
+        expr: Option<SetExpr>,
+        /// The partition's decline.
+        declined: BoolError,
+    },
+    /// The sheet operation's complex route declined; the planar split
+    /// or imprint-and-trim path served.
+    PartitionFallbackSheet {
+        /// The sheet operation.
+        kind: SheetOperationKind,
+        /// The complex route's decline.
+        declined: BoolError,
+    },
+    /// The glue at construction's touches declined; the detecting glue
+    /// decided (recorded temporary containment).
+    GlueAtTouchesFallback {
+        /// The touch glue's decline, or `None` when it glued an
+        /// invalid body.
+        glue: Option<EulerError>,
+    },
+    /// The general policy's glue declined.
+    GeneralDeclined {
+        /// Why.
+        cause: GeneralDeclineCause,
+    },
+    /// Gluing coincident copies declined while reading contacts.
+    CoincidentGlueDeclined {
+        /// The glue's decline.
+        error: EulerError,
+    },
+    /// Vertex and edge copies the identity repair joined.
+    IdentityRepair {
+        /// Entities joined.
+        repaired: usize,
+    },
+    /// The boolean failed and a perturbed retry was tried.
+    PerturbationFallback {
+        /// The operation.
+        operation: BoolOperation,
+        /// The unperturbed boolean's decline.
+        declined: BoolError,
+    },
+    /// A perturbed retry served.
+    PerturbationServed {
+        /// The operation.
+        operation: BoolOperation,
+        /// The offset applied to the second operand.
+        offset: Vec3,
+    },
+    /// A feature at or under the linear tolerance resolved as a
+    /// coincidence.
+    SubTolerance(SubToleranceFeature),
+    /// The chart substrate declined a face; it walked on the 3D-Newell
+    /// fallback.
+    ChartWalkFallback(ChartWalkFallbackEvent),
+    /// A verdict-propagation component declined to per-fragment
+    /// classification.
+    PropagationDecline(PropagationDecline),
+    /// The cell complex's rescue of a cellular decline.
+    ComplexRescue(ComplexRescueEvent),
+    /// One comparison of the complex against the cellular classifier.
+    ComplexShadow(ComplexShadowEvent),
+    /// The vertex table's resolution beside the graph's identity.
+    ResolutionShadow(ResolutionShadow),
+    /// The shortcut oracle's comparison.
+    ShortcutOracle {
+        /// The shortcut.
+        shortcut: &'static str,
+        /// The operation.
+        operation: BoolOperation,
+        /// What it found.
+        verdict: OracleVerdict,
+    },
+    /// A pass the vertex table subsumes changed something.
+    SubsumedPass {
+        /// The pass.
+        pass: &'static str,
+        /// Edits made.
+        count: usize,
+        /// The largest distance moved.
+        moved: f64,
+    },
+    /// The face-pair pass's contact discovery.
+    ContactDiscovery {
+        /// Unique face pairs solved.
+        pairs: usize,
+        /// Pairs searched for contacts.
+        searched: usize,
+        /// Contacts found.
+        contacts: usize,
+        /// Contacts kept.
+        kept: usize,
+        /// Wall time of the solves (a measurement of the run).
+        solve_ms: f64,
+    },
 }
-
-impl DecisionDetail for BoolDecision {
-    fn site(&self) -> &'static str {
-        match self {
-            Self::RelationUndecided { .. } => "BoolError::RelationUndecided",
-        }
-    }
-
-    fn kind(&self) -> DecisionKind {
-        match self {
-            Self::RelationUndecided { .. } => DecisionKind::Undecided,
-        }
-    }
-
-    fn render(&self) -> String {
-        match self {
-            Self::RelationUndecided {
-                operand,
-                probes,
-                inside,
-                outside,
-                on_boundary,
-            } => format!(
-                "Undecided {} operand {operand} probes {probes} in {inside} out {outside} on {on_boundary}",
-                self.site()
-            ),
-        }
-    }
-
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-}
-
-#[cfg(test)]
-#[path = "decision_tests.rs"]
-mod tests;

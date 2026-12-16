@@ -6,8 +6,6 @@
 //! serves on its charts — no graph-merge fallback, no face walked
 //! off-chart — watertight, with one volume.
 
-use popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events;
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
@@ -80,8 +78,7 @@ fn the_boss_unions_from_every_azimuth_across_the_disc_seam() {
     // seam) through a full turn.
     for k in 0..12 {
         let seam = 180.0 + 30.0 * k as f64;
-        let _ = take_merge_fallback_events();
-        let _ = take_chart_walk_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let body = match boolean(
             BoolOperation::Union,
             disc(seam),
@@ -99,8 +96,8 @@ fn the_boss_unions_from_every_azimuth_across_the_disc_seam() {
             failures.push(format!("seam {seam}°: invalid {e}"));
             continue;
         }
-        let merges = take_merge_fallback_events();
-        let walks = take_chart_walk_fallback_events();
+        let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
         if !merges.is_empty() || !walks.is_empty() {
             failures.push(format!("seam {seam}°: fallbacks {merges:?} {walks:?}"));
         }

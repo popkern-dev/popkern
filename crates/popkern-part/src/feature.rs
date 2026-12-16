@@ -42,11 +42,11 @@ impl FeatureLog {
     }
 }
 
-/// What the last boolean resolved under the linear tolerance (PK-1131),
-/// drained from the kernel's registry, as a note for the feature's
-/// summary: empty when nothing was absorbed.
-pub(crate) fn sub_tolerance_note() -> String {
-    popkern_bool::sub_tolerance::take_sub_tolerance_events()
+/// What a boolean resolved under the linear tolerance (PK-1131), read
+/// from its decisions, as a note for the feature's summary: empty when
+/// nothing was absorbed.
+pub(crate) fn sub_tolerance_note(log: &popkern_core::decision::DecisionLog) -> String {
+    popkern_bool::decision::BoolDecision::sub_tolerance(log)
         .iter()
         .map(|e| format!("; warning: {e}"))
         .collect()

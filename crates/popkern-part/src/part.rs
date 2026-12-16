@@ -289,12 +289,12 @@ impl Part {
         run: impl FnOnce(BRep, BRep, Tolerance) -> Result<BRep, popkern_bool::BoolError>,
     ) -> Result<Part, PartError> {
         let tolerance = finer(self.tolerance, other.tolerance);
-        let _stale = crate::feature::sub_tolerance_note();
-        let result = run(self.brep.clone(), other.brep.clone(), tolerance).map_err(|source| {
-            PartError::Boolean {
-                operation: name,
-                source,
-            }
+        let (result, decisions) = popkern_core::decision::record(|| {
+            run(self.brep.clone(), other.brep.clone(), tolerance)
+        });
+        let result = result.map_err(|source| PartError::Boolean {
+            operation: name,
+            source,
         })?;
         let mut part = Part::from_validated(
             result,
@@ -304,7 +304,7 @@ impl Part {
                 "{name}: {} faces ⊕ {} faces{}",
                 self.face_count(),
                 other.face_count(),
-                crate::feature::sub_tolerance_note()
+                crate::feature::sub_tolerance_note(&decisions)
             ),
         )?;
         let mut log = self.features.clone();

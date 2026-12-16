@@ -28,7 +28,7 @@ use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 
 /// How the bodies lie.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Relation {
+pub enum Relation {
     /// Their interiors are disjoint.
     Apart,
     /// A lies in B.
@@ -39,7 +39,7 @@ pub(crate) enum Relation {
 
 /// What the touches say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Sides {
+pub enum Sides {
     /// No touch is read (none, or none with a reading).
     Silent,
     /// Every touch read says this.

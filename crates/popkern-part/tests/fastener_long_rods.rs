@@ -6,6 +6,8 @@
 //! tessellated volume, OCC slab sums and the uniform-section estimate
 //! agree within 0.15%.)
 
+use popkern_bool::decision::BoolDecision;
+use popkern_core::decision::{self, DecisionLog};
 use popkern_core::tolerance::Tolerance;
 use popkern_part::fastener::{ThreadSpec, ThreadedRod};
 use popkern_part::{Part, Plane, Profile};
@@ -30,17 +32,18 @@ fn mesh_volume(part: &Part) -> f64 {
     (v6 / 6.0).abs()
 }
 
-fn rod(length: f64) -> Part {
+/// The rod and the decisions its build made.
+fn rod(length: f64) -> (Part, DecisionLog) {
     let spec = ThreadSpec::parse("M2.5").expect("M2.5");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::propagation_report::take_propagation_declines();
-    ThreadedRod::new(spec, length)
-        .build(Tolerance::default())
-        .expect("rod serves")
+    decision::record(|| {
+        ThreadedRod::new(spec, length)
+            .build(Tolerance::default())
+            .expect("rod serves")
+    })
 }
 
-fn assert_cellular_watertight(part: &Part, fixture: &str) {
-    let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+fn assert_cellular_watertight(part: &Part, decisions: &DecisionLog, fixture: &str) {
+    let fallbacks = BoolDecision::merge_fallbacks(decisions);
     assert!(
         fallbacks.is_empty(),
         "{fixture}: {} boolean(s) fell back to graph-merge: {fallbacks:?}",
@@ -48,7 +51,7 @@ fn assert_cellular_watertight(part: &Part, fixture: &str) {
     );
     // A thread wall classified fragment by fragment is quadratic in
     // turns (PK-496); every planned component must propagate.
-    let declines = popkern_bool::propagation_report::take_propagation_declines();
+    let declines = BoolDecision::propagation_declines(decisions);
     assert!(
         declines.is_empty(),
         "{fixture}: verdict propagation declined: {declines:?}"
@@ -79,8 +82,8 @@ fn assert_volume(part: &Part, oracle: f64, fixture: &str) {
 /// the 112-turn wall.
 #[test]
 fn m2p5_fifty_mm_rod_serves_cellular_with_occ_volume() {
-    let part = rod(50.0);
-    assert_cellular_watertight(&part, "M2.5 x 50 rod");
+    let (part, decisions) = rod(50.0);
+    assert_cellular_watertight(&part, &decisions, "M2.5 x 50 rod");
     assert_volume(&part, 195.528, "M2.5 x 50 rod");
 }
 
@@ -90,15 +93,14 @@ fn m2p5_fifty_mm_rod_serves_cellular_with_occ_volume() {
 /// midpoint and the crest edge left its flank by 8.7e-4.
 #[test]
 fn slotted_m2p5_rod_serves_cellular() {
-    let part = rod(12.0);
+    let (part, _) = rod(12.0);
     let slot = Profile::on(Plane::xy_at(5.6))
         .rect(4.0, 0.6)
         .extrude(0.8)
         .expect("slot");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::propagation_report::take_propagation_declines();
-    let slotted = part.subtract(&slot).expect("slotted rod serves");
-    assert_cellular_watertight(&slotted, "M2.5 x 12 slotted rod");
+    let (slotted, decisions) =
+        decision::record(|| part.subtract(&slot).expect("slotted rod serves"));
+    assert_cellular_watertight(&slotted, &decisions, "M2.5 x 12 slotted rod");
     // OCC tessellated 45.815; the unslotted rod's 46.869 less the
     // material inside the slot box (~1.05 by the strip integral).
     // OCC BRepGProp read 45.29 and OCC's box-Common of the slot 0.
@@ -108,15 +110,13 @@ fn slotted_m2p5_rod_serves_cellular() {
 /// PK-679: the 50 mm rod cut at mid-length by a planar box.
 #[test]
 fn m2p5_fifty_mm_rod_cut_at_mid_length_serves_cellular() {
-    let part = rod(50.0);
+    let (part, _) = rod(50.0);
     let cut = Profile::on(Plane::xy_at(25.3))
         .rect(10.0, 10.0)
         .extrude(30.0)
         .expect("cut box");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::propagation_report::take_propagation_declines();
-    let half = part.subtract(&cut).expect("cut rod serves");
-    assert_cellular_watertight(&half, "M2.5 x 50 rod cut at z 25.3");
+    let (half, decisions) = decision::record(|| part.subtract(&cut).expect("cut rod serves"));
+    assert_cellular_watertight(&half, &decisions, "M2.5 x 50 rod cut at z 25.3");
     assert_volume(&half, 98.9985, "M2.5 x 50 rod cut at z 25.3");
 }
 
@@ -130,11 +130,11 @@ fn m2p5_fifty_mm_rod_cut_at_mid_length_serves_cellular() {
 #[test]
 fn m6_eighty_mm_rod_wall_propagates_one_verdict() {
     let spec = ThreadSpec::parse("M6").expect("M6");
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::propagation_report::take_propagation_declines();
-    let part = ThreadedRod::new(spec, 80.0)
-        .tip_chamfer(false)
-        .build(Tolerance::default())
-        .expect("rod serves");
-    assert_cellular_watertight(&part, "M6 x 80 rod");
+    let (part, decisions) = decision::record(|| {
+        ThreadedRod::new(spec, 80.0)
+            .tip_chamfer(false)
+            .build(Tolerance::default())
+            .expect("rod serves")
+    });
+    assert_cellular_watertight(&part, &decisions, "M6 x 80 rod");
 }

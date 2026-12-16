@@ -267,7 +267,10 @@ pub(crate) fn cellular_graph_merge(
             (face(Operand::A, o.face_a), face(Operand::B, o.face_b))
         })
         .collect();
-    let mut walk_fallbacks: Vec<(crate::merge::graph::FaceRef, String)> = Vec::new();
+    let mut walk_fallbacks: Vec<(
+        crate::merge::graph::FaceRef,
+        crate::chart_walk_fallback::ChartWalkFallbackReason,
+    )> = Vec::new();
     let holes_of =
         |s: Option<&crate::scope::ActiveScope>| -> Option<popkern_math::hash::FastHashSet<_>> {
             s.map(|s| s.far_holes.values().flatten().copied().collect())
@@ -291,7 +294,7 @@ pub(crate) fn cellular_graph_merge(
     );
 
     for (face_ref, reason) in &walk_fallbacks {
-        crate::chart_walk_fallback::record_chart_walk_fallback(face_ref, reason);
+        crate::chart_walk_fallback::record_chart_walk_fallback(face_ref, reason.clone());
     }
     // A face's own hole the walk filed apart rejoins the piece around
     // it, for every classifier: served as a piece it is an inverted

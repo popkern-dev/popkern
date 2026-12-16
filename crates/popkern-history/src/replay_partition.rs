@@ -37,28 +37,27 @@ pub(crate) fn execute_boolean(
             format!("tool body {tool_body:?} not found").into(),
         )
     })?;
-    // Drain stale registry entries so the firings taken after the call
-    // belong to this boolean.
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::sub_tolerance::take_sub_tolerance_events();
     let options = BoolOptions {
         non_manifold: *non_manifold,
     };
-    let bodies = popkern_bool::boolean_bodies(
-        crate::replay::replay_fns::to_bool_operation(*operation),
-        brep.clone(),
-        tool_brep,
-        *tolerance,
-        Some(tracking),
-        &options,
-    )
-    .map_err(|e| {
+    // The boolean's decisions are this feature's, collected on this
+    // thread (docs/architecture/decision-records.md).
+    let (bodies, decisions) = popkern_core::decision::record(|| {
+        popkern_bool::boolean_bodies(
+            crate::replay::replay_fns::to_bool_operation(*operation),
+            brep.clone(),
+            tool_brep,
+            *tolerance,
+            Some(tracking),
+            &options,
+        )
+    });
+    let bodies = bodies.map_err(|e| {
         let op = format!("{operation:?}").to_lowercase();
         failed_with("boolean", FeatureFailure::boolean(&op, &e).into())
     })?;
     let mut evidence = FeatureEvidence::empty();
-    evidence.record_boolean_fallbacks(popkern_bool::merge_fallback::take_merge_fallback_events());
-    evidence.record_sub_tolerance(popkern_bool::sub_tolerance::take_sub_tolerance_events());
+    evidence.record_decisions(&decisions);
     Ok(ExecuteSideEffects {
         consumed_bodies: vec![*tool_body],
         evidence,
@@ -91,32 +90,35 @@ pub(crate) fn execute(
         })
         .collect::<Result<_, _>>()?;
     let refs: Vec<&BRep> = tool_breps.iter().collect();
-    // Drain stale registry entries so the firings taken after the call
-    // belong to this feature.
-    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-    let _ = popkern_bool::sub_tolerance::take_sub_tolerance_events();
-    let mut classes = Vec::new();
-    let (mut result, touching_pieces) = match feature {
-        Feature::Split { keep, .. } => (split(brep, &refs, keep, tolerance)?, false),
-        Feature::NaryBoolean {
-            expr, non_manifold, ..
-        } => {
-            let mut bodies = vec![&*brep];
-            bodies.extend_from_slice(&refs);
-            let options = BoolOptions {
-                non_manifold: *non_manifold,
-            };
-            let served = popkern_bool::nary_boolean_bodies(&bodies, expr, *tolerance, &options)
-                .map_err(|e| failed(label, &e))?;
-            all_solids(label, served)?
-        }
-        _ => {
-            let imprinted = popkern_bool::ops::imprint::imprint(brep, &tool_breps[0], tolerance)
-                .map_err(|e| failed(label, &e))?;
-            classes = imprinted.classes;
-            (imprinted.imprinted_target, false)
-        }
-    };
+    // The operation's decisions are this feature's, collected on this
+    // thread (docs/architecture/decision-records.md).
+    let (outcome, decisions) = popkern_core::decision::record(|| {
+        let mut classes = Vec::new();
+        let (result, touching_pieces) = match feature {
+            Feature::Split { keep, .. } => (split(brep, &refs, keep, tolerance)?, false),
+            Feature::NaryBoolean {
+                expr, non_manifold, ..
+            } => {
+                let mut bodies = vec![&*brep];
+                bodies.extend_from_slice(&refs);
+                let options = BoolOptions {
+                    non_manifold: *non_manifold,
+                };
+                let served = popkern_bool::nary_boolean_bodies(&bodies, expr, *tolerance, &options)
+                    .map_err(|e| failed(label, &e))?;
+                all_solids(label, served)?
+            }
+            _ => {
+                let imprinted =
+                    popkern_bool::ops::imprint::imprint(brep, &tool_breps[0], tolerance)
+                        .map_err(|e| failed(label, &e))?;
+                classes = imprinted.classes;
+                (imprinted.imprinted_target, false)
+            }
+        };
+        Ok::<_, ReplayError>((result, touching_pieces, classes))
+    });
+    let (mut result, touching_pieces, classes) = outcome?;
     popkern_bool::name_from_operands(&mut result, brep, &refs, tolerance, tracking);
     let mut evidence = FeatureEvidence::empty();
     if matches!(feature, Feature::Imprint { .. }) {
@@ -131,9 +133,9 @@ pub(crate) fn execute(
             .collect();
         evidence.imprint = Some(crate::replay_report::ImprintRecord { classes });
     }
-    evidence.record_boolean_fallbacks(popkern_bool::merge_fallback::take_merge_fallback_events());
-    // A gap at or under the tolerance the selection closed (PK-1162).
-    evidence.record_sub_tolerance(popkern_bool::sub_tolerance::take_sub_tolerance_events());
+    // Fallbacks taken, and gaps at or under the tolerance the selection
+    // closed (PK-1162).
+    evidence.record_decisions(&decisions);
     // Named as one, then served as its pieces: a split serves a body
     // per kept piece, an N-ary boolean a body per touching piece
     // (PK-1120); an imprint changes its body in place.

@@ -195,9 +195,7 @@ fn boolean_fallback_events_name_the_selection_boundary() {
     let mut evidence = FeatureEvidence::empty();
     evidence.record_boolean_fallbacks(vec![popkern_bool::merge_fallback::MergeFallbackEvent {
         operation: popkern_bool::BoolOperation::Union,
-        reason: popkern_bool::merge_fallback::MergeFallbackReason::CellularInvalid(
-            "open shell".into(),
-        ),
+        reason: popkern_bool::merge_fallback::MergeFallbackReason::FreeHalfEdges { open: 3 },
     }]);
     assert_eq!(counts(&evidence), (0, 1, 0));
     let record = &evidence.fallbacks[0];
@@ -206,7 +204,11 @@ fn boolean_fallback_events_name_the_selection_boundary() {
         record.mechanism,
         "Union: cellular selection -> graph-merge selection"
     );
-    assert!(record.reason.contains("open shell"));
+    assert!(
+        record.reason.contains("3 free half-edge(s)"),
+        "{}",
+        record.reason
+    );
 }
 
 #[test]

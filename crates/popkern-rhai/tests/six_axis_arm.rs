@@ -280,7 +280,7 @@ fn the_pose_presets_are_collision_free_and_a_folded_elbow_is_not(mut asm: Assemb
 /// record along both faces' rims; web-plane trim residues counted as
 /// crossings) whose overlap booleans declined.
 fn the_whole_arm_has_no_interfering_pair(mut asm: Assembly) {
-    let _ = popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events();
+    let decisions = popkern_core::decision::Recording::start();
     let watch = std::time::Instant::now();
     let cpu_before = process_cpu_seconds();
     let report = asm
@@ -293,7 +293,7 @@ fn the_whole_arm_has_no_interfering_pair(mut asm: Assembly) {
     // the rim registered in both directions (PK-920). Each interference
     // boolean now walks every face on its chart.
     let fallbacks: Vec<String> =
-        popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events()
+        popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log())
             .into_iter()
             .map(|e| format!("{:?} a={}: {}", e.face, e.operand_a, e.reason))
             .collect();

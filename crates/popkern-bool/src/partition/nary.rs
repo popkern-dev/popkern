@@ -135,10 +135,11 @@ pub(super) fn or_fold(
     };
     match fold(bodies, held, expr, tolerance, options).map(decline_of) {
         Some(Ok(body)) => {
-            crate::complex_shadow::append_log_line(&format!(
-                "PartitionFallback {} bodies {expr:?}: {decline}",
-                bodies.len()
-            ));
+            popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallback {
+                bodies: bodies.len(),
+                expr: Some(expr.clone()),
+                declined: decline,
+            });
             Ok(body)
         }
         // The fold's answer (a non-manifold result) over the partition's
@@ -221,10 +222,11 @@ fn nary_boolean_where_under(
     }
     match disjunctive((bodies, held), &keep, tolerance, options) {
         Ok(body) => {
-            crate::complex_shadow::append_log_line(&format!(
-                "PartitionFallback {} bodies (predicate): {decline}",
-                bodies.len()
-            ));
+            popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallback {
+                bodies: bodies.len(),
+                expr: None,
+                declined: decline,
+            });
             Ok(body)
         }
         Err(_) => Err(decline),

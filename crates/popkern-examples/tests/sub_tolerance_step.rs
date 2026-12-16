@@ -18,7 +18,7 @@
 //! the face merge measured a boundary strictly under the tolerance, so
 //! a step of exactly one merged in one layout and not another.
 
-use popkern_bool::sub_tolerance::{SubToleranceKind, take_sub_tolerance_events};
+use popkern_bool::sub_tolerance::SubToleranceKind;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{Point3, Transform3, Vec3};
@@ -68,7 +68,7 @@ fn a_step_at_or_under_the_tolerance_is_flattened_and_one_over_it_stays() {
             for k in [0.0, 0.5, 1.0, 1.5, 3.0, 10.0] {
                 let h = k * linear;
                 let name = format!("{place_name} {layout} step {k} tolerances");
-                let _ = take_sub_tolerance_events();
+                let decisions = popkern_core::decision::Recording::start();
                 let result = boolean(
                     BoolOperation::Union,
                     block(0.0, 10.0, tol, &place),
@@ -76,11 +76,12 @@ fn a_step_at_or_under_the_tolerance_is_flattened_and_one_over_it_stays() {
                     tol,
                     None,
                 );
-                let steps: Vec<f64> = take_sub_tolerance_events()
-                    .into_iter()
-                    .filter(|e| e.kind == SubToleranceKind::StepFlattened)
-                    .map(|e| e.measured_width)
-                    .collect();
+                let steps: Vec<f64> =
+                    popkern_bool::decision::BoolDecision::sub_tolerance(&decisions.log())
+                        .into_iter()
+                        .filter(|e| e.kind == SubToleranceKind::StepFlattened)
+                        .map(|e| e.measured_width)
+                        .collect();
                 let body = match result {
                     Ok(body) => body,
                     Err(e) => {

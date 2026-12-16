@@ -22,7 +22,7 @@ use crate::merge::graph::IntersectionGraph;
 
 /// One boolean's comparison.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct ResolutionShadow {
+pub struct ResolutionShadow {
     /// Candidates collected.
     pub candidates: usize,
     /// Proximity components with more than one candidate.
@@ -409,5 +409,7 @@ pub(crate) fn record(shadow: &ResolutionShadow) {
     if popkern_core::trace::trace_enabled("complex") {
         eprintln!("[complex] resolution shadow {shadow:?}");
     }
-    crate::complex_shadow::append_log_line(&format!("{shadow:?}"));
+    popkern_core::decision::emit(crate::decision::BoolDecision::ResolutionShadow(
+        shadow.clone(),
+    ));
 }

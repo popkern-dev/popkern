@@ -318,20 +318,22 @@ impl FeatureTree {
                 {
                     let mut merge_ctx = TrackingContext::new(self.features[id].operation_id)
                         .with_naming_scheme(self.naming_scheme);
-                    let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
-                    auto_merge::execute_auto_merge(
-                        mode,
-                        body,
-                        host,
-                        body_breps,
-                        &mut merge_ctx,
-                        tolerance,
-                    )?;
+                    let (merged, decisions) = popkern_core::decision::record(|| {
+                        auto_merge::execute_auto_merge(
+                            mode,
+                            body,
+                            host,
+                            body_breps,
+                            &mut merge_ctx,
+                            tolerance,
+                        )
+                    });
+                    merged?;
                     self.merged_into.insert(id, host);
                     merged_into = Some(host);
                     touched.insert(host);
                     evidence.record_boolean_fallbacks(
-                        popkern_bool::merge_fallback::take_merge_fallback_events(),
+                        popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions),
                     );
                 }
 

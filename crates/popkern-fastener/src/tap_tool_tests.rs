@@ -72,19 +72,19 @@ fn the_one_tool_cut_matches_the_sequential_cuts() {
         let d = spec.major_diameter();
         let t = 2.6 * d;
         for depth in [HoleDepth::Blind(1.7 * d), HoleDepth::Through] {
-            let _ = super::take_tap_tool_fallbacks();
-            let _ = popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events();
+            let decisions = popkern_core::decision::Recording::start();
             let one = tap(&block(d, t), &spec, 0.0, t, depth);
             // Every face of the one-tool cut walks its chart (PK-919:
             // the flat-end cut crossed the root band's period lattice
             // with no node and the band walked 3D-Newell).
             let walked: Vec<String> =
-                popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events()
+                popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log())
                     .into_iter()
-                    .map(|e| e.reason)
+                    .map(|e| e.reason.to_string())
                     .collect();
             assert!(walked.is_empty(), "{designation} {depth:?}: {walked:?}");
-            let fell_back = super::take_tap_tool_fallbacks();
+            let log = decisions.log();
+            let fell_back = crate::decision::FastenerDecision::tap_tool_fallbacks(&log);
             assert!(
                 fell_back.is_empty(),
                 "{designation} {depth:?}: {fell_back:?}"
@@ -142,7 +142,7 @@ fn every_size_and_fit_serves_or_declines_with_the_profile_reason() {
         let d = spec.major_diameter();
         let t = 2.6 * d;
         for clearance in [0.0, 0.05, 0.1, 0.15, 0.2] {
-            let _ = super::take_tap_tool_fallbacks();
+            let decisions = popkern_core::decision::Recording::start();
             let result = tapped_hole(
                 &block(d, t),
                 &spec,
@@ -161,7 +161,8 @@ fn every_size_and_fit_serves_or_declines_with_the_profile_reason() {
                         body.validate().is_ok(),
                         "{designation} {clearance}: invalid"
                     );
-                    let fell_back = super::take_tap_tool_fallbacks();
+                    let log = decisions.log();
+                    let fell_back = crate::decision::FastenerDecision::tap_tool_fallbacks(&log);
                     assert!(
                         fell_back.is_empty(),
                         "{designation} {clearance}: {fell_back:?}"

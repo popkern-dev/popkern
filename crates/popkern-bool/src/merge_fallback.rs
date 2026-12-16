@@ -5,28 +5,55 @@
 //! fallback). Graph-merge selection once caught its declines; plan
 //! Stage 7d retired it, and a decline now goes to the complex rescue
 //! or declines the boolean. Every time the cellular stage declines,
-//! the pipeline records WHY (structured, process-queryable) and says
-//! so once on stderr — a silent route change here previously cost a
-//! whole campaign of misdirected pcurve archaeology, because the
-//! cellular error was discarded with `.ok()` on all builds.
-//!
-//! The registry is process-global and drained by
-//! [`take_merge_fallback_events`]; tests use it to pin the fallback
-//! fire-rate over a corpus.
+//! the pipeline records WHY as a decision record
+//! ([`crate::decision::BoolDecision::MergeFallback`], read from a
+//! caller's log with `BoolDecision::merge_fallbacks`) and says so once
+//! on stderr — a silent route change here previously cost a whole
+//! campaign of misdirected pcurve archaeology, because the cellular
+//! error was discarded with `.ok()` on all builds.
 
-use std::sync::Mutex;
+use popkern_core::error::ValidationError;
+use popkern_core::topology::FaceHandle;
 
-use crate::error::BoolOperation;
+use crate::error::{BoolError, BoolOperation};
 
-/// Why the cellular stage declined.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Why the cellular stage did not serve.
+#[derive(Debug, Clone)]
 pub enum MergeFallbackReason {
-    /// The cellular assembly returned an error before producing a
-    /// body. Carries the error's display form.
-    CellularError(String),
-    /// The cellular assembly produced a body that failed validation.
-    /// Carries the validation error's display form.
-    CellularInvalid(String),
+    /// The cellular assembly returned an error before producing a body.
+    CellularError(BoolError),
+    /// The cellular body failed validation.
+    CellularInvalid(ValidationError),
+    /// A face of the cellular body still had no pcurve after the
+    /// recompute.
+    PcurveIncomplete {
+        /// The face.
+        face: FaceHandle,
+    },
+    /// The served body carries free half-edges after post-processing.
+    FreeHalfEdges {
+        /// How many.
+        open: usize,
+    },
+}
+
+impl MergeFallbackReason {
+    /// The reason as the merge-fallback shadow line spells it (the form
+    /// it had when the reasons were carried as text).
+    pub fn debug_line(&self) -> String {
+        match self {
+            Self::CellularError(e) => format!("CellularError({:?})", e.to_string()),
+            Self::CellularInvalid(e) => format!("CellularInvalid({:?})", e.to_string()),
+            Self::PcurveIncomplete { face } => format!(
+                "CellularInvalid({:?})",
+                format!("face {face:?} pcurve-incomplete after recompute")
+            ),
+            Self::FreeHalfEdges { open } => format!(
+                "CellularInvalid({:?})",
+                format!("served body carries {open} free half-edge(s) after post-processing")
+            ),
+        }
+    }
 }
 
 /// One cellular decline.
@@ -38,26 +65,16 @@ pub struct MergeFallbackEvent {
     pub reason: MergeFallbackReason,
 }
 
-static EVENTS: Mutex<Vec<MergeFallbackEvent>> = Mutex::new(Vec::new());
-
-/// Record a decline: append to the process registry and emit one
-/// unconditional stderr line. The stderr line is deliberate — a
-/// decline here changes what serves the result (the complex rescue,
-/// or nothing), and that must never be invisible.
+/// Record a decline as a decision and emit one unconditional stderr
+/// line. The stderr line is deliberate — a decline here changes what
+/// serves the result (the complex rescue, or nothing), and that must
+/// never be invisible.
 pub(crate) fn record_merge_fallback(operation: BoolOperation, reason: MergeFallbackReason) {
-    eprintln!("[boolean] cellular declined ({operation:?}): {reason:?}");
-    crate::complex_shadow::append_log_line(&format!("MergeFallback {operation:?} {reason:?}"));
-    if let Ok(mut events) = EVENTS.lock() {
-        events.push(MergeFallbackEvent { operation, reason });
-    }
-}
-
-/// Drain and return every decline recorded by this process since the
-/// last call. Empty when the cellular path served every boolean — the
-/// expected steady state.
-pub fn take_merge_fallback_events() -> Vec<MergeFallbackEvent> {
-    EVENTS
-        .lock()
-        .map(|mut events| std::mem::take(&mut *events))
-        .unwrap_or_default()
+    eprintln!(
+        "[boolean] cellular declined ({operation:?}): {}",
+        reason.debug_line()
+    );
+    popkern_core::decision::emit(crate::decision::BoolDecision::MergeFallback(
+        MergeFallbackEvent { operation, reason },
+    ));
 }

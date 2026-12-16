@@ -4,7 +4,6 @@
 //! pieces whose boundaries sit at a rotated phase, so a piece crosses
 //! the seam; a box tooth bites across the knuckle and the plate.
 
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -90,12 +89,12 @@ fn tooth() -> BRep {
 #[test]
 fn seam_straddling_partial_cylinders_cut_by_a_box_serve() {
     for (pieces, phase) in [(4, 0.0), (4, 30.0), (3, 45.0), (5, 70.0), (4, 85.0)] {
-        let _ = take_merge_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let body = leaf(pieces, phase);
         let cut = boolean(BoolOperation::Subtraction, body, tooth(), tol(), None)
             .unwrap_or_else(|e| panic!("{pieces} pieces at phase {phase}: {e}"));
         cut.validate().expect("valid");
-        let events = take_merge_fallback_events();
+        let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
         assert!(events.is_empty(), "{pieces} at {phase}: {events:?}");
     }
 }

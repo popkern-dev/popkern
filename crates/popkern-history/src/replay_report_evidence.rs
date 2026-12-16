@@ -120,8 +120,18 @@ impl FeatureEvidence {
         evidence
     }
 
+    /// Record the decisions a feature's kernel call made (its log from
+    /// `popkern_core::decision::record`): the boolean's cellular →
+    /// graph-merge fallbacks and what it resolved under the linear
+    /// tolerance.
+    pub fn record_decisions(&mut self, log: &popkern_core::decision::DecisionLog) {
+        use popkern_bool::decision::BoolDecision;
+        self.record_boolean_fallbacks(BoolDecision::merge_fallbacks(log));
+        self.record_sub_tolerance(BoolDecision::sub_tolerance(log));
+    }
+
     /// Record the boolean pipeline's cellular→graph-merge fallback
-    /// firings drained from [`popkern_bool::merge_fallback`].
+    /// firings ([`popkern_bool::merge_fallback`]).
     pub fn record_boolean_fallbacks(&mut self, events: Vec<MergeFallbackEvent>) {
         for event in events {
             self.fallbacks.push(FallbackRecord {
@@ -130,13 +140,13 @@ impl FeatureEvidence {
                     "{:?}: cellular selection -> graph-merge selection",
                     event.operation
                 ),
-                reason: format!("{:?}", event.reason),
+                reason: event.reason.debug_line(),
             });
         }
     }
 
     /// Record what a boolean resolved under the linear tolerance
-    /// (PK-1131), drained from [`popkern_bool::sub_tolerance`].
+    /// (PK-1131), [`popkern_bool::sub_tolerance`].
     pub fn record_sub_tolerance(
         &mut self,
         events: Vec<popkern_bool::sub_tolerance::SubToleranceFeature>,

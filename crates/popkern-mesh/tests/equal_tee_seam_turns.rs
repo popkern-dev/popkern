@@ -11,8 +11,6 @@
 //! quadrature; the mesh volume is within its chord error). The x0 = -20
 //! difference is pinched at S± and declines (PK-992; split serves it).
 
-use popkern_bool::chart_walk_fallback::take_chart_walk_fallback_events;
-use popkern_bool::merge_fallback::take_merge_fallback_events;
 use popkern_bool::{
     BoolError, BoolOperation, BoolOptions, ContactKind, NonManifoldPolicy, boolean,
     boolean_with_options,
@@ -138,8 +136,7 @@ fn equal_tees_serve_every_seam_turn_and_operation() {
         ] {
             for k in 0..4 {
                 let name = format!("x0 {x0} {op:?} seam turn {k}");
-                let _ = take_merge_fallback_events();
-                let _ = take_chart_walk_fallback_events();
+                let decisions = popkern_core::decision::Recording::start();
                 // A branch through the main cylinder (x0 < 0) leaves the
                 // main body's material in two lobes, |z − 60| > |x|,
                 // touching only at the singular points S± = (0, ±40,
@@ -165,8 +162,10 @@ fn equal_tees_serve_every_seam_turn_and_operation() {
                     failures.push(format!("{name}: invalid {e}"));
                     continue;
                 }
-                let merges = take_merge_fallback_events();
-                let walks = take_chart_walk_fallback_events();
+                let merges =
+                    popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+                let walks =
+                    popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
                 if !merges.is_empty() || !walks.is_empty() {
                     failures.push(format!("{name}: fallbacks {merges:?} {walks:?}"));
                 }

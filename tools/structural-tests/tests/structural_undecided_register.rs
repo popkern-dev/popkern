@@ -141,14 +141,15 @@ fn undecided_variants(sources: &[(String, String)]) -> BTreeSet<(String, String)
     out
 }
 
-/// Whether `file` is a crate's decision catalogue.
+/// Whether `file` is part of a crate's decision catalogue (`src/decision.rs`
+/// and its `decision_*.rs` parts, or a `src/decision/` module).
 fn is_decision_catalogue(file: &str) -> bool {
-    file.ends_with("/src/decision.rs") || file.contains("/src/decision/")
+    file.contains("/src/decision")
 }
 
 /// The site names of the decision catalogue: the string literals of
 /// every `fn site` in a crate's decision module (`src/decision.rs` or
-/// `src/decision/`), each an emitted record's site
+/// its parts), each an emitted record's site
 /// (`docs/architecture/decision-records.md` §7).
 fn recorded_names(sources: &[(String, String)]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();

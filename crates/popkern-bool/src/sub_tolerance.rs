@@ -101,15 +101,10 @@ impl std::fmt::Display for SubToleranceFeature {
     }
 }
 
-static EVENTS: std::sync::Mutex<Vec<SubToleranceFeature>> = std::sync::Mutex::new(Vec::new());
-
-/// Record a resolved sub-tolerance feature (process registry, drained
-/// by [`take_sub_tolerance_events`], and a shadow line).
+/// Record a resolved sub-tolerance feature as a decision (read from a
+/// caller's log with `BoolDecision::sub_tolerance`).
 pub(crate) fn record(feature: SubToleranceFeature) {
-    crate::complex_shadow::append_log_line(&format!("SubTolerance {feature}"));
-    if let Ok(mut events) = EVENTS.lock() {
-        events.push(feature);
-    }
+    popkern_core::decision::emit(crate::decision::BoolDecision::SubTolerance(feature));
 }
 
 /// Record each slot a selection closed as
@@ -224,14 +219,6 @@ impl FlattenedSteps {
             record(step);
         }
     }
-}
-
-/// Drain every sub-tolerance feature recorded since the last call.
-pub fn take_sub_tolerance_events() -> Vec<SubToleranceFeature> {
-    EVENTS
-        .lock()
-        .map(|mut events| std::mem::take(&mut *events))
-        .unwrap_or_default()
 }
 
 /// Boundary samples per edge for a face's trimmed distance.

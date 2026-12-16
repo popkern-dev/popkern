@@ -55,10 +55,18 @@ thread_local! {
 }
 
 /// Emissions no scope received where one was expected: on a rayon
-/// worker with no scope open (a parallel stage that forgot
-/// [`capture`]), or while the stack was borrowed (an emission from a
+/// worker with no scope open while some scope is open in the process (a
+/// parallel stage that forgot [`capture`]), or while the stack was
+/// borrowed (an emission from a
 /// `Drop` during unwinding). Process-wide; read by the corpus census.
 static UNSCOPED: AtomicUsize = AtomicUsize::new(0);
+
+/// Scopes open anywhere in the process (`record`, `capture` and
+/// [`Recording`] alike). An emission on a rayon worker with no scope is a
+/// forgotten `capture` only when someone is listening: with no scope
+/// open anywhere, a caller running popkern on its own pool without
+/// recording is not wrong.
+static OPEN: AtomicUsize = AtomicUsize::new(0);
 
 /// How many scopes are open on this thread.
 #[cfg(test)]
@@ -85,6 +93,7 @@ impl Guard {
             stack.push(Scope::new(passes_up));
             stack.len() - 1
         });
+        OPEN.fetch_add(1, Ordering::Relaxed);
         Self { depth, armed: true }
     }
 
@@ -112,6 +121,7 @@ impl Guard {
 
 impl Drop for Guard {
     fn drop(&mut self) {
+        OPEN.fetch_sub(1, Ordering::Relaxed);
         if self.armed {
             let _ = STACK.try_with(|s| {
                 if let Ok(mut stack) = s.try_borrow_mut() {
@@ -119,6 +129,83 @@ impl Drop for Guard {
                 }
             });
         }
+    }
+}
+
+/// A `record` scope opened and closed by a value instead of a closure:
+/// open it with [`Recording::start`], read what it collected so far
+/// with [`Recording::take`], and it closes when dropped, passing what
+/// it still holds to the scope around it. For callers whose span of
+/// work does not fit one closure (a test that runs several operations
+/// and reads after each). It stays on the thread that opened it.
+pub struct Recording {
+    depth: usize,
+    _not_send: std::marker::PhantomData<*const ()>,
+}
+
+impl Recording {
+    /// Open a scope on this thread.
+    pub fn start() -> Self {
+        let depth = STACK.with(|s| {
+            let mut stack = s.borrow_mut();
+            stack.push(Scope::new(true));
+            stack.len() - 1
+        });
+        OPEN.fetch_add(1, Ordering::Relaxed);
+        Self {
+            depth,
+            _not_send: std::marker::PhantomData,
+        }
+    }
+
+    /// The decisions collected since the scope opened or since the last
+    /// `take`, in order, left in the scope.
+    pub fn log(&self) -> DecisionLog {
+        STACK.with(|s| {
+            s.borrow()
+                .get(self.depth)
+                .map(|scope| scope.log.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    /// The decisions collected since the scope opened or since the last
+    /// `take`, in order; the scope stays open. Empty when the scope was
+    /// already closed by an outer one.
+    pub fn take(&mut self) -> DecisionLog {
+        STACK.with(|s| {
+            let mut stack = s.borrow_mut();
+            match stack.get_mut(self.depth) {
+                Some(scope) => {
+                    let taken = std::mem::replace(scope, Scope::new(true));
+                    taken.close()
+                }
+                None => DecisionLog::default(),
+            }
+        })
+    }
+}
+
+impl Drop for Recording {
+    fn drop(&mut self) {
+        OPEN.fetch_sub(1, Ordering::Relaxed);
+        let _ = STACK.try_with(|s| {
+            let Ok(mut stack) = s.try_borrow_mut() else {
+                return;
+            };
+            if stack.len() <= self.depth {
+                return;
+            }
+            stack.truncate(self.depth + 1);
+            if let Some(scope) = stack.pop() {
+                let log = scope.close();
+                if let Some(parent) = stack.last_mut() {
+                    for r in log.records {
+                        parent.push(r);
+                    }
+                }
+            }
+        });
     }
 }
 
@@ -197,7 +284,7 @@ pub fn emit(detail: impl DecisionDetail) {
             UNSCOPED.fetch_add(1, Ordering::Relaxed);
         }
         Reception::NoScope => {
-            if on_parallel_worker() {
+            if on_parallel_worker() && OPEN.load(Ordering::Relaxed) > 0 {
                 UNSCOPED.fetch_add(1, Ordering::Relaxed);
                 #[cfg(debug_assertions)]
                 if let Some(d) = &detail {

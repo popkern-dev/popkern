@@ -95,7 +95,7 @@ fn assert_nuts_serve(cases: &[(&str, f64)]) {
     let mut failures = Vec::new();
     for &(size, occ_volume) in cases {
         let spec = ThreadSpec::parse(size).expect("spec");
-        let _ = popkern_bool::merge_fallback::take_merge_fallback_events();
+        let decisions = popkern_core::decision::Recording::start();
         let nut = match HexNut::new(spec).build(Tolerance::default()) {
             Ok(n) => n,
             Err(e) => {
@@ -103,7 +103,7 @@ fn assert_nuts_serve(cases: &[(&str, f64)]) {
                 continue;
             }
         };
-        let fallbacks = popkern_bool::merge_fallback::take_merge_fallback_events();
+        let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
         if !fallbacks.is_empty() {
             failures.push(format!("{size}: graph-merge fallbacks {fallbacks:?}"));
         }

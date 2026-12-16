@@ -21,7 +21,7 @@
 //! different bodies share one tool.
 //!
 //! Any decline (the tool's unions, or the placed subtraction) falls
-//! back to the sequential cuts, recorded in [`take_tap_tool_fallbacks`].
+//! back to the sequential cuts, recorded as a decision (`FastenerDecision::TapToolFallback`).
 
 use popkern_math::hash::FastHashMap as HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -185,35 +185,21 @@ fn union(a: &BRep, b: &BRep, stage: &str, tolerance: Tolerance) -> Result<BRep, 
 
 /// Why a tapped hole fell back from the one-tool cut to the
 /// sequential bore, thread and chamfer cuts.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct TapToolFallback {
-    /// The decline's display form.
-    pub reason: String,
+    /// The one-tool cut's decline.
+    pub reason: FastenerError,
 }
 
-fn fallbacks() -> &'static Mutex<Vec<TapToolFallback>> {
-    static LOG: OnceLock<Mutex<Vec<TapToolFallback>>> = OnceLock::new();
-    LOG.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-/// Record a fallback (and say so on the `fastener` trace).
-pub(crate) fn record_fallback(reason: &FastenerError) {
+/// Record a fallback as a decision (and say so on the `fastener`
+/// trace).
+pub(crate) fn record_fallback(reason: FastenerError) {
     if popkern_core::trace::trace_enabled("fastener") {
         eprintln!("[fastener] tapped hole: one-tool cut declined ({reason}); cutting in sequence");
     }
-    if let Ok(mut log) = fallbacks().lock() {
-        log.push(TapToolFallback {
-            reason: reason.to_string(),
-        });
-    }
-}
-
-/// Drain the tapped-hole fallbacks recorded so far (process-wide).
-pub fn take_tap_tool_fallbacks() -> Vec<TapToolFallback> {
-    fallbacks()
-        .lock()
-        .map(|mut log| std::mem::take(&mut *log))
-        .unwrap_or_default()
+    popkern_core::decision::emit(crate::decision::FastenerDecision::TapToolFallback(
+        TapToolFallback { reason },
+    ));
 }
 
 #[cfg(test)]

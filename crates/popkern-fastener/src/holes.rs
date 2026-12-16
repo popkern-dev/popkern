@@ -268,7 +268,7 @@ pub(crate) fn tapped_hole_cut(
             subtract_placed(body, &tool, &placement, (stage, tolerance), &mut tools)
         }) {
             Ok(result) => return Ok((result, tools)),
-            Err(decline) => record_fallback(&decline),
+            Err(decline) => record_fallback(decline),
         }
     }
     let bore = extrude_shape(

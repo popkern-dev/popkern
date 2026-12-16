@@ -43,7 +43,7 @@ use std::sync::Arc;
 
 pub use core_decision::CoreDecision;
 pub use log::DecisionLog;
-pub use scope::{capture, emit, extend, extend_each, record, unscoped_count};
+pub use scope::{Recording, capture, emit, extend, extend_each, record, unscoped_count};
 
 /// The most records one scope holds; past it, emissions are counted
 /// ([`DecisionLog::overflow`]) and one [`DecisionKind::Capped`] record
@@ -97,6 +97,13 @@ pub trait DecisionDetail: std::fmt::Debug + Send + Sync + 'static {
     /// The shadow line, exactly as the site wrote it. Pure formatting:
     /// it never emits.
     fn render(&self) -> String;
+
+    /// The line without measurements of the run (wall times), so two
+    /// runs that decided alike compare equal ([`DecisionLog`]'s
+    /// equality). The rendered line unless a detail measures time.
+    fn comparable(&self) -> String {
+        self.render()
+    }
 
     /// The detail as `Any`, for typed access ([`DecisionLog::details`]).
     fn as_any(&self) -> &dyn std::any::Any;
