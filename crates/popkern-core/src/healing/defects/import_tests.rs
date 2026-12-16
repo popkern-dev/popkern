@@ -1,15 +1,29 @@
 //! Tests for import-specific defect detection.
 
 use super::*;
+use crate::healing::diagnostics::{DefectCategory, HealingReport, Severity};
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
+
+/// Healing's analysis with only `category` on.
+fn only(brep: &BRep, set: impl Fn(&mut crate::healing::options::CheckSet)) -> HealingReport {
+    let mut options = crate::healing::options::AnalysisOptions::new(Tolerance::default());
+    options.checks = crate::healing::options::CheckSet {
+        topological: false,
+        geometric: false,
+        degenerate: false,
+        import: false,
+        continuity: false,
+        quality_profile: false,
+    };
+    set(&mut options.checks);
+    crate::healing::defects::run_all_checks(brep, &options)
+}
 
 #[test]
 fn valid_cube_no_import_defects() {
     let brep = BRep::unit_cube(Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
-    let mut report = HealingReport::new();
-    check_all(&brep, &tol, &mut report);
+    let report = only(&brep, |c| c.import = true);
     // The unit cube has planar faces (non-periodic), so no lost
     // periodic topology, and valid orientation.
     assert!(
@@ -20,7 +34,7 @@ fn valid_cube_no_import_defects() {
 }
 
 #[test]
-fn orientation_inconsistency_detected() {
+fn healing_reads_the_orientation_finding_from_validation() {
     use crate::geometry::Point3;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
@@ -36,21 +50,25 @@ fn orientation_inconsistency_detected() {
         orientation: true,
     });
 
-    let mut report = HealingReport::new();
-    check_orientation_inconsistencies(&brep, &mut report);
-    assert!(
-        !report.is_empty(),
-        "Degenerate surface should trigger orientation defect"
-    );
-    assert_eq!(report.defects()[0].category, DefectCategory::Import);
+    // Validation's orientation check owns this (healing's import copy of
+    // it is gone, FD2 S2): healing reads its typed finding.
+    let report = only(&brep, |c| c.topological = true);
+    let found = report
+        .iter()
+        .find(|r| {
+            matches!(
+                r.defect.as_invalid(),
+                Some(crate::error::ValidationError::InconsistentOrientation { .. })
+            )
+        })
+        .unwrap_or_else(|| panic!("no orientation finding: {report}"));
+    assert_eq!(found.category(), DefectCategory::Geometric);
 }
 
 #[test]
 fn empty_brep_no_import_defects() {
     let brep = BRep::new(Tolerance::default());
-    let tol = Tolerance::default();
-    let mut report = HealingReport::new();
-    check_all(&brep, &tol, &mut report);
+    let report = only(&brep, |c| c.import = true);
     assert!(report.is_empty());
 }
 
@@ -162,9 +180,9 @@ fn tolerance_mismatch_large_vertex_tolerance() {
     let mut report = HealingReport::new();
     check_tolerance_mismatch(&brep, &tol, &mut report);
     assert!(!report.is_empty(), "Should detect large tolerance mismatch");
-    assert_eq!(report.defects()[0].category, DefectCategory::Import);
-    assert_eq!(report.defects()[0].severity, Severity::Warning);
-    assert!(report.defects()[0].measured_value.is_some());
+    assert_eq!(report.defects()[0].category(), DefectCategory::Import);
+    assert_eq!(report.defects()[0].severity(), Severity::Warning);
+    assert!(report.defects()[0].measured_value().is_some());
 }
 
 #[test]
@@ -177,7 +195,7 @@ fn tolerance_mismatch_tiny_edge_tolerance() {
     let mut report = HealingReport::new();
     check_tolerance_mismatch(&brep, &tol, &mut report);
     assert!(!report.is_empty(), "Should detect tight tolerance mismatch");
-    assert_eq!(report.defects()[0].severity, Severity::Info);
+    assert_eq!(report.defects()[0].severity(), Severity::Info);
 }
 
 #[test]
@@ -208,9 +226,9 @@ fn coordinate_artifacts_detected_near_origin() {
         !report.is_empty(),
         "Should detect coordinate artifact near origin"
     );
-    assert_eq!(report.defects()[0].category, DefectCategory::Import);
-    assert_eq!(report.defects()[0].severity, Severity::Info);
-    assert!(report.defects()[0].measured_value.is_some());
+    assert_eq!(report.defects()[0].category(), DefectCategory::Import);
+    assert_eq!(report.defects()[0].severity(), Severity::Info);
+    assert!(report.defects()[0].measured_value().is_some());
 }
 
 #[test]
@@ -237,10 +255,10 @@ fn lost_periodic_topology_on_cylinder_face() {
         !report.is_empty(),
         "Should detect missing seam edge on periodic surface"
     );
-    assert_eq!(report.defects()[0].category, DefectCategory::Import);
+    assert_eq!(report.defects()[0].category(), DefectCategory::Import);
     assert!(
-        report.defects()[0].description.contains("periodic")
-            || report.defects()[0].description.contains("Periodic")
+        report.defects()[0].description().contains("periodic")
+            || report.defects()[0].description().contains("Periodic")
     );
 }
 
@@ -276,7 +294,7 @@ fn lost_singularity_topology_on_sphere_face() {
         !report.is_empty(),
         "Should detect missing singularity topology at pole"
     );
-    assert!(report.defects()[0].description.contains("singularity"));
+    assert!(report.defects()[0].description().contains("singularity"));
 }
 
 #[test]
@@ -348,7 +366,7 @@ fn representation_discontinuity_c0_on_nurbs_edge() {
         !report.is_empty(),
         "Should detect C0 discontinuity in NURBS edge"
     );
-    assert!(report.defects()[0].description.contains("C0"));
+    assert!(report.defects()[0].description().contains("C0"));
 }
 
 #[test]
@@ -387,5 +405,5 @@ fn representation_discontinuity_c1_on_nurbs_edge() {
         !report.is_empty(),
         "Should detect C1 discontinuity in NURBS edge"
     );
-    assert!(report.defects()[0].description.contains("C1"));
+    assert!(report.defects()[0].description().contains("C1"));
 }

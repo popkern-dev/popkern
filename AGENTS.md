@@ -192,7 +192,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   windings, face pairs past the self-intersection budget, PK-1440);
   `checked_clean()` is the strict answer. A body keeps its last report
   (`check_and_keep`) while a content digest says it is unchanged
-  (`check_report()`; names are not content). Pairs of faces the
+  (`check_report()`; names are not content). What is wrong with a body
+  is one vocabulary, `Defect` (a `ValidationError` or a typed
+  `QualityDefect`, no strings: `structural_defect_vocabulary`); healing's
+  analysis is the table's `Healing` profile and its records carry the
+  defect, never a description. A face without a surface is invalid
+  (`SurfacePresence` in `validate_all`); an edge without a curve is
+  legal (a tolerant edge) and reported unmeasured. Pairs of faces the
   self-intersection scan marched apart are remembered per thread, keyed
   by both faces' content (surface, loops, pcurves, edges, vertices, their
   tolerances) and the body's tolerance, and answered again without

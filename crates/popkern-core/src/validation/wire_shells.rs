@@ -26,7 +26,7 @@ impl BRep {
             for &e in &shell.wire_edges {
                 if !self.is_wire_edge(e) {
                     return Err(ValidationError::DanglingReference {
-                        what: format!("shell {sh:?} holds {e:?}, which is not a wire edge"),
+                        what: crate::error::DanglingKind::NotAWireEdge { shell: sh, edge: e },
                     });
                 }
                 *holder.entry(e).or_default() += 1;
@@ -34,12 +34,18 @@ impl BRep {
             if let Some(v) = shell.acorn {
                 if !self.vertices.contains_key(v) {
                     return Err(ValidationError::DanglingReference {
-                        what: format!("acorn shell {sh:?} holds missing vertex {v:?}"),
+                        what: crate::error::DanglingKind::MissingAcornVertex {
+                            shell: sh,
+                            vertex: v,
+                        },
                     });
                 }
                 if self.half_edges.values().any(|f| f.origin == v) {
                     return Err(ValidationError::DanglingReference {
-                        what: format!("acorn shell {sh:?} holds {v:?}, which an edge reaches"),
+                        what: crate::error::DanglingKind::ReachedAcornVertex {
+                            shell: sh,
+                            vertex: v,
+                        },
                     });
                 }
             }
@@ -49,7 +55,10 @@ impl BRep {
                 1 => {}
                 n => {
                     return Err(ValidationError::DanglingReference {
-                        what: format!("wire edge {e:?} is held by {n} shells, not one"),
+                        what: crate::error::DanglingKind::WireEdgeHolders {
+                            edge: e,
+                            holders: n,
+                        },
                     });
                 }
             }

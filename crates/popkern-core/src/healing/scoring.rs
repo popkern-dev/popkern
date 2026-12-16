@@ -219,13 +219,13 @@ pub fn score_model(report: &HealingReport, profile: &ScoringProfile) -> QualityS
     let mut entity_defects: HashMap<String, (EntityRef, Vec<Severity>)> = HashMap::default();
 
     for defect in report.iter() {
-        for entity in &defect.entities {
+        for entity in &defect.entities() {
             let key = entity_key(entity);
             entity_defects
                 .entry(key)
                 .or_insert_with(|| (*entity, Vec::new()))
                 .1
-                .push(defect.severity);
+                .push(defect.severity());
         }
     }
 
@@ -259,7 +259,7 @@ pub fn score_model(report: &HealingReport, profile: &ScoringProfile) -> QualityS
         // with no entity refs, we still penalize based on overall severity.
         let overall_penalty: f64 = report
             .iter()
-            .map(|d| severity_penalty(d.severity) * profile_weight(profile, d.severity))
+            .map(|d| severity_penalty(d.severity()) * profile_weight(profile, d.severity()))
             .sum();
         let composite = (1.0 - overall_penalty).clamp(0.0, 1.0);
         return QualityScore {

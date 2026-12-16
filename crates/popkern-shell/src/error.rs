@@ -388,12 +388,14 @@ mod tests {
     fn shell_error_validation_failed_reports_first() {
         let err = ShellError::ValidationFailed {
             errors: vec![ValidationError::DanglingReference {
-                what: "test ref".into(),
+                what: popkern_core::error::DanglingKind::EmptyShell {
+                    shell: Default::default(),
+                },
             }],
         };
         let msg = err.to_string();
         assert!(
-            msg.contains("1 error(s)") && msg.contains("test ref"),
+            msg.contains("1 error(s)") && msg.contains("contains no face"),
             "{msg}"
         );
     }

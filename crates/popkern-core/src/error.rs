@@ -4,7 +4,9 @@ use crate::topology::{EdgeHandle, FaceHandle};
 use thiserror::Error;
 
 mod validation_error;
+mod validation_reasons;
 pub use validation_error::{RegionDefect, ValidationError};
+pub use validation_reasons::{DanglingKind, VertexLoopRefusal};
 
 /// Errors from healing analysis and repair operations.
 #[derive(Debug, Clone, Error)]

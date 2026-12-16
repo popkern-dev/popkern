@@ -33,8 +33,17 @@ pub enum ValidationError {
     /// does not own it (loop→face, half-edge→loop).
     #[error("dangling topology reference: {what}")]
     DanglingReference {
-        /// Description of the broken reference.
-        what: String,
+        /// The broken reference.
+        what: super::DanglingKind,
+    },
+    /// A face has no surface: a face's geometry is its surface (as in
+    /// Parasolid and ACIS; an edge may lack a curve, a tolerant edge's
+    /// geometry being its faces' intersection, but a face may not lack
+    /// its surface).
+    #[error("face {face:?} has no surface")]
+    MissingSurface {
+        /// The face.
+        face: FaceHandle,
     },
     /// Euler-Poincaré invariant violated.
     #[error("Euler-Poincaré violation on solid {solid:?}: expected {expected}, got {actual}")]
@@ -233,7 +242,7 @@ pub enum ValidationError {
         /// Its face.
         face: crate::topology::FaceHandle,
         /// What is wrong, with the measurement.
-        reason: String,
+        reason: super::VertexLoopRefusal,
     },
 
     /// The two face sides bounding a wedge about an edge lie in

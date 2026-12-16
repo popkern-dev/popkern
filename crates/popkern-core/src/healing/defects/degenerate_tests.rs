@@ -1,6 +1,22 @@
 use super::*;
+use crate::healing::diagnostics::{DefectCategory, HealingReport, Severity};
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
+
+/// Healing's analysis with only `category` on.
+fn only(brep: &BRep, set: impl Fn(&mut crate::healing::options::CheckSet)) -> HealingReport {
+    let mut options = crate::healing::options::AnalysisOptions::new(Tolerance::default());
+    options.checks = crate::healing::options::CheckSet {
+        topological: false,
+        geometric: false,
+        degenerate: false,
+        import: false,
+        continuity: false,
+        quality_profile: false,
+    };
+    set(&mut options.checks);
+    crate::healing::defects::run_all_checks(brep, &options)
+}
 
 #[test]
 fn valid_cube_no_degenerate_defects() {
@@ -23,7 +39,6 @@ fn cube_with_geometry_has_no_missing_geometry() {
     let brep = BRep::unit_cube(Tolerance::default()).unwrap();
     let mut report = HealingReport::new();
     check_missing_edge_geometry(&brep, &mut report);
-    check_missing_face_geometry(&brep, &mut report);
     assert!(
         report.is_empty(),
         "Unit cube with geometry should have no missing geometry defects"
@@ -55,7 +70,7 @@ fn topology_only_cube_reports_missing_geometry() {
         !report.is_empty(),
         "Topology-only cube should report missing edge geometry"
     );
-    assert_eq!(report.defects()[0].severity, Severity::Info);
+    assert_eq!(report.defects()[0].severity(), Severity::Info);
 }
 
 #[test]
@@ -83,9 +98,7 @@ fn zero_length_singularity_edges_on_valid_cube() {
 #[test]
 fn empty_brep_no_degenerate_defects() {
     let brep = BRep::new(Tolerance::default());
-    let tol = Tolerance::default();
-    let mut report = HealingReport::new();
-    check_all(&brep, &tol, &mut report);
+    let report = only(&brep, |c| c.degenerate = true);
     assert!(report.is_empty());
 }
 
@@ -109,10 +122,10 @@ fn small_edge_detected_via_vertex_fallback() {
     // Use a threshold larger than the edge length.
     check_small_edges(&brep, 1e-4, &mut report);
     assert!(!report.is_empty(), "Should detect small edge");
-    assert_eq!(report.defects()[0].category, DefectCategory::Degenerate);
-    assert_eq!(report.defects()[0].severity, Severity::Warning);
-    assert!(report.defects()[0].measured_value.is_some());
-    assert!(report.defects()[0].threshold.is_some());
+    assert_eq!(report.defects()[0].category(), DefectCategory::Degenerate);
+    assert_eq!(report.defects()[0].severity(), Severity::Warning);
+    assert!(report.defects()[0].measured_value().is_some());
+    assert!(report.defects()[0].threshold().is_some());
 }
 
 #[test]
@@ -151,7 +164,7 @@ fn missing_edge_geometry_detected() {
     let mut report = HealingReport::new();
     check_missing_edge_geometry(&brep, &mut report);
     assert!(!report.is_empty(), "Should detect missing edge curve");
-    assert_eq!(report.defects()[0].severity, Severity::Info);
+    assert_eq!(report.defects()[0].severity(), Severity::Info);
 }
 
 #[test]
@@ -159,10 +172,20 @@ fn missing_face_geometry_detected() {
     let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
     let fh = brep.faces.keys().next().unwrap();
     brep.faces[fh].surface = None;
-    let mut report = HealingReport::new();
-    check_missing_face_geometry(&brep, &mut report);
-    assert!(!report.is_empty(), "Should detect missing face surface");
-    assert_eq!(report.defects()[0].severity, Severity::Info);
+    // A face without a surface is invalid (FD2 S2, decided with the
+    // user: as in Parasolid and ACIS); it was an Info note.
+    let report = only(&brep, |c| c.degenerate = true);
+    let found = report
+        .iter()
+        .find(|r| {
+            matches!(
+                r.defect.as_invalid(),
+                Some(crate::error::ValidationError::MissingSurface { face }) if *face == fh
+            )
+        })
+        .unwrap_or_else(|| panic!("no MissingSurface: {report}"));
+    assert_eq!(found.severity(), Severity::Error);
+    assert_eq!(found.category(), DefectCategory::Degenerate);
 }
 
 #[test]
@@ -194,9 +217,9 @@ fn small_face_detected_when_vertices_collapsed() {
     let mut report = HealingReport::new();
     check_small_faces(&brep, &tol, &mut report);
     assert!(!report.is_empty(), "Should detect small face");
-    assert_eq!(report.defects()[0].category, DefectCategory::Degenerate);
+    assert_eq!(report.defects()[0].category(), DefectCategory::Degenerate);
     // The classification description should include one of the SmallFaceKind names.
-    let desc = &report.defects()[0].description;
+    let desc = &report.defects()[0].description();
     assert!(
         desc.contains("pin")
             || desc.contains("sliver")
@@ -228,5 +251,5 @@ fn zero_length_singularity_edge_detected() {
         !report.is_empty(),
         "Should detect zero-length singularity edge"
     );
-    assert_eq!(report.defects()[0].severity, Severity::Info);
+    assert_eq!(report.defects()[0].severity(), Severity::Info);
 }

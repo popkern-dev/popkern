@@ -43,7 +43,7 @@ mod wire_face;
 
 pub use acorn::AcornResult;
 pub use coincident::CoincidentGlue;
-pub use error::EulerError;
+pub use error::{EulerError, VertexLoopDecline};
 pub use glue_edge::GlueEdgeResult;
 pub use glue_face::GlueFaceResult;
 pub use glue_vertex::GlueVertexResult;

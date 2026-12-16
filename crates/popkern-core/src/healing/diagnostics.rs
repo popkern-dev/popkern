@@ -1,72 +1,23 @@
 //! Diagnostic types for healing analysis and repair.
 //!
-//! Provides structured defect records with severity, entity references,
-//! geometric location, and remediation suggestions. Mirrors the
-//! `BoolDiagnostics` pattern from popkern-bool for consistency.
+//! A [`DefectRecord`] is one typed finding ([`Defect`], the vocabulary
+//! validation and healing share, `validation::report`) with where it is
+//! and the remedy for its kind; its category, severity, entities,
+//! measurements and description are read from the finding (FD2 S2:
+//! healing reads validation's defects, never a description of them).
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::ValidationError;
 use crate::geometry::Point3;
 use crate::geometry::intersection::surface_subdivision::Aabb;
 use crate::topology::{EdgeHandle, FaceHandle, VertexHandle};
-
-/// Severity level for diagnostic entries.
-///
-/// Ordered from least to most severe. Matches popkern-bool's `Severity`
-/// for cross-crate consistency.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub enum Severity {
-    /// Notable condition, no action needed.
-    Info,
-    /// Degraded quality — should be repaired for production use.
-    Warning,
-    /// Model is invalid without repair.
-    Error,
-    /// System-level failure or data corruption.
-    Critical,
-}
-
-impl fmt::Display for Severity {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Severity::Info => write!(f, "info"),
-            Severity::Warning => write!(f, "warning"),
-            Severity::Error => write!(f, "error"),
-            Severity::Critical => write!(f, "critical"),
-        }
-    }
-}
-
-/// Category of a detected defect — maps to spec Sections 5.1–5.4.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum DefectCategory {
-    /// Broken topology: closure, manifold, orientation (Section 5.1).
-    Topological,
-    /// Geometric inconsistency: edge-surface deviation, containment (Section 5.2).
-    Geometric,
-    /// Degenerate entities: small faces/edges, missing geometry (Section 5.3).
-    Degenerate,
-    /// Tolerance hierarchy violations (Section 5.2.3).
-    Tolerance,
-    /// Import-specific defects: lost topology, representation errors (Section 5.4).
-    Import,
-}
-
-impl fmt::Display for DefectCategory {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            DefectCategory::Topological => write!(f, "topological"),
-            DefectCategory::Geometric => write!(f, "geometric"),
-            DefectCategory::Degenerate => write!(f, "degenerate"),
-            DefectCategory::Tolerance => write!(f, "tolerance"),
-            DefectCategory::Import => write!(f, "import"),
-        }
-    }
-}
-
-pub use crate::validation::report::EntityRef;
+pub use crate::validation::report::{
+    Defect, DefectCategory, EntityRef, KnotSite, QualityDefect, QualityMeasure, Severity,
+    SmallFaceKind,
+};
 
 /// Geometric location of a defect — for UI camera positioning and highlighting.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,16 +46,27 @@ pub enum DefectLocation {
 ///
 /// Mirrors popkern-bool's `Remediation` pattern. The UI can present
 /// these as one-click repair options.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Remediation {
     /// What action to take.
     pub action: RemediationAction,
-    /// Which parameter to adjust, if applicable.
-    pub parameter: Option<String>,
     /// Suggested new value, if applicable.
     pub value: Option<f64>,
-    /// Human-readable explanation of why this might help.
-    pub rationale: String,
+}
+
+impl Remediation {
+    /// The action alone.
+    pub fn of(action: RemediationAction) -> Self {
+        Self {
+            action,
+            value: None,
+        }
+    }
+
+    /// Why the action might help, for display.
+    pub fn rationale(&self) -> &'static str {
+        self.action.rationale()
+    }
 }
 
 /// Possible remediation actions.
@@ -120,7 +82,7 @@ pub enum RemediationAction {
     SplitEntity,
     /// Replace a NURBS surface with an exact analytical form.
     SimplifySurface,
-    /// Fix vertex >= edge >= face tolerance ordering.
+    /// Fix the vertex >= edge tolerance ordering.
     EnforceToleranceHierarchy,
     /// Reconstruct missing periodic-surface closure topology.
     RestorePeriodicTopology,
@@ -134,28 +96,118 @@ pub enum RemediationAction {
     RecomputePCurve,
 }
 
-/// A single detected defect with full diagnostic context.
-///
-/// Designed for both programmatic consumption and UI display.
-/// The `description` field is a human-readable, UI-safe string.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl RemediationAction {
+    /// Why the action might help, for display.
+    pub fn rationale(self) -> &'static str {
+        match self {
+            Self::AbsorbTolerance => "Widen the tolerance to absorb the gap",
+            Self::AdjustGeometry => "Move the geometry to remove the inconsistency",
+            Self::RemoveEntity => "Remove the degenerate entity",
+            Self::SplitEntity => "Split the entity where the defect lies",
+            Self::SimplifySurface => "Replace the surface with its exact analytic form",
+            Self::EnforceToleranceHierarchy => {
+                "A vertex's tolerance covers its edges' (vertex >= edge)"
+            }
+            Self::RestorePeriodicTopology => "Reconstruct the missing seam edge",
+            Self::RestoreSingularityTopology => {
+                "Reconstruct the degenerate edge at the surface singularity"
+            }
+            Self::RecomputeEdgeCurve => "Re-derive the edge curve from its adjacent surfaces",
+            Self::ReparameterizeSurface => "Reparameterize the surface to remove the distortion",
+            Self::RecomputePCurve => "Recompute the pcurve from the edge curve on the surface",
+        }
+    }
+}
+
+/// The remedy for a defect's kind: one table, so a kind has one remedy.
+pub fn remediation_for(defect: &Defect) -> Option<Remediation> {
+    use QualityDefect as Q;
+    use RemediationAction as A;
+    let action = match defect {
+        Defect::Invalid(e) => match e {
+            ValidationError::CurveSurfaceDeviation { .. } => A::RecomputeEdgeCurve,
+            ValidationError::PcurveDeviation { .. } => A::RecomputePCurve,
+            ValidationError::SelfIntersection { .. } => A::SplitEntity,
+            ValidationError::InconsistentOrientation { .. } => A::AdjustGeometry,
+            ValidationError::Precision { .. } => A::EnforceToleranceHierarchy,
+            _ => return None,
+        },
+        Defect::Quality(q) => match q {
+            Q::ShortEdge { .. } | Q::SmallFace { .. } | Q::SingularityEdge { .. } => {
+                A::RemoveEntity
+            }
+            Q::MissingCurve { .. } => A::RecomputeEdgeCurve,
+            Q::DegenerateParameterPoint { .. }
+            | Q::ParameterDistortion { .. }
+            | Q::SelfOverlappingParameterization { .. } => A::ReparameterizeSurface,
+            Q::PcurveOutsideDomain { .. } => A::RecomputePCurve,
+            Q::MissingSeam { .. } => A::RestorePeriodicTopology,
+            Q::MissingSingularityEdge { .. } => A::RestoreSingularityTopology,
+            Q::NearOrigin { .. } => A::AdjustGeometry,
+            Q::KnotDiscontinuity {
+                multiplicity,
+                degree,
+                ..
+            } if multiplicity >= degree => A::AdjustGeometry,
+            _ => return None,
+        },
+    };
+    Some(Remediation::of(action))
+}
+
+/// A single detected defect with full diagnostic context: the typed
+/// finding, where it is, and its remedy.
+#[derive(Debug, Clone)]
 pub struct DefectRecord {
-    /// Defect category (topological, geometric, etc.).
-    pub category: DefectCategory,
-    /// How severe the defect is.
-    pub severity: Severity,
-    /// Human-readable description suitable for UI display.
-    pub description: String,
-    /// Affected entities — for selection highlighting.
-    pub entities: Vec<EntityRef>,
+    /// The finding.
+    pub defect: Defect,
     /// Geometric location — for camera positioning.
     pub location: Option<DefectLocation>,
-    /// The measured value that triggered this defect.
-    pub measured_value: Option<f64>,
-    /// The threshold that was exceeded.
-    pub threshold: Option<f64>,
     /// Suggested repair action.
     pub remediation: Option<Remediation>,
+}
+
+impl DefectRecord {
+    /// A record of `defect` with the remedy for its kind.
+    pub fn new(defect: impl Into<Defect>) -> Self {
+        let defect = defect.into();
+        let remediation = remediation_for(&defect);
+        Self {
+            defect,
+            location: None,
+            remediation,
+        }
+    }
+
+    /// Defect category (topological, geometric, etc.).
+    pub fn category(&self) -> DefectCategory {
+        self.defect.category()
+    }
+
+    /// How severe the defect is.
+    pub fn severity(&self) -> Severity {
+        self.defect.severity()
+    }
+
+    /// Human-readable description, rendered from the finding.
+    pub fn description(&self) -> String {
+        self.defect.to_string()
+    }
+
+    /// Affected entities — for selection highlighting.
+    pub fn entities(&self) -> Vec<EntityRef> {
+        self.defect.entities()
+    }
+
+    /// The measured value that triggered the defect.
+    pub fn measured_value(&self) -> Option<f64> {
+        self.defect.measured_value()
+    }
+
+    /// The threshold that was exceeded.
+    pub fn threshold(&self) -> Option<f64> {
+        self.defect.threshold()
+    }
 }
 
 impl fmt::Display for DefectRecord {
@@ -163,9 +215,11 @@ impl fmt::Display for DefectRecord {
         write!(
             f,
             "[{}] {}: {}",
-            self.severity, self.category, self.description
+            self.severity(),
+            self.category(),
+            self.defect
         )?;
-        if let (Some(measured), Some(threshold)) = (self.measured_value, self.threshold) {
+        if let (Some(measured), Some(threshold)) = (self.measured_value(), self.threshold()) {
             write!(f, " (measured: {measured:.6}, threshold: {threshold:.6})")?;
         }
         Ok(())
@@ -191,7 +245,7 @@ pub struct HealingSummary {
 ///
 /// Collects all defects found during analysis. Provides filtering
 /// by severity, category, and entity for UI presentation.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default)]
 pub struct HealingReport {
     defects: Vec<DefectRecord>,
 }
@@ -221,12 +275,15 @@ impl HealingReport {
 
     /// Returns true if no defects of Warning severity or above were found.
     pub fn is_clean(&self) -> bool {
-        !self.defects.iter().any(|d| d.severity >= Severity::Warning)
+        !self
+            .defects
+            .iter()
+            .any(|d| d.severity() >= Severity::Warning)
     }
 
     /// Returns the highest severity found, or `None` if the report is empty.
     pub fn worst_severity(&self) -> Option<Severity> {
-        self.defects.iter().map(|d| d.severity).max()
+        self.defects.iter().map(DefectRecord::severity).max()
     }
 
     /// Iterate over all defects.
@@ -238,7 +295,7 @@ impl HealingReport {
     pub fn by_severity(&self, min_severity: Severity) -> Vec<&DefectRecord> {
         self.defects
             .iter()
-            .filter(|d| d.severity >= min_severity)
+            .filter(|d| d.severity() >= min_severity)
             .collect()
     }
 
@@ -246,54 +303,48 @@ impl HealingReport {
     pub fn by_category(&self, category: DefectCategory) -> Vec<&DefectRecord> {
         self.defects
             .iter()
-            .filter(|d| d.category == category)
+            .filter(|d| d.category() == category)
             .collect()
     }
 
-    /// Get defects affecting a specific vertex.
+    /// Defects that name `handle`.
     pub fn for_vertex(&self, handle: VertexHandle) -> Vec<&DefectRecord> {
-        self.defects
-            .iter()
-            .filter(|d| {
-                d.entities
-                    .iter()
-                    .any(|e| matches!(e, EntityRef::Vertex(v) if *v == handle))
-            })
-            .collect()
+        self.naming(|e| matches!(e, EntityRef::Vertex(h) if *h == handle))
     }
 
-    /// Get defects affecting a specific edge.
+    /// Defects that name `handle` (alone, in a pair, or on a face).
     pub fn for_edge(&self, handle: EdgeHandle) -> Vec<&DefectRecord> {
-        self.defects
-            .iter()
-            .filter(|d| {
-                d.entities
-                    .iter()
-                    .any(|e| matches!(e, EntityRef::Edge(eh) if *eh == handle))
-            })
-            .collect()
+        self.naming(|e| match e {
+            EntityRef::Edge(h) | EntityRef::EdgeOnFace(h, _) => *h == handle,
+            EntityRef::EdgePair(a, b) => *a == handle || *b == handle,
+            _ => false,
+        })
     }
 
-    /// Get defects affecting a specific face.
+    /// Defects that name `handle` (alone, in a pair, or under an edge).
     pub fn for_face(&self, handle: FaceHandle) -> Vec<&DefectRecord> {
+        self.naming(|e| match e {
+            EntityRef::Face(h) | EntityRef::EdgeOnFace(_, h) => *h == handle,
+            EntityRef::FacePair(a, b) => *a == handle || *b == handle,
+            _ => false,
+        })
+    }
+
+    fn naming(&self, names: impl Fn(&EntityRef) -> bool) -> Vec<&DefectRecord> {
         self.defects
             .iter()
-            .filter(|d| {
-                d.entities
-                    .iter()
-                    .any(|e| matches!(e, EntityRef::Face(fh) if *fh == handle))
-            })
+            .filter(|d| d.entities().iter().any(&names))
             .collect()
     }
 
-    /// Compute summary statistics.
+    /// Summary counts by severity.
     pub fn summary(&self) -> HealingSummary {
         let mut s = HealingSummary {
             total: self.defects.len(),
             ..HealingSummary::default()
         };
         for d in &self.defects {
-            match d.severity {
+            match d.severity() {
                 Severity::Critical => s.critical += 1,
                 Severity::Error => s.error += 1,
                 Severity::Warning => s.warning += 1,
@@ -314,6 +365,13 @@ impl HealingReport {
     }
 }
 
+/// A detector's findings become records with their remedies.
+impl<D: Into<Defect>> Extend<D> for HealingReport {
+    fn extend<I: IntoIterator<Item = D>>(&mut self, iter: I) {
+        self.defects.extend(iter.into_iter().map(DefectRecord::new));
+    }
+}
+
 impl fmt::Display for HealingReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let s = self.summary();
@@ -328,127 +386,3 @@ impl fmt::Display for HealingReport {
 #[cfg(test)]
 #[path = "diagnostics_tests.rs"]
 mod diagnostics_tests;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sample_defect(severity: Severity, category: DefectCategory) -> DefectRecord {
-        DefectRecord {
-            category,
-            severity,
-            description: format!("Test {category} defect"),
-            entities: Vec::new(),
-            location: None,
-            measured_value: None,
-            threshold: None,
-            remediation: None,
-        }
-    }
-
-    #[test]
-    fn empty_report_is_clean() {
-        let report = HealingReport::new();
-        assert!(report.is_empty());
-        assert!(report.is_clean());
-        assert!(report.worst_severity().is_none());
-    }
-
-    #[test]
-    fn report_with_info_only_is_clean() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(Severity::Info, DefectCategory::Geometric));
-        assert!(!report.is_empty());
-        assert!(report.is_clean());
-    }
-
-    #[test]
-    fn report_with_warning_is_not_clean() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(
-            Severity::Warning,
-            DefectCategory::Topological,
-        ));
-        assert!(!report.is_clean());
-        assert_eq!(report.worst_severity(), Some(Severity::Warning));
-    }
-
-    #[test]
-    fn filter_by_severity() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(Severity::Info, DefectCategory::Geometric));
-        report.push(sample_defect(
-            Severity::Warning,
-            DefectCategory::Topological,
-        ));
-        report.push(sample_defect(Severity::Error, DefectCategory::Degenerate));
-        assert_eq!(report.by_severity(Severity::Warning).len(), 2);
-        assert_eq!(report.by_severity(Severity::Error).len(), 1);
-    }
-
-    #[test]
-    fn filter_by_category() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(Severity::Warning, DefectCategory::Geometric));
-        report.push(sample_defect(Severity::Warning, DefectCategory::Geometric));
-        report.push(sample_defect(
-            Severity::Warning,
-            DefectCategory::Topological,
-        ));
-        assert_eq!(report.by_category(DefectCategory::Geometric).len(), 2);
-        assert_eq!(report.by_category(DefectCategory::Topological).len(), 1);
-    }
-
-    #[test]
-    fn summary_counts() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(Severity::Info, DefectCategory::Geometric));
-        report.push(sample_defect(
-            Severity::Warning,
-            DefectCategory::Topological,
-        ));
-        report.push(sample_defect(Severity::Error, DefectCategory::Degenerate));
-        report.push(sample_defect(Severity::Critical, DefectCategory::Tolerance));
-        let s = report.summary();
-        assert_eq!(s.total, 4);
-        assert_eq!(s.info, 1);
-        assert_eq!(s.warning, 1);
-        assert_eq!(s.error, 1);
-        assert_eq!(s.critical, 1);
-    }
-
-    #[test]
-    fn severity_ordering() {
-        assert!(Severity::Info < Severity::Warning);
-        assert!(Severity::Warning < Severity::Error);
-        assert!(Severity::Error < Severity::Critical);
-    }
-
-    #[test]
-    fn defect_record_display() {
-        let defect = DefectRecord {
-            category: DefectCategory::Geometric,
-            severity: Severity::Warning,
-            description: "Gap between edges".into(),
-            entities: Vec::new(),
-            location: None,
-            measured_value: Some(0.05),
-            threshold: Some(0.001),
-            remediation: None,
-        };
-        let s = defect.to_string();
-        assert!(s.contains("warning"));
-        assert!(s.contains("geometric"));
-        assert!(s.contains("Gap between edges"));
-        assert!(s.contains("0.050000"));
-    }
-
-    #[test]
-    fn report_display() {
-        let mut report = HealingReport::new();
-        report.push(sample_defect(Severity::Error, DefectCategory::Geometric));
-        let s = report.to_string();
-        assert!(s.contains("1 defects"));
-        assert!(s.contains("1 error"));
-    }
-}

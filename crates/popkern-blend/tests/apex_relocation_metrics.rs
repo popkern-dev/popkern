@@ -122,6 +122,7 @@ pub(crate) fn breakdown(errors: &[ValidationError]) -> MetricBreakdown {
             | ValidationError::CurveWindowOutsideSpan { .. }
             | ValidationError::CurveSurfaceDeviation { .. }
             | ValidationError::TwistedSurface { .. }
+            | ValidationError::MissingSurface { .. }
             | ValidationError::LoopPeriodWinding { .. }
             | ValidationError::PcurveDeviation { .. }
             | ValidationError::Precision { .. }

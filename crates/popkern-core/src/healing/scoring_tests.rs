@@ -1,34 +1,57 @@
 use super::*;
 use crate::healing::diagnostics::{
-    DefectCategory, DefectRecord, EntityRef, HealingReport, Severity,
+    Defect, DefectRecord, EntityRef, HealingReport, QualityDefect, Severity,
 };
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
+/// A real defect of `severity` naming `entity` (a critical one names a
+/// half-edge: corruption of links is what is critical).
 fn defect_with_entity(severity: Severity, entity: EntityRef) -> DefectRecord {
-    DefectRecord {
-        category: DefectCategory::Geometric,
-        severity,
-        description: format!("test defect ({severity})"),
-        entities: vec![entity],
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    }
+    use crate::error::ValidationError as V;
+    let defect: Defect = match severity {
+        Severity::Info => QualityDefect::FineTolerance {
+            entity,
+            tolerance: 1e-9,
+            model: 1e-6,
+        }
+        .into(),
+        Severity::Warning => QualityDefect::CoarseTolerance {
+            entity,
+            tolerance: 1e-3,
+            model: 1e-6,
+        }
+        .into(),
+        Severity::Error => match entity {
+            EntityRef::Vertex(vertex) => V::LowValence { vertex, valence: 1 },
+            EntityRef::Face(face) => V::InconsistentOrientation { face },
+            EntityRef::Edge(edge) => V::NonManifoldEdge { edge },
+            _ => V::NonManifoldEdge {
+                edge: Default::default(),
+            },
+        }
+        .into(),
+        Severity::Critical => V::BrokenTwin {
+            half_edge: Default::default(),
+        }
+        .into(),
+    };
+    assert_eq!(defect.severity(), severity);
+    DefectRecord::new(defect)
 }
 
+/// A real defect of `severity` naming no entity.
 fn defect_no_entity(severity: Severity) -> DefectRecord {
-    DefectRecord {
-        category: DefectCategory::Geometric,
+    assert_eq!(
         severity,
-        description: format!("test defect ({severity})"),
-        entities: Vec::new(),
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    }
+        Severity::Critical,
+        "only corruption names nothing"
+    );
+    DefectRecord::new(crate::error::ValidationError::DanglingReference {
+        what: crate::error::DanglingKind::EmptyShell {
+            shell: Default::default(),
+        },
+    })
 }
 
 #[test]

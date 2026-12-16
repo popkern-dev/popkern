@@ -173,7 +173,7 @@ pub enum EulerError {
         /// The face.
         face: FaceHandle,
         /// Why, with the measurement.
-        reason: String,
+        reason: VertexLoopDecline,
     },
     /// The edge could not be split where a vertex touches its interior.
     #[error("edge {edge:?} could not be split at the touching vertex: {reason}")]
@@ -224,5 +224,22 @@ pub enum EulerError {
         edge: EdgeHandle,
         /// Why.
         reason: String,
+    },
+}
+
+/// Why no vertex loop was made ([`EulerError::NotOnFaceInterior`]).
+#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
+pub enum VertexLoopDecline {
+    /// The face is not in the body.
+    #[error("unknown face")]
+    UnknownFace,
+    /// The point is not a place a vertex loop may stand.
+    #[error("{0}")]
+    Site(crate::error::VertexLoopRefusal),
+    /// A vertex loop already stands there.
+    #[error("vertex loop {loop_:?} already stands there")]
+    Occupied {
+        /// The loop standing there.
+        loop_: crate::topology::LoopHandle,
     },
 }

@@ -240,7 +240,9 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             BoolDecision::GeneralDeclined {
                 cause: GeneralDeclineCause::GluedInvalid(
                     popkern_core::error::ValidationError::DanglingReference {
-                        what: "loop of face 3".into(),
+                        what: popkern_core::error::DanglingKind::EmptyShell {
+                            shell: Default::default(),
+                        },
                     },
                 ),
             },
@@ -249,7 +251,9 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
                 format_args!(
                     "glued body invalid: {}",
                     popkern_core::error::ValidationError::DanglingReference {
-                        what: "loop of face 3".into(),
+                        what: popkern_core::error::DanglingKind::EmptyShell {
+                            shell: Default::default(),
+                        },
                     }
                 )
             ),

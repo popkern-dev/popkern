@@ -1,238 +1,153 @@
-//! Additional tests for healing diagnostics types.
-//!
-//! Covers: DefectRecord without measured_value, HealingReport::into_defects,
-//! HealingReport::defects, RemediationAction variants, EntityRef variants,
-//! DefectLocation variants, Remediation struct, for_vertex/for_edge/for_face
-//! entity filtering.
+//! Tests for healing diagnostics: records built from typed defects (FD2
+//! S2), their remedies from one table, the report's filters and summary,
+//! and the location and display types.
 
 use super::*;
+use crate::error::ValidationError;
 use crate::geometry::Point3;
-use crate::topology::{HalfEdgeHandle, LoopHandle, ShellHandle};
+use crate::topology::{EdgeHandle, HalfEdgeHandle};
 
-fn sample_defect(severity: Severity, category: DefectCategory) -> DefectRecord {
-    DefectRecord {
-        category,
-        severity,
-        description: format!("Test {category} defect"),
-        entities: Vec::new(),
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    }
+fn short_edge(edge: EdgeHandle) -> DefectRecord {
+    DefectRecord::new(QualityDefect::ShortEdge {
+        edge,
+        length: 0.01,
+        min_length: 0.05,
+    })
 }
 
 #[test]
-fn defect_record_without_measured_value_display() {
-    let d = DefectRecord {
-        category: DefectCategory::Topological,
-        severity: Severity::Error,
-        description: "Broken twin".into(),
-        entities: Vec::new(),
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    };
+fn a_record_reads_everything_from_its_defect() {
+    let edge = EdgeHandle::default();
+    let d = short_edge(edge);
+    assert_eq!(d.category(), DefectCategory::Degenerate);
+    assert_eq!(d.severity(), Severity::Warning);
+    assert_eq!(d.measured_value(), Some(0.01));
+    assert_eq!(d.threshold(), Some(0.05));
+    assert!(matches!(d.entities()[..], [EntityRef::Edge(e)] if e == edge));
     let s = d.to_string();
-    assert!(s.contains("Broken twin"));
-    // Without measured/threshold, the parenthetical suffix should be absent.
-    assert!(!s.contains("measured"));
-    assert!(!s.contains("threshold"));
+    assert!(s.contains("warning") && s.contains("degenerate"), "{s}");
+    assert!(s.contains("measured: 0.010000, threshold: 0.050000"), "{s}");
 }
 
 #[test]
-fn defect_record_with_only_measured_no_threshold() {
-    let d = DefectRecord {
-        category: DefectCategory::Geometric,
-        severity: Severity::Warning,
-        description: "Partial data".into(),
-        entities: Vec::new(),
-        location: None,
-        measured_value: Some(0.1),
-        threshold: None,
-        remediation: None,
-    };
+fn a_record_without_a_threshold_has_no_measurement_suffix() {
+    let d = DefectRecord::new(ValidationError::BrokenTwin {
+        half_edge: HalfEdgeHandle::default(),
+    });
     let s = d.to_string();
-    assert!(s.contains("Partial data"));
-    // Both must be Some for the parenthetical to appear.
-    assert!(!s.contains("measured"));
+    assert!(s.contains("no valid twin"), "{s}");
+    assert!(!s.contains("measured"), "{s}");
 }
 
 #[test]
-fn healing_report_into_defects() {
-    let mut r = HealingReport::new();
-    r.push(sample_defect(Severity::Warning, DefectCategory::Geometric));
-    let defects = r.into_defects();
+fn each_kind_gets_the_remedy_of_its_kind() {
+    let edge = EdgeHandle::default();
+    assert_eq!(
+        short_edge(edge).remediation.map(|r| r.action),
+        Some(RemediationAction::RemoveEntity)
+    );
+    let deviation = DefectRecord::new(ValidationError::CurveSurfaceDeviation {
+        edge,
+        max_deviation: 0.1,
+    });
+    assert_eq!(
+        deviation.remediation.map(|r| r.action),
+        Some(RemediationAction::RecomputeEdgeCurve)
+    );
+    let twin = DefectRecord::new(ValidationError::BrokenTwin {
+        half_edge: HalfEdgeHandle::default(),
+    });
+    assert!(
+        twin.remediation.is_none(),
+        "no automatic remedy for corruption"
+    );
+    assert!(!RemediationAction::RecomputePCurve.rationale().is_empty());
+}
+
+#[test]
+fn a_detector_extends_a_report_with_records_and_their_remedies() {
+    let mut report = HealingReport::new();
+    report.extend([QualityDefect::MissingCurve {
+        edge: EdgeHandle::default(),
+    }]);
+    assert_eq!(report.len(), 1);
+    assert_eq!(
+        report.defects()[0].remediation.map(|r| r.action),
+        Some(RemediationAction::RecomputeEdgeCurve)
+    );
+    let defects = report.into_defects();
     assert_eq!(defects.len(), 1);
-    assert_eq!(defects[0].severity, Severity::Warning);
 }
 
 #[test]
-fn healing_report_defects_slice() {
-    let mut r = HealingReport::new();
-    r.push(sample_defect(Severity::Error, DefectCategory::Topological));
-    assert_eq!(r.defects().len(), 1);
-    assert_eq!(r.defects()[0].category, DefectCategory::Topological);
+fn severities_rank_corruption_critical_and_the_report_finds_the_worst() {
+    let mut report = HealingReport::new();
+    report.extend([QualityDefect::MissingCurve {
+        edge: EdgeHandle::default(),
+    }]);
+    report.push(DefectRecord::new(ValidationError::BrokenCycle {
+        half_edge: HalfEdgeHandle::default(),
+        loop_: Default::default(),
+    }));
+    report.push(short_edge(EdgeHandle::default()));
+    assert_eq!(report.worst_severity(), Some(Severity::Critical));
+    let s = report.summary();
+    assert_eq!((s.total, s.critical, s.warning, s.info), (3, 1, 1, 1));
+    assert!(!report.is_clean());
 }
 
 #[test]
-fn healing_report_defects_slice_empty() {
-    let r = HealingReport::new();
-    assert!(r.defects().is_empty());
+fn filters_find_an_entity_alone_in_a_pair_or_on_a_face() {
+    let mut edges = slotmap::SlotMap::<EdgeHandle, ()>::with_key();
+    let (e1, e2) = (edges.insert(()), edges.insert(()));
+    let mut faces = slotmap::SlotMap::<crate::topology::FaceHandle, ()>::with_key();
+    let (f1, f2) = (faces.insert(()), faces.insert(()));
+    let mut vertices = slotmap::SlotMap::<crate::topology::VertexHandle, ()>::with_key();
+    let v = vertices.insert(());
+    let mut report = HealingReport::new();
+    report.push(short_edge(e1));
+    report.push(DefectRecord::new(ValidationError::SelfIntersection {
+        face_a: f1,
+        face_b: f2,
+    }));
+    report.extend([QualityDefect::NearOrigin {
+        vertex: v,
+        distance: 1e-9,
+        threshold: 1e-6,
+    }]);
+    assert_eq!(report.for_edge(e1).len(), 1);
+    assert!(report.for_edge(e2).is_empty());
+    assert_eq!(report.for_face(f2).len(), 1, "a face in a pair");
+    assert_eq!(report.for_vertex(v).len(), 1);
+    assert_eq!(report.by_category(DefectCategory::Import).len(), 1);
+    assert_eq!(report.by_severity(Severity::Warning).len(), 2);
 }
 
 #[test]
-fn remediation_action_variants_match() {
-    let variants = [
-        RemediationAction::AbsorbTolerance,
-        RemediationAction::AdjustGeometry,
-        RemediationAction::RemoveEntity,
-        RemediationAction::SplitEntity,
-        RemediationAction::SimplifySurface,
-        RemediationAction::EnforceToleranceHierarchy,
-        RemediationAction::RestorePeriodicTopology,
-        RemediationAction::RestoreSingularityTopology,
-        RemediationAction::RecomputeEdgeCurve,
-        RemediationAction::ReparameterizeSurface,
-        RemediationAction::RecomputePCurve,
-    ];
-    // All variants should be distinguishable.
-    assert!(matches!(variants[0], RemediationAction::AbsorbTolerance));
-    assert!(matches!(variants[1], RemediationAction::AdjustGeometry));
-    assert!(matches!(variants[10], RemediationAction::RecomputePCurve));
-}
-
-#[test]
-fn remediation_struct_construction() {
-    let r = Remediation {
-        action: RemediationAction::AdjustGeometry,
-        parameter: Some("max_displacement".into()),
-        value: Some(0.01),
-        rationale: "Close a gap".into(),
-    };
-    assert_eq!(r.action, RemediationAction::AdjustGeometry);
-    assert_eq!(r.parameter.as_deref(), Some("max_displacement"));
-    assert!((r.value.unwrap_or(0.0) - 0.01).abs() < 1e-15);
-}
-
-#[test]
-fn entity_ref_vertex_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<VertexHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::Vertex(h);
-    assert!(matches!(e, EntityRef::Vertex(_)));
-}
-
-#[test]
-fn entity_ref_edge_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<EdgeHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::Edge(h);
-    assert!(matches!(e, EntityRef::Edge(_)));
-}
-
-#[test]
-fn entity_ref_halfedge_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<HalfEdgeHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::HalfEdge(h);
-    assert!(matches!(e, EntityRef::HalfEdge(_)));
-}
-
-#[test]
-fn entity_ref_face_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<FaceHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::Face(h);
-    assert!(matches!(e, EntityRef::Face(_)));
-}
-
-#[test]
-fn entity_ref_loop_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<LoopHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::Loop(h);
-    assert!(matches!(e, EntityRef::Loop(_)));
-}
-
-#[test]
-fn entity_ref_shell_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<ShellHandle, ()> = SlotMap::with_key();
-    let h = sm.insert(());
-    let e = EntityRef::Shell(h);
-    assert!(matches!(e, EntityRef::Shell(_)));
-}
-
-#[test]
-fn entity_ref_edge_pair_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<EdgeHandle, ()> = SlotMap::with_key();
-    let h1 = sm.insert(());
-    let h2 = sm.insert(());
-    let e = EntityRef::EdgePair(h1, h2);
-    assert!(matches!(e, EntityRef::EdgePair(_, _)));
-}
-
-#[test]
-fn entity_ref_face_pair_variant() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<FaceHandle, ()> = SlotMap::with_key();
-    let h1 = sm.insert(());
-    let h2 = sm.insert(());
-    let e = EntityRef::FacePair(h1, h2);
-    assert!(matches!(e, EntityRef::FacePair(_, _)));
-}
-
-#[test]
-fn defect_location_point() {
-    let loc = DefectLocation::Point(Point3::new(1.0, 2.0, 3.0));
-    assert!(matches!(loc, DefectLocation::Point(_)));
-}
-
-#[test]
-fn defect_location_parameter_point() {
-    let loc = DefectLocation::ParameterPoint { u: 0.5, v: 0.5 };
-    assert!(matches!(loc, DefectLocation::ParameterPoint { .. }));
-}
-
-#[test]
-fn defect_location_parameter_region() {
-    let loc = DefectLocation::ParameterRegion {
-        u_range: (0.0, 1.0),
-        v_range: (0.0, 1.0),
-    };
-    assert!(matches!(loc, DefectLocation::ParameterRegion { .. }));
-}
-
-#[test]
-fn defect_location_bounding_box() {
+fn defect_locations_hold_their_place() {
     use crate::geometry::intersection::surface_subdivision::Aabb;
-    let aabb = Aabb {
-        min: Point3::new(0.0, 0.0, 0.0),
-        max: Point3::new(1.0, 1.0, 1.0),
-    };
-    let loc = DefectLocation::BoundingBox(aabb);
-    assert!(matches!(loc, DefectLocation::BoundingBox(_)));
+    let locations = [
+        DefectLocation::Point(Point3::new(1.0, 2.0, 3.0)),
+        DefectLocation::ParameterPoint { u: 0.5, v: 0.5 },
+        DefectLocation::ParameterRegion {
+            u_range: (0.0, 1.0),
+            v_range: (0.0, 1.0),
+        },
+        DefectLocation::BoundingBox(Aabb {
+            min: Point3::new(0.0, 0.0, 0.0),
+            max: Point3::new(1.0, 1.0, 1.0),
+        }),
+    ];
+    assert_eq!(locations.len(), 4);
 }
 
 #[test]
-fn defect_category_display_all_variants() {
+fn categories_and_severities_display() {
     assert_eq!(DefectCategory::Topological.to_string(), "topological");
     assert_eq!(DefectCategory::Geometric.to_string(), "geometric");
     assert_eq!(DefectCategory::Degenerate.to_string(), "degenerate");
     assert_eq!(DefectCategory::Tolerance.to_string(), "tolerance");
     assert_eq!(DefectCategory::Import.to_string(), "import");
-}
-
-#[test]
-fn severity_display_all_variants() {
     assert_eq!(Severity::Info.to_string(), "info");
     assert_eq!(Severity::Warning.to_string(), "warning");
     assert_eq!(Severity::Error.to_string(), "error");
@@ -240,125 +155,16 @@ fn severity_display_all_variants() {
 }
 
 #[test]
-fn worst_severity_returns_critical() {
-    let mut report = HealingReport::new();
-    report.push(sample_defect(Severity::Info, DefectCategory::Geometric));
-    report.push(sample_defect(Severity::Critical, DefectCategory::Tolerance));
-    report.push(sample_defect(Severity::Warning, DefectCategory::Import));
-    assert_eq!(report.worst_severity(), Some(Severity::Critical));
-}
-
-#[test]
-fn for_vertex_finds_matching_defects() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<VertexHandle, ()> = SlotMap::with_key();
-    let v1 = sm.insert(());
-    let v2 = sm.insert(());
-
-    let mut report = HealingReport::new();
-    report.push(DefectRecord {
-        category: DefectCategory::Topological,
-        severity: Severity::Error,
-        description: "Bad vertex".into(),
-        entities: vec![EntityRef::Vertex(v1)],
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    });
-    report.push(sample_defect(Severity::Warning, DefectCategory::Geometric));
-
-    assert_eq!(report.for_vertex(v1).len(), 1);
-    assert_eq!(report.for_vertex(v2).len(), 0);
-}
-
-#[test]
-fn for_edge_finds_matching_defects() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<EdgeHandle, ()> = SlotMap::with_key();
-    let e1 = sm.insert(());
-    let e2 = sm.insert(());
-
-    let mut report = HealingReport::new();
-    report.push(DefectRecord {
-        category: DefectCategory::Geometric,
-        severity: Severity::Warning,
-        description: "Edge gap".into(),
-        entities: vec![EntityRef::Edge(e1)],
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    });
-
-    assert_eq!(report.for_edge(e1).len(), 1);
-    assert_eq!(report.for_edge(e2).len(), 0);
-}
-
-#[test]
-fn for_face_finds_matching_defects() {
-    use slotmap::SlotMap;
-    let mut sm: SlotMap<FaceHandle, ()> = SlotMap::with_key();
-    let f1 = sm.insert(());
-    let f2 = sm.insert(());
-
-    let mut report = HealingReport::new();
-    report.push(DefectRecord {
-        category: DefectCategory::Degenerate,
-        severity: Severity::Info,
-        description: "Small face".into(),
-        entities: vec![EntityRef::Face(f1)],
-        location: None,
-        measured_value: None,
-        threshold: None,
-        remediation: None,
-    });
-
-    assert_eq!(report.for_face(f1).len(), 1);
-    assert_eq!(report.for_face(f2).len(), 0);
-}
-
-#[test]
-fn healing_report_iter() {
-    let mut report = HealingReport::new();
-    report.push(sample_defect(Severity::Info, DefectCategory::Geometric));
-    report.push(sample_defect(
-        Severity::Warning,
-        DefectCategory::Topological,
-    ));
-    let collected: Vec<_> = report.iter().collect();
-    assert_eq!(collected.len(), 2);
-}
-
-#[test]
-fn healing_summary_default_is_all_zeros() {
-    let s = HealingSummary::default();
-    assert_eq!(s.total, 0);
-    assert_eq!(s.critical, 0);
-    assert_eq!(s.error, 0);
-    assert_eq!(s.warning, 0);
-    assert_eq!(s.info, 0);
-}
-
-#[test]
-fn defect_record_with_remediation_display() {
-    let d = DefectRecord {
-        category: DefectCategory::Geometric,
-        severity: Severity::Warning,
-        description: "Gap found".into(),
-        entities: Vec::new(),
-        location: None,
-        measured_value: Some(0.01),
-        threshold: Some(0.001),
-        remediation: Some(Remediation {
-            action: RemediationAction::AdjustGeometry,
-            parameter: None,
-            value: None,
-            rationale: "Close the gap".into(),
-        }),
-    };
-    let s = d.to_string();
-    assert!(s.contains("Gap found"));
-    assert!(s.contains("0.010000"));
-    assert!(s.contains("0.001000"));
+fn an_empty_report_summarises_to_zero() {
+    let report = HealingReport::new();
+    let s = report.summary();
+    assert_eq!(
+        (s.total, s.critical, s.error, s.warning, s.info),
+        (0, 0, 0, 0, 0)
+    );
+    assert!(report.is_empty() && report.is_clean());
+    assert_eq!(
+        report.to_string(),
+        "Healing report: 0 defects (0 critical, 0 error, 0 warning, 0 info)"
+    );
 }

@@ -11,7 +11,8 @@
 //! [`BRep::face_vertex_loops`] reads back, and its vertex is one use of
 //! its own ([`crate::topology::VertexUse::Loop`]).
 
-use super::EulerError;
+use super::{EulerError, VertexLoopDecline};
+use crate::error::VertexLoopRefusal;
 use crate::geometry::Point3;
 use crate::topology::{BRep, FaceHandle, Loop, LoopHandle, Vertex, VertexHandle};
 use crate::validation::FaceUvContainment;
@@ -38,27 +39,26 @@ impl BRep {
         face: FaceHandle,
         position: &Point3,
         tolerance: f64,
-    ) -> Result<(), String> {
+    ) -> Result<(), VertexLoopRefusal> {
         let Some(place) = self.face_point_trim_containment_within(face, position, 1e-12) else {
-            return Err("the face's surface or trim cannot be read there".into());
+            return Err(VertexLoopRefusal::Unreadable);
         };
         // Within the tolerance is inclusive with its rounding allowance
         // (`Tolerance::within_linear`): a contact placed a tolerance off
         // read 1.000e-6 over 1.000e-6.
         if place.distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
-            return Err(format!(
-                "the point lies {:.9e} off the surface (tolerance {tolerance:.3e})",
-                place.distance
-            ));
+            return Err(VertexLoopRefusal::OffSurface {
+                distance: place.distance,
+                tolerance,
+            });
         }
         if place.containment != FaceUvContainment::Interior {
-            return Err(format!(
-                "the point is {:?} the face's trim, not inside it",
-                place.containment
-            ));
+            return Err(VertexLoopRefusal::OutsideTrim {
+                containment: place.containment,
+            });
         }
         if self.point_near_face_boundary(face, position, tolerance) {
-            return Err("the point lies on the face's boundary within the tolerance".into());
+            return Err(VertexLoopRefusal::OnBoundary);
         }
         Ok(())
     }
@@ -80,20 +80,21 @@ impl BRep {
         face: FaceHandle,
         position: Point3,
     ) -> Result<VertexLoopResult, EulerError> {
-        let decline = |reason: String| Err(EulerError::NotOnFaceInterior { face, reason });
+        let decline =
+            |reason: VertexLoopDecline| Err(EulerError::NotOnFaceInterior { face, reason });
         let Some(data) = self.faces.get(face) else {
-            return decline("unknown face".into());
+            return decline(VertexLoopDecline::UnknownFace);
         };
         let tolerance = self.tolerance.linear().max(data.tolerance.unwrap_or(0.0));
-        if let Err(reason) = self.vertex_loop_site(face, &position, tolerance) {
-            return decline(reason);
+        if let Err(refusal) = self.vertex_loop_site(face, &position, tolerance) {
+            return decline(VertexLoopDecline::Site(refusal));
         }
         for l in self.face_vertex_loops(face) {
             if let Some(v) = self.loops.get(l).and_then(|l| l.vertex)
                 && let Some(at) = self.vertices.get(v)
                 && at.position.distance_to(&position) <= tolerance
             {
-                return decline(format!("vertex loop {l:?} already stands there"));
+                return decline(VertexLoopDecline::Occupied { loop_: l });
             }
         }
         let vertex = self.vertices.insert(Vertex {
