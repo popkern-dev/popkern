@@ -30,6 +30,9 @@ mod detail;
 #[path = "decision_evidence.rs"]
 mod evidence;
 #[cfg(test)]
+#[path = "decision_register_tests.rs"]
+mod register_tests;
+#[cfg(test)]
 #[path = "decision_tests.rs"]
 mod tests;
 

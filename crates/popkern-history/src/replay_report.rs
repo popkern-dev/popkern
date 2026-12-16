@@ -200,6 +200,12 @@ pub struct FeatureReport {
     /// imprint, `None` for every other feature.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub imprint: Option<ImprintRecord>,
+    /// Every decision the feature's execution made, in order
+    /// (`popkern_core::decision`): what its fallbacks, skips and
+    /// warnings were read from, and the observations they leave out.
+    /// Not saved: empty when a report is loaded.
+    #[serde(skip)]
+    pub decisions: popkern_core::decision::DecisionLog,
 }
 
 /// The face classes a served imprint decided (design 5.4), by stable
@@ -276,6 +282,7 @@ impl FeatureReport {
             skipped: Vec::new(),
             generative: None,
             imprint: None,
+            decisions: popkern_core::decision::DecisionLog::default(),
         }
     }
 
@@ -362,6 +369,11 @@ pub enum RecordSource {
     Naming,
     /// Generative design (`popkern-generative`).
     Generative,
+    /// Parametric fasteners: holes, taps (`popkern-fastener`).
+    Fastener,
+    /// Topology and geometry (`popkern-core`): radial order, contact
+    /// classification.
+    Core,
 }
 
 /// A non-fatal kernel warning that is neither a fallback nor a skip.

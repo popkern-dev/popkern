@@ -190,13 +190,27 @@ fn pattern_outcomes_become_skip_and_fallback_records() {
     assert_eq!(counts(&none), (0, 0, 2));
 }
 
+/// The decisions `emits` makes, classified as a served feature's report.
+fn classified(emits: impl FnOnce()) -> FeatureEvidence {
+    let ((), log) = popkern_core::decision::record(emits);
+    let mut evidence = FeatureEvidence::empty();
+    evidence.record_decisions(&log);
+    evidence
+}
+
 #[test]
 fn boolean_fallback_events_name_the_selection_boundary() {
-    let mut evidence = FeatureEvidence::empty();
-    evidence.record_boolean_fallbacks(vec![popkern_bool::merge_fallback::MergeFallbackEvent {
-        operation: popkern_bool::BoolOperation::Union,
-        reason: popkern_bool::merge_fallback::MergeFallbackReason::FreeHalfEdges { open: 3 },
-    }]);
+    use popkern_bool::decision::BoolDecision;
+    let evidence = classified(|| {
+        popkern_core::decision::emit(BoolDecision::MergeFallback(
+            popkern_bool::merge_fallback::MergeFallbackEvent {
+                operation: popkern_bool::BoolOperation::Union,
+                reason: popkern_bool::merge_fallback::MergeFallbackReason::FreeHalfEdges {
+                    open: 3,
+                },
+            },
+        ))
+    });
     assert_eq!(counts(&evidence), (0, 1, 0));
     let record = &evidence.fallbacks[0];
     assert_eq!(record.source, RecordSource::Boolean);
@@ -209,6 +223,61 @@ fn boolean_fallback_events_name_the_selection_boundary() {
         "{}",
         record.reason
     );
+}
+
+/// Each kind of decision lands in its report field (design §8): a
+/// fallback a fallback row naming its boundary, a decline while serving
+/// a skip, an undecided outcome a warning; an observation and a plain
+/// resolution stay in the log.
+#[test]
+fn each_kind_of_decision_lands_in_its_report_field() {
+    use popkern_bool::decision::BoolDecision;
+    use popkern_core::decision::{CoreDecision, emit};
+    let evidence = classified(|| {
+        emit(BoolDecision::VertexTableFallback { decline: None });
+        emit(BoolDecision::TangentPinchUnmet { unmet: Vec::new() });
+        emit(CoreDecision::RingCrossingUndecided { pair: (0, 1) });
+        emit(BoolDecision::IdentityRepair { repaired: 2 });
+        emit(BoolDecision::ContactDiscovery {
+            pairs: 1,
+            searched: 1,
+            contacts: 0,
+            kept: 0,
+            solve_ms: 0.0,
+        });
+    });
+    assert_eq!(counts(&evidence), (1, 1, 1));
+    assert_eq!(evidence.fallbacks[0].source, RecordSource::Boolean);
+    assert_eq!(
+        evidence.fallbacks[0].mechanism,
+        "vertex table -> graph identity"
+    );
+    assert!(
+        evidence.fallbacks[0]
+            .reason
+            .starts_with("VertexTableFallback")
+    );
+    assert_eq!(evidence.skipped[0].what, "TangentPinchUnmet");
+    assert_eq!(evidence.warnings[0].source, RecordSource::Core);
+    assert!(evidence.warnings[0].message.starts_with("Undecided "));
+}
+
+/// A tap tool's sequential-cut fallback is the fastener's row.
+#[test]
+fn a_fastener_fallback_is_sourced_to_the_fastener() {
+    use popkern_fastener::decision::FastenerDecision;
+    let evidence = classified(|| {
+        popkern_core::decision::emit(FastenerDecision::TapToolFallback(
+            popkern_fastener::TapToolFallback {
+                reason: popkern_fastener::FastenerError::UnknownDesignation {
+                    designation: "M0".into(),
+                    detail: "test".into(),
+                },
+            },
+        ))
+    });
+    assert_eq!(counts(&evidence), (0, 1, 0));
+    assert_eq!(evidence.fallbacks[0].source, RecordSource::Fastener);
 }
 
 #[test]

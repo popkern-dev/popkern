@@ -962,6 +962,18 @@ consumer at a time.
   `extend` in input order (an uncaptured rayon task panics in debug
   builds); every thread hand-off in library code is listed in
   `tools/structural-tests/decision_handoffs.txt`. The kernel never reads
-  its records; the shadow file is their rendering.
+  its records; the shadow file is their rendering. The feature-tree
+  replay opens one scope per feature and its report reads the log: a
+  fallback taken is a fallback row, a stage declined while the feature
+  served a skip, a sub-tolerance feature, an undecided outcome or a cap
+  a warning (`FeatureEvidence::record_decisions`; the whole log on
+  `FeatureReport::decisions`). `structural_decision_sites` holds the
+  catalogues (no site in two, one shadow writer, no process-wide event
+  list or `take_*` drain, scopes opened only by crates that report to a
+  user, `capture` only at listed hand-offs); a registry rung is a
+  `FellBack` site and a registry decline a `Declined` one (checked by
+  type in each catalogue's tests). Strings in error enums are a
+  per-crate ratchet that only falls (`structural_error_strings`,
+  `error_strings_baseline.txt`): carry evidence typed.
 - **An acceptance test needs a recorded failing state:** it failed before
   its mechanism existed, or its negative control fails without it.

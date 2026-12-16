@@ -80,16 +80,24 @@ fn disjoint_cubes_produce_no_records() {
 fn thread_count_does_not_change_records() {
     let (a, b) = overlapping_cubes();
 
-    let single = rayon::ThreadPoolBuilder::new()
+    let (single, single_log) = rayon::ThreadPoolBuilder::new()
         .num_threads(1)
         .build()
         .unwrap()
-        .install(|| find_intersections(&a, &b, &tol()).unwrap());
-    let many = rayon::ThreadPoolBuilder::new()
+        .install(|| {
+            popkern_core::decision::capture(|| find_intersections(&a, &b, &tol()).unwrap())
+        });
+    let (many, many_log) = rayon::ThreadPoolBuilder::new()
         .num_threads(8)
         .build()
         .unwrap()
-        .install(|| find_intersections(&a, &b, &tol()).unwrap());
+        .install(|| {
+            popkern_core::decision::capture(|| find_intersections(&a, &b, &tol()).unwrap())
+        });
 
     assert_records_identical(&single.records, &many.records);
+    // The decisions too: each pool's run in `capture` inside the pool,
+    // as a caller running popkern on its own pool records.
+    assert!(!single_log.is_empty());
+    assert_eq!(single_log, many_log);
 }

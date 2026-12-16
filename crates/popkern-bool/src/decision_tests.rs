@@ -23,7 +23,7 @@ fn contact(x: f64) -> NonManifoldContact {
 }
 
 /// (record, the line the site wrote before).
-fn cases() -> Vec<(BoolDecision, String)> {
+pub(super) fn cases() -> Vec<(BoolDecision, String)> {
     let e = error();
     let face = FaceHandle::default();
     let op = BoolOperation::Union;
@@ -394,12 +394,11 @@ fn bool_sites_render_their_lines_unchanged() {
     );
 }
 
-/// Sites that wrote no shadow line before (the four lists that only
-/// drained) render a line beginning with their site name.
-#[test]
-fn sites_new_to_the_shadow_file_lead_with_their_name() {
+/// Records of the sites that wrote no shadow line before (the four
+/// lists that only drained).
+pub(super) fn sites_new_to_the_shadow_file() -> Vec<BoolDecision> {
     let face = FaceHandle::default();
-    let records = [
+    vec![
         BoolDecision::ChartWalkFallback(ChartWalkFallbackEvent {
             operand_a: true,
             face,
@@ -413,8 +412,29 @@ fn sites_new_to_the_shadow_file_lead_with_their_name() {
             operation: BoolOperation::Union,
             outcome: ComplexRescueOutcome::Served,
         }),
-    ];
-    for r in records {
+    ]
+}
+
+/// One record of every site: the golden cases, the undecided relation
+/// and the sites new to the shadow file.
+pub(super) fn every_site() -> Vec<BoolDecision> {
+    let mut all: Vec<BoolDecision> = cases().into_iter().map(|(r, _)| r).collect();
+    all.push(BoolDecision::RelationUndecided {
+        operand: 0,
+        probes: 1,
+        inside: 0,
+        outside: 0,
+        on_boundary: 1,
+    });
+    all.extend(sites_new_to_the_shadow_file());
+    all
+}
+
+/// Sites that wrote no shadow line before render a line beginning with
+/// their site name.
+#[test]
+fn sites_new_to_the_shadow_file_lead_with_their_name() {
+    for r in sites_new_to_the_shadow_file() {
         assert!(r.render().starts_with(r.site()), "{}", r.render());
     }
 }

@@ -15,9 +15,11 @@
 use std::collections::BTreeSet;
 
 use popkern_blend::{BlendResult, BlendWarning, ContinuityLevel};
-use popkern_bool::merge_fallback::MergeFallbackEvent;
+use popkern_bool::decision::BoolDecision;
+use popkern_core::decision::{DecisionKind, DecisionLog, DecisionRecord};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use popkern_draft::DraftWarning;
+use popkern_fastener::decision::FastenerDecision;
 use popkern_shell::ShellWarning;
 use popkern_sweep::SweepWarning;
 
@@ -120,42 +122,45 @@ impl FeatureEvidence {
         evidence
     }
 
-    /// Record the decisions a feature's kernel call made (its log from
-    /// `popkern_core::decision::record`): the boolean's cellular →
-    /// graph-merge fallbacks and what it resolved under the linear
-    /// tolerance.
-    pub fn record_decisions(&mut self, log: &popkern_core::decision::DecisionLog) {
-        use popkern_bool::decision::BoolDecision;
-        self.record_boolean_fallbacks(BoolDecision::merge_fallbacks(log));
-        self.record_sub_tolerance(BoolDecision::sub_tolerance(log));
-    }
-
-    /// Record the boolean pipeline's cellular→graph-merge fallback
-    /// firings ([`popkern_bool::merge_fallback`]).
-    pub fn record_boolean_fallbacks(&mut self, events: Vec<MergeFallbackEvent>) {
-        for event in events {
-            self.fallbacks.push(FallbackRecord {
-                source: RecordSource::Boolean,
-                mechanism: format!(
-                    "{:?}: cellular selection -> graph-merge selection",
-                    event.operation
-                ),
-                reason: event.reason.debug_line(),
-            });
-        }
-    }
-
-    /// Record what a boolean resolved under the linear tolerance
-    /// (PK-1131), [`popkern_bool::sub_tolerance`].
-    pub fn record_sub_tolerance(
-        &mut self,
-        events: Vec<popkern_bool::sub_tolerance::SubToleranceFeature>,
-    ) {
-        for event in events {
-            self.warnings.push(KernelWarning {
-                source: RecordSource::Boolean,
-                message: event.to_string(),
-            });
+    /// Classify the decisions a served feature made (its log from one
+    /// `popkern_core::decision` scope around its execution) into the
+    /// report (docs/architecture/decision-records.md §8): a fallback
+    /// taken is a [`FallbackRecord`], a stage declined while the feature
+    /// still served a [`SkipRecord`], a sub-tolerance feature, an
+    /// undecided outcome, a cap or an early termination a
+    /// [`KernelWarning`]; other resolutions and observations stay in the
+    /// log only.
+    pub fn record_decisions(&mut self, log: &DecisionLog) {
+        for record in log.records() {
+            let source = record_source(record);
+            match record.kind {
+                DecisionKind::FellBack { from, to } => {
+                    self.fallbacks
+                        .push(fallback_record(record, source, from, to));
+                }
+                DecisionKind::Declined => self.skipped.push(SkipRecord {
+                    source,
+                    what: record.site.to_string(),
+                    reason: record.render(),
+                }),
+                DecisionKind::Resolved => {
+                    if let Some(BoolDecision::SubTolerance(feature)) =
+                        record.detail_as::<BoolDecision>()
+                    {
+                        self.warnings.push(KernelWarning {
+                            source,
+                            message: feature.to_string(),
+                        });
+                    }
+                }
+                DecisionKind::Undecided | DecisionKind::Capped | DecisionKind::Terminated => {
+                    self.warnings.push(KernelWarning {
+                        source,
+                        message: record.render(),
+                    });
+                }
+                DecisionKind::Observed => {}
+            }
         }
     }
 
@@ -357,4 +362,41 @@ fn variant_name(warning: &BlendWarning) -> String {
         .next()
         .unwrap_or("")
         .to_string()
+}
+
+/// The subsystem whose catalogue a record belongs to. Every catalogue
+/// is named here (`structural_decision_sites` fails on one that is
+/// not), so the rest are popkern-core's.
+fn record_source(record: &DecisionRecord) -> RecordSource {
+    if record.detail_as::<BoolDecision>().is_some() {
+        RecordSource::Boolean
+    } else if record.detail_as::<FastenerDecision>().is_some() {
+        RecordSource::Fastener
+    } else {
+        RecordSource::Core
+    }
+}
+
+/// A fallback's report row: the boundary crossed and the record's line.
+/// The boolean's cellular → graph-merge fallback keeps the text its
+/// rows had before decisions were records (its operation, the reason's
+/// `Debug`).
+fn fallback_record(
+    record: &DecisionRecord,
+    source: RecordSource,
+    from: &str,
+    to: &str,
+) -> FallbackRecord {
+    if let Some(BoolDecision::MergeFallback(event)) = record.detail_as::<BoolDecision>() {
+        return FallbackRecord {
+            source,
+            mechanism: format!("{:?}: {from} -> {to}", event.operation),
+            reason: event.reason.debug_line(),
+        };
+    }
+    FallbackRecord {
+        source,
+        mechanism: format!("{from} -> {to}"),
+        reason: record.render(),
+    }
 }

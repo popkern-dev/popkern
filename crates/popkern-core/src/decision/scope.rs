@@ -140,6 +140,7 @@ impl Drop for Guard {
 /// and reads after each). It stays on the thread that opened it.
 pub struct Recording {
     depth: usize,
+    closed: bool,
     _not_send: std::marker::PhantomData<*const ()>,
 }
 
@@ -154,8 +155,35 @@ impl Recording {
         OPEN.fetch_add(1, Ordering::Relaxed);
         Self {
             depth,
+            closed: false,
             _not_send: std::marker::PhantomData,
         }
+    }
+
+    /// Close the scope as [`record`] does: its log, after passing its
+    /// records to the scope around it. For a caller whose span of work
+    /// (a feature's execution with early returns) does not fit one
+    /// closure.
+    pub fn finish(mut self) -> DecisionLog {
+        self.closed = true;
+        OPEN.fetch_sub(1, Ordering::Relaxed);
+        STACK.with(|s| {
+            let mut stack = s.borrow_mut();
+            if stack.len() <= self.depth {
+                return DecisionLog::default();
+            }
+            stack.truncate(self.depth + 1);
+            let Some(scope) = stack.pop() else {
+                return DecisionLog::default();
+            };
+            let log = scope.close();
+            if let Some(parent) = stack.last_mut() {
+                for r in &log.records {
+                    parent.push(r.clone());
+                }
+            }
+            log
+        })
     }
 
     /// The decisions collected since the scope opened or since the last
@@ -188,6 +216,9 @@ impl Recording {
 
 impl Drop for Recording {
     fn drop(&mut self) {
+        if self.closed {
+            return;
+        }
         OPEN.fetch_sub(1, Ordering::Relaxed);
         let _ = STACK.try_with(|s| {
             let Ok(mut stack) = s.try_borrow_mut() else {
@@ -284,7 +315,7 @@ pub fn emit(detail: impl DecisionDetail) {
             UNSCOPED.fetch_add(1, Ordering::Relaxed);
         }
         Reception::NoScope => {
-            if on_parallel_worker() && OPEN.load(Ordering::Relaxed) > 0 {
+            if forgotten_capture(on_parallel_worker(), OPEN.load(Ordering::Relaxed)) {
                 UNSCOPED.fetch_add(1, Ordering::Relaxed);
                 #[cfg(debug_assertions)]
                 if let Some(d) = &detail {
@@ -297,6 +328,19 @@ pub fn emit(detail: impl DecisionDetail) {
             }
         }
     }
+}
+
+/// An emission no scope received is a forgotten [`capture`] when it ran
+/// on a rayon worker while some scope is open in the process: someone is
+/// listening and the record went astray. With no scope open anywhere, a
+/// caller running popkern on its own pool without recording loses
+/// nothing. The count is process-wide, so a process running recorded and
+/// unrecorded work at once on separate pools trips it too (debug builds
+/// only); library code hands off only through `capture`
+/// (`decision_handoffs.txt`), and a caller on its own pool that records
+/// runs its work in `capture` inside the pool.
+pub(super) fn forgotten_capture(on_worker: bool, open_scopes: usize) -> bool {
+    on_worker && open_scopes > 0
 }
 
 enum Reception {
