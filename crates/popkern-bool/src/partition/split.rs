@@ -24,6 +24,19 @@ pub struct SplitResult {
     pub interfaces: Vec<Interface>,
 }
 
+/// The bodies the operation returns keep their check reports
+/// (`popkern_core::kept_report!`, FD2 S3).
+impl popkern_core::validation::report::CarriesBodies for SplitResult {
+    fn for_each_body(&mut self, visit: &mut dyn FnMut(&mut popkern_core::topology::BRep)) {
+        for piece in &mut self.pieces {
+            visit(&mut piece.body);
+        }
+        for interface in &mut self.interfaces {
+            visit(&mut interface.patch);
+        }
+    }
+}
+
 /// `target` cut by `tools` into its pieces: every connected region of
 /// the target between the tools' boundaries, each its own solid, with
 /// the tools it lies inside. A tool that misses the target, or only
@@ -37,23 +50,26 @@ pub fn split(
     tools: &[&BRep],
     tolerance: Tolerance,
 ) -> Result<SplitResult, BoolError> {
-    let mut bodies = vec![target];
-    bodies.extend_from_slice(tools);
-    let p = partition(&bodies, tolerance)?;
-    let cells = p.region_solids(&SetExpr::body(0))?;
-    let pieces = cells
-        .solids
-        .into_iter()
-        .map(|s| {
-            let inside: Vec<usize> = s.bodies.iter().filter(|&i| i > 0).map(|i| i - 1).collect();
-            SplitPiece {
-                body: s.body,
-                inside_tools: BodySet::of(&inside),
-            }
+    popkern_core::kept_report!({
+        let mut bodies = vec![target];
+        bodies.extend_from_slice(tools);
+        let p = partition(&bodies, tolerance)?;
+        let cells = p.region_solids(&SetExpr::body(0))?;
+        let pieces = cells
+            .solids
+            .into_iter()
+            .map(|s| {
+                let inside: Vec<usize> =
+                    s.bodies.iter().filter(|&i| i > 0).map(|i| i - 1).collect();
+                SplitPiece {
+                    body: s.body,
+                    inside_tools: BodySet::of(&inside),
+                }
+            })
+            .collect();
+        Ok(SplitResult {
+            pieces,
+            interfaces: cells.interfaces,
         })
-        .collect();
-    Ok(SplitResult {
-        pieces,
-        interfaces: cells.interfaces,
     })
 }

@@ -20,54 +20,56 @@ pub fn build_inner_skin(
     outer: &BRep,
     removed_faces: &[FaceHandle],
 ) -> Result<(BRep, SkinMap), ShellError> {
-    // 1. Clone outer BRep -> inner.
-    let inner = outer.clone();
+    popkern_core::kept_report!({
+        // 1. Clone outer BRep -> inner.
+        let inner = outer.clone();
 
-    // 2. Build SkinMap by walking outer and inner slotmaps in parallel.
-    //    Since clone preserves insertion order, zip gives matching pairs.
-    let vertices: HashMap<_, _> = outer.vertices.keys().zip(inner.vertices.keys()).collect();
-    let edges: HashMap<_, _> = outer.edges.keys().zip(inner.edges.keys()).collect();
-    let half_edges: HashMap<_, _> = outer
-        .half_edges
-        .keys()
-        .zip(inner.half_edges.keys())
-        .collect();
-    let faces: HashMap<_, _> = outer.faces.keys().zip(inner.faces.keys()).collect();
+        // 2. Build SkinMap by walking outer and inner slotmaps in parallel.
+        //    Since clone preserves insertion order, zip gives matching pairs.
+        let vertices: HashMap<_, _> = outer.vertices.keys().zip(inner.vertices.keys()).collect();
+        let edges: HashMap<_, _> = outer.edges.keys().zip(inner.edges.keys()).collect();
+        let half_edges: HashMap<_, _> = outer
+            .half_edges
+            .keys()
+            .zip(inner.half_edges.keys())
+            .collect();
+        let faces: HashMap<_, _> = outer.faces.keys().zip(inner.faces.keys()).collect();
 
-    let mut skin_map = SkinMap {
-        vertices,
-        edges,
-        half_edges,
-        faces,
-    };
+        let mut skin_map = SkinMap {
+            vertices,
+            edges,
+            half_edges,
+            faces,
+        };
 
-    // 3. Remove faces from inner skin.
-    let mut inner = inner;
-    for &outer_face in removed_faces {
-        let inner_face = skin_map
-            .faces
-            .get(&outer_face)
-            .copied()
-            .ok_or_else(|| ShellError::Topology("removed face not in skin map".into()))?;
+        // 3. Remove faces from inner skin.
+        let mut inner = inner;
+        for &outer_face in removed_faces {
+            let inner_face = skin_map
+                .faces
+                .get(&outer_face)
+                .copied()
+                .ok_or_else(|| ShellError::Topology("removed face not in skin map".into()))?;
 
-        // Remove the face's loops from the inner BRep.
-        if inner.faces.contains_key(inner_face) {
-            let face = inner.faces[inner_face].clone();
-            // Remove outer loop.
-            inner.loops.remove(face.outer_loop);
-            // Remove inner loops.
-            for loop_handle in &face.inner_loops {
-                inner.loops.remove(*loop_handle);
+            // Remove the face's loops from the inner BRep.
+            if inner.faces.contains_key(inner_face) {
+                let face = inner.faces[inner_face].clone();
+                // Remove outer loop.
+                inner.loops.remove(face.outer_loop);
+                // Remove inner loops.
+                for loop_handle in &face.inner_loops {
+                    inner.loops.remove(*loop_handle);
+                }
+                // Remove the face itself.
+                inner.faces.remove(inner_face);
             }
-            // Remove the face itself.
-            inner.faces.remove(inner_face);
+
+            // Remove from the skin map.
+            skin_map.faces.remove(&outer_face);
         }
 
-        // Remove from the skin map.
-        skin_map.faces.remove(&outer_face);
-    }
-
-    Ok((inner, skin_map))
+        Ok((inner, skin_map))
+    })
 }
 
 /// Replace inner skin face geometry with offset surfaces.

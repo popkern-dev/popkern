@@ -39,66 +39,68 @@ pub fn draft_parting_line(
     options: &DraftOptions,
     tolerance: Tolerance,
 ) -> Result<DraftResult, DraftError> {
-    brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
-    let (parting_origin, parting_normal) = resolve_parting_line(brep, parting)?;
+    popkern_core::kept_report!({
+        brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
+        let (parting_origin, parting_normal) = resolve_parting_line(brep, parting)?;
 
-    let mut specs = Vec::new();
+        let mut specs = Vec::new();
 
-    for (face_h, face_data) in &brep.faces {
-        // Skip faces whose surface normal is parallel to the parting
-        // plane normal — the neutral plane and face are parallel so no
-        // neutral line can be computed (e.g. top/bottom of a cube when
-        // the parting plane is horizontal).
-        if let Some(ref sof) = face_data.surface {
-            use popkern_core::geometry::surface::SurfaceEval;
-            let face_normal = sof.geometry.normal_at(0.0, 0.0);
-            if let Some(fn_unit) = face_normal.normalized() {
-                let dot = fn_unit.dot(&parting_normal).abs();
-                if dot > 1.0 - tolerance.angular() {
-                    continue;
+        for (face_h, face_data) in &brep.faces {
+            // Skip faces whose surface normal is parallel to the parting
+            // plane normal — the neutral plane and face are parallel so no
+            // neutral line can be computed (e.g. top/bottom of a cube when
+            // the parting plane is horizontal).
+            if let Some(ref sof) = face_data.surface {
+                use popkern_core::geometry::surface::SurfaceEval;
+                let face_normal = sof.geometry.normal_at(0.0, 0.0);
+                if let Some(fn_unit) = face_normal.normalized() {
+                    let dot = fn_unit.dot(&parting_normal).abs();
+                    if dot > 1.0 - tolerance.angular() {
+                        continue;
+                    }
                 }
             }
+
+            let centroid = compute_face_centroid(brep, face_h);
+            let offset = centroid - parting_origin;
+            let signed_dist = offset.dot(&parting_normal);
+
+            // Skip faces on the parting line (within tolerance).
+            if signed_dist.abs() < tolerance.linear() {
+                continue;
+            }
+
+            let angle = if signed_dist > 0.0 {
+                above_angle
+            } else {
+                below_angle
+            };
+
+            // Skip faces with zero draft angle.
+            if angle.abs() < tolerance.angular() {
+                continue;
+            }
+
+            specs.push(DraftSpec {
+                face: face_h,
+                angle,
+                pull_direction,
+                neutral: NeutralReference::Plane {
+                    origin: parting_origin,
+                    normal: parting_normal,
+                },
+                angle_variation: AngleVariation::Constant,
+            });
         }
 
-        let centroid = compute_face_centroid(brep, face_h);
-        let offset = centroid - parting_origin;
-        let signed_dist = offset.dot(&parting_normal);
-
-        // Skip faces on the parting line (within tolerance).
-        if signed_dist.abs() < tolerance.linear() {
-            continue;
+        if specs.is_empty() {
+            return Err(DraftError::InvalidPartingLine(
+                "no faces classified above or below the parting line".into(),
+            ));
         }
 
-        let angle = if signed_dist > 0.0 {
-            above_angle
-        } else {
-            below_angle
-        };
-
-        // Skip faces with zero draft angle.
-        if angle.abs() < tolerance.angular() {
-            continue;
-        }
-
-        specs.push(DraftSpec {
-            face: face_h,
-            angle,
-            pull_direction,
-            neutral: NeutralReference::Plane {
-                origin: parting_origin,
-                normal: parting_normal,
-            },
-            angle_variation: AngleVariation::Constant,
-        });
-    }
-
-    if specs.is_empty() {
-        return Err(DraftError::InvalidPartingLine(
-            "no faces classified above or below the parting line".into(),
-        ));
-    }
-
-    crate::draft_faces(brep, &specs, options, tolerance, None)
+        crate::draft_faces(brep, &specs, options, tolerance, None)
+    })
 }
 
 /// Resolve a parting line definition into an origin point and normal direction.

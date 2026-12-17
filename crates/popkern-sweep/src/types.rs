@@ -180,6 +180,14 @@ pub struct SweepResult {
     pub warnings: Vec<SweepWarning>,
 }
 
+/// The bodies the operation returns keep their check reports
+/// (`popkern_core::kept_report!`, FD2 S3).
+impl popkern_core::validation::report::CarriesBodies for SweepResult {
+    fn for_each_body(&mut self, visit: &mut dyn FnMut(&mut popkern_core::topology::BRep)) {
+        visit(&mut self.brep);
+    }
+}
+
 impl SweepResult {
     /// A swept body with its fitted edges' tolerances settled by the
     /// tolerance policy (the one measure; tolerant-modeling-foundations

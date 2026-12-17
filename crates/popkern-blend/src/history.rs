@@ -73,14 +73,16 @@ impl FilletOperationRecord {
     /// # Errors
     /// Same as [`crate::fillet_edges`].
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
-        let result = crate::fillet_edges(
-            &self.input,
-            &self.specs,
-            &self.options,
-            self.tolerance,
-            None,
-        )?;
-        Ok(result.brep)
+        popkern_core::kept_report!({
+            let result = crate::fillet_edges(
+                &self.input,
+                &self.specs,
+                &self.options,
+                self.tolerance,
+                None,
+            )?;
+            Ok(result.brep)
+        })
     }
 
     /// Re-run the fillet on the cached input with replacement
@@ -188,14 +190,16 @@ impl ChamferOperationRecord {
 
     /// Re-run the chamfer operation deterministically.
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
-        let result = crate::chamfer_edges(
-            &self.input,
-            &self.specs,
-            &self.options,
-            self.tolerance,
-            None,
-        )?;
-        Ok(result.brep)
+        popkern_core::kept_report!({
+            let result = crate::chamfer_edges(
+                &self.input,
+                &self.specs,
+                &self.options,
+                self.tolerance,
+                None,
+            )?;
+            Ok(result.brep)
+        })
     }
 }
 

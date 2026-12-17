@@ -118,12 +118,14 @@ pub fn symmetric_difference(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
-    crate::partition::nary_boolean(
-        &[&a, &b],
-        &crate::partition::SetExpr::ExactlyOne,
-        tolerance,
-        options,
-    )
+    popkern_core::kept_report!({
+        crate::partition::nary_boolean(
+            &[&a, &b],
+            &crate::partition::SetExpr::ExactlyOne,
+            tolerance,
+            options,
+        )
+    })
 }
 
 /// [`symmetric_difference`] as a list of bodies: under
@@ -139,12 +141,14 @@ pub fn symmetric_difference_bodies(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
-    crate::partition::nary_boolean_bodies(
-        &[&a, &b],
-        &crate::partition::SetExpr::ExactlyOne,
-        tolerance,
-        options,
-    )
+    popkern_core::kept_report!({
+        crate::partition::nary_boolean_bodies(
+            &[&a, &b],
+            &crate::partition::SetExpr::ExactlyOne,
+            tolerance,
+            options,
+        )
+    })
 }
 
 #[cfg(test)]

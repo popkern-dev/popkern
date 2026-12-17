@@ -76,70 +76,72 @@ pub fn shell_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
-    // Midplane runs its own two-ladder pipeline with a different honest
-    // stage total (PK-276: the promised count must match the emitted
-    // events).
-    let stage_count = if matches!(direction, ShellDirection::Midplane) {
-        crate::midplane::MIDPLANE_STAGE_COUNT
-    } else {
-        crate::SHELL_STAGE_COUNT
-    };
-    // Provenance rides the generic payload across the detach boundary
-    // (PK-328): the worker owns its record and returns it with the
-    // result, so the interactive path names exactly like the plain one.
-    let track = tracking.is_some();
-    let (mut result, provenance) = run_controlled(
-        control,
-        stage_count,
-        |tracker| {
-            let mut provenance = crate::ShellProvenance::default();
-            let result = crate::shell_impl(
-                brep,
-                thickness,
-                direction,
-                removed_faces,
-                face_thicknesses,
-                options,
-                tolerance,
-                tracker,
-                track.then_some(&mut provenance),
-            )?;
-            Ok((result, provenance))
-        },
-        |token| {
-            let brep = brep.clone();
-            let removed_faces = removed_faces.to_vec();
-            let face_thicknesses = face_thicknesses.to_vec();
-            let options = options.clone();
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(Some(&token), Some(&mut sink), stage_count);
+    popkern_core::kept_report!({
+        // Midplane runs its own two-ladder pipeline with a different honest
+        // stage total (PK-276: the promised count must match the emitted
+        // events).
+        let stage_count = if matches!(direction, ShellDirection::Midplane) {
+            crate::midplane::MIDPLANE_STAGE_COUNT
+        } else {
+            crate::SHELL_STAGE_COUNT
+        };
+        // Provenance rides the generic payload across the detach boundary
+        // (PK-328): the worker owns its record and returns it with the
+        // result, so the interactive path names exactly like the plain one.
+        let track = tracking.is_some();
+        let (mut result, provenance) = run_controlled(
+            control,
+            stage_count,
+            |tracker| {
                 let mut provenance = crate::ShellProvenance::default();
                 let result = crate::shell_impl(
-                    &brep,
+                    brep,
                     thickness,
                     direction,
-                    &removed_faces,
-                    &face_thicknesses,
-                    &options,
+                    removed_faces,
+                    face_thicknesses,
+                    options,
                     tolerance,
-                    &mut tracker,
+                    tracker,
                     track.then_some(&mut provenance),
                 )?;
                 Ok((result, provenance))
-            }
-        },
-    )?;
-    if let Some(ctx) = tracking {
-        crate::assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-        let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-        popkern_blend::naming::assign_output_edge_vertex_names(
-            &mut result.brep,
-            ctx,
-            &pre,
-            &tolerance,
-        );
-    }
-    Ok(result)
+            },
+            |token| {
+                let brep = brep.clone();
+                let removed_faces = removed_faces.to_vec();
+                let face_thicknesses = face_thicknesses.to_vec();
+                let options = options.clone();
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(Some(&token), Some(&mut sink), stage_count);
+                    let mut provenance = crate::ShellProvenance::default();
+                    let result = crate::shell_impl(
+                        &brep,
+                        thickness,
+                        direction,
+                        &removed_faces,
+                        &face_thicknesses,
+                        &options,
+                        tolerance,
+                        &mut tracker,
+                        track.then_some(&mut provenance),
+                    )?;
+                    Ok((result, provenance))
+                }
+            },
+        )?;
+        if let Some(ctx) = tracking {
+            crate::assign_shell_names(&mut result.brep, ctx, brep, &provenance);
+            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
+            popkern_blend::naming::assign_output_edge_vertex_names(
+                &mut result.brep,
+                ctx,
+                &pre,
+                &tolerance,
+            );
+        }
+        Ok(result)
+    })
 }
 
 /// [`crate::shell_variable`] with PK-276 interactive control.
@@ -155,19 +157,21 @@ pub fn shell_variable_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
-    // Same pipeline as `shell_with_control` — `shell_variable` and
-    // `shell` differ only in argument spelling.
-    shell_with_control(
-        brep,
-        default_thickness,
-        direction,
-        removed_faces,
-        face_thicknesses,
-        options,
-        tolerance,
-        tracking,
-        control,
-    )
+    popkern_core::kept_report!({
+        // Same pipeline as `shell_with_control` — `shell_variable` and
+        // `shell` differ only in argument spelling.
+        shell_with_control(
+            brep,
+            default_thickness,
+            direction,
+            removed_faces,
+            face_thicknesses,
+            options,
+            tolerance,
+            tracking,
+            control,
+        )
+    })
 }
 
 /// [`crate::thicken`] with PK-276 interactive control.
@@ -178,39 +182,41 @@ pub fn thicken_with_control(
     tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
-    run_controlled(
-        control,
-        crate::thicken::THICKEN_STAGE_COUNT,
-        |tracker| {
-            crate::thicken::thicken_impl(
-                brep,
-                thickness,
-                crate::types::ThickenSide::Both,
-                options,
-                tolerance,
-                tracker,
-            )
-        },
-        |token| {
-            let brep = brep.clone();
-            let options = options.clone();
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::thicken::THICKEN_STAGE_COUNT,
-                );
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            crate::thicken::THICKEN_STAGE_COUNT,
+            |tracker| {
                 crate::thicken::thicken_impl(
-                    &brep,
+                    brep,
                     thickness,
                     crate::types::ThickenSide::Both,
-                    &options,
+                    options,
                     tolerance,
-                    &mut tracker,
+                    tracker,
                 )
-            }
-        },
-    )
+            },
+            |token| {
+                let brep = brep.clone();
+                let options = options.clone();
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::thicken::THICKEN_STAGE_COUNT,
+                    );
+                    crate::thicken::thicken_impl(
+                        &brep,
+                        thickness,
+                        crate::types::ThickenSide::Both,
+                        &options,
+                        tolerance,
+                        &mut tracker,
+                    )
+                }
+            },
+        )
+    })
 }
 
 /// [`crate::offset_solid`] with PK-276 interactive control.
@@ -221,7 +227,9 @@ pub fn offset_solid_with_control(
     tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
-    offset_solid_variable_with_control(brep, distance, &[], options, tolerance, control)
+    popkern_core::kept_report!({
+        offset_solid_variable_with_control(brep, distance, &[], options, tolerance, control)
+    })
 }
 
 /// [`crate::offset_solid_variable`] with PK-276 interactive control.
@@ -233,38 +241,40 @@ pub fn offset_solid_variable_with_control(
     tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
-    run_controlled(
-        control,
-        crate::offset::OFFSET_STAGE_COUNT,
-        |tracker| {
-            crate::offset::offset_solid_impl(
-                brep,
-                default_distance,
-                face_distances,
-                options,
-                tolerance,
-                tracker,
-            )
-        },
-        |token| {
-            let brep = brep.clone();
-            let face_distances = face_distances.to_vec();
-            let options = options.clone();
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::offset::OFFSET_STAGE_COUNT,
-                );
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            crate::offset::OFFSET_STAGE_COUNT,
+            |tracker| {
                 crate::offset::offset_solid_impl(
-                    &brep,
+                    brep,
                     default_distance,
-                    &face_distances,
-                    &options,
+                    face_distances,
+                    options,
                     tolerance,
-                    &mut tracker,
+                    tracker,
                 )
-            }
-        },
-    )
+            },
+            |token| {
+                let brep = brep.clone();
+                let face_distances = face_distances.to_vec();
+                let options = options.clone();
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::offset::OFFSET_STAGE_COUNT,
+                    );
+                    crate::offset::offset_solid_impl(
+                        &brep,
+                        default_distance,
+                        &face_distances,
+                        &options,
+                        tolerance,
+                        &mut tracker,
+                    )
+                }
+            },
+        )
+    })
 }

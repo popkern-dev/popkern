@@ -11,7 +11,8 @@
 //! ran. A body keeps the report of its last check while its content is
 //! unchanged (`kept.rs`).
 
-mod content_hasher;
+mod carries;
+pub(crate) mod content_hasher;
 mod coverage;
 mod defect;
 mod entity;
@@ -21,6 +22,7 @@ mod quality;
 mod run;
 mod table;
 
+pub use carries::{CarriesBodies, keep_serving_report};
 pub use defect::{Defect, DefectCategory, Severity};
 pub use entity::EntityRef;
 pub use kept::ContentDigest;

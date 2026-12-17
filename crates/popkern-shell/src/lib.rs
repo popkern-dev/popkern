@@ -92,50 +92,52 @@ pub fn shell(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
-    let mut provenance = ShellProvenance::default();
-    let mut result = shell_impl(
-        brep,
-        thickness,
-        direction,
-        removed_faces,
-        face_thicknesses,
-        options,
-        tolerance,
-        &mut popkern_core::progress::StageTracker::inert(),
-        tracking.is_some().then_some(&mut provenance),
-    )
-    .or_else(|e| {
-        convex_cavity::after_decline(
+    popkern_core::kept_report!({
+        let mut provenance = ShellProvenance::default();
+        let mut result = shell_impl(
             brep,
             thickness,
             direction,
             removed_faces,
             face_thicknesses,
+            options,
             tolerance,
-            e,
+            &mut popkern_core::progress::StageTracker::inert(),
+            tracking.is_some().then_some(&mut provenance),
         )
+        .or_else(|e| {
+            convex_cavity::after_decline(
+                brep,
+                thickness,
+                direction,
+                removed_faces,
+                face_thicknesses,
+                tolerance,
+                e,
+            )
+        })
+        .map_err(|e| {
+            max_safe::upgrade_trim_decline(
+                brep,
+                direction,
+                thickness,
+                tolerance,
+                options.trim_policy,
+                e,
+            )
+        })?;
+        if let Some(ctx) = tracking {
+            assign_shell_names(&mut result.brep, ctx, brep, &provenance);
+            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
+            popkern_blend::naming::assign_output_edge_vertex_names(
+                &mut result.brep,
+                ctx,
+                &pre,
+                &tolerance,
+            );
+        }
+        Ok(result)
     })
-    .map_err(|e| {
-        max_safe::upgrade_trim_decline(
-            brep,
-            direction,
-            thickness,
-            tolerance,
-            options.trim_policy,
-            e,
-        )
-    })?;
-    if let Some(ctx) = tracking {
-        assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-        let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-        popkern_blend::naming::assign_output_edge_vertex_names(
-            &mut result.brep,
-            ctx,
-            &pre,
-            &tolerance,
-        );
-    }
-    Ok(result)
 }
 
 /// Create a shell with per-face variable thickness.
@@ -158,39 +160,41 @@ pub fn shell_variable(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
-    let mut provenance = ShellProvenance::default();
-    let mut result = shell_impl(
-        brep,
-        default_thickness,
-        direction,
-        removed_faces,
-        face_thicknesses,
-        options,
-        tolerance,
-        &mut popkern_core::progress::StageTracker::inert(),
-        tracking.is_some().then_some(&mut provenance),
-    )
-    .map_err(|e| {
-        max_safe::upgrade_trim_decline(
+    popkern_core::kept_report!({
+        let mut provenance = ShellProvenance::default();
+        let mut result = shell_impl(
             brep,
-            direction,
             default_thickness,
+            direction,
+            removed_faces,
+            face_thicknesses,
+            options,
             tolerance,
-            options.trim_policy,
-            e,
+            &mut popkern_core::progress::StageTracker::inert(),
+            tracking.is_some().then_some(&mut provenance),
         )
-    })?;
-    if let Some(ctx) = tracking {
-        assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-        let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-        popkern_blend::naming::assign_output_edge_vertex_names(
-            &mut result.brep,
-            ctx,
-            &pre,
-            &tolerance,
-        );
-    }
-    Ok(result)
+        .map_err(|e| {
+            max_safe::upgrade_trim_decline(
+                brep,
+                direction,
+                default_thickness,
+                tolerance,
+                options.trim_policy,
+                e,
+            )
+        })?;
+        if let Some(ctx) = tracking {
+            assign_shell_names(&mut result.brep, ctx, brep, &provenance);
+            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
+            popkern_blend::naming::assign_output_edge_vertex_names(
+                &mut result.brep,
+                ctx,
+                &pre,
+                &tolerance,
+            );
+        }
+        Ok(result)
+    })
 }
 
 /// Honest per-run stage count of [`shell_impl`] for progress totals

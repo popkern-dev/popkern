@@ -60,14 +60,16 @@ pub fn boolean_pattern(
     op: BoolOperation,
     tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
-    let mut result = target.clone();
+    popkern_core::kept_report!({
+        let mut result = target.clone();
 
-    for transform in transforms {
-        let instance = tool.at_transform(transform)?;
-        result = crate::boolean(op, result, instance.tool, *tolerance, None)?;
-    }
+        for transform in transforms {
+            let instance = tool.at_transform(transform)?;
+            result = crate::boolean(op, result, instance.tool, *tolerance, None)?;
+        }
 
-    Ok(result)
+        Ok(result)
+    })
 }
 
 #[cfg(test)]

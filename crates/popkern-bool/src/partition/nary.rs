@@ -37,8 +37,10 @@ pub fn nary_boolean(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
-    let pieces = nary_pieces(bodies, expr, tolerance, options);
-    crate::split_serve::serve_one(pieces, options.non_manifold)
+    popkern_core::kept_report!({
+        let pieces = nary_pieces(bodies, expr, tolerance, options);
+        crate::split_serve::serve_one(pieces, options.non_manifold)
+    })
 }
 
 /// [`nary_boolean`] as a list of bodies: one body, except under
@@ -54,8 +56,10 @@ pub fn nary_boolean_bodies(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
-    let pieces = nary_pieces(bodies, expr, tolerance, options);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    popkern_core::kept_report!({
+        let pieces = nary_pieces(bodies, expr, tolerance, options);
+        crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    })
 }
 
 /// [`nary_boolean`] as the pipeline answers it: a non-manifold result
@@ -164,8 +168,10 @@ pub fn nary_boolean_where(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
-    let pieces = nary_where_pieces(bodies, keep, tolerance, options);
-    crate::split_serve::serve_one(pieces, options.non_manifold)
+    popkern_core::kept_report!({
+        let pieces = nary_where_pieces(bodies, keep, tolerance, options);
+        crate::split_serve::serve_one(pieces, options.non_manifold)
+    })
 }
 
 /// [`nary_boolean_where`] as a list of bodies (as
@@ -180,8 +186,10 @@ pub fn nary_boolean_where_bodies(
     tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
-    let pieces = nary_where_pieces(bodies, keep, tolerance, options);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    popkern_core::kept_report!({
+        let pieces = nary_where_pieces(bodies, keep, tolerance, options);
+        crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    })
 }
 
 /// [`nary_boolean_where`] as the pipeline answers it (see

@@ -44,8 +44,11 @@ pub fn piece_handles(body: &BRep) -> Vec<RegionHandle> {
 /// [`BoolError::DegenerateInput`] when a kept and a dropped solid share
 /// a half-edge, edge or vertex (the body is not separable pieces).
 pub fn retain_pieces(body: &BRep, keep: &[RegionHandle]) -> Result<BRep, BoolError> {
-    body.retain_pieces(keep)
-        .map_err(|e| BoolError::DegenerateInput(format!("{e}: its pieces cannot be taken apart")))
+    popkern_core::kept_report!({
+        body.retain_pieces(keep).map_err(|e| {
+            BoolError::DegenerateInput(format!("{e}: its pieces cannot be taken apart"))
+        })
+    })
 }
 
 /// Each piece of `body` as its own body (see [`retain_pieces`]), in
@@ -55,10 +58,12 @@ pub fn retain_pieces(body: &BRep, keep: &[RegionHandle]) -> Result<BRep, BoolErr
 ///
 /// As [`retain_pieces`].
 pub fn piece_bodies(body: &BRep) -> Result<Vec<BRep>, BoolError> {
-    piece_handles(body)
-        .into_iter()
-        .map(|s| retain_pieces(body, &[s]))
-        .collect()
+    popkern_core::kept_report!({
+        piece_handles(body)
+            .into_iter()
+            .map(|s| retain_pieces(body, &[s]))
+            .collect()
+    })
 }
 
 #[cfg(test)]

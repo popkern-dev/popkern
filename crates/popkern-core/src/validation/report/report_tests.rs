@@ -213,8 +213,14 @@ fn the_fixture_set_fails_checks_of_every_stage() {
 
 #[test]
 fn not_checked_checked_clean_and_checked_with_skips_are_three_answers() {
+    // A body built by hand is not checked; one a constructor returns is
+    // (every entry point keeps its report, S3).
+    assert!(BRep::new(Tolerance::default()).check_report().is_none());
     let mut b = cube();
-    assert!(b.check_report().is_none(), "a fresh body is not checked");
+    assert!(
+        b.check_report()
+            .is_some_and(|r| r.covers(CheckProfile::Serving))
+    );
     let fast = b
         .check_and_keep(&CheckRequest::new(CheckProfile::Fast))
         .clone();

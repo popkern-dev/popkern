@@ -96,15 +96,17 @@ pub fn sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    controlled_sweep(
-        profile,
-        path,
-        options,
-        tolerance,
-        tracking,
-        control,
-        FramePolicy::Refined,
-    )
+    popkern_core::kept_report!({
+        controlled_sweep(
+            profile,
+            path,
+            options,
+            tolerance,
+            tracking,
+            control,
+            FramePolicy::Refined,
+        )
+    })
 }
 
 /// [`sweep_with_control`] under a frame policy.
@@ -157,7 +159,9 @@ pub fn loft_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    guided_loft_with_control(sections, &[], options, tolerance, tracking, control)
+    popkern_core::kept_report!({
+        guided_loft_with_control(sections, &[], options, tolerance, tracking, control)
+    })
 }
 
 /// [`crate::guided_loft`] with PK-276 interactive control (empty
@@ -171,33 +175,36 @@ pub fn guided_loft_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    run_controlled(
-        control,
-        tracking,
-        crate::pipeline::LOFT_STAGE_COUNT,
-        |tracking, tracker| {
-            crate::pipeline::loft_impl(sections, guides, options, tolerance, tracking, tracker)
-        },
-        |token, mut worker_tracking| {
-            let (sections, guides, options) = (sections.to_vec(), guides.to_vec(), options.clone());
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::pipeline::LOFT_STAGE_COUNT,
-                );
-                let result = crate::pipeline::loft_impl(
-                    &sections,
-                    &guides,
-                    &options,
-                    tolerance,
-                    worker_tracking.as_mut(),
-                    &mut tracker,
-                );
-                (result, worker_tracking)
-            }
-        },
-    )
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            tracking,
+            crate::pipeline::LOFT_STAGE_COUNT,
+            |tracking, tracker| {
+                crate::pipeline::loft_impl(sections, guides, options, tolerance, tracking, tracker)
+            },
+            |token, mut worker_tracking| {
+                let (sections, guides, options) =
+                    (sections.to_vec(), guides.to_vec(), options.clone());
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::pipeline::LOFT_STAGE_COUNT,
+                    );
+                    let result = crate::pipeline::loft_impl(
+                        &sections,
+                        &guides,
+                        &options,
+                        tolerance,
+                        worker_tracking.as_mut(),
+                        &mut tracker,
+                    );
+                    (result, worker_tracking)
+                }
+            },
+        )
+    })
 }
 
 /// [`crate::pipe`] with PK-276 interactive control.
@@ -209,33 +216,35 @@ pub fn pipe_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    run_controlled(
-        control,
-        tracking,
-        crate::pipeline::PIPE_STAGE_COUNT,
-        |tracking, tracker| {
-            crate::pipeline::pipe_impl(path, radius, options, tolerance, tracking, tracker)
-        },
-        |token, mut worker_tracking| {
-            let (path, radius, options) = (path.clone(), radius.clone(), options.clone());
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::pipeline::PIPE_STAGE_COUNT,
-                );
-                let result = crate::pipeline::pipe_impl(
-                    &path,
-                    &radius,
-                    &options,
-                    tolerance,
-                    worker_tracking.as_mut(),
-                    &mut tracker,
-                );
-                (result, worker_tracking)
-            }
-        },
-    )
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            tracking,
+            crate::pipeline::PIPE_STAGE_COUNT,
+            |tracking, tracker| {
+                crate::pipeline::pipe_impl(path, radius, options, tolerance, tracking, tracker)
+            },
+            |token, mut worker_tracking| {
+                let (path, radius, options) = (path.clone(), radius.clone(), options.clone());
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::pipeline::PIPE_STAGE_COUNT,
+                    );
+                    let result = crate::pipeline::pipe_impl(
+                        &path,
+                        &radius,
+                        &options,
+                        tolerance,
+                        worker_tracking.as_mut(),
+                        &mut tracker,
+                    );
+                    (result, worker_tracking)
+                }
+            },
+        )
+    })
 }
 
 /// [`crate::helical_sweep`] with PK-276 interactive control. The
@@ -250,18 +259,20 @@ pub fn helical_sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    let (path, mut warnings) = crate::helix::build_helix_path(spec)?;
-    let mut result = controlled_sweep(
-        profile,
-        &path,
-        options,
-        tolerance,
-        tracking,
-        control,
-        FramePolicy::Budgeted,
-    )?;
-    result.warnings.append(&mut warnings);
-    Ok(result)
+    popkern_core::kept_report!({
+        let (path, mut warnings) = crate::helix::build_helix_path(spec)?;
+        let mut result = controlled_sweep(
+            profile,
+            &path,
+            options,
+            tolerance,
+            tracking,
+            control,
+            FramePolicy::Budgeted,
+        )?;
+        result.warnings.append(&mut warnings);
+        Ok(result)
+    })
 }
 
 /// [`crate::guided_sweep`] with PK-276 interactive control.
@@ -274,41 +285,43 @@ pub fn guided_sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    run_controlled(
-        control,
-        tracking,
-        crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
-        |tracking, tracker| {
-            crate::pipeline::guided_sweep_impl(
-                profile, path, guides, options, tolerance, tracking, tracker,
-            )
-        },
-        |token, mut worker_tracking| {
-            let (profile, path, guides, options) = (
-                profile.clone(),
-                path.clone(),
-                guides.to_vec(),
-                options.clone(),
-            );
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            tracking,
+            crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
+            |tracking, tracker| {
+                crate::pipeline::guided_sweep_impl(
+                    profile, path, guides, options, tolerance, tracking, tracker,
+                )
+            },
+            |token, mut worker_tracking| {
+                let (profile, path, guides, options) = (
+                    profile.clone(),
+                    path.clone(),
+                    guides.to_vec(),
+                    options.clone(),
                 );
-                let result = crate::pipeline::guided_sweep_impl(
-                    &profile,
-                    &path,
-                    &guides,
-                    &options,
-                    tolerance,
-                    worker_tracking.as_mut(),
-                    &mut tracker,
-                );
-                (result, worker_tracking)
-            }
-        },
-    )
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
+                    );
+                    let result = crate::pipeline::guided_sweep_impl(
+                        &profile,
+                        &path,
+                        &guides,
+                        &options,
+                        tolerance,
+                        worker_tracking.as_mut(),
+                        &mut tracker,
+                    );
+                    (result, worker_tracking)
+                }
+            },
+        )
+    })
 }
 
 /// [`crate::swept_blend`] with PK-276 interactive control.
@@ -320,33 +333,37 @@ pub fn swept_blend_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    run_controlled(
-        control,
-        tracking,
-        crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
-        |tracking, tracker| {
-            crate::pipeline::swept_blend_impl(profiles, path, options, tolerance, tracking, tracker)
-        },
-        |token, mut worker_tracking| {
-            let (profiles, path, options) = (profiles.to_vec(), path.clone(), options.clone());
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
-                );
-                let result = crate::pipeline::swept_blend_impl(
-                    &profiles,
-                    &path,
-                    &options,
-                    tolerance,
-                    worker_tracking.as_mut(),
-                    &mut tracker,
-                );
-                (result, worker_tracking)
-            }
-        },
-    )
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            tracking,
+            crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
+            |tracking, tracker| {
+                crate::pipeline::swept_blend_impl(
+                    profiles, path, options, tolerance, tracking, tracker,
+                )
+            },
+            |token, mut worker_tracking| {
+                let (profiles, path, options) = (profiles.to_vec(), path.clone(), options.clone());
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
+                    );
+                    let result = crate::pipeline::swept_blend_impl(
+                        &profiles,
+                        &path,
+                        &options,
+                        tolerance,
+                        worker_tracking.as_mut(),
+                        &mut tracker,
+                    );
+                    (result, worker_tracking)
+                }
+            },
+        )
+    })
 }
 
 /// [`crate::revolve`] with PK-276 interactive control.
@@ -359,41 +376,43 @@ pub fn revolve_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    run_controlled(
-        control,
-        tracking,
-        crate::revolve::REVOLVE_STAGE_COUNT,
-        |tracking, tracker| {
-            crate::revolve::revolve_impl(
-                profile,
-                axis_origin,
-                axis_direction,
-                angle,
-                tolerance,
-                tracking,
-                tracker,
-            )
-        },
-        |token, mut worker_tracking| {
-            let (profile, axis_origin, axis_direction) =
-                (profile.clone(), *axis_origin, *axis_direction);
-            move |mut sink: EventSink<ProgressEvent>| {
-                let mut tracker = StageTracker::new(
-                    Some(&token),
-                    Some(&mut sink),
-                    crate::revolve::REVOLVE_STAGE_COUNT,
-                );
-                let result = crate::revolve::revolve_impl(
-                    &profile,
-                    &axis_origin,
-                    &axis_direction,
+    popkern_core::kept_report!({
+        run_controlled(
+            control,
+            tracking,
+            crate::revolve::REVOLVE_STAGE_COUNT,
+            |tracking, tracker| {
+                crate::revolve::revolve_impl(
+                    profile,
+                    axis_origin,
+                    axis_direction,
                     angle,
                     tolerance,
-                    worker_tracking.as_mut(),
-                    &mut tracker,
-                );
-                (result, worker_tracking)
-            }
-        },
-    )
+                    tracking,
+                    tracker,
+                )
+            },
+            |token, mut worker_tracking| {
+                let (profile, axis_origin, axis_direction) =
+                    (profile.clone(), *axis_origin, *axis_direction);
+                move |mut sink: EventSink<ProgressEvent>| {
+                    let mut tracker = StageTracker::new(
+                        Some(&token),
+                        Some(&mut sink),
+                        crate::revolve::REVOLVE_STAGE_COUNT,
+                    );
+                    let result = crate::revolve::revolve_impl(
+                        &profile,
+                        &axis_origin,
+                        &axis_direction,
+                        angle,
+                        tolerance,
+                        worker_tracking.as_mut(),
+                        &mut tracker,
+                    );
+                    (result, worker_tracking)
+                }
+            },
+        )
+    })
 }

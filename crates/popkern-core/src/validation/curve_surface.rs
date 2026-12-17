@@ -76,10 +76,15 @@ impl BRep {
     ) -> (Vec<ValidationError>, Vec<EntityRef>) {
         let mut errors = Vec::new();
         let mut unmeasured = Vec::new();
+        let mut surfaces = super::curve_surface_memo::SurfaceDigests::default();
         for (edge_handle, edge) in &self.edges {
-            if let Some(deviation) =
-                self.curve_surface_edge_violation(edge_handle, edge, stop_at_first, &mut unmeasured)
-            {
+            if let Some(deviation) = self.curve_surface_edge_violation(
+                edge_handle,
+                edge,
+                stop_at_first,
+                &mut unmeasured,
+                &mut surfaces,
+            ) {
                 errors.push(ValidationError::CurveSurfaceDeviation {
                     edge: edge_handle,
                     max_deviation: deviation,
@@ -122,9 +127,13 @@ impl BRep {
             let Some(edge) = self.edges.get(edge_handle) else {
                 continue;
             };
-            if let Some(deviation) =
-                self.curve_surface_edge_violation(edge_handle, edge, false, &mut Vec::new())
-            {
+            if let Some(deviation) = self.curve_surface_edge_violation(
+                edge_handle,
+                edge,
+                false,
+                &mut Vec::new(),
+                &mut Default::default(),
+            ) {
                 errors.push(ValidationError::CurveSurfaceDeviation {
                     edge: edge_handle,
                     max_deviation: deviation,
@@ -149,6 +158,7 @@ impl BRep {
         edge: &Edge,
         stop_at_first: bool,
         unmeasured: &mut Vec<EntityRef>,
+        surfaces: &mut super::curve_surface_memo::SurfaceDigests,
     ) -> Option<f64> {
         let Some(curve) = edge.curve.as_ref() else {
             unmeasured.push(EntityRef::Edge(handle));
@@ -211,6 +221,16 @@ impl BRep {
             // orientation relative to the edge curve is unknown
             // here, so both fractions seed. A real defect has no
             // nearby witness under any seed.
+            // A pairing of this content measured on its surface before
+            // (`curve_surface_memo`) has the same verdict.
+            let digest = *surfaces
+                .entry(face)
+                .or_insert_with(|| super::curve_surface_memo::surface_digest(&surface.geometry));
+            let key = super::curve_surface_memo::pairing_key(curve, tolerance, digest);
+            if super::curve_surface_memo::known_on_surface(&key) {
+                continue;
+            }
+            let (worst_before, unmeasured_before) = (worst, unmeasured.len());
             let pcurve = self.half_edges.get(side).and_then(|d| d.pcurve.as_ref());
             let mut prev_uv: Option<(f64, f64)> = None;
             for fraction in SAMPLE_FRACTIONS {
@@ -366,6 +386,9 @@ impl BRep {
                     }
                     prev_uv = fine_uv;
                 }
+            }
+            if worst == worst_before && unmeasured.len() == unmeasured_before {
+                super::curve_surface_memo::record_on_surface(key);
             }
         }
         worst

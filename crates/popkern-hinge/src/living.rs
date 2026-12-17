@@ -201,33 +201,35 @@ pub fn check_living_hinge(p: &LivingHingeParams) -> Result<(), HingeError> {
 /// [`check_living_hinge`]'s declines; construction variants when the
 /// kernel declines the extrusion.
 pub fn living_hinge(p: &LivingHingeParams, tolerance: Tolerance) -> Result<BRep, HingeError> {
-    check_living_hinge(p)?;
-    match p.style {
-        LivingHingeStyle::Straight => extrude(
-            straight_profile(p),
-            plane(
-                Point3::new(0.0, 0.0, 0.0),
-                Vec3::new(1.0, 0.0, 0.0),
-                Vec3::new(0.0, 1.0, 0.0),
+    popkern_core::kept_report!({
+        check_living_hinge(p)?;
+        match p.style {
+            LivingHingeStyle::Straight => extrude(
+                straight_profile(p),
+                plane(
+                    Point3::new(0.0, 0.0, 0.0),
+                    Vec3::new(1.0, 0.0, 0.0),
+                    Vec3::new(0.0, 1.0, 0.0),
+                ),
+                p.length,
+                "straight living hinge",
+                tolerance,
             ),
-            p.length,
-            "straight living hinge",
-            tolerance,
-        ),
-        // The outline lies in the XZ plane; the plane's normal X × Z is
-        // −Y, so start on the top face and extrude down through it.
-        LivingHingeStyle::Slotted => extrude(
-            slotted_profile(p),
-            plane(
-                Point3::new(0.0, p.thickness, 0.0),
-                Vec3::new(1.0, 0.0, 0.0),
-                Vec3::new(0.0, 0.0, 1.0),
+            // The outline lies in the XZ plane; the plane's normal X × Z is
+            // −Y, so start on the top face and extrude down through it.
+            LivingHingeStyle::Slotted => extrude(
+                slotted_profile(p),
+                plane(
+                    Point3::new(0.0, p.thickness, 0.0),
+                    Vec3::new(1.0, 0.0, 0.0),
+                    Vec3::new(0.0, 0.0, 1.0),
+                ),
+                p.thickness,
+                "slotted living hinge",
+                tolerance,
             ),
-            p.thickness,
-            "slotted living hinge",
-            tolerance,
-        ),
-    }
+        }
+    })
 }
 
 /// A quarter arc about `centre` from angle `a` to `b` (radians).

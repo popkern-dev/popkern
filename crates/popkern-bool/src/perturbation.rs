@@ -50,66 +50,70 @@ pub fn boolean_with_perturbation(
     tolerance: Tolerance,
     config: &PerturbationConfig,
 ) -> Result<BRep, BoolError> {
-    // First try without perturbation, straight to the execution core.
-    match crate::operation::execute_boolean(op, a, b, &tolerance) {
-        Ok(result) => return Ok(result),
-        Err(e) => {
-            // Only retry for errors that perturbation can fix
-            if !is_perturbable_error(&e) {
-                return Err(e);
-            }
-            // Each retry ladder is logged (observability for the
-            // explicit opt-in).
-            popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationFallback {
-                operation: op,
-                declined: e,
-            });
-        }
-    }
-
-    let magnitude = tolerance.linear() * config.magnitude_fraction;
-
-    // Perturbation directions: 6 cardinal + 2 diagonal
-    let directions = [
-        Vec3::new(1.0, 0.0, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
-        Vec3::new(0.0, 0.0, 1.0),
-        Vec3::new(0.577, 0.577, 0.577),  // diagonal
-        Vec3::new(-0.577, 0.577, 0.577), // alt diagonal
-        Vec3::new(0.707, -0.707, 0.0),
-        Vec3::new(0.0, 0.707, -0.707),
-        Vec3::new(-0.707, 0.0, 0.707),
-    ];
-
-    let mut last_error = BoolError::DegenerateInput("all perturbation attempts failed".into());
-
-    for dir in directions.iter().take(config.max_retries) {
-        let offset = *dir * magnitude;
-        let transform = Transform3::translation(offset.x, offset.y, offset.z);
-
-        let perturbed_b = match b.transform(&transform) {
-            Ok(pb) => pb,
-            Err(_) => continue,
-        };
-
-        match crate::operation::execute_boolean(op, a, &perturbed_b, &tolerance) {
-            Ok(mut result) => {
-                // Project result vertices back toward original surfaces.
-                // For small perturbations this is approximately correct.
-                project_back(&mut result, a, b, &tolerance);
-                popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationServed {
-                    operation: op,
-                    offset,
-                });
-                return Ok(result);
-            }
+    popkern_core::kept_report!({
+        // First try without perturbation, straight to the execution core.
+        match crate::operation::execute_boolean(op, a, b, &tolerance) {
+            Ok(result) => return Ok(result),
             Err(e) => {
-                last_error = e;
+                // Only retry for errors that perturbation can fix
+                if !is_perturbable_error(&e) {
+                    return Err(e);
+                }
+                // Each retry ladder is logged (observability for the
+                // explicit opt-in).
+                popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationFallback {
+                    operation: op,
+                    declined: e,
+                });
             }
         }
-    }
 
-    Err(last_error)
+        let magnitude = tolerance.linear() * config.magnitude_fraction;
+
+        // Perturbation directions: 6 cardinal + 2 diagonal
+        let directions = [
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(0.0, 1.0, 0.0),
+            Vec3::new(0.0, 0.0, 1.0),
+            Vec3::new(0.577, 0.577, 0.577),  // diagonal
+            Vec3::new(-0.577, 0.577, 0.577), // alt diagonal
+            Vec3::new(0.707, -0.707, 0.0),
+            Vec3::new(0.0, 0.707, -0.707),
+            Vec3::new(-0.707, 0.0, 0.707),
+        ];
+
+        let mut last_error = BoolError::DegenerateInput("all perturbation attempts failed".into());
+
+        for dir in directions.iter().take(config.max_retries) {
+            let offset = *dir * magnitude;
+            let transform = Transform3::translation(offset.x, offset.y, offset.z);
+
+            let perturbed_b = match b.transform(&transform) {
+                Ok(pb) => pb,
+                Err(_) => continue,
+            };
+
+            match crate::operation::execute_boolean(op, a, &perturbed_b, &tolerance) {
+                Ok(mut result) => {
+                    // Project result vertices back toward original surfaces.
+                    // For small perturbations this is approximately correct.
+                    project_back(&mut result, a, b, &tolerance);
+                    popkern_core::decision::emit(
+                        crate::decision::BoolDecision::PerturbationServed {
+                            operation: op,
+                            offset,
+                        },
+                    );
+                    return Ok(result);
+                }
+                Err(e) => {
+                    last_error = e;
+                }
+            }
+        }
+
+        Err(last_error)
+    })
 }
 
 /// Check if an error is the kind that perturbation can fix.

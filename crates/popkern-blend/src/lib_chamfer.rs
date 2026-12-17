@@ -1,6 +1,5 @@
 use super::*;
-use popkern_core::topology::edit_journal::JournalMark;
-use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
+use crate::lib_chamfer_settle::settle_chamfer_tolerances;
 
 /// Chamfer the specified edges of a BRep solid. See [`BlendError`] for failure modes.
 pub fn chamfer_edges(
@@ -10,7 +9,9 @@ pub fn chamfer_edges(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    chamfer_edges_internal(brep, specs, options, tolerance, tracking, None)
+    popkern_core::kept_report!({
+        chamfer_edges_internal(brep, specs, options, tolerance, tracking, None)
+    })
 }
 
 /// Cancellable variant of [`chamfer_edges`] — returns
@@ -28,42 +29,44 @@ pub fn chamfer_edges_cancellable(
     tracking: Option<&mut TrackingContext>,
     cancel: &crate::cancellation::CancellationToken,
 ) -> Result<BlendResult, BlendError> {
-    if cancel.is_cancelled() {
-        return Err(BlendError::Cancelled);
-    }
-    let mut tracking = tracking;
-    let worker_tracking: Option<TrackingContext> = tracking.as_deref_mut().map(|ctx| {
-        let operation = ctx.operation;
-        let scheme = ctx.naming_scheme;
-        std::mem::replace(
-            ctx,
-            TrackingContext::new(operation).with_naming_scheme(scheme),
-        )
-    });
-    let worker_brep = brep.clone();
-    let worker_specs = specs.to_vec();
-    let worker_options = options.clone();
-    let worker_token = cancel.clone();
-    match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
-        let mut worker_tracking = worker_tracking;
-        let result = chamfer_edges_internal(
-            &worker_brep,
-            &worker_specs,
-            &worker_options,
-            tolerance,
-            worker_tracking.as_mut(),
-            Some(&worker_token),
-        );
-        (result, worker_tracking)
-    }) {
-        popkern_core::cancellation::DetachOutcome::Completed((result, recorded)) => {
-            if let (Some(caller_ctx), Some(recorded)) = (tracking.take(), recorded) {
-                *caller_ctx = recorded;
-            }
-            result
+    popkern_core::kept_report!({
+        if cancel.is_cancelled() {
+            return Err(BlendError::Cancelled);
         }
-        popkern_core::cancellation::DetachOutcome::Detached => Err(BlendError::Cancelled),
-    }
+        let mut tracking = tracking;
+        let worker_tracking: Option<TrackingContext> = tracking.as_deref_mut().map(|ctx| {
+            let operation = ctx.operation;
+            let scheme = ctx.naming_scheme;
+            std::mem::replace(
+                ctx,
+                TrackingContext::new(operation).with_naming_scheme(scheme),
+            )
+        });
+        let worker_brep = brep.clone();
+        let worker_specs = specs.to_vec();
+        let worker_options = options.clone();
+        let worker_token = cancel.clone();
+        match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
+            let mut worker_tracking = worker_tracking;
+            let result = chamfer_edges_internal(
+                &worker_brep,
+                &worker_specs,
+                &worker_options,
+                tolerance,
+                worker_tracking.as_mut(),
+                Some(&worker_token),
+            );
+            (result, worker_tracking)
+        }) {
+            popkern_core::cancellation::DetachOutcome::Completed((result, recorded)) => {
+                if let (Some(caller_ctx), Some(recorded)) = (tracking.take(), recorded) {
+                    *caller_ctx = recorded;
+                }
+                result
+            }
+            popkern_core::cancellation::DetachOutcome::Detached => Err(BlendError::Cancelled),
+        }
+    })
 }
 
 /// Shared chamfer entry: one pass (grown from a smaller size when its
@@ -487,14 +490,4 @@ fn chamfer_pipeline(
         corner_patches: apply_result.corner_patches,
         repair_report: apply_result.repair_report,
     })
-}
-
-/// Every edge the chamfer changed (the edit journal since `mark`, PK-1394)
-/// settled by the tolerance policy, a residual past the ceiling exposed.
-fn settle_chamfer_tolerances(brep: &mut BRep, mark: &JournalMark) {
-    let touched = Touched {
-        past_ceiling: PastCeiling::Expose,
-        ..Touched::since(brep, mark)
-    };
-    brep.settle_tolerances(&touched);
 }

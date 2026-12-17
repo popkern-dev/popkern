@@ -49,70 +49,72 @@ fn opposite_planes(
 /// their edges. `None` for any other body (a solid, or already a
 /// sheet).
 pub fn single_face_sheet(body: &BRep) -> Option<BRep> {
-    let mut out = body.clone();
-    let pairs: Vec<(FaceHandle, FaceHandle)> = out
-        .back_shells()
-        .into_iter()
-        .map(|shell| {
-            let faces = out.shell_faces(shell);
-            let [a, b] = faces[..] else {
-                return None;
-            };
-            match (&out.faces[a].surface, &out.faces[b].surface) {
-                (Some(_), None) => Some((a, b)),
-                (None, Some(_)) => Some((b, a)),
-                // Both carry the plane, facing opposite ways: the front
-                // is the face the constructor made first.
-                (Some(sa), Some(sb)) if opposite_planes(sa, sb) => Some((a.min(b), a.max(b))),
-                _ => None,
-            }
-        })
-        .collect::<Option<_>>()?;
-    if pairs.is_empty() {
-        return None;
-    }
-    for (front, back) in pairs {
-        let back_face = out.faces.get(back)?;
-        if !back_face.inner_loops.is_empty() {
+    popkern_core::kept_report!({
+        let mut out = body.clone();
+        let pairs: Vec<(FaceHandle, FaceHandle)> = out
+            .back_shells()
+            .into_iter()
+            .map(|shell| {
+                let faces = out.shell_faces(shell);
+                let [a, b] = faces[..] else {
+                    return None;
+                };
+                match (&out.faces[a].surface, &out.faces[b].surface) {
+                    (Some(_), None) => Some((a, b)),
+                    (None, Some(_)) => Some((b, a)),
+                    // Both carry the plane, facing opposite ways: the front
+                    // is the face the constructor made first.
+                    (Some(sa), Some(sb)) if opposite_planes(sa, sb) => Some((a.min(b), a.max(b))),
+                    _ => None,
+                }
+            })
+            .collect::<Option<_>>()?;
+        if pairs.is_empty() {
             return None;
         }
-        let ring = back_face.outer_loop;
-        // Every edge of the backside must be shared with the front.
-        let start = out.loops.get(ring)?.half_edge;
-        let mut cursor = start;
-        let mut moved = Vec::new();
-        for _ in 0..=out.half_edges.len() {
-            let he = out.half_edges.get(cursor)?;
-            let twin_face = out
-                .loops
-                .get(he.mate().and_then(|m| out.half_edges.get(m))?.loop_)?
-                .face;
-            if twin_face != front {
+        for (front, back) in pairs {
+            let back_face = out.faces.get(back)?;
+            if !back_face.inner_loops.is_empty() {
                 return None;
             }
-            moved.push(cursor);
-            cursor = he.next;
-            if cursor == start {
-                break;
+            let ring = back_face.outer_loop;
+            // Every edge of the backside must be shared with the front.
+            let start = out.loops.get(ring)?.half_edge;
+            let mut cursor = start;
+            let mut moved = Vec::new();
+            for _ in 0..=out.half_edges.len() {
+                let he = out.half_edges.get(cursor)?;
+                let twin_face = out
+                    .loops
+                    .get(he.mate().and_then(|m| out.half_edges.get(m))?.loop_)?
+                    .face;
+                if twin_face != front {
+                    return None;
+                }
+                moved.push(cursor);
+                cursor = he.next;
+                if cursor == start {
+                    break;
+                }
+            }
+            // The ring becomes the front's inner loop; the backside goes.
+            out.loops.get_mut(ring)?.face = front;
+            out.faces.get_mut(front)?.inner_loops.push(ring);
+            out.faces.remove(back);
+            // Each moved half-edge runs along its twin reversed: its pcurve
+            // on the front is the twin's, reversed.
+            for h in moved {
+                let twin = out.half_edges[h].mate()?;
+                let reversed = out.half_edges[twin].pcurve.as_ref().map(|p| p.reversed());
+                out.set_fin_pcurve(h, reversed);
             }
         }
-        // The ring becomes the front's inner loop; the backside goes.
-        out.loops.get_mut(ring)?.face = front;
-        out.faces.get_mut(front)?.inner_loops.push(ring);
-        out.faces.remove(back);
-        // Each moved half-edge runs along its twin reversed: its pcurve
-        // on the front is the twin's, reversed.
-        for h in moved {
-            let twin = out.half_edges[h].mate()?;
-            let reversed = out.half_edges[twin].pcurve.as_ref().map(|p| p.reversed());
-            out.set_fin_pcurve(h, reversed);
-        }
-    }
-    // The backside closed the pair round the solid region the
-    // constructor made; with it gone the shell is open and settles
-    // into the void about it, both sides of the face in one shell.
-    out.settle_open_shells();
-    (out.body_kind() == popkern_core::topology::BodyKind::Sheet).then_some(out)
+        // The backside closed the pair round the solid region the
+        // constructor made; with it gone the shell is open and settles
+        // into the void about it, both sides of the face in one shell.
+        out.settle_open_shells();
+        (out.body_kind() == popkern_core::topology::BodyKind::Sheet).then_some(out)
+    })
 }
 
 /// Give every boundary half-edge without a twin (a sheet whose faces

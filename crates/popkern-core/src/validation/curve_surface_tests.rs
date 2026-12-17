@@ -139,3 +139,35 @@ fn collect_all_reports_every_failing_edge_with_its_own_worst() {
         "validate_all must surface every failing edge; got {all:?}"
     );
 }
+
+/// The memo answers a pairing it measured on its surface, and never one
+/// whose content changed: a bulged edge is measured and fails although
+/// the cube's pairings were remembered (FD2 S3, `curve_surface_memo`).
+#[test]
+fn the_memo_answers_known_pairings_and_never_a_changed_one() {
+    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    crate::validation::clear_curve_surface_memo();
+    let (hits0, stored0) = crate::validation::curve_surface_memo_stats();
+    assert!(brep.validate_curve_surface_all().is_empty());
+    let (hits1, stored1) = crate::validation::curve_surface_memo_stats();
+    assert!(stored1 > stored0, "the cube's pairings are remembered");
+    assert!(brep.validate_curve_surface_all().is_empty());
+    let (hits2, _) = crate::validation::curve_surface_memo_stats();
+    assert!(
+        hits2 >= hits1 + 24 && hits1 == hits0,
+        "the second check is answered"
+    );
+    let mut bulged = brep.clone();
+    let edge = bulged.edges.keys().next().unwrap();
+    bulge_edge(&mut bulged, edge, 0.3 * 3.0_f64.sqrt());
+    let errors = bulged.validate_curve_surface_all();
+    assert!(
+        matches!(errors[..], [ValidationError::CurveSurfaceDeviation { edge: e, .. }] if e == edge),
+        "{errors:?}"
+    );
+    assert_eq!(
+        bulged.validate_curve_surface_all().len(),
+        1,
+        "a deviation is measured again, never remembered"
+    );
+}

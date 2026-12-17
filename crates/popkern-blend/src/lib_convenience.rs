@@ -23,18 +23,20 @@ pub fn fillet_edges_with_quality(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<(BlendResult, BlendQuality), BlendError> {
-    let pre_faces: popkern_math::hash::FastHashSet<FaceHandle> = brep.faces.keys().collect();
-    let result = fillet_edges(brep, specs, options, tolerance, tracking)?;
-    let requested_radius = specs
-        .iter()
-        .map(|s| geometry_compute_feasibility::largest_requested_radius(&s.radius))
-        .fold(0.0_f64, f64::max);
-    let quality = precheck::fillet_quality(&precheck::ComputeQualityInput {
-        post_brep: &result.brep,
-        pre_faces: &pre_faces,
-        requested_radius,
-    });
-    Ok((result, quality))
+    popkern_core::kept_report!({
+        let pre_faces: popkern_math::hash::FastHashSet<FaceHandle> = brep.faces.keys().collect();
+        let result = fillet_edges(brep, specs, options, tolerance, tracking)?;
+        let requested_radius = specs
+            .iter()
+            .map(|s| geometry_compute_feasibility::largest_requested_radius(&s.radius))
+            .fold(0.0_f64, f64::max);
+        let quality = precheck::fillet_quality(&precheck::ComputeQualityInput {
+            post_brep: &result.brep,
+            pre_faces: &pre_faces,
+            requested_radius,
+        });
+        Ok((result, quality))
+    })
 }
 
 /// Convenience: fillet a single edge with a constant radius.
@@ -47,16 +49,18 @@ pub fn fillet_edge(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    fillet_edges(
-        brep,
-        &[FilletSpec {
-            edge,
-            radius: FilletRadius::Constant(radius),
-        }],
-        &FilletOptions::default(),
-        tolerance,
-        tracking,
-    )
+    popkern_core::kept_report!({
+        fillet_edges(
+            brep,
+            &[FilletSpec {
+                edge,
+                radius: FilletRadius::Constant(radius),
+            }],
+            &FilletOptions::default(),
+            tolerance,
+            tracking,
+        )
+    })
 }
 
 /// Convenience: chamfer a single edge with equal distances.
@@ -69,16 +73,18 @@ pub fn chamfer_edge(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    chamfer_edges(
-        brep,
-        &[ChamferSpec {
-            edge,
-            kind: ChamferKind::Equal(distance),
-        }],
-        &ChamferOptions::default(),
-        tolerance,
-        tracking,
-    )
+    popkern_core::kept_report!({
+        chamfer_edges(
+            brep,
+            &[ChamferSpec {
+                edge,
+                kind: ChamferKind::Equal(distance),
+            }],
+            &ChamferOptions::default(),
+            tolerance,
+            tracking,
+        )
+    })
 }
 
 /// Cancellable variant of [`fillet_edges`] — returns
@@ -106,51 +112,53 @@ pub fn fillet_edges_cancellable(
     tracking: Option<&mut TrackingContext>,
     cancel: &crate::cancellation::CancellationToken,
 ) -> Result<BlendResult, BlendError> {
-    if cancel.is_cancelled() {
-        return Err(BlendError::Cancelled);
-    }
-    // Move the caller's tracking context into the worker; a fresh
-    // same-operation context takes its place until (unless) the
-    // worker hands the recorded one back.
-    let mut tracking = tracking;
-    let worker_tracking: Option<TrackingContext> = tracking.as_deref_mut().map(|ctx| {
-        let operation = ctx.operation;
-        let scheme = ctx.naming_scheme;
-        std::mem::replace(
-            ctx,
-            TrackingContext::new(operation).with_naming_scheme(scheme),
-        )
-    });
-    let worker_brep = brep.clone();
-    let worker_specs = specs.to_vec();
-    let worker_options = options.clone();
-    let worker_token = cancel.clone();
-    // Detach-on-cancel via the shared kernel helper (PK-276): the
-    // worker runs over private clones; completion wins a tie so
-    // finished work is never thrown away; a worker panic is re-raised
-    // here. On detach the worker sees the token at its next
-    // cooperative poll and discards its clones.
-    match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
-        let mut worker_tracking = worker_tracking;
-        let result = crate::fillet_edges_internal(
-            &worker_brep,
-            &worker_specs,
-            &worker_options,
-            tolerance,
-            worker_tracking.as_mut(),
-            Some(&worker_token),
-            None,
-        );
-        (result, worker_tracking)
-    }) {
-        popkern_core::cancellation::DetachOutcome::Completed((result, recorded)) => {
-            if let (Some(caller_ctx), Some(recorded)) = (tracking.take(), recorded) {
-                *caller_ctx = recorded;
-            }
-            result
+    popkern_core::kept_report!({
+        if cancel.is_cancelled() {
+            return Err(BlendError::Cancelled);
         }
-        popkern_core::cancellation::DetachOutcome::Detached => Err(BlendError::Cancelled),
-    }
+        // Move the caller's tracking context into the worker; a fresh
+        // same-operation context takes its place until (unless) the
+        // worker hands the recorded one back.
+        let mut tracking = tracking;
+        let worker_tracking: Option<TrackingContext> = tracking.as_deref_mut().map(|ctx| {
+            let operation = ctx.operation;
+            let scheme = ctx.naming_scheme;
+            std::mem::replace(
+                ctx,
+                TrackingContext::new(operation).with_naming_scheme(scheme),
+            )
+        });
+        let worker_brep = brep.clone();
+        let worker_specs = specs.to_vec();
+        let worker_options = options.clone();
+        let worker_token = cancel.clone();
+        // Detach-on-cancel via the shared kernel helper (PK-276): the
+        // worker runs over private clones; completion wins a tie so
+        // finished work is never thrown away; a worker panic is re-raised
+        // here. On detach the worker sees the token at its next
+        // cooperative poll and discards its clones.
+        match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
+            let mut worker_tracking = worker_tracking;
+            let result = crate::fillet_edges_internal(
+                &worker_brep,
+                &worker_specs,
+                &worker_options,
+                tolerance,
+                worker_tracking.as_mut(),
+                Some(&worker_token),
+                None,
+            );
+            (result, worker_tracking)
+        }) {
+            popkern_core::cancellation::DetachOutcome::Completed((result, recorded)) => {
+                if let (Some(caller_ctx), Some(recorded)) = (tracking.take(), recorded) {
+                    *caller_ctx = recorded;
+                }
+                result
+            }
+            popkern_core::cancellation::DetachOutcome::Detached => Err(BlendError::Cancelled),
+        }
+    })
 }
 
 /// Progress-reporting variant of [`fillet_edges`]. See [`ProgressReporter`].
@@ -163,5 +171,7 @@ pub fn fillet_edges_with_progress(
     tracking: Option<&mut TrackingContext>,
     reporter: &mut dyn crate::progress::ProgressReporter,
 ) -> Result<BlendResult, BlendError> {
+    popkern_core::kept_report!({
     crate::fillet_edges_internal(brep, specs, options, tolerance, tracking, None, Some(reporter))
+})
 }

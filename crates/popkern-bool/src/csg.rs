@@ -32,15 +32,17 @@ pub enum CsgNode {
 ///
 /// Returns a [`BoolError`] if any boolean operation in the tree fails.
 pub fn csg_eval(tree: CsgNode, tolerance: &Tolerance) -> Result<BRep, BoolError> {
-    // One partition of every leaf, the tree read as a set expression
-    // over them (design: operations on the cell complex, 5.1).
-    let mut leaves = Vec::new();
-    let expr = expression(tree, &mut leaves);
-    if let [only] = leaves.as_slice() {
-        return Ok(only.clone());
-    }
-    let refs: Vec<&BRep> = leaves.iter().collect();
-    crate::partition::nary_boolean(&refs, &expr, *tolerance, &crate::BoolOptions::default())
+    popkern_core::kept_report!({
+        // One partition of every leaf, the tree read as a set expression
+        // over them (design: operations on the cell complex, 5.1).
+        let mut leaves = Vec::new();
+        let expr = expression(tree, &mut leaves);
+        if let [only] = leaves.as_slice() {
+            return Ok(only.clone());
+        }
+        let refs: Vec<&BRep> = leaves.iter().collect();
+        crate::partition::nary_boolean(&refs, &expr, *tolerance, &crate::BoolOptions::default())
+    })
 }
 
 /// `tree` as a set expression over its leaves, which it moves to

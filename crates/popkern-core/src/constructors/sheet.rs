@@ -67,18 +67,20 @@ impl BRep {
         z_plane: f64,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        if x_min >= x_max || y_min >= y_max {
-            return Err(CoreError::PreconditionFailed(format!(
-                "sheet_quad: invalid extents x=[{x_min},{x_max}] y=[{y_min},{y_max}]"
-            )));
-        }
-        let corners = [
-            Point3::new(x_min, y_min, z_plane),
-            Point3::new(x_max, y_min, z_plane),
-            Point3::new(x_max, y_max, z_plane),
-            Point3::new(x_min, y_max, z_plane),
-        ];
-        Self::sheet_polygon(&corners, tolerance)
+        crate::kept_report!({
+            if x_min >= x_max || y_min >= y_max {
+                return Err(CoreError::PreconditionFailed(format!(
+                    "sheet_quad: invalid extents x=[{x_min},{x_max}] y=[{y_min},{y_max}]"
+                )));
+            }
+            let corners = [
+                Point3::new(x_min, y_min, z_plane),
+                Point3::new(x_max, y_min, z_plane),
+                Point3::new(x_max, y_max, z_plane),
+                Point3::new(x_min, y_max, z_plane),
+            ];
+            Self::sheet_polygon(&corners, tolerance)
+        })
     }
 
     /// Construct a planar triangle sheet body with the three given
@@ -102,15 +104,17 @@ impl BRep {
         p2: Point3,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        let e1 = p1 - p0;
-        let e2 = p2 - p0;
-        let cross = e1.cross(&e2);
-        if cross.length() < tolerance.linear() {
-            return Err(CoreError::PreconditionFailed(
-                "sheet_triangle: three points are colinear".into(),
-            ));
-        }
-        Self::sheet_polygon(&[p0, p1, p2], tolerance)
+        crate::kept_report!({
+            let e1 = p1 - p0;
+            let e2 = p2 - p0;
+            let cross = e1.cross(&e2);
+            if cross.length() < tolerance.linear() {
+                return Err(CoreError::PreconditionFailed(
+                    "sheet_triangle: three points are colinear".into(),
+                ));
+            }
+            Self::sheet_polygon(&[p0, p1, p2], tolerance)
+        })
     }
 
     /// Construct a planar polygon sheet body from `n ≥ 3` vertex
@@ -127,48 +131,50 @@ impl BRep {
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
     pub fn sheet_polygon(vertices: &[Point3], tolerance: Tolerance) -> Result<Self, CoreError> {
-        if vertices.len() < 3 {
-            return Err(CoreError::PreconditionFailed(format!(
-                "sheet_polygon: need ≥ 3 vertices, got {}",
-                vertices.len()
-            )));
-        }
+        crate::kept_report!({
+            if vertices.len() < 3 {
+                return Err(CoreError::PreconditionFailed(format!(
+                    "sheet_polygon: need ≥ 3 vertices, got {}",
+                    vertices.len()
+                )));
+            }
 
-        let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new(tolerance);
 
-        // 1. mvfs at the first vertex.
-        let mvfs = brep.mvfs(vertices[0])?;
+            // 1. mvfs at the first vertex.
+            let mvfs = brep.mvfs(vertices[0])?;
 
-        // 2. mev chain through vertices[1..n-1] (leaving the last
-        //    vertex to be closed by the final mef). After the
-        //    chain, the outer loop holds 2(n-1) half-edges: n-1
-        //    forward from vertices[0] → vertices[n-1] plus n-1
-        //    back, all on the same face.
-        let first_mev = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, vertices[1])?;
-        let mut last_twin = first_mev.half_edge_twin;
-        for v in vertices.iter().skip(2) {
-            let mev = brep.mev(last_twin, *v)?;
-            last_twin = mev.half_edge_twin;
-        }
+            // 2. mev chain through vertices[1..n-1] (leaving the last
+            //    vertex to be closed by the final mef). After the
+            //    chain, the outer loop holds 2(n-1) half-edges: n-1
+            //    forward from vertices[0] → vertices[n-1] plus n-1
+            //    back, all on the same face.
+            let first_mev = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, vertices[1])?;
+            let mut last_twin = first_mev.half_edge_twin;
+            for v in vertices.iter().skip(2) {
+                let mev = brep.mev(last_twin, *v)?;
+                last_twin = mev.half_edge_twin;
+            }
 
-        // 3. mef to close the loop, splitting the face into a
-        //    "front" face (keeping mvfs.face) and a "backside" face
-        //    (the new face returned by mef). The mef result's
-        //    `face` is the backside face because mef keeps the old
-        //    face on the first argument's side of the split.
-        brep.mef(last_twin, first_mev.half_edge)?;
+            // 3. mef to close the loop, splitting the face into a
+            //    "front" face (keeping mvfs.face) and a "backside" face
+            //    (the new face returned by mef). The mef result's
+            //    `face` is the backside face because mef keeps the old
+            //    face on the first argument's side of the split.
+            brep.mef(last_twin, first_mev.half_edge)?;
 
-        // Attach planar geometry to the front face and straight-line
-        // curves to every edge. `attach_geometry` walks the BRep
-        // and inserts the standard analytic geometry for faces
-        // produced by Euler operators on planar loops.
-        brep.attach_geometry()?;
-        // Pcurves on the planar face's half-edges.
-        brep.attach_planar_pcurves()?;
+            // Attach planar geometry to the front face and straight-line
+            // curves to every edge. `attach_geometry` walks the BRep
+            // and inserts the standard analytic geometry for faces
+            // produced by Euler operators on planar loops.
+            brep.attach_geometry()?;
+            // Pcurves on the planar face's half-edges.
+            brep.attach_planar_pcurves()?;
 
-        brep.validate().map_err(CoreError::Validation)?;
+            brep.validate().map_err(CoreError::Validation)?;
 
-        Ok(brep)
+            Ok(brep)
+        })
     }
 
     /// Construct an "arched triangle" sheet body — a half-disk
@@ -214,57 +220,59 @@ impl BRep {
         z_plane: f64,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        if radius <= 0.0 || !radius.is_finite() {
-            return Err(CoreError::PreconditionFailed(format!(
-                "sheet_arched_triangle: radius must be positive and finite, got {radius}"
-            )));
-        }
+        crate::kept_report!({
+            if radius <= 0.0 || !radius.is_finite() {
+                return Err(CoreError::PreconditionFailed(format!(
+                    "sheet_arched_triangle: radius must be positive and finite, got {radius}"
+                )));
+            }
 
-        // Build the triangular topology with straight-line curves
-        // on every edge first — `sheet_polygon` handles all the
-        // Euler operators and planar surface attachment for us.
-        let v0 = Point3::new(-radius, 0.0, z_plane);
-        let v1 = Point3::new(0.0, radius, z_plane);
-        let v2 = Point3::new(radius, 0.0, z_plane);
-        let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
+            // Build the triangular topology with straight-line curves
+            // on every edge first — `sheet_polygon` handles all the
+            // Euler operators and planar surface attachment for us.
+            let v0 = Point3::new(-radius, 0.0, z_plane);
+            let v1 = Point3::new(0.0, radius, z_plane);
+            let v2 = Point3::new(radius, 0.0, z_plane);
+            let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
 
-        // Now rewrite two of the edges' curves from Line to Arc.
-        // We need to locate the edges `v0 → v1` and `v1 → v2`.
-        // The third edge `v2 → v0` stays as a Line — that's the
-        // diameter.
-        //
-        // The circle the arcs lie on: centre at the origin of the
-        // diameter midpoint (0, 0, z_plane), normal (0, 0, -1)
-        // (matches the plane normal from `plane_from_loop`,
-        // which for our counter-clockwise walk of v0, v1, v2
-        // computes `(v1 - v0) × (v2 - v0) = (0, 0, −2r²) → normal
-        // (0, 0, −1)`), and our chosen `radius`.
-        //
-        // With `normal = (0, 0, −1)` the `circle_basis` helper
-        // picks `u = (0, −1, 0)` and `v = (−1, 0, 0)` (see
-        // `popkern_core::geometry::analytic_curves::circle_basis`).
-        // Angles of the three vertices in that frame:
-        // - v0 (−r, 0, 0) → `u·(−r,0,0)=0`, `v·(−r,0,0)=r` →
-        //   atan2(r, 0) = π/2
-        // - v1 (0,  r, 0) → `u·(0,r,0)=−r`, `v·(0,r,0)=0` →
-        //   atan2(0, −r) = π
-        // - v2 (r,  0, 0) → `u·(r,0,0)=0`, `v·(r,0,0)=−r` →
-        //   atan2(−r, 0) = 3π/2 (or −π/2)
-        //
-        // So the arc `v0 → v1` spans angles `[π/2, π]` (increasing),
-        // and the arc `v1 → v2` spans angles `[π, 3π/2]`
-        // (also increasing). Beautiful monotonic parameter
-        // ranges.
-        let arc_center = Point3::new(0.0, 0.0, z_plane);
-        let arc_normal = crate::geometry::Vec3::new(0.0, 0.0, -1.0);
-        rewrite_edge_as_arc(&mut brep, v0, v1, arc_center, arc_normal, radius)?;
-        rewrite_edge_as_arc(&mut brep, v1, v2, arc_center, arc_normal, radius)?;
+            // Now rewrite two of the edges' curves from Line to Arc.
+            // We need to locate the edges `v0 → v1` and `v1 → v2`.
+            // The third edge `v2 → v0` stays as a Line — that's the
+            // diameter.
+            //
+            // The circle the arcs lie on: centre at the origin of the
+            // diameter midpoint (0, 0, z_plane), normal (0, 0, -1)
+            // (matches the plane normal from `plane_from_loop`,
+            // which for our counter-clockwise walk of v0, v1, v2
+            // computes `(v1 - v0) × (v2 - v0) = (0, 0, −2r²) → normal
+            // (0, 0, −1)`), and our chosen `radius`.
+            //
+            // With `normal = (0, 0, −1)` the `circle_basis` helper
+            // picks `u = (0, −1, 0)` and `v = (−1, 0, 0)` (see
+            // `popkern_core::geometry::analytic_curves::circle_basis`).
+            // Angles of the three vertices in that frame:
+            // - v0 (−r, 0, 0) → `u·(−r,0,0)=0`, `v·(−r,0,0)=r` →
+            //   atan2(r, 0) = π/2
+            // - v1 (0,  r, 0) → `u·(0,r,0)=−r`, `v·(0,r,0)=0` →
+            //   atan2(0, −r) = π
+            // - v2 (r,  0, 0) → `u·(r,0,0)=0`, `v·(r,0,0)=−r` →
+            //   atan2(−r, 0) = 3π/2 (or −π/2)
+            //
+            // So the arc `v0 → v1` spans angles `[π/2, π]` (increasing),
+            // and the arc `v1 → v2` spans angles `[π, 3π/2]`
+            // (also increasing). Beautiful monotonic parameter
+            // ranges.
+            let arc_center = Point3::new(0.0, 0.0, z_plane);
+            let arc_normal = crate::geometry::Vec3::new(0.0, 0.0, -1.0);
+            rewrite_edge_as_arc(&mut brep, v0, v1, arc_center, arc_normal, radius)?;
+            rewrite_edge_as_arc(&mut brep, v1, v2, arc_center, arc_normal, radius)?;
 
-        // The curves changed; re-run the full validate to catch
-        // any watertight / manifold regressions before returning.
-        brep.validate().map_err(CoreError::Validation)?;
+            // The curves changed; re-run the full validate to catch
+            // any watertight / manifold regressions before returning.
+            brep.validate().map_err(CoreError::Validation)?;
 
-        Ok(brep)
+            Ok(brep)
+        })
     }
 
     /// Construct a **biased** arched triangle — like
@@ -307,44 +315,47 @@ impl BRep {
         z_plane: f64,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        const APEX_Y: f64 = 1.5;
-        let chord_half = (1.0_f64 + APEX_Y * APEX_Y).sqrt() * 0.5;
+        crate::kept_report!({
+            const APEX_Y: f64 = 1.5;
+            let chord_half = (1.0_f64 + APEX_Y * APEX_Y).sqrt() * 0.5;
 
-        for (name, r) in [("radius_left", radius_left), ("radius_right", radius_right)] {
-            if !r.is_finite() || r <= 0.0 {
-                return Err(CoreError::PreconditionFailed(format!(
-                    "sheet_biased_arched_triangle: {name} must be positive and finite, got {r}"
-                )));
+            for (name, r) in [("radius_left", radius_left), ("radius_right", radius_right)] {
+                if !r.is_finite() || r <= 0.0 {
+                    return Err(CoreError::PreconditionFailed(format!(
+                        "sheet_biased_arched_triangle: {name} must be positive and finite, got {r}"
+                    )));
+                }
+                if r <= chord_half + 1.0e-12 {
+                    return Err(CoreError::PreconditionFailed(format!(
+                        "sheet_biased_arched_triangle: {name} {r} must exceed chord/2 = {chord_half}"
+                    )));
+                }
             }
-            if r <= chord_half + 1.0e-12 {
-                return Err(CoreError::PreconditionFailed(format!(
-                    "sheet_biased_arched_triangle: {name} {r} must exceed chord/2 = {chord_half}"
-                )));
-            }
-        }
 
-        let v0 = Point3::new(-1.0, 0.0, z_plane);
-        let v1 = Point3::new(0.0, APEX_Y, z_plane);
-        let v2 = Point3::new(1.0, 0.0, z_plane);
-        let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
+            let v0 = Point3::new(-1.0, 0.0, z_plane);
+            let v1 = Point3::new(0.0, APEX_Y, z_plane);
+            let v2 = Point3::new(1.0, 0.0, z_plane);
+            let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
 
-        // Compute arc centres. The perpendicular bisector of each
-        // chord carries the centre at distance
-        // `sqrt(r² − (chord/2)²)` from the chord midpoint. We
-        // offset toward the **exterior** of the straight-triangle
-        // walk so the arcs bulge **outward** away from the third
-        // vertex — the shape is still sphere-topology and the
-        // bottom "line" stays the diameter.
-        let arc_normal = crate::geometry::Vec3::new(0.0, 0.0, -1.0);
+            // Compute arc centres. The perpendicular bisector of each
+            // chord carries the centre at distance
+            // `sqrt(r² − (chord/2)²)` from the chord midpoint. We
+            // offset toward the **exterior** of the straight-triangle
+            // walk so the arcs bulge **outward** away from the third
+            // vertex — the shape is still sphere-topology and the
+            // bottom "line" stays the diameter.
+            let arc_normal = crate::geometry::Vec3::new(0.0, 0.0, -1.0);
 
-        let (center_a, center_b) = biased_arch_centers(APEX_Y, radius_left, radius_right, z_plane);
+            let (center_a, center_b) =
+                biased_arch_centers(APEX_Y, radius_left, radius_right, z_plane);
 
-        rewrite_edge_as_arc(&mut brep, v0, v1, center_a, arc_normal, radius_left)?;
-        rewrite_edge_as_arc(&mut brep, v1, v2, center_b, arc_normal, radius_right)?;
+            rewrite_edge_as_arc(&mut brep, v0, v1, center_a, arc_normal, radius_left)?;
+            rewrite_edge_as_arc(&mut brep, v1, v2, center_b, arc_normal, radius_right)?;
 
-        brep.validate().map_err(CoreError::Validation)?;
+            brep.validate().map_err(CoreError::Validation)?;
 
-        Ok(brep)
+            Ok(brep)
+        })
     }
 }
 

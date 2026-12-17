@@ -59,7 +59,9 @@ pub fn assemble_shell(
     skin_map: &SkinMap,
     tolerance: Tolerance,
 ) -> Result<BRep, ShellError> {
-    assemble_shell_with_maps(outer, inner, removed_faces, skin_map, tolerance).map(|(b, _)| b)
+    popkern_core::kept_report!({
+        assemble_shell_with_maps(outer, inner, removed_faces, skin_map, tolerance).map(|(b, _)| b)
+    })
 }
 
 /// [`assemble_shell`] returning the face provenance maps as well.
@@ -74,77 +76,79 @@ pub fn assemble_shell_with_maps(
     skin_map: &SkinMap,
     tolerance: Tolerance,
 ) -> Result<(BRep, ShellAssemblyMaps), ShellError> {
-    let mut builder = BRepBuilder::new(tolerance);
-    let solid = builder.add_solid();
-    let shell = builder.add_shell(solid);
+    popkern_core::kept_report!({
+        let mut builder = BRepBuilder::new(tolerance);
+        let solid = builder.add_solid();
+        let shell = builder.add_shell(solid);
 
-    let removed_set: popkern_math::hash::FastHashSet<FaceHandle> =
-        removed_faces.iter().copied().collect();
+        let removed_set: popkern_math::hash::FastHashSet<FaceHandle> =
+            removed_faces.iter().copied().collect();
 
-    // Copy outer skin (minus removed faces).
-    let (outer_vertex_map, outer_edge_map, outer_he_map, outer_face_map) =
-        copy_skin_entities(&mut builder, outer, shell, |fh| !removed_set.contains(&fh))?;
+        // Copy outer skin (minus removed faces).
+        let (outer_vertex_map, outer_edge_map, outer_he_map, outer_face_map) =
+            copy_skin_entities(&mut builder, outer, shell, |fh| !removed_set.contains(&fh))?;
 
-    // Shell ownership is topological truth (PK-306): with no removed
-    // faces there are no side walls, so the inner skin is a
-    // DISCONNECTED closed void skin — its own shell of the solid
-    // (χ = 2 per genus-0 shell; one dishonest merged record made every
-    // hollow body fail the shell-aware Euler–Poincaré check, χ=4 vs
-    // 2·1). With removed faces the side walls connect the skins into
-    // one shell, which stays merged.
-    // Free rims (open-sheet thicken): loopless half-edges in the source
-    // mark sheet boundaries; their walls connect the skins just like
-    // opening walls do, so the skins share one shell.
-    let has_free_rims = outer
-        .half_edges
-        .iter()
-        .any(|(_, he)| !outer.loops.contains_key(he.loop_));
-    let inner_shell = if removed_faces.is_empty() && !has_free_rims {
-        builder.add_shell(solid)
-    } else {
-        shell
-    };
+        // Shell ownership is topological truth (PK-306): with no removed
+        // faces there are no side walls, so the inner skin is a
+        // DISCONNECTED closed void skin — its own shell of the solid
+        // (χ = 2 per genus-0 shell; one dishonest merged record made every
+        // hollow body fail the shell-aware Euler–Poincaré check, χ=4 vs
+        // 2·1). With removed faces the side walls connect the skins into
+        // one shell, which stays merged.
+        // Free rims (open-sheet thicken): loopless half-edges in the source
+        // mark sheet boundaries; their walls connect the skins just like
+        // opening walls do, so the skins share one shell.
+        let has_free_rims = outer
+            .half_edges
+            .iter()
+            .any(|(_, he)| !outer.loops.contains_key(he.loop_));
+        let inner_shell = if removed_faces.is_empty() && !has_free_rims {
+            builder.add_shell(solid)
+        } else {
+            shell
+        };
 
-    // Copy inner skin (all faces).
-    let (inner_vertex_map, _inner_edge_map, inner_he_map, inner_face_map) =
-        copy_skin_entities(&mut builder, inner, inner_shell, |_| true)?;
+        // Copy inner skin (all faces).
+        let (inner_vertex_map, _inner_edge_map, inner_he_map, inner_face_map) =
+            copy_skin_entities(&mut builder, inner, inner_shell, |_| true)?;
 
-    // Build side walls if there are removed faces.
-    if !removed_faces.is_empty() {
-        build_side_walls(
-            &mut builder,
-            outer,
-            removed_faces,
-            skin_map,
-            &outer_vertex_map,
-            &inner_vertex_map,
-            &outer_he_map,
-            &inner_he_map,
-            shell,
-        )?;
-    }
-    if has_free_rims {
-        build_free_rim_walls(
-            &mut builder,
-            outer,
-            skin_map,
-            &outer_vertex_map,
-            &inner_vertex_map,
-            &outer_he_map,
-            &inner_he_map,
-            shell,
-        )?;
-    }
+        // Build side walls if there are removed faces.
+        if !removed_faces.is_empty() {
+            build_side_walls(
+                &mut builder,
+                outer,
+                removed_faces,
+                skin_map,
+                &outer_vertex_map,
+                &inner_vertex_map,
+                &outer_he_map,
+                &inner_he_map,
+                shell,
+            )?;
+        }
+        if has_free_rims {
+            build_free_rim_walls(
+                &mut builder,
+                outer,
+                skin_map,
+                &outer_vertex_map,
+                &inner_vertex_map,
+                &outer_he_map,
+                &inner_he_map,
+                shell,
+            )?;
+        }
 
-    let _ = outer_edge_map;
+        let _ = outer_edge_map;
 
-    Ok((
-        builder.build_unchecked(),
-        ShellAssemblyMaps {
-            outer_faces: outer_face_map,
-            inner_faces: inner_face_map,
-        },
-    ))
+        Ok((
+            builder.build_unchecked(),
+            ShellAssemblyMaps {
+                outer_faces: outer_face_map,
+                inner_faces: inner_face_map,
+            },
+        ))
+    })
 }
 
 /// Copy a skin's entities into the builder, filtering faces and keeping

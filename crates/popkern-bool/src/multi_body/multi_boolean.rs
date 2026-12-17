@@ -26,16 +26,18 @@ pub fn multi_body_boolean(
     predicate: impl Fn(&BodySet) -> bool,
     tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
-    if bodies.len() < 2 {
-        return Err(BoolError::DegenerateInput(
-            "multi-body boolean requires at least 2 bodies".to_string(),
-        ));
-    }
-    let refs: Vec<&BRep> = bodies.iter().collect();
-    crate::partition::nary_boolean_where(
-        &refs,
-        predicate,
-        *tolerance,
-        &crate::BoolOptions::default(),
-    )
+    popkern_core::kept_report!({
+        if bodies.len() < 2 {
+            return Err(BoolError::DegenerateInput(
+                "multi-body boolean requires at least 2 bodies".to_string(),
+            ));
+        }
+        let refs: Vec<&BRep> = bodies.iter().collect();
+        crate::partition::nary_boolean_where(
+            &refs,
+            predicate,
+            *tolerance,
+            &crate::BoolOptions::default(),
+        )
+    })
 }

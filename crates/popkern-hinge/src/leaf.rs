@@ -30,24 +30,26 @@ pub fn hinge_component(
     params: &HingeParams,
     tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
-    let layout = hinge_layout(kind, params)?;
-    match component {
-        HingeComponent::Pin => match kind {
-            HingeKind::Butt => z_cylinder(
-                params.pin_diameter / 2.0,
-                0.0,
-                params.length,
-                "pin",
-                tolerance,
-            ),
-            HingeKind::PrintInPlace => Err(HingeError::InvalidSpec {
-                field: "component",
-                value: 0.0,
-                requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of leaf A",
-            }),
-        },
-        leaf => build_leaf(kind, leaf, params, &layout, tolerance),
-    }
+    popkern_core::kept_report!({
+        let layout = hinge_layout(kind, params)?;
+        match component {
+            HingeComponent::Pin => match kind {
+                HingeKind::Butt => z_cylinder(
+                    params.pin_diameter / 2.0,
+                    0.0,
+                    params.length,
+                    "pin",
+                    tolerance,
+                ),
+                HingeKind::PrintInPlace => Err(HingeError::InvalidSpec {
+                    field: "component",
+                    value: 0.0,
+                    requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of leaf A",
+                }),
+            },
+            leaf => build_leaf(kind, leaf, params, &layout, tolerance),
+        }
+    })
 }
 
 /// +1 for leaf B (plate toward +X), −1 for leaf A.

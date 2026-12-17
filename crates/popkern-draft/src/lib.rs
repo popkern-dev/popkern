@@ -46,95 +46,97 @@ pub fn draft_faces(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
-    brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
-    if specs.is_empty() {
-        return Err(DraftError::EmptySpecs);
-    }
-
-    // Validate angles and faces.
-    for spec in specs {
-        if spec.angle.abs() > options.max_angle {
-            return Err(DraftError::AngleTooLarge {
-                angle: spec.angle,
-                max: options.max_angle,
-            });
+    popkern_core::kept_report!({
+        brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
+        if specs.is_empty() {
+            return Err(DraftError::EmptySpecs);
         }
-        if !brep.faces.contains_key(spec.face) {
-            return Err(DraftError::InvalidFace(format!(
-                "face {:?} not in BRep",
-                spec.face
-            )));
+
+        // Validate angles and faces.
+        for spec in specs {
+            if spec.angle.abs() > options.max_angle {
+                return Err(DraftError::AngleTooLarge {
+                    angle: spec.angle,
+                    max: options.max_angle,
+                });
+            }
+            if !brep.faces.contains_key(spec.face) {
+                return Err(DraftError::InvalidFace(format!(
+                    "face {:?} not in BRep",
+                    spec.face
+                )));
+            }
         }
-    }
 
-    // Stage 1: Compute neutral lines for each face.
-    let mut neutral_lines = Vec::new();
-    for spec in specs {
-        let nl = neutral::compute_neutral_line(
-            brep,
-            spec.face,
-            &spec.neutral,
-            &spec.pull_direction,
-            &tolerance,
-        )?;
-        neutral_lines.push(nl);
-    }
+        // Stage 1: Compute neutral lines for each face.
+        let mut neutral_lines = Vec::new();
+        for spec in specs {
+            let nl = neutral::compute_neutral_line(
+                brep,
+                spec.face,
+                &spec.neutral,
+                &spec.pull_direction,
+                &tolerance,
+            )?;
+            neutral_lines.push(nl);
+        }
 
-    // Stage 2: Compute drafted surfaces.
-    let mut drafted_surfaces = popkern_math::hash::FastHashMap::default();
-    for (i, spec) in specs.iter().enumerate() {
-        let new_surface = surface::compute_drafted_surface(
-            brep,
-            spec.face,
-            &neutral_lines[i],
-            spec.angle,
-            &spec.angle_variation,
-            &spec.pull_direction,
-            options,
-            &tolerance,
-        )?;
-        drafted_surfaces.insert(spec.face, new_surface);
-    }
+        // Stage 2: Compute drafted surfaces.
+        let mut drafted_surfaces = popkern_math::hash::FastHashMap::default();
+        for (i, spec) in specs.iter().enumerate() {
+            let new_surface = surface::compute_drafted_surface(
+                brep,
+                spec.face,
+                &neutral_lines[i],
+                spec.angle,
+                &spec.angle_variation,
+                &spec.pull_direction,
+                options,
+                &tolerance,
+            )?;
+            drafted_surfaces.insert(spec.face, new_surface);
+        }
 
-    // Stages 3-4: Apply topology modifications (clone, surface replacement,
-    // vertex/edge recomputation, adjacent face handling).
-    let (mut result_brep, mut warnings) =
-        topology::apply_draft_topology(brep, &drafted_surfaces, options, &tolerance)?;
-    if let Some(face) = consumed_face(brep, &result_brep) {
-        // A strip between two drafted faces that meet across it: the
-        // draft of the body with the strip collapsed to their ridge; a
-        // face whose drafted sides meet in ridges crossing at one hub
-        // (a cross rib's top): collapsed to those ridges.
-        let ridged = ridge::collapse_consumed_strip(brep, face, &drafted_surfaces)
-            .or_else(|| ridge_hub::collapse_consumed_to_hub(brep, face, &drafted_surfaces))
-            .and_then(|collapsed| {
-                let (body, more) = topology::apply_draft_topology(
-                    &collapsed,
-                    &drafted_surfaces,
-                    options,
-                    &tolerance,
-                )
-                .ok()?;
-                (consumed_face(&collapsed, &body).is_none() && body.validate_all().is_empty())
-                    .then_some((body, more))
-            });
-        let Some((body, more)) = ridged else {
-            return Err(DraftError::FaceConsumed { face });
-        };
-        result_brep = body;
-        warnings = more;
-        warnings.push(DraftWarning::FaceConsumedToRidge { face });
-    }
+        // Stages 3-4: Apply topology modifications (clone, surface replacement,
+        // vertex/edge recomputation, adjacent face handling).
+        let (mut result_brep, mut warnings) =
+            topology::apply_draft_topology(brep, &drafted_surfaces, options, &tolerance)?;
+        if let Some(face) = consumed_face(brep, &result_brep) {
+            // A strip between two drafted faces that meet across it: the
+            // draft of the body with the strip collapsed to their ridge; a
+            // face whose drafted sides meet in ridges crossing at one hub
+            // (a cross rib's top): collapsed to those ridges.
+            let ridged = ridge::collapse_consumed_strip(brep, face, &drafted_surfaces)
+                .or_else(|| ridge_hub::collapse_consumed_to_hub(brep, face, &drafted_surfaces))
+                .and_then(|collapsed| {
+                    let (body, more) = topology::apply_draft_topology(
+                        &collapsed,
+                        &drafted_surfaces,
+                        options,
+                        &tolerance,
+                    )
+                    .ok()?;
+                    (consumed_face(&collapsed, &body).is_none() && body.validate_all().is_empty())
+                        .then_some((body, more))
+                });
+            let Some((body, more)) = ridged else {
+                return Err(DraftError::FaceConsumed { face });
+            };
+            result_brep = body;
+            warnings = more;
+            warnings.push(DraftWarning::FaceConsumedToRidge { face });
+        }
 
-    // Assign stable names when tracking is active.
-    // Draft modifies faces in place (tilts surfaces), so all faces are Modified.
-    if let Some(ctx) = tracking {
-        assign_draft_names(&mut result_brep, ctx, specs);
-    }
+        // Assign stable names when tracking is active.
+        // Draft modifies faces in place (tilts surfaces), so all faces are Modified.
+        if let Some(ctx) = tracking {
+            assign_draft_names(&mut result_brep, ctx, specs);
+        }
 
-    Ok(DraftResult {
-        brep: result_brep,
-        warnings,
+        Ok(DraftResult {
+            brep: result_brep,
+            warnings,
+        })
     })
 }
 
@@ -188,20 +190,22 @@ pub fn draft_face(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
-    brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
-    draft_faces(
-        brep,
-        &[DraftSpec {
-            face,
-            angle,
-            pull_direction,
-            neutral,
-            angle_variation: AngleVariation::Constant,
-        }],
-        &DraftOptions::default(),
-        tolerance,
-        tracking,
-    )
+    popkern_core::kept_report!({
+        brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
+        draft_faces(
+            brep,
+            &[DraftSpec {
+                face,
+                angle,
+                pull_direction,
+                neutral,
+                angle_variation: AngleVariation::Constant,
+            }],
+            &DraftOptions::default(),
+            tolerance,
+            tracking,
+        )
+    })
 }
 
 /// Assign stable names to drafted faces.

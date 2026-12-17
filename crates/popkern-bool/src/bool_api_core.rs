@@ -157,11 +157,13 @@ pub fn boolean_bodies(
     tracking: Option<&mut TrackingContext>,
     options: &crate::BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
-    if names_after_glue(options, tracking.as_deref()) {
-        return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
-    }
-    let pieces = boolean_under(op, a, b, tol, tracking, options.non_manifold);
-    crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    popkern_core::kept_report!({
+        if names_after_glue(options, tracking.as_deref()) {
+            return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
+        }
+        let pieces = boolean_under(op, a, b, tol, tracking, options.non_manifold);
+        crate::split_serve::serve_bodies(pieces, options.non_manifold)
+    })
 }
 
 /// [`crate::boolean_with_options`]: the pipeline's answer served as one

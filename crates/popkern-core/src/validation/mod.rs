@@ -6,6 +6,8 @@ mod closure;
 
 pub use closure::NonManifoldEdgeReport;
 mod curve_surface;
+mod curve_surface_memo;
+pub use curve_surface_memo::{clear_curve_surface_memo, curve_surface_memo_stats};
 mod euler_poincare;
 mod half_edge_checks;
 mod manifold;

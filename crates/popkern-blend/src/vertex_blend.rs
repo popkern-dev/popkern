@@ -64,46 +64,48 @@ pub fn vertex_blend_3d(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    brep.require_kind("vertex blend", &[popkern_core::topology::BodyKind::Solid])?;
-    if !radius.is_finite() || radius <= 0.0 {
-        return Err(BlendError::InvalidParameter {
-            parameter: "radius".into(),
-            value: format!("{radius}"),
-            reason: "vertex blend radius must be a positive finite value".into(),
-        });
-    }
-    if brep.vertices.get(vertex).is_none() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: "vertex handle is not present in the BRep".into(),
-        });
-    }
-
-    let edges = collect_edges_through_vertex(brep, vertex).map_err(|reason| {
-        BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: format!("cannot enumerate incident edges: {reason}"),
+    popkern_core::kept_report!({
+        brep.require_kind("vertex blend", &[popkern_core::topology::BodyKind::Solid])?;
+        if !radius.is_finite() || radius <= 0.0 {
+            return Err(BlendError::InvalidParameter {
+                parameter: "radius".into(),
+                value: format!("{radius}"),
+                reason: "vertex blend radius must be a positive finite value".into(),
+            });
         }
-    })?;
-    if edges.is_empty() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: "vertex has no incident edges — nothing to blend".into(),
-        });
-    }
+        if brep.vertices.get(vertex).is_none() {
+            return Err(BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: "vertex handle is not present in the BRep".into(),
+            });
+        }
 
-    let specs: Vec<FilletSpec> = edges
-        .into_iter()
-        .map(|edge| FilletSpec {
-            edge,
-            radius: FilletRadius::Constant(radius),
-        })
-        .collect();
+        let edges = collect_edges_through_vertex(brep, vertex).map_err(|reason| {
+            BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: format!("cannot enumerate incident edges: {reason}"),
+            }
+        })?;
+        if edges.is_empty() {
+            return Err(BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: "vertex has no incident edges — nothing to blend".into(),
+            });
+        }
 
-    fillet_edges(brep, &specs, options, tolerance, tracking)
+        let specs: Vec<FilletSpec> = edges
+            .into_iter()
+            .map(|edge| FilletSpec {
+                edge,
+                radius: FilletRadius::Constant(radius),
+            })
+            .collect();
+
+        fillet_edges(brep, &specs, options, tolerance, tracking)
+    })
 }
 
 /// Variable-radius §5.5 vertex blend. Each `(edge, radius)` pair
@@ -134,74 +136,76 @@ pub fn vertex_blend_3d_variable(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    brep.require_kind("vertex blend", &[popkern_core::topology::BodyKind::Solid])?;
-    if brep.vertices.get(vertex).is_none() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: "vertex handle is not present in the BRep".into(),
-        });
-    }
-    for &(edge, r) in edge_radii {
-        if !r.is_finite() || r <= 0.0 {
+    popkern_core::kept_report!({
+        brep.require_kind("vertex blend", &[popkern_core::topology::BodyKind::Solid])?;
+        if brep.vertices.get(vertex).is_none() {
             return Err(BlendError::InvalidParameter {
-                parameter: "edge_radii".into(),
-                value: format!("({edge:?}, {r})"),
-                reason: "vertex blend radius must be a positive finite value".into(),
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: "vertex handle is not present in the BRep".into(),
             });
         }
-    }
-
-    // Dedupe check.
-    let mut seen: Vec<EdgeHandle> = Vec::with_capacity(edge_radii.len());
-    for &(edge, _) in edge_radii {
-        if seen.contains(&edge) {
-            return Err(BlendError::InvalidParameter {
-                parameter: "edge_radii".into(),
-                value: format!("{edge:?}"),
-                reason: "duplicate edge in edge_radii list".into(),
-            });
+        for &(edge, r) in edge_radii {
+            if !r.is_finite() || r <= 0.0 {
+                return Err(BlendError::InvalidParameter {
+                    parameter: "edge_radii".into(),
+                    value: format!("({edge:?}, {r})"),
+                    reason: "vertex blend radius must be a positive finite value".into(),
+                });
+            }
         }
-        seen.push(edge);
-    }
 
-    // Every edge in edge_radii must be incident to `vertex`, and
-    // every edge incident to `vertex` must appear in edge_radii.
-    let incident = collect_edges_through_vertex(brep, vertex).map_err(|reason| {
-        BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: format!("cannot enumerate incident edges: {reason}"),
+        // Dedupe check.
+        let mut seen: Vec<EdgeHandle> = Vec::with_capacity(edge_radii.len());
+        for &(edge, _) in edge_radii {
+            if seen.contains(&edge) {
+                return Err(BlendError::InvalidParameter {
+                    parameter: "edge_radii".into(),
+                    value: format!("{edge:?}"),
+                    reason: "duplicate edge in edge_radii list".into(),
+                });
+            }
+            seen.push(edge);
         }
-    })?;
-    for &(edge, _) in edge_radii {
-        if !incident.contains(&edge) {
-            return Err(BlendError::InvalidParameter {
-                parameter: "edge_radii".into(),
-                value: format!("{edge:?}"),
-                reason: "edge is not incident to `vertex`".into(),
-            });
-        }
-    }
-    for &edge in &incident {
-        if !edge_radii.iter().any(|(e, _)| *e == edge) {
-            return Err(BlendError::InvalidParameter {
-                parameter: "edge_radii".into(),
-                value: format!("{edge:?}"),
-                reason: "incident edge missing from edge_radii — all must be specified".into(),
-            });
-        }
-    }
 
-    let specs: Vec<FilletSpec> = edge_radii
-        .iter()
-        .map(|(edge, r)| FilletSpec {
-            edge: *edge,
-            radius: FilletRadius::Constant(*r),
-        })
-        .collect();
+        // Every edge in edge_radii must be incident to `vertex`, and
+        // every edge incident to `vertex` must appear in edge_radii.
+        let incident = collect_edges_through_vertex(brep, vertex).map_err(|reason| {
+            BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: format!("cannot enumerate incident edges: {reason}"),
+            }
+        })?;
+        for &(edge, _) in edge_radii {
+            if !incident.contains(&edge) {
+                return Err(BlendError::InvalidParameter {
+                    parameter: "edge_radii".into(),
+                    value: format!("{edge:?}"),
+                    reason: "edge is not incident to `vertex`".into(),
+                });
+            }
+        }
+        for &edge in &incident {
+            if !edge_radii.iter().any(|(e, _)| *e == edge) {
+                return Err(BlendError::InvalidParameter {
+                    parameter: "edge_radii".into(),
+                    value: format!("{edge:?}"),
+                    reason: "incident edge missing from edge_radii — all must be specified".into(),
+                });
+            }
+        }
 
-    fillet_edges(brep, &specs, options, tolerance, tracking)
+        let specs: Vec<FilletSpec> = edge_radii
+            .iter()
+            .map(|(edge, r)| FilletSpec {
+                edge: *edge,
+                radius: FilletRadius::Constant(*r),
+            })
+            .collect();
+
+        fillet_edges(brep, &specs, options, tolerance, tracking)
+    })
 }
 
 #[cfg(test)]

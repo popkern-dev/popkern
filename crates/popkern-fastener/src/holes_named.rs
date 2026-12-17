@@ -33,10 +33,12 @@ pub fn tapped_hole_tracked(
     tolerance: Tolerance,
     tracking: &mut TrackingContext,
 ) -> Result<BRep, FastenerError> {
-    let (mut result, tools) =
-        tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
-    name(&mut result, body, &tools, &tolerance, tracking);
-    Ok(result)
+    popkern_core::kept_report!({
+        let (mut result, tools) =
+            tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
+        name(&mut result, body, &tools, &tolerance, tracking);
+        Ok(result)
+    })
 }
 
 /// [`super::clearance_hole`], its result named from the body and the
@@ -56,10 +58,12 @@ pub fn clearance_hole_tracked(
     tolerance: Tolerance,
     tracking: &mut TrackingContext,
 ) -> Result<BRep, FastenerError> {
-    let (mut result, tools) =
-        clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
-    name(&mut result, body, &tools, &tolerance, tracking);
-    Ok(result)
+    popkern_core::kept_report!({
+        let (mut result, tools) =
+            clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
+        name(&mut result, body, &tools, &tolerance, tracking);
+        Ok(result)
+    })
 }
 
 fn name(

@@ -70,49 +70,51 @@ pub fn chamfer_corner_2d_by_angle(
     dist_a: f64,
     angle_rad: f64,
 ) -> Result<BRep, BlendError> {
-    brep.require_kind(
-        "corner chamfer",
-        &[
-            popkern_core::topology::BodyKind::Solid,
-            popkern_core::topology::BodyKind::Sheet,
-        ],
-    )?;
-    if !dist_a.is_finite() || dist_a <= 0.0 {
-        return Err(BlendError::InvalidParameter {
-            parameter: "dist_a".into(),
-            value: format!("{dist_a}"),
-            reason: "chamfer distance must be a positive finite value".into(),
-        });
-    }
-    if !angle_rad.is_finite() || angle_rad <= 0.0 {
-        return Err(BlendError::InvalidParameter {
-            parameter: "angle_rad".into(),
-            value: format!("{angle_rad}"),
-            reason: "chamfer angle must be a positive finite value in radians".into(),
-        });
-    }
-    if brep.vertices.get(vertex).is_none() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: "vertex handle is not present in the BRep".into(),
-        });
-    }
+    popkern_core::kept_report!({
+        brep.require_kind(
+            "corner chamfer",
+            &[
+                popkern_core::topology::BodyKind::Solid,
+                popkern_core::topology::BodyKind::Sheet,
+            ],
+        )?;
+        if !dist_a.is_finite() || dist_a <= 0.0 {
+            return Err(BlendError::InvalidParameter {
+                parameter: "dist_a".into(),
+                value: format!("{dist_a}"),
+                reason: "chamfer distance must be a positive finite value".into(),
+            });
+        }
+        if !angle_rad.is_finite() || angle_rad <= 0.0 {
+            return Err(BlendError::InvalidParameter {
+                parameter: "angle_rad".into(),
+                value: format!("{angle_rad}"),
+                reason: "chamfer angle must be a positive finite value in radians".into(),
+            });
+        }
+        if brep.vertices.get(vertex).is_none() {
+            return Err(BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: "vertex handle is not present in the BRep".into(),
+            });
+        }
 
-    let plan = chamfer_plan_by_angle(brep, vertex, dist_a, angle_rad)
-        .map_err(|reason| topology_failure(brep, vertex, reason))?;
+        let plan = chamfer_plan_by_angle(brep, vertex, dist_a, angle_rad)
+            .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-    let mut out = brep.clone();
-    apply_chamfer_plan(&mut out, vertex, &plan)
-        .map_err(|reason| topology_failure(brep, vertex, reason))?;
+        let mut out = brep.clone();
+        apply_chamfer_plan(&mut out, vertex, &plan)
+            .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-    out.attach_planar_pcurves()
-        .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
+        out.attach_planar_pcurves()
+            .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
 
-    out.validate()
-        .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
+        out.validate()
+            .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
 
-    Ok(out)
+        Ok(out)
+    })
 }
 
 fn chamfer_plan_by_angle(

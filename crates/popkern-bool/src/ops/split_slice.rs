@@ -20,6 +20,19 @@ pub struct SplitResult {
     pub negative: Option<BRep>,
 }
 
+/// The bodies the operation returns keep their check reports
+/// (`popkern_core::kept_report!`, FD2 S3).
+impl popkern_core::validation::report::CarriesBodies for SplitResult {
+    fn for_each_body(&mut self, visit: &mut dyn FnMut(&mut popkern_core::topology::BRep)) {
+        for body in [&mut self.positive, &mut self.negative]
+            .into_iter()
+            .flatten()
+        {
+            visit(body);
+        }
+    }
+}
+
 /// Configuration for a split plane.
 #[derive(Debug, Clone)]
 pub struct SplitPlane {
@@ -43,24 +56,28 @@ pub fn split_by_plane(
     plane: &SplitPlane,
     tolerance: &Tolerance,
 ) -> Result<SplitResult, BoolError> {
-    crate::kind_gate::require_operand(
-        body,
-        "split by plane",
-        0,
-        &[
-            popkern_core::topology::BodyKind::Solid,
-            popkern_core::topology::BodyKind::Empty,
-        ],
-    )?;
-    let half = |normal: Vec3| -> Result<Option<BRep>, BoolError> {
-        Ok(
-            super::half_space::half_space(body, plane.origin, normal, *tolerance)?
-                .and_then(|cutter| crate::intersection_ref(body, &cutter, *tolerance, None).ok())
-                .filter(|b| !b.faces.is_empty()),
-        )
-    };
-    Ok(SplitResult {
-        positive: half(plane.normal * -1.0)?,
-        negative: half(plane.normal)?,
+    popkern_core::kept_report!({
+        crate::kind_gate::require_operand(
+            body,
+            "split by plane",
+            0,
+            &[
+                popkern_core::topology::BodyKind::Solid,
+                popkern_core::topology::BodyKind::Empty,
+            ],
+        )?;
+        let half = |normal: Vec3| -> Result<Option<BRep>, BoolError> {
+            Ok(
+                super::half_space::half_space(body, plane.origin, normal, *tolerance)?
+                    .and_then(|cutter| {
+                        crate::intersection_ref(body, &cutter, *tolerance, None).ok()
+                    })
+                    .filter(|b| !b.faces.is_empty()),
+            )
+        };
+        Ok(SplitResult {
+            positive: half(plane.normal * -1.0)?,
+            negative: half(plane.normal)?,
+        })
     })
 }

@@ -32,7 +32,9 @@ pub fn thicken(
     options: &ShellOptions,
     tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
-    thicken_sided(brep, thickness, ThickenSide::Both, options, tolerance)
+    popkern_core::kept_report!({
+        thicken_sided(brep, thickness, ThickenSide::Both, options, tolerance)
+    })
 }
 
 /// [`thicken`] with the wall on one `side` of the faces: the whole
@@ -50,23 +52,25 @@ pub fn thicken_sided(
     options: &ShellOptions,
     tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
-    thicken_impl(
-        brep,
-        thickness,
-        side,
-        options,
-        tolerance,
-        &mut popkern_core::progress::StageTracker::inert(),
-    )
-    .map_err(|e| {
-        crate::max_safe::upgrade_trim_decline(
+    popkern_core::kept_report!({
+        thicken_impl(
             brep,
-            side.direction(),
             thickness,
+            side,
+            options,
             tolerance,
-            options.trim_policy,
-            e,
+            &mut popkern_core::progress::StageTracker::inert(),
         )
+        .map_err(|e| {
+            crate::max_safe::upgrade_trim_decline(
+                brep,
+                side.direction(),
+                thickness,
+                tolerance,
+                options.trim_policy,
+                e,
+            )
+        })
     })
 }
 
