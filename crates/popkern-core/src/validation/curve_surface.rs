@@ -233,7 +233,10 @@ impl BRep {
             if super::curve_surface_memo::known_on_surface(&key) {
                 continue;
             }
-            let (worst_before, unmeasured_before) = (worst, unmeasured.len());
+            // Whether this side deviated: the edge's worst may already
+            // stand at or past this side's deviation (its mate's), so it
+            // cannot tell.
+            let (mut side_deviates, unmeasured_before) = (false, unmeasured.len());
             let pcurve = self.half_edges.get(side).and_then(|d| d.pcurve.as_ref());
             let mut prev_uv: Option<(f64, f64)> = None;
             for fraction in SAMPLE_FRACTIONS {
@@ -385,12 +388,13 @@ impl BRep {
                         if stop_at_first {
                             return Some(fine_dev);
                         }
+                        side_deviates = true;
                         worst = Some(worst.map_or(fine_dev, |w: f64| w.max(fine_dev)));
                     }
                     prev_uv = fine_uv;
                 }
             }
-            if worst == worst_before && unmeasured.len() == unmeasured_before {
+            if !side_deviates && unmeasured.len() == unmeasured_before {
                 super::curve_surface_memo::record_on_surface(key);
             }
         }

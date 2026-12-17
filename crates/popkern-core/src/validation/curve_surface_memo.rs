@@ -5,11 +5,16 @@
 //! serving profile, and a boolean carries most of its operands' edges
 //! unchanged, so the same pairings were measured again on every result
 //! (the slotted disc's 64th cut cost 1.97x its first, past the 1.8 gate).
-//! A pairing's verdict reads only its edge curve and window, the band it
-//! is held to, and the surface, so the same content has the same
-//! verdict: pairings are keyed by a 128-bit digest of exactly that
-//! (`ContentHasher`, every value's bits). Only "on the surface" is
-//! remembered, so a deviation is always measured and reported. The memo
+//! The samples a pairing is measured at depend only on its edge curve
+//! and window, and a witness within the band proves its sample within
+//! the band whatever seeded it (a witness's distance bounds the true
+//! one from above), so a pairing found on its surface is on it for any
+//! body holding the same curve, band and surface: pairings are keyed by
+//! a 128-bit digest of exactly that (`ContentHasher`, every value's
+//! bits). A deviation is not a proof (another seed, the side's pcurve,
+//! may find a witness), so only "on the surface" is remembered, and only
+//! for a side none of whose samples deviated (the edge's worst cannot
+//! tell: its mate may already stand as far off; S6 corpus). The memo
 //! is per thread and cleared when it outgrows its bound, as the
 //! self-intersection pair memo (PK-1405) is.
 
