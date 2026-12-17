@@ -33,7 +33,7 @@ pub(crate) fn tangent_station(
     prev_uv1: (f64, f64),
     tolerance: &Tolerance,
 ) -> Option<ContactSolution> {
-    let on = tolerance.linear().max(1e-9) * 10.0;
+    let on = tolerance.linear_at_least(1e-9) * 10.0;
     let foot = |surface: &dyn popkern_core::geometry::surface::SurfaceEval,
                 prev: (f64, f64),
                 periodicity: (Option<f64>, Option<f64>)| {

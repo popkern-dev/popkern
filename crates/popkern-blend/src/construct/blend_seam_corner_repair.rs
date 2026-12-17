@@ -125,7 +125,7 @@ pub(super) fn repair_pair_corner_equal(
 
     // Postconditions: the seam must sit on both strips and the body
     // must still validate.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if brep.measure_edge_deviation(c.seam_edge) > pos_tol {
         return Err(Reason::ValidationFailed);
     }

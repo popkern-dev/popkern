@@ -121,7 +121,7 @@ fn live_outer_seam(
             ));
         };
         if support_face != sector.cap_face {
-            let tolerance = brep.tolerance.linear().max(1.0e-6);
+            let tolerance = brep.tolerance.linear_at_least(1.0e-6);
             let support_is_geometric = support_edge_residual(brep, edge, support_face)
                 .is_some_and(|residual| residual <= tolerance);
             let expected_is_geometric = support_edge_residual(brep, edge, expected_support_face)
@@ -190,7 +190,7 @@ fn rehydrate_unsurfaced_support_face(
     let Some(loop_sides) = collect_loop_half_edges(brep, face_data.outer_loop) else {
         return;
     };
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     let Some(surface) =
         best_surface_for_loop(brep, edge, cap_face, support_face, &loop_sides, tolerance)
     else {
@@ -256,7 +256,7 @@ fn geometrically_valid_support_side(
     cap_half_edge: HalfEdgeHandle,
     expected_support_face: FaceHandle,
 ) -> Option<(HalfEdgeHandle, FaceHandle)> {
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     if let Some(side) = same_oriented_side_on_face(brep, cap_half_edge, expected_support_face)
         && support_edge_residual(brep, edge, expected_support_face).is_some_and(|r| r <= tolerance)
     {

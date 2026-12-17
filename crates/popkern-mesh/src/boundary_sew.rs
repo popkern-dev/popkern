@@ -79,7 +79,7 @@ pub(crate) fn sew_boundaries_to_edge_polylines(
         // triangle. The gate is generous (20% of the face diagonal):
         // boundary chords at coarse tessellation sit several percent
         // off the neighbor's finer chords of the same 3D curve.
-        let tol = 0.2 * face_mesh_diagonal(fm).max(1.0e-6);
+        let tol = 0.2 * face_mesh_diagonal(fm).max(1.0e-6 * popkern_core::tuned_scale());
         // Only trust edges whose 3D curve actually lies on THIS
         // face's surface (a sphere seam records a pole-to-pole chord
         // Line — sewing onto it pulls vertices inside the solid).

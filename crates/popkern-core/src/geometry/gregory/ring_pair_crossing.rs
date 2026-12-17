@@ -252,7 +252,7 @@ fn ring_crossing_scan(
 
     let spokes = spoke_polylines(ring);
 
-    let ssi_tol = Tolerance::default().with_linear(tolerance.max(1e-6));
+    let ssi_tol = Tolerance::default().with_linear(tolerance.max(1e-6 * crate::tuned_scale()));
 
     for a in 0..n {
         for b in (a + 1)..n {

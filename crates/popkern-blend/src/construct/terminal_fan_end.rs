@@ -101,7 +101,7 @@ fn settle(
     strip: &FanStrip<'_>,
     tolerance: &Tolerance,
 ) -> Result<(), Reason> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     // Fan from the out-stub: [he_out, f_m, …, f_1, twin(he_in)].
     let twin_in = brep
         .half_edges

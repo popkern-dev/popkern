@@ -35,7 +35,7 @@ pub(crate) fn splice_overflow(
     tolerance: &Tolerance,
 ) -> Result<(), String> {
     let mut b = brep.clone();
-    let reach = (tolerance.linear() * 10.0).max(1e-9);
+    let reach = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let f = support_face(&b, plan, reach)?;
     let neighbours = face_neighbours(&b, f);
     // The strip faces beside F through P1 (a strip may already be in
@@ -400,7 +400,9 @@ fn reauthor_wall(
         let a = b.vertices[b.half_edges[primary].origin].position;
         let z = b.vertices[b.half_edges[b.half_edges[primary].next].origin].position;
         let (ta, tz) = (param_of(&a), param_of(&z));
-        if contact.point_at(ta).distance_to(&a) > (tolerance.linear() * 10.0).max(1e-9) {
+        if contact.point_at(ta).distance_to(&a)
+            > (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale())
+        {
             return Err("a wall edge's end lies off the overflow's wall contact".into());
         }
         let geometry = if ta <= tz {

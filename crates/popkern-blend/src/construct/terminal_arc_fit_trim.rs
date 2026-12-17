@@ -178,7 +178,7 @@ pub(super) fn repair_corner_swept(
             samples.push(at_iso(lo + (hi - lo) * t));
         }
     }
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     // All samples must lie in the cap plane (the terminal section is
     // the cap trim).
     let uv_in_cap = |p: Point3| -> (f64, f64) {
@@ -414,7 +414,7 @@ fn compute_swept_stub_arc(
         t_start: 0.0,
         t_end: raw,
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let hit_start = (arc.geometry.point_at(arc.t_start) - p_start).length();
     let hit_end = (arc.geometry.point_at(arc.t_end) - p_end).length();
     if hit_start > pos_tol || hit_end > pos_tol {

@@ -75,7 +75,13 @@ impl Patch {
             nv,
             bx: Aabb::from_points(&points)?,
             middle: base + sum * (1.0 / points.len() as f64),
-            across: du.cross(&dv).normalized(),
+            // The partials' directions where their cross (a length
+            // squared) is under `normalized`'s absolute floor
+            // (fixed-resolution.md S2).
+            across: du
+                .cross(&dv)
+                .normalized()
+                .or_else(|| du.normalized()?.cross(&dv.normalized()?).normalized()),
             points,
             net,
         })

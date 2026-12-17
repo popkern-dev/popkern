@@ -212,7 +212,7 @@ pub(super) fn case_oblique(
         let (dx0, dy0) = (t0.dot(&e1), t0.dot(&e2));
         let (dx2, dy2) = (t2.dot(&e1), t2.dot(&e2));
         let det = dx0 * (-dy2) - (-dx2) * dy0;
-        if det.abs() < 1.0e-14 {
+        if det.abs() < (1.0e-14 * crate::tuned_scale().powi(2)) {
             // Degenerate arc (near-parabolic): let marching serve it.
             return None;
         }

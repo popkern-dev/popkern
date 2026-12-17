@@ -114,7 +114,7 @@ pub(super) fn trim_subcurve_between(
         t_start: t0,
         t_end: t1,
     };
-    let gate = tolerance.linear().max(1.0e-9) * 10.0;
+    let gate = tolerance.linear_at_least(1.0e-9) * 10.0;
     let ta =
         popkern_core::geometry::curve_inversion::invert_curve_at_point(&on_trim, *p_a, tolerance)
             .ok()?;

@@ -240,7 +240,7 @@ impl BRep {
             let (ts, _) = pieces[j].curve_3d.parameter_range();
             let end = pieces[i].curve_3d.point_at(te);
             let start = pieces[j].curve_3d.point_at(ts);
-            if end.distance_to(&start) > tolerance.linear().max(1.0e-9) * 10.0 {
+            if end.distance_to(&start) > tolerance.linear_at_least(1.0e-9) * 10.0 {
                 return Err(CoreError::PreconditionFailed(format!(
                     "pieces {i} -> {j} do not chain: gap = {}",
                     end.distance_to(&start)

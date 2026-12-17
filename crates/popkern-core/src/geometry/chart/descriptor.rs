@@ -159,7 +159,10 @@ fn seam_continuity(
             Axis::V => (other, at),
         };
         let (su, sv) = s.first_partials(u, v);
-        su.cross(&sv).normalized()
+        // Their directions beside a pole (fixed-resolution.md S2).
+        su.cross(&sv)
+            .normalized()
+            .or_else(|| su.normalized()?.cross(&sv.normalized()?).normalized())
     };
     let (lo, hi, a, b) = match axis {
         Axis::U => (u0, u1, v0, v1),
@@ -291,7 +294,9 @@ fn classify(
                 Axis::U => (at + step, t),
             };
             let (su, sv) = s.first_partials(u, v);
-            su.cross(&sv).normalized()
+            su.cross(&sv)
+                .normalized()
+                .or_else(|| su.normalized()?.cross(&sv.normalized()?).normalized())
         })
         .collect();
     let Some(first) = normals.first() else {

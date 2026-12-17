@@ -111,9 +111,17 @@ pub(super) fn closure_crossing(
             ),
             |(a, b, c, d), p| (a.min(p.x), b.max(p.x), c.min(p.y), d.max(p.y)),
         );
-    let diag = popkern_math::PortableMath::phypot(u_hi - u_lo, v_hi - v_lo);
+    // Each parameter in its units, lengths in tuned units: an angle and a
+    // length mixed read a small record's ends closed (fixed-resolution S2).
+    let tuned = popkern_core::tuned_scale();
+    let (u_len, v_len) = chart_lengths(brep, boundary);
+    let unit = |length: bool| if length { tuned } else { 1.0 };
+    let diag = popkern_math::PortableMath::phypot(
+        (u_hi - u_lo) / unit(u_len),
+        (v_hi - v_lo) / unit(v_len),
+    );
     let band = (diag * 1e-5).max(1e-12);
-    if du.abs() > band || dv.abs() > band {
+    if du.abs() > band * unit(u_len) || dv.abs() > band * unit(v_len) {
         return None; // not closed in the chart
     }
     let mut best: Option<(f64, UvCrossing)> = None;
@@ -204,6 +212,7 @@ pub(super) fn query_leaves_wrapping_window(
     boundary: &[(HalfEdgeHandle, NurbsCurve)],
     curve_uv: &NurbsCurve,
     period: f64,
+    (_, v_length): (bool, bool),
 ) -> bool {
     let (b_lo, b_hi) = boundary_u_range(boundary);
     let (q_lo, q_hi) = curve_uv
@@ -219,7 +228,15 @@ pub(super) fn query_leaves_wrapping_window(
         return false;
     }
     let (t0, t1) = curve_uv.parameter_range();
-    let closed = curve_uv.point_at(t0).distance_to(&curve_uv.point_at(t1)) < 1e-5 * period;
+    // Closed in the chart, a length v in tuned units (as `closure_crossing`).
+    let (a, b) = (curve_uv.point_at(t0), curve_uv.point_at(t1));
+    let v_unit = if v_length {
+        popkern_core::tuned_scale()
+    } else {
+        1.0
+    };
+    let (dx, dy, dz) = (b.x - a.x, (b.y - a.y) / v_unit, b.z - a.z);
+    let closed = (dx * dx + dy * dy + dz * dz).sqrt() < 1e-5 * period;
     let straddles = q_lo < b_lo - gate || q_hi > b_hi + gate;
     let outside = q_lo > b_hi + gate || q_hi < b_lo - gate;
     // An open record straddling the seam is the ±π dance's while it
@@ -227,6 +244,19 @@ pub(super) fn query_leaves_wrapping_window(
     // branch); past that no shift puts it on one branch.
     let wide = q_hi - q_lo > 0.5 * period;
     (straddles && (closed || wide)) || outside
+}
+
+/// Which of the boundary's face's chart parameters are lengths
+/// (`SurfaceGeometry::parameters_are_lengths`), read off its first edge's
+/// face; neither when the face has no surface.
+fn chart_lengths(brep: &BRep, boundary: &[(HalfEdgeHandle, NurbsCurve)]) -> (bool, bool) {
+    boundary
+        .first()
+        .and_then(|(he, _)| brep.half_edges.get(*he))
+        .and_then(|h| brep.loops.get(h.loop_))
+        .and_then(|l| brep.faces.get(l.face))
+        .and_then(|f| f.surface.as_ref())
+        .map_or((false, false), |s| s.geometry.parameters_are_lengths())
 }
 
 fn boundary_u_range(boundary: &[(HalfEdgeHandle, NurbsCurve)]) -> (f64, f64) {
@@ -318,7 +348,7 @@ pub(super) fn extend_with_lifted_loop_crossings(
 ) {
     if !(is_once_winding_loop(curve_uv, period)
         && boundary_leaves_loop_window(boundary, curve_uv, period)
-        || query_leaves_wrapping_window(boundary, curve_uv, period))
+        || query_leaves_wrapping_window(boundary, curve_uv, period, chart_lengths(brep, boundary)))
     {
         return;
     }

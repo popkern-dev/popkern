@@ -161,7 +161,9 @@ fn detect_edges_vs_faces(
             ),
             None => {
                 let direction = v_end - v_start;
-                if direction.length_squared() < tolerance.numerical_floor().powi(2) {
+                if direction.length_squared()
+                    < (tolerance.numerical_floor() * popkern_core::tuned_scale()).powi(2)
+                {
                     continue;
                 }
                 (

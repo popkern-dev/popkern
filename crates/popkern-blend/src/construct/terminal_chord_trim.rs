@@ -103,7 +103,7 @@ pub(super) fn repair_corner_planar(
 
     // Anchors must sit ON both the strip plane and the cap plane —
     // the chord between them is then their intersection line.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let trace = popkern_core::trace::trace_enabled("terminal-arc");
     for anchor in [anchor_in, anchor_out] {
         let off_strip = (anchor - strip_plane.origin).dot(&strip_plane.normal).abs();

@@ -67,7 +67,7 @@ pub(super) fn try_repair_obstructed_end(
     tolerance: &Tolerance,
 ) -> Result<(), TerminalArcTrimDeclineReason> {
     let trace = popkern_core::trace::trace_enabled("terminal-arc");
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
 
     let radial_of = |p: Point3| -> Vec3 {
         let d = p - cyl.origin;

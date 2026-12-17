@@ -302,7 +302,7 @@ pub(super) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
         Some(c) => {
             use popkern_core::geometry::curve::CurveEval;
             let pm = c.geometry.point_at(0.5 * (c.t_start + c.t_end));
-            pm.distance_to(&graph.nodes[na].position) < 1.0e-9
+            pm.distance_to(&graph.nodes[na].position) < (1.0e-9 * popkern_core::tuned_scale())
         }
     }
 }

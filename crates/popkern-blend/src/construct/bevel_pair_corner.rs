@@ -90,7 +90,7 @@ pub(crate) fn settle_bevel_pair_corners(
     tolerance: &Tolerance,
 ) -> Result<BevelPairReport, (EdgeHandle, BlendFailure)> {
     let trace = popkern_core::trace::trace_enabled("bevel-pair");
-    let gate = (tolerance.linear() * 10.0).max(1e-9);
+    let gate = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let mut report = BevelPairReport::default();
     for corner in candidate_corners(input, edge_geometries) {
         let c1 = three_plane_point(&corner.s1, &corner.s2, &corner.b1);

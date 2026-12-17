@@ -99,7 +99,7 @@ pub(super) fn compute_stub_arc(
     // both endpoint positions.
     let hit_start = (arc.geometry.point_at(arc.t_start) - p_start).length();
     let hit_end = (arc.geometry.point_at(arc.t_end) - p_end).length();
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if hit_start > pos_tol || hit_end > pos_tol {
         if trace {
             eprintln!(
@@ -237,7 +237,7 @@ pub(super) fn compute_stub_chord(
     };
     let line = CurveOnEdge::line_segment(p_start, p_end, tolerance.linear())
         .ok_or(TerminalArcTrimDeclineReason::ArcBranchUnresolved)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let hit_start = (line.geometry.point_at(line.t_start) - p_start).length();
     let hit_end = (line.geometry.point_at(line.t_end) - p_end).length();
     if hit_start > pos_tol || hit_end > pos_tol {

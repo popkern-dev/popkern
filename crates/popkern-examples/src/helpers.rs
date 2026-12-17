@@ -24,7 +24,7 @@ pub fn report_diagnostics(brep: &BRep) {
 pub fn debug_extreme_non_manifold(brep: &BRep) {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
-    let threshold = 5.0 * brep.tolerance.linear().max(1e-9);
+    let threshold = 5.0 * brep.tolerance.linear_at_least(1e-9);
     let reports = brep.find_tessellation_non_manifold_edges(16, threshold);
     let cutoff = 1.0;
     let extreme: Vec<_> = reports
@@ -109,7 +109,7 @@ pub fn debug_extreme_non_manifold(brep: &BRep) {
 #[allow(dead_code)]
 pub fn report_non_manifold(brep: &BRep) {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let threshold = 5.0 * brep.tolerance.linear().max(1e-9);
+    let threshold = 5.0 * brep.tolerance.linear_at_least(1e-9);
     let reports = brep.find_tessellation_non_manifold_edges(16, threshold);
     if reports.is_empty() {
         println!("  Non-manifold (tess.): 0");

@@ -162,7 +162,7 @@ fn commit_validated_inputs(
             if (requires_semantic_subdivision
                 || support_surface.is_none()
                 || support_residual
-                    .is_some_and(|residual| residual > brep.tolerance.linear().max(1.0e-6)))
+                    .is_some_and(|residual| residual > brep.tolerance.linear_at_least(1.0e-6)))
                 && let Some(subdivision) = materialize_support_subdivision(
                     brep,
                     cap_half_edge,
@@ -177,7 +177,7 @@ fn commit_validated_inputs(
             }
             let support_surface = support_surface.ok_or_else(|| {
                 if let Some(residual) = support_residual
-                    && residual > brep.tolerance.linear().max(1.0e-6)
+                    && residual > brep.tolerance.linear_at_least(1.0e-6)
                 {
                     ExactBoundaryCommitDiagnostic::support_face_subdivision_required(
                         sector,
@@ -341,7 +341,7 @@ fn commit_validated_inputs(
                 &support_pcurve,
                 &support_surface,
                 &curve,
-            ) > brep.tolerance.linear().max(1.0e-6)
+            ) > brep.tolerance.linear_at_least(1.0e-6)
             {
                 project_curve_to_half_edge_pcurve(brep, support_half_edge, &curve, &support_surface)
                     .map(|reprojected| {

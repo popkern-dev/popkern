@@ -136,7 +136,7 @@ fn build(
         tolerance,
     )?;
     let k = links.len();
-    let band = tolerance.linear().max(1e-9) * 100.0;
+    let band = tolerance.linear_at_least(1e-9) * 100.0;
     // Junction i joins link i to link i + 1 (cyclically when closed).
     let nj = if closed { k } else { k - 1 };
     // An open chain's end vertices: the strips' tips.

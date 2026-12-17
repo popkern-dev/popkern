@@ -10,6 +10,11 @@
 //! `CORPUS_DISABLE=<Mechanism,..>` runs the scene with those mechanisms
 //! off (`popkern_core::mechanism`, names as `Mechanism::name`): the
 //! negative controls' census (foundations plan W6.4).
+//! `CORPUS_SCALE_EXP=<k>` runs the scene scaled by 2^k, the kernel's
+//! resolution with it (`popkern_core::resolution::with_scale`): exact in
+//! floating point, so a decision that differs from the unscaled run's is
+//! a length constant not read from the resolution (the scale-covariance
+//! probe, docs/architecture/fixed-resolution.md S2).
 //! `CORPUS_DECISIONS=<file>` writes every decision the scene made
 //! (`popkern_core::decision`, one scope over its check and judge), one
 //! JSON object a line: `site`, `kind` (`from`, `to` for a fallback),
@@ -41,6 +46,16 @@ fn replay() {
         return;
     };
     let scene: Scene = serde_json::from_str(&text).expect("a scene descriptor");
+    let exponent: i32 = std::env::var("CORPUS_SCALE_EXP")
+        .ok()
+        .map(|v| v.parse().expect("CORPUS_SCALE_EXP: an integer exponent"))
+        .unwrap_or(0);
+    let scene = scene.scaled_by_power_of_two(exponent);
+    popkern_core::resolution::with_scale(exponent, || replay_scene(&scene));
+}
+
+fn replay_scene(scene: &Scene) {
+    let scene = scene.clone();
     // One scope over everything the scene runs, its independent check
     // included, so its decisions are its shadow file's lines.
     let recording = popkern_core::decision::Recording::start();

@@ -67,7 +67,10 @@ impl<'a> EdgeSides<'a> {
                 continue;
             }
             if let Some((h, pc)) = boundary.iter().find(|(h, _)| *h == c.boundary_he) {
-                pcurves.push((*h, super::clip_crossing_reports::tight_nurbs(pc, tolerance)));
+                pcurves.push((
+                    *h,
+                    super::clip_crossing_reports::tight_nurbs(pc, surface, tolerance),
+                ));
             }
         }
         Some(Self {
@@ -319,6 +322,7 @@ impl<'a> Containment<'a> {
             }
             edges.push(super::clip_crossing_reports::tight_nurbs(
                 pc,
+                surface,
                 &brep.tolerance,
             ));
         }
@@ -369,7 +373,7 @@ impl<'a> EdgeSides<'a> {
         let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
         let boundary = crate::clip::face_uv_boundary(brep, face)?;
         let (_, pc) = boundary.iter().find(|(h, _)| *h == c.boundary_he)?;
-        let mut pcurve = super::clip_crossing_reports::tight_nurbs(pc, tolerance);
+        let mut pcurve = super::clip_crossing_reports::tight_nurbs(pc, surface, tolerance);
         let (pu, pv) =
             popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
         let (q, b) = (curve_uv.point_at(c.t_curve), pc.point_at(c.t_boundary));

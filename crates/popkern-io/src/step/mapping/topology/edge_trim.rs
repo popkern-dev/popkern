@@ -40,7 +40,7 @@ pub(super) fn recover_edge_curve_trim(
 
     let start_gap = curve.geometry.point_at(start_t).distance_to(&start);
     let end_gap = curve.geometry.point_at(end_t).distance_to(&end);
-    let limit = tolerance.linear().max(1e-9);
+    let limit = tolerance.linear_at_least(1e-9);
     if start_gap > limit || end_gap > limit {
         log.warn(
             Phase::MapTopology,
@@ -82,7 +82,7 @@ fn bounded_nurbs_endpoints_match(
             curve.geometry.point_at(curve.t_start),
         )
     };
-    let limit = tolerance.linear().max(1e-9);
+    let limit = tolerance.linear_at_least(1e-9);
     curve_start.distance_to(&start) <= limit && curve_end.distance_to(&end) <= limit
 }
 

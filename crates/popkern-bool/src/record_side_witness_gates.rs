@@ -48,7 +48,7 @@ pub(super) fn segment_is_obstructed(
 ) -> bool {
     let dir = Vec3::new(q.x - s.x, q.y - s.y, q.z - s.z);
     let len = dir.length();
-    if len < tolerance.numerical_floor() {
+    if len < tolerance.numerical_floor() * popkern_core::tuned_scale() {
         return true;
     }
     let ray = popkern_core::geometry::curve::CurveGeometry::Line {

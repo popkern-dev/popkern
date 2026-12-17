@@ -46,7 +46,7 @@ pub fn binonic_ring_crossing_bounded(
     let band = EXEMPTION_BAND_FACTOR * tolerance;
     let aabbs = patch_aabbs(ring);
     let spokes = spoke_polylines(ring);
-    let ssi_tol = Tolerance::default().with_linear(tolerance.max(1e-6));
+    let ssi_tol = Tolerance::default().with_linear(tolerance.max(1e-6 * crate::tuned_scale()));
     let mut nurbs: Vec<Option<SurfaceGeometry>> = vec![None; n];
     for a in 0..n {
         for b in (a + 1)..n {

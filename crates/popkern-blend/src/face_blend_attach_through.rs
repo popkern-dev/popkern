@@ -47,7 +47,7 @@ pub(crate) fn extend_through_end(
     end: &ThroughEnd,
     tolerance: &Tolerance,
 ) -> Result<FaceHandle, BlendError> {
-    let tol = tolerance.linear().max(1.0e-9) * 100.0;
+    let tol = tolerance.linear_at_least(1.0e-9) * 100.0;
     let first = *end
         .arc
         .first()

@@ -444,7 +444,7 @@ pub(crate) fn closest_on_piece(curve: &CurveOnEdge, p: &Point3) -> (f64, f64) {
             .geometry
             .point_at(lo)
             .distance_to(&curve.geometry.point_at(hi))
-            <= 1e-12 * (1.0 + p.distance_to(&curve.geometry.point_at(lo)));
+            <= 1e-12 * (popkern_core::tuned_scale() + p.distance_to(&curve.geometry.point_at(lo)));
     if closed && (t == lo || t == hi) {
         let other = if t == lo { hi } else { lo };
         let alt = polish(other, at(other));

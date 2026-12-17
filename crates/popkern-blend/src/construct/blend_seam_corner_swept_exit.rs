@@ -47,7 +47,7 @@ pub(super) fn repair_swept_mismatch(
     tolerance: &Tolerance,
 ) -> Result<(), Reason> {
     let trace = popkern_core::trace::trace_enabled("blend-seam");
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let (strip_on, geom_on, strip_off, geom_off) = if a_on_n {
         (c.strip_n, geom_n, c.strip_p, geom_p)
     } else {
@@ -268,7 +268,7 @@ pub(super) fn repair_swept_mismatch(
 
     for eh in [c.seam_edge, stub.edge, rail.edge] {
         let dev = brep.measure_edge_deviation(eh);
-        if dev > (tolerance.linear() * 100.0).max(1e-7) {
+        if dev > (tolerance.linear() * 100.0).max(1e-7 * popkern_core::tuned_scale()) {
             if trace {
                 eprintln!("[bsc-swept] mismatch postcondition: {eh:?} deviation {dev:.3e}");
             }

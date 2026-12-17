@@ -160,7 +160,7 @@ fn author_materialized_shared_fillet_end_trim(
     curve: CurveOnEdge,
     defer_cap_side: bool,
 ) -> Result<(), ApexBuildError> {
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     let surface_a = if defer_cap_side {
         None
     } else {

@@ -88,8 +88,8 @@ pub(super) fn orient_face_meshes_coherently(
         if length <= 0.0 {
             return 0.0;
         }
-        let tol = (length * 1.0e-3).max(1.0e-9);
-        let exact_tol = (length * 1.0e-4).max(1.0e-9);
+        let tol = (length * 1.0e-3).max(1.0e-9 * popkern_core::tuned_scale());
+        let exact_tol = (length * 1.0e-4).max(1.0e-9 * popkern_core::tuned_scale());
         // Arc-length parameter of the nearest polyline point and the
         // point's distance from the edge CURVE, or None if the point is
         // farther than tol from every polyline segment.
@@ -151,7 +151,7 @@ pub(super) fn orient_face_meshes_coherently(
         for w in polyline.windows(2) {
             let (a, b) = (w[0].1, w[1].1);
             let grow = tol * (1.0 + 1e-9)
-                + 1e-12 * (1.0 + a.x.abs().max(a.y.abs()).max(a.z.abs()))
+                + 1e-12 * (popkern_core::tuned_scale() + a.x.abs().max(a.y.abs()).max(a.z.abs()))
                 + 1e-12 * b.x.abs().max(b.y.abs()).max(b.z.abs());
             let lo = Point3::new(
                 a.x.min(b.x) - grow,

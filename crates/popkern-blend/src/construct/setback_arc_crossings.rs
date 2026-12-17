@@ -122,7 +122,7 @@ pub(super) fn arc_boundary_crossings(
     // over the genuine one, chord-relative for scale freedom.
     {
         let chord = arc_eval.point_at(0.0).distance_to(&arc_eval.point_at(1.0));
-        let margin_gate = (5.0e-2 * chord).max(1.0e-9);
+        let margin_gate = (5.0e-2 * chord).max(1.0e-9 * popkern_core::tuned_scale());
         hits.retain(|h| {
             let keep = h.3 <= margin_gate;
             if !keep && trace {

@@ -144,7 +144,7 @@ fn chains_coincide(
     if removed.len() != replacement.len() {
         return false;
     }
-    let tol = brep.tolerance.linear().max(1e-9) * 10.0;
+    let tol = brep.tolerance.linear_at_least(1e-9) * 10.0;
     let span = |h: HalfEdgeHandle| -> Option<(
         popkern_core::geometry::Point3,
         popkern_core::geometry::Point3,

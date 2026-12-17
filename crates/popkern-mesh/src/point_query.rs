@@ -370,7 +370,7 @@ fn ray_triangle_hit(origin: &Point3, dir: &Vec3, a: &Point3, b: &Point3, c: &Poi
     let e2 = *c - *a;
     let p = dir.cross(&e2);
     let det = e1.dot(&p);
-    if det.abs() < 1e-15 {
+    if det.abs() < (1e-15 * popkern_core::tuned_scale().powi(2)) {
         return RayHit::Miss;
     }
     let inv_det = 1.0 / det;

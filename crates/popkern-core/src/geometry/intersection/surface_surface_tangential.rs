@@ -99,7 +99,7 @@ pub(super) fn tangential_crossing_certificate(
         };
         let n_imp = implicit.normal_at(iu, iv);
         let norms = n_ff.length() * n_imp.length();
-        if norms < tolerance.numerical_floor() {
+        if norms < (tolerance.numerical_floor() * crate::tuned_scale().powi(4)) {
             continue;
         }
         let sin_angle = (n_ff.cross(&n_imp).length() / norms).max(1.0e-6);
@@ -113,7 +113,7 @@ pub(super) fn tangential_crossing_certificate(
         let g01 = su.dot(&sv);
         let g11 = sv.dot(&sv);
         let det = g00 * g11 - g01 * g01;
-        if det.abs() < tolerance.numerical_floor() {
+        if det.abs() < (tolerance.numerical_floor() * crate::tuned_scale().powi(4)) {
             continue;
         }
         let target = across * h;
@@ -179,7 +179,7 @@ fn closed_loop_certificate(
         let sv = offset_surface.partial_v(u, v);
         let (g00, g01, g11) = (su.dot(&su), su.dot(&sv), sv.dot(&sv));
         let det = g00 * g11 - g01 * g01;
-        if det.abs() < tolerance.numerical_floor() {
+        if det.abs() < (tolerance.numerical_floor() * crate::tuned_scale().powi(4)) {
             return None;
         }
         let target = (centre - s.point) * t;
@@ -229,7 +229,7 @@ fn projected_signed_distance(
         let (su, sv) = (surface.partial_u(u, v), surface.partial_v(u, v));
         let (g00, g01, g11) = (su.dot(&su), su.dot(&sv), sv.dot(&sv));
         let det = g00 * g11 - g01 * g01;
-        if det.abs() < tolerance.numerical_floor() {
+        if det.abs() < (tolerance.numerical_floor() * crate::tuned_scale().powi(4)) {
             return None;
         }
         let (b0, b1) = (su.dot(&r), sv.dot(&r));

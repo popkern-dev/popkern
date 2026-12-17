@@ -38,7 +38,10 @@ impl SegmentIndex {
         // Cells no smaller than the band (a query touches few), the
         // typical segment, or a sixteenth of the longest one (a long
         // segment touches a bounded number of cells).
-        let cell = (4.0 * max_band).max(median).max(longest / 16.0).max(1e-9);
+        let cell = (4.0 * max_band)
+            .max(median)
+            .max(longest / 16.0)
+            .max(1e-9 * popkern_core::tuned_scale());
         let mut cells: HashMap<(i64, i64, i64), Vec<(u32, u32)>> = HashMap::default();
         for (ei, edge) in edges.iter().enumerate() {
             for (si, w) in edge.pts.windows(2).enumerate() {

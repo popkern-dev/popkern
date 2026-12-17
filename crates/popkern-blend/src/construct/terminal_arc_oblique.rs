@@ -175,7 +175,7 @@ pub(super) fn section_arc(
         u_start,
         u_end,
     );
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let strip_surface = popkern_core::geometry::surface::SurfaceGeometry::Cylinder {
         origin: section.origin,
         axis: section.axis,
@@ -252,7 +252,7 @@ pub(super) fn compute_oblique_stub_arc(
     };
     let alpha = |u: f64| orientation * (u - t0);
     let cap_pcurve = Pcurve::elliptical(c, a, b, rotation, alpha(u_end), alpha(u_start), 0.0, 1.0);
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     for k in 0..=8 {
         let f = k as f64 / 8.0;
         let exact = section.point(u_start + (u_end - u_start) * f);
@@ -286,7 +286,7 @@ pub(super) fn stage_oblique_end(
     let ((plane_origin, pu, pv), normal) = cap;
     let section =
         ObliqueSection::new(cyl, plane_origin, normal).ok_or(Reason::AnchorsOffSurface)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if section.miss(anchor_in) > pos_tol || section.miss(anchor_out) > pos_tol {
         return Err(Reason::AnchorsOffSurface);
     }
@@ -382,7 +382,7 @@ pub(super) fn repair_free_end(
         .normalized()
         .ok_or(Reason::AnchorsOffSurface)?;
     let section = ObliqueSection::new(cyl, stale, normal).ok_or(Reason::AnchorsOffSurface)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if section.miss(foot_a) > pos_tol || section.miss(foot_b) > pos_tol {
         return Err(Reason::AnchorsOffSurface);
     }

@@ -35,7 +35,7 @@ pub(crate) fn settle_stale_strip_vertices(brep: &mut BRep, tolerance: &Tolerance
     // both swept-corner hardening gates shipped welded opens under a
     // linear x 100 gate). The stale class this pass exists for is
     // 1e-2-scale.
-    let gate = tolerance.linear().max(1e-9) * 5000.0;
+    let gate = tolerance.linear_at_least(1e-9) * 5000.0;
     // Incident faces per vertex.
     let mut incident: BTreeMap<VertexHandle, BTreeSet<FaceHandle>> = BTreeMap::new();
     for (_, he) in brep.half_edges.iter() {
@@ -153,7 +153,7 @@ pub(crate) fn settle_stale_strip_vertices(brep: &mut BRep, tolerance: &Tolerance
         // vertex far enough to break an adjacent chord at 7e-3), so
         // track the best-residual point WITHIN a travel budget and
         // commit that.
-        let residual_target = tolerance.linear().max(1e-9);
+        let residual_target = tolerance.linear_at_least(1e-9);
         let travel_budget = *before * 4.0 + gate;
         let residual_at = |q: &Point3| -> f64 {
             surfaces
@@ -208,7 +208,7 @@ pub(crate) fn settle_stale_strip_vertices(brep: &mut BRep, tolerance: &Tolerance
         // a 7e-3 chord deviation from a 2.1e-2 -> 1.6e-2 "improved"
         // corner vertex, while the fully-converging seam vertices
         // land at 1e-6).
-        let settle_accept = tolerance.linear().max(1e-9) * 100.0;
+        let settle_accept = tolerance.linear_at_least(1e-9) * 100.0;
         if after >= settle_accept || travel > before * 4.0 + gate {
             if trace {
                 eprintln!(

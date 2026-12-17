@@ -166,7 +166,7 @@ pub(super) fn author_reflex_end_discs(
                     // Exact station: the arc centre is the axis foot
                     // of the rail end.
                     let center = origin + axis_hat * (p_b - origin).dot(&axis_hat);
-                    let gate = tolerance.linear().max(1e-9) * 10.0;
+                    let gate = tolerance.linear_at_least(1e-9) * 10.0;
                     let (ra, rb) = ((p_a - center).length(), (p_b - center).length());
                     if (ra - radius).abs() > gate || (rb - radius).abs() > gate {
                         failures.push(fail(
@@ -271,7 +271,7 @@ fn carve_disc(
     let o1 = result.half_edges[he1].origin;
     let o2 = result.half_edges[he2].origin;
     let (q1, q2) = (result.vertices[o1].position, result.vertices[o2].position);
-    let near = |p: Point3, q: Point3| p.distance_to(&q) < tolerance.linear().max(1e-9) * 100.0;
+    let near = |p: Point3, q: Point3| p.distance_to(&q) < tolerance.linear_at_least(1e-9) * 100.0;
     if !((near(q1, p_a) && near(q2, p_b)) || (near(q1, p_b) && near(q2, p_a))) {
         return Err(format!(
             "hole-rim terminal disc: strip loop neighbours of the corner are not the \
@@ -285,7 +285,7 @@ fn carve_disc(
     let mef = result
         .mef(he1, he2)
         .map_err(|e| format!("hole-rim terminal disc mef failed: {e}"))?;
-    let pos_gate = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_gate = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let (curve, normal, u_axis, sweep) = match end {
         EndSection::Circle { center, axis_hat } => {
             let (center, axis_hat) = (*center, *axis_hat);

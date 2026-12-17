@@ -49,7 +49,7 @@ fn equivalent_planes(
     }
     let parallel = (normal_a.dot(&normal_b) / (len_a * len_b)).abs() >= 1.0 - 1.0e-10;
     let offset = ((origin_b - origin_a).dot(&normal_a) / len_a).abs();
-    parallel && offset <= tolerance.max(1.0e-9)
+    parallel && offset <= tolerance.max(1.0e-9 * popkern_core::tuned_scale())
 }
 
 fn equivalent_cylinders(
@@ -68,5 +68,7 @@ fn equivalent_cylinders(
     }
     let parallel = (axis_a.dot(&axis_b) / (len_a * len_b)).abs() >= 1.0 - 1.0e-10;
     let axis_gap = (origin_b - origin_a).cross(&axis_a).length() / len_a;
-    parallel && axis_gap <= tolerance.max(1.0e-9) && (radius_a - radius_b).abs() <= tolerance
+    parallel
+        && axis_gap <= tolerance.max(1.0e-9 * popkern_core::tuned_scale())
+        && (radius_a - radius_b).abs() <= tolerance
 }

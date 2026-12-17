@@ -440,7 +440,7 @@ pub(crate) fn settle_mitre_apex_corners(
     edge_geometries: &[EdgeGeometry],
     tolerance: &Tolerance,
 ) -> Result<MitreApexReport, (EdgeHandle, BlendFailure)> {
-    let tol = tolerance.linear().max(1e-9) * 10.0;
+    let tol = tolerance.linear_at_least(1e-9) * 10.0;
     let mut report = MitreApexReport::default();
     for (vertex, idx) in candidate_corners(input, edge_geometries) {
         let position = input.vertices.get(vertex).map(|v| v.position);

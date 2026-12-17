@@ -93,7 +93,7 @@ pub(super) fn estimate_normal_near_singularity(
     let mut count = 0usize;
     for (du, dv) in &offsets {
         let n = surface.normal_at(u + du, v + dv);
-        if n.length() > 1e-10 {
+        if n.length() > (1e-10 * crate::tuned_scale().powi(2)) {
             sum = sum + n;
             count += 1;
         }
@@ -146,7 +146,7 @@ pub(super) fn find_tangent_march_direction(
     tolerance: &Tolerance,
 ) -> Option<Vec3> {
     let n1 = surface1.normal_at(u1, v1);
-    if n1.length() < tolerance.numerical_floor() {
+    if n1.length() < (tolerance.numerical_floor() * crate::tuned_scale().powi(2)) {
         return None;
     }
     let delta = tolerance.linear() * 10.0;
@@ -286,6 +286,16 @@ pub(super) fn without_back_steps(mut samples: Vec<MarchSample>) -> Vec<MarchSamp
         k = k.saturating_sub(2);
     }
     samples
+}
+
+/// `v` divided by its length `len`, component by component as
+/// `Vec3::normalized` divides (the same bits wherever it succeeds), with
+/// no absolute floor: a march tangent, two chart normals' cross, is a
+/// length to the fourth, which `normalized` read as zero at a 1/1024
+/// scale (fixed-resolution.md S2). `None` for a zero or infinite length.
+pub(super) fn unit_by_length(v: crate::geometry::Vec3, len: f64) -> Option<crate::geometry::Vec3> {
+    (len > 0.0 && len.is_finite())
+        .then(|| crate::geometry::Vec3::new(v.x / len, v.y / len, v.z / len))
 }
 
 #[cfg(test)]

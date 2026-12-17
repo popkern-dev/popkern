@@ -145,7 +145,7 @@ pub(crate) fn consumed_face(
     geometries: &[EdgeGeometry],
     tolerance: &Tolerance,
 ) -> Option<BlendFailure> {
-    let tol = (tolerance.linear() * 10.0).max(1e-9);
+    let tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let mut rails: BTreeMap<FaceHandle, Vec<(EdgeHandle, &NurbsCurve)>> = BTreeMap::new();
     for g in geometries {
         for (face, rail) in [

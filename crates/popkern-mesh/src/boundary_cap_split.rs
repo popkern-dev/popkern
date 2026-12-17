@@ -202,7 +202,7 @@ pub(crate) fn split_leaning_boundary_caps(
     meshes: &mut [FaceMesh],
     bound: f64,
 ) -> Vec<usize> {
-    let gate = brep.tolerance.linear().max(1.0e-9) * 10.0;
+    let gate = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
     let mut changed: Vec<usize> = Vec::new();
     let mut curve_cache = CurveSamples::default();
     // Vertices this pass created: a chord ending on one is a split's

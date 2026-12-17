@@ -104,7 +104,7 @@ fn vertex_sense(brep: &BRep, he: HalfEdgeHandle, curve: &CurveOnEdge) -> Option<
     );
     let (d_start, d_end) = (origin.distance_to(&start), origin.distance_to(&end));
     let length = start.distance_to(&end);
-    if length < 1e-9 || (d_start - d_end).abs() < 0.5 * length {
+    if length < 1e-9 * crate::tuned_scale() || (d_start - d_end).abs() < 0.5 * length {
         return None;
     }
     Some(d_end < d_start)

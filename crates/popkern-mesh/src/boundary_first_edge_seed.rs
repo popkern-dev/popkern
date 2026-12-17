@@ -151,7 +151,9 @@ pub(super) fn seed_closed_curve(at: &dyn Fn(f64) -> Point3, fractions: &mut Vec<
         return;
     }
     let (start, end) = (at(0.0), at(1.0));
-    if start.distance_to(&end) <= 1.0e-12 * (1.0 + at(0.5).distance_to(&start)) {
+    if start.distance_to(&end)
+        <= 1.0e-12 * (popkern_core::tuned_scale() + at(0.5).distance_to(&start))
+    {
         *fractions = vec![0.0, 0.25, 0.5, 0.75, 1.0];
     }
 }

@@ -245,7 +245,7 @@ pub(crate) fn gregory_cap_kind(
     /// band 10·tol .. 2%·r_min).
     const SHORT_BRIDGE_FRACTION: f64 = 0.02;
     let n_fil = terminations.len();
-    let snap_gate = tolerance.linear().max(1.0e-9) * 10.0;
+    let snap_gate = tolerance.linear_at_least(1.0e-9) * 10.0;
     let mut per_fillet_terminations: Vec<[Point3; 2]> = terminations
         .iter()
         .map(|t| [t.endpoint_a, t.endpoint_b])

@@ -108,7 +108,7 @@ pub(super) fn classify_contacts(
     // instead of crossing it and there is no sign flip for the
     // polyline test to find.
     {
-        let band = (1.0e-3 * chord).max(1.0e-9);
+        let band = (1.0e-3 * chord).max(1.0e-9 * popkern_core::tuned_scale());
         for t_missing in [0.0, 1.0] {
             if clusters
                 .iter()

@@ -214,7 +214,7 @@ pub(super) fn wire_existing_loop(
             .zip(brep.vertices.get(next_start))
             .is_some_and(|(current_vertex, next_vertex)| {
                 current_vertex.position.distance_to(&next_vertex.position)
-                    <= brep.tolerance.linear().max(1.0e-9)
+                    <= brep.tolerance.linear_at_least(1.0e-9)
             });
         if current_end != next_start && !coincident_endpoint {
             return Err(ApexBuildError::PlanMismatch {

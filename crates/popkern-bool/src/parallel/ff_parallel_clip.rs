@@ -268,8 +268,11 @@ pub(super) fn clip_and_classify(
                     let t_mid = (t0 + t1) * 0.5;
                     let mid_uv1 = clipped.curve_uv1.point_at(t_mid);
                     let mid_uv2 = clipped.curve_uv2.point_at(t_mid);
-                    let n1 = inp.surf_a.normal_at(mid_uv1.x, mid_uv1.y);
-                    let n2 = inp.surf_b.normal_at(mid_uv2.x, mid_uv2.y);
+                    // Chart normals in tuned units (as
+                    // `intersect_edge_in_face`; PK-1445).
+                    let tuned_sq = popkern_core::tuned_scale().powi(2);
+                    let n1 = inp.surf_a.normal_at(mid_uv1.x, mid_uv1.y) * (1.0 / tuned_sq);
+                    let n2 = inp.surf_b.normal_at(mid_uv2.x, mid_uv2.y) * (1.0 / tuned_sq);
                     let is_tangent = popkern_core::adaptive_precision::adaptive_cross_ratio_sq_lt(
                         (n1.x, n1.y, n1.z),
                         (n2.x, n2.y, n2.z),

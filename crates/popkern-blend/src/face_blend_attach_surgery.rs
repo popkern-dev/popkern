@@ -220,7 +220,7 @@ pub(crate) fn reconcile_edge_curve(
         let tp = p0 + (p1 - p0) * f;
         mismatch = mismatch.max(curve.geometry.point_at(tc).distance_to(&poly.point_at(tp)));
     }
-    if mismatch > tolerance.linear().max(1.0e-9) * 10.0 {
+    if mismatch > tolerance.linear_at_least(1.0e-9) * 10.0 {
         work.set_edge_curve(
             edge,
             Some(CurveOnEdge {
@@ -371,7 +371,7 @@ fn resurface_strip(
         (&skin.side_b, ((0.0, 1.0), (1.0, 1.0))),
         (&skin.start_arc, ((0.0, 0.0), (0.0, 1.0))),
     ];
-    let tol_match = tolerance.linear().max(1.0e-9) * 100.0;
+    let tol_match = tolerance.linear_at_least(1.0e-9) * 100.0;
     for &he in &hes {
         let he_data = &work.half_edges[he];
         let origin = work.vertices[he_data.origin].position;

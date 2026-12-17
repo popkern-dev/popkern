@@ -104,7 +104,7 @@ fn bbox_extent(points: &[(f64, f64)]) -> f64 {
 /// outside `ring` on every whole-period lift, with at least three such
 /// decisive samples.
 fn strictly_exterior(lp: &[(f64, f64)], ring: &[(f64, f64)], u_period: Option<f64>) -> bool {
-    let band = 1.0e-3 * bbox_extent(ring).max(1e-9);
+    let band = 1.0e-3 * bbox_extent(ring).max(1e-9 * popkern_core::tuned_scale());
     let lifts: Vec<f64> = match u_period {
         Some(p) => LIFTS.map(|k| f64::from(k) * p).collect(),
         None => vec![0.0],

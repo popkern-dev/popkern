@@ -427,7 +427,8 @@ pub(super) fn run_post_blend_pipeline(inputs: PostBlendPipelineInputs<'_>) {
     // straight trim spans through a NURBS path. Preserve authored trim triples:
     // exact-boundary edges may be nearly straight while still requiring their
     // fitted 3-D curve to remain coupled to support-side pcurves.
-    result.normalize_semantic_line_edge_curves_preserving_pcurves(tolerance.linear().max(1.0e-8));
+    result
+        .normalize_semantic_line_edge_curves_preserving_pcurves(tolerance.linear_at_least(1.0e-8));
 
     determinism_trace("pre_export_repair", result);
     if popkern_core::trace::trace_enabled("corner-carve")
@@ -439,7 +440,7 @@ pub(super) fn run_post_blend_pipeline(inputs: PostBlendPipelineInputs<'_>) {
     fanq("post_export_repair", result, corner_patches);
     repair_report.edge_curve_endpoint_coherence_repairs += result.separate_nonmanifold_edge_uses();
     repair_report.edge_curve_endpoint_coherence_repairs +=
-        result.repair_edge_curve_endpoint_coherence(tolerance.linear().max(1.0e-8));
+        result.repair_edge_curve_endpoint_coherence(tolerance.linear_at_least(1.0e-8));
 
     determinism_trace("pre_completion", result);
     if popkern_core::trace::trace_enabled("corner-carve")

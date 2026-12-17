@@ -119,7 +119,7 @@ impl BRep {
             }
         }
         let (gap, toward) = far?;
-        (gap > 1.0e-9).then_some(toward)
+        (gap > (1.0e-9 * crate::tuned_scale())).then_some(toward)
     }
 
     /// At the boundary point `curve(t)` walked by the step `dt`: its

@@ -67,7 +67,7 @@ pub(super) fn commit_cap(
             // radius around it, its boundary on the ball (the same check
             // the after-the-fact replacement makes on a served cap).
             let cap: std::collections::BTreeSet<FaceHandle> = [blend_face].into_iter().collect();
-            let tol = tolerance.linear().max(1e-9);
+            let tol = tolerance.linear_at_least(1e-9);
             let (center, radius) = crate::rolling_ball_corner::rounds_ball(brep, blend_face, tol)
                 .ok_or_else(|| {
                 CapCommitError::from("the carved corner's rounds carry no ball".to_string())

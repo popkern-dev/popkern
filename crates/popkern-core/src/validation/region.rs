@@ -86,7 +86,7 @@ impl BRep {
     ) -> Result<(), ValidationError> {
         use crate::geometry::surface::SurfaceGeometry;
 
-        let tol_linear = self.tolerance.linear().max(1e-6);
+        let tol_linear = self.tolerance.linear_at_least(1e-6);
         let mut seen = BTreeSet::new();
         for &fh in faces {
             if !seen.insert(fh) {

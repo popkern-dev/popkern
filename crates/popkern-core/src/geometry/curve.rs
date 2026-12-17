@@ -54,7 +54,8 @@ pub fn closest_point_on_curve(curve: &dyn CurveEval, point: &Point3) -> Option<f
     }
     let at = curve.point_at(t);
     let same = |c: f64| {
-        curve.point_at(c).distance_to(&at) <= 1e-12 * (1.0 + at.distance_to(&curve.point_at(t0)))
+        curve.point_at(c).distance_to(&at)
+            <= 1e-12 * (crate::tuned_scale() + at.distance_to(&curve.point_at(t0)))
     };
     let wrapped = t0 + (t - t0).rem_euclid(t1 - t0);
     if same(wrapped) {

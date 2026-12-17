@@ -40,6 +40,19 @@ pub(super) fn gap_leaves_a_face(
         let Some(mid) = chart_midpoint(brep, face, ca, a_end, cb, b_end) else {
             return false;
         };
+        // Two ends on the face's boundary have their midpoint on it: in
+        // space within the reach of a boundary edge it lies on the face.
+        // The chart containment there decided by rounding (a cone's
+        // boundary row read inside at one scale and outside at another;
+        // fixed-resolution.md S2).
+        if crate::clip::clip_windows_clearance::on_any_boundary_exact(
+            brep,
+            face,
+            (mid.x, mid.y),
+            tolerance.linear_reach(),
+        ) {
+            return false;
+        }
         !crate::split_inner_loop::point_inside_face_region_uv_with_density(
             brep, face, mid, tolerance, 64,
         )

@@ -36,7 +36,7 @@ pub(super) fn recover_face_edge_surface(
         point_on(curve, 0.75),
     ];
     let chord = point_on(curve, 0.0).distance_to(&point_on(curve, 1.0));
-    let tolerance = 1.0e-6 * chord.max(1.0e-9);
+    let tolerance = 1.0e-6 * chord.max(1.0e-9 * popkern_core::tuned_scale());
     let deviation = |surface: &SurfaceGeometry, p: &Point3| -> f64 {
         match project_point_to_uv(surface, p) {
             Some((u, v)) => surface.point_at(u, v).distance_to(p),

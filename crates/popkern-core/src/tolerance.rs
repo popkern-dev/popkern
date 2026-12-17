@@ -61,7 +61,7 @@ fn default_numerical_floor() -> f64 {
     1e-14
 }
 fn default_solver() -> f64 {
-    crate::resolution::LINEAR * 1e-4
+    crate::resolution::linear() * 1e-4
 }
 fn default_approximation() -> f64 {
     1e-5
@@ -71,8 +71,8 @@ impl Default for Tolerance {
     fn default() -> Self {
         Self {
             numerical_floor: 1e-14,
-            solver: crate::resolution::LINEAR * 1e-4,
-            linear: crate::resolution::LINEAR,
+            solver: crate::resolution::linear() * 1e-4,
+            linear: crate::resolution::linear(),
             angular: 1e-4,
             parametric_base: 1e-8,
             approximation: 1e-5,
@@ -98,6 +98,13 @@ impl Tolerance {
     /// Distance tolerance for point coincidence.
     pub fn linear(&self) -> f64 {
         self.linear
+    }
+
+    /// The linear tolerance, at least `floor`: a length tuned at the
+    /// resolution of its day, read at the tuned scale (`tuned_scale`;
+    /// docs/architecture/fixed-resolution.md).
+    pub fn linear_at_least(&self, floor: f64) -> f64 {
+        self.linear.max(floor * crate::tuned_scale())
     }
 
     /// Whether `distance` is within the linear tolerance: at or under

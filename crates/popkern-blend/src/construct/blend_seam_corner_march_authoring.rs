@@ -114,7 +114,7 @@ pub(super) fn cylinder_plane_arc(
         t_start: th_from,
         t_end: th_to,
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if (arc.geometry.point_at(th_from) - from).length() > pos_tol
         || (arc.geometry.point_at(th_to) - to).length() > pos_tol
     {
@@ -215,7 +215,7 @@ pub(super) fn author_stub_pcurves(
             Pcurve::from_nurbs(fit)
         };
         // Sample gate: the pcurve trace must reproduce the arc.
-        let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+        let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
         let surface = brep
             .faces
             .get(face)
@@ -230,7 +230,7 @@ pub(super) fn author_stub_pcurves(
             let p3 = surface.point_at(uvp.x, uvp.y);
             let f = k as f64 / 8.0;
             let expect = samples3d[((f * (n - 1) as f64).round() as usize).min(n - 1)];
-            if (p3 - expect).length() > pos_tol.max(1e-7) {
+            if (p3 - expect).length() > pos_tol.max(1e-7 * popkern_core::tuned_scale()) {
                 return Err(Reason::StubUnresolved);
             }
         }
@@ -311,7 +311,9 @@ pub(super) fn author_rail(
             while to_uv.0 - u > std::f64::consts::PI {
                 u += std::f64::consts::TAU;
             }
-            if (u - to_uv.0).abs() * cyl_on.radius > (tolerance.linear() * 100.0).max(1e-6) {
+            if (u - to_uv.0).abs() * cyl_on.radius
+                > (tolerance.linear() * 100.0).max(1e-6 * popkern_core::tuned_scale())
+            {
                 return Err(Reason::StubUnresolved);
             }
             from_uv = (to_uv.0, from_uv.1);

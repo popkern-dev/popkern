@@ -301,7 +301,7 @@ pub(crate) fn clip_curve_to_single_face(
             let unit_n = Vec3::new(face_n.x / n_len, face_n.y / n_len, face_n.z / n_len);
             let w = p0 - face_positions[0];
             let dist = w.dot(&unit_n).abs();
-            if dist > 1e-4 {
+            if dist > (1e-4 * popkern_core::tuned_scale()) {
                 return None; // line is not on the face's plane
             }
         }

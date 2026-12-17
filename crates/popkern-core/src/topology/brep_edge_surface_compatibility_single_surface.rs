@@ -161,7 +161,7 @@ fn single_surface_curve(
         SurfaceGeometry::Plane { origin, normal, .. } => {
             let start_distance = (start - *origin).dot(normal).abs();
             let end_distance = (end - *origin).dot(normal).abs();
-            (start_distance.max(end_distance) <= tolerance.max(1.0e-9))
+            (start_distance.max(end_distance) <= tolerance.max(1.0e-9 * crate::tuned_scale()))
                 .then(|| CurveOnEdge::line_segment(start, end, tolerance))
                 .flatten()
         }
@@ -194,16 +194,16 @@ fn cylinder_surface_curve(
     if (start_radius - radius)
         .abs()
         .max((end_radius - radius).abs())
-        > tolerance.max(1.0e-8)
+        > tolerance.max(1.0e-8 * crate::tuned_scale())
     {
         return None;
     }
     let start_dir = start_radial.normalized()?;
     let end_dir = end_radial.normalized()?;
-    if start_dir.cross(&end_dir).length() <= tolerance.max(1.0e-8) {
+    if start_dir.cross(&end_dir).length() <= tolerance.max(1.0e-8 * crate::tuned_scale()) {
         return CurveOnEdge::line_segment(start, end, tolerance);
     }
-    if (start_axis - end_axis).abs() > tolerance.max(1.0e-8) {
+    if (start_axis - end_axis).abs() > tolerance.max(1.0e-8 * crate::tuned_scale()) {
         return None;
     }
     let center = start_center;

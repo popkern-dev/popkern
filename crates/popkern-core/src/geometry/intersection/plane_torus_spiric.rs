@@ -94,7 +94,7 @@ pub(super) fn try_spiric_sections(
     if let Some(spelled) = frame.spell_tangent_crossings(&roots, tolerance) {
         roots = spelled;
     }
-    let gate = 0.5 * tolerance.linear().max(1.0e-9) + 0.5 * frame.largest_shift();
+    let gate = 0.5 * tolerance.linear_at_least(1.0e-9) + 0.5 * frame.largest_shift();
     let arcs = if roots.is_empty() {
         if frame.f_at(0.0) > 0.0 {
             return Some(Vec::new()); // plane misses the torus

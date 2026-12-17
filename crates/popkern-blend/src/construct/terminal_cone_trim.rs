@@ -104,7 +104,7 @@ pub(super) fn repair_corner_conic(
     // terminal-construction noise (measured: the notched flange's
     // triple points sat 2.1e-2 off the cone). They are projected
     // onto the conic below; only gross misplacement declines.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let trace = popkern_core::trace::trace_enabled("terminal-arc");
     let span = anchor_in.distance_to(&anchor_out).max(pos_tol);
     let anchor_band = span * 0.2;
@@ -330,7 +330,7 @@ fn author_conic_stub(
     // Postcondition: the authored curve must land on both surfaces
     // along its whole span (this is exactly what serving-boundary
     // check 9 verifies later — fail HERE, transactionally, instead).
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     for i in 0..=8 {
         let t = i as f64 / 8.0;
         let p = curve.geometry.point_at(t);

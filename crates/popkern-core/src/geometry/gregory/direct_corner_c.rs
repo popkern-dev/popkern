@@ -105,7 +105,10 @@ pub fn solve_central_vertex_corner(
     // the sum is much smaller than one normal's worth, meaning
     // the face normals cancel geometrically.
     let n_c_raw_len = n_sum.length();
-    let n_c_threshold = options.corner_singularity_eps.max(1e-6) * (n as f64);
+    let n_c_threshold = options
+        .corner_singularity_eps
+        .max(1e-6 * crate::tuned_scale())
+        * (n as f64);
     if n_c_raw_len < n_c_threshold {
         return Err(DirectConstructionError::CornerTangentPlaneSingular {
             corner_idx: 0,

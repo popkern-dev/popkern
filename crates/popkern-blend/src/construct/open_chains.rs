@@ -31,7 +31,7 @@ fn rail_ends_at(rail: &NurbsCurve, p: Point3, gate: f64) -> bool {
 /// linear tolerance (contacts converge onto the tangent point exactly;
 /// the band covers the fitted rail's end).
 fn vanishing_gate(brep: &BRep) -> f64 {
-    brep.tolerance.linear().max(1e-9) * 10.0
+    brep.tolerance.linear_at_least(1e-9) * 10.0
 }
 
 /// Whether `geometry`'s strip vanishes at `vertex`: both rails end on it.

@@ -43,7 +43,7 @@ mod clip_uv_crossings;
 mod clip_window_boundary;
 mod clip_window_crossings;
 mod clip_windows;
-mod clip_windows_clearance;
+pub(crate) mod clip_windows_clearance;
 mod clip_windows_decisive;
 mod clip_wrap_complement;
 

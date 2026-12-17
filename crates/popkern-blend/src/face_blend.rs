@@ -222,7 +222,7 @@ pub fn face_blend(
         let pa = a.surface.point_at(uva.0, uva.1);
         let pb = b.surface.point_at(uvb.0, uvb.1);
         let gap = pa.distance_to(&pb);
-        let slack = tolerance.linear().max(1.0e-9) * 10.0;
+        let slack = tolerance.linear_at_least(1.0e-9) * 10.0;
         if gap > 2.0 * spec.radius + slack {
             return Err(BlendError::InvalidParameter {
                 parameter: "radius".into(),

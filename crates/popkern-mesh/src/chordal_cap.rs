@@ -28,6 +28,7 @@
 //! doubles the sub-triangles' arcs shrink by four: the bound tends to the
 //! mesh's own deviation.
 
+use popkern_core::tuned_scale;
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 
@@ -99,7 +100,7 @@ pub(super) fn cap_pass(
         // The service's normal (the row's at the singular point, where the
         // raw cross product vanishes), read within rounding of the point.
         let facing = t.w.iter().zip(&t.p).all(|(&uv, p)| {
-            let exact = 1e-12 * (1.0 + p.x.abs().max(p.y.abs()).max(p.z.abs()));
+            let exact = 1e-12 * (tuned_scale() + p.x.abs().max(p.y.abs()).max(p.z.abs()));
             popkern_core::geometry::chart::ops::chart_normal(descriptor, surface, uv, *p, exact)
                 .is_some_and(|m| m.dot(&n) >= CAP_LIMIT.pcos())
         });
@@ -273,7 +274,8 @@ fn triangle_at_level(
         // pole's stored longitude spiralled off the meridian, and the
         // region declined at every level).
         let on_row = |at: usize, partner: usize| -> Uv {
-            let exact = 1e-12 * (1.0 + t.p[at].x.abs().max(t.p[at].y.abs()).max(t.p[at].z.abs()));
+            let exact =
+                1e-12 * (tuned_scale() + t.p[at].x.abs().max(t.p[at].y.abs()).max(t.p[at].z.abs()));
             match singular_point_near(descriptor, &t.p[at], exact) {
                 Some((row, true)) => (w[partner].0, row.at),
                 Some((row, false)) => (row.at, w[partner].1),
@@ -458,7 +460,7 @@ pub(super) fn corner_pieces(
     reach: f64,
 ) -> Vec<Piece> {
     for k in 0..3 {
-        let exact = 1e-12 * (1.0 + p[k].x.abs().max(p[k].y.abs()).max(p[k].z.abs()));
+        let exact = 1e-12 * (tuned_scale() + p[k].x.abs().max(p[k].y.abs()).max(p[k].z.abs()));
         let Some((row, collapses_u)) = singular_point_near(d, &p[k], exact.max(reach)) else {
             continue;
         };

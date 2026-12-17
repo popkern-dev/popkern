@@ -212,7 +212,7 @@ fn walked_curve(
     let (t0, t1) = (curve.t_start, curve.t_end);
     let (p0, p1) = (curve.geometry.point_at(t0), curve.geometry.point_at(t1));
     let origin = brep.vertices.get(h.origin)?.position;
-    let forward = if p0.distance_to(&p1) < 1e-9 {
+    let forward = if p0.distance_to(&p1) < (1e-9 * popkern_core::tuned_scale()) {
         edge.half_edge == he
     } else {
         origin.distance_to(&p0) <= origin.distance_to(&p1)
@@ -256,7 +256,9 @@ fn section_loop(
                 );
                 // A closed curve's first span is the whole loop: always
                 // split it.
-                if pm.distance_to(&mid) > chord || pa.distance_to(&pb) < 1e-12 {
+                if pm.distance_to(&mid) > chord
+                    || pa.distance_to(&pb) < (1e-12 * popkern_core::tuned_scale())
+                {
                     next.push(m);
                     split = true;
                 }

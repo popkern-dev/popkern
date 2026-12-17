@@ -229,7 +229,7 @@ pub(crate) fn ensure_boundary_vertex(
     tolerance: &Tolerance,
 ) -> Result<(), BlendError> {
     let lp = work.faces[face].outer_loop;
-    let snap = tolerance.linear().max(1.0e-9) * 10.0;
+    let snap = tolerance.linear_at_least(1.0e-9) * 10.0;
     let hes = loop_half_edges(work, lp);
     for &he in &hes {
         let v = work.half_edges[he].origin;
@@ -278,7 +278,7 @@ pub(crate) fn ensure_boundary_vertex(
             best = Some((edge, min_d));
         }
     }
-    let gate = tolerance.linear().max(1.0e-9) * 100.0;
+    let gate = tolerance.linear_at_least(1.0e-9) * 100.0;
     let (edge, dist) = best.ok_or_else(|| {
         decline(
             "contact endpoint",

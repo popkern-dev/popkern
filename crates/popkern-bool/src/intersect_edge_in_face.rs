@@ -369,7 +369,14 @@ fn edge_record(
     let mid = curve_3d.point_at(0.5 * (t0 + t1));
     let (ug, vg) = surf_g.closest_point(&mid)?;
     let (uf, vf) = surf_f.closest_point(&mid)?;
-    let (ng, nf) = (surf_g.normal_at(ug, vg), surf_f.normal_at(uf, vf));
+    // Chart normals (lengths squared) in tuned units: the predicate's
+    // degenerate guard is absolute on their squared product
+    // (fixed-resolution.md S2; PK-1445 its proper fix).
+    let tuned_sq = popkern_core::tuned_scale().powi(2);
+    let (ng, nf) = (
+        surf_g.normal_at(ug, vg) * (1.0 / tuned_sq),
+        surf_f.normal_at(uf, vf) * (1.0 / tuned_sq),
+    );
     let is_tangent = popkern_core::adaptive_precision::adaptive_cross_ratio_sq_lt(
         (ng.x, ng.y, ng.z),
         (nf.x, nf.y, nf.z),

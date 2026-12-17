@@ -309,7 +309,8 @@ fn edge_curve_fits_surface(
         let Some((u, v)) = project_point_to_uv(surface, &point) else {
             return false;
         };
-        surface.point_at(u, v).distance_to(&point) <= tolerance.max(1.0e-6)
+        surface.point_at(u, v).distance_to(&point)
+            <= tolerance.max(1.0e-6 * popkern_core::tuned_scale())
     })
 }
 

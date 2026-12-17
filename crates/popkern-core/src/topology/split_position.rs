@@ -98,8 +98,8 @@ pub(super) fn curve_alignment_for_split(
     let d_start = pos_a.distance_to(&p_t_start);
     let d_end = pos_a.distance_to(&p_t_end);
     let curve_scale = p_t_start.distance_to(&pos_b).max(d_start).max(d_end);
-    let ambiguous = (d_start - d_end).abs() <= 1.0e-9 * (1.0 + curve_scale)
-        || p_t_start.distance_to(&p_t_end) <= 1.0e-9 * (1.0 + curve_scale);
+    let ambiguous = (d_start - d_end).abs() <= 1.0e-9 * (crate::tuned_scale() + curve_scale)
+        || p_t_start.distance_to(&p_t_end) <= 1.0e-9 * (crate::tuned_scale() + curve_scale);
     if ambiguous {
         closed_edge_alignment_witness(brep, he_ab, curve)
             .or_else(|| closed_edge_alignment_witness(brep, he_ba, curve).map(|w| !w))
@@ -177,7 +177,7 @@ fn closed_edge_alignment_witness(
         .point_at(curve.t_end - EPS * (curve.t_end - curve.t_start));
     let d_s = along_he.distance_to(&near_start);
     let d_e = along_he.distance_to(&near_end);
-    if (d_s - d_e).abs() <= 1.0e-9 * (1.0 + d_s.max(d_e)) {
+    if (d_s - d_e).abs() <= 1.0e-9 * (crate::tuned_scale() + d_s.max(d_e)) {
         return None; // still ambiguous — let the caller try the twin
     }
     Some(d_s <= d_e)
@@ -321,7 +321,7 @@ pub(super) fn route_split_curves(
                 let old_range = old_half.parameter_range();
                 let old_geometry = CurveGeometry::Nurbs(old_half);
                 let old_geometry = old_geometry
-                    .canonical_line_in_range(old_range, brep.tolerance.linear().max(1.0e-9))
+                    .canonical_line_in_range(old_range, brep.tolerance.linear_at_least(1.0e-9))
                     .unwrap_or(old_geometry);
                 brep.set_edge_curve(
                     edge,
@@ -335,7 +335,7 @@ pub(super) fn route_split_curves(
                 let new_range = new_half.parameter_range();
                 let new_geometry = CurveGeometry::Nurbs(new_half);
                 let new_geometry = new_geometry
-                    .canonical_line_in_range(new_range, brep.tolerance.linear().max(1.0e-9))
+                    .canonical_line_in_range(new_range, brep.tolerance.linear_at_least(1.0e-9))
                     .unwrap_or(new_geometry);
                 brep.set_edge_curve(
                     edge_b,

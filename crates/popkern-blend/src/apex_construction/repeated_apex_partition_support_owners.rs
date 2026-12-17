@@ -90,7 +90,7 @@ pub(super) fn support_face_for_generator_trim_side(
     } = query;
     let start_point = brep.vertices[start].position;
     let end_point = brep.vertices[end].position;
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let candidates = brep
         .faces
         .iter()
@@ -163,7 +163,7 @@ fn generator_planar_support_owner_candidates(
     end_point: Point3,
     allowed_support_faces: &std::collections::BTreeSet<FaceHandle>,
 ) -> Vec<FaceHandle> {
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     brep.faces
         .iter()
         .filter_map(|(face, face_data)| {
@@ -190,7 +190,7 @@ fn generator_support_owner_candidate_diagnostic(
     end_point: Point3,
     allowed_support_faces: &std::collections::BTreeSet<FaceHandle>,
 ) -> String {
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let reports = allowed_support_faces
         .iter()
         .map(|face| {
@@ -241,7 +241,7 @@ pub(super) fn unique_far_side_support_face_for_trim_side(
         })?;
     let start_point = brep.vertices[start].position;
     let end_point = brep.vertices[end].position;
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let mut candidates = brep
         .faces
         .iter()

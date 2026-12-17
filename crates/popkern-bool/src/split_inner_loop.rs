@@ -279,10 +279,17 @@ fn top_row_crossings(
     }
     // A run already along the pole row counts itself.
     let span = (u_hi - u_lo).max(1e-300);
+    // A v gap against a share of the u span: v in its own units (a
+    // cone's or cylinder's v is a length; fixed-resolution.md S2).
+    let v_unit = if surface.parameters_are_lengths().1 {
+        popkern_core::tuned_scale()
+    } else {
+        1.0
+    };
     let along = runs.iter().any(|run| {
         let on: Vec<&Point3> = run
             .iter()
-            .filter(|q| (q.y - v_top).abs() <= 1e-9 * span)
+            .filter(|q| (q.y - v_top).abs() <= 1e-9 * span * v_unit)
             .collect();
         on.len() >= 2
             && on

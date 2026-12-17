@@ -160,7 +160,7 @@ pub(crate) fn strip_sheet_body(
         (&side_b, ((0.0, 1.0), (1.0, 1.0))),
         (&start_arc, ((0.0, 0.0), (0.0, 1.0))),
     ];
-    let tol_match = tolerance.linear().max(1.0e-9) * 100.0;
+    let tol_match = tolerance.linear_at_least(1.0e-9) * 100.0;
     let front_loop = sheet.faces[front].outer_loop;
     let start_he = sheet.loops[front_loop].half_edge;
     let mut he = start_he;

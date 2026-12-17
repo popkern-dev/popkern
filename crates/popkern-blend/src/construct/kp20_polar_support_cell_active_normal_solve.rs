@@ -338,7 +338,10 @@ fn row_control_limit(band: &DerivedRowBand) -> f64 {
         .zip(band.row0.iter())
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max);
-    MAX_ACTIVE_NORMAL_CONTROL_FRACTION * boundary_length.max(band_depth).max(1.0e-9)
+    MAX_ACTIVE_NORMAL_CONTROL_FRACTION
+        * boundary_length
+            .max(band_depth)
+            .max(1.0e-9 * popkern_core::tuned_scale())
 }
 
 fn fill_coefficients(

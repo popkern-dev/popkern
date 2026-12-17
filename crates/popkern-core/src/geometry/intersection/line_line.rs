@@ -110,7 +110,7 @@ pub(crate) fn intersect_line_line(
     // non-unit directions too)
     let det = a * c - b * b;
 
-    if det.abs() < f64::EPSILON {
+    if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
         // Shouldn't reach here given the cross-product check above, but be safe.
         return Vec::new();
     }

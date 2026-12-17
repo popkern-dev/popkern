@@ -281,7 +281,7 @@ pub(crate) fn apply_rim_chain_chamfer(
 ) -> Result<Vec<FaceHandle>, String> {
     let n = plan.entries.len();
     let lin_tol = tolerance.linear();
-    let join_tol = (lin_tol * 10.0).max(1.0e-9);
+    let join_tol = (lin_tol * 10.0).max(1.0e-9 * popkern_core::tuned_scale());
 
     // ---- Geometry: inset corners C_i and wall corners W_i. --------
     // Entry i's cap half-edge runs corner i -> corner i+1. The trim

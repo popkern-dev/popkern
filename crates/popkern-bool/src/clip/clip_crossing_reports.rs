@@ -184,7 +184,13 @@ pub(super) fn crossings_part_in_3d(
             .iter()
             .find(|(h, _)| *h == w[0].boundary_he)
             .is_some_and(|(_, pc)| {
-                pair_parts(surface, &tight_nurbs(pc, tolerance), curve_uv, w, tolerance)
+                pair_parts(
+                    surface,
+                    &tight_nurbs(pc, surface, tolerance),
+                    curve_uv,
+                    w,
+                    tolerance,
+                )
             })
     })
 }
@@ -194,9 +200,16 @@ pub(super) fn crossings_part_in_3d(
 /// the default conversion's slop moved shallow-crossing signs by 1e-8).
 pub(super) fn tight_nurbs(
     pcurve: &popkern_core::geometry::pcurve::Pcurve,
+    surface: &popkern_core::geometry::surface::SurfaceGeometry,
     tolerance: &Tolerance,
 ) -> NurbsCurve {
-    pcurve.to_nurbs_within(tolerance.linear() * 1e-4).0
+    // A uv accuracy: in the chart's units (fixed-resolution.md S2).
+    pcurve
+        .to_nurbs_within(popkern_core::resolution::in_chart_units(
+            tolerance.linear() * 1e-4,
+            surface,
+        ))
+        .0
 }
 
 /// [`crossings_part_in_3d`] for one consecutive pair on `pcurve`.
@@ -292,7 +305,7 @@ pub(super) fn resolve_contact_runs_in_frame(
         if let Some((h, pc)) = boundary.iter().find(|(h, _)| *h == c.boundary_he) {
             tight
                 .entry(*h)
-                .or_insert_with(|| tight_nurbs(pc, tolerance));
+                .or_insert_with(|| tight_nurbs(pc, surface, tolerance));
         }
     }
     let (ct0, ct1) = curve_uv.parameter_range();
@@ -421,7 +434,11 @@ pub(super) fn same_edge_side_verdict(
     }
     let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
     let boundary = crate::clip::face_uv_boundary(brep, face)?;
-    let pcurve = tight_nurbs(&boundary.iter().find(|(h, _)| *h == edge)?.1, tolerance);
+    let pcurve = tight_nurbs(
+        &boundary.iter().find(|(h, _)| *h == edge)?.1,
+        surface,
+        tolerance,
+    );
     // Signed side of the edge at the record's parameter t, and the 3D
     // distance to the edge there.
     let side = |t: f64| -> Option<(f64, f64)> {

@@ -214,16 +214,31 @@ impl SurfaceOnFace {
     /// The face's loops wind counter-clockwise about it. `None` where
     /// the chart is singular (a pole).
     pub fn folded_normal(&self, u: f64, v: f64) -> Option<crate::geometry::Vec3> {
-        let n = self
-            .geometry
-            .partial_u(u, v)
-            .cross(&self.geometry.partial_v(u, v))
-            .normalized()?;
+        // The raw cross is a length squared, under `normalized`'s absolute
+        // floor on small parts: where it declines, the partials'
+        // directions crossed (fixed-resolution.md S2).
+        let (su, sv) = (self.geometry.partial_u(u, v), self.geometry.partial_v(u, v));
+        let n = su
+            .cross(&sv)
+            .normalized()
+            .or_else(|| su.normalized()?.cross(&sv.normalized()?).normalized())?;
         Some(if self.orientation { n } else { n * -1.0 })
     }
 }
 
 impl SurfaceGeometry {
+    /// Which of the chart's parameters are lengths: a plane's u and v, a
+    /// cylinder's or cone's v. Angles and knot values are dimensionless.
+    /// A tolerance on a parameter scales with the resolution only where
+    /// the parameter is a length (docs/architecture/fixed-resolution.md).
+    pub fn parameters_are_lengths(&self) -> (bool, bool) {
+        match self {
+            SurfaceGeometry::Plane { .. } => (true, true),
+            SurfaceGeometry::Cylinder { .. } | SurfaceGeometry::Cone { .. } => (false, true),
+            _ => (false, false),
+        }
+    }
+
     /// Short variant name for diagnostics and trace output.
     pub fn kind_name(&self) -> &'static str {
         match self {

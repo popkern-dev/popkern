@@ -306,7 +306,7 @@ pub(crate) fn intersect_line_torus(
         // Verify the point actually lies on the torus (within tolerance)
         let dist_xy = (local_pt.x * local_pt.x + local_pt.y * local_pt.y).sqrt();
         let tube_dist = ((dist_xy - big_r).powi(2) + local_pt.z * local_pt.z).sqrt();
-        if (tube_dist - small_r).abs() > tolerance.linear().max(1e-6) {
+        if (tube_dist - small_r).abs() > tolerance.linear_at_least(1e-6) {
             continue;
         }
 

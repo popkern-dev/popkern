@@ -196,7 +196,7 @@ pub(super) fn on_outer_boundary_exact(
 
 /// [`on_outer_boundary_exact`] over every loop of the face, holes
 /// included.
-pub(super) fn on_any_boundary_exact(
+pub(crate) fn on_any_boundary_exact(
     brep: &BRep,
     face: FaceHandle,
     uv: (f64, f64),

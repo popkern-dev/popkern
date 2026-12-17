@@ -353,7 +353,7 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
     // the re-trim left every corner chord at 2.5e-1/3.3e-2
     // off-surface (the flagship chain's dominant tessellation
     // opens). Anything beyond the snap gate is a genuine mismatch.
-    let strict_tol = tolerance.linear().max(1e-9);
+    let strict_tol = tolerance.linear_at_least(1e-9);
     let trim_start = triple.curve_3d.point_at(triple.t_start);
     let trim_end = triple.curve_3d.point_at(triple.t_end);
     let gap = trim_start.distance_to(&p1).max(trim_end.distance_to(&p2));
@@ -442,7 +442,7 @@ fn try_reconcile_cyl_plane_edge(brep: &mut BRep, edge: EdgeHandle, tolerance: &T
     // PK-906), pcurve_a on face_1's half-edge, pcurve_b on the twin.
     let geometry = triple
         .curve_3d
-        .canonical_line_in_range((pick_t0, pick_t1), tolerance.linear().max(1.0e-8))
+        .canonical_line_in_range((pick_t0, pick_t1), tolerance.linear_at_least(1.0e-8))
         .unwrap_or_else(|| triple.curve_3d.spanning((pick_t0, pick_t1)));
     let new_curve = CurveOnEdge {
         geometry,

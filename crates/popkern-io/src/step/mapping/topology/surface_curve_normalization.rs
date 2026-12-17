@@ -16,7 +16,7 @@ pub(super) fn reconcile_step_surface_curve_edges(
     tolerance: Tolerance,
     log: &mut DiagnosticLog,
 ) {
-    let limit = tolerance.linear().max(1e-9);
+    let limit = tolerance.linear_at_least(1e-9);
     let edge_handles: Vec<_> = brep.edges.keys().collect();
     let mut repaired_edges = 0usize;
     let mut declined_edges = 0usize;

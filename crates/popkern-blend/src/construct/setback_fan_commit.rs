@@ -87,7 +87,7 @@ pub(super) fn commit_cap_fan(
             .and_then(|f| f.surface.as_ref())
             .is_some_and(|sof| match &sof.geometry {
                 popkern_core::geometry::SurfaceGeometry::Gregory(patch) => {
-                    patch.self_intersects_with_tolerance(brep.tolerance.linear().max(1e-6))
+                    patch.self_intersects_with_tolerance(brep.tolerance.linear_at_least(1e-6))
                 }
                 _ => false,
             })

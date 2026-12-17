@@ -32,6 +32,7 @@ fn circle_cell() -> ChartCell {
         v_range: (2.0, 4.0),
         u_period: Some(TAU),
         v_period: Some(TAU),
+        pad_floor: 1e-9,
         closes: true,
         counter_clockwise: true,
         band: 1e-9,

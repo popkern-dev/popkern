@@ -15,15 +15,25 @@
 use crate::geometry::Point3;
 use crate::geometry::surface::SurfaceGeometry;
 
-/// `floor`, scaled by the face's size when that is below 0.5: the
-/// larger of the vertices' 3D extent and the surface's own radius (a
-/// cap with one vertex still has its circle). Degenerate sizes keep
-/// the legacy floor.
+/// `floor` for each parameter of `surface`, scaled by the face's size
+/// when that is below 0.5: the larger of the vertices' 3D extent and the
+/// surface's own radius (a cap with one vertex still has its circle).
+/// Degenerate sizes keep the unscaled floor.
+///
+/// The size and the 0.5 it stops scaling at are lengths, tuned at the
+/// resolution of their day, so both read the tuned scale; a parameter
+/// that is a length (a plane's u and v, a cylinder's or cone's v) is
+/// padded by the floor in lengths, which scales with the resolution
+/// too, and an angle or a knot value by the dimensionless floor. A scene
+/// and the resolution scaled together keep their windows (a one-vertex
+/// disc face, size 0, padded a part a thousandth the size by a whole
+/// unit; fixed-resolution.md S2). At the tuned resolution every value
+/// is PK-462's.
 pub(crate) fn scaled_padding_floor(
     floor: f64,
     vertices: &[Point3],
     surface: &SurfaceGeometry,
-) -> f64 {
+) -> (f64, f64) {
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     for p in vertices {
         for (i, c) in [p.x, p.y, p.z].into_iter().enumerate() {
@@ -47,11 +57,16 @@ pub(crate) fn scaled_padding_floor(
         } => major_radius + minor_radius,
         _ => 0.0,
     };
+    let tuned = crate::tuned_scale();
     let size = extent.max(radius.abs());
-    if !(size.is_finite() && size > 0.0) {
-        return floor;
-    }
-    floor * (2.0 * size).min(1.0)
+    let share = if size.is_finite() && size > 0.0 {
+        (2.0 * size / tuned).min(1.0)
+    } else {
+        1.0
+    };
+    let (u_length, v_length) = surface.parameters_are_lengths();
+    let pad = |length: bool| floor * share * if length { tuned } else { 1.0 };
+    (pad(u_length), pad(v_length))
 }
 
 /// `[lo - pad, hi + pad]`, each padded end stopped at a finite native
@@ -89,11 +104,11 @@ mod tests {
     #[test]
     fn ordinary_scale_faces_keep_the_legacy_floor() {
         let v = [Point3::new(3.0, 0.0, 0.0), Point3::new(3.0, 0.0, 10.0)];
-        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), 1.0);
-        assert_eq!(scaled_padding_floor(0.05, &v, &cylinder(3.0)), 0.05);
+        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), (1.0, 1.0));
+        assert_eq!(scaled_padding_floor(0.05, &v, &cylinder(3.0)), (0.05, 0.05));
         // A unit cube's faces are at the boundary: unchanged.
         let q = [Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
-        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), 1.0);
+        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), (1.0, 1.0));
     }
 
     #[test]
@@ -103,14 +118,14 @@ mod tests {
             Point3::new(3.0 * s, 0.0, 0.0),
             Point3::new(3.0 * s, 0.0, 10.0 * s),
         ];
-        let floor = scaled_padding_floor(1.0, &v, &cylinder(3.0 * s));
+        let floor = scaled_padding_floor(1.0, &v, &cylinder(3.0 * s)).1;
         let extent = (10.0f64 * s).hypot(0.0);
         assert!((floor - 2.0 * extent).abs() < 1e-15, "floor {floor}");
     }
 
     #[test]
     fn degenerate_faces_keep_the_legacy_floor() {
-        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), 1.0);
+        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), (1.0, 1.0));
     }
 
     #[test]

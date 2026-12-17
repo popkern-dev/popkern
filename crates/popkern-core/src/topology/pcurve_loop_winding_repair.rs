@@ -143,6 +143,6 @@ impl BRep {
         }
         let start = curve.geometry.point_at(curve.t_start);
         let end = curve.geometry.point_at(curve.t_end);
-        start.distance_to(&end) < 1e-9
+        start.distance_to(&end) < (1e-9 * crate::tuned_scale())
     }
 }

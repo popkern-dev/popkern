@@ -154,7 +154,11 @@ pub(super) fn open_chain_pre_pass(
                         // gate and a keyway chain ending ON the bore
                         // rim read interior again; closed edges get
                         // 256.
-                        let n = if a.distance_to(&b) < 1e-9 { 256 } else { 64 };
+                        let n = if a.distance_to(&b) < (1e-9 * popkern_core::tuned_scale()) {
+                            256
+                        } else {
+                            64
+                        };
                         let mut prev = a;
                         for i in 1..=n {
                             let t = c.t_start + (c.t_end - c.t_start) * (i as f64) / (n as f64);
@@ -185,7 +189,7 @@ pub(super) fn open_chain_pre_pass(
             }
             let ab = *b - *a;
             let len_sq = ab.length_squared();
-            if len_sq < 1e-24 {
+            if len_sq < (1e-24 * popkern_core::tuned_scale().powi(2)) {
                 return false;
             }
             let t = ((*p - *a).dot(&ab) / len_sq).clamp(0.0, 1.0);

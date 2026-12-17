@@ -145,7 +145,7 @@ pub(super) fn commit_edge_triple(
         .curve_3d
         .canonical_line_in_range(
             (triple.t_start, triple.t_end),
-            options.tolerance.max(1.0e-8),
+            options.tolerance.max(1.0e-8 * crate::tuned_scale()),
         )
         .unwrap_or_else(|| triple.curve_3d.clone());
     let curve = CurveOnEdge {

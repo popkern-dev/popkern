@@ -102,7 +102,7 @@ fn max_normal_curvature(surface: &SurfaceGeometry, u: f64, v: f64) -> f64 {
     let sv_len = sv.length();
 
     // Degenerate surface point — can't compute curvature
-    if su_len < 1e-12 || sv_len < 1e-12 {
+    if su_len < (1e-12 * crate::tuned_scale()) || sv_len < (1e-12 * crate::tuned_scale()) {
         return 0.0;
     }
 
@@ -112,7 +112,7 @@ fn max_normal_curvature(surface: &SurfaceGeometry, u: f64, v: f64) -> f64 {
 
     let n = su.cross(&sv);
     let n_len = n.length();
-    if n_len < 1e-12 {
+    if n_len < (1e-12 * crate::tuned_scale().powi(2)) {
         return 0.0;
     }
     let n_unit = n * (1.0 / n_len);
@@ -131,7 +131,8 @@ fn max_normal_curvature(surface: &SurfaceGeometry, u: f64, v: f64) -> f64 {
     // det(L-κE, M-κF; M-κF, N-κG) = 0
     // => (EG-F²)κ² - (EN+GL-2FM)κ + (LN-M²) = 0
     let denom = big_e * big_g - big_f * big_f;
-    if denom.abs() < 1e-20 {
+    // EG - F^2 is a length to the fourth (fixed-resolution.md S2).
+    if denom.abs() < 1e-20 * crate::tuned_scale().powi(4) {
         return 0.0;
     }
 

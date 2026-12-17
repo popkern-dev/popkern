@@ -55,8 +55,13 @@ pub(super) fn push_torus_closest_approach_seeds(
     let n1 = surface1.normal_at(u1c, 0.0);
     let n2 = surface2.normal_at(u2c, 0.0);
     let dir = {
+        // Chart normals are lengths squared: their cross is a length to
+        // the fourth, under `normalized`'s absolute floor on small parts,
+        // where the unit normals' cross decides (fixed-resolution.md S2).
         let c = n1.cross(&n2);
-        c.normalized().unwrap_or(Vec3::new(0.0, 0.0, 1.0))
+        c.normalized()
+            .or_else(|| n1.normalized()?.cross(&n2.normalized()?).normalized())
+            .unwrap_or(Vec3::new(0.0, 0.0, 1.0))
     };
     // Two seeds nudged to either side along the curve tangent so the
     // marcher can trace both lens loops.

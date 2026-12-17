@@ -192,7 +192,13 @@ impl RadialFins for ComplexEdgeFins<'_, '_> {
         let fin = self.fins[i];
         let f = self.c.fins.get(fin.index())?;
         let surf = fin_surface(self.c, self.geo, fin)?;
-        let reach = self.c.edges.get(f.edge.index())?.tolerance.max(1e-9) * 1e3;
+        let reach = self
+            .c
+            .edges
+            .get(f.edge.index())?
+            .tolerance
+            .max(1e-9 * popkern_core::tuned_scale())
+            * 1e3;
         let uv = seeded_uv(self.geo, f.source_half_edge, surf, p, reach)
             .or_else(|| surf.geometry.closest_point(&p))?;
         let n = surf.folded_normal(uv.0, uv.1)?;

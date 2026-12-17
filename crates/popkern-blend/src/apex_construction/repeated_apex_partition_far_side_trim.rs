@@ -257,7 +257,7 @@ fn unique_support_face_for_trim_endpoints(
                  owner for {label}: stale end vertex {end:?}"
             ),
         })?;
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let mut candidates = brep
         .faces
         .iter()

@@ -213,7 +213,7 @@ impl BRep {
             // line semantics when the trim is a straight span.
             let trim_geometry = CurveGeometry::Nurbs(trim_curve_3d.clone());
             let trim_geometry = trim_geometry
-                .canonical_line_in_range((t_start, t_end), tolerance.linear().max(1.0e-9))
+                .canonical_line_in_range((t_start, t_end), tolerance.linear_at_least(1.0e-9))
                 .unwrap_or(trim_geometry);
             let edge_curve = Some(CurveOnEdge {
                 geometry: trim_geometry,

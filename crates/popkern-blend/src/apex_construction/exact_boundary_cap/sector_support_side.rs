@@ -170,7 +170,7 @@ fn half_edge_destination_vertex(brep: &BRep, half_edge: HalfEdgeHandle) -> Optio
     } else {
         p0
     };
-    let tolerance = brep.tolerance.linear().max(1.0e-9);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-9);
     brep.vertices
         .iter()
         .filter_map(|(vertex, data)| {

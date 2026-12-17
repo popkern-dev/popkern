@@ -215,7 +215,7 @@ fn mitre_corner(
     tolerance: &Tolerance,
 ) -> Result<(), Reason> {
     let strips = corner_strips(brep, corner)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let corner_pos = brep
         .vertices
         .get(corner)
@@ -425,7 +425,9 @@ fn author_seam_edge(
     commit_edge_authoring(brep, edge, curve, pcurves);
     // The band is the seam edge's own declaration; its vertices' balls
     // grow to hold its tube (tolerance policy, contract item 1).
-    if seam.band > (tolerance.linear() * 10.0).max(1e-9) && brep.edges.contains_key(edge) {
+    if seam.band > (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale())
+        && brep.edges.contains_key(edge)
+    {
         brep.floor_edge(edge, seam.band);
     }
     if brep.measure_edge_deviation(edge) > seam.band {

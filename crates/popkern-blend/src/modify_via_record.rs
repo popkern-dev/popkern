@@ -101,7 +101,8 @@ pub fn modify_fillet_radius_via_record(
             value: "specs".into(),
             reason: "no recorded spec has a live edge curve".into(),
         })?;
-        let gate = 2.0 * spec_radius_scale(&record.specs[idx].radius).max(1e-6);
+        let gate = 2.0
+            * spec_radius_scale(&record.specs[idx].radius).max(1e-6 * popkern_core::tuned_scale());
         if d > gate {
             return Err(BlendError::InvalidParameter {
                 parameter: "fillet_face".into(),

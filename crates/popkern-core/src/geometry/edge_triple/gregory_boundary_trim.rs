@@ -20,7 +20,7 @@ pub(super) fn orient_boundary_to_anchors(
         return None;
     };
     let (t_start, t_end) = boundary_curve.parameter_range();
-    let tol_lin = tol.linear().max(1.0e-9);
+    let tol_lin = tol.linear_at_least(1.0e-9);
     if let Some(oriented) = full_boundary_orientation(
         &boundary_curve,
         &owner_pcurve,

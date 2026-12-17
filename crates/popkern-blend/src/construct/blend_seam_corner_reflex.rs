@@ -105,7 +105,7 @@ fn recognize(
     created: &HashSet<FaceHandle>,
     tolerance: &Tolerance,
 ) -> Vec<ReflexChain> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let mut out = Vec::new();
     for (v, vd) in brep.vertices.iter() {
         let outgoing: Vec<HalfEdgeHandle> = brep
@@ -186,7 +186,7 @@ fn recognize(
 }
 
 fn repair(brep: &mut BRep, c: &ReflexChain, tolerance: &Tolerance) -> Result<(), Reason> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if let Some(end) = &c.wall_end {
         brep.vertex_mut(end.vertex)
             .ok_or(Reason::EulerRejected)?

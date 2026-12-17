@@ -46,7 +46,7 @@ pub(super) fn try_dispatch_bounded_surface_boundary(
             start: *start,
             end: *end,
             parameter_range: (t_start, t_end),
-            tolerance: tol.linear().max(1.0e-9),
+            tolerance: tol.linear_at_least(1.0e-9),
         })?,
         _ => return None,
     };

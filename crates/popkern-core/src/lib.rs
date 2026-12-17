@@ -27,6 +27,10 @@ mod naming_store;
 pub mod precision;
 pub mod progress;
 pub mod resolution;
+/// The resolution over the one the kernel's constants were tuned at
+/// ([`resolution::tuned_scale`]), at the crate root for the many
+/// thresholds that read it.
+pub use resolution::tuned_scale;
 pub mod time;
 pub mod tolerance;
 pub mod topology;

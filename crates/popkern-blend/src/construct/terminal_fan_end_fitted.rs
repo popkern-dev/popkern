@@ -121,7 +121,7 @@ pub(super) fn settle_single_cap(
     geom: &SurfaceGeometry,
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> Result<(), Reason> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let face_of = |b: &BRep, he: HalfEdgeHandle| -> Option<popkern_core::topology::FaceHandle> {
         Some(b.loops.get(b.half_edges.get(he)?.loop_)?.face)
     };

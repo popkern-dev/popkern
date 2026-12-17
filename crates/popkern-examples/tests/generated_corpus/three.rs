@@ -82,7 +82,8 @@ pub fn third_body(
             matrix: third.place,
         })
         .compose(&Transform3::scale_uniform(third.scale));
-    let brep = c.brep.transform(&t).expect("place C");
+    let mut brep = c.brep.transform(&t).expect("place C");
+    brep.tolerance = popkern_core::tolerance::Tolerance::default();
     let mut mesh = c.mesh.clone();
     for v in &mut mesh.vertices {
         v.position = t.apply_point(&v.position);

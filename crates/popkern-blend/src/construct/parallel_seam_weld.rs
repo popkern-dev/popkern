@@ -110,7 +110,7 @@ fn recognize_sliver(
     pre: &popkern_math::hash::FastHashSet<FaceHandle>,
     tolerance: &Tolerance,
 ) -> Option<SliverCandidate> {
-    let tol = tolerance.linear().max(1e-9) * 100.0;
+    let tol = tolerance.linear_at_least(1e-9) * 100.0;
     'faces: for (fh, f) in brep.faces.iter() {
         // The sliver can KEEP the pre-operation support-face handle
         // (the apply splits the support and leaves the remainder on

@@ -73,7 +73,7 @@ impl FootPath {
         };
         let e1 = flat(a).normalized().ok_or("foot trim starts on the axis")?;
         let e2 = axis.cross(&e1);
-        let closed = a.distance_to(&z) <= tolerance.linear().max(1e-9) * 10.0;
+        let closed = a.distance_to(&z) <= tolerance.linear_at_least(1e-9) * 10.0;
         let angle = |p: Point3| {
             let d = flat(p);
             d.dot(&e2).patan2(d.dot(&e1))
@@ -263,7 +263,7 @@ pub(super) fn solve_section(
     };
     let solved = solve_rolling_ball_contact(&request, &ContactOptions::default(), tolerance, None)
         .map_err(|e| format!("section contact did not converge: {e:?}"))?;
-    if solved.residual > tolerance.linear().max(1e-9) {
+    if solved.residual > tolerance.linear_at_least(1e-9) {
         return Err(format!("section contact residual {:.3e}", solved.residual));
     }
     Ok(solved)

@@ -271,7 +271,7 @@ fn intersect_surfaces_inner(
         let n1 = surface1.normal_at(sample.u1, sample.v1);
         let n2 = surface2.normal_at(sample.u2, sample.v2);
         let norms = n1.length() * n2.length();
-        if norms < tolerance.numerical_floor() {
+        if norms < (tolerance.numerical_floor() * crate::tuned_scale().powi(4)) {
             return false;
         }
         let sin_angle = n1.cross(&n2).length() / norms;

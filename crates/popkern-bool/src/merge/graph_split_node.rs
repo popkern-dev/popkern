@@ -72,7 +72,7 @@ pub(super) fn curve_window_interior_split(
     let dense = curve_scan_count(&curve.geometry, t0, t1, LEGACY_STATIONS);
     // "On the curve" for the early exit: far below any turn spacing,
     // above the evaluation noise of the window.
-    let exact = 1.0e-9 * (1.0 + pos.x.abs() + pos.y.abs() + pos.z.abs());
+    let exact = 1.0e-9 * (popkern_core::tuned_scale() + pos.x.abs() + pos.y.abs() + pos.z.abs());
     let (t_split, _) =
         nearest_param_all_basins(&dist, (t0, t1), (LEGACY_STATIONS, dense), exact, &refine);
     let span = (t1 - t0).abs().max(f64::MIN_POSITIVE);

@@ -78,7 +78,7 @@ pub(super) fn author_cap_boundary(
     cap: &CapGeometry,
     tolerance: &Tolerance,
 ) -> Result<(), String> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let he_cap = brep
         .half_edges
         .get(cap_half_edge)

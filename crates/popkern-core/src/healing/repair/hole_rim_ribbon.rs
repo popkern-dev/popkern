@@ -125,7 +125,7 @@ pub(super) fn fit_quintic_zero_leg(
         }
         p
     };
-    let budget = (tolerance * 10.0).max(1e-9);
+    let budget = (tolerance * 10.0).max(1e-9 * crate::tuned_scale());
     let mut residual = 0.0_f64;
     for &(_, p) in &samples {
         // Coarse scan + windowed refinement (parameterization-free

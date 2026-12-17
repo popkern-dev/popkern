@@ -111,6 +111,33 @@ pub struct Scene {
     pub third: Option<super::three::Third>,
 }
 
+impl Scene {
+    /// The scene scaled by `2^exponent` about the origin: its similarity,
+    /// scale factor, contact point and curve samples (every placement
+    /// before the similarity scales with it; offsets in tolerances and
+    /// shifts as fractions are dimensionless). Exact in floating point.
+    pub fn scaled_by_power_of_two(&self, exponent: i32) -> Scene {
+        if exponent == 0 {
+            return self.clone();
+        }
+        let s = 2f64.powi(exponent);
+        let mut out = self.clone();
+        for row in out.scene.iter_mut().take(3) {
+            for v in row.iter_mut() {
+                *v *= s;
+            }
+        }
+        out.scale *= s;
+        out.contact = out.contact.map(|c| c.map(|v| v * s));
+        for p in &mut out.curve {
+            for v in p.iter_mut() {
+                *v *= s;
+            }
+        }
+        out
+    }
+}
+
 fn rotation_onto(from: Vec3, to: Vec3) -> Transform3 {
     let axis = from.cross(&to);
     let c = from.dot(&to).clamp(-1.0, 1.0);
@@ -176,8 +203,13 @@ pub fn place(scene: &Scene) -> Placed {
     let s = from_matrix(scene.scene);
     let pb = from_matrix(scene.place_b).compose(&Transform3::scale_uniform(scene.b_scale));
     let b_total = s.compose(&pb);
-    let a = a_op.brep.transform(&s).expect("place A");
-    let b = b_op.brep.transform(&b_total).expect("place B");
+    // The placed bodies hold the current resolution (a body's model
+    // tolerance is the caller's, `BRep::transform`): the operands' own
+    // outside a scale probe, the probe's scaled one inside it.
+    let mut a = a_op.brep.transform(&s).expect("place A");
+    let mut b = b_op.brep.transform(&b_total).expect("place B");
+    a.tolerance = popkern_core::tolerance::Tolerance::default();
+    b.tolerance = popkern_core::tolerance::Tolerance::default();
     Placed {
         a_mesh: transform_mesh(&a_op.mesh, &s),
         b_mesh: transform_mesh(&b_op.mesh, &b_total),

@@ -237,7 +237,7 @@ fn resolve_face_by_criteria(
             continue;
         }
         // Area within 20%.
-        if criteria.area > 1e-12 {
+        if criteria.area > (1e-12 * crate::tuned_scale().powi(2)) {
             let ratio = fc.area / criteria.area;
             if !(0.8..=1.2).contains(&ratio) {
                 continue;

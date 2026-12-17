@@ -48,7 +48,9 @@ pub(super) fn chain_runs(
     let mut prev_end: Option<(f64, f64)> = None;
     for (he, pcurve) in contour {
         let (t0, t1) = pcurve.parameter_range();
-        if (t1 - t0).abs() < tolerance.linear() {
+        // A parameter range against the linear tolerance at the tuned
+        // scale, a constant (fixed-resolution.md S2).
+        if (t1 - t0).abs() < tolerance.linear() / popkern_core::tuned_scale() {
             continue;
         }
         let start = pcurve.point_at(t0);

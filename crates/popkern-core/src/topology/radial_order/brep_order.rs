@@ -116,7 +116,11 @@ impl<'a> EdgeFins<'a> {
             surfaces,
             forward: Vec::new(),
             against,
-            reach: e.tolerance.unwrap_or(brep.tolerance.linear()).max(1e-9) * 1e3,
+            reach: e
+                .tolerance
+                .unwrap_or(brep.tolerance.linear())
+                .max(1e-9 * crate::tuned_scale())
+                * 1e3,
         };
         src.forward = (0..src.fins.len())
             .map(|i| src.fin_runs_forward(i))

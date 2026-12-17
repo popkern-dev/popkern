@@ -224,7 +224,7 @@ fn gauss_newton_closest_point(
         let a11 = sv.dot(&sv);
         let det = a00 * a11 - a01 * a01;
 
-        if det.abs() < f64::EPSILON {
+        if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
             // Degenerate Jacobian — cannot improve further.
             break;
         }

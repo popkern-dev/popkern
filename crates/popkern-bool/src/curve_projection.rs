@@ -59,7 +59,8 @@ pub(crate) fn project_onto_curve_dense(
     // was rejected and the far re-trim ran the piece over the rim's
     // top arc to the other junction). Both ends seed the polish there.
     let (start, end) = (curve.point_at(t0), curve.point_at(t1));
-    let closed = start.distance_to(&end) <= 1e-12 * (1.0 + start.distance_to(q));
+    let closed =
+        start.distance_to(&end) <= 1e-12 * (popkern_core::tuned_scale() + start.distance_to(q));
     if closed && (bt == t0 || bt == t1) {
         let alt = polish(if bt == t0 { t1 } else { t0 });
         if curve.point_at(alt).distance_to(q) < curve.point_at(t).distance_to(q) {

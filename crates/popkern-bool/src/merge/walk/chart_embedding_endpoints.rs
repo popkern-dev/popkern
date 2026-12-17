@@ -68,7 +68,9 @@ pub(crate) fn snap_end_azimuths(
                 continue;
             }
             let band = 1e-4 * surface.partial_u(u, v).length().max(1e-12) * period;
-            if surface.point_at(u, v).distance_to(&node) > band.max(1e-9) {
+            if surface.point_at(u, v).distance_to(&node)
+                > band.max(1e-9 * popkern_core::tuned_scale())
+            {
                 continue;
             }
             if let Some((nu, _)) = project_point_to_uv_near(surface, &node, u, v) {

@@ -233,7 +233,7 @@ pub(super) fn fit_sphere_uv_curve(
     use crate::geometry::curve::CurveEval;
     use std::f64::consts::TAU;
 
-    let gate = tolerance.linear().max(1.0e-9);
+    let gate = tolerance.linear_at_least(1.0e-9);
     let chart = |p: Point3, prev_u: Option<f64>| -> (f64, f64) {
         let d = sphere_to_local(&sphere_axis, p - sphere_center) * (1.0 / sphere_radius);
         let v = d.z.clamp(-1.0, 1.0).pacos();

@@ -57,7 +57,8 @@ impl BRep {
                 if scale > 0.0 && scale.is_finite() {
                     su.cross(&sv).length() <= 1e-12 * scale
                 } else {
-                    geometry.normal_at(u, v).length_squared() < f64::EPSILON
+                    geometry.normal_at(u, v).length_squared()
+                        < (f64::EPSILON * crate::tuned_scale().powi(4))
                 }
             };
             let quarter = |lo: f64, hi: f64, mid: f64, k: f64| {

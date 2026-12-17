@@ -66,7 +66,7 @@ fn expel_one_pocket(
     // Pocket gate: an order of magnitude beyond any honest boundary
     // staleness (the settle classes live at <= 5e-2; the measured
     // pocket vertices sit 0.7 off).
-    let gate = (tolerance.linear().max(1e-9) * 1e5).min(0.3);
+    let gate = (tolerance.linear_at_least(1e-9) * 1e5).min(0.3);
     // Walk the loop once, recording each half-edge and whether its
     // ORIGIN is far off the strip.
     let mut hes: Vec<(HalfEdgeHandle, bool)> = Vec::new();

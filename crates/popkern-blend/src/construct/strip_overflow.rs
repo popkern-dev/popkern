@@ -266,7 +266,7 @@ pub(crate) fn plan_overflow(
         if f == 0.0 || f == 1.0 {
             // At the crossings the ball is the rolling strip's own.
             let off = solved.center.distance_to(&spine);
-            if off > (tolerance.linear() * 10.0).max(1e-9) {
+            if off > (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale()) {
                 return Err(format!(
                     "end section: the solved ball is {off:.3e} off the strip's spine"
                 ));

@@ -275,7 +275,7 @@ impl BRep {
             SurfaceGeometry::Nurbs(_) => {
                 let s = &surf.geometry;
                 let ((u0, u1), (v0, v1)) = s.parameter_range();
-                let gate = self.tolerance.linear().max(1.0e-9) * 10.0;
+                let gate = self.tolerance.linear_at_least(1.0e-9) * 10.0;
                 let closed_u = (0..=4).all(|i| {
                     let v = v0 + (v1 - v0) * i as f64 / 4.0;
                     s.point_at(u0, v).distance_to(&s.point_at(u1, v)) < gate

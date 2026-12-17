@@ -221,7 +221,7 @@ fn cap_strip_ends(
     }
     // Corners must sit on their section planes (they are the
     // surviving sharp-corner vertices of the tangent chain).
-    let plane_band = tolerance.linear().max(1.0e-9) * 10.0;
+    let plane_band = tolerance.linear_at_least(1.0e-9) * 10.0;
     if (corner_b_pos - v_b_pos).dot(&w_b).abs() > plane_band
         || (corner_x_pos - v_b2_pos).dot(&w_x).abs() > plane_band
     {

@@ -38,7 +38,7 @@ pub(crate) fn split_end_face(
     exclude: &[FaceHandle; 4],
     tolerance: &Tolerance,
 ) -> Result<EndOutcome, BlendError> {
-    let gate = tolerance.linear().max(1.0e-9) * 100.0;
+    let gate = tolerance.linear_at_least(1.0e-9) * 100.0;
     let mut best: Option<(FaceHandle, f64)> = None;
     let mut through: Option<(FaceHandle, f64)> = None;
     for (fh, f) in work.faces.iter() {

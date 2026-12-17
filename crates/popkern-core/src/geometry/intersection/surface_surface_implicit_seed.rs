@@ -150,8 +150,14 @@ pub(super) fn push_implicit_grid_seeds(
             (gu, gv, au, av)
         };
         let dir = {
+            // As the torus seed: the unit normals' cross where the chart
+            // normals' (a length to the fourth) is under `normalized`'s
+            // absolute floor (fixed-resolution.md S2).
             let c = n1.cross(&n2);
-            match c.normalized() {
+            match c
+                .normalized()
+                .or_else(|| n1.normalized()?.cross(&n2.normalized()?).normalized())
+            {
                 Some(d) => d,
                 None => return, // tangent contact — not this seeder's class
             }

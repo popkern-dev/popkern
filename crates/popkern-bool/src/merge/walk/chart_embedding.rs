@@ -196,7 +196,7 @@ pub(crate) fn build_embedding(
                 let mid_uv = samples.0[samples.0.len() / 2];
                 let s = surface.point_at(mid_uv.0, mid_uv.1);
                 let cm = c.geometry.point_at(0.5 * (c.t_start + c.t_end));
-                s.distance_to(&cm) < 1.0e-2
+                s.distance_to(&cm) < (1.0e-2 * popkern_core::tuned_scale())
             }
             None => true,
         };
@@ -344,8 +344,11 @@ fn pcurve_run(
             (c.t_end, c.t_start)
         };
         let p3 = |t: f64| c.geometry.point_at(t);
-        let span = p3(t0).distance_to(&p3(t1)).max(1e-9);
-        let tol = 1e-6 * (1.0 + span);
+        // Lengths in space: the absolute 1 and the span floor read the
+        // tuned scale (fixed-resolution.md S2).
+        let tuned = popkern_core::tuned_scale();
+        let span = p3(t0).distance_to(&p3(t1)).max(1e-9 * tuned);
+        let tol = 1e-6 * (tuned + span);
         for (fs, ft) in [(0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
             let uv = pc.point_at(s0 + (s1 - s0) * fs);
             let on_surface = surface.point_at(uv.x, uv.y);
