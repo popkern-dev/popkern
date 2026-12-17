@@ -206,6 +206,12 @@ pub struct FeatureReport {
     /// Not saved: empty when a report is loaded.
     #[serde(skip)]
     pub decisions: popkern_core::decision::DecisionLog,
+    /// What was checked on each body the feature touched, read at its
+    /// boundary (`popkern_core::validation`); a defect found is also a
+    /// warning row. Not saved: empty when a report is loaded (not
+    /// checked this session).
+    #[serde(skip)]
+    pub checks: Vec<(crate::node::BodyId, popkern_core::validation::CheckReport)>,
 }
 
 /// The face classes a served imprint decided (design 5.4), by stable
@@ -283,6 +289,7 @@ impl FeatureReport {
             generative: None,
             imprint: None,
             decisions: popkern_core::decision::DecisionLog::default(),
+            checks: Vec::new(),
         }
     }
 
@@ -369,6 +376,9 @@ pub enum RecordSource {
     Naming,
     /// Generative design (`popkern-generative`).
     Generative,
+    /// The check of a served body at the feature's boundary
+    /// (`popkern_core::validation`).
+    Check,
     /// Parametric fasteners: holes, taps (`popkern-fastener`).
     Fastener,
     /// Topology and geometry (`popkern-core`): radial order, contact

@@ -31,40 +31,42 @@ pub fn smooth_solid_from_control_net_with_control(
     options: SmoothMeshOptions,
     control: popkern_core::progress::OperationControl<'_>,
 ) -> Result<(Part, SmoothMeshReport), PartError> {
-    use popkern_core::cancellation::{DetachOutcome, run_detach_on_cancel_with_events};
-    use popkern_core::progress::StageTracker;
-    let total_stages = (options.max_refinement_steps + 1) * ATTEMPT_STAGE_COUNT;
-    let popkern_core::progress::OperationControl {
-        cancel,
-        mut reporter,
-    } = control;
-    match cancel {
-        None => smooth_solid_impl(
-            net,
-            tolerance,
-            options,
-            &mut StageTracker::new(None, reporter, total_stages),
-        ),
-        Some(token) => {
-            let (worker_net, worker_token) = (net.clone(), token.clone());
-            match run_detach_on_cancel_with_events(
-                token,
-                move |mut sink| {
-                    let mut tracker =
-                        StageTracker::new(Some(&worker_token), Some(&mut sink), total_stages);
-                    smooth_solid_impl(&worker_net, tolerance, options, &mut tracker)
-                },
-                |event| {
-                    if let Some(r) = reporter.as_mut() {
-                        r.on_stage(event);
-                    }
-                },
-            ) {
-                DetachOutcome::Completed(result) => result,
-                DetachOutcome::Detached => Err(PartError::Cancelled),
+    crate::part_decisions::recorded_part(move || {
+        use popkern_core::cancellation::{DetachOutcome, run_detach_on_cancel_with_events};
+        use popkern_core::progress::StageTracker;
+        let total_stages = (options.max_refinement_steps + 1) * ATTEMPT_STAGE_COUNT;
+        let popkern_core::progress::OperationControl {
+            cancel,
+            mut reporter,
+        } = control;
+        match cancel {
+            None => smooth_solid_impl(
+                net,
+                tolerance,
+                options,
+                &mut StageTracker::new(None, reporter, total_stages),
+            ),
+            Some(token) => {
+                let (worker_net, worker_token) = (net.clone(), token.clone());
+                match run_detach_on_cancel_with_events(
+                    token,
+                    move |mut sink| {
+                        let mut tracker =
+                            StageTracker::new(Some(&worker_token), Some(&mut sink), total_stages);
+                        smooth_solid_impl(&worker_net, tolerance, options, &mut tracker)
+                    },
+                    |event| {
+                        if let Some(r) = reporter.as_mut() {
+                            r.on_stage(event);
+                        }
+                    },
+                ) {
+                    DetachOutcome::Completed(result) => result,
+                    DetachOutcome::Detached => Err(PartError::Cancelled),
+                }
             }
         }
-    }
+    })
 }
 
 /// [`smooth_solid_from_obj`] with PK-276 interactive control: the
@@ -77,9 +79,11 @@ pub fn smooth_solid_from_obj_with_control(
     options: SmoothMeshOptions,
     control: popkern_core::progress::OperationControl<'_>,
 ) -> Result<(Part, SmoothMeshReport), PartError> {
-    let net = ControlNet::from_obj_str(obj_text).map_err(|source| PartError::SmoothMesh {
-        stage: "obj parse",
-        detail: source.to_string(),
-    })?;
-    smooth_solid_from_control_net_with_control(&net, tolerance, options, control)
+    crate::part_decisions::recorded_part(move || {
+        let net = ControlNet::from_obj_str(obj_text).map_err(|source| PartError::SmoothMesh {
+            stage: "obj parse",
+            detail: source.to_string(),
+        })?;
+        smooth_solid_from_control_net_with_control(&net, tolerance, options, control)
+    })
 }

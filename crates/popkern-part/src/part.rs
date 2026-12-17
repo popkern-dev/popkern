@@ -24,6 +24,10 @@ pub struct Part {
     /// feature log): one entry per fillet/chamfer operation, oldest
     /// first, surviving boolean and derive operations as records.
     blend_history: Vec<crate::dressup::BlendReport>,
+    /// What the operation that produced this part decided
+    /// (`popkern_core::decision`): its fallbacks, declines and undecided
+    /// outcomes, beside the check report on its body.
+    pub(crate) decisions: popkern_core::decision::DecisionLog,
 }
 
 impl Part {
@@ -39,7 +43,9 @@ impl Part {
         tolerance: Tolerance,
         origin: impl Into<String>,
     ) -> Result<Part, PartError> {
-        Part::from_validated(brep, tolerance, "import", origin.into())
+        crate::part_decisions::recorded_part(move || {
+            Part::from_validated(brep, tolerance, "import", origin.into())
+        })
     }
 
     pub(crate) fn from_validated(
@@ -61,10 +67,11 @@ impl Part {
         // (PK-165): pipelines may carry transient curve lies, but a Part
         // is a finished serving, every edge curve on its surfaces (the
         // gate behind the PK-166 annulus and PK-168 corner fold).
-        if let Some(source) = brep
-            .check_profile(popkern_core::validation::CheckProfile::Serving)
-            .into_first_error()
-        {
+        let mut brep = brep;
+        let serving = popkern_core::validation::CheckRequest::new(
+            popkern_core::validation::CheckProfile::Serving,
+        );
+        if let Some(source) = brep.checked(&serving).first_error().cloned() {
             return Err(PartError::Validation {
                 feature: summary,
                 source,
@@ -77,6 +84,7 @@ impl Part {
             tolerance,
             features,
             blend_history: Vec::new(),
+            decisions: popkern_core::decision::DecisionLog::default(),
         })
     }
 
@@ -159,7 +167,9 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn union(&self, other: &Part) -> Result<Part, PartError> {
-        self.combine(other, popkern_bool::BoolOperation::Union, "union")
+        crate::part_decisions::recorded_part(move || {
+            self.combine(other, popkern_bool::BoolOperation::Union, "union")
+        })
     }
 
     /// Concatenate `other` beside this part into one multi-solid
@@ -172,13 +182,15 @@ impl Part {
     ///
     /// Returns [`PartError`] if the underlying copy fails.
     pub fn concatenate(&self, other: &Part) -> Result<Part, PartError> {
-        let tolerance = finer(self.tolerance, other.tolerance);
-        let combined = popkern_bool::concatenate_solids(self.brep.clone(), other.brep.clone())
-            .map_err(|source| PartError::Boolean {
-                operation: "concatenate",
-                source,
-            })?;
-        Part::from_brep(combined, tolerance, "concatenate")
+        crate::part_decisions::recorded_part(move || {
+            let tolerance = finer(self.tolerance, other.tolerance);
+            let combined = popkern_bool::concatenate_solids(self.brep.clone(), other.brep.clone())
+                .map_err(|source| PartError::Boolean {
+                    operation: "concatenate",
+                    source,
+                })?;
+            Part::from_brep(combined, tolerance, "concatenate")
+        })
     }
 
     /// Boolean subtraction (`self − other`).
@@ -187,7 +199,9 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn subtract(&self, other: &Part) -> Result<Part, PartError> {
-        self.combine(other, popkern_bool::BoolOperation::Subtraction, "subtract")
+        crate::part_decisions::recorded_part(move || {
+            self.combine(other, popkern_bool::BoolOperation::Subtraction, "subtract")
+        })
     }
 
     /// Boolean intersection.
@@ -196,11 +210,13 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn intersect(&self, other: &Part) -> Result<Part, PartError> {
-        self.combine(
-            other,
-            popkern_bool::BoolOperation::Intersection,
-            "intersect",
-        )
+        crate::part_decisions::recorded_part(move || {
+            self.combine(
+                other,
+                popkern_bool::BoolOperation::Intersection,
+                "intersect",
+            )
+        })
     }
 
     /// A boolean under explicit [`popkern_bool::BoolOptions`]: with
@@ -217,13 +233,15 @@ impl Part {
         op: popkern_bool::BoolOperation,
         options: &popkern_bool::BoolOptions,
     ) -> Result<Part, PartError> {
-        let name = match op {
-            popkern_bool::BoolOperation::Union => "union",
-            popkern_bool::BoolOperation::Subtraction => "subtract",
-            popkern_bool::BoolOperation::Intersection => "intersect",
-        };
-        self.combine_by(other, name, |a, b, tolerance| {
-            popkern_bool::boolean_with_options(op, a, b, tolerance, None, options)
+        crate::part_decisions::recorded_part(move || {
+            let name = match op {
+                popkern_bool::BoolOperation::Union => "union",
+                popkern_bool::BoolOperation::Subtraction => "subtract",
+                popkern_bool::BoolOperation::Intersection => "intersect",
+            };
+            self.combine_by(other, name, |a, b, tolerance| {
+                popkern_bool::boolean_with_options(op, a, b, tolerance, None, options)
+            })
         })
     }
 
@@ -241,8 +259,10 @@ impl Part {
         other: &Part,
         options: &popkern_bool::BoolOptions,
     ) -> Result<Part, PartError> {
-        self.combine_by(other, "symmetric_difference", |a, b, tolerance| {
-            popkern_bool::symmetric_difference(a, b, tolerance, options)
+        crate::part_decisions::recorded_part(move || {
+            self.combine_by(other, "symmetric_difference", |a, b, tolerance| {
+                popkern_bool::symmetric_difference(a, b, tolerance, options)
+            })
         })
     }
 
@@ -341,154 +361,79 @@ impl Part {
         radius: f64,
         select: impl FnOnce(EdgeQuery) -> EdgeQuery,
     ) -> Result<Part, PartError> {
-        let query = select(EdgeQuery::new());
-        let infos = edge_infos(&self.brep);
-        let mut edges = query.resolve(&infos);
-        let selection = query.describe();
-        // Seam edges (same face on both sides) can never blend —
-        // drop them from the selection rather than failing the
-        // whole operation, and record the skip.
-        let seams: popkern_math::hash::FastHashSet<_> = infos
-            .iter()
-            .filter(|i| i.is_seam)
-            .map(|i| i.handle)
-            .collect();
-        let skipped_seams = edges.iter().filter(|e| seams.contains(e)).count();
-        edges.retain(|e| !seams.contains(e));
-        if edges.is_empty() {
-            if query.empty_permitted() {
-                let mut part = self.clone();
-                part.features
-                    .push("fillet", format!("no-op (empty selection): {selection}"));
-                return Ok(part);
+        crate::part_decisions::recorded_part(move || {
+            let query = select(EdgeQuery::new());
+            let infos = edge_infos(&self.brep);
+            let mut edges = query.resolve(&infos);
+            let selection = query.describe();
+            // Seam edges (same face on both sides) can never blend —
+            // drop them from the selection rather than failing the
+            // whole operation, and record the skip.
+            let seams: popkern_math::hash::FastHashSet<_> = infos
+                .iter()
+                .filter(|i| i.is_seam)
+                .map(|i| i.handle)
+                .collect();
+            let skipped_seams = edges.iter().filter(|e| seams.contains(e)).count();
+            edges.retain(|e| !seams.contains(e));
+            if edges.is_empty() {
+                if query.empty_permitted() {
+                    let mut part = self.clone();
+                    part.features
+                        .push("fillet", format!("no-op (empty selection): {selection}"));
+                    return Ok(part);
+                }
+                return Err(PartError::EmptySelection {
+                    selection,
+                    entity: "edges",
+                    available: infos.len(),
+                });
             }
-            return Err(PartError::EmptySelection {
-                selection,
-                entity: "edges",
-                available: infos.len(),
-            });
-        }
-        let specs: Vec<FilletSpec> = edges
-            .iter()
-            .map(|&edge| FilletSpec {
-                edge,
-                radius: FilletRadius::Constant(radius),
-            })
-            .collect();
-        let options = FilletOptions::default();
-        let pre_faces: std::collections::BTreeSet<_> = self.brep.faces.keys().collect();
-        let result =
-            fillet_edges(&self.brep, &specs, &options, self.tolerance, None).map_err(|source| {
-                PartError::Blend {
+            let specs: Vec<FilletSpec> = edges
+                .iter()
+                .map(|&edge| FilletSpec {
+                    edge,
+                    radius: FilletRadius::Constant(radius),
+                })
+                .collect();
+            let options = FilletOptions::default();
+            let pre_faces: std::collections::BTreeSet<_> = self.brep.faces.keys().collect();
+            let result = fillet_edges(&self.brep, &specs, &options, self.tolerance, None).map_err(
+                |source| PartError::Blend {
                     selection: selection.clone(),
                     source,
-                }
-            })?;
-        let seam_note = if skipped_seams > 0 {
-            format!(" (skipped {skipped_seams} seam edges)")
-        } else {
-            String::new()
-        };
-        let evidence =
-            crate::dressup::measure_blend_evidence(&result.brep, &pre_faces, options.continuity);
-        let report = crate::dressup::BlendReport {
-            edges_blended: edges.len(),
-            warnings: result
-                .edge_warnings
-                .iter()
-                .map(|(eh, w)| format!("{eh:?}: {w:?}"))
-                .collect(),
-            corner_patches: result.corner_patches.len(),
-            requested_continuity: options.continuity,
-            continuity: Some(evidence),
-        };
-        self.rebuild_after_blend(
-            result.brep,
-            format!(
-                "radius {radius} on {} edges: {selection}{seam_note}",
-                edges.len()
-            ),
-            report,
-        )
-    }
-
-    // ───────────────────── interrogation & gates ─────────────────────
-
-    /// Tessellate the part.
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::Mesh`] when tessellation fails.
-    pub fn mesh(
-        &self,
-        options: &popkern_mesh::TessellationOptions,
-    ) -> Result<popkern_mesh::TriMesh, PartError> {
-        popkern_mesh::tessellate(&self.brep, options).map_err(|source| PartError::Mesh { source })
-    }
-
-    /// The tessellation the gates and mesh exports use: the display
-    /// preset (the default chord plus the 12° facet-angle bound), the
-    /// mesh popkern live shows. The default options alone chord an
-    /// absolute 0.005 (5 mm): a millimetre part meshed at it is chorded
-    /// coarser than its features (a die's 2.1 mm pip dimples took the
-    /// minimum subdivisions and the welded mesh opened 64 edges), and a
-    /// chord bound by the part's size instead opened 7408 on a pipe ring
-    /// (PK-839: the mesher's coarse- and fine-chord seams). The facet
-    /// bound sizes facets by curvature at every scale.
-    pub fn gate_tessellation(&self) -> popkern_mesh::TessellationOptions {
-        popkern_mesh::TessellationOptions::display()
-    }
-
-    /// Count of open (single-use) edges in the welded gate mesh
-    /// ([`Part::gate_tessellation`]) — 0 means watertight.
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::Mesh`] when tessellation fails.
-    pub fn open_edge_count(&self) -> Result<usize, PartError> {
-        let mesh = self.mesh(&self.gate_tessellation())?;
-        Ok(popkern_mesh::welded_open_edges(&mesh))
-    }
-
-    /// Watertightness gate: error unless the tessellated part has
-    /// zero open mesh edges. Returns `self` for chaining.
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::NotWatertight`] with the open-edge count.
-    pub fn assert_watertight(self) -> Result<Part, PartError> {
-        let open_edges = self.open_edge_count()?;
-        if open_edges != 0 {
-            return Err(PartError::NotWatertight { open_edges });
-        }
-        Ok(self)
-    }
-
-    /// Export the tessellated part as Wavefront OBJ.
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::Mesh`] on tessellation failure; [`PartError::Io`]
-    /// on write failure.
-    pub fn export_obj(&self, path: impl AsRef<std::path::Path>) -> Result<(), PartError> {
-        let path = path.as_ref();
-        let mesh = self.mesh(&self.gate_tessellation())?;
-        let file = std::fs::File::create(path).map_err(|e| {
-            PartError::NotApplicable(format!("cannot create '{}': {e}", path.display()))
-        })?;
-        let mut writer = std::io::BufWriter::new(file);
-        popkern_mesh::export_obj(&mesh, &mut writer).map_err(|source| PartError::Mesh { source })
-    }
-
-    /// Export the tessellated part as STL (binary by default).
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::Mesh`] on tessellation or write failure.
-    pub fn export_stl(&self, path: impl AsRef<std::path::Path>) -> Result<(), PartError> {
-        let path = path.as_ref();
-        let mesh = self.mesh(&self.gate_tessellation())?;
-        popkern_mesh::export_stl(&mesh, path, true).map_err(|source| PartError::Mesh { source })
+                },
+            )?;
+            let seam_note = if skipped_seams > 0 {
+                format!(" (skipped {skipped_seams} seam edges)")
+            } else {
+                String::new()
+            };
+            let evidence = crate::dressup::measure_blend_evidence(
+                &result.brep,
+                &pre_faces,
+                options.continuity,
+            );
+            let report = crate::dressup::BlendReport {
+                edges_blended: edges.len(),
+                warnings: result
+                    .edge_warnings
+                    .iter()
+                    .map(|(eh, w)| format!("{eh:?}: {w:?}"))
+                    .collect(),
+                corner_patches: result.corner_patches.len(),
+                requested_continuity: options.continuity,
+                continuity: Some(evidence),
+            };
+            self.rebuild_after_blend(
+                result.brep,
+                format!(
+                    "radius {radius} on {} edges: {selection}{seam_note}",
+                    edges.len()
+                ),
+                report,
+            )
+        })
     }
 }
 

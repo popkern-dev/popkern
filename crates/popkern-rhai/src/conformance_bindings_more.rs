@@ -268,6 +268,7 @@ pub(crate) const MORE_BINDINGS: &[Binding] = &[
     b("rename_label", "rename_label", &["old", "new"], &[], &[]),
     b("labels", "labels", &[], &[], &[]),
     b("imprint_class", "imprint_class", &["face"], &[], &[]),
+    b("check", "check", &["profile"], &[], &[]),
     b("feature", "feature", &["id_or_label"], &[], &[]),
     b("features", "features", &[], &[], &[]),
     b(

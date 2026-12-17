@@ -116,11 +116,13 @@ impl PartPartition {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn select(&self, expr: &SetExpr, options: &BoolOptions) -> Result<Part, PartError> {
-        let body = self
-            .partition
-            .select(expr, options)
-            .map_err(boolean_error("partition select"))?;
-        self.part_of(body, "partition select")
+        crate::part_decisions::recorded_part(move || {
+            let body = self
+                .partition
+                .select(expr, options)
+                .map_err(boolean_error("partition select"))?;
+            self.part_of(body, "partition select")
+        })
     }
 
     /// [`PartPartition::select`] as a list of parts: one part, except
@@ -135,12 +137,14 @@ impl PartPartition {
         expr: &SetExpr,
         options: &BoolOptions,
     ) -> Result<Vec<Part>, PartError> {
-        self.partition
-            .select_bodies(expr, options)
-            .map_err(boolean_error("partition select"))?
-            .into_iter()
-            .map(|body| self.part_of(body, "partition select"))
-            .collect()
+        crate::part_decisions::recorded_part(move || {
+            self.partition
+                .select_bodies(expr, options)
+                .map_err(boolean_error("partition select"))?
+                .into_iter()
+                .map(|body| self.part_of(body, "partition select"))
+                .collect()
+        })
     }
 
     /// Every region `expr` keeps as its own part.
@@ -149,15 +153,17 @@ impl PartPartition {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn region_parts(&self, expr: &SetExpr) -> Result<Vec<Part>, PartError> {
-        let cells = self
-            .partition
-            .region_solids(expr)
-            .map_err(boolean_error("partition regions"))?;
-        cells
-            .solids
-            .into_iter()
-            .map(|s| self.part_of(s.body, "partition region"))
-            .collect()
+        crate::part_decisions::recorded_part(move || {
+            let cells = self
+                .partition
+                .region_solids(expr)
+                .map_err(boolean_error("partition regions"))?;
+            cells
+                .solids
+                .into_iter()
+                .map(|s| self.part_of(s.body, "partition region"))
+                .collect()
+        })
     }
 
     fn part_of(
@@ -178,23 +184,26 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn split(&self, tools: &[&Part]) -> Result<Vec<SplitPart>, PartError> {
-        let tolerance = tools.iter().fold(self.tolerance(), |t, p| {
-            crate::part::finer(t, p.tolerance())
-        });
-        let breps: Vec<&popkern_core::topology::BRep> = tools.iter().map(|p| p.brep()).collect();
-        let cut =
-            popkern_bool::split(self.brep(), &breps, tolerance).map_err(boolean_error("split"))?;
-        let mut inputs = vec![self];
-        inputs.extend_from_slice(tools);
-        cut.pieces
-            .into_iter()
-            .map(|p| {
-                Ok(SplitPart {
-                    part: Part::derived(p.body, tolerance, "split", &inputs)?,
-                    inside_tools: p.inside_tools,
+        crate::part_decisions::recorded_part(move || {
+            let tolerance = tools.iter().fold(self.tolerance(), |t, p| {
+                crate::part::finer(t, p.tolerance())
+            });
+            let breps: Vec<&popkern_core::topology::BRep> =
+                tools.iter().map(|p| p.brep()).collect();
+            let cut = popkern_bool::split(self.brep(), &breps, tolerance)
+                .map_err(boolean_error("split"))?;
+            let mut inputs = vec![self];
+            inputs.extend_from_slice(tools);
+            cut.pieces
+                .into_iter()
+                .map(|p| {
+                    Ok(SplitPart {
+                        part: Part::derived(p.body, tolerance, "split", &inputs)?,
+                        inside_tools: p.inside_tools,
+                    })
                 })
-            })
-            .collect()
+                .collect()
+        })
     }
 
     /// This part with its faces split where `tool` crosses them, each
@@ -204,12 +213,14 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn imprint(&self, tool: &Part) -> Result<ImprintedPart, PartError> {
-        let tolerance = crate::part::finer(self.tolerance(), tool.tolerance());
-        let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep(), &tolerance)
-            .map_err(boolean_error("imprint"))?;
-        Ok(ImprintedPart {
-            part: Part::derived(r.imprinted_target, tolerance, "imprint", &[self, tool])?,
-            classes: r.classes,
+        crate::part_decisions::recorded_part(move || {
+            let tolerance = crate::part::finer(self.tolerance(), tool.tolerance());
+            let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep(), &tolerance)
+                .map_err(boolean_error("imprint"))?;
+            Ok(ImprintedPart {
+                part: Part::derived(r.imprinted_target, tolerance, "imprint", &[self, tool])?,
+                classes: r.classes,
+            })
         })
     }
 

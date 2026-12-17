@@ -202,14 +202,23 @@ impl FeatureTree {
                     FeatureEvidence::empty(),
                 ),
             };
+            // A pattern tracks no touched set: every body is read (each
+            // one's kept report is reused while current).
+            let checks = if matches!(fr, FeatureResult::Success { .. }) {
+                crate::feature_checks::feature_checks(body_breps, body_breps.keys().copied())
+            } else {
+                Vec::new()
+            };
             let decisions = recording.finish();
             if matches!(fr, FeatureResult::Success { .. }) {
                 evidence.record_decisions(&decisions);
+                evidence.record_checks(&checks);
             }
             let mut row =
                 FeatureReport::new(id, &label, operation, outcome_of(&fr)).with_evidence(evidence);
             row.elapsed = timer.elapsed();
             row.decisions = decisions;
+            row.checks = checks;
             self.features[id].last_result = Some(fr.clone());
             return Ok(StepPublished {
                 result: fr.clone(),
@@ -343,12 +352,18 @@ impl FeatureTree {
                     touched.insert(host);
                 }
 
+                // Each body the feature touched, read inside its scope:
+                // a check's own decisions belong to the feature.
+                let checks =
+                    crate::feature_checks::feature_checks(body_breps, touched.iter().copied());
                 let decisions = recording.finish();
                 evidence.record_decisions(&decisions);
+                evidence.record_checks(&checks);
                 let mut row = FeatureReport::new(id, &label, operation, ReplayOutcome::Served)
                     .with_evidence(evidence);
                 row.elapsed = timer.elapsed();
                 row.decisions = decisions;
+                row.checks = checks;
                 Ok(StepPublished {
                     result: fr.clone(),
                     last_result: Some(fr),

@@ -314,7 +314,16 @@ fn replay_report_round_trips_through_json() {
     tree.replay(Tolerance::default()).expect("replay");
     let json = serde_json::to_string(tree.last_report()).expect("serialize");
     let back: ReplayReport = serde_json::from_str(&json).expect("deserialize");
-    assert_eq!(&back, tree.last_report());
+    // What is saved round-trips exactly; what belongs to the session
+    // (each row's decision log and check reports) is not saved.
+    assert_eq!(serde_json::to_string(&back).expect("serialize"), json);
+    assert!(back.features.iter().all(|f| f.checks.is_empty()));
+    assert!(
+        tree.last_report()
+            .features
+            .iter()
+            .any(|f| !f.checks.is_empty())
+    );
     assert!(json.contains("\"achieved\":\"G1\""), "{json}");
 }
 

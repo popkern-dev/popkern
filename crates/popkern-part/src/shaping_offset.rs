@@ -21,41 +21,43 @@ impl Part {
         options: &popkern_shell::ShellOptions,
         openings: impl FnOnce(FaceQuery) -> FaceQuery,
     ) -> Result<Part, PartError> {
-        let query = openings(FaceQuery::new());
-        let infos = face_infos(self.brep());
-        let faces = query.resolve(&infos);
-        let selection = query.describe();
-        if faces.is_empty() && !query.empty_permitted() {
-            return Err(PartError::EmptySelection {
-                selection,
-                entity: "faces",
-                available: infos.len(),
-            });
-        }
-        let result = popkern_shell::shell(
-            self.brep(),
-            thickness,
-            direction,
-            &faces,
-            &[],
-            options,
-            self.tolerance(),
-            None,
-        )
-        .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
-        let mut part = Part::from_validated(
-            result.brep,
-            self.tolerance(),
-            "shell",
-            format!(
-                "thickness {thickness}, {direction:?}, {:?}/{:?}, {} openings: {selection}",
-                options.join_style,
-                options.trim_policy,
-                faces.len()
-            ),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+        crate::part_decisions::recorded_part(move || {
+            let query = openings(FaceQuery::new());
+            let infos = face_infos(self.brep());
+            let faces = query.resolve(&infos);
+            let selection = query.describe();
+            if faces.is_empty() && !query.empty_permitted() {
+                return Err(PartError::EmptySelection {
+                    selection,
+                    entity: "faces",
+                    available: infos.len(),
+                });
+            }
+            let result = popkern_shell::shell(
+                self.brep(),
+                thickness,
+                direction,
+                &faces,
+                &[],
+                options,
+                self.tolerance(),
+                None,
+            )
+            .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
+            let mut part = Part::from_validated(
+                result.brep,
+                self.tolerance(),
+                "shell",
+                format!(
+                    "thickness {thickness}, {direction:?}, {:?}/{:?}, {} openings: {selection}",
+                    options.join_style,
+                    options.trim_policy,
+                    faces.len()
+                ),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// Thicken the body symmetrically by ±`thickness`/2 (PK-328).
@@ -64,7 +66,9 @@ impl Part {
     ///
     /// [`PartError::NotApplicable`] carrying the kernel diagnostics.
     pub fn thicken(&self, thickness: f64) -> Result<Part, PartError> {
-        self.thicken_with_options(thickness, &popkern_shell::ShellOptions::default())
+        crate::part_decisions::recorded_part(move || {
+            self.thicken_with_options(thickness, &popkern_shell::ShellOptions::default())
+        })
     }
 
     /// [`Part::thicken`] with the full options knob set.
@@ -77,20 +81,22 @@ impl Part {
         thickness: f64,
         options: &popkern_shell::ShellOptions,
     ) -> Result<Part, PartError> {
-        let result =
-            popkern_shell::thicken::thicken(self.brep(), thickness, options, self.tolerance())
-                .map_err(|e| PartError::NotApplicable(format!("thicken failed: {e}")))?;
-        let mut part = Part::from_validated(
-            result.brep,
-            self.tolerance(),
-            "thicken",
-            format!(
-                "thickness {thickness}, {:?}/{:?}",
-                options.join_style, options.trim_policy
-            ),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+        crate::part_decisions::recorded_part(move || {
+            let result =
+                popkern_shell::thicken::thicken(self.brep(), thickness, options, self.tolerance())
+                    .map_err(|e| PartError::NotApplicable(format!("thicken failed: {e}")))?;
+            let mut part = Part::from_validated(
+                result.brep,
+                self.tolerance(),
+                "thicken",
+                format!(
+                    "thickness {thickness}, {:?}/{:?}",
+                    options.join_style, options.trim_policy
+                ),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// Offset every face of the solid: positive `distance` grows the
@@ -100,7 +106,9 @@ impl Part {
     ///
     /// [`PartError::NotApplicable`] carrying the kernel diagnostics.
     pub fn offset(&self, distance: f64) -> Result<Part, PartError> {
-        self.offset_with_options(distance, &popkern_shell::ShellOptions::default())
+        crate::part_decisions::recorded_part(move || {
+            self.offset_with_options(distance, &popkern_shell::ShellOptions::default())
+        })
     }
 
     /// [`Part::offset`] with the full options knob set.
@@ -113,20 +121,26 @@ impl Part {
         distance: f64,
         options: &popkern_shell::ShellOptions,
     ) -> Result<Part, PartError> {
-        let result =
-            popkern_shell::offset::offset_solid(self.brep(), distance, options, self.tolerance())
-                .map_err(|e| PartError::NotApplicable(format!("offset failed: {e}")))?;
-        let mut part = Part::from_validated(
-            result.brep,
-            self.tolerance(),
-            "offset",
-            format!(
-                "distance {distance}, {:?}/{:?}",
-                options.join_style, options.trim_policy
-            ),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+        crate::part_decisions::recorded_part(move || {
+            let result = popkern_shell::offset::offset_solid(
+                self.brep(),
+                distance,
+                options,
+                self.tolerance(),
+            )
+            .map_err(|e| PartError::NotApplicable(format!("offset failed: {e}")))?;
+            let mut part = Part::from_validated(
+                result.brep,
+                self.tolerance(),
+                "offset",
+                format!(
+                    "distance {distance}, {:?}/{:?}",
+                    options.join_style, options.trim_policy
+                ),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// Hollow with PER-FACE wall thicknesses: faces matched by an
@@ -154,13 +168,15 @@ impl Part {
         overrides: impl FnOnce(ThicknessOverrides) -> ThicknessOverrides,
         openings: impl FnOnce(FaceQuery) -> FaceQuery,
     ) -> Result<Part, PartError> {
-        self.shell_variable_with_options(
-            default_thickness,
-            overrides,
-            popkern_shell::ShellDirection::Inward,
-            &popkern_shell::ShellOptions::default(),
-            openings,
-        )
+        crate::part_decisions::recorded_part(move || {
+            self.shell_variable_with_options(
+                default_thickness,
+                overrides,
+                popkern_shell::ShellDirection::Inward,
+                &popkern_shell::ShellOptions::default(),
+                openings,
+            )
+        })
     }
 
     /// [`Part::shell_variable`] with an explicit direction and the
@@ -177,56 +193,58 @@ impl Part {
         options: &popkern_shell::ShellOptions,
         openings: impl FnOnce(FaceQuery) -> FaceQuery,
     ) -> Result<Part, PartError> {
-        let infos = face_infos(self.brep());
-        let mut face_thicknesses: Vec<(popkern_core::topology::FaceHandle, f64)> = Vec::new();
-        let collected = overrides(ThicknessOverrides {
-            entries: Vec::new(),
-        });
-        for (thickness, query) in collected.entries {
+        crate::part_decisions::recorded_part(move || {
+            let infos = face_infos(self.brep());
+            let mut face_thicknesses: Vec<(popkern_core::topology::FaceHandle, f64)> = Vec::new();
+            let collected = overrides(ThicknessOverrides {
+                entries: Vec::new(),
+            });
+            for (thickness, query) in collected.entries {
+                let faces = query.resolve(&infos);
+                if faces.is_empty() && !query.empty_permitted() {
+                    return Err(PartError::EmptySelection {
+                        selection: query.describe(),
+                        entity: "faces",
+                        available: infos.len(),
+                    });
+                }
+                face_thicknesses.extend(faces.into_iter().map(|fh| (fh, thickness)));
+            }
+            let query = openings(FaceQuery::new());
             let faces = query.resolve(&infos);
+            let selection = query.describe();
             if faces.is_empty() && !query.empty_permitted() {
                 return Err(PartError::EmptySelection {
-                    selection: query.describe(),
+                    selection,
                     entity: "faces",
                     available: infos.len(),
                 });
             }
-            face_thicknesses.extend(faces.into_iter().map(|fh| (fh, thickness)));
-        }
-        let query = openings(FaceQuery::new());
-        let faces = query.resolve(&infos);
-        let selection = query.describe();
-        if faces.is_empty() && !query.empty_permitted() {
-            return Err(PartError::EmptySelection {
-                selection,
-                entity: "faces",
-                available: infos.len(),
-            });
-        }
-        let result = popkern_shell::shell_variable(
-            self.brep(),
-            default_thickness,
-            &face_thicknesses,
-            direction,
-            &faces,
-            options,
-            self.tolerance(),
-            None,
-        )
-        .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
-        let mut part = Part::from_validated(
-            result.brep,
-            self.tolerance(),
-            "shell",
-            format!(
-                "variable thickness (default {default_thickness}, {} overrides), \
+            let result = popkern_shell::shell_variable(
+                self.brep(),
+                default_thickness,
+                &face_thicknesses,
+                direction,
+                &faces,
+                options,
+                self.tolerance(),
+                None,
+            )
+            .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
+            let mut part = Part::from_validated(
+                result.brep,
+                self.tolerance(),
+                "shell",
+                format!(
+                    "variable thickness (default {default_thickness}, {} overrides), \
                  {direction:?}, {} openings: {selection}",
-                face_thicknesses.len(),
-                faces.len()
-            ),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+                    face_thicknesses.len(),
+                    faces.len()
+                ),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// A cheap approximate preview of the offset skin (exact

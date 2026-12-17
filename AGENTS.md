@@ -198,7 +198,17 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   analysis is the table's `Healing` profile and its records carry the
   defect, never a description. A face without a surface is invalid
   (`SurfacePresence` in `validate_all`); an edge without a curve is
-  legal (a tolerant edge) and reported unmeasured. Pairs of faces the
+  legal (a tolerant edge) and reported unmeasured. Every kernel entry
+  point keeps a serving report on the bodies it returns (`kept_report!`
+  as its whole body; `structural_check_entry_points` lists them, with
+  `check_entry_points.txt`); check 9 remembers pairings found on their
+  surface by content (`curve_surface_memo`, passes only). Part reads the
+  kept report and holds its operation's decisions (`Part::decisions`,
+  `check_report`); each replayed feature's row holds the reports of the
+  bodies it touched (`FeatureReport::checks`, a defect a warning row,
+  the feature still serving); script `Model::check`, Rhai `m.check`.
+  Local checks from the journal, which retire the digest, are FD6's
+  (PK-1441, PK-1442). Pairs of faces the
   self-intersection scan marched apart are remembered per thread, keyed
   by both faces' content (surface, loops, pcurves, edges, vertices, their
   tolerances) and the body's tolerance, and answered again without

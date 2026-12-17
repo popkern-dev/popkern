@@ -27,6 +27,7 @@
 //! the same axis mates by construction.
 
 mod drive;
+mod part_holes;
 
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -96,16 +97,18 @@ impl ThreadedRod {
     /// [`FastenerError`] (spec problems, or kernel sweep / boolean /
     /// blend declines with the failing stage named).
     pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
-        wrap(
-            "threaded rod",
-            builders::threaded_rod(&self.params, tolerance),
-            tolerance,
-            format!(
-                "threaded rod M{} × {}",
-                self.params.spec.major_diameter(),
-                self.params.length
-            ),
-        )
+        crate::part_decisions::recorded_part(move || {
+            wrap(
+                "threaded rod",
+                builders::threaded_rod(&self.params, tolerance),
+                tolerance,
+                format!(
+                    "threaded rod M{} × {}",
+                    self.params.spec.major_diameter(),
+                    self.params.length
+                ),
+            )
+        })
     }
 }
 
@@ -177,16 +180,18 @@ impl HexBolt {
     ///
     /// As [`ThreadedRod::build`].
     pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
-        wrap(
-            "hex bolt",
-            builders::hex_bolt(&self.params, tolerance),
-            tolerance,
-            format!(
-                "hex bolt M{} × {}",
-                self.params.spec.major_diameter(),
-                self.params.length
-            ),
-        )
+        crate::part_decisions::recorded_part(move || {
+            wrap(
+                "hex bolt",
+                builders::hex_bolt(&self.params, tolerance),
+                tolerance,
+                format!(
+                    "hex bolt M{} × {}",
+                    self.params.spec.major_diameter(),
+                    self.params.length
+                ),
+            )
+        })
     }
 }
 
@@ -235,16 +240,18 @@ impl SocketCapScrew {
     ///
     /// As [`ThreadedRod::build`].
     pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
-        wrap(
-            "socket cap screw",
-            builders::socket_cap_screw(&self.params, tolerance),
-            tolerance,
-            format!(
-                "socket cap screw M{} × {}",
-                self.params.spec.major_diameter(),
-                self.params.length
-            ),
-        )
+        crate::part_decisions::recorded_part(move || {
+            wrap(
+                "socket cap screw",
+                builders::socket_cap_screw(&self.params, tolerance),
+                tolerance,
+                format!(
+                    "socket cap screw M{} × {}",
+                    self.params.spec.major_diameter(),
+                    self.params.length
+                ),
+            )
+        })
     }
 }
 
@@ -295,16 +302,18 @@ impl CountersunkScrew {
     ///
     /// As [`ThreadedRod::build`].
     pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
-        wrap(
-            "countersunk screw",
-            builders::countersunk_screw(&self.params, tolerance),
-            tolerance,
-            format!(
-                "countersunk screw M{} × {}",
-                self.params.spec.major_diameter(),
-                self.params.length
-            ),
-        )
+        crate::part_decisions::recorded_part(move || {
+            wrap(
+                "countersunk screw",
+                builders::countersunk_screw(&self.params, tolerance),
+                tolerance,
+                format!(
+                    "countersunk screw M{} × {}",
+                    self.params.spec.major_diameter(),
+                    self.params.length
+                ),
+            )
+        })
     }
 }
 
@@ -371,116 +380,13 @@ impl HexNut {
     /// [`FastenerError::ProfileOverlap`] when the clearance consumes
     /// the thread form.
     pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
-        wrap(
-            "hex nut",
-            builders::hex_nut(&self.params, tolerance),
-            tolerance,
-            format!("hex nut M{}", self.params.spec.major_diameter()),
-        )
-    }
-}
-
-impl Part {
-    /// Cut a tapped (threaded) hole: a bore at the internal minor
-    /// diameter plus a real modeled internal thread with the
-    /// requested fit clearance, entered at `origin` along
-    /// `direction` (pointing into the material). See
-    /// [`popkern_fastener::holes::tapped_hole`].
-    ///
-    /// # Errors
-    ///
-    /// [`PartError::Fastener`] for spec/clearance problems; kernel
-    /// boolean diagnostics if a cut declines (the part is unchanged).
-    pub fn tapped_hole(
-        &self,
-        spec: &ThreadSpec,
-        origin: Point3,
-        direction: Vec3,
-        depth: HoleDepth,
-        options: &TapOptions,
-    ) -> Result<Part, PartError> {
-        let mut part = wrap(
-            "tapped hole",
-            popkern_fastener::holes::tapped_hole(
-                self.brep(),
-                spec,
-                origin,
-                direction,
-                depth,
-                options,
-                self.tolerance(),
-            ),
-            self.tolerance(),
-            format!("tapped hole M{}", spec.major_diameter()),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
-    }
-
-    /// Cut a plain clearance hole for a screw of `spec`, with
-    /// optional countersink (flush 90° head) or counterbore (sunk
-    /// socket head). See [`popkern_fastener::holes::clearance_hole`].
-    ///
-    /// # Errors
-    ///
-    /// As [`Part::tapped_hole`].
-    pub fn clearance_hole(
-        &self,
-        spec: &ThreadSpec,
-        origin: Point3,
-        direction: Vec3,
-        depth: HoleDepth,
-        options: &ClearanceHoleOptions,
-    ) -> Result<Part, PartError> {
-        let mut part = wrap(
-            "clearance hole",
-            popkern_fastener::holes::clearance_hole(
-                self.brep(),
-                spec,
-                origin,
-                direction,
-                depth,
-                options,
-                self.tolerance(),
-            ),
-            self.tolerance(),
-            format!("clearance hole M{}", spec.major_diameter()),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
-    }
-
-    /// Cut an external thread onto an existing (cylindrical) shank
-    /// region between `z_from` and `z_to` measured along `direction`
-    /// from `origin`. See
-    /// [`popkern_fastener::holes::external_thread`].
-    ///
-    /// # Errors
-    ///
-    /// As [`Part::tapped_hole`].
-    pub fn external_thread(
-        &self,
-        spec: &ThreadSpec,
-        origin: Point3,
-        direction: Vec3,
-        z_from: f64,
-        z_to: f64,
-    ) -> Result<Part, PartError> {
-        let mut part = wrap(
-            "external thread",
-            popkern_fastener::holes::external_thread(
-                self.brep(),
-                spec,
-                origin,
-                direction,
-                z_from,
-                z_to,
-                self.tolerance(),
-            ),
-            self.tolerance(),
-            format!("external thread M{}", spec.major_diameter()),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+        crate::part_decisions::recorded_part(move || {
+            wrap(
+                "hex nut",
+                builders::hex_nut(&self.params, tolerance),
+                tolerance,
+                format!("hex nut M{}", self.params.spec.major_diameter()),
+            )
+        })
     }
 }

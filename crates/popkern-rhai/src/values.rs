@@ -26,7 +26,81 @@ pub fn report_map(report: &popkern_history::replay_report::ReplayReport) -> Dyna
         "downgraded_blends".into(),
         Dynamic::from_array(report.downgraded_blends().map(to_value).collect()),
     );
+    // What was checked on each body a feature touched (not serialized:
+    // added to each feature's map in order).
+    if let Some(features) = map
+        .get_mut("features")
+        .and_then(|f| f.write_lock::<rhai::Array>())
+    {
+        let mut features = features;
+        for (row, value) in report.features.iter().zip(features.iter_mut()) {
+            if let Some(mut feature) = value.write_lock::<Map>() {
+                feature.insert("checks".into(), checks_array(&row.checks));
+            }
+        }
+    }
     Dynamic::from_map(map)
+}
+
+/// Each body's check report as `#{ body, profile, clean,
+/// clean_where_measured, failed: [#{ check, defects }], skipped:
+/// [#{ check, reason }], unmeasured }` (FD2 S4).
+pub fn checks_array(
+    checks: &[(
+        popkern_history::BodyId,
+        popkern_core::validation::CheckReport,
+    )],
+) -> Dynamic {
+    use popkern_core::validation::CheckOutcome;
+    Dynamic::from_array(
+        checks
+            .iter()
+            .map(|(body, report)| {
+                let mut m = Map::new();
+                m.insert("body".into(), Dynamic::from(i64::from(body.0)));
+                m.insert("profile".into(), format!("{:?}", report.profile()).into());
+                m.insert("clean".into(), report.checked_clean().into());
+                m.insert(
+                    "clean_where_measured".into(),
+                    report.clean_where_measured().into(),
+                );
+                let failed = report
+                    .outcomes()
+                    .iter()
+                    .filter_map(|(check, outcome)| match outcome {
+                        CheckOutcome::Failed { defects, .. } => {
+                            let mut f = Map::new();
+                            f.insert("check".into(), format!("{check:?}").into());
+                            f.insert(
+                                "defects".into(),
+                                Dynamic::from_array(
+                                    defects.iter().map(|d| d.to_string().into()).collect(),
+                                ),
+                            );
+                            Some(Dynamic::from_map(f))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                m.insert("failed".into(), Dynamic::from_array(failed));
+                let skipped = report
+                    .skipped()
+                    .map(|(check, reason)| {
+                        let mut s = Map::new();
+                        s.insert("check".into(), format!("{check:?}").into());
+                        s.insert("reason".into(), format!("{reason:?}").into());
+                        Dynamic::from_map(s)
+                    })
+                    .collect();
+                m.insert("skipped".into(), Dynamic::from_array(skipped));
+                m.insert(
+                    "unmeasured".into(),
+                    Dynamic::from(report.unmeasured().count() as i64),
+                );
+                Dynamic::from_map(m)
+            })
+            .collect(),
+    )
 }
 
 /// A parameter row as `#{ name, value, unit, expression, bounds, read_only }`.
