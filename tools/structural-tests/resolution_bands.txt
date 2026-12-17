@@ -1,0 +1,38 @@
+# Named local bands: library files that build a Tolerance with another
+# value than the kernel's resolution (structural_resolution_authority,
+# FD3 docs/architecture/fixed-resolution.md). `path count reason`.
+# "operation linear" sites carry the larger of the operands' body
+# tolerances (PK-1180) into a predicate taking a Tolerance; they become
+# the resolution itself when bodies lose their tolerance (stage S4).
+crates/popkern-assembly/src/interference.rs 1 an interference clearance (a modelling length, renamed a clearance in S4) handed to the intersection as its reach
+crates/popkern-assembly/src/interference_contact.rs 1 an interference clearance (as interference.rs) for the contact reading
+crates/popkern-assembly/src/step_import.rs 1 transitional: the imported solids' coarsest body tolerance as the document's (removed with document tolerances, S3)
+crates/popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_inner.rs 1 the cap fit's own tolerance handed to the chart service's collapsed-row query
+crates/popkern-blend/src/types.rs 2 soft supports: the operation's relaxed support band (linear and angular times the soft-support factor), a declared option with its warning
+crates/popkern-bool/src/clip/clip_boundary_coincident.rs 1 operation linear (larger of two body tolerances)
+crates/popkern-bool/src/complex/spans.rs 1 operation linear as a reach carrier
+crates/popkern-bool/src/merge/walk/chart_singular_nodes.rs 2 a chart query at the caller's reach (singular row within linear)
+crates/popkern-bool/src/tolerance_zone/anchor.rs 1 operation linear as the vertex table's reach carrier
+crates/popkern-bool/src/tolerance_zone/candidates.rs 2 operation linear as the vertex table's reach and own-tolerance reading
+crates/popkern-bool/src/tolerance_zone/contact_candidates.rs 1 operation linear as the contact reading's reach
+crates/popkern-bool/src/tolerance_zone/incidence.rs 1 operation linear as the incidence reach
+crates/popkern-bool/src/tolerance_zone/meetings_candidates.rs 1 operation linear as the meeting search's reach
+crates/popkern-bool/src/tolerance_zone/meetings_tangent.rs 2 operation linear as the tangent meeting's reach
+crates/popkern-core/src/geometry/gregory/ring_pair_crossing.rs 1 the patch-crossing test's caller tolerance, floored at the resolution, for the surface intersector
+crates/popkern-core/src/geometry/gregory/ring_pair_crossing_bounded.rs 1 as ring_pair_crossing.rs, the bounded form
+crates/popkern-core/src/geometry/gregory/self_intersection.rs 1 the self-intersection test's caller tolerance, floored at the resolution, for the surface intersector
+crates/popkern-core/src/geometry/intersection/touch_ring.rs 1 the tangency band at the caller's linear (a touch's band)
+crates/popkern-core/src/geometry/polyhedral_spline/complex_weld_t_junction.rs 1 the weld's own tolerance (a polyhedral weld option)
+crates/popkern-core/src/topology/radial_order/mod.rs 1 the tangency band at the order's scale linear
+crates/popkern-core/src/validation/interior_overlap_samples.rs 3 a conservative screen at twice the body's linear (angular and parametric carried)
+crates/popkern-core/src/validation/self_intersection_pair_scan.rs 3 a conservative screen at twice the body's linear (angular and parametric carried)
+crates/popkern-core/src/validation/self_intersection_uv_polygon.rs 1 a chart query at the caller's linear (singular row)
+crates/popkern-io/src/step/import.rs 1 the resolution in the file's length units (geometry maps in them; scaled back by mapping/units.rs)
+crates/popkern-io/src/step/mapping/topology/mod.rs 1 the file's trim allowance where it rescues data (PK-639), a stamp rescue band
+crates/popkern-io/src/step/mapping/units.rs 1 the file-unit tolerance scaled back to kernel units with the geometry
+crates/popkern-script/src/model.rs 2 transitional: a document's build tolerance (Model::with_tolerance), removed at the flip (S3)
+crates/popkern-script/src/model_units.rs 2 transitional: PK-462's unit scaling of the document tolerance, removed at the flip (S3)
+crates/popkern-shell/src/lib.rs 1 a stage working at a quarter of the operation's linear
+crates/popkern-shell/src/midplane.rs 1 a stage working at a quarter of the operation's linear
+crates/popkern-shell/src/offset.rs 1 a stage working at a quarter of the operation's linear
+crates/popkern-shell/src/thicken.rs 1 a stage working at a quarter of the operation's linear

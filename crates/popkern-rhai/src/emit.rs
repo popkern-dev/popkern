@@ -8,7 +8,6 @@
 
 use std::collections::BTreeSet;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_history::config::ParamOverride;
 use popkern_history::feature::{Feature, OperationMode};
 use popkern_history::node::BodyId;
@@ -72,21 +71,12 @@ impl Emitter {
         self.out.push('\n');
     }
 
-    /// The document's unit (literal lengths are spelled in it) and its
-    /// tolerance, as `model()` takes it: the metre model's tolerance,
-    /// which the unit scales.
+    /// The document's unit, as `model()` takes it (literal lengths are
+    /// spelled in it); the resolution is the kernel's, never the
+    /// document's.
     fn header(&mut self, model: &Model) {
-        let unit = model.length_unit();
-        let tolerance = model.tolerance().linear() / unit.to_si(1.0);
-        let name = unit_name(unit);
-        if (tolerance - Tolerance::default().linear()).abs() <= 1e-12 * tolerance {
-            self.line(&format!("let m = model(#{{ unit: \"{name}\" }});"));
-        } else {
-            self.line(&format!(
-                "let m = model(#{{ unit: \"{name}\", tolerance: {} }});",
-                float(tolerance)
-            ));
-        }
+        let name = unit_name(model.length_unit());
+        self.line(&format!("let m = model(#{{ unit: \"{name}\" }});"));
     }
 
     fn globals(&mut self, model: &Model) -> Result<(), EmitError> {

@@ -2,8 +2,9 @@
 //!
 //! [`Tolerance`] encapsulates six precision thresholds with a strict ordering
 //! invariant: `numerical_floor < solver < linear`. Fields are private; access
-//! via getter methods and construct via [`Default`], builder methods,
-//! [`Tolerance::from_model_scale`], or [`Tolerance::preset`].
+//! via getter methods. [`Default`] is the kernel's one resolution
+//! ([`crate::resolution`]); the builders make the named local bands an
+//! operation works in (listed by `structural_resolution_authority`).
 
 use crate::geometry::Point3;
 use serde::{Deserialize, Serialize};
@@ -15,25 +16,6 @@ use serde::{Deserialize, Serialize};
 /// off, and faces 1e-6 apart on a turned 10 unit block 1.8e-9 over.
 /// A part in a million of the tolerance covers coordinates to 10^4.
 pub(crate) const LINEAR_ROUNDING: f64 = 1e-6;
-
-/// Named tolerance presets for common workflows.
-///
-/// Use with [`Tolerance::preset`] to create a tolerance scaled to model size.
-///
-/// | Preset | linear | solver | approximation |
-/// |---|---|---|---|
-/// | Draft | 1e-4 | 1e-8 | 1e-3 |
-/// | Standard | 1e-6 | 1e-10 | 1e-5 |
-/// | Fine | 1e-8 | 1e-12 | 1e-7 |
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum TolerancePreset {
-    /// Coarse -- fast operations, lower quality. For draft/preview work.
-    Draft,
-    /// Balanced precision and performance. Default for most workflows.
-    Standard,
-    /// High precision, slower operations. For final production geometry.
-    Fine,
-}
 
 /// Tolerance values for geometric comparisons.
 ///
@@ -79,7 +61,7 @@ fn default_numerical_floor() -> f64 {
     1e-14
 }
 fn default_solver() -> f64 {
-    1e-10
+    crate::resolution::LINEAR * 1e-4
 }
 fn default_approximation() -> f64 {
     1e-5
@@ -89,8 +71,8 @@ impl Default for Tolerance {
     fn default() -> Self {
         Self {
             numerical_floor: 1e-14,
-            solver: 1e-10,
-            linear: 1e-6,
+            solver: crate::resolution::LINEAR * 1e-4,
+            linear: crate::resolution::LINEAR,
             angular: 1e-4,
             parametric_base: 1e-8,
             approximation: 1e-5,
@@ -292,55 +274,6 @@ impl Tolerance {
 // ---------------------------------------------------------------------------
 
 impl Tolerance {
-    /// Derive tolerance from model bounding-box diagonal.
-    ///
-    /// Linear tolerance is 1 ppm of the diagonal, with a floor of 1e-12 for
-    /// tiny models. Other fields scale proportionally.
-    pub fn from_model_scale(diagonal: f64) -> Self {
-        let linear = (diagonal * 1e-6).max(1e-12);
-        Self {
-            numerical_floor: 1e-14,
-            solver: linear * 1e-4,
-            linear,
-            angular: 1e-4,
-            parametric_base: linear * 0.01,
-            approximation: linear * 10.0,
-        }
-    }
-
-    /// Create from a named preset, optionally scaled to model size.
-    ///
-    /// When `model_diagonal` is `Some`, the preset's linear tolerance is
-    /// further scaled by the model's size relative to Standard (1 m diagonal).
-    pub fn preset(preset: TolerancePreset, model_diagonal: Option<f64>) -> Self {
-        let base = match preset {
-            TolerancePreset::Draft => Self {
-                numerical_floor: 1e-14,
-                solver: 1e-8,
-                linear: 1e-4,
-                angular: 1e-4,
-                parametric_base: 1e-8,
-                approximation: 1e-3,
-            },
-            TolerancePreset::Standard => Self::default(),
-            TolerancePreset::Fine => Self {
-                numerical_floor: 1e-14,
-                solver: 1e-12,
-                linear: 1e-8,
-                angular: 1e-4,
-                parametric_base: 1e-8,
-                approximation: 1e-7,
-            },
-        };
-        match model_diagonal {
-            Some(d) => {
-                let scale_factor = d; // relative to 1m reference
-                base.scale(scale_factor)
-            }
-            None => base,
-        }
-    }
-
     /// Scale distance-based precision values for unit conversion.
     ///
     /// Three fields are invariant under unit scaling:

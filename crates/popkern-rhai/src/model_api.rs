@@ -4,7 +4,6 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_history::deferred_certification::ContinuityCertification;
 use popkern_history::feature::FaceClass;
 use popkern_history::unit::Unit;
@@ -55,23 +54,16 @@ impl ScriptModel {
     }
 }
 
-const MODEL_OPTIONS: &[&str] = &["unit", "tolerance"];
+const MODEL_OPTIONS: &[&str] = &["unit"];
 
 fn new_model(
     options: &Dynamic,
     certification: ContinuityCertification,
 ) -> Result<ScriptModel, Box<EvalAltResult>> {
     let options = Options::parse("model", options, MODEL_OPTIONS)?;
-    let mut model = match options.with("tolerance", args::float)? {
-        Some(t) if t > 0.0 => Model::with_tolerance(Tolerance::default().with_linear(t)),
-        Some(t) => {
-            return Err(argument_error(
-                "tolerance",
-                format!("must be positive, got {t}"),
-            ));
-        }
-        None => Model::new(),
-    };
+    // The kernel holds one resolution: a model does not choose one
+    // (docs/architecture/fixed-resolution.md).
+    let mut model = Model::new();
     if let Some(unit) = options.with("unit", args::unit)? {
         model = model.unit(unit);
     }
