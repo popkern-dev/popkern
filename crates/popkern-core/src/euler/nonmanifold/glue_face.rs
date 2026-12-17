@@ -56,113 +56,151 @@ impl BRep {
         keep: FaceHandle,
         gone: FaceHandle,
     ) -> Result<GlueFaceResult, EulerError> {
-        if !self.faces.contains_key(keep) || !self.faces.contains_key(gone) || keep == gone {
-            return Err(EulerError::FacesDoNotMatch { keep, gone });
-        }
-        let pairs = self.pair_face_fins(keep, gone)?;
-        let tolerance = self.tolerance.linear();
-        let bulge = self.surface_gap(keep, gone);
-        // Within the tolerance with its rounding allowance (PK-1131).
-        if bulge > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
-            return Err(EulerError::NotCoincident {
-                distance: bulge,
-                tolerance,
-            });
-        }
-        let (k, g) = (self.faces[keep].clone(), self.faces[gone].clone());
-        let region = |s: ShellHandle| self.shells.get(s).map(|s| s.region);
-        // The sides facing each other lie in one region; the face keeps
-        // its other side and takes the glued-away face's other one.
-        let fronts = region(k.front).is_some() && region(k.front) == region(g.front);
-        let backs = region(k.back).is_some() && region(k.back) == region(g.back);
-        let between = match (fronts, backs) {
-            (true, _) => FaceSide::Front,
-            (false, true) => FaceSide::Back,
-            _ => return Err(EulerError::FacesNotFacing { keep, gone }),
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                crate::euler::contract::loop_seeds(
+                    self,
+                    &[
+                        crate::euler::contract::face_loops(self, keep),
+                        crate::euler::contract::face_loops(self, gone),
+                    ]
+                    .concat(),
+                ),
+                Vec::new(),
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
         };
-        let mut work = self.clone();
-        let mut merged_edges = Vec::new();
-        let mut edges = BTreeSet::new();
-        for &(kf, gf) in &pairs {
-            let (ek, eg) = (work.half_edges[kf].edge, work.half_edges[gf].edge);
-            edges.insert(ek);
-            let rest: Vec<_> = work
-                .radial_fins(eg)
-                .into_iter()
-                .filter(|&f| f != gf)
-                .collect();
-            work.keep_first_fin_off(eg, gf);
-            work.remove_half_edge_reanchored(gf);
-            if ek != eg {
-                for &f in &rest {
-                    work.half_edges[f].edge = ek;
+        let result = (|| {
+            if !self.faces.contains_key(keep) || !self.faces.contains_key(gone) || keep == gone {
+                return Err(EulerError::FacesDoNotMatch { keep, gone });
+            }
+            let pairs = self.pair_face_fins(keep, gone)?;
+            let tolerance = self.tolerance.linear();
+            let bulge = self.surface_gap(keep, gone);
+            // Within the tolerance with its rounding allowance (PK-1131).
+            if bulge > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
+                return Err(EulerError::NotCoincident {
+                    distance: bulge,
+                    tolerance,
+                });
+            }
+            let (k, g) = (self.faces[keep].clone(), self.faces[gone].clone());
+            let region = |s: ShellHandle| self.shells.get(s).map(|s| s.region);
+            // The sides facing each other lie in one region; the face keeps
+            // its other side and takes the glued-away face's other one.
+            let fronts = region(k.front).is_some() && region(k.front) == region(g.front);
+            let backs = region(k.back).is_some() && region(k.back) == region(g.back);
+            let between = match (fronts, backs) {
+                (true, _) => FaceSide::Front,
+                (false, true) => FaceSide::Back,
+                _ => return Err(EulerError::FacesNotFacing { keep, gone }),
+            };
+            let mut work = self.clone();
+            let mut merged_edges = Vec::new();
+            let mut edges = BTreeSet::new();
+            for &(kf, gf) in &pairs {
+                let (ek, eg) = (work.half_edges[kf].edge, work.half_edges[gf].edge);
+                edges.insert(ek);
+                let rest: Vec<_> = work
+                    .radial_fins(eg)
+                    .into_iter()
+                    .filter(|&f| f != gf)
+                    .collect();
+                work.keep_first_fin_off(eg, gf);
+                work.remove_half_edge_reanchored(gf);
+                if ek != eg {
+                    for &f in &rest {
+                        work.half_edges[f].edge = ek;
+                    }
+                    let mut ring = work.radial_fins(ek);
+                    ring.extend(rest);
+                    let order = work
+                        .radial_order_with_sense(ek, ring, &self.tolerance)
+                        .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
+                    let ring: Vec<_> = order.iter().map(|&(f, _)| f).collect();
+                    work.link_ring(&ring);
+                    work.edges.remove(eg);
+                    merged_edges.push(eg);
                 }
-                let mut ring = work.radial_fins(ek);
-                ring.extend(rest);
+            }
+            for l in std::iter::once(g.outer_loop).chain(g.inner_loops.iter().copied()) {
+                work.loops.remove(l);
+            }
+            work.faces.remove(gone);
+            work.remove_face_use_pcurves_on(gone);
+            let old: BTreeSet<ShellHandle> = match between {
+                FaceSide::Front => {
+                    work.faces[keep].front = g.back;
+                    [k.front, g.front].into()
+                }
+                FaceSide::Back => {
+                    work.faces[keep].back = g.front;
+                    [k.back, g.back].into()
+                }
+            };
+            let mut joins = Vec::new();
+            let mut adopt = Vec::new();
+            for &e in &edges {
                 let order = work
-                    .radial_order_with_sense(ek, ring, &self.tolerance)
-                    .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
-                let ring: Vec<_> = order.iter().map(|&(f, _)| f).collect();
-                work.link_ring(&ring);
-                work.edges.remove(eg);
-                merged_edges.push(eg);
+                    .radial_order_with_sense(e, work.radial_fins(e), &self.tolerance)
+                    .map_err(|err| EulerError::RadialOrder(Box::new(err)))?;
+                let wedge = work.wedge_joins(e, &order)?;
+                joins.extend(wedge.joins);
+                adopt.extend(wedge.adopt);
             }
-        }
-        for l in std::iter::once(g.outer_loop).chain(g.inner_loops.iter().copied()) {
-            work.loops.remove(l);
-        }
-        work.faces.remove(gone);
-        work.remove_face_use_pcurves_on(gone);
-        let old: BTreeSet<ShellHandle> = match between {
-            FaceSide::Front => {
-                work.faces[keep].front = g.back;
-                [k.front, g.front].into()
-            }
-            FaceSide::Back => {
-                work.faces[keep].back = g.front;
-                [k.back, g.back].into()
-            }
-        };
-        let mut joins = Vec::new();
-        let mut adopt = Vec::new();
-        for &e in &edges {
-            let order = work
-                .radial_order_with_sense(e, work.radial_fins(e), &self.tolerance)
-                .map_err(|err| EulerError::RadialOrder(Box::new(err)))?;
-            let wedge = work.wedge_joins(e, &order)?;
-            joins.extend(wedge.joins);
-            adopt.extend(wedge.adopt);
-        }
-        work.adopt_shells(&adopt);
-        let mut removed_shells = work.join_shells(joins);
-        for shell in old {
-            if !work.shells.contains_key(shell) {
-                continue;
-            }
-            let region = work.shells[shell].region;
-            if !work.shell_has_faces(shell)
-                && work.shells[shell].wire_edges.is_empty()
-                && work.shells[shell].acorn.is_none()
-            {
-                work.shells.remove(shell);
-                removed_shells.push(shell);
-                if region != work.outside && work.region_shells(region).is_empty() {
-                    work.regions.remove(region);
-                } else if work.regions.get(region).is_some_and(|r| r.shell == shell) {
+            work.adopt_shells(&adopt);
+            let mut removed_shells = work.join_shells(joins);
+            for shell in old {
+                if !work.shells.contains_key(shell) {
+                    continue;
+                }
+                let region = work.shells[shell].region;
+                if !work.shell_has_faces(shell)
+                    && work.shells[shell].wire_edges.is_empty()
+                    && work.shells[shell].acorn.is_none()
+                {
+                    work.shells.remove(shell);
+                    removed_shells.push(shell);
+                    if region != work.outside && work.region_shells(region).is_empty() {
+                        work.regions.remove(region);
+                    } else if work.regions.get(region).is_some_and(|r| r.shell == shell) {
+                        return Err(EulerError::UnglueSplitsRegion { region });
+                    }
+                    continue;
+                }
+                if !work.separate_shell_pieces(shell).is_empty() && region != work.outside {
                     return Err(EulerError::UnglueSplitsRegion { region });
                 }
-                continue;
             }
-            if !work.separate_shell_pieces(shell).is_empty() && region != work.outside {
-                return Err(EulerError::UnglueSplitsRegion { region });
-            }
+            *self = work;
+            Ok(GlueFaceResult {
+                face: keep,
+                merged_edges,
+                removed_shells,
+            })
+        })();
+        if let Ok(r) = &result {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::GlueFaces,
+                &before,
+                &crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, r.face),
+                ),
+                &[],
+            );
         }
-        *self = work;
-        Ok(GlueFaceResult {
-            face: keep,
-            merged_edges,
-            removed_shells,
-        })
+        result
     }
 
     /// Split internal face `face` (a solid region behind each side, in

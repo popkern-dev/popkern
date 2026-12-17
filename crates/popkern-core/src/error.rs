@@ -3,8 +3,10 @@
 use crate::topology::{EdgeHandle, FaceHandle};
 use thiserror::Error;
 
+mod postcondition;
 mod validation_error;
 mod validation_reasons;
+pub use postcondition::{PostconditionDefect, TopologyOperation};
 pub use validation_error::{RegionDefect, ValidationError};
 pub use validation_reasons::{DanglingKind, VertexLoopRefusal};
 
@@ -81,6 +83,17 @@ pub enum CoreError {
     /// A topological precondition was not met.
     #[error("precondition failed: {0}")]
     PreconditionFailed(String),
+
+    /// A topology operator's change broke what it guarantees: its
+    /// entity counts or a link it wrote (FD2 S5). A kernel defect, not a
+    /// property of the input.
+    #[error("{operation:?} broke its postconditions: {defects:?}")]
+    Postcondition {
+        /// The operator.
+        operation: TopologyOperation,
+        /// What broke.
+        defects: Vec<PostconditionDefect>,
+    },
 
     /// A geometric operation violates tolerance.
     #[error("tolerance violation: {0}")]

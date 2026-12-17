@@ -68,10 +68,41 @@ impl BRep {
         v1: VertexHandle,
         curve: CurveOnEdge,
     ) -> Result<ImprintedEdge, EulerError> {
-        let mut work = self.clone();
-        let made = work.apply_imprint(face, v0, v1, curve)?;
-        *self = work;
-        Ok(made)
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, face),
+                ),
+                vec![v0, v1],
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
+        };
+        let result = (|| {
+            let mut work = self.clone();
+            let made = work.apply_imprint(face, v0, v1, curve)?;
+            *self = work;
+            Ok(made)
+        })();
+        if let Ok(r) = &result {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::ImprintEdge,
+                &before,
+                &self.edge_fins(r.edge),
+                &[v0, v1],
+            );
+        }
+        result
     }
 
     fn apply_imprint(

@@ -16,6 +16,9 @@ parallel = ["dep:rayon"]
 # Negative controls (foundations plan W6.4): `mechanism::with_disabled`,
 # for the crates' own tests and the corpus; never in a release build.
 negative-controls = []
+# Topology operators that change a body in place check the links they
+# wrote, as debug builds do, in a release build (FD2 S5).
+topology-checks = []
 
 [dependencies]
 popkern-math = { path = "../popkern-math" }

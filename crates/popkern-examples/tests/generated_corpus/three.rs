@@ -131,6 +131,8 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
     ];
     for (name, expr, folded) in cases {
         let nary = nary_boolean(&[a, b, c], &expr, tol, &opts);
+        super::checks::checks_line((name, "nary"), &nary);
+        super::checks::checks_line((name, "folded"), &folded);
         let check = |r: &Result<BRep, BoolError>,
                      path: &str,
                      fail: &mut dyn FnMut(&'static str, String)|

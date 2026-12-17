@@ -434,6 +434,13 @@ fn copy_component_brep(
     for (old, edge) in &src.edges {
         out.edges[edges[&old]].half_edge = half_edges[&edge.half_edge];
     }
+    // Each vertex's outgoing half-edge, through the same map: copied as
+    // it stood, it named a half-edge of the source body (PK-1443).
+    for (old, vertex) in &src.vertices {
+        if let Some(&outgoing) = half_edges.get(&vertex.outgoing) {
+            out.vertices[vertices[&old]].outgoing = outgoing;
+        }
+    }
     for (old, half_edge) in &src.half_edges {
         let new = half_edges[&old];
         out.set_fin_origin(new, vertices[&half_edge.origin]);
@@ -486,3 +493,7 @@ fn brep_boundary_segments(
 fn reversed_endpoint_gap(a: BoundarySegment, b: BoundarySegment) -> f64 {
     a.start.distance_to(&b.end).max(a.end.distance_to(&b.start))
 }
+
+#[cfg(test)]
+#[path = "complex_weld_tests.rs"]
+mod tests;

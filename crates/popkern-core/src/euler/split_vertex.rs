@@ -58,6 +58,19 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let result = candidate.apply_split_vertex(he_first, he_last, position)?;
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> =
+                [he_first, he_last, result.half_edge, result.half_edge_twin].to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::SplitVertex,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_split_vertex_postconditions(before, &result)?;
         *self = candidate;
         Ok(result)
@@ -219,7 +232,7 @@ impl BRep {
         result: &SplitVertexResult,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "split_vertex",
+            crate::error::TopologyOperation::SplitVertex,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::mev(),
@@ -270,10 +283,6 @@ impl BRep {
         if self.loops.contains_key(c_uv.loop_) {
             verify_loop_contains_half_edges(self, c_uv.loop_, &[result.half_edge_twin])?;
         }
-        self.validate_half_edge_pairing().map_err(CoreError::from)?;
-        self.validate_half_edge_cycles().map_err(CoreError::from)?;
-        self.validate_vertex_consistency()
-            .map_err(CoreError::from)?;
         self.validate_manifold_edges().map_err(CoreError::from)
     }
 }

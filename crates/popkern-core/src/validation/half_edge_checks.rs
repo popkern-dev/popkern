@@ -10,26 +10,10 @@ impl BRep {
     /// `prev.next` are this fin), so walking the ring visits each fin
     /// once whatever its length.
     pub fn validate_half_edge_pairing(&self) -> Result<(), ValidationError> {
-        use slotmap::Key;
-        for (he_handle, he_data) in &self.half_edges {
-            let ring = he_data.ring;
-            if ring.next.is_null() && ring.prev.is_null() {
-                continue;
-            }
-            let broken = || ValidationError::BrokenTwin {
-                half_edge: he_handle,
-            };
-            let next = self.half_edges.get(ring.next).ok_or_else(broken)?;
-            let prev = self.half_edges.get(ring.prev).ok_or_else(broken)?;
-            if next.ring.prev != he_handle
-                || prev.ring.next != he_handle
-                || next.edge != he_data.edge
-                || prev.edge != he_data.edge
-            {
-                return Err(broken());
-            }
+        match self.half_edges.keys().find_map(|h| self.pairing_defect(h)) {
+            Some(defect) => Err(defect),
+            None => Ok(()),
         }
-        Ok(())
     }
 
     /// Check 3: Following `next` from any half-edge must return to the start
@@ -103,32 +87,13 @@ impl BRep {
     /// and construction residuals are out of scope, as for the cycle
     /// check.
     pub fn validate_loop_junctions(&self) -> Result<(), ValidationError> {
-        for (he_handle, he) in &self.half_edges {
-            if self.is_free_edge(he.edge)
-                || self.half_edge_is_construction_residual_for_cycle_validation(he)
-            {
-                continue;
-            }
-            let (Some(twin), Some(next)) = (
-                he.mate().and_then(|m| self.half_edges.get(m)),
-                self.half_edges.get(he.next),
-            ) else {
-                continue; // pairing and cycle checks own missing handles
-            };
-            if twin.origin != next.origin {
-                return Err(ValidationError::LoopJunctionMismatch {
-                    half_edge: he_handle,
-                    next: he.next,
-                    loop_: he.loop_,
-                    end: twin.origin,
-                    next_origin: next.origin,
-                });
-            }
+        match self.half_edges.keys().find_map(|h| self.junction_defect(h)) {
+            Some(defect) => Err(defect),
+            None => Ok(()),
         }
-        Ok(())
     }
 
-    fn half_edge_is_construction_residual_for_cycle_validation(
+    pub(super) fn half_edge_is_construction_residual_for_cycle_validation(
         &self,
         half_edge: &crate::topology::HalfEdge,
     ) -> bool {
@@ -160,28 +125,14 @@ impl BRep {
         for (_, he) in &self.half_edges {
             has_incident.insert(he.origin, ());
         }
-        for (v_handle, v_data) in &self.vertices {
-            let outgoing = v_data.outgoing;
-            if !self.half_edges.contains_key(outgoing) {
-                if outgoing != crate::topology::HalfEdgeHandle::default()
-                    || has_incident.contains_key(v_handle)
-                {
-                    return Err(ValidationError::InconsistentVertex {
-                        vertex: v_handle,
-                        half_edge: outgoing,
-                    });
-                }
-                continue;
-            }
-            let he_data = &self.half_edges[outgoing];
-            if he_data.origin != v_handle {
-                return Err(ValidationError::InconsistentVertex {
-                    vertex: v_handle,
-                    half_edge: outgoing,
-                });
-            }
+        match self
+            .vertices
+            .keys()
+            .find_map(|v| self.vertex_defect(v, has_incident.contains_key(v)))
+        {
+            Some(defect) => Err(defect),
+            None => Ok(()),
         }
-        Ok(())
     }
 }
 

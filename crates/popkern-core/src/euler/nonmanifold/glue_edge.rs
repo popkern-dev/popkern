@@ -60,64 +60,92 @@ impl BRep {
         keep: EdgeHandle,
         gone: EdgeHandle,
     ) -> Result<GlueEdgeResult, EulerError> {
-        for e in [keep, gone] {
-            if !self.edges.contains_key(e) {
-                return Err(EulerError::UnknownEdge(e));
-            }
-            if self.radial_fins(e).is_empty() {
-                return Err(EulerError::NotAFaceEdge { edge: e });
-            }
-        }
-        if keep == gone {
-            return Err(EulerError::SameEdge { edge: keep });
-        }
-        let ends = |e| self.edge_vertices(e);
-        let (k, g) = (ends(keep), ends(gone));
-        let same_ends = match (k, g) {
-            (Some((a, b)), Some((c, d))) => (a == c && b == d) || (a == d && b == c),
-            _ => false,
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                [self.edge_fins(keep), self.edge_fins(gone)].concat(),
+                Vec::new(),
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
         };
-        if !same_ends {
-            return Err(EulerError::EdgeEndsDiffer { keep, gone });
-        }
-        let distance = self.curve_distance(gone, keep);
-        let tolerance = self
-            .tolerance
-            .linear()
-            .max(self.edges[keep].tolerance.unwrap_or(0.0))
-            .max(self.edges[gone].tolerance.unwrap_or(0.0));
-        // Within the tolerance with its rounding allowance, as every
-        // placement decision reads it (PK-1131).
-        if distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
-            return Err(EulerError::NotCoincident {
+        let result = (|| {
+            for e in [keep, gone] {
+                if !self.edges.contains_key(e) {
+                    return Err(EulerError::UnknownEdge(e));
+                }
+                if self.radial_fins(e).is_empty() {
+                    return Err(EulerError::NotAFaceEdge { edge: e });
+                }
+            }
+            if keep == gone {
+                return Err(EulerError::SameEdge { edge: keep });
+            }
+            let ends = |e| self.edge_vertices(e);
+            let (k, g) = (ends(keep), ends(gone));
+            let same_ends = match (k, g) {
+                (Some((a, b)), Some((c, d))) => (a == c && b == d) || (a == d && b == c),
+                _ => false,
+            };
+            if !same_ends {
+                return Err(EulerError::EdgeEndsDiffer { keep, gone });
+            }
+            let distance = self.curve_distance(gone, keep);
+            let tolerance = self
+                .tolerance
+                .linear()
+                .max(self.edges[keep].tolerance.unwrap_or(0.0))
+                .max(self.edges[gone].tolerance.unwrap_or(0.0));
+            // Within the tolerance with its rounding allowance, as every
+            // placement decision reads it (PK-1131).
+            if distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
+                return Err(EulerError::NotCoincident {
+                    distance,
+                    tolerance,
+                });
+            }
+            let mut fins = self.radial_fins(keep);
+            fins.extend(self.radial_fins(gone));
+            let order = self
+                .radial_order_with_sense(keep, fins, &self.tolerance)
+                .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
+            let joins = self.wedge_joins(keep, &order)?;
+            // Every check passed: rewire.
+            let ring: Vec<HalfEdgeHandle> = order.iter().map(|&(f, _)| f).collect();
+            for &f in &ring {
+                self.half_edges[f].edge = keep;
+            }
+            self.link_ring(&ring);
+            self.edges.remove(gone);
+            // The kept edge's tube holds the glued-away copy (its fins'
+            // images now on it), and its vertices' balls the tube (tolerance
+            // policy).
+            self.settle_edge(keep, distance);
+            self.adopt_shells(&joins.adopt);
+            let merged_shells = self.join_shells(joins.joins);
+            Ok(GlueEdgeResult {
                 distance,
-                tolerance,
-            });
+                ring,
+                merged_shells,
+            })
+        })();
+        if let Ok(r) = &result {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::GlueEdges,
+                &before,
+                &r.ring.clone(),
+                &[],
+            );
         }
-        let mut fins = self.radial_fins(keep);
-        fins.extend(self.radial_fins(gone));
-        let order = self
-            .radial_order_with_sense(keep, fins, &self.tolerance)
-            .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
-        let joins = self.wedge_joins(keep, &order)?;
-        // Every check passed: rewire.
-        let ring: Vec<HalfEdgeHandle> = order.iter().map(|&(f, _)| f).collect();
-        for &f in &ring {
-            self.half_edges[f].edge = keep;
-        }
-        self.link_ring(&ring);
-        self.edges.remove(gone);
-        // The kept edge's tube holds the glued-away copy (its fins'
-        // images now on it), and its vertices' balls the tube (tolerance
-        // policy).
-        self.settle_edge(keep, distance);
-        self.adopt_shells(&joins.adopt);
-        let merged_shells = self.join_shells(joins.joins);
-        Ok(GlueEdgeResult {
-            distance,
-            ring,
-            merged_shells,
-        })
+        result
     }
 
     /// Split the consecutive run `fins` of `edge`'s ring off onto a new

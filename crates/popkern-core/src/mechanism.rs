@@ -58,11 +58,15 @@ pub enum Mechanism {
     /// a stamp (`topology/edit_journal_shadow.rs`). Off, a test writing a
     /// field directly shows the panic is the shadow check's.
     EditJournalShadow,
+    /// A topology operator checks the links it wrote in its
+    /// neighbourhood (`euler/contract.rs` `verify_links`). Off, a fault
+    /// injected into an operator is found only by a later validation.
+    TopologyPostconditions,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 10] = [
+    pub const ALL: [Mechanism; 11] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -73,6 +77,7 @@ impl Mechanism {
         Mechanism::ComplexPrimary,
         Mechanism::AnalyticTorusIntersection,
         Mechanism::EditJournalShadow,
+        Mechanism::TopologyPostconditions,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -89,6 +94,7 @@ impl Mechanism {
             Mechanism::ComplexPrimary => "ComplexPrimary",
             Mechanism::AnalyticTorusIntersection => "AnalyticTorusIntersection",
             Mechanism::EditJournalShadow => "EditJournalShadow",
+            Mechanism::TopologyPostconditions => "TopologyPostconditions",
         }
     }
 

@@ -35,46 +35,71 @@ impl BRep {
     ///   would drop below 3 half-edges, or if contraction would
     ///   produce a non-manifold configuration.
     pub fn kve(&mut self, half_edge: HalfEdgeHandle) -> Result<KveResult, CoreError> {
-        let mut candidate = self.clone();
-        let result = candidate.apply_kve(half_edge)?;
-        // Structural postconditions only: kve is a pure topology
-        // operator; edge/trim GEOMETRY around the merged vertex is
-        // the caller's repair contract (curves still reference the
-        // removed vertex's position until rebuilt), so geometric
-        // checks (loop closure, watertight) belong to the caller's
-        // own acceptance gate after that repair.
-        //
-        // No-regression contract: a check the PRE-operation state
-        // already fails is exempt afterwards — mid-pipeline repair
-        // passes legitimately run kve on models whose global Euler
-        // accounting is temporarily off (e.g. the strip-end corner
-        // contraction after a partially-failed carve, PK-121), and
-        // kve itself is chi-neutral (V-1, E-1). On a compliant input
-        // the gate is exactly as strict as before.
-        type StructuralCheck = fn(&BRep) -> Result<(), crate::error::ValidationError>;
-        let checks: [StructuralCheck; 6] = [
-            BRep::validate_euler_poincare,
-            BRep::validate_half_edge_pairing,
-            BRep::validate_half_edge_cycles,
-            BRep::validate_vertex_consistency,
-            BRep::validate_manifold_edges,
-            BRep::validate_vertex_valence,
-        ];
-        for check in &checks {
-            if let Err(e) = check(&candidate) {
-                if check(self).is_err() {
-                    // Pre-existing failure of the same check: kve is
-                    // not the author; the caller's acceptance gate
-                    // owns the final verdict.
-                    continue;
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (vec![half_edge], Vec::new());
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
+        };
+        let result = (|| {
+            let mut candidate = self.clone();
+            let result = candidate.apply_kve(half_edge)?;
+            // Structural postconditions only: kve is a pure topology
+            // operator; edge/trim GEOMETRY around the merged vertex is
+            // the caller's repair contract (curves still reference the
+            // removed vertex's position until rebuilt), so geometric
+            // checks (loop closure, watertight) belong to the caller's
+            // own acceptance gate after that repair.
+            //
+            // No-regression contract: a check the PRE-operation state
+            // already fails is exempt afterwards — mid-pipeline repair
+            // passes legitimately run kve on models whose global Euler
+            // accounting is temporarily off (e.g. the strip-end corner
+            // contraction after a partially-failed carve, PK-121), and
+            // kve itself is chi-neutral (V-1, E-1). On a compliant input
+            // the gate is exactly as strict as before.
+            type StructuralCheck = fn(&BRep) -> Result<(), crate::error::ValidationError>;
+            let checks: [StructuralCheck; 6] = [
+                BRep::validate_euler_poincare,
+                BRep::validate_half_edge_pairing,
+                BRep::validate_half_edge_cycles,
+                BRep::validate_vertex_consistency,
+                BRep::validate_manifold_edges,
+                BRep::validate_vertex_valence,
+            ];
+            for check in &checks {
+                if let Err(e) = check(&candidate) {
+                    if check(self).is_err() {
+                        // Pre-existing failure of the same check: kve is
+                        // not the author; the caller's acceptance gate
+                        // owns the final verdict.
+                        continue;
+                    }
+                    return Err(CoreError::PreconditionFailed(format!(
+                        "kve: post-contraction structural validation failed: {e:?}"
+                    )));
                 }
-                return Err(CoreError::PreconditionFailed(format!(
-                    "kve: post-contraction structural validation failed: {e:?}"
-                )));
             }
+            *self = candidate;
+            Ok(result)
+        })();
+        if let Ok(r) = &result {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::Kve,
+                &before,
+                &crate::euler::contract::fan_seeds(self, r.vertex),
+                &[r.vertex],
+            );
         }
-        *self = candidate;
-        Ok(result)
+        result
     }
 
     fn apply_kve(&mut self, half_edge: HalfEdgeHandle) -> Result<KveResult, CoreError> {

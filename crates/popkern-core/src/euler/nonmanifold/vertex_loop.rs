@@ -80,35 +80,69 @@ impl BRep {
         face: FaceHandle,
         position: Point3,
     ) -> Result<VertexLoopResult, EulerError> {
-        let decline =
-            |reason: VertexLoopDecline| Err(EulerError::NotOnFaceInterior { face, reason });
-        let Some(data) = self.faces.get(face) else {
-            return decline(VertexLoopDecline::UnknownFace);
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, face),
+                ),
+                Vec::new(),
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
         };
-        let tolerance = self.tolerance.linear().max(data.tolerance.unwrap_or(0.0));
-        if let Err(refusal) = self.vertex_loop_site(face, &position, tolerance) {
-            return decline(VertexLoopDecline::Site(refusal));
-        }
-        for l in self.face_vertex_loops(face) {
-            if let Some(v) = self.loops.get(l).and_then(|l| l.vertex)
-                && let Some(at) = self.vertices.get(v)
-                && at.position.distance_to(&position) <= tolerance
-            {
-                return decline(VertexLoopDecline::Occupied { loop_: l });
+        let result = (|| {
+            let decline =
+                |reason: VertexLoopDecline| Err(EulerError::NotOnFaceInterior { face, reason });
+            let Some(data) = self.faces.get(face) else {
+                return decline(VertexLoopDecline::UnknownFace);
+            };
+            let tolerance = self.tolerance.linear().max(data.tolerance.unwrap_or(0.0));
+            if let Err(refusal) = self.vertex_loop_site(face, &position, tolerance) {
+                return decline(VertexLoopDecline::Site(refusal));
             }
+            for l in self.face_vertex_loops(face) {
+                if let Some(v) = self.loops.get(l).and_then(|l| l.vertex)
+                    && let Some(at) = self.vertices.get(v)
+                    && at.position.distance_to(&position) <= tolerance
+                {
+                    return decline(VertexLoopDecline::Occupied { loop_: l });
+                }
+            }
+            let vertex = self.vertices.insert(Vertex {
+                position,
+                outgoing: Default::default(),
+                name: None,
+                tolerance: None,
+            });
+            let loop_ = self.loops.insert(Loop {
+                half_edge: Default::default(),
+                face,
+                vertex: Some(vertex),
+            });
+            Ok(VertexLoopResult { vertex, loop_ })
+        })();
+        if let Ok(r) = &result {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::MakeVertexLoop,
+                &before,
+                &crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, face),
+                ),
+                &[r.vertex],
+            );
         }
-        let vertex = self.vertices.insert(Vertex {
-            position,
-            outgoing: Default::default(),
-            name: None,
-            tolerance: None,
-        });
-        let loop_ = self.loops.insert(Loop {
-            half_edge: Default::default(),
-            face,
-            vertex: Some(vertex),
-        });
-        Ok(VertexLoopResult { vertex, loop_ })
+        result
     }
 
     /// Remove vertex loop `loop_` and its vertex, the inverse of

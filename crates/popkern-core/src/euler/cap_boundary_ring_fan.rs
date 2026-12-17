@@ -108,7 +108,7 @@ impl BRep {
     ) -> Result<(), CoreError> {
         let count = result.rim_half_edges.len() as isize;
         EulerDelta::verify(
-            "cap_boundary_ring_fan",
+            crate::error::TopologyOperation::CapBoundaryRingFan,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta {

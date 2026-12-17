@@ -27,63 +27,97 @@ impl BRep {
         ring: LoopHandle,
         vertex: VertexHandle,
     ) -> Result<(), CoreError> {
-        let face_data = self
-            .faces
-            .get(face)
-            .ok_or_else(|| CoreError::InvalidHandle("face handle is invalid".into()))?;
-        let loop_data = self
-            .loops
-            .get(ring)
-            .ok_or_else(|| CoreError::InvalidHandle("ring handle is invalid".into()))?;
-        if !self.vertices.contains_key(vertex) {
-            return Err(CoreError::InvalidHandle("vertex handle is invalid".into()));
-        }
-        if loop_data.face != face || !face_data.inner_loops.contains(&ring) {
-            return Err(CoreError::PreconditionFailed(
-                "kvr: ring is not an inner loop of the given face".into(),
-            ));
-        }
-        if self.half_edges.contains_key(loop_data.half_edge) {
-            return Err(CoreError::PreconditionFailed(
-                "kvr: ring still contains half-edges (retire them with kev first)".into(),
-            ));
-        }
-        if self.half_edges.values().any(|he| he.origin == vertex) {
-            return Err(CoreError::PreconditionFailed(
-                "kvr: anchor vertex still has incident half-edges".into(),
-            ));
-        }
-
-        let mut candidate = self.clone();
-        if let Some(f) = candidate.faces.get_mut(face) {
-            f.inner_loops.retain(|l| *l != ring);
-        }
-        candidate.loops.remove(ring);
-        candidate.vertices.remove(vertex);
-
-        // Structural postconditions (kve's no-regression contract):
-        // pre-existing failures of a check are exempt.
-        type StructuralCheck = fn(&BRep) -> Result<(), crate::error::ValidationError>;
-        let checks: [StructuralCheck; 6] = [
-            BRep::validate_euler_poincare,
-            BRep::validate_half_edge_pairing,
-            BRep::validate_half_edge_cycles,
-            BRep::validate_vertex_consistency,
-            BRep::validate_manifold_edges,
-            BRep::validate_vertex_valence,
-        ];
-        for check in &checks {
-            if let Err(e) = check(&candidate) {
-                if check(self).is_err() {
-                    continue;
-                }
-                return Err(CoreError::PreconditionFailed(format!(
-                    "kvr: post-removal structural validation failed: {e:?}"
-                )));
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, face),
+                ),
+                vec![vertex],
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
+        };
+        let result = (|| {
+            let face_data = self
+                .faces
+                .get(face)
+                .ok_or_else(|| CoreError::InvalidHandle("face handle is invalid".into()))?;
+            let loop_data = self
+                .loops
+                .get(ring)
+                .ok_or_else(|| CoreError::InvalidHandle("ring handle is invalid".into()))?;
+            if !self.vertices.contains_key(vertex) {
+                return Err(CoreError::InvalidHandle("vertex handle is invalid".into()));
             }
+            if loop_data.face != face || !face_data.inner_loops.contains(&ring) {
+                return Err(CoreError::PreconditionFailed(
+                    "kvr: ring is not an inner loop of the given face".into(),
+                ));
+            }
+            if self.half_edges.contains_key(loop_data.half_edge) {
+                return Err(CoreError::PreconditionFailed(
+                    "kvr: ring still contains half-edges (retire them with kev first)".into(),
+                ));
+            }
+            if self.half_edges.values().any(|he| he.origin == vertex) {
+                return Err(CoreError::PreconditionFailed(
+                    "kvr: anchor vertex still has incident half-edges".into(),
+                ));
+            }
+
+            let mut candidate = self.clone();
+            if let Some(f) = candidate.faces.get_mut(face) {
+                f.inner_loops.retain(|l| *l != ring);
+            }
+            candidate.loops.remove(ring);
+            candidate.vertices.remove(vertex);
+
+            // Structural postconditions (kve's no-regression contract):
+            // pre-existing failures of a check are exempt.
+            type StructuralCheck = fn(&BRep) -> Result<(), crate::error::ValidationError>;
+            let checks: [StructuralCheck; 6] = [
+                BRep::validate_euler_poincare,
+                BRep::validate_half_edge_pairing,
+                BRep::validate_half_edge_cycles,
+                BRep::validate_vertex_consistency,
+                BRep::validate_manifold_edges,
+                BRep::validate_vertex_valence,
+            ];
+            for check in &checks {
+                if let Err(e) = check(&candidate) {
+                    if check(self).is_err() {
+                        continue;
+                    }
+                    return Err(CoreError::PreconditionFailed(format!(
+                        "kvr: post-removal structural validation failed: {e:?}"
+                    )));
+                }
+            }
+            *self = candidate;
+            Ok(())
+        })();
+        if result.is_ok() {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::Kvr,
+                &before,
+                &crate::euler::contract::loop_seeds(
+                    self,
+                    &crate::euler::contract::face_loops(self, face),
+                ),
+                &[],
+            );
         }
-        *self = candidate;
-        Ok(())
+        result
     }
 }
 

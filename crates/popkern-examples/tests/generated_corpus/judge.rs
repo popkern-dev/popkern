@@ -269,6 +269,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
     };
     for op in super::judge::OPS {
         let (result, log) = record(|| run(&placed, op, NonManifoldPolicy::Decline, tol));
+        super::checks::checks_line(op, &result);
         let expect = unless_wedge_vanished(want(scene, op, va, vb), &placed, scene, &log);
         if op == Op::Union {
             union_sig = Some(sig(&result));

@@ -139,3 +139,47 @@ fn kef_repairs_stale_outgoing_on_both_endpoints() {
         );
     }
 }
+
+/// FD2 S5's negative control: a link `mef` breaks beside its own edge is
+/// caught where it was made, typed and naming the operator; with the
+/// shared check off, `mef`'s older whole-body manifold check still
+/// declines it, naming no operator.
+#[test]
+fn a_miswired_ring_is_caught_in_mef_naming_it() {
+    use crate::error::{CoreError, PostconditionDefect, TopologyOperation, ValidationError};
+    use crate::mechanism::{Mechanism, with_disabled};
+    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let face = cube.faces.keys().next().unwrap();
+    let he1 = cube.loops[cube.faces[face].outer_loop].half_edge;
+    let he2 = cube.half_edges[cube.half_edges[he1].next].next;
+    let mut body = cube.clone();
+    let caught = crate::euler::contract::fault::with_mef_miswire(|| body.mef(he1, he2));
+    match caught {
+        Err(CoreError::Postcondition { operation, defects }) => {
+            assert_eq!(operation, TopologyOperation::Mef);
+            assert!(
+                defects.iter().any(|d| matches!(
+                    d,
+                    PostconditionDefect::Link(ValidationError::BrokenTwin { .. })
+                )),
+                "{defects:?}"
+            );
+        }
+        other => panic!("not caught at the mutation: {other:?}"),
+    }
+    assert!(
+        body.validate().is_ok(),
+        "a declined mef leaves the body as it was"
+    );
+    let mut body = cube.clone();
+    let passed = with_disabled(&[Mechanism::TopologyPostconditions], || {
+        crate::euler::contract::fault::with_mef_miswire(|| body.mef(he1, he2))
+    });
+    // Off, mef's own whole-body manifold check still declines it, but
+    // as a bare validation finding naming no operator: the name is the
+    // shared check's.
+    assert!(
+        matches!(passed, Err(CoreError::Validation(_))),
+        "{passed:?}"
+    );
+}
