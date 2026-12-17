@@ -148,31 +148,6 @@ fn parametric_at_degenerate() {
 }
 
 // -----------------------------------------------------------------------
-// from_model_scale tests
-// -----------------------------------------------------------------------
-
-#[test]
-fn from_model_scale_one_meter() {
-    let tol = Tolerance::from_model_scale(1.0);
-    assert!((tol.linear() - 1e-6).abs() < 1e-15);
-    assert_eq!(tol.angular(), 1e-4);
-}
-
-#[test]
-fn from_model_scale_tiny() {
-    // diagonal = 1e-8 -> linear = max(1e-14, 1e-12) = 1e-12
-    let tol = Tolerance::from_model_scale(1e-8);
-    assert_eq!(tol.linear(), 1e-12);
-}
-
-#[test]
-fn from_model_scale_large() {
-    // diagonal = 1000 -> linear = 1e-3
-    let tol = Tolerance::from_model_scale(1000.0);
-    assert!((tol.linear() - 1e-3).abs() < 1e-15);
-}
-
-// -----------------------------------------------------------------------
 // scale tests
 // -----------------------------------------------------------------------
 
@@ -188,34 +163,6 @@ fn scale_preserves_invariants() {
     assert!((scaled.linear() - 1e-3).abs() < 1e-15);
     assert!((scaled.solver() - 1e-7).abs() < 1e-15);
     assert!((scaled.approximation() - 1e-2).abs() < 1e-15);
-}
-
-// -----------------------------------------------------------------------
-// Preset tests
-// -----------------------------------------------------------------------
-
-#[test]
-fn preset_standard_matches_default() {
-    let tol = Tolerance::preset(TolerancePreset::Standard, None);
-    assert_eq!(tol.linear(), 1e-6);
-    assert_eq!(tol.solver(), 1e-10);
-    assert_eq!(tol.approximation(), 1e-5);
-}
-
-#[test]
-fn preset_fine() {
-    let tol = Tolerance::preset(TolerancePreset::Fine, None);
-    assert_eq!(tol.linear(), 1e-8);
-    assert_eq!(tol.solver(), 1e-12);
-    assert_eq!(tol.approximation(), 1e-7);
-}
-
-#[test]
-fn preset_draft() {
-    let tol = Tolerance::preset(TolerancePreset::Draft, None);
-    assert_eq!(tol.linear(), 1e-4);
-    assert_eq!(tol.solver(), 1e-8);
-    assert_eq!(tol.approximation(), 1e-3);
 }
 
 // -----------------------------------------------------------------------

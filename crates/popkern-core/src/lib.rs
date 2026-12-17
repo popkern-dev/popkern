@@ -26,6 +26,7 @@ pub mod naming_resolve;
 mod naming_store;
 pub mod precision;
 pub mod progress;
+pub mod resolution;
 pub mod time;
 pub mod tolerance;
 pub mod topology;

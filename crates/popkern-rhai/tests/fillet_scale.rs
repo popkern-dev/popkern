@@ -132,17 +132,20 @@ fn a_corner_radius_inside_the_tolerance_declines_fast() {
     );
 }
 
-/// The same 1.6 mm cube at a 1e-7 tolerance (700 tolerances across its
-/// 70 um rounds, inside the corner resolution) serves exact and clean.
+/// The same rounded cube with its 70 um rounds 700 resolutions across
+/// (a 1.6 mm cube at a 1e-7 tolerance before the kernel had one
+/// resolution; now the cube scaled ten times at the resolution, the same
+/// case by scale) serves exact and clean.
 /// The corner-cap contact collapse read "on the ball" against an
 /// absolute 1e-3, which every vertex of this cube satisfied: it
 /// contracted the wrong chords and the rounds' end arcs carried
 /// reversed pcurves 3.8e-5 off (PK-860).
 #[test]
 fn a_tiny_rounded_cube_at_a_fine_tolerance_serves_exact() {
-    let (s, r) = (0.0016, 0.04375 * 0.0016);
+    let s = 0.0016 * (1e-6 / 1e-7);
+    let r = 0.04375 * s;
     let source = format!(
-        "let m = model(#{{ tolerance: 1e-7 }});\n\
+        "let m = model();\n\
          let h = {s} / 2.0;\n\
          let die = m.profile(xy_at(-h)).rect({s}, {s}).sketch(\"block\").extrude(blind({s}));\n\
          die = die.fillet(edges(), {r}, #{{ label: \"rounds\" }});\nm"
@@ -161,17 +164,20 @@ fn a_tiny_rounded_cube_at_a_fine_tolerance_serves_exact() {
     );
 }
 
-/// The same 70 um rounds at coarse tolerances, down to two tolerances
-/// across, serve exact and clean. At ten tolerances validate_all
+/// The same rounds at two to five resolutions across (once coarse
+/// tolerances on the 1.6 mm cube; now the cube scaled down by the
+/// tolerance's ratio to the resolution, the same case by scale) serve
+/// exact and clean. At ten tolerances validate_all
 /// reported the two strips meeting the corner ball as crossing: the
 /// cylinder pair check counted grid points within ten tolerances of
 /// the other strip (a full radius here) as contacts (PK-866).
 #[test]
 fn a_tiny_rounded_cube_serves_at_coarse_tolerances() {
-    let (s, r) = (0.0016, 0.04375 * 0.0016);
     for tolerance in [7e-6, 2e-5, 3.5e-5] {
+        let s = 0.0016 * (1e-6 / tolerance);
+        let r = 0.04375 * s;
         let source = format!(
-            "let m = model(#{{ tolerance: {tolerance} }});\n\
+            "let m = model();\n\
              let h = {s} / 2.0;\n\
              let die = m.profile(xy_at(-h)).rect({s}, {s}).sketch(\"block\").extrude(blind({s}));\n\
              die = die.fillet(edges(), {r}, #{{ label: \"rounds\" }});\nm"

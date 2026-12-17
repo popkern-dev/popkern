@@ -93,7 +93,12 @@ fn row_normal(s: &SurfaceGeometry, row: &SingularRow, d: &ChartDescriptor) -> Op
         Axis::U => (row.at + inward * 1e-7 * span, t),
     };
     let (su, sv) = s.first_partials(u, v);
-    let n = su.cross(&sv).normalized()?;
+    // The partials' directions crossed, never the partials: their cross
+    // is a length squared, and `normalized` declines under f64::EPSILON,
+    // so a corner ball of radius under 3e-5 read no normal a step off its
+    // pole (r^2 times the step), and the atlas declined every rung
+    // (fixed-resolution.md S1: the scaled tiny rounded cube).
+    let n = su.normalized()?.cross(&sv.normalized()?).normalized()?;
     // Point it away from the row's neighbourhood's centroid side: a
     // chart singularity's two sides agree, so either sign is consistent.
     Some(n)

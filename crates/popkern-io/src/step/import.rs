@@ -21,8 +21,6 @@ use crate::step::parser::graph::EntityGraph;
 /// Options controlling how a STEP file is imported.
 #[derive(Debug, Clone)]
 pub struct StepImportOptions {
-    /// Override the geometric tolerance (otherwise inferred from the file).
-    pub tolerance_override: Option<f64>,
     /// Which shape representation kind to prefer.
     pub preferred_rep: ShapeRepKind,
     /// Optional filter: only import products whose name matches one of these.
@@ -37,7 +35,6 @@ pub struct StepImportOptions {
 impl Default for StepImportOptions {
     fn default() -> Self {
         Self {
-            tolerance_override: None,
             preferred_rep: ShapeRepKind::AdvancedBrep,
             product_filter: None,
             healing: HealingLevel::Basic,
@@ -103,41 +100,34 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         // the source and lengths converted once the document is mapped.
         let units = crate::step::mapping::units::resolve_file_units(&graph, &mut log);
 
-        // Determine tolerance from override (millimetres), STEP uncertainty
-        // (file units), or default
+        // The kernel's resolution, in the file's units (geometry maps in
+        // them and is scaled once the document is mapped). Geometry maps at
+        // the strict resolution (file pcurves and edges must meet it to be
+        // used as written; otherwise they are rebuilt); the file's
+        // uncertainty, when looser, is the precision its writer guarantees
+        // and is honoured only where it RESCUES data: a vertex within it of
+        // its curve end is that end, and an edge end gap within it is
+        // recorded as that edge's tolerance (PK-639). Used as the mapping
+        // tolerance it accepted OCC's 2e-3 pcurves over exact rebuilt ones
+        // (offset_bracket: seven seams G0 -> open). A file never sets the
+        // resolution (docs/architecture/fixed-resolution.md).
         let default_linear = Tolerance::default().linear() / units.mm_per_length;
-        // Geometry maps at the strict default (file pcurves and edges must
-        // meet it to be used as written; otherwise they are rebuilt); the
-        // file's uncertainty, when looser, is the precision its writer
-        // guarantees and is honoured only where it RESCUES data: a vertex
-        // within it of its curve end is that end, and an edge end gap
-        // within it is recorded as that edge's tolerance (PK-639). Used as
-        // the mapping tolerance it accepted OCC's 2e-3 pcurves over exact
-        // rebuilt ones (offset_bracket: seven seams G0 -> open).
         // The file's declared uncertainty (file units), kept for the
         // document's context (tolerant-modeling-foundations T5).
         let file_uncertainty =
             crate::step::import_uncertainty::extract_step_uncertainty(&graph, units.mm_per_length);
-        let (tolerance, allowance) = match options.tolerance_override {
-            Some(tol) => {
-                let t = tol / units.mm_per_length;
-                (Tolerance::default().with_linear(t), t)
-            }
-            None => {
-                let allowance = file_uncertainty.map_or(default_linear, |u| u.max(default_linear));
-                if allowance > default_linear {
-                    log.warn(
-                        Phase::MapTopology,
-                        None,
-                        format!(
-                            "trim allowance widened to the file's uncertainty {:.2e} mm",
-                            allowance * units.mm_per_length
-                        ),
-                    );
-                }
-                (Tolerance::default().with_linear(default_linear), allowance)
-            }
-        };
+        let allowance = file_uncertainty.map_or(default_linear, |u| u.max(default_linear));
+        if allowance > default_linear {
+            log.warn(
+                Phase::MapTopology,
+                None,
+                format!(
+                    "trim allowance widened to the file's uncertainty {:.2e} mm",
+                    allowance * units.mm_per_length
+                ),
+            );
+        }
+        let tolerance = Tolerance::default().with_linear(default_linear);
 
         // Map geometry + topology
         let mut geo_cache = GeometryCache::new(&graph);
