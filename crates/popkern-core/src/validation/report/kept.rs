@@ -75,50 +75,78 @@ impl BRep {
 }
 
 fn write_content(b: &BRep, w: &mut ContentHasher) {
-    w.value(&(
-        &b.tolerance,
-        b.max_imprecision,
-        b.tolerance_contract,
-        b.outside,
-    ));
+    use slotmap::Key;
+    // Handles, counts, flags and tolerances are words written directly;
+    // geometry goes through the serializer (every value's bits).
+    let key = |w: &mut ContentHasher, k: slotmap::KeyData| w.u64(30, k.as_ffi());
+    let tol = |w: &mut ContentHasher, t: Option<f64>| w.u64(31, t.map_or(u64::MAX, f64::to_bits));
+    w.value(&(&b.tolerance, b.max_imprecision, b.tolerance_contract));
+    key(w, b.outside.data());
     w.u64(20, b.vertices.len() as u64);
     for (h, v) in &b.vertices {
-        w.value(&(h, &v.position, v.outgoing, v.tolerance));
+        key(w, h.data());
+        for c in [v.position.x, v.position.y, v.position.z] {
+            w.u64(32, c.to_bits());
+        }
+        key(w, v.outgoing.data());
+        tol(w, v.tolerance);
     }
     w.u64(21, b.half_edges.len() as u64);
     for (h, e) in &b.half_edges {
-        w.value(&(
-            h, e.origin, &e.ring, e.next, e.prev, e.edge, e.loop_, &e.pcurve,
-        ));
+        for k in [h.data(), e.origin.data(), e.next.data(), e.prev.data()] {
+            key(w, k);
+        }
+        key(w, e.edge.data());
+        key(w, e.loop_.data());
+        w.value(&e.ring);
+        w.value(&e.pcurve);
     }
     w.u64(22, b.edges.len() as u64);
     for (h, e) in &b.edges {
-        w.value(&(h, e.half_edge, &e.curve, e.tolerance, &e.canonical, &e.role));
+        key(w, h.data());
+        key(w, e.half_edge.data());
+        w.value(&e.curve);
+        tol(w, e.tolerance);
+        w.value(&(&e.canonical, &e.role));
     }
     w.u64(23, b.loops.len() as u64);
     for (h, l) in &b.loops {
-        w.value(&(h, l.half_edge, l.face, l.vertex));
+        key(w, h.data());
+        key(w, l.half_edge.data());
+        key(w, l.face.data());
+        w.u64(33, u64::from(l.vertex.is_some()));
+        key(w, l.vertex.map(|v| v.data()).unwrap_or_default());
     }
     w.u64(24, b.faces.len() as u64);
     for (h, f) in &b.faces {
-        w.value(&(
-            h,
-            f.outer_loop,
-            &f.inner_loops,
-            f.back,
-            f.front,
-            &f.surface,
-            f.tolerance,
-            &f.role,
-        ));
+        for k in [h.data(), f.outer_loop.data(), f.back.data(), f.front.data()] {
+            key(w, k);
+        }
+        w.u64(25, f.inner_loops.len() as u64);
+        for l in &f.inner_loops {
+            key(w, l.data());
+        }
+        w.value(&f.surface);
+        tol(w, f.tolerance);
+        w.value(&f.role);
     }
-    w.u64(25, b.shells.len() as u64);
+    w.u64(26, b.shells.len() as u64);
     for (h, s) in &b.shells {
-        w.value(&(h, s.face, s.region, &s.wire_edges, s.acorn));
+        key(w, h.data());
+        key(w, s.face.data());
+        key(w, s.region.data());
+        w.u64(27, s.wire_edges.len() as u64);
+        for e in &s.wire_edges {
+            key(w, e.data());
+        }
+        w.u64(33, u64::from(s.acorn.is_some()));
+        key(w, s.acorn.map(|v| v.data()).unwrap_or_default());
     }
-    w.u64(26, b.regions.len() as u64);
+    w.u64(28, b.regions.len() as u64);
     for (h, r) in &b.regions {
-        w.value(&(h, &r.kind, r.shell));
+        key(w, h.data());
+        w.value(&r.kind);
+        key(w, r.shell.data());
     }
     w.value(&b.face_use_pcurves);
     let mut hints: Vec<_> = b.surface_boundary_hints.iter().collect();

@@ -194,6 +194,25 @@ pub fn register(engine: &mut Engine) {
         .register_fn("report", |m: &mut ScriptModel| {
             report_map(m.borrow_mut().report())
         })
+        .register_fn(
+            "check",
+            |m: &mut ScriptModel, profile: &str| -> Result<Dynamic, Box<EvalAltResult>> {
+                use popkern_core::validation::CheckProfile as P;
+                let profile = match profile {
+                    "fast" => P::Fast,
+                    "structural" => P::Structural,
+                    "serving" => P::Serving,
+                    "full" => P::Full,
+                    other => {
+                        return Err(format!(
+                            "check: unknown profile {other:?} (fast, structural, serving, full)"
+                        )
+                        .into());
+                    }
+                };
+                Ok(crate::values::checks_array(&m.borrow_mut().check(profile)))
+            },
+        )
         .register_fn("to_step", |m: &mut ScriptModel, path: &str| {
             m.borrow_mut().to_step(path).script()
         })

@@ -21,25 +21,27 @@ impl Part {
         points: &[popkern_core::geometry::Point3],
         tolerance: Tolerance,
     ) -> Result<Part, PartError> {
-        let faces = crate::poly::convex_hull_faces(points);
-        if faces.len() < 4 {
-            return Err(PartError::NotApplicable(format!(
-                "convex hull of {} points produced only {} faces",
-                points.len(),
-                faces.len()
-            )));
-        }
-        let specs: Vec<crate::poly::PolyFace> = faces
-            .into_iter()
-            .map(crate::poly::PolyFace::simple)
-            .collect();
-        let brep = crate::poly::build_polyhedron_brep(points, &specs, tolerance)?;
-        Part::from_validated(
-            brep,
-            tolerance,
-            "polyhedron",
-            format!("convex hull of {} points", points.len()),
-        )
+        crate::part_decisions::recorded_part(move || {
+            let faces = crate::poly::convex_hull_faces(points);
+            if faces.len() < 4 {
+                return Err(PartError::NotApplicable(format!(
+                    "convex hull of {} points produced only {} faces",
+                    points.len(),
+                    faces.len()
+                )));
+            }
+            let specs: Vec<crate::poly::PolyFace> = faces
+                .into_iter()
+                .map(crate::poly::PolyFace::simple)
+                .collect();
+            let brep = crate::poly::build_polyhedron_brep(points, &specs, tolerance)?;
+            Part::from_validated(
+                brep,
+                tolerance,
+                "polyhedron",
+                format!("convex hull of {} points", points.len()),
+            )
+        })
     }
 
     /// Uniform vertex truncation on a polyhedral part: every vertex
@@ -52,31 +54,33 @@ impl Part {
     /// (non-planar faces or curved edges) or the fraction is out of
     /// range.
     pub fn truncate_vertices(&self, fraction: f64) -> Result<Part, PartError> {
-        if !(fraction > 0.0 && fraction < 0.5) {
-            return Err(PartError::NotApplicable(format!(
-                "truncation fraction must be in (0, 0.5), got {fraction}"
-            )));
-        }
-        let (points, faces) = crate::poly::extract_polyhedron(self.brep())?;
-        if faces.iter().any(|f| !f.inners.is_empty()) {
-            return Err(PartError::NotApplicable(
+        crate::part_decisions::recorded_part(move || {
+            if !(fraction > 0.0 && fraction < 0.5) {
+                return Err(PartError::NotApplicable(format!(
+                    "truncation fraction must be in (0, 0.5), got {fraction}"
+                )));
+            }
+            let (points, faces) = crate::poly::extract_polyhedron(self.brep())?;
+            if faces.iter().any(|f| !f.inners.is_empty()) {
+                return Err(PartError::NotApplicable(
                 "truncate_vertices requires faces without inner loops (truncate before engraving)"
                     .into(),
             ));
-        }
-        let outers: Vec<Vec<usize>> = faces.iter().map(|f| f.outer.clone()).collect();
-        let (tp, tf) = crate::poly::truncate_vertices(&points, &outers, fraction);
-        let specs: Vec<crate::poly::PolyFace> =
-            tf.into_iter().map(crate::poly::PolyFace::simple).collect();
-        let brep = crate::poly::build_polyhedron_brep(&tp, &specs, self.tolerance())?;
-        let mut part = Part::from_validated(
-            brep,
-            self.tolerance(),
-            "truncate_vertices",
-            format!("fraction {fraction}"),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+            }
+            let outers: Vec<Vec<usize>> = faces.iter().map(|f| f.outer.clone()).collect();
+            let (tp, tf) = crate::poly::truncate_vertices(&points, &outers, fraction);
+            let specs: Vec<crate::poly::PolyFace> =
+                tf.into_iter().map(crate::poly::PolyFace::simple).collect();
+            let brep = crate::poly::build_polyhedron_brep(&tp, &specs, self.tolerance())?;
+            let mut part = Part::from_validated(
+                brep,
+                self.tolerance(),
+                "truncate_vertices",
+                format!("fraction {fraction}"),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// Edit the part as a polyhedron representation: the closure
@@ -97,12 +101,14 @@ impl Part {
             &mut Vec<crate::poly::PolyFace>,
         ) -> Result<(), PartError>,
     ) -> Result<Part, PartError> {
-        let (mut points, mut faces) = crate::poly::extract_polyhedron(self.brep())?;
-        edit(&mut points, &mut faces)?;
-        let brep = crate::poly::build_polyhedron_brep(&points, &faces, self.tolerance())?;
-        let mut part =
-            Part::from_validated(brep, self.tolerance(), "edit_polyhedron", summary.into())?;
-        part.merge_history_from(self);
-        Ok(part)
+        crate::part_decisions::recorded_part(move || {
+            let (mut points, mut faces) = crate::poly::extract_polyhedron(self.brep())?;
+            edit(&mut points, &mut faces)?;
+            let brep = crate::poly::build_polyhedron_brep(&points, &faces, self.tolerance())?;
+            let mut part =
+                Part::from_validated(brep, self.tolerance(), "edit_polyhedron", summary.into())?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 }

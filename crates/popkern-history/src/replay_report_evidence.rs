@@ -122,6 +122,23 @@ impl FeatureEvidence {
         evidence
     }
 
+    /// Each defect the feature's check reports found on a body it
+    /// touched is a [`KernelWarning`] (FD2 S4): the feature served, and
+    /// the report says what is wrong with what it served.
+    pub fn record_checks(
+        &mut self,
+        checks: &[(crate::node::BodyId, popkern_core::validation::CheckReport)],
+    ) {
+        for (body, report) in checks {
+            for defect in report.defects() {
+                self.warnings.push(KernelWarning {
+                    source: RecordSource::Check,
+                    message: format!("body {}: {defect}", body.0),
+                });
+            }
+        }
+    }
+
     /// Classify the decisions a served feature made (its log from one
     /// `popkern_core::decision` scope around its execution) into the
     /// report (docs/architecture/decision-records.md §8): a fallback

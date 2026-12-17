@@ -97,6 +97,7 @@ pub const RUST_BINDINGS: &[(&str, &str)] = &[
     ("rename_label", "fn rename_label"),
     ("labels", "fn labels"),
     ("imprint_class", "fn imprint_class"),
+    ("check", "fn check"),
     ("close", "fn close"),
     ("set_expr", "fn set_expr"),
     ("clear_expr", "fn clear_expr"),

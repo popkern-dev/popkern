@@ -44,12 +44,20 @@ pub(super) fn surface_digest(surface: &SurfaceGeometry) -> [u64; 2] {
 pub(super) type SurfaceDigests =
     popkern_math::hash::FastHashMap<crate::topology::FaceHandle, [u64; 2]>;
 
-/// The key of `curve` held to `band` against the surface digested as
-/// `surface`.
-pub(super) fn pairing_key(curve: &CurveOnEdge, band: f64, surface: [u64; 2]) -> PairingKey {
+/// The digest of an edge's curve and window, for [`pairing_key`]; an
+/// edge's curve is digested once for both its sides.
+pub(super) fn curve_digest(curve: &CurveOnEdge) -> [u64; 2] {
     let mut h = ContentHasher::new();
     h.value(&curve.geometry);
-    h.value(&(curve.t_start, curve.t_end, band, surface));
+    h.value(&(curve.t_start, curve.t_end));
+    h.finish()
+}
+
+/// The key of the curve digested as `curve` held to `band` against the
+/// surface digested as `surface`.
+pub(super) fn pairing_key(curve: [u64; 2], band: f64, surface: [u64; 2]) -> PairingKey {
+    let mut h = ContentHasher::new();
+    h.value(&(curve, band, surface));
     h.finish()
 }
 

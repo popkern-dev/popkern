@@ -268,6 +268,18 @@ pub struct CheckReport {
     outcomes: Vec<(BodyCheck, CheckOutcome)>,
 }
 
+/// Two reports are equal when they hold the same profile and the same
+/// outcomes: compared by their `Debug` rendering, which prints every
+/// handle and every float exactly (`ValidationError` has no
+/// `PartialEq`; a report beside a decision log in a replay row keeps the
+/// row's).
+impl PartialEq for CheckReport {
+    fn eq(&self, other: &Self) -> bool {
+        self.profile == other.profile
+            && format!("{:?}", self.outcomes) == format!("{:?}", other.outcomes)
+    }
+}
+
 impl CheckReport {
     /// The profile the report was made with.
     pub fn profile(&self) -> CheckProfile {

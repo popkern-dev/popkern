@@ -175,6 +175,7 @@ impl BRep {
             }
         }
         let mut worst: Option<f64> = None;
+        let mut curve_key: Option<[u64; 2]> = None;
         for side in sides {
             let Some(face) = self
                 .half_edges
@@ -226,7 +227,9 @@ impl BRep {
             let digest = *surfaces
                 .entry(face)
                 .or_insert_with(|| super::curve_surface_memo::surface_digest(&surface.geometry));
-            let key = super::curve_surface_memo::pairing_key(curve, tolerance, digest);
+            let curve_key =
+                *curve_key.get_or_insert_with(|| super::curve_surface_memo::curve_digest(curve));
+            let key = super::curve_surface_memo::pairing_key(curve_key, tolerance, digest);
             if super::curve_surface_memo::known_on_surface(&key) {
                 continue;
             }

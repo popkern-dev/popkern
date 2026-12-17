@@ -25,22 +25,24 @@ impl Part {
         direction: Vec3,
         options: &DriveRecessOptions,
     ) -> Result<Part, PartError> {
-        let mut part = wrap(
-            "drive recess",
-            popkern_fastener::drive::drive_recess(
-                self.brep(),
-                spec,
-                origin,
-                direction,
-                options,
+        crate::part_decisions::recorded_part(move || {
+            let mut part = wrap(
+                "drive recess",
+                popkern_fastener::drive::drive_recess(
+                    self.brep(),
+                    spec,
+                    origin,
+                    direction,
+                    options,
+                    self.tolerance(),
+                    None,
+                ),
                 self.tolerance(),
-                None,
-            ),
-            self.tolerance(),
-            format!("{} recess", spec.style.spelling()),
-        )?;
-        part.merge_history_from(self);
-        Ok(part)
+                format!("{} recess", spec.style.spelling()),
+            )?;
+            part.merge_history_from(self);
+            Ok(part)
+        })
     }
 
     /// [`Part::drive_recess`] straight into `face`, at the point of it
@@ -58,13 +60,15 @@ impl Part {
         near: Option<Point3>,
         options: &DriveRecessOptions,
     ) -> Result<Part, PartError> {
-        let tolerance = self.tolerance();
-        let (origin, direction) =
-            popkern_fastener::drive::drive_axis_on_face(self.brep(), face, near, tolerance)
-                .map_err(|source| PartError::Fastener {
-                    stage: "drive recess",
-                    source: Box::new(source),
-                })?;
-        self.drive_recess(spec, origin, direction, options)
+        crate::part_decisions::recorded_part(move || {
+            let tolerance = self.tolerance();
+            let (origin, direction) =
+                popkern_fastener::drive::drive_axis_on_face(self.brep(), face, near, tolerance)
+                    .map_err(|source| PartError::Fastener {
+                        stage: "drive recess",
+                        source: Box::new(source),
+                    })?;
+            self.drive_recess(spec, origin, direction, options)
+        })
     }
 }

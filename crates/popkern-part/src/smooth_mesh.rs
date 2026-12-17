@@ -173,12 +173,14 @@ pub fn smooth_solid_from_control_net(
     tolerance: Tolerance,
     options: SmoothMeshOptions,
 ) -> Result<(Part, SmoothMeshReport), PartError> {
-    smooth_solid_impl(
-        net,
-        tolerance,
-        options,
-        &mut popkern_core::progress::StageTracker::inert(),
-    )
+    crate::part_decisions::recorded_part(move || {
+        smooth_solid_impl(
+            net,
+            tolerance,
+            options,
+            &mut popkern_core::progress::StageTracker::inert(),
+        )
+    })
 }
 
 /// Shared attempt loop for the smooth-mesh entry points. `tracker`
@@ -443,9 +445,11 @@ pub fn smooth_solid_from_obj(
     tolerance: Tolerance,
     options: SmoothMeshOptions,
 ) -> Result<(Part, SmoothMeshReport), PartError> {
-    let net = ControlNet::from_obj_str(obj_text).map_err(|source| PartError::SmoothMesh {
-        stage: "obj parse",
-        detail: source.to_string(),
-    })?;
-    smooth_solid_from_control_net(&net, tolerance, options)
+    crate::part_decisions::recorded_part(move || {
+        let net = ControlNet::from_obj_str(obj_text).map_err(|source| PartError::SmoothMesh {
+            stage: "obj parse",
+            detail: source.to_string(),
+        })?;
+        smooth_solid_from_control_net(&net, tolerance, options)
+    })
 }

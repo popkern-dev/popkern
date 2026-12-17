@@ -172,68 +172,70 @@ impl Profile {
     /// [`PartError::Sweep`] when the sweep kernel declines;
     /// [`PartError::Validation`] if the swept body fails validation.
     pub fn extrude(self, depth: f64) -> Result<Part, PartError> {
-        let feature = self.describe();
-        // The sweep kernel positions the profile relative to the
-        // PATH frame (it recentres the wire onto the path start), so
-        // in-plane placement must be expressed through the path —
-        // a wire built at (cx, cy) would be silently recentred to
-        // the origin (measured: a circle profile at x=1 produced a
-        // solid at x=0).
-        let wire = self.wire_local()?;
-        // The sweep recentres the wire onto ITS OWN sampled centroid
-        // before placing it on the path. Rect and circle wires are
-        // symmetric about the origin so this is a no-op, but a
-        // POLYGON wire's centroid is wherever its outline puts it —
-        // every polygon extrude was silently translated by
-        // −centroid (measured: a trapezoid deck landed 23 mm from
-        // its authored coordinates and every downstream tool
-        // missed). Fold the same sampled centroid into the path so
-        // the recentring cancels and authored coordinates are
-        // preserved.
-        let c = {
-            use popkern_core::geometry::curve::CurveEval;
-            let (t0, t1) = wire.parameter_range();
-            let n = 64;
-            let mut sx = 0.0;
-            let mut sy = 0.0;
-            for i in 0..n {
-                let t = t0 + (t1 - t0) * (i as f64) / (n as f64);
-                let p = wire.point_at(t);
-                sx += p.x;
-                sy += p.y;
+        crate::part_decisions::recorded_part(move || {
+            let feature = self.describe();
+            // The sweep kernel positions the profile relative to the
+            // PATH frame (it recentres the wire onto the path start), so
+            // in-plane placement must be expressed through the path —
+            // a wire built at (cx, cy) would be silently recentred to
+            // the origin (measured: a circle profile at x=1 produced a
+            // solid at x=0).
+            let wire = self.wire_local()?;
+            // The sweep recentres the wire onto ITS OWN sampled centroid
+            // before placing it on the path. Rect and circle wires are
+            // symmetric about the origin so this is a no-op, but a
+            // POLYGON wire's centroid is wherever its outline puts it —
+            // every polygon extrude was silently translated by
+            // −centroid (measured: a trapezoid deck landed 23 mm from
+            // its authored coordinates and every downstream tool
+            // missed). Fold the same sampled centroid into the path so
+            // the recentring cancels and authored coordinates are
+            // preserved.
+            let c = {
+                use popkern_core::geometry::curve::CurveEval;
+                let (t0, t1) = wire.parameter_range();
+                let n = 64;
+                let mut sx = 0.0;
+                let mut sy = 0.0;
+                for i in 0..n {
+                    let t = t0 + (t1 - t0) * (i as f64) / (n as f64);
+                    let p = wire.point_at(t);
+                    sx += p.x;
+                    sy += p.y;
+                }
+                (sx / n as f64, sy / n as f64)
+            };
+            let (cx, cy) = (self.center.0 + c.0, self.center.1 + c.1);
+            if popkern_core::trace::trace_enabled("part") {
+                eprintln!(
+                    "  [extrude] c=({:.4},{:.4}) center=({:.4},{:.4}) path=({cx:.4},{cy:.4})",
+                    c.0, c.1, self.center.0, self.center.1
+                );
             }
-            (sx / n as f64, sy / n as f64)
-        };
-        let (cx, cy) = (self.center.0 + c.0, self.center.1 + c.1);
-        if popkern_core::trace::trace_enabled("part") {
-            eprintln!(
-                "  [extrude] c=({:.4},{:.4}) center=({:.4},{:.4}) path=({cx:.4},{cy:.4})",
-                c.0, c.1, self.center.0, self.center.1
-            );
-        }
-        let (z0, z1) = if depth >= 0.0 {
-            (self.plane.z, self.plane.z + depth)
-        } else {
-            (self.plane.z + depth, self.plane.z)
-        };
-        let path = line_path(cx, cy, z0, z1);
-        let result = sweep(
-            &SweepProfile::Wire(wire),
-            &path,
-            &SweepOptions::default(),
-            self.tolerance,
-            None,
-        )
-        .map_err(|source| PartError::Sweep {
-            feature: feature.clone(),
-            source,
-        })?;
-        Part::from_validated(
-            result.brep,
-            self.tolerance,
-            "extrude",
-            format!("{feature} depth {depth}"),
-        )
+            let (z0, z1) = if depth >= 0.0 {
+                (self.plane.z, self.plane.z + depth)
+            } else {
+                (self.plane.z + depth, self.plane.z)
+            };
+            let path = line_path(cx, cy, z0, z1);
+            let result = sweep(
+                &SweepProfile::Wire(wire),
+                &path,
+                &SweepOptions::default(),
+                self.tolerance,
+                None,
+            )
+            .map_err(|source| PartError::Sweep {
+                feature: feature.clone(),
+                source,
+            })?;
+            Part::from_validated(
+                result.brep,
+                self.tolerance,
+                "extrude",
+                format!("{feature} depth {depth}"),
+            )
+        })
     }
 
     /// The analytic description this builder holds, if a shape was

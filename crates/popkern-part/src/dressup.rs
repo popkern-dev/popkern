@@ -167,62 +167,64 @@ impl Part {
         recipe: impl FnOnce(FilletRecipe) -> FilletRecipe,
         select: impl FnOnce(EdgeQuery) -> EdgeQuery,
     ) -> Result<Part, PartError> {
-        let recipe = recipe(FilletRecipe::new());
-        let query = select(EdgeQuery::new());
-        let infos = edge_infos(self.brep());
-        let mut edges = query.resolve(&infos);
-        let selection = query.describe();
-        let seams: popkern_math::hash::FastHashSet<_> = infos
-            .iter()
-            .filter(|i| i.is_seam)
-            .map(|i| i.handle)
-            .collect();
-        edges.retain(|e| !seams.contains(e));
-        if edges.is_empty() {
-            if query.empty_permitted() {
-                return Ok(self.clone());
-            }
-            return Err(PartError::EmptySelection {
-                selection,
-                entity: "edges",
-                available: infos.len(),
-            });
-        }
-        let specs: Vec<FilletSpec> = edges
-            .iter()
-            .map(|&edge| FilletSpec {
-                edge,
-                radius: recipe.radius.clone(),
-            })
-            .collect();
-        let pre_faces: std::collections::BTreeSet<_> = self.brep().faces.keys().collect();
-        let result = fillet_edges(self.brep(), &specs, &recipe.options, self.tolerance(), None)
-            .map_err(|source| PartError::Blend {
-                selection: selection.clone(),
-                source,
-            })?;
-        let requested = recipe.options.continuity;
-        let evidence = measure_blend_evidence(&result.brep, &pre_faces, requested);
-        let report = BlendReport {
-            edges_blended: edges.len(),
-            warnings: result
-                .edge_warnings
+        crate::part_decisions::recorded_part(move || {
+            let recipe = recipe(FilletRecipe::new());
+            let query = select(EdgeQuery::new());
+            let infos = edge_infos(self.brep());
+            let mut edges = query.resolve(&infos);
+            let selection = query.describe();
+            let seams: popkern_math::hash::FastHashSet<_> = infos
                 .iter()
-                .map(|(eh, w)| format!("{eh:?}: {w:?}"))
-                .collect(),
-            corner_patches: result.corner_patches.len(),
-            requested_continuity: requested,
-            continuity: Some(evidence),
-        };
-        self.rebuild_after_blend(
-            result.brep,
-            format!(
-                "{} on {} edges: {selection}",
-                recipe.describe(),
-                edges.len()
-            ),
-            report,
-        )
+                .filter(|i| i.is_seam)
+                .map(|i| i.handle)
+                .collect();
+            edges.retain(|e| !seams.contains(e));
+            if edges.is_empty() {
+                if query.empty_permitted() {
+                    return Ok(self.clone());
+                }
+                return Err(PartError::EmptySelection {
+                    selection,
+                    entity: "edges",
+                    available: infos.len(),
+                });
+            }
+            let specs: Vec<FilletSpec> = edges
+                .iter()
+                .map(|&edge| FilletSpec {
+                    edge,
+                    radius: recipe.radius.clone(),
+                })
+                .collect();
+            let pre_faces: std::collections::BTreeSet<_> = self.brep().faces.keys().collect();
+            let result = fillet_edges(self.brep(), &specs, &recipe.options, self.tolerance(), None)
+                .map_err(|source| PartError::Blend {
+                    selection: selection.clone(),
+                    source,
+                })?;
+            let requested = recipe.options.continuity;
+            let evidence = measure_blend_evidence(&result.brep, &pre_faces, requested);
+            let report = BlendReport {
+                edges_blended: edges.len(),
+                warnings: result
+                    .edge_warnings
+                    .iter()
+                    .map(|(eh, w)| format!("{eh:?}: {w:?}"))
+                    .collect(),
+                corner_patches: result.corner_patches.len(),
+                requested_continuity: requested,
+                continuity: Some(evidence),
+            };
+            self.rebuild_after_blend(
+                result.brep,
+                format!(
+                    "{} on {} edges: {selection}",
+                    recipe.describe(),
+                    edges.len()
+                ),
+                report,
+            )
+        })
     }
 
     /// A conservative upper bound for the fillet radius over the

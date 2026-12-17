@@ -30,6 +30,22 @@ impl FeatureTree {
         self.body_manager.body_features(body)
     }
 
+    /// Check every body with `profile` (FD2 S4): the full profile for an
+    /// export or a test; each feature's row already holds the serving
+    /// report of what it touched.
+    pub fn check_final(
+        &self,
+        profile: popkern_core::validation::CheckProfile,
+    ) -> Vec<(BodyId, popkern_core::validation::CheckReport)> {
+        self.bodies()
+            .into_iter()
+            .filter_map(|b| {
+                self.body_brep(b)
+                    .map(|brep| (b, brep.check_profile(profile)))
+            })
+            .collect()
+    }
+
     /// The bodies `feature` served, its own body first: a split's
     /// pieces, a split-policy boolean's touching pieces, each its own
     /// body (PK-1120); for a feature serving one body, that body. Only

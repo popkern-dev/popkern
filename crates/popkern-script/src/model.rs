@@ -216,6 +216,18 @@ impl Model {
         self.tree.last_report()
     }
 
+    /// Check every served body with `profile` (FD2 S4): what was
+    /// checked, skipped, found and left unmeasured on each.
+    pub fn check(
+        &self,
+        profile: popkern_core::validation::CheckProfile,
+    ) -> Vec<(
+        popkern_history::node::BodyId,
+        popkern_core::validation::CheckReport,
+    )> {
+        self.tree.check_final(profile)
+    }
+
     /// A feature's report row from the last replay.
     pub fn evidence(&self, feature: &FeatureHandle) -> Option<&FeatureReport> {
         self.tree.last_report().feature(feature.id)

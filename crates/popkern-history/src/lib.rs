@@ -40,6 +40,7 @@ pub mod failure;
 pub mod failure_blend;
 pub mod feature;
 pub mod feature_blend;
+mod feature_checks;
 pub mod feature_draft;
 pub mod feature_drive;
 pub mod feature_extrude;
