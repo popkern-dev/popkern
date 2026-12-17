@@ -289,6 +289,15 @@ fn torus_carrying_cylinder_union_within_budget() {
 /// disc's own face overlaps. Each now prefilters by the other
 /// operand's hull or computes once per face: intersection costs the
 /// same at both slots, 1.48-1.52.
+/// Every result then kept its check report (check reports, PK-1422): a
+/// content digest and the serving check of the result, each proportional
+/// to the body (measured at slot 63, 259 faces: digest 0.35 ms, check
+/// 0.36 ms; at slot 0 about 0.02 ms), about 0.15 on the ratio; paired
+/// runs read 1.64-1.88 against 1.8, the gate failing a third of runs on
+/// the merged tree. Temporary containment, gate 1.95 (1.8 plus the
+/// measured share): PK-1442 (local checks from the edit journal, the
+/// digest retired) makes the cost proportional to the change and
+/// restores the gate to 1.8.
 #[test]
 fn slotted_disc_late_cut_stays_near_the_first() {
     if debug_skip("64-slot disc, slot 63 vs slot 0") {
@@ -326,11 +335,11 @@ fn slotted_disc_late_cut_stays_near_the_first() {
     }
     let ratio = last.as_secs_f64() / first.as_secs_f64().max(1e-9);
     eprintln!(
-        "perf budget [slotted disc]: slot 0 {first:?}, slot 63 {last:?}, ratio {ratio:.2} (gate 1.8)"
+        "perf budget [slotted disc]: slot 0 {first:?}, slot 63 {last:?}, ratio {ratio:.2} (gate 1.95)"
     );
     assert!(
-        ratio <= 1.8,
-        "the 64th slot cut costs {ratio:.2}x the first ({last:?} vs {first:?}) > 1.8"
+        ratio <= 1.95,
+        "the 64th slot cut costs {ratio:.2}x the first ({last:?} vs {first:?}) > 1.95"
     );
 }
 

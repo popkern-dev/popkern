@@ -69,7 +69,7 @@ impl BRep {
         }
         let n = result.side_faces.len() as isize;
         EulerDelta::verify(
-            "extrude",
+            crate::error::TopologyOperation::Extrude,
             before,
             EulerTopologyCounts::from_brep(&work),
             EulerDelta::mev().times(n).then(EulerDelta::mef().times(n)),

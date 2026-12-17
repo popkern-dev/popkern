@@ -16,6 +16,11 @@
 //! `line` (the shadow line). `tools/decision-log-diff.py` compares two
 //! runs' files by site and kind.
 //!
+//! `CORPUS_CHECKS=<file>` appends the check report each result carries
+//! (`generated_corpus::checks`), one JSON object a line: the op, whether
+//! it served, whether a current report was kept, its profile, failed,
+//! skipped and unmeasured checks and its defects by kind.
+//!
 //! `CORPUS_DUMP=<file>` (test `dump`) writes the full tier's scenes, one
 //! descriptor a line, every feasible cell of every kind pair in the
 //! tier's order (`CORPUS_SEED`, `CORPUS_RANDOM` as the tier reads them):

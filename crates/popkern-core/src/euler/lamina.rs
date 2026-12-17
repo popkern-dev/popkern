@@ -61,7 +61,7 @@ impl BRep {
         edges.push(mef.edge);
         let steps = points.len() as isize - 1;
         EulerDelta::verify(
-            "closed_lamina",
+            crate::error::TopologyOperation::ClosedLamina,
             before,
             EulerTopologyCounts::from_brep(&work),
             EulerDelta::mvfs()

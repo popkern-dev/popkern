@@ -36,6 +36,30 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let applied = candidate.apply_kfmrh(face, target_face)?;
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> = crate::euler::contract::loop_seeds(
+                &candidate,
+                &candidate
+                    .faces
+                    .get(target_face)
+                    .map(|f| {
+                        std::iter::once(f.outer_loop)
+                            .chain(f.inner_loops.iter().copied())
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default(),
+            )
+            .to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Kfmrh,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_kfmrh_postconditions(before, face, target_face, &applied)?;
         *self = candidate;
         Ok(())
@@ -53,6 +77,19 @@ impl BRep {
         let mut candidate = self.clone();
         let owner_face = candidate.loop_owner_face(inner_loop)?;
         let result = candidate.apply_mfkrh(inner_loop)?;
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> =
+                crate::euler::contract::loop_seeds(&candidate, &[inner_loop]).to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Mfkrh,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_mfkrh_postconditions(before, inner_loop, owner_face, result)?;
         *self = candidate;
         Ok(result)
@@ -215,7 +252,7 @@ impl BRep {
         applied: &KfmrhApplied,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "kfmrh",
+            crate::error::TopologyOperation::Kfmrh,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::kfmrh(),
@@ -274,8 +311,6 @@ impl BRep {
             applied.killed_shell,
             applied.killed_solid,
         )?;
-        self.validate_half_edge_pairing().map_err(CoreError::from)?;
-        self.validate_half_edge_cycles().map_err(CoreError::from)?;
         Ok(())
     }
 
@@ -287,7 +322,7 @@ impl BRep {
         result: MfkrhResult,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "mfkrh",
+            crate::error::TopologyOperation::Mfkrh,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::mfkrh(),
@@ -342,8 +377,6 @@ impl BRep {
                 "mfkrh postcondition failed: new solid does not reference new shell".into(),
             ));
         }
-        self.validate_half_edge_pairing().map_err(CoreError::from)?;
-        self.validate_half_edge_cycles().map_err(CoreError::from)?;
         Ok(())
     }
 

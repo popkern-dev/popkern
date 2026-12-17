@@ -296,7 +296,7 @@ impl BRep {
     ) -> Result<(), CoreError> {
         let count = plan.steps.len() as isize;
         EulerDelta::verify(
-            "cap_boundary_ring",
+            crate::error::TopologyOperation::CapBoundaryRing,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta {

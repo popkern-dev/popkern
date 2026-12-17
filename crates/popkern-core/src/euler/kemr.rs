@@ -58,6 +58,22 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let applied = candidate.apply_kemr(half_edge)?;
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> = crate::euler::contract::loop_seeds(
+                &candidate,
+                &[applied.outer_loop, applied.result.inner_loop],
+            )
+            .to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Kemr,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_kemr_postconditions(before, applied)?;
         *self = candidate;
         Ok(applied.result)
@@ -169,6 +185,19 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let applied = candidate.apply_mekr(he_outer, he_inner)?;
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> =
+                [applied.result.half_edge, applied.result.half_edge_twin].to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Mekr,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_mekr_postconditions(before, applied)?;
         *self = candidate;
         Ok(applied.result)
@@ -299,7 +328,7 @@ impl BRep {
         applied: KemrApplied,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "kemr",
+            crate::error::TopologyOperation::Kemr,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::kemr(),
@@ -333,10 +362,6 @@ impl BRep {
         self.verify_kemr_loop(applied.outer_loop)?;
         self.verify_kemr_loop(applied.result.inner_loop)?;
         self.verify_no_removed_kemr_refs(applied)?;
-        self.validate_half_edge_pairing().map_err(CoreError::from)?;
-        self.validate_half_edge_cycles().map_err(CoreError::from)?;
-        self.validate_vertex_consistency()
-            .map_err(CoreError::from)?;
         self.validate_manifold_edges().map_err(CoreError::from)
     }
 
@@ -346,7 +371,7 @@ impl BRep {
         applied: MekrApplied,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "mekr",
+            crate::error::TopologyOperation::Mekr,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::mekr(),
@@ -391,10 +416,6 @@ impl BRep {
             ));
         }
         self.verify_kemr_loop(applied.merged_loop)?;
-        self.validate_half_edge_pairing().map_err(CoreError::from)?;
-        self.validate_half_edge_cycles().map_err(CoreError::from)?;
-        self.validate_vertex_consistency()
-            .map_err(CoreError::from)?;
         self.validate_manifold_edges().map_err(CoreError::from)
     }
 

@@ -74,6 +74,18 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let result = candidate.apply_mvfs(position);
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> = [].to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [result.vertex].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Mvfs,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_mvfs_postconditions(before, result)?;
         *self = candidate;
         Ok(result)
@@ -155,6 +167,18 @@ impl BRep {
         let before = EulerTopologyCounts::from_brep(self);
         let mut candidate = self.clone();
         let result = candidate.apply_kvfs_seed(request);
+        {
+            let hes: Vec<crate::topology::HalfEdgeHandle> = [].to_vec();
+            let vs: Vec<crate::topology::VertexHandle> = [].to_vec();
+            let before = crate::euler::contract::link_defects(self, &hes, &vs);
+            crate::euler::contract::verify_links(
+                &candidate,
+                crate::error::TopologyOperation::Kvfs,
+                &before,
+                &hes,
+                &vs,
+            )?;
+        }
         candidate.verify_kvfs_postconditions(before, result)?;
         *self = candidate;
         Ok(result)
@@ -189,7 +213,7 @@ impl BRep {
         result: MvfsResult,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "mvfs",
+            crate::error::TopologyOperation::Mvfs,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::mvfs(),
@@ -244,7 +268,7 @@ impl BRep {
             ));
         }
         self.validate_euler_poincare().map_err(CoreError::from)?;
-        self.validate_vertex_consistency().map_err(CoreError::from)
+        Ok(())
     }
 
     fn verify_kvfs_preconditions(&self, request: KvfsRequest) -> Result<(), CoreError> {
@@ -315,7 +339,7 @@ impl BRep {
         result: KvfsResult,
     ) -> Result<(), CoreError> {
         EulerDelta::verify(
-            "kvfs",
+            crate::error::TopologyOperation::Kvfs,
             before,
             EulerTopologyCounts::from_brep(self),
             EulerDelta::kvfs(),
@@ -362,7 +386,7 @@ impl BRep {
             }
         }
         self.validate_euler_poincare().map_err(CoreError::from)?;
-        self.validate_vertex_consistency().map_err(CoreError::from)
+        Ok(())
     }
 
     fn mvfs_seed_candidates(&self) -> Vec<KvfsRequest> {

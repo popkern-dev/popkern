@@ -48,100 +48,132 @@ impl BRep {
         keep: VertexHandle,
         gone: VertexHandle,
     ) -> Result<GlueVertexResult, EulerError> {
-        for v in [keep, gone] {
-            if !self.vertices.contains_key(v) {
-                return Err(EulerError::UnknownVertex(v));
-            }
-        }
-        if keep == gone {
-            return Err(EulerError::SameVertex { vertex: keep });
-        }
-        let (a, b) = (&self.vertices[keep], &self.vertices[gone]);
-        let distance = a.position.distance_to(&b.position);
-        let tolerance = self
-            .tolerance
-            .linear()
-            .max(a.tolerance.unwrap_or(0.0))
-            .max(b.tolerance.unwrap_or(0.0));
-        // Within the tolerance with its rounding allowance, as every
-        // placement decision reads it (PK-1131).
-        if distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
-            return Err(EulerError::NotCoincident {
-                distance,
-                tolerance,
-            });
-        }
-        let acorns = [self.acorn_shell(keep), self.acorn_shell(gone)];
-        // An acorn must meet a use of its region at the other vertex.
-        for (acorn, other) in [(acorns[0], gone), (acorns[1], keep)] {
-            if let Some(s) = acorn {
-                let region = self.shells[s].region;
-                let other_acorn = self.acorn_shell(other);
-                let meets = match other_acorn {
-                    Some(o) => self.shells[o].region == region,
-                    None => self
-                        .shells_at(other)
-                        .iter()
-                        .any(|&t| self.shells[t].region == region),
-                };
-                if !meets {
-                    return Err(EulerError::VertexNotInRegion {
-                        vertex: other,
-                        region,
-                    });
+        // The operator's links checked in its neighbourhood (FD2 S5).
+        #[allow(clippy::redundant_closure_call)]
+        // The defects already in its neighbourhood, read with its
+        // arguments (checking builds only).
+        let before = if crate::euler::contract::CHECKING {
+            let (hes, vs): (
+                Vec<crate::topology::HalfEdgeHandle>,
+                Vec<crate::topology::VertexHandle>,
+            ) = (
+                [
+                    crate::euler::contract::fan_seeds(self, keep),
+                    crate::euler::contract::fan_seeds(self, gone),
+                ]
+                .concat(),
+                vec![keep, gone],
+            );
+            crate::euler::contract::link_defects(self, &hes, &vs)
+        } else {
+            Vec::new()
+        };
+        let result = (|| {
+            for v in [keep, gone] {
+                if !self.vertices.contains_key(v) {
+                    return Err(EulerError::UnknownVertex(v));
                 }
             }
-        }
-        let mut removed = Vec::new();
-        match acorns {
-            // Two acorns: the glued-away one's shell goes.
-            [Some(_), Some(g)] => removed.push(g),
-            [Some(k), None] => removed.push(k),
-            [None, Some(g)] => removed.push(g),
-            [None, None] => {}
-        }
-        for &s in &removed {
-            self.shells.remove(s);
-        }
-        let repointed: Vec<crate::topology::HalfEdgeHandle> = self
-            .half_edges
-            .iter()
-            .filter(|(_, fin)| fin.origin == gone)
-            .map(|(h, _)| h)
-            .collect();
-        for h in repointed {
-            self.set_fin_origin(h, keep);
-        }
-        for l in self.loops.values_mut() {
-            if l.vertex == Some(gone) {
-                l.vertex = Some(keep);
+            if keep == gone {
+                return Err(EulerError::SameVertex { vertex: keep });
             }
-        }
-        // The kept vertex holds every end the glued-away one held, so
-        // its tolerance as well: a split piece's copy of a vertex whose
-        // edges end off it by a recorded reach (`vertex_reach`), glued
-        // back as the other copy, left a loop open by 1.0000006e-6
-        // (PK-1183).
-        let gone_tolerance = self.vertices[gone].tolerance;
-        self.vertices.remove(gone);
-        let carried = gone_tolerance.unwrap_or(0.0).max(distance);
-        if !self.half_edges.contains_key(self.vertices[keep].outgoing) {
-            let first = self
+            let (a, b) = (&self.vertices[keep], &self.vertices[gone]);
+            let distance = a.position.distance_to(&b.position);
+            let tolerance = self
+                .tolerance
+                .linear()
+                .max(a.tolerance.unwrap_or(0.0))
+                .max(b.tolerance.unwrap_or(0.0));
+            // Within the tolerance with its rounding allowance, as every
+            // placement decision reads it (PK-1131).
+            if distance > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
+                return Err(EulerError::NotCoincident {
+                    distance,
+                    tolerance,
+                });
+            }
+            let acorns = [self.acorn_shell(keep), self.acorn_shell(gone)];
+            // An acorn must meet a use of its region at the other vertex.
+            for (acorn, other) in [(acorns[0], gone), (acorns[1], keep)] {
+                if let Some(s) = acorn {
+                    let region = self.shells[s].region;
+                    let other_acorn = self.acorn_shell(other);
+                    let meets = match other_acorn {
+                        Some(o) => self.shells[o].region == region,
+                        None => self
+                            .shells_at(other)
+                            .iter()
+                            .any(|&t| self.shells[t].region == region),
+                    };
+                    if !meets {
+                        return Err(EulerError::VertexNotInRegion {
+                            vertex: other,
+                            region,
+                        });
+                    }
+                }
+            }
+            let mut removed = Vec::new();
+            match acorns {
+                // Two acorns: the glued-away one's shell goes.
+                [Some(_), Some(g)] => removed.push(g),
+                [Some(k), None] => removed.push(k),
+                [None, Some(g)] => removed.push(g),
+                [None, None] => {}
+            }
+            for &s in &removed {
+                self.shells.remove(s);
+            }
+            let repointed: Vec<crate::topology::HalfEdgeHandle> = self
                 .half_edges
                 .iter()
-                .find(|(_, h)| h.origin == keep)
-                .map(|(k, _)| k)
-                .unwrap_or_default();
-            self.vertices[keep].outgoing = first;
+                .filter(|(_, fin)| fin.origin == gone)
+                .map(|(h, _)| h)
+                .collect();
+            for h in repointed {
+                self.set_fin_origin(h, keep);
+            }
+            for l in self.loops.values_mut() {
+                if l.vertex == Some(gone) {
+                    l.vertex = Some(keep);
+                }
+            }
+            // The kept vertex holds every end the glued-away one held, so
+            // its tolerance as well: a split piece's copy of a vertex whose
+            // edges end off it by a recorded reach (`vertex_reach`), glued
+            // back as the other copy, left a loop open by 1.0000006e-6
+            // (PK-1183).
+            let gone_tolerance = self.vertices[gone].tolerance;
+            self.vertices.remove(gone);
+            let carried = gone_tolerance.unwrap_or(0.0).max(distance);
+            if !self.half_edges.contains_key(self.vertices[keep].outgoing) {
+                let first = self
+                    .half_edges
+                    .iter()
+                    .find(|(_, h)| h.origin == keep)
+                    .map(|(k, _)| k)
+                    .unwrap_or_default();
+                self.vertices[keep].outgoing = first;
+            }
+            removed.extend(self.join_wire_shells_at(keep));
+            // The kept vertex's ball holds the glued-away copy's and every
+            // edge now ending there with its tube (tolerance policy).
+            self.settle_vertex(keep, carried);
+            Ok(GlueVertexResult {
+                distance,
+                removed_shells: removed,
+            })
+        })();
+        if result.is_ok() {
+            crate::euler::contract::assert_links(
+                self,
+                crate::error::TopologyOperation::GlueVertices,
+                &before,
+                &crate::euler::contract::fan_seeds(self, keep),
+                &[keep],
+            );
         }
-        removed.extend(self.join_wire_shells_at(keep));
-        // The kept vertex's ball holds the glued-away copy's and every
-        // edge now ending there with its tube (tolerance policy).
-        self.settle_vertex(keep, carried);
-        Ok(GlueVertexResult {
-            distance,
-            removed_shells: removed,
-        })
+        result
     }
 
     /// Split `vertex` into one vertex per use: the first fan (or, with
