@@ -208,7 +208,24 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   bodies it touched (`FeatureReport::checks`, a defect a warning row,
   the feature still serving); script `Model::check`, Rhai `m.check`.
   Local checks from the journal, which retire the digest, are FD6's
-  (PK-1441, PK-1442). Pairs of faces the
+  (PK-1441, PK-1442). Check 9's memo remembers a side only when none
+  of its samples deviated (a deviation is no proof: another seed may
+  find a witness), never by the edge's worst, which its mate may
+  already hold (PK-1444). Euler operators check their own links where
+  they change them (`euler/contract.rs`, `BRep::local_link_defects`:
+  the fins they touched, their neighbours, loops and vertices, by the
+  global checks' own predicates); an operator answers only for the
+  defects it introduced. Transactional operators return
+  `CoreError::Postcondition { operation, defects }` (a
+  `TopologyOperation` and typed `PostconditionDefect`s) with the body
+  unchanged; in-place ones (splits, glues, `kvr`, `kve`,
+  `imprint_edge`) panic naming themselves where `debug_assertions` or
+  core's `topology-checks` feature is on (the corpus replay's test
+  profile included), and run nothing in release. A fin's end is
+  `BRep::fin_end`, for every junction test (a mate may leave the same
+  vertex on sheets of opposite orientation).
+  `Mechanism::TopologyPostconditions` turns them off for a control
+  (`CORPUS_DISABLE=TopologyPostconditions`). Pairs of faces the
   self-intersection scan marched apart are remembered per thread, keyed
   by both faces' content (surface, loops, pcurves, edges, vertices, their
   tolerances) and the body's tolerance, and answered again without

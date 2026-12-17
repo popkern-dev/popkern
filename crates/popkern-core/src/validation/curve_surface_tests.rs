@@ -171,3 +171,37 @@ fn the_memo_answers_known_pairings_and_never_a_changed_one() {
         "a deviation is measured again, never remembered"
     );
 }
+
+/// A pairing found off its surface is never remembered, though its
+/// edge's other side already deviated as far: the bulge lies off both
+/// cube faces by the same distance, and the collect-all check once
+/// recorded the second side as on its surface (the edge's worst did not
+/// grow), so a later body holding that curve on that surface alone
+/// passed unmeasured (S6 corpus, a cone edge 1.066e-6 off two faces).
+#[test]
+fn a_side_deviating_no_further_than_its_mate_is_not_remembered() {
+    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let edge = brep.edges.keys().next().unwrap();
+    bulge_edge(&mut brep, edge, 0.3 * 3.0_f64.sqrt());
+    crate::validation::clear_curve_surface_memo();
+    let errors = brep.validate_curve_surface_all();
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    for side in [
+        brep.edges[edge].half_edge,
+        brep.half_edges[brep.edges[edge].half_edge].mate().unwrap(),
+    ] {
+        // Only `side`'s face keeps its surface: the other is unmeasured.
+        let mut one = brep.clone();
+        let other = if side == brep.edges[edge].half_edge {
+            brep.half_edges[side].mate().unwrap()
+        } else {
+            brep.edges[edge].half_edge
+        };
+        let other_face = one.loops[one.half_edges[other].loop_].face;
+        one.set_face_surface(other_face, None);
+        assert!(
+            matches!(one.validate_curve_surface(), Err(ValidationError::CurveSurfaceDeviation { edge: e, .. }) if e == edge),
+            "the deviation on side {side:?} is measured again"
+        );
+    }
+}
