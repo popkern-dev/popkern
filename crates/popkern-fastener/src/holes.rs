@@ -181,7 +181,9 @@ pub fn tapped_hole(
     options: &TapOptions,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
+    popkern_core::kept_report!({
+        tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
+    })
 }
 
 /// [`tapped_hole`] with the placed tools it subtracted.
@@ -343,7 +345,10 @@ pub fn clearance_hole(
     options: &ClearanceHoleOptions,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
+    popkern_core::kept_report!({
+        clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance)
+            .map(|(r, _)| r)
+    })
 }
 
 /// [`clearance_hole`] with the placed tools it subtracted.
@@ -439,32 +444,39 @@ pub fn external_thread(
     z_to: f64,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    let stage = "external thread";
-    popkern_bool::require_operand_kind(body, stage, 0, &[popkern_core::topology::BodyKind::Solid])
+    popkern_core::kept_report!({
+        let stage = "external thread";
+        popkern_bool::require_operand_kind(
+            body,
+            stage,
+            0,
+            &[popkern_core::topology::BodyKind::Solid],
+        )
         .map_err(|source| FastenerError::Boolean {
             stage: stage.into(),
             source,
         })?;
-    let groove = external_groove(spec)?;
-    if !(z_to.is_finite() && z_from.is_finite() && z_to > z_from) {
-        return Err(FastenerError::InvalidSpec {
-            field: "z_to - z_from",
-            value: z_to - z_from,
-            requirement: "finite and > 0",
-        });
-    }
-    let placement = axis_placement(origin, direction, stage)?;
-    cut_thread(
-        body,
-        spec,
-        &groove,
-        z_from,
-        z_to,
-        None,
-        Some(&placement),
-        stage,
-        tolerance,
-    )
+        let groove = external_groove(spec)?;
+        if !(z_to.is_finite() && z_from.is_finite() && z_to > z_from) {
+            return Err(FastenerError::InvalidSpec {
+                field: "z_to - z_from",
+                value: z_to - z_from,
+                requirement: "finite and > 0",
+            });
+        }
+        let placement = axis_placement(origin, direction, stage)?;
+        cut_thread(
+            body,
+            spec,
+            &groove,
+            z_from,
+            z_to,
+            None,
+            Some(&placement),
+            stage,
+            tolerance,
+        )
+    })
 }
 
 #[path = "holes_named.rs"]

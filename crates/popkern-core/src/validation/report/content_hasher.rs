@@ -14,7 +14,7 @@ use serde::ser::{self, Serialize};
 /// rotations: a 128-bit digest of accidental change (not adversarial
 /// input), about a nanosecond a word. SipHash, twice, cost two to three
 /// times a serving check on the gallery bodies.
-pub(super) struct ContentHasher {
+pub(crate) struct ContentHasher {
     a: u64,
     b: u64,
     words: u64,
@@ -25,7 +25,7 @@ const K2: u64 = 0xc2b2_ae3d_27d4_eb4f;
 const K3: u64 = 0x1656_67b1_9e37_79f9;
 
 impl ContentHasher {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             a: K1,
             b: K2,
@@ -42,7 +42,7 @@ impl ContentHasher {
         self.words = self.words.wrapping_add(1);
     }
 
-    pub(super) fn finish(&self) -> [u64; 2] {
+    pub(crate) fn finish(&self) -> [u64; 2] {
         let avalanche = |mut x: u64| {
             x ^= x >> 33;
             x = x.wrapping_mul(K2);
@@ -69,13 +69,13 @@ impl ContentHasher {
         }
     }
 
-    pub(super) fn u64(&mut self, tag: u8, v: u64) {
+    pub(crate) fn u64(&mut self, tag: u8, v: u64) {
         self.word(u64::from(tag) << 56 ^ K3);
         self.word(v);
     }
 
     /// Hash `value`; a serializer that cannot fail.
-    pub(super) fn value<T: Serialize + ?Sized>(&mut self, value: &T) {
+    pub(crate) fn value<T: Serialize + ?Sized>(&mut self, value: &T) {
         // Every method below returns `Ok`.
         let _ = value.serialize(&mut *self);
     }
@@ -83,7 +83,7 @@ impl ContentHasher {
 
 /// Never produced: hashing cannot fail.
 #[derive(Debug)]
-pub(super) struct Never;
+pub(crate) struct Never;
 
 impl std::fmt::Display for Never {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

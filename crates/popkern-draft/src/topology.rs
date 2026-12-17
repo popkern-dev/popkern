@@ -31,77 +31,79 @@ pub fn apply_draft_topology(
     options: &DraftOptions,
     tolerance: &Tolerance,
 ) -> Result<(BRep, Vec<DraftWarning>), DraftError> {
-    let mut result = brep.clone();
-    let mut warnings = Vec::new();
+    popkern_core::kept_report!({
+        let mut result = brep.clone();
+        let mut warnings = Vec::new();
 
-    // Step 1: Replace surface geometry on drafted faces and fix orientation.
-    for (face_h, new_surf) in drafted_surfaces {
-        if let Some(face) = result.face_mut(*face_h)
-            && let Some(ref mut sof) = face.surface
-        {
-            // Check if the draft reverses the normal direction.
-            let old_normal = sof.geometry.normal_at(0.0, 0.0);
-            let new_normal = new_surf.normal_at(0.0, 0.0);
-            let dot = old_normal.dot(&new_normal);
-            if dot < 0.0 {
-                sof.orientation = !sof.orientation;
+        // Step 1: Replace surface geometry on drafted faces and fix orientation.
+        for (face_h, new_surf) in drafted_surfaces {
+            if let Some(face) = result.face_mut(*face_h)
+                && let Some(ref mut sof) = face.surface
+            {
+                // Check if the draft reverses the normal direction.
+                let old_normal = sof.geometry.normal_at(0.0, 0.0);
+                let new_normal = new_surf.normal_at(0.0, 0.0);
+                let dot = old_normal.dot(&new_normal);
+                if dot < 0.0 {
+                    sof.orientation = !sof.orientation;
+                }
+                sof.geometry = new_surf.clone();
             }
-            sof.geometry = new_surf.clone();
         }
-    }
 
-    // Capture original vertex positions before recomputation so that
-    // transition face insertion can compare old vs new positions.
-    let original_positions: HashMap<VertexHandle, Point3> = result
-        .vertices
-        .iter()
-        .map(|(vh, v)| (vh, v.position))
-        .collect();
+        // Capture original vertex positions before recomputation so that
+        // transition face insertion can compare old vs new positions.
+        let original_positions: HashMap<VertexHandle, Point3> = result
+            .vertices
+            .iter()
+            .map(|(vh, v)| (vh, v.position))
+            .collect();
 
-    // Step 2: Recompute vertex positions.
-    let moved_vertices =
-        recompute::recompute_draft_vertices(&mut result, drafted_surfaces, tolerance)?;
+        // Step 2: Recompute vertex positions.
+        let moved_vertices =
+            recompute::recompute_draft_vertices(&mut result, drafted_surfaces, tolerance)?;
 
-    // Step 3: Recompute edge curves, then snap their endpoint
-    // vertices onto the new analytic curves (vertex recomputation
-    // only solves plane corners — rim vertices of a drafted
-    // cylinder→cone still sit at the old radius here) and re-derive
-    // parameter ranges from the snapped positions.
-    let recomputed_edges = recompute::recompute_draft_edges(
-        &mut result,
-        drafted_surfaces,
-        &moved_vertices,
-        tolerance,
-        &mut warnings,
-    )?;
-    recompute::snap_vertices_to_recomputed_curves(
-        &mut result,
-        &recomputed_edges,
-        tolerance,
-        &mut warnings,
-    );
+        // Step 3: Recompute edge curves, then snap their endpoint
+        // vertices onto the new analytic curves (vertex recomputation
+        // only solves plane corners — rim vertices of a drafted
+        // cylinder→cone still sit at the old radius here) and re-derive
+        // parameter ranges from the snapped positions.
+        let recomputed_edges = recompute::recompute_draft_edges(
+            &mut result,
+            drafted_surfaces,
+            &moved_vertices,
+            tolerance,
+            &mut warnings,
+        )?;
+        recompute::snap_vertices_to_recomputed_curves(
+            &mut result,
+            &recomputed_edges,
+            tolerance,
+            &mut warnings,
+        );
 
-    // Step 4: Vertex consistency — when a vertex is shared by multiple
-    // drafted faces, each face may produce a slightly different position.
-    // Snap vertices that are very close to each other to reduce geometric gaps.
-    snap_shared_vertices(&mut result, drafted_surfaces, tolerance);
+        // Step 4: Vertex consistency — when a vertex is shared by multiple
+        // drafted faces, each face may produce a slightly different position.
+        // Snap vertices that are very close to each other to reduce geometric gaps.
+        snap_shared_vertices(&mut result, drafted_surfaces, tolerance);
 
-    // Step 5: Handle adjacent faces (transition face insertion if needed).
-    let adj_warnings = adjacent::handle_adjacent_faces(
-        &mut result,
-        drafted_surfaces,
-        &original_positions,
-        options.adjacent_mode,
-        tolerance,
-    )?;
-    warnings.extend(adj_warnings);
+        // Step 5: Handle adjacent faces (transition face insertion if needed).
+        let adj_warnings = adjacent::handle_adjacent_faces(
+            &mut result,
+            drafted_surfaces,
+            &original_positions,
+            options.adjacent_mode,
+            tolerance,
+        )?;
+        warnings.extend(adj_warnings);
 
-    // Step 6: Recompute pcurves for all faces.
-    result
-        .recompute_all_pcurves()
-        .map_err(|e| DraftError::Topology(e.to_string()))?;
+        // Step 6: Recompute pcurves for all faces.
+        result
+            .recompute_all_pcurves()
+            .map_err(|e| DraftError::Topology(e.to_string()))?;
 
-    Ok((result, warnings))
+        Ok((result, warnings))
+    })
 }
 
 /// Snap vertices shared by multiple drafted faces to reduce geometric gaps.

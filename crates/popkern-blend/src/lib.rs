@@ -48,6 +48,7 @@ mod face_blend_attach_ends;
 mod face_blend_attach_geometry;
 mod face_blend_attach_surgery;
 mod face_blend_attach_through;
+pub(crate) mod face_blend_curves;
 mod face_blend_parallel;
 mod face_blend_sheet;
 pub mod fillet_2d;
@@ -77,9 +78,11 @@ pub mod modify;
 pub mod modify_chamfer_inplace;
 pub mod modify_inplace;
 pub(crate) mod modify_inplace_chart;
+pub(crate) mod modify_inplace_closed_layout;
 pub(crate) mod modify_inplace_closed_sweep;
 pub(crate) mod modify_inplace_geometry;
 pub(crate) mod modify_inplace_sweep;
+mod modify_via_record;
 /// Stable-name assignment for blend outputs; the edge/vertex pass is
 /// shared with `popkern-shell`.
 pub mod naming;
@@ -153,8 +156,9 @@ pub use identify::{
     BlendInfo, BlendKind, IdentificationSource, blend_neighbours, blend_radius,
     blend_support_faces, identify_all_blends, identify_blend,
 };
-pub use modify::{modify_fillet_radius, modify_fillet_radius_via_record};
+pub use modify::modify_fillet_radius;
 pub use modify_chamfer_inplace::modify_chamfer_distance;
+pub use modify_via_record::modify_fillet_radius_via_record;
 use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
@@ -180,7 +184,9 @@ pub fn fillet_edges(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
-    fillet_edges_internal(brep, specs, options, tolerance, tracking, None, None)
+    popkern_core::kept_report!({
+        fillet_edges_internal(brep, specs, options, tolerance, tracking, None, None)
+    })
 }
 mod fillet_pipeline;
 mod fillet_pipeline_pcurve_backstop;
@@ -194,6 +200,7 @@ mod chamfer_mixed_corner;
 mod chamfer_rail_obstruction;
 #[path = "lib_chamfer.rs"]
 mod lib_chamfer;
+mod lib_chamfer_settle;
 pub use lib_chamfer::{chamfer_edges, chamfer_edges_cancellable};
 /// Fillet the specified edges and bundle the result with post-op
 /// [`BlendQuality`] metrics. Same parameter validation and error

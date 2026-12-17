@@ -109,13 +109,15 @@ impl BoolOperationRecord {
     /// kernel upgrade), or when the cached `result` BRep has
     /// drifted out of sync with the rest of the model.
     pub fn re_execute(&self) -> Result<BRep, BoolError> {
-        crate::boolean(
-            self.op,
-            self.input_a.clone(),
-            self.input_b.clone(),
-            self.tolerance,
-            None,
-        )
+        popkern_core::kept_report!({
+            crate::boolean(
+                self.op,
+                self.input_a.clone(),
+                self.input_b.clone(),
+                self.tolerance,
+                None,
+            )
+        })
     }
 }
 

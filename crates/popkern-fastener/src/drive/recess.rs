@@ -57,61 +57,64 @@ pub fn drive_recess(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, FastenerError> {
-    popkern_bool::require_operand_kind(body, STAGE, 0, &[BodyKind::Solid]).map_err(|source| {
-        FastenerError::Boolean {
-            stage: STAGE.into(),
-            source,
-        }
-    })?;
-    spec.validate()?;
-    let clearance = options.clearance;
-    if !(clearance.is_finite() && clearance >= 0.0) {
-        return Err(FastenerError::InvalidSpec {
-            field: "clearance",
-            value: clearance,
-            requirement: "finite and >= 0",
-        });
-    }
-    if !options.angle.is_finite() {
-        return Err(FastenerError::InvalidSpec {
-            field: "angle",
-            value: options.angle,
-            requirement: "finite",
-        });
-    }
-    let depth = options.depth.unwrap_or_else(|| default_depth(spec));
-    positive("depth", depth)?;
-    let up = HEADROOM * footprint_radius(spec, clearance);
-    let placement =
-        axis_placement(origin, direction, STAGE)?.compose(&Transform3::rotation_z(options.angle));
-    let bits = prongs(spec, depth, up, clearance, tolerance)?;
-    let mut result = body.clone();
-    let mut placed_bits = Vec::with_capacity(bits.len());
-    for prong in &bits {
-        decline_buried(body, prong, up, &placement, tolerance)?;
-        let placed = prong
-            .body
-            .transform(&placement)
-            .map_err(|e| FastenerError::Construction {
+    popkern_core::kept_report!({
+        popkern_bool::require_operand_kind(body, STAGE, 0, &[BodyKind::Solid]).map_err(
+            |source| FastenerError::Boolean {
                 stage: STAGE.into(),
-                detail: format!("placing the bit failed: {e}"),
-            })?;
-        let cut = subtract(&result, &placed, STAGE, tolerance)?;
-        if cut.faces.len() == result.faces.len() {
-            return Err(FastenerError::DrivePlacement {
-                detail: "the recess misses the material: the axis must start on the surface \
-                         and point into it"
-                    .into(),
+                source,
+            },
+        )?;
+        spec.validate()?;
+        let clearance = options.clearance;
+        if !(clearance.is_finite() && clearance >= 0.0) {
+            return Err(FastenerError::InvalidSpec {
+                field: "clearance",
+                value: clearance,
+                requirement: "finite and >= 0",
             });
         }
-        result = cut;
-        placed_bits.push(placed);
-    }
-    if let Some(tracking) = tracking {
-        let tools: Vec<&BRep> = placed_bits.iter().collect();
-        popkern_bool::name_from_operands(&mut result, body, &tools, &tolerance, tracking);
-    }
-    Ok(result)
+        if !options.angle.is_finite() {
+            return Err(FastenerError::InvalidSpec {
+                field: "angle",
+                value: options.angle,
+                requirement: "finite",
+            });
+        }
+        let depth = options.depth.unwrap_or_else(|| default_depth(spec));
+        positive("depth", depth)?;
+        let up = HEADROOM * footprint_radius(spec, clearance);
+        let placement = axis_placement(origin, direction, STAGE)?
+            .compose(&Transform3::rotation_z(options.angle));
+        let bits = prongs(spec, depth, up, clearance, tolerance)?;
+        let mut result = body.clone();
+        let mut placed_bits = Vec::with_capacity(bits.len());
+        for prong in &bits {
+            decline_buried(body, prong, up, &placement, tolerance)?;
+            let placed =
+                prong
+                    .body
+                    .transform(&placement)
+                    .map_err(|e| FastenerError::Construction {
+                        stage: STAGE.into(),
+                        detail: format!("placing the bit failed: {e}"),
+                    })?;
+            let cut = subtract(&result, &placed, STAGE, tolerance)?;
+            if cut.faces.len() == result.faces.len() {
+                return Err(FastenerError::DrivePlacement {
+                    detail: "the recess misses the material: the axis must start on the surface \
+                         and point into it"
+                        .into(),
+                });
+            }
+            result = cut;
+            placed_bits.push(placed);
+        }
+        if let Some(tracking) = tracking {
+            let tools: Vec<&BRep> = placed_bits.iter().collect();
+            popkern_bool::name_from_operands(&mut result, body, &tools, &tolerance, tracking);
+        }
+        Ok(result)
+    })
 }
 
 /// Decline a bit whose top lies in the material: the cut would leave a

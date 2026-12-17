@@ -208,9 +208,11 @@ fn check_face_handle(brep: &BRep, face: FaceHandle) -> Result<(), BlendError> {
 /// Returns the first per-corner error encountered, wrapped
 /// unchanged.
 pub fn fillet_edges_2d(brep: &BRep, edges: &[EdgeHandle], radius: f64) -> Result<BRep, BlendError> {
-    let corners = corner_vertices_for_edge_set(brep, edges);
-    let specs: Vec<(VertexHandle, f64)> = corners.into_iter().map(|v| (v, radius)).collect();
-    fillet_corners_2d(brep, &specs)
+    popkern_core::kept_report!({
+        let corners = corner_vertices_for_edge_set(brep, edges);
+        let specs: Vec<(VertexHandle, f64)> = corners.into_iter().map(|v| (v, radius)).collect();
+        fillet_corners_2d(brep, &specs)
+    })
 }
 
 /// Variable-radius edge-sequence fillet — the 2D analog of
@@ -239,32 +241,34 @@ pub fn fillet_edges_2d_variable(
     r_start: f64,
     r_end: f64,
 ) -> Result<BRep, BlendError> {
-    for (name, r) in [("r_start", r_start), ("r_end", r_end)] {
-        if !r.is_finite() || r <= 0.0 {
-            return Err(BlendError::InvalidParameter {
-                parameter: name.into(),
-                value: format!("{r}"),
-                reason: "radius must be a positive finite value".into(),
-            });
+    popkern_core::kept_report!({
+        for (name, r) in [("r_start", r_start), ("r_end", r_end)] {
+            if !r.is_finite() || r <= 0.0 {
+                return Err(BlendError::InvalidParameter {
+                    parameter: name.into(),
+                    value: format!("{r}"),
+                    reason: "radius must be a positive finite value".into(),
+                });
+            }
         }
-    }
-    let corners_ordered = walk_chain_corners(brep, edges)
-        .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
-    let n = corners_ordered.len();
-    if n == 0 {
-        return Ok(brep.clone());
-    }
-    let mut current = brep.clone();
-    for (i, v) in corners_ordered.into_iter().enumerate() {
-        let t = if n == 1 {
-            0.0
-        } else {
-            i as f64 / (n - 1) as f64
-        };
-        let r = r_start + t * (r_end - r_start);
-        current = fillet_corner_2d(&current, v, r)?;
-    }
-    Ok(current)
+        let corners_ordered = walk_chain_corners(brep, edges)
+            .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
+        let n = corners_ordered.len();
+        if n == 0 {
+            return Ok(brep.clone());
+        }
+        let mut current = brep.clone();
+        for (i, v) in corners_ordered.into_iter().enumerate() {
+            let t = if n == 1 {
+                0.0
+            } else {
+                i as f64 / (n - 1) as f64
+            };
+            let r = r_start + t * (r_end - r_start);
+            current = fillet_corner_2d(&current, v, r)?;
+        }
+        Ok(current)
+    })
 }
 
 /// Constant-distance edge-sequence 2D chamfer. Applies a
@@ -273,10 +277,12 @@ pub fn fillet_edges_2d_variable(
 /// semantics match [`chamfer_corners_2d`]. An empty slice, a
 /// single-edge slice, or a disconnected set is a no-op.
 pub fn chamfer_edges_2d(brep: &BRep, edges: &[EdgeHandle], dist: f64) -> Result<BRep, BlendError> {
-    let corners = corner_vertices_for_edge_set(brep, edges);
-    let specs: Vec<(VertexHandle, f64, f64)> =
-        corners.into_iter().map(|v| (v, dist, dist)).collect();
-    chamfer_corners_2d(brep, &specs)
+    popkern_core::kept_report!({
+        let corners = corner_vertices_for_edge_set(brep, edges);
+        let specs: Vec<(VertexHandle, f64, f64)> =
+            corners.into_iter().map(|v| (v, dist, dist)).collect();
+        chamfer_corners_2d(brep, &specs)
+    })
 }
 
 /// Variable-distance edge-sequence chamfer. Walks the chain
@@ -299,32 +305,34 @@ pub fn chamfer_edges_2d_variable(
     d_start: f64,
     d_end: f64,
 ) -> Result<BRep, BlendError> {
-    for (name, d) in [("d_start", d_start), ("d_end", d_end)] {
-        if !d.is_finite() || d <= 0.0 {
-            return Err(BlendError::InvalidParameter {
-                parameter: name.into(),
-                value: format!("{d}"),
-                reason: "distance must be a positive finite value".into(),
-            });
+    popkern_core::kept_report!({
+        for (name, d) in [("d_start", d_start), ("d_end", d_end)] {
+            if !d.is_finite() || d <= 0.0 {
+                return Err(BlendError::InvalidParameter {
+                    parameter: name.into(),
+                    value: format!("{d}"),
+                    reason: "distance must be a positive finite value".into(),
+                });
+            }
         }
-    }
-    let corners_ordered = walk_chain_corners(brep, edges)
-        .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
-    let n = corners_ordered.len();
-    if n == 0 {
-        return Ok(brep.clone());
-    }
-    let mut current = brep.clone();
-    for (i, v) in corners_ordered.into_iter().enumerate() {
-        let t = if n == 1 {
-            0.0
-        } else {
-            i as f64 / (n - 1) as f64
-        };
-        let d = d_start + t * (d_end - d_start);
-        current = chamfer_corner_2d(&current, v, d, d)?;
-    }
-    Ok(current)
+        let corners_ordered = walk_chain_corners(brep, edges)
+            .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
+        let n = corners_ordered.len();
+        if n == 0 {
+            return Ok(brep.clone());
+        }
+        let mut current = brep.clone();
+        for (i, v) in corners_ordered.into_iter().enumerate() {
+            let t = if n == 1 {
+                0.0
+            } else {
+                i as f64 / (n - 1) as f64
+            };
+            let d = d_start + t * (d_end - d_start);
+            current = chamfer_corner_2d(&current, v, d, d)?;
+        }
+        Ok(current)
+    })
 }
 
 /// Constant-radius fillet of every corner on a face's outer
@@ -341,9 +349,11 @@ pub fn fillet_face_corners_2d(
     face: FaceHandle,
     radius: f64,
 ) -> Result<BRep, BlendError> {
-    check_face_handle(brep, face)?;
-    let edges = face_outer_loop_edges(brep, face);
-    fillet_edges_2d(brep, &edges, radius)
+    popkern_core::kept_report!({
+        check_face_handle(brep, face)?;
+        let edges = face_outer_loop_edges(brep, face);
+        fillet_edges_2d(brep, &edges, radius)
+    })
 }
 
 /// Variable-radius linear profile over every corner on a face's
@@ -354,9 +364,11 @@ pub fn fillet_face_corners_2d_variable(
     r_start: f64,
     r_end: f64,
 ) -> Result<BRep, BlendError> {
-    check_face_handle(brep, face)?;
-    let edges = face_outer_loop_edges(brep, face);
-    fillet_edges_2d_variable(brep, &edges, r_start, r_end)
+    popkern_core::kept_report!({
+        check_face_handle(brep, face)?;
+        let edges = face_outer_loop_edges(brep, face);
+        fillet_edges_2d_variable(brep, &edges, r_start, r_end)
+    })
 }
 
 /// Constant-distance symmetric chamfer of every corner on a
@@ -366,9 +378,11 @@ pub fn chamfer_face_corners_2d(
     face: FaceHandle,
     dist: f64,
 ) -> Result<BRep, BlendError> {
-    check_face_handle(brep, face)?;
-    let edges = face_outer_loop_edges(brep, face);
-    chamfer_edges_2d(brep, &edges, dist)
+    popkern_core::kept_report!({
+        check_face_handle(brep, face)?;
+        let edges = face_outer_loop_edges(brep, face);
+        chamfer_edges_2d(brep, &edges, dist)
+    })
 }
 
 /// Variable-distance linear profile over every corner on a
@@ -380,9 +394,11 @@ pub fn chamfer_face_corners_2d_variable(
     d_start: f64,
     d_end: f64,
 ) -> Result<BRep, BlendError> {
-    check_face_handle(brep, face)?;
-    let edges = face_outer_loop_edges(brep, face);
-    chamfer_edges_2d_variable(brep, &edges, d_start, d_end)
+    popkern_core::kept_report!({
+        check_face_handle(brep, face)?;
+        let edges = face_outer_loop_edges(brep, face);
+        chamfer_edges_2d_variable(brep, &edges, d_start, d_end)
+    })
 }
 
 #[cfg(test)]

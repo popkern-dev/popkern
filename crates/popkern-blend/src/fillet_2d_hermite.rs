@@ -58,41 +58,43 @@ pub fn hermite_corner_2d(
     vertex: VertexHandle,
     blend: &HermiteCorner2d,
 ) -> Result<BRep, BlendError> {
-    let bad = |parameter: &str, value: f64, reason: &str| BlendError::InvalidParameter {
-        parameter: parameter.into(),
-        value: format!("{value}"),
-        reason: reason.into(),
-    };
-    if !(1..=3).contains(&blend.order) {
-        return Err(bad(
-            "order",
-            f64::from(blend.order),
-            "1 (G1), 2 (G2) or 3 (G3)",
-        ));
-    }
-    for (name, v) in [
-        ("setback_a", blend.setback_a),
-        ("setback_b", blend.setback_b),
-        ("speed_a", blend.speed_a),
-        ("speed_b", blend.speed_b),
-    ] {
-        if !(v.is_finite() && v > 0.0) {
-            return Err(bad(name, v, "a positive finite length"));
+    popkern_core::kept_report!({
+        let bad = |parameter: &str, value: f64, reason: &str| BlendError::InvalidParameter {
+            parameter: parameter.into(),
+            value: format!("{value}"),
+            reason: reason.into(),
+        };
+        if !(1..=3).contains(&blend.order) {
+            return Err(bad(
+                "order",
+                f64::from(blend.order),
+                "1 (G1), 2 (G2) or 3 (G3)",
+            ));
         }
-    }
-    let curve =
-        plan(brep, vertex, blend).map_err(|reason| topology_failure(brep, vertex, reason))?;
-    let (he_a, he_b) =
-        outgoing_pair(brep, vertex).map_err(|r| topology_failure(brep, vertex, r))?;
-    let plan = crate::fillet_2d_plan::CornerPlan::for_curve(he_a, he_b, curve);
-    let mut out = brep.clone();
-    crate::fillet_2d::apply_corner_plan(&mut out, vertex, &plan)
-        .map_err(|reason| topology_failure(brep, vertex, reason))?;
-    out.attach_planar_pcurves()
-        .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
-    out.validate()
-        .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
-    Ok(out)
+        for (name, v) in [
+            ("setback_a", blend.setback_a),
+            ("setback_b", blend.setback_b),
+            ("speed_a", blend.speed_a),
+            ("speed_b", blend.speed_b),
+        ] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(bad(name, v, "a positive finite length"));
+            }
+        }
+        let curve =
+            plan(brep, vertex, blend).map_err(|reason| topology_failure(brep, vertex, reason))?;
+        let (he_a, he_b) =
+            outgoing_pair(brep, vertex).map_err(|r| topology_failure(brep, vertex, r))?;
+        let plan = crate::fillet_2d_plan::CornerPlan::for_curve(he_a, he_b, curve);
+        let mut out = brep.clone();
+        crate::fillet_2d::apply_corner_plan(&mut out, vertex, &plan)
+            .map_err(|reason| topology_failure(brep, vertex, reason))?;
+        out.attach_planar_pcurves()
+            .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
+        out.validate()
+            .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
+        Ok(out)
+    })
 }
 
 /// The corner's two outgoing half-edges, sorted (as `corner_plan`).

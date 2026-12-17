@@ -44,47 +44,49 @@ pub fn modify_draft_angle(
     neutral: NeutralReference,
     tolerance: Tolerance,
 ) -> Result<DraftResult, DraftError> {
-    brep.require_kind("modify draft", &[popkern_core::topology::BodyKind::Solid])?;
-    let is_planar = brep.faces.get(face).is_some_and(|fd| {
-        fd.surface.as_ref().is_some_and(|sof| {
-            matches!(
-                sof.geometry,
-                popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
-            )
-        })
-    });
-    if !is_planar {
-        return Err(DraftError::InvalidFace(format!(
-            "in-place draft-angle modification supports planar faces only \
+    popkern_core::kept_report!({
+        brep.require_kind("modify draft", &[popkern_core::topology::BodyKind::Solid])?;
+        let is_planar = brep.faces.get(face).is_some_and(|fd| {
+            fd.surface.as_ref().is_some_and(|sof| {
+                matches!(
+                    sof.geometry,
+                    popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
+                )
+            })
+        });
+        if !is_planar {
+            return Err(DraftError::InvalidFace(format!(
+                "in-place draft-angle modification supports planar faces only \
              (face {face:?}); re-execute the draft via draft_faces for other classes"
-        )));
-    }
-    if matches!(neutral, NeutralReference::Auto) {
-        return Err(DraftError::InvalidNeutral(
+            )));
+        }
+        if matches!(neutral, NeutralReference::Auto) {
+            return Err(DraftError::InvalidNeutral(
             "in-place angle modification needs an anchored neutral reference (Plane or              Edge): Auto re-derives the line on the tilted face and is not guaranteed to              reproduce the original hinge, breaking the additive composition"
                 .to_string(),
         ));
-    }
-    let delta = new_angle - old_angle;
-    if delta.abs() < 1.0e-15 {
-        return Ok(DraftResult {
-            brep: brep.clone(),
-            warnings: Vec::new(),
-        });
-    }
-    crate::draft_faces(
-        brep,
-        &[DraftSpec {
-            face,
-            angle: delta,
-            pull_direction,
-            neutral,
-            angle_variation: AngleVariation::Constant,
-        }],
-        &DraftOptions::default(),
-        tolerance,
-        None,
-    )
+        }
+        let delta = new_angle - old_angle;
+        if delta.abs() < 1.0e-15 {
+            return Ok(DraftResult {
+                brep: brep.clone(),
+                warnings: Vec::new(),
+            });
+        }
+        crate::draft_faces(
+            brep,
+            &[DraftSpec {
+                face,
+                angle: delta,
+                pull_direction,
+                neutral,
+                angle_variation: AngleVariation::Constant,
+            }],
+            &DraftOptions::default(),
+            tolerance,
+            None,
+        )
+    })
 }
 
 #[cfg(test)]

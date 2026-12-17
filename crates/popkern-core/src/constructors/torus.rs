@@ -32,98 +32,100 @@ impl BRep {
         minor_radius: f64,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        if major_radius <= 0.0 || minor_radius <= 0.0 {
-            return Err(CoreError::PreconditionFailed(
-                "Radii must be positive".into(),
-            ));
-        }
-        if minor_radius >= major_radius {
-            return Err(CoreError::PreconditionFailed(
-                "Minor radius must be less than major radius".into(),
-            ));
-        }
+        crate::kept_report!({
+            if major_radius <= 0.0 || minor_radius <= 0.0 {
+                return Err(CoreError::PreconditionFailed(
+                    "Radii must be positive".into(),
+                ));
+            }
+            if minor_radius >= major_radius {
+                return Err(CoreError::PreconditionFailed(
+                    "Minor radius must be less than major radius".into(),
+                ));
+            }
 
-        let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new(tolerance);
 
-        // Build a 4-vertex circular profile in the XZ plane centred at
-        // (major_radius, 0, 0) with radius minor_radius.  The polygon loop
-        // will visit vertices in the order [v0, v3, v2, v1] due to the
-        // half-edge wiring produced by mev_at_vertex / mev / mef.
-        let mvfs = brep.mvfs(Point3::new(major_radius + minor_radius, 0.0, 0.0))?;
-        let mev1 = brep.mev_at_vertex(
-            mvfs.vertex,
-            mvfs.loop_,
-            Point3::new(major_radius, 0.0, minor_radius),
-        )?;
-        let mev2 = brep.mev(
-            mev1.half_edge_twin,
-            Point3::new(major_radius - minor_radius, 0.0, 0.0),
-        )?;
-        let mev3 = brep.mev(
-            mev2.half_edge_twin,
-            Point3::new(major_radius, 0.0, -minor_radius),
-        )?;
-        let mef = brep.mef(mev3.half_edge_twin, mev1.half_edge)?;
+            // Build a 4-vertex circular profile in the XZ plane centred at
+            // (major_radius, 0, 0) with radius minor_radius.  The polygon loop
+            // will visit vertices in the order [v0, v3, v2, v1] due to the
+            // half-edge wiring produced by mev_at_vertex / mev / mef.
+            let mvfs = brep.mvfs(Point3::new(major_radius + minor_radius, 0.0, 0.0))?;
+            let mev1 = brep.mev_at_vertex(
+                mvfs.vertex,
+                mvfs.loop_,
+                Point3::new(major_radius, 0.0, minor_radius),
+            )?;
+            let mev2 = brep.mev(
+                mev1.half_edge_twin,
+                Point3::new(major_radius - minor_radius, 0.0, 0.0),
+            )?;
+            let mev3 = brep.mev(
+                mev2.half_edge_twin,
+                Point3::new(major_radius, 0.0, -minor_radius),
+            )?;
+            let mef = brep.mef(mev3.half_edge_twin, mev1.half_edge)?;
 
-        // The polygon loop visits vertices in order: [v0, v3, v2, v1].
-        // The revolve will create new_vertices[12..16] as the 360° copies of
-        // [v0, v3, v2, v1] respectively.
-        let orig_in_loop_order = [
-            mvfs.vertex, // v0 — loop position 0
-            mev3.vertex, // v3 — loop position 1
-            mev2.vertex, // v2 — loop position 2
-            mev1.vertex, // v1 — loop position 3
-        ];
+            // The polygon loop visits vertices in order: [v0, v3, v2, v1].
+            // The revolve will create new_vertices[12..16] as the 360° copies of
+            // [v0, v3, v2, v1] respectively.
+            let orig_in_loop_order = [
+                mvfs.vertex, // v0 — loop position 0
+                mev3.vertex, // v3 — loop position 1
+                mev2.vertex, // v2 — loop position 2
+                mev1.vertex, // v1 — loop position 3
+            ];
 
-        // Revolve the profile face 360° around the Z axis.
-        // Produces V=20, E=36, F=18 with χ=2 before seam-closing.
-        let result = brep.revolve(
-            mef.face,
-            Point3::new(0.0, 0.0, 0.0),
-            Vec3::new(0.0, 0.0, 1.0),
-            std::f64::consts::TAU,
-        )?;
+            // Revolve the profile face 360° around the Z axis.
+            // Produces V=20, E=36, F=18 with χ=2 before seam-closing.
+            let result = brep.revolve(
+                mef.face,
+                Point3::new(0.0, 0.0, 0.0),
+                Vec3::new(0.0, 0.0, 1.0),
+                std::f64::consts::TAU,
+            )?;
 
-        // The last 4 new_vertices are the 360°-copies of orig_in_loop_order.
-        if result.new_vertices.len() < 16 {
-            return Err(CoreError::PreconditionFailed(
-                "revolve did not produce expected vertex count".into(),
-            ));
-        }
-        let vd: [VertexHandle; 4] = [
-            result.new_vertices[12],
-            result.new_vertices[13],
-            result.new_vertices[14],
-            result.new_vertices[15],
-        ];
+            // The last 4 new_vertices are the 360°-copies of orig_in_loop_order.
+            if result.new_vertices.len() < 16 {
+                return Err(CoreError::PreconditionFailed(
+                    "revolve did not produce expected vertex count".into(),
+                ));
+            }
+            let vd: [VertexHandle; 4] = [
+                result.new_vertices[12],
+                result.new_vertices[13],
+                result.new_vertices[14],
+                result.new_vertices[15],
+            ];
 
-        // Close the 0°/360° seam to turn the open cylinder into a torus.
-        close_torus_seam(&mut brep, mvfs.face, &orig_in_loop_order, &vd)?;
+            // Close the 0°/360° seam to turn the open cylinder into a torus.
+            close_torus_seam(&mut brep, mvfs.face, &orig_in_loop_order, &vd)?;
 
-        // Assign torus surface geometry to every remaining face.
-        let torus_surface = SurfaceGeometry::Torus {
-            center: Point3::new(0.0, 0.0, 0.0),
-            axis: Vec3::new(0.0, 0.0, 1.0),
-            major_radius,
-            minor_radius,
-        };
-        let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
-        for fh in face_handles {
-            brep.set_face_surface(
-                fh,
-                Some(SurfaceOnFace {
-                    geometry: torus_surface.clone(),
-                    orientation: true,
-                }),
-            );
-        }
+            // Assign torus surface geometry to every remaining face.
+            let torus_surface = SurfaceGeometry::Torus {
+                center: Point3::new(0.0, 0.0, 0.0),
+                axis: Vec3::new(0.0, 0.0, 1.0),
+                major_radius,
+                minor_radius,
+            };
+            let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
+            for fh in face_handles {
+                brep.set_face_surface(
+                    fh,
+                    Some(SurfaceOnFace {
+                        geometry: torus_surface.clone(),
+                        orientation: true,
+                    }),
+                );
+            }
 
-        // Author exact arc edge curves, then pcurves (which anchor
-        // their branch to the edge curve's midpoint).
-        attach_torus_edge_curves(&mut brep, major_radius);
-        attach_torus_pcurves(&mut brep)?;
+            // Author exact arc edge curves, then pcurves (which anchor
+            // their branch to the edge curve's midpoint).
+            attach_torus_edge_curves(&mut brep, major_radius);
+            attach_torus_pcurves(&mut brep)?;
 
-        Ok(brep)
+            Ok(brep)
+        })
     }
 }
 

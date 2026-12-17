@@ -28,6 +28,7 @@
 pub mod adaptive_precision;
 mod bool_api_core;
 mod bool_api_extras;
+mod bool_api_ref;
 pub mod cancellation;
 pub mod cellular;
 pub mod chart_walk_fallback;
@@ -129,6 +130,7 @@ pub mod validate;
 
 pub use bool_api_core::boolean_bodies;
 pub use bool_api_extras::{boolean_strict, boolean_with_provenance, boolean_with_remediation};
+pub use bool_api_ref::{boolean_ref, intersection_ref, subtraction_ref, union_ref};
 pub use classify::{point_in_solid, point_in_solid_final};
 pub use csg::{CsgNode, csg_eval};
 pub use ops::contact::{
@@ -193,8 +195,10 @@ pub fn boolean(
     tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
-        .map(|pieces| pieces.body)
+    popkern_core::kept_report!({
+        bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
+            .map(|pieces| pieces.body)
+    })
 }
 
 /// [`boolean`] with [`BoolOptions`]: today, how a result that would be
@@ -243,7 +247,7 @@ pub fn boolean_with_options(
     tracking: Option<&mut TrackingContext>,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
-    bool_api_core::boolean_one(op, a, b, tol, tracking, options)
+    popkern_core::kept_report!({ bool_api_core::boolean_one(op, a, b, tol, tracking, options) })
 }
 
 /// Concatenate two solids into ONE multi-solid [`BRep`] with NO
@@ -257,7 +261,7 @@ pub fn boolean_with_options(
 ///
 /// Returns [`BoolError`] if the structural copy fails.
 pub fn concatenate_solids(a: BRep, b: BRep) -> Result<BRep, BoolError> {
-    operation::helpers::combine_breps(a, b)
+    popkern_core::kept_report!({ operation::helpers::combine_breps(a, b) })
 }
 
 /// Name `result` after the operands it was built from, as [`boolean`]
@@ -295,28 +299,6 @@ pub fn name_from_operands(
     entity_naming_result::name_result(result, target, tools, tracking, tolerance);
 }
 
-/// Perform a boolean operation on two solids, borrowing both inputs.
-///
-/// Clones `a` and `b` internally before operating. Prefer [`boolean`] when
-/// ownership can be transferred to avoid the clone cost.
-///
-/// # Arguments
-///
-/// * `op` — the boolean set operation to perform.
-/// * `a` — the first (left-hand) operand solid.
-/// * `b` — the second (right-hand) operand solid.
-/// * `tol` — geometric tolerance for all distance and coincidence tests.
-/// * `tracking` — optional tracking context for stable naming.
-pub fn boolean_ref(
-    op: BoolOperation,
-    a: &BRep,
-    b: &BRep,
-    tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    boolean(op, a.clone(), b.clone(), tol, tracking)
-}
-
 /// Compute the union of two solids (A ∪ B), consuming both inputs.
 ///
 /// Equivalent to `boolean(BoolOperation::Union, a, b, tol, tracking)`.
@@ -326,19 +308,7 @@ pub fn union(
     tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    boolean(BoolOperation::Union, a, b, tol, tracking)
-}
-
-/// Compute the union of two solids (A ∪ B), borrowing both inputs.
-///
-/// Equivalent to `boolean_ref(BoolOperation::Union, a, b, tol, tracking)`.
-pub fn union_ref(
-    a: &BRep,
-    b: &BRep,
-    tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    boolean_ref(BoolOperation::Union, a, b, tol, tracking)
+    popkern_core::kept_report!({ boolean(BoolOperation::Union, a, b, tol, tracking) })
 }
 
 /// Compute the intersection of two solids (A ∩ B), consuming both inputs.
@@ -350,19 +320,7 @@ pub fn intersection(
     tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    boolean(BoolOperation::Intersection, a, b, tol, tracking)
-}
-
-/// Compute the intersection of two solids (A ∩ B), borrowing both inputs.
-///
-/// Equivalent to `boolean_ref(BoolOperation::Intersection, a, b, tol, tracking)`.
-pub fn intersection_ref(
-    a: &BRep,
-    b: &BRep,
-    tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    boolean_ref(BoolOperation::Intersection, a, b, tol, tracking)
+    popkern_core::kept_report!({ boolean(BoolOperation::Intersection, a, b, tol, tracking) })
 }
 
 /// Subtract `b` from `a` (A − B), consuming both inputs.
@@ -374,19 +332,7 @@ pub fn subtraction(
     tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    boolean(BoolOperation::Subtraction, a, b, tol, tracking)
-}
-
-/// Subtract `b` from `a` (A − B), borrowing both inputs.
-///
-/// Equivalent to `boolean_ref(BoolOperation::Subtraction, a, b, tol, tracking)`.
-pub fn subtraction_ref(
-    a: &BRep,
-    b: &BRep,
-    tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    boolean_ref(BoolOperation::Subtraction, a, b, tol, tracking)
+    popkern_core::kept_report!({ boolean(BoolOperation::Subtraction, a, b, tol, tracking) })
 }
 
 /// Perform a boolean operation and return per-phase telemetry alongside the result.
@@ -408,14 +354,16 @@ pub fn boolean_with_diagnostics(
     b: &BRep,
     tol: Tolerance,
 ) -> Result<(BRep, BoolDiagnostics), BoolError> {
-    let mut metrics = Vec::new();
-    let result = operation::execute_boolean_with_metrics(op, a, b, &tol, &mut metrics)?;
-    let diagnostics = BoolDiagnostics {
-        phase_metrics: metrics,
-        contacts: diagnostics_contacts::operand_contacts(a, b, &tol),
-        ..BoolDiagnostics::default()
-    };
-    Ok((result, diagnostics))
+    popkern_core::kept_report!({
+        let mut metrics = Vec::new();
+        let result = operation::execute_boolean_with_metrics(op, a, b, &tol, &mut metrics)?;
+        let diagnostics = BoolDiagnostics {
+            phase_metrics: metrics,
+            contacts: diagnostics_contacts::operand_contacts(a, b, &tol),
+            ..BoolDiagnostics::default()
+        };
+        Ok((result, diagnostics))
+    })
 }
 
 /// Perform a boolean with cooperative cancellation support (§15) and
@@ -443,22 +391,24 @@ pub fn boolean_cancellable(
     tol: Tolerance,
     cancel: &cancellation::CancellationToken,
 ) -> Result<BRep, BoolError> {
-    let (worker_a, worker_b, worker_token) = (a.clone(), b.clone(), cancel.clone());
-    match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
-        let mut metrics = Vec::new();
-        operation::execute_boolean_observed(
-            op,
-            &worker_a,
-            &worker_b,
-            &tol,
-            &mut metrics,
-            Some(&worker_token),
-            None,
-        )
-    }) {
-        popkern_core::cancellation::DetachOutcome::Completed(result) => result,
-        popkern_core::cancellation::DetachOutcome::Detached => Err(BoolError::Cancelled),
-    }
+    popkern_core::kept_report!({
+        let (worker_a, worker_b, worker_token) = (a.clone(), b.clone(), cancel.clone());
+        match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
+            let mut metrics = Vec::new();
+            operation::execute_boolean_observed(
+                op,
+                &worker_a,
+                &worker_b,
+                &tol,
+                &mut metrics,
+                Some(&worker_token),
+                None,
+            )
+        }) {
+            popkern_core::cancellation::DetachOutcome::Completed(result) => result,
+            popkern_core::cancellation::DetachOutcome::Detached => Err(BoolError::Cancelled),
+        }
+    })
 }
 
 /// Perform a boolean and report progress through a [`progress::ProgressReporter`] (§15).
@@ -474,8 +424,10 @@ pub fn boolean_with_progress(
     tol: Tolerance,
     reporter: &mut dyn progress::ProgressReporter,
 ) -> Result<BRep, BoolError> {
-    let mut metrics = Vec::new();
-    operation::execute_boolean_observed(op, a, b, &tol, &mut metrics, None, Some(reporter))
+    popkern_core::kept_report!({
+        let mut metrics = Vec::new();
+        operation::execute_boolean_observed(op, a, b, &tol, &mut metrics, None, Some(reporter))
+    })
 }
 
 /// Wedge-matching trace gate (fragment-walk successor diagnostics).

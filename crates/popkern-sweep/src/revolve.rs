@@ -111,15 +111,17 @@ pub fn revolve(
     tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    revolve_impl(
-        profile,
-        axis_origin,
-        axis_direction,
-        angle,
-        tolerance,
-        tracking,
-        &mut popkern_core::progress::StageTracker::inert(),
-    )
+    popkern_core::kept_report!({
+        revolve_impl(
+            profile,
+            axis_origin,
+            axis_direction,
+            angle,
+            tolerance,
+            tracking,
+            &mut popkern_core::progress::StageTracker::inert(),
+        )
+    })
 }
 
 /// Honest per-run stage count of [`revolve_impl`] for progress totals

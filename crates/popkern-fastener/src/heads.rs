@@ -106,65 +106,67 @@ struct Blank {
 /// than the head; drive and kernel errors as [`crate::drive::drive_recess`]
 /// and [`builders::threaded_rod`].
 pub fn screw(params: &ScrewParams, tolerance: Tolerance) -> Result<BRep, FastenerError> {
-    params.spec.validate()?;
-    positive("length", params.length)?;
-    let spec = &params.spec;
-    // The socket head's standard drive is its own socket, built as
-    // before so documents keep their geometry.
-    if (params.head, params.drive) == (HeadStyle::Socket, HeadDrive::Standard) {
-        return builders::socket_cap_screw(
-            &builders::SocketCapParams {
-                spec: spec.clone(),
-                length: params.length,
-                thread_length: params.thread_length,
-                tip_chamfer: params.tip_chamfer,
-                cosmetic_thread: params.cosmetic_thread,
-            },
-            tolerance,
-        );
-    }
-    let blank = blank(params, tolerance)?;
-    let (head, overlap) = match recess(spec, params.head, params.drive)? {
-        None => (blank.body, blank.overlap),
-        Some((drive, depth)) => {
-            positive("drive depth", depth)?;
-            if blank.top + depth >= blank.bottom {
-                return Err(FastenerError::InvalidSpec {
-                    field: "drive depth",
-                    value: depth,
-                    requirement: "less than the head is thick, leaving a web under the recess",
-                });
-            }
-            let options = DriveRecessOptions {
-                depth: Some(depth),
-                clearance: 0.0,
-                angle: 0.0,
-            };
-            let top = Point3::new(0.0, 0.0, blank.top);
-            let direction = Vec3::new(0.0, 0.0, 1.0);
-            let cut = drive_recess(
-                &blank.body,
-                &drive,
-                top,
-                direction,
-                &options,
+    popkern_core::kept_report!({
+        params.spec.validate()?;
+        positive("length", params.length)?;
+        let spec = &params.spec;
+        // The socket head's standard drive is its own socket, built as
+        // before so documents keep their geometry.
+        if (params.head, params.drive) == (HeadStyle::Socket, HeadDrive::Standard) {
+            return builders::socket_cap_screw(
+                &builders::SocketCapParams {
+                    spec: spec.clone(),
+                    length: params.length,
+                    thread_length: params.thread_length,
+                    tip_chamfer: params.tip_chamfer,
+                    cosmetic_thread: params.cosmetic_thread,
+                },
                 tolerance,
-                None,
-            )?;
-            (cut, 0.5 * (blank.top + depth + blank.bottom))
+            );
         }
-    };
-    headed_screw(
-        head,
-        spec,
-        params.length,
-        params.thread_length,
-        overlap,
-        blank.clear_z,
-        params.tip_chamfer,
-        params.cosmetic_thread,
-        tolerance,
-    )
+        let blank = blank(params, tolerance)?;
+        let (head, overlap) = match recess(spec, params.head, params.drive)? {
+            None => (blank.body, blank.overlap),
+            Some((drive, depth)) => {
+                positive("drive depth", depth)?;
+                if blank.top + depth >= blank.bottom {
+                    return Err(FastenerError::InvalidSpec {
+                        field: "drive depth",
+                        value: depth,
+                        requirement: "less than the head is thick, leaving a web under the recess",
+                    });
+                }
+                let options = DriveRecessOptions {
+                    depth: Some(depth),
+                    clearance: 0.0,
+                    angle: 0.0,
+                };
+                let top = Point3::new(0.0, 0.0, blank.top);
+                let direction = Vec3::new(0.0, 0.0, 1.0);
+                let cut = drive_recess(
+                    &blank.body,
+                    &drive,
+                    top,
+                    direction,
+                    &options,
+                    tolerance,
+                    None,
+                )?;
+                (cut, 0.5 * (blank.top + depth + blank.bottom))
+            }
+        };
+        headed_screw(
+            head,
+            spec,
+            params.length,
+            params.thread_length,
+            overlap,
+            blank.clear_z,
+            params.tip_chamfer,
+            params.cosmetic_thread,
+            tolerance,
+        )
+    })
 }
 
 /// The drive `head` takes for `drive`, with its depth: `None` for none.

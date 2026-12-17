@@ -85,127 +85,130 @@ pub fn seam_hinge_component(
     body: Option<&BRep>,
     tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
-    seam.check()?;
-    if let Some(body) = body {
-        popkern_bool::require_operand_kind(
-            body,
-            "seam hinge",
-            0,
-            &[popkern_core::topology::BodyKind::Solid],
-        )
-        .map_err(|source| HingeError::Boolean {
-            stage: "seam hinge".into(),
-            source: Box::new(source),
-        })?;
-    }
-    // The leaf width only matters to plate hinges; give the layout one
-    // wide enough not to refuse.
-    let mut layout_params = params.clone();
-    layout_params.leaf_width = layout_params.leaf_width.max(4.0 * params.length + 1.0);
-    let layout = hinge_layout(kind, &layout_params)?;
-    let r = layout.knuckle_radius;
-    let c = params.clearance;
-    if c >= 0.5 * r {
-        return Err(HingeError::InvalidSpec {
-            field: "clearance",
-            value: c,
-            requirement: "less than half the knuckle radius on a seam hinge",
-        });
-    }
-    let a = r + c.max(params.length * 1e-4);
-    if component == HingeComponent::Pin {
-        if kind == HingeKind::PrintInPlace {
+    popkern_core::kept_report!({
+        seam.check()?;
+        if let Some(body) = body {
+            popkern_bool::require_operand_kind(
+                body,
+                "seam hinge",
+                0,
+                &[popkern_core::topology::BodyKind::Solid],
+            )
+            .map_err(|source| HingeError::Boolean {
+                stage: "seam hinge".into(),
+                source: Box::new(source),
+            })?;
+        }
+        // The leaf width only matters to plate hinges; give the layout one
+        // wide enough not to refuse.
+        let mut layout_params = params.clone();
+        layout_params.leaf_width = layout_params.leaf_width.max(4.0 * params.length + 1.0);
+        let layout = hinge_layout(kind, &layout_params)?;
+        let r = layout.knuckle_radius;
+        let c = params.clearance;
+        if c >= 0.5 * r {
             return Err(HingeError::InvalidSpec {
-                field: "component",
-                value: 0.0,
-                requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of body A",
+                field: "clearance",
+                value: c,
+                requirement: "less than half the knuckle radius on a seam hinge",
             });
         }
-        return segment_cylinder(
-            seam,
-            a,
-            params.pin_diameter / 2.0,
-            0.0,
-            params.length,
-            tolerance,
-        );
-    }
-    let Some(body) = body else {
-        return Err(HingeError::InvalidSpec {
-            field: "body",
-            value: 0.0,
-            requirement: "a body to grow the knuckles on",
-        });
-    };
-    let side = if component == HingeComponent::LeafA {
-        -1.0
-    } else {
-        1.0
-    };
-    let integral_pin = kind == HingeKind::PrintInPlace && component == HingeComponent::LeafA;
-    let margin = 0.5 * r;
-    // Each web buries WEB_DEPTH·R into the wall: the wall must be there.
-    // Ray-voting classification (the winding number is exact only on
-    // straight-edged polyhedra, and a box with rounded corners is not).
-    let (near, far) = (c.max(r * 1e-3), WEB_SPAN * r);
-    let aabbs: Vec<_> = body
-        .faces
-        .keys()
-        .filter_map(|fh| {
-            let pts = body.face_boundary_sample_points(fh, 32);
-            popkern_core::geometry::intersection::surface_subdivision::Aabb::from_points(&pts)
-                .map(|a| (fh, a))
-        })
-        .collect();
-    for (z0, z1) in layout.owned(component) {
-        // A quarter beyond the web end: the wall must not end where the
-        // web does (the web end face would be coplanar with its inside).
-        let probe = seam.at(
-            -WEB_DEPTH * r * 1.25,
-            side * 0.5 * (near + far),
-            0.5 * (z0 + z1),
-        );
-        let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs, &tolerance)
-            .is_ok_and(|c| c == popkern_bool::PointClassification::Inside);
-        if !inside {
-            return Err(HingeError::SeamWall {
-                body: if side < 0.0 { "A" } else { "B" },
-                depth: WEB_DEPTH * r,
-                band: [near, far],
-            });
-        }
-    }
-    let mut result = body.clone();
-    for (z0, z1) in layout.owned(component) {
-        let mut knuckle = extrude_knuckle(seam, side, a, r, c, z0, z1, tolerance)?;
-        if !integral_pin {
-            let bore = segment_cylinder(
+        let a = r + c.max(params.length * 1e-4);
+        if component == HingeComponent::Pin {
+            if kind == HingeKind::PrintInPlace {
+                return Err(HingeError::InvalidSpec {
+                    field: "component",
+                    value: 0.0,
+                    requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of body A",
+                });
+            }
+            return segment_cylinder(
                 seam,
                 a,
-                layout.bore_radius,
-                z0 - margin,
-                z1 + margin,
+                params.pin_diameter / 2.0,
+                0.0,
+                params.length,
                 tolerance,
-            )?;
-            knuckle = subtract(&knuckle, &bore, "seam knuckle bore", tolerance)?;
+            );
         }
-        let shells = result.back_shell_count();
-        result = union(&result, &knuckle, "seam knuckle", tolerance)?;
-        if result.back_shell_count() != shells {
-            return Err(construction(
-                "seam knuckle",
-                "the knuckle did not join the body (its web misses the wall)".into(),
-            ));
+        let Some(body) = body else {
+            return Err(HingeError::InvalidSpec {
+                field: "body",
+                value: 0.0,
+                requirement: "a body to grow the knuckles on",
+            });
+        };
+        let side = if component == HingeComponent::LeafA {
+            -1.0
+        } else {
+            1.0
+        };
+        let integral_pin = kind == HingeKind::PrintInPlace && component == HingeComponent::LeafA;
+        let margin = 0.5 * r;
+        // Each web buries WEB_DEPTH·R into the wall: the wall must be there.
+        // Ray-voting classification (the winding number is exact only on
+        // straight-edged polyhedra, and a box with rounded corners is not).
+        let (near, far) = (c.max(r * 1e-3), WEB_SPAN * r);
+        let aabbs: Vec<_> = body
+            .faces
+            .keys()
+            .filter_map(|fh| {
+                let pts = body.face_boundary_sample_points(fh, 32);
+                popkern_core::geometry::intersection::surface_subdivision::Aabb::from_points(&pts)
+                    .map(|a| (fh, a))
+            })
+            .collect();
+        for (z0, z1) in layout.owned(component) {
+            // A quarter beyond the web end: the wall must not end where the
+            // web does (the web end face would be coplanar with its inside).
+            let probe = seam.at(
+                -WEB_DEPTH * r * 1.25,
+                side * 0.5 * (near + far),
+                0.5 * (z0 + z1),
+            );
+            let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs, &tolerance)
+                .is_ok_and(|c| c == popkern_bool::PointClassification::Inside);
+            if !inside {
+                return Err(HingeError::SeamWall {
+                    body: if side < 0.0 { "A" } else { "B" },
+                    depth: WEB_DEPTH * r,
+                    band: [near, far],
+                });
+            }
         }
-    }
-    if integral_pin {
-        // One pin through every B zone, as in the plate hinge.
-        if let Some((lo, hi)) = crate::leaf::integral_pin_span(&layout.segments, params.length) {
-            let pin = segment_cylinder(seam, a, params.pin_diameter / 2.0, lo, hi, tolerance)?;
-            result = union(&result, &pin, "seam integral pin", tolerance)?;
+        let mut result = body.clone();
+        for (z0, z1) in layout.owned(component) {
+            let mut knuckle = extrude_knuckle(seam, side, a, r, c, z0, z1, tolerance)?;
+            if !integral_pin {
+                let bore = segment_cylinder(
+                    seam,
+                    a,
+                    layout.bore_radius,
+                    z0 - margin,
+                    z1 + margin,
+                    tolerance,
+                )?;
+                knuckle = subtract(&knuckle, &bore, "seam knuckle bore", tolerance)?;
+            }
+            let shells = result.back_shell_count();
+            result = union(&result, &knuckle, "seam knuckle", tolerance)?;
+            if result.back_shell_count() != shells {
+                return Err(construction(
+                    "seam knuckle",
+                    "the knuckle did not join the body (its web misses the wall)".into(),
+                ));
+            }
         }
-    }
-    Ok(result)
+        if integral_pin {
+            // One pin through every B zone, as in the plate hinge.
+            if let Some((lo, hi)) = crate::leaf::integral_pin_span(&layout.segments, params.length)
+            {
+                let pin = segment_cylinder(seam, a, params.pin_diameter / 2.0, lo, hi, tolerance)?;
+                result = union(&result, &pin, "seam integral pin", tolerance)?;
+            }
+        }
+        Ok(result)
+    })
 }
 
 /// A sketch plane at seam station `s` spanned by outward and up, its

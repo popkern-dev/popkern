@@ -32,56 +32,58 @@ pub fn extend_convex_faces(
     deleted: &[FaceHandle],
     tolerance: Tolerance,
 ) -> Option<BRep> {
-    use popkern_bool::error::BoolOperation;
-    let lin = tolerance.linear();
-    if deleted.is_empty() {
-        return None;
-    }
-    let samples = body_samples(body);
-    let (lo, hi) = bounds(&samples)?;
-    let size = lo.distance_to(&hi);
-    if !(size.is_finite() && size > lin) {
-        return None;
-    }
-    let centre = Point3::new(
-        0.5 * (lo.x + hi.x),
-        0.5 * (lo.y + hi.y),
-        0.5 * (lo.z + hi.z),
-    );
-    let reach = 2.0 * size;
-    let band = 10.0 * lin;
-    let mut healed: Option<BRep> = None;
-    for (face, data) in &body.faces {
-        let surface = &data.surface.as_ref()?.geometry;
-        if deleted.contains(&face) {
-            // A deleted face must be a convex blend: its tangent planes
-            // support the body with its axis or centre inside.
-            if !consumed_convex_blend(body, face, surface, &samples, f64::INFINITY, band) {
-                return None;
-            }
-            continue;
+    popkern_core::kept_report!({
+        use popkern_bool::error::BoolOperation;
+        let lin = tolerance.linear();
+        if deleted.is_empty() {
+            return None;
         }
-        let solid = region_of(surface, &samples, band)?.solid(centre, reach, tolerance)?;
-        healed = Some(match healed {
-            None => solid,
-            Some(h) => {
-                popkern_bool::boolean(BoolOperation::Intersection, h, solid, tolerance, None)
-                    .ok()?
+        let samples = body_samples(body);
+        let (lo, hi) = bounds(&samples)?;
+        let size = lo.distance_to(&hi);
+        if !(size.is_finite() && size > lin) {
+            return None;
+        }
+        let centre = Point3::new(
+            0.5 * (lo.x + hi.x),
+            0.5 * (lo.y + hi.y),
+            0.5 * (lo.z + hi.z),
+        );
+        let reach = 2.0 * size;
+        let band = 10.0 * lin;
+        let mut healed: Option<BRep> = None;
+        for (face, data) in &body.faces {
+            let surface = &data.surface.as_ref()?.geometry;
+            if deleted.contains(&face) {
+                // A deleted face must be a convex blend: its tangent planes
+                // support the body with its axis or centre inside.
+                if !consumed_convex_blend(body, face, surface, &samples, f64::INFINITY, band) {
+                    return None;
+                }
+                continue;
             }
-        });
-    }
-    let healed = healed?;
-    // Closed near the body: an open direction runs out to the regions'
-    // own reach.
-    let samples_out: Vec<Point3> = healed.vertices.values().map(|v| v.position).collect();
-    let (hlo, hhi) = bounds(&samples_out)?;
-    if hlo.distance_to(&hhi) > 1.5 * size {
-        return None;
-    }
-    healed
-        .validate_collect_structural()
-        .is_empty()
-        .then_some(healed)
+            let solid = region_of(surface, &samples, band)?.solid(centre, reach, tolerance)?;
+            healed = Some(match healed {
+                None => solid,
+                Some(h) => {
+                    popkern_bool::boolean(BoolOperation::Intersection, h, solid, tolerance, None)
+                        .ok()?
+                }
+            });
+        }
+        let healed = healed?;
+        // Closed near the body: an open direction runs out to the regions'
+        // own reach.
+        let samples_out: Vec<Point3> = healed.vertices.values().map(|v| v.position).collect();
+        let (hlo, hhi) = bounds(&samples_out)?;
+        if hlo.distance_to(&hhi) > 1.5 * size {
+            return None;
+        }
+        healed
+            .validate_collect_structural()
+            .is_empty()
+            .then_some(healed)
+    })
 }
 
 /// The axis-aligned bounds of `points`.

@@ -35,18 +35,19 @@ impl BRep {
     /// - [`CoreError::Validation`] if downstream validation fails
     ///   (shouldn't happen for well-formed inputs).
     pub fn open_box(tolerance: Tolerance) -> Result<Self, CoreError> {
-        // The cube faces out of its material, which a sheet keeps as
-        // its faces' own normals.
-        let mut brep = Self::unit_cube(tolerance)?;
+        crate::kept_report!({
+            // The cube faces out of its material, which a sheet keeps as
+            // its faces' own normals.
+            let mut brep = Self::unit_cube(tolerance)?;
 
-        // Pick the first face to remove.
-        let face_to_remove = brep
-            .faces
-            .keys()
-            .next()
-            .ok_or_else(|| CoreError::PreconditionFailed("unit_cube has no faces".into()))?;
-        brep.remove_face_to_boundary(face_to_remove)?;
-        Ok(brep)
+            // Pick the first face to remove.
+            let face_to_remove =
+                brep.faces.keys().next().ok_or_else(|| {
+                    CoreError::PreconditionFailed("unit_cube has no faces".into())
+                })?;
+            brep.remove_face_to_boundary(face_to_remove)?;
+            Ok(brep)
+        })
     }
 
     /// Build an open n-gonal prism — [`BRep::prism`] with one
@@ -66,43 +67,45 @@ impl BRep {
         height: f64,
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        let profile: Vec<crate::geometry::Point3> = (0..n)
-            .map(|k| {
-                let angle = std::f64::consts::TAU * (k as f64) / (n as f64);
-                crate::geometry::Point3::new(radius * angle.pcos(), radius * angle.psin(), 0.0)
-            })
-            .collect();
-        let mut brep = Self::prism(
-            &profile,
-            crate::geometry::Vec3::new(0.0, 0.0, 1.0),
-            height,
-            tolerance,
-        )?;
-        // Remove one n-gonal cap: the face whose outer loop has n
-        // half-edges and whose vertices share one z (side walls are
-        // quads; both caps qualify — take the first).
-        let cap = brep
-            .faces
-            .keys()
-            .find(|&face| {
-                let loop_h = brep.faces[face].outer_loop;
-                let start = brep.loops[loop_h].half_edge;
-                let mut count = 0usize;
-                let mut cursor = start;
-                loop {
-                    count += 1;
-                    cursor = brep.half_edges[cursor].next;
-                    if cursor == start || count > n + 1 {
-                        break;
+        crate::kept_report!({
+            let profile: Vec<crate::geometry::Point3> = (0..n)
+                .map(|k| {
+                    let angle = std::f64::consts::TAU * (k as f64) / (n as f64);
+                    crate::geometry::Point3::new(radius * angle.pcos(), radius * angle.psin(), 0.0)
+                })
+                .collect();
+            let mut brep = Self::prism(
+                &profile,
+                crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+                height,
+                tolerance,
+            )?;
+            // Remove one n-gonal cap: the face whose outer loop has n
+            // half-edges and whose vertices share one z (side walls are
+            // quads; both caps qualify — take the first).
+            let cap = brep
+                .faces
+                .keys()
+                .find(|&face| {
+                    let loop_h = brep.faces[face].outer_loop;
+                    let start = brep.loops[loop_h].half_edge;
+                    let mut count = 0usize;
+                    let mut cursor = start;
+                    loop {
+                        count += 1;
+                        cursor = brep.half_edges[cursor].next;
+                        if cursor == start || count > n + 1 {
+                            break;
+                        }
                     }
-                }
-                count == n
-            })
-            .ok_or_else(|| {
-                CoreError::PreconditionFailed(format!("prism({n}) has no {n}-sided cap face"))
-            })?;
-        brep.remove_face_to_boundary(cap)?;
-        Ok(brep)
+                    count == n
+                })
+                .ok_or_else(|| {
+                    CoreError::PreconditionFailed(format!("prism({n}) has no {n}-sided cap face"))
+                })?;
+            brep.remove_face_to_boundary(cap)?;
+            Ok(brep)
+        })
     }
 
     /// Remove `face_to_remove`, registering its former edges as

@@ -78,42 +78,44 @@ pub fn fillet_corner_2d(
     vertex: VertexHandle,
     radius: f64,
 ) -> Result<BRep, BlendError> {
-    brep.require_kind(
-        "corner fillet",
-        &[
-            popkern_core::topology::BodyKind::Solid,
-            popkern_core::topology::BodyKind::Sheet,
-        ],
-    )?;
-    if !radius.is_finite() || radius <= 0.0 {
-        return Err(BlendError::InvalidParameter {
-            parameter: "radius".into(),
-            value: format!("{radius}"),
-            reason: "radius must be a positive finite value".into(),
-        });
-    }
-    if brep.vertices.get(vertex).is_none() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "vertex".into(),
-            value: format!("{vertex:?}"),
-            reason: "vertex handle is not present in the BRep".into(),
-        });
-    }
+    popkern_core::kept_report!({
+        brep.require_kind(
+            "corner fillet",
+            &[
+                popkern_core::topology::BodyKind::Solid,
+                popkern_core::topology::BodyKind::Sheet,
+            ],
+        )?;
+        if !radius.is_finite() || radius <= 0.0 {
+            return Err(BlendError::InvalidParameter {
+                parameter: "radius".into(),
+                value: format!("{radius}"),
+                reason: "radius must be a positive finite value".into(),
+            });
+        }
+        if brep.vertices.get(vertex).is_none() {
+            return Err(BlendError::InvalidParameter {
+                parameter: "vertex".into(),
+                value: format!("{vertex:?}"),
+                reason: "vertex handle is not present in the BRep".into(),
+            });
+        }
 
-    let plan = corner_plan(brep, vertex, radius)
-        .map_err(|reason| topology_failure(brep, vertex, reason))?;
+        let plan = corner_plan(brep, vertex, radius)
+            .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-    let mut out = brep.clone();
-    apply_corner_plan(&mut out, vertex, &plan)
-        .map_err(|reason| topology_failure(brep, vertex, reason))?;
+        let mut out = brep.clone();
+        apply_corner_plan(&mut out, vertex, &plan)
+            .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-    out.attach_planar_pcurves()
-        .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
+        out.attach_planar_pcurves()
+            .map_err(|e| topology_failure(brep, vertex, format!("pcurve refresh failed: {e:?}")))?;
 
-    out.validate()
-        .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
+        out.validate()
+            .map_err(|e| topology_failure(brep, vertex, format!("validation failed: {e:?}")))?;
 
-    Ok(out)
+        Ok(out)
+    })
 }
 
 /// Batch variant of [`fillet_corner_2d`] — fillet every
@@ -139,11 +141,13 @@ pub fn fillet_corner_2d(
 /// unchanged. On any failure the partial BRep is discarded —
 /// this is an all-or-nothing batch, not a best-effort one.
 pub fn fillet_corners_2d(brep: &BRep, specs: &[(VertexHandle, f64)]) -> Result<BRep, BlendError> {
-    let mut current = brep.clone();
-    for &(vertex, radius) in specs {
-        current = fillet_corner_2d(&current, vertex, radius)?;
-    }
-    Ok(current)
+    popkern_core::kept_report!({
+        let mut current = brep.clone();
+        for &(vertex, radius) in specs {
+            current = fillet_corner_2d(&current, vertex, radius)?;
+        }
+        Ok(current)
+    })
 }
 
 pub(crate) fn apply_corner_plan(

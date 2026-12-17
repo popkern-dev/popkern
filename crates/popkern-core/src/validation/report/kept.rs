@@ -60,14 +60,14 @@ impl BRep {
     /// The kept report if it covers `request`'s profile and is current,
     /// else a new check kept in its place.
     pub fn checked(&mut self, request: &CheckRequest) -> &CheckReport {
-        let current = self
-            .check_report()
-            .is_some_and(|r| r.covers(request.profile));
+        // One digest serves both the currency test and the new report:
+        // checking does not change the content.
+        let digest = self.content_digest();
         let kept = match self.kept_check.take() {
-            Some(kept) if current => kept,
+            Some(kept) if kept.digest == digest && kept.report.covers(request.profile) => kept,
             _ => Box::new(KeptReport {
                 report: self.check(request),
-                digest: self.content_digest(),
+                digest,
             }),
         };
         &self.kept_check.insert(kept).report

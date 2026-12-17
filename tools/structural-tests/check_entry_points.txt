@@ -1,0 +1,176 @@
+# Kernel entry points that return bodies (FD2 S3,
+# docs/architecture/check-reports.md §7.2). Each body is wrapped in
+# `popkern_core::kept_report!`, so every body an entry point returns
+# carries a current check report covering the serving profile.
+# `structural_check_entry_points` finds every public function of the
+# operation crates (and core's constructors) whose return type holds a
+# body (a `BRep`, or a type implementing `CarriesBodies`) and requires
+# it here: `<path> <function>`, or `excluded <path> <function> <reason>`.
+popkern-bool/src/bool_api_core.rs boolean_bodies
+popkern-bool/src/bool_api_extras.rs boolean_with_remediation
+popkern-bool/src/bool_api_extras.rs boolean_strict
+popkern-bool/src/bool_api_extras.rs boolean_with_provenance
+popkern-bool/src/csg.rs csg_eval
+popkern-bool/src/instancing.rs boolean_pattern
+popkern-bool/src/lib.rs boolean
+popkern-bool/src/lib.rs boolean_with_options
+popkern-bool/src/lib.rs concatenate_solids
+popkern-bool/src/bool_api_ref.rs boolean_ref
+popkern-bool/src/lib.rs union
+popkern-bool/src/bool_api_ref.rs union_ref
+popkern-bool/src/lib.rs intersection
+popkern-bool/src/bool_api_ref.rs intersection_ref
+popkern-bool/src/lib.rs subtraction
+popkern-bool/src/bool_api_ref.rs subtraction_ref
+popkern-bool/src/lib.rs boolean_with_diagnostics
+popkern-bool/src/lib.rs boolean_cancellable
+popkern-bool/src/lib.rs boolean_with_progress
+popkern-bool/src/perturbation.rs boolean_with_perturbation
+popkern-bool/src/pieces.rs retain_pieces
+popkern-bool/src/pieces.rs piece_bodies
+popkern-bool/src/wire_boolean.rs boolean_with_wire
+popkern-bool/src/ops/contact.rs symmetric_difference
+popkern-bool/src/ops/contact.rs symmetric_difference_bodies
+popkern-bool/src/ops/face_level.rs face_level_boolean
+popkern-bool/src/ops/imprint.rs imprint
+popkern-bool/src/ops/split_slice.rs split_by_plane
+popkern-bool/src/sheet/lamina.rs single_face_sheet
+popkern-bool/src/sheet/split.rs split_solid_by_plane
+popkern-bool/src/multi_body/multi_boolean.rs multi_body_boolean
+popkern-bool/src/partition/nary.rs nary_boolean
+popkern-bool/src/partition/nary.rs nary_boolean_bodies
+popkern-bool/src/partition/nary.rs nary_boolean_where
+popkern-bool/src/partition/nary.rs nary_boolean_where_bodies
+popkern-bool/src/partition/split.rs split
+popkern-blend/src/chamfer_2d.rs chamfer_corner_2d
+popkern-blend/src/chamfer_2d.rs chamfer_corners_2d
+popkern-blend/src/chamfer_2d_by_angle.rs chamfer_corner_2d_by_angle
+popkern-blend/src/edges_2d.rs fillet_edges_2d
+popkern-blend/src/edges_2d.rs fillet_edges_2d_variable
+popkern-blend/src/edges_2d.rs chamfer_edges_2d
+popkern-blend/src/edges_2d.rs chamfer_edges_2d_variable
+popkern-blend/src/edges_2d.rs fillet_face_corners_2d
+popkern-blend/src/edges_2d.rs fillet_face_corners_2d_variable
+popkern-blend/src/edges_2d.rs chamfer_face_corners_2d
+popkern-blend/src/edges_2d.rs chamfer_face_corners_2d_variable
+popkern-blend/src/face_blend.rs face_blend
+popkern-blend/src/fillet_2d.rs fillet_corner_2d
+popkern-blend/src/fillet_2d.rs fillet_corners_2d
+popkern-blend/src/fillet_2d_hermite.rs hermite_corner_2d
+popkern-blend/src/lib.rs fillet_edges
+popkern-blend/src/lib_chamfer.rs chamfer_edges
+popkern-blend/src/lib_chamfer.rs chamfer_edges_cancellable
+popkern-blend/src/lib_convenience.rs fillet_edges_with_quality
+popkern-blend/src/lib_convenience.rs fillet_edge
+popkern-blend/src/lib_convenience.rs chamfer_edge
+popkern-blend/src/lib_convenience.rs fillet_edges_cancellable
+popkern-blend/src/lib_convenience.rs fillet_edges_with_progress
+popkern-blend/src/modify.rs modify_fillet_radius
+popkern-blend/src/modify_via_record.rs modify_fillet_radius_via_record
+popkern-blend/src/modify_chamfer_inplace.rs modify_chamfer_distance
+popkern-blend/src/modify_inplace.rs modify_closed_in_place
+popkern-blend/src/modify_inplace.rs modify_open_in_place
+popkern-blend/src/modify_inplace.rs modify_open_in_place_variable
+popkern-blend/src/modify_inplace.rs modify_open_in_place_bypoints
+popkern-blend/src/unfillet.rs unfillet_face
+popkern-blend/src/unfillet_closed.rs unfillet_closed_annulus
+popkern-blend/src/vertex_blend.rs vertex_blend_3d
+popkern-blend/src/vertex_blend.rs vertex_blend_3d_variable
+popkern-draft/src/lib.rs draft_faces
+popkern-draft/src/lib.rs draft_face
+popkern-draft/src/modify.rs modify_draft_angle
+popkern-draft/src/parting.rs draft_parting_line
+popkern-draft/src/topology.rs apply_draft_topology
+popkern-shell/src/assemble.rs assemble_shell
+popkern-shell/src/assemble.rs assemble_shell_with_maps
+popkern-shell/src/convex_extend.rs extend_convex_faces
+popkern-shell/src/inner_skin.rs build_inner_skin
+popkern-shell/src/interactive.rs shell_with_control
+popkern-shell/src/interactive.rs shell_variable_with_control
+popkern-shell/src/interactive.rs thicken_with_control
+popkern-shell/src/interactive.rs offset_solid_with_control
+popkern-shell/src/interactive.rs offset_solid_variable_with_control
+popkern-shell/src/lib.rs shell
+popkern-shell/src/lib.rs shell_variable
+popkern-shell/src/offset.rs offset_solid
+popkern-shell/src/offset.rs offset_solid_variable
+popkern-shell/src/thicken.rs thicken
+popkern-shell/src/thicken.rs thicken_sided
+popkern-sweep/src/boolean.rs sweep_add
+popkern-sweep/src/boolean.rs sweep_cut
+popkern-sweep/src/boolean.rs sweep_intersect
+popkern-sweep/src/boolean.rs loft_add
+popkern-sweep/src/boolean.rs loft_cut
+popkern-sweep/src/boolean.rs pipe_add
+popkern-sweep/src/boolean.rs pipe_cut
+popkern-sweep/src/interactive.rs sweep_with_control
+popkern-sweep/src/interactive.rs loft_with_control
+popkern-sweep/src/interactive.rs guided_loft_with_control
+popkern-sweep/src/interactive.rs pipe_with_control
+popkern-sweep/src/interactive.rs helical_sweep_with_control
+popkern-sweep/src/interactive.rs guided_sweep_with_control
+popkern-sweep/src/interactive.rs swept_blend_with_control
+popkern-sweep/src/interactive.rs revolve_with_control
+popkern-sweep/src/lib.rs sweep
+popkern-sweep/src/lib.rs loft
+popkern-sweep/src/lib.rs pipe
+popkern-sweep/src/lib.rs helical_sweep
+popkern-sweep/src/lib.rs guided_sweep
+popkern-sweep/src/lib.rs guided_loft
+popkern-sweep/src/lib.rs swept_blend
+popkern-sweep/src/revolve.rs revolve
+popkern-sweep/src/topology/side_faces.rs build_sweep_topology
+popkern-sweep/src/topology/side_faces.rs build_sweep_topology_with
+popkern-fastener/src/builders.rs threaded_rod
+popkern-fastener/src/builders.rs hex_bolt
+popkern-fastener/src/builders.rs socket_cap_screw
+popkern-fastener/src/builders.rs countersunk_screw
+popkern-fastener/src/builders.rs hex_nut
+popkern-fastener/src/heads.rs screw
+popkern-fastener/src/holes.rs tapped_hole
+popkern-fastener/src/holes.rs clearance_hole
+popkern-fastener/src/holes.rs external_thread
+popkern-hinge/src/leaf.rs hinge_component
+popkern-hinge/src/living.rs living_hinge
+popkern-hinge/src/seam.rs seam_hinge_component
+popkern-io/src/step/import.rs import_step
+popkern-io/src/step/import.rs import_step_file
+popkern-core/src/constructors/builder.rs build
+popkern-core/src/constructors/cone.rs cone
+popkern-core/src/constructors/cube.rs unit_cube
+popkern-core/src/constructors/cylinder.rs cylinder
+popkern-core/src/constructors/frustum.rs polygon_frustum
+popkern-core/src/constructors/open_box.rs open_box
+popkern-core/src/constructors/open_box.rs open_prism
+popkern-core/src/constructors/prism.rs prism
+popkern-core/src/constructors/pyramid.rs square_pyramid
+popkern-core/src/constructors/pyramid.rs n_gonal_pyramid
+popkern-core/src/constructors/sheet.rs sheet_quad
+popkern-core/src/constructors/sheet.rs sheet_triangle
+popkern-core/src/constructors/sheet.rs sheet_polygon
+popkern-core/src/constructors/sheet.rs sheet_arched_triangle
+popkern-core/src/constructors/sheet.rs sheet_biased_arched_triangle
+popkern-core/src/constructors/sphere.rs sphere
+popkern-core/src/constructors/torus.rs torus
+excluded popkern-blend/src/unfillet.rs unfillet_via_record returns a reference to a stored undo body, not an operation's result
+excluded popkern-io/src/step/mapping/topology/mod.rs map_brep_solids a stage of STEP import before healing; import_step keeps the report
+excluded popkern-core/src/constructors/builder.rs build_unchecked builds without validation by design (staging), its caller checks
+excluded popkern-core/src/constructors/builder.rs new returns a builder, not a body
+popkern-blend/src/history.rs re_execute
+popkern-bool/src/history.rs re_execute
+popkern-bool/src/partition/select.rs select
+popkern-bool/src/partition/select.rs select_bodies
+popkern-bool/src/partition/select.rs select_where
+popkern-bool/src/partition/select.rs select_where_bodies
+popkern-fastener/src/drive/recess.rs drive_recess
+popkern-fastener/src/holes_named.rs clearance_hole_tracked
+popkern-fastener/src/holes_named.rs tapped_hole_tracked
+excluded popkern-blend/src/history.rs undo_state returns a reference to a stored undo body
+excluded popkern-blend/src/history.rs redo_state returns a reference to a stored redo body
+excluded popkern-bool/src/history.rs undo_state returns references to stored undo bodies
+excluded popkern-bool/src/history.rs redo_state returns a reference to a stored redo body
+excluded popkern-blend/src/cusp_subdivide.rs subdivide_cusp_edges crate-internal (pub(crate) module), a stage of fillet_edges
+excluded popkern-blend/src/modify_inplace_closed_sweep.rs modify_closed_in_place_bypoints crate-internal (pub(crate) module), a stage of modify_closed_in_place
+excluded popkern-sweep/src/topology/side_faces_multi_wire.rs build_sweep_topology_wired crate-internal (pub(crate) module), a stage of build_sweep_topology
+excluded popkern-core/src/constructors/builder.rs brep an accessor: a reference to the body under construction
+excluded popkern-core/src/constructors/builder.rs brep_mut an accessor: a mutable reference to the body under construction

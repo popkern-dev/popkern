@@ -61,33 +61,35 @@ pub fn boolean_with_wire(
     b: &BRep,
     tolerance: Tolerance,
 ) -> Result<BRep, BoolError> {
-    const ACCEPTED: &[BodyKind] = &[BodyKind::Wire, BodyKind::Solid];
-    let kinds = (a.body_kind(), b.body_kind());
-    let unsupported = |operand: usize, kind: BodyKind| BoolError::UnsupportedBodyKind {
-        operation: "wire boolean",
-        operand,
-        kind,
-        accepted: ACCEPTED,
-    };
-    let (wire, solid, wire_first) = match kinds {
-        (BodyKind::Wire, BodyKind::Solid) => (a, b, true),
-        (BodyKind::Solid, BodyKind::Wire) => (b, a, false),
-        (BodyKind::Wire, other) => return Err(unsupported(1, other)),
-        (other, _) => return Err(unsupported(0, other)),
-    };
-    match (op, wire_first) {
-        (BoolOperation::Intersection, _) => {
-            wire_part(wire, solid, tolerance, |l| l != Lies::Outside)
+    popkern_core::kept_report!({
+        const ACCEPTED: &[BodyKind] = &[BodyKind::Wire, BodyKind::Solid];
+        let kinds = (a.body_kind(), b.body_kind());
+        let unsupported = |operand: usize, kind: BodyKind| BoolError::UnsupportedBodyKind {
+            operation: "wire boolean",
+            operand,
+            kind,
+            accepted: ACCEPTED,
+        };
+        let (wire, solid, wire_first) = match kinds {
+            (BodyKind::Wire, BodyKind::Solid) => (a, b, true),
+            (BodyKind::Solid, BodyKind::Wire) => (b, a, false),
+            (BodyKind::Wire, other) => return Err(unsupported(1, other)),
+            (other, _) => return Err(unsupported(0, other)),
+        };
+        match (op, wire_first) {
+            (BoolOperation::Intersection, _) => {
+                wire_part(wire, solid, tolerance, |l| l != Lies::Outside)
+            }
+            (BoolOperation::Subtraction, true) => {
+                wire_part(wire, solid, tolerance, |l| l == Lies::Outside)
+            }
+            (BoolOperation::Subtraction, false) => Ok(solid.clone()),
+            (BoolOperation::Union, _) => {
+                let outside = wire_part(wire, solid, tolerance, |l| l == Lies::Outside)?;
+                crate::operation::helpers::combine_breps(solid.clone(), outside)
+            }
         }
-        (BoolOperation::Subtraction, true) => {
-            wire_part(wire, solid, tolerance, |l| l == Lies::Outside)
-        }
-        (BoolOperation::Subtraction, false) => Ok(solid.clone()),
-        (BoolOperation::Union, _) => {
-            let outside = wire_part(wire, solid, tolerance, |l| l == Lies::Outside)?;
-            crate::operation::helpers::combine_breps(solid.clone(), outside)
-        }
-    }
+    })
 }
 
 fn declined(reason: String) -> BoolError {

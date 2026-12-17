@@ -23,36 +23,38 @@ pub fn split_solid_by_plane(
     plane_normal: popkern_core::geometry::Vec3,
     tol: popkern_core::tolerance::Tolerance,
 ) -> Result<Vec<BRep>, crate::BoolError> {
-    crate::kind_gate::require_operand(
-        solid,
-        "split by plane",
-        0,
-        &[popkern_core::topology::BodyKind::Solid],
-    )?;
-    if solid.faces.is_empty() {
-        return Err(crate::BoolError::DegenerateInput(
-            "solid has no faces".to_string(),
-        ));
-    }
-    let normal = plane_normal * -1.0;
-    let below = crate::ops::half_space::half_space(solid, plane_origin, plane_normal, tol)?;
-    let above = crate::ops::half_space::half_space(solid, plane_origin, normal, tol)?;
-    let (Some(below), Some(above)) = (below, above) else {
-        // The solid lies wholly on one side: no cut.
-        return Ok(vec![solid.clone()]);
-    };
-    // Each half by SUBTRACTING the opposite half-space: `solid - below`
-    // leaves the positive half.
-    let mut pieces = Vec::new();
-    if let Ok(positive) = crate::subtraction_ref(solid, &below, tol, None)
-        && !positive.faces.is_empty()
-    {
-        pieces.push(positive);
-    }
-    if let Ok(negative) = crate::subtraction_ref(solid, &above, tol, None)
-        && !negative.faces.is_empty()
-    {
-        pieces.push(negative);
-    }
-    Ok(pieces)
+    popkern_core::kept_report!({
+        crate::kind_gate::require_operand(
+            solid,
+            "split by plane",
+            0,
+            &[popkern_core::topology::BodyKind::Solid],
+        )?;
+        if solid.faces.is_empty() {
+            return Err(crate::BoolError::DegenerateInput(
+                "solid has no faces".to_string(),
+            ));
+        }
+        let normal = plane_normal * -1.0;
+        let below = crate::ops::half_space::half_space(solid, plane_origin, plane_normal, tol)?;
+        let above = crate::ops::half_space::half_space(solid, plane_origin, normal, tol)?;
+        let (Some(below), Some(above)) = (below, above) else {
+            // The solid lies wholly on one side: no cut.
+            return Ok(vec![solid.clone()]);
+        };
+        // Each half by SUBTRACTING the opposite half-space: `solid - below`
+        // leaves the positive half.
+        let mut pieces = Vec::new();
+        if let Ok(positive) = crate::subtraction_ref(solid, &below, tol, None)
+            && !positive.faces.is_empty()
+        {
+            pieces.push(positive);
+        }
+        if let Ok(negative) = crate::subtraction_ref(solid, &above, tol, None)
+            && !negative.faces.is_empty()
+        {
+            pieces.push(negative);
+        }
+        Ok(pieces)
+    })
 }

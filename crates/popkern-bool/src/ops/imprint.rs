@@ -34,6 +34,14 @@ pub struct ImprintResult {
     pub classes: Vec<(FaceHandle, FaceClass)>,
 }
 
+/// The bodies the operation returns keep their check reports
+/// (`popkern_core::kept_report!`, FD2 S3).
+impl popkern_core::validation::report::CarriesBodies for ImprintResult {
+    fn for_each_body(&mut self, visit: &mut dyn FnMut(&mut popkern_core::topology::BRep)) {
+        visit(&mut self.imprinted_target);
+    }
+}
+
 impl ImprintResult {
     /// The class of `face` of the imprinted target, when decided.
     pub fn class_of(&self, face: FaceHandle) -> Option<FaceClass> {
@@ -79,107 +87,109 @@ pub fn imprint(
     tool: &BRep,
     tolerance: &Tolerance,
 ) -> Result<ImprintResult, BoolError> {
-    use popkern_core::topology::BodyKind;
-    for (operand, body) in [target, tool].into_iter().enumerate() {
-        crate::kind_gate::require_operand(
-            body,
-            "imprint",
-            operand,
-            &[BodyKind::Solid, BodyKind::Sheet],
-        )?;
-    }
-    let aabbs_target = compute_face_aabbs(target);
-    let aabbs_tool = compute_face_aabbs(tool);
-    let mut curves = Vec::new();
-    let mut records: Vec<IntersectionRecord> = Vec::new();
-    let mut pairs_tested = 0;
+    popkern_core::kept_report!({
+        use popkern_core::topology::BodyKind;
+        for (operand, body) in [target, tool].into_iter().enumerate() {
+            crate::kind_gate::require_operand(
+                body,
+                "imprint",
+                operand,
+                &[BodyKind::Solid, BodyKind::Sheet],
+            )?;
+        }
+        let aabbs_target = compute_face_aabbs(target);
+        let aabbs_tool = compute_face_aabbs(tool);
+        let mut curves = Vec::new();
+        let mut records: Vec<IntersectionRecord> = Vec::new();
+        let mut pairs_tested = 0;
 
-    for (face_t, aabb_t) in &aabbs_target {
-        for (face_tool, aabb_tool) in &aabbs_tool {
-            if !aabb_t.overlaps(aabb_tool, tolerance.linear()) {
-                continue;
-            }
-            pairs_tested += 1;
+        for (face_t, aabb_t) in &aabbs_target {
+            for (face_tool, aabb_tool) in &aabbs_tool {
+                if !aabb_t.overlaps(aabb_tool, tolerance.linear()) {
+                    continue;
+                }
+                pairs_tested += 1;
 
-            let surf_t = match target.faces[*face_t].surface.as_ref() {
-                Some(s) => &s.geometry,
-                None => continue,
-            };
-            let surf_tool = match tool.faces[*face_tool].surface.as_ref() {
-                Some(s) => &s.geometry,
-                None => continue,
-            };
+                let surf_t = match target.faces[*face_t].surface.as_ref() {
+                    Some(s) => &s.geometry,
+                    None => continue,
+                };
+                let surf_tool = match tool.faces[*face_tool].surface.as_ref() {
+                    Some(s) => &s.geometry,
+                    None => continue,
+                };
 
-            let positions_t = face_vertex_positions(target, *face_t);
-            let positions_tool = face_vertex_positions(tool, *face_tool);
-            let ((u1_min, u1_max), (v1_min, v1_max)) =
-                popkern_core::geometry::uv_projection::bounded_parameter_range(
-                    &positions_t,
+                let positions_t = face_vertex_positions(target, *face_t);
+                let positions_tool = face_vertex_positions(tool, *face_tool);
+                let ((u1_min, u1_max), (v1_min, v1_max)) =
+                    popkern_core::geometry::uv_projection::bounded_parameter_range(
+                        &positions_t,
+                        surf_t,
+                    );
+                let ((u2_min, u2_max), (v2_min, v2_max)) =
+                    popkern_core::geometry::uv_projection::bounded_parameter_range(
+                        &positions_tool,
+                        surf_tool,
+                    );
+
+                // Stage 2b.59: migrated from `intersect_surfaces` to the
+                // anchorless EdgeTriple API. Same pattern as section.rs
+                // (stage 2b.58): face-pair discovery → unanchored
+                // `Vec<EdgeTriple>` → unwrap each to `CurveOnSurface`
+                // → clip → record.
+                let opts = EdgeTripleOptions::default();
+                let triples = match compute_edge_geometry_unanchored(
                     surf_t,
-                );
-            let ((u2_min, u2_max), (v2_min, v2_max)) =
-                popkern_core::geometry::uv_projection::bounded_parameter_range(
-                    &positions_tool,
+                    (u1_min, u1_max),
+                    (v1_min, v1_max),
                     surf_tool,
-                );
-
-            // Stage 2b.59: migrated from `intersect_surfaces` to the
-            // anchorless EdgeTriple API. Same pattern as section.rs
-            // (stage 2b.58): face-pair discovery → unanchored
-            // `Vec<EdgeTriple>` → unwrap each to `CurveOnSurface`
-            // → clip → record.
-            let opts = EdgeTripleOptions::default();
-            let triples = match compute_edge_geometry_unanchored(
-                surf_t,
-                (u1_min, u1_max),
-                (v1_min, v1_max),
-                surf_tool,
-                (u2_min, u2_max),
-                (v2_min, v2_max),
-                tolerance,
-                &opts,
-            ) {
-                Ok(t) => t,
-                Err(_) => continue,
-            };
-            for triple in triples {
-                if let Some(curve) = edge_triple_to_curve_on_surface(&triple) {
-                    for clipped in
-                        clip_curve_to_faces(target, *face_t, tool, *face_tool, &curve, None)
-                    {
-                        curves.push(ImprintCurve {
-                            curve: clipped.clone(),
-                            target_face: *face_t,
-                            tool_face: *face_tool,
-                        });
-                        records.push(IntersectionRecord {
-                            residue_owner_a: None,
-                            face_a: *face_t,
-                            face_b: *face_tool,
-                            curve: clipped,
-                            is_tangent: false,
-                            is_coincident: false,
-                            start_boundary: Default::default(),
-                            end_boundary: Default::default(),
-                        });
+                    (u2_min, u2_max),
+                    (v2_min, v2_max),
+                    tolerance,
+                    &opts,
+                ) {
+                    Ok(t) => t,
+                    Err(_) => continue,
+                };
+                for triple in triples {
+                    if let Some(curve) = edge_triple_to_curve_on_surface(&triple) {
+                        for clipped in
+                            clip_curve_to_faces(target, *face_t, tool, *face_tool, &curve, None)
+                        {
+                            curves.push(ImprintCurve {
+                                curve: clipped.clone(),
+                                target_face: *face_t,
+                                tool_face: *face_tool,
+                            });
+                            records.push(IntersectionRecord {
+                                residue_owner_a: None,
+                                face_a: *face_t,
+                                face_b: *face_tool,
+                                curve: clipped,
+                                is_tangent: false,
+                                is_coincident: false,
+                                start_boundary: Default::default(),
+                                end_boundary: Default::default(),
+                            });
+                        }
                     }
                 }
             }
         }
-    }
 
-    // If no intersections, the target is unchanged.
-    let imprinted_target = if records.is_empty() {
-        target.clone()
-    } else {
-        imprinted(target, tool, &records, tolerance)?
-    };
-    let classes = super::imprint_classify::classify_faces(&imprinted_target, tool, tolerance);
-    Ok(ImprintResult {
-        imprinted_target,
-        curves,
-        pairs_tested,
-        classes,
+        // If no intersections, the target is unchanged.
+        let imprinted_target = if records.is_empty() {
+            target.clone()
+        } else {
+            imprinted(target, tool, &records, tolerance)?
+        };
+        let classes = super::imprint_classify::classify_faces(&imprinted_target, tool, tolerance);
+        Ok(ImprintResult {
+            imprinted_target,
+            curves,
+            pairs_tested,
+            classes,
+        })
     })
 }
 

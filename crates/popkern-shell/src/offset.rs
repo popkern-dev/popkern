@@ -31,28 +31,30 @@ pub fn offset_solid(
     options: &ShellOptions,
     tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
-    offset_solid_impl(
-        brep,
-        distance,
-        &[],
-        options,
-        tolerance,
-        &mut popkern_core::progress::StageTracker::inert(),
-    )
-    .map_err(|e| {
-        let direction = if distance >= 0.0 {
-            crate::types::ShellDirection::Outward
-        } else {
-            crate::types::ShellDirection::Inward
-        };
-        crate::max_safe::upgrade_trim_decline(
+    popkern_core::kept_report!({
+        offset_solid_impl(
             brep,
-            direction,
-            distance.abs(),
+            distance,
+            &[],
+            options,
             tolerance,
-            options.trim_policy,
-            e,
+            &mut popkern_core::progress::StageTracker::inert(),
         )
+        .map_err(|e| {
+            let direction = if distance >= 0.0 {
+                crate::types::ShellDirection::Outward
+            } else {
+                crate::types::ShellDirection::Inward
+            };
+            crate::max_safe::upgrade_trim_decline(
+                brep,
+                direction,
+                distance.abs(),
+                tolerance,
+                options.trim_policy,
+                e,
+            )
+        })
     })
 }
 
@@ -70,14 +72,16 @@ pub fn offset_solid_variable(
     options: &ShellOptions,
     tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
-    offset_solid_impl(
-        brep,
-        default_distance,
-        face_distances,
-        options,
-        tolerance,
-        &mut popkern_core::progress::StageTracker::inert(),
-    )
+    popkern_core::kept_report!({
+        offset_solid_impl(
+            brep,
+            default_distance,
+            face_distances,
+            options,
+            tolerance,
+            &mut popkern_core::progress::StageTracker::inert(),
+        )
+    })
 }
 
 /// Shared offset ladder for [`offset_solid`] and

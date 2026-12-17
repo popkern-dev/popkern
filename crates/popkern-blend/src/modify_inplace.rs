@@ -8,9 +8,10 @@
 //! - open plane-plane fillet
 //!   ([`modify_open_in_place`])
 
+pub(crate) use crate::modify_inplace_closed_layout::{ClosedLayout, collect_closed_layout};
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
+use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 use popkern_math::PortableMath;
 
 use crate::error::BlendError;
@@ -24,8 +25,8 @@ use crate::modify_inplace_sweep::{
 };
 use crate::unfillet::{UnfilletPlan, compute_unfillet_plan};
 use crate::unfillet_closed_helpers::{
-    Side, classify_support_pair, extract_cylinder_geometry, extract_plane_geometry,
-    find_seam_edge_at_vertex_excluding, rebuild_line_curve,
+    extract_cylinder_geometry, extract_plane_geometry, find_seam_edge_at_vertex_excluding,
+    rebuild_line_curve,
 };
 use crate::unfillet_helpers::extract_plane;
 use crate::unfillet_surgery::rebuild_curves_touching;
@@ -45,203 +46,107 @@ pub fn modify_closed_in_place(
     fillet_face: FaceHandle,
     new_radius: f64,
 ) -> Result<BRep, BlendError> {
-    let layout = collect_closed_layout(brep, fillet_face)?;
-    let plane_geom = extract_plane_geometry(brep, layout.plane_support)?;
-    let cyl_geom = extract_cylinder_geometry(brep, layout.cyl_support)?;
+    popkern_core::kept_report!({
+        let layout = collect_closed_layout(brep, fillet_face)?;
+        let plane_geom = extract_plane_geometry(brep, layout.plane_support)?;
+        let cyl_geom = extract_cylinder_geometry(brep, layout.cyl_support)?;
 
-    // The fillet sits in the corner where the plane meets the
-    // cylinder. Its sign conventions are determined by where the
-    // existing contact vertices lie: s_plane = ±1 along n_p (which
-    // side of the plane the cylinder vertex is on), s_radial = ±1
-    // along the radial direction (whether the plane vertex is
-    // outside or inside the cylinder).
-    let v_plane_pos_old = brep.vertices[layout.v_plane_side].position;
-    let v_cyl_pos_old = brep.vertices[layout.v_cyl_side].position;
+        // The fillet sits in the corner where the plane meets the
+        // cylinder. Its sign conventions are determined by where the
+        // existing contact vertices lie: s_plane = ±1 along n_p (which
+        // side of the plane the cylinder vertex is on), s_radial = ±1
+        // along the radial direction (whether the plane vertex is
+        // outside or inside the cylinder).
+        let v_plane_pos_old = brep.vertices[layout.v_plane_side].position;
+        let v_cyl_pos_old = brep.vertices[layout.v_cyl_side].position;
 
-    let signs = determine_fillet_signs(&plane_geom, &cyl_geom, &v_plane_pos_old, &v_cyl_pos_old)?;
+        let signs =
+            determine_fillet_signs(&plane_geom, &cyl_geom, &v_plane_pos_old, &v_cyl_pos_old)?;
 
-    // Compute new vertex positions, preserving angular position
-    // around the cylinder axis.
-    let new_plane_pos = move_plane_side_vertex(
-        &v_plane_pos_old,
-        &plane_geom,
-        &cyl_geom,
-        signs.s_radial,
-        new_radius,
-    );
-    let new_cyl_pos = move_cyl_side_vertex(
-        &v_cyl_pos_old,
-        &plane_geom,
-        &cyl_geom,
-        signs.s_plane,
-        new_radius,
-    );
+        // Compute new vertex positions, preserving angular position
+        // around the cylinder axis.
+        let new_plane_pos = move_plane_side_vertex(
+            &v_plane_pos_old,
+            &plane_geom,
+            &cyl_geom,
+            signs.s_radial,
+            new_radius,
+        );
+        let new_cyl_pos = move_cyl_side_vertex(
+            &v_cyl_pos_old,
+            &plane_geom,
+            &cyl_geom,
+            signs.s_plane,
+            new_radius,
+        );
 
-    let mut out = brep.clone();
-    out.set_vertex_position(layout.v_plane_side, new_plane_pos);
-    out.set_vertex_position(layout.v_cyl_side, new_cyl_pos);
+        let mut out = brep.clone();
+        out.set_vertex_position(layout.v_plane_side, new_plane_pos);
+        out.set_vertex_position(layout.v_cyl_side, new_cyl_pos);
 
-    // Rebuild the two contact-circle edges. Each is a closed
-    // circular edge centered on the cylinder axis.
-    let plane_circle_centre = project_to_plane_along_axis(&plane_geom, &cyl_geom);
-    let cyl_circle_centre =
-        project_to_cylinder_axis_at_height(&cyl_geom, &plane_geom, signs.s_plane, new_radius);
+        // Rebuild the two contact-circle edges. Each is a closed
+        // circular edge centered on the cylinder axis.
+        let plane_circle_centre = project_to_plane_along_axis(&plane_geom, &cyl_geom);
+        let cyl_circle_centre =
+            project_to_cylinder_axis_at_height(&cyl_geom, &plane_geom, signs.s_plane, new_radius);
 
-    rebuild_circle_edge(
-        &mut out,
-        layout.plane_edge,
-        &plane_circle_centre,
-        cyl_geom.radius + signs.s_radial * new_radius,
-        &cyl_geom.axis,
-    );
-    rebuild_circle_edge(
-        &mut out,
-        layout.cyl_edge,
-        &cyl_circle_centre,
-        cyl_geom.radius,
-        &cyl_geom.axis,
-    );
+        rebuild_circle_edge(
+            &mut out,
+            layout.plane_edge,
+            &plane_circle_centre,
+            cyl_geom.radius + signs.s_radial * new_radius,
+            &cyl_geom.axis,
+        );
+        rebuild_circle_edge(
+            &mut out,
+            layout.cyl_edge,
+            &cyl_circle_centre,
+            cyl_geom.radius,
+            &cyl_geom.axis,
+        );
 
-    // Rebuild the seam edge — its v_cyl_side endpoint just moved, so
-    // its straight-line curve needs to update too.
-    let cyl_loop_start = out.loops[brep.half_edges[layout.cyl_twin_h].loop_].half_edge;
-    if let Some(seam_edge) = find_seam_edge_at_vertex_excluding(
-        &out,
-        cyl_loop_start,
-        layout.cyl_twin_h,
-        layout.v_cyl_side,
-    ) {
-        rebuild_line_curve(&mut out, seam_edge);
-    }
+        // Rebuild the seam edge — its v_cyl_side endpoint just moved, so
+        // its straight-line curve needs to update too.
+        let cyl_loop_start = out.loops[brep.half_edges[layout.cyl_twin_h].loop_].half_edge;
+        if let Some(seam_edge) = find_seam_edge_at_vertex_excluding(
+            &out,
+            cyl_loop_start,
+            layout.cyl_twin_h,
+            layout.v_cyl_side,
+        ) {
+            rebuild_line_curve(&mut out, seam_edge);
+        }
 
-    // Update the fillet face's surface to a new torus that matches
-    // the new radius. The torus axis is the cylinder axis; the
-    // major radius traces the rolling-ball center curve; the minor
-    // radius is the new fillet radius.
-    let torus_centre = Point3::new(
-        plane_circle_centre.x + signs.s_plane * new_radius * cyl_geom.axis.x,
-        plane_circle_centre.y + signs.s_plane * new_radius * cyl_geom.axis.y,
-        plane_circle_centre.z + signs.s_plane * new_radius * cyl_geom.axis.z,
-    );
-    let torus = SurfaceGeometry::Torus {
-        center: torus_centre,
-        axis: cyl_geom.axis,
-        major_radius: cyl_geom.radius + signs.s_radial * new_radius,
-        minor_radius: new_radius,
-    };
-    let face_surface = Some(SurfaceOnFace {
-        geometry: torus,
-        orientation: true,
-    });
-    out.set_face_surface(fillet_face, face_surface);
-    crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
-        &mut out,
-        fillet_face,
-    );
+        // Update the fillet face's surface to a new torus that matches
+        // the new radius. The torus axis is the cylinder axis; the
+        // major radius traces the rolling-ball center curve; the minor
+        // radius is the new fillet radius.
+        let torus_centre = Point3::new(
+            plane_circle_centre.x + signs.s_plane * new_radius * cyl_geom.axis.x,
+            plane_circle_centre.y + signs.s_plane * new_radius * cyl_geom.axis.y,
+            plane_circle_centre.z + signs.s_plane * new_radius * cyl_geom.axis.z,
+        );
+        let torus = SurfaceGeometry::Torus {
+            center: torus_centre,
+            axis: cyl_geom.axis,
+            major_radius: cyl_geom.radius + signs.s_radial * new_radius,
+            minor_radius: new_radius,
+        };
+        let face_surface = Some(SurfaceOnFace {
+            geometry: torus,
+            orientation: true,
+        });
+        out.set_face_surface(fillet_face, face_surface);
+        crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
+            &mut out,
+            fillet_face,
+        );
 
-    Ok(out)
+        Ok(out)
+    })
 }
 
 pub use crate::modify_inplace_closed_sweep::modify_closed_in_place_bypoints;
-
-/// Topology layout of a closed-fillet annulus, captured by walking
-/// the outer + inner loops. All handles refer to the input BRep.
-pub(crate) struct ClosedLayout {
-    pub(crate) plane_support: FaceHandle,
-    pub(crate) cyl_support: FaceHandle,
-    pub(crate) cyl_twin_h: HalfEdgeHandle,
-    pub(crate) plane_edge: EdgeHandle,
-    pub(crate) cyl_edge: EdgeHandle,
-    pub(crate) v_plane_side: VertexHandle,
-    pub(crate) v_cyl_side: VertexHandle,
-}
-
-pub(crate) fn collect_closed_layout(
-    brep: &BRep,
-    fillet_face: FaceHandle,
-) -> Result<ClosedLayout, BlendError> {
-    let face_data = brep
-        .faces
-        .get(fillet_face)
-        .ok_or_else(|| BlendError::InvalidParameter {
-            parameter: "fillet_face".to_string(),
-            value: format!("{fillet_face:?}"),
-            reason: "face handle does not exist".to_string(),
-        })?;
-
-    if face_data.inner_loops.len() != 1 {
-        return Err(BlendError::InvalidParameter {
-            parameter: "fillet_face".to_string(),
-            value: format!("{fillet_face:?}"),
-            reason: "in-place modify requires exactly one inner loop (closed-fillet annulus)"
-                .to_string(),
-        });
-    }
-
-    let outer_loop_h = face_data.outer_loop;
-    let inner_loop_h = face_data.inner_loops[0];
-
-    let outer_he_h = brep.loops[outer_loop_h].half_edge;
-    let inner_he_h = brep.loops[inner_loop_h].half_edge;
-
-    let outer_he = brep.half_edges[outer_he_h].clone();
-    let inner_he = brep.half_edges[inner_he_h].clone();
-
-    let outer_twin_h = outer_he.require_mate()?;
-    let inner_twin_h = inner_he.require_mate()?;
-    let outer_support = brep.loops[brep.half_edges[outer_twin_h].loop_].face;
-    let inner_support = brep.loops[brep.half_edges[inner_twin_h].loop_].face;
-
-    let (
-        plane_support,
-        cyl_support,
-        _plane_twin_h,
-        cyl_twin_h,
-        plane_edge,
-        cyl_edge,
-        v_plane_side,
-        v_cyl_side,
-    ) = match classify_support_pair(brep, outer_support, inner_support) {
-        Side::Outer => (
-            outer_support,
-            inner_support,
-            outer_twin_h,
-            inner_twin_h,
-            outer_he.edge,
-            inner_he.edge,
-            outer_he.origin,
-            inner_he.origin,
-        ),
-        Side::Inner => (
-            inner_support,
-            outer_support,
-            inner_twin_h,
-            outer_twin_h,
-            inner_he.edge,
-            outer_he.edge,
-            inner_he.origin,
-            outer_he.origin,
-        ),
-        Side::Ambiguous => {
-            return Err(BlendError::InvalidParameter {
-                parameter: "fillet_face.supports".to_string(),
-                value: format!("{outer_support:?}, {inner_support:?}"),
-                reason: "could not classify supports — in-place modify needs a plane-cylinder pair"
-                    .to_string(),
-            });
-        }
-    };
-
-    Ok(ClosedLayout {
-        plane_support,
-        cyl_support,
-        cyl_twin_h,
-        plane_edge,
-        cyl_edge,
-        v_plane_side,
-        v_cyl_side,
-    })
-}
 
 /// Modify an open plane-plane fillet's radius in place. The fillet
 /// face must have a single outer loop (no inner loops) bounding two
@@ -272,7 +177,9 @@ pub fn modify_open_in_place(
     fillet_face: FaceHandle,
     new_radius: f64,
 ) -> Result<BRep, BlendError> {
-    modify_open_in_place_general(brep, fillet_face, new_radius, new_radius, None)
+    popkern_core::kept_report!({
+        modify_open_in_place_general(brep, fillet_face, new_radius, new_radius, None)
+    })
 }
 
 /// Variable-radius variant of [`modify_open_in_place`] .
@@ -289,7 +196,9 @@ pub fn modify_open_in_place_variable(
     r_start: f64,
     r_end: f64,
 ) -> Result<BRep, BlendError> {
-    modify_open_in_place_general(brep, fillet_face, r_start, r_end, None)
+    popkern_core::kept_report!({
+        modify_open_in_place_general(brep, fillet_face, r_start, r_end, None)
+    })
 }
 
 /// ByPoints variant of the in-place open path. The
@@ -303,19 +212,21 @@ pub fn modify_open_in_place_bypoints(
     fillet_face: FaceHandle,
     points: &[(f64, f64)],
 ) -> Result<BRep, BlendError> {
-    if points.is_empty() {
-        return Err(BlendError::InvalidParameter {
-            parameter: "points".to_string(),
-            value: "empty".to_string(),
-            reason: "ByPoints radius profile must have at least one point".to_string(),
-        });
-    }
-    let r_start = crate::center_curve::bypoints_local_radius(points, 0.0);
-    let r_end = crate::center_curve::bypoints_local_radius(points, 1.0);
-    let pts: Vec<(f64, f64)> = points.to_vec();
-    let closure: Box<dyn Fn(f64) -> f64> =
-        Box::new(move |t| crate::center_curve::bypoints_local_radius(&pts, t));
-    modify_open_in_place_general(brep, fillet_face, r_start, r_end, Some(closure))
+    popkern_core::kept_report!({
+        if points.is_empty() {
+            return Err(BlendError::InvalidParameter {
+                parameter: "points".to_string(),
+                value: "empty".to_string(),
+                reason: "ByPoints radius profile must have at least one point".to_string(),
+            });
+        }
+        let r_start = crate::center_curve::bypoints_local_radius(points, 0.0);
+        let r_end = crate::center_curve::bypoints_local_radius(points, 1.0);
+        let pts: Vec<(f64, f64)> = points.to_vec();
+        let closure: Box<dyn Fn(f64) -> f64> =
+            Box::new(move |t| crate::center_curve::bypoints_local_radius(&pts, t));
+        modify_open_in_place_general(brep, fillet_face, r_start, r_end, Some(closure))
+    })
 }
 
 fn modify_open_in_place_general(

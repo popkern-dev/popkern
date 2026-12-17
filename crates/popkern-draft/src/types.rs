@@ -101,6 +101,14 @@ pub struct DraftResult {
     pub warnings: Vec<DraftWarning>,
 }
 
+/// The bodies the operation returns keep their check reports
+/// (`popkern_core::kept_report!`, FD2 S3).
+impl popkern_core::validation::report::CarriesBodies for DraftResult {
+    fn for_each_body(&mut self, visit: &mut dyn FnMut(&mut popkern_core::topology::BRep)) {
+        visit(&mut self.brep);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -53,91 +53,93 @@ impl BRep {
         top: &[Point3],
         tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
-        let n = bottom.len();
-        if n < 3 || top.len() != n {
-            return Err(CoreError::PreconditionFailed(format!(
-                "polygon_frustum needs two polygons of the same corner count (at least 3), got {} and {}",
-                bottom.len(),
-                top.len()
-            )));
-        }
-        let rise = centroid(top) - centroid(bottom);
-        let normal = newell(bottom);
-        let along = normal.dot(&rise);
-        if along.abs() <= tolerance.linear() * normal.length() {
-            return Err(CoreError::PreconditionFailed(
-                "polygon_frustum: the top polygon does not stand off the bottom's plane".into(),
-            ));
-        }
-        let (bottom, top): (Vec<Point3>, Vec<Point3>) = if along > 0.0 {
-            (bottom.to_vec(), top.to_vec())
-        } else {
-            (
-                bottom.iter().rev().copied().collect(),
-                top.iter().rev().copied().collect(),
-            )
-        };
-        let planar = |quad: &[Point3], what: &str| -> Result<(), CoreError> {
-            let Some(unit) = newell(quad).normalized() else {
+        crate::kept_report!({
+            let n = bottom.len();
+            if n < 3 || top.len() != n {
                 return Err(CoreError::PreconditionFailed(format!(
-                    "polygon_frustum: the {what} is degenerate"
+                    "polygon_frustum needs two polygons of the same corner count (at least 3), got {} and {}",
+                    bottom.len(),
+                    top.len()
                 )));
-            };
-            let c = centroid(quad);
-            match quad
-                .iter()
-                .map(|p| (*p - c).dot(&unit).abs())
-                .fold(0.0, f64::max)
-            {
-                d if d <= tolerance.linear() => Ok(()),
-                d => Err(CoreError::PreconditionFailed(format!(
-                    "polygon_frustum: the {what} is not planar (a corner {d:e} off its plane)"
-                ))),
             }
-        };
-        planar(&bottom, "bottom")?;
-        planar(&top, "top")?;
-        for i in 0..n {
-            let j = (i + 1) % n;
-            planar(
-                &[bottom[i], bottom[j], top[j], top[i]],
-                &format!("side face {i}"),
-            )?;
-        }
-
-        let mut brep = BRep::new(tolerance);
-        let mvfs = brep.mvfs(bottom[0])?;
-        let mev1 = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, bottom[1])?;
-        let mut last_twin = mev1.half_edge_twin;
-        for &point in &bottom[2..] {
-            let mev = brep.mev(last_twin, point)?;
-            last_twin = mev.half_edge_twin;
-        }
-        let mef = brep.mef(last_twin, mev1.half_edge)?;
-        let unit = rise
-            .normalized()
-            .ok_or_else(|| CoreError::PreconditionFailed("polygon_frustum: no rise".into()))?;
-        let distance = rise.length();
-        let extruded = brep.extrude(mef.face, unit, distance, None)?;
-        // Each cap corner sits above its bottom corner by the rise;
-        // move it onto its top corner.
-        for v in extruded.new_vertices {
-            let p = brep.vertices[v].position;
-            let Some(i) = bottom
-                .iter()
-                .position(|b| (*b + unit * distance).distance_to(&p) <= tolerance.linear())
-            else {
+            let rise = centroid(top) - centroid(bottom);
+            let normal = newell(bottom);
+            let along = normal.dot(&rise);
+            if along.abs() <= tolerance.linear() * normal.length() {
                 return Err(CoreError::PreconditionFailed(
-                    "polygon_frustum: an extruded corner matches no bottom corner".into(),
+                    "polygon_frustum: the top polygon does not stand off the bottom's plane".into(),
                 ));
+            }
+            let (bottom, top): (Vec<Point3>, Vec<Point3>) = if along > 0.0 {
+                (bottom.to_vec(), top.to_vec())
+            } else {
+                (
+                    bottom.iter().rev().copied().collect(),
+                    top.iter().rev().copied().collect(),
+                )
             };
-            brep.set_vertex_position(v, top[i]);
-        }
-        brep.attach_geometry()?;
-        brep.attach_planar_pcurves()?;
-        brep.orient_planar_outward()?;
-        brep.validate().map_err(CoreError::Validation)?;
-        Ok(brep)
+            let planar = |quad: &[Point3], what: &str| -> Result<(), CoreError> {
+                let Some(unit) = newell(quad).normalized() else {
+                    return Err(CoreError::PreconditionFailed(format!(
+                        "polygon_frustum: the {what} is degenerate"
+                    )));
+                };
+                let c = centroid(quad);
+                match quad
+                    .iter()
+                    .map(|p| (*p - c).dot(&unit).abs())
+                    .fold(0.0, f64::max)
+                {
+                    d if d <= tolerance.linear() => Ok(()),
+                    d => Err(CoreError::PreconditionFailed(format!(
+                        "polygon_frustum: the {what} is not planar (a corner {d:e} off its plane)"
+                    ))),
+                }
+            };
+            planar(&bottom, "bottom")?;
+            planar(&top, "top")?;
+            for i in 0..n {
+                let j = (i + 1) % n;
+                planar(
+                    &[bottom[i], bottom[j], top[j], top[i]],
+                    &format!("side face {i}"),
+                )?;
+            }
+
+            let mut brep = BRep::new(tolerance);
+            let mvfs = brep.mvfs(bottom[0])?;
+            let mev1 = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, bottom[1])?;
+            let mut last_twin = mev1.half_edge_twin;
+            for &point in &bottom[2..] {
+                let mev = brep.mev(last_twin, point)?;
+                last_twin = mev.half_edge_twin;
+            }
+            let mef = brep.mef(last_twin, mev1.half_edge)?;
+            let unit = rise
+                .normalized()
+                .ok_or_else(|| CoreError::PreconditionFailed("polygon_frustum: no rise".into()))?;
+            let distance = rise.length();
+            let extruded = brep.extrude(mef.face, unit, distance, None)?;
+            // Each cap corner sits above its bottom corner by the rise;
+            // move it onto its top corner.
+            for v in extruded.new_vertices {
+                let p = brep.vertices[v].position;
+                let Some(i) = bottom
+                    .iter()
+                    .position(|b| (*b + unit * distance).distance_to(&p) <= tolerance.linear())
+                else {
+                    return Err(CoreError::PreconditionFailed(
+                        "polygon_frustum: an extruded corner matches no bottom corner".into(),
+                    ));
+                };
+                brep.set_vertex_position(v, top[i]);
+            }
+            brep.attach_geometry()?;
+            brep.attach_planar_pcurves()?;
+            brep.orient_planar_outward()?;
+            brep.validate().map_err(CoreError::Validation)?;
+            Ok(brep)
+        })
     }
 
     /// Turn a closed body of planar faces outward: when its faces point

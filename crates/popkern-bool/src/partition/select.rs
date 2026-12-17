@@ -33,8 +33,10 @@ impl Partition {
     /// [`BoolError::SplitIntoBodies`]; [`BoolError::GeneralBodyDeclined`];
     /// the assembler's and acceptance gates' errors.
     pub fn select(&self, expr: &SetExpr, options: &BoolOptions) -> Result<BRep, BoolError> {
-        let pieces = self.select_pieces(expr, options);
-        crate::split_serve::serve_one(pieces, options.non_manifold)
+        popkern_core::kept_report!({
+            let pieces = self.select_pieces(expr, options);
+            crate::split_serve::serve_one(pieces, options.non_manifold)
+        })
     }
 
     /// [`Partition::select`] as a list of bodies: one body, except under
@@ -49,8 +51,10 @@ impl Partition {
         expr: &SetExpr,
         options: &BoolOptions,
     ) -> Result<Vec<BRep>, BoolError> {
-        let pieces = self.select_pieces(expr, options);
-        crate::split_serve::serve_bodies(pieces, options.non_manifold)
+        popkern_core::kept_report!({
+            let pieces = self.select_pieces(expr, options);
+            crate::split_serve::serve_bodies(pieces, options.non_manifold)
+        })
     }
 
     /// [`Partition::select`] as the pipeline answers it: a non-manifold
@@ -84,8 +88,10 @@ impl Partition {
         keep: impl Fn(&BodySet) -> bool,
         options: &BoolOptions,
     ) -> Result<BRep, BoolError> {
-        let pieces = self.select_where_pieces(keep, options);
-        crate::split_serve::serve_one(pieces, options.non_manifold)
+        popkern_core::kept_report!({
+            let pieces = self.select_where_pieces(keep, options);
+            crate::split_serve::serve_one(pieces, options.non_manifold)
+        })
     }
 
     /// [`Partition::select_where`] as a list of bodies (as
@@ -99,8 +105,10 @@ impl Partition {
         keep: impl Fn(&BodySet) -> bool,
         options: &BoolOptions,
     ) -> Result<Vec<BRep>, BoolError> {
-        let pieces = self.select_where_pieces(keep, options);
-        crate::split_serve::serve_bodies(pieces, options.non_manifold)
+        popkern_core::kept_report!({
+            let pieces = self.select_where_pieces(keep, options);
+            crate::split_serve::serve_bodies(pieces, options.non_manifold)
+        })
     }
 
     /// [`Partition::select_where`] as the pipeline answers it (see

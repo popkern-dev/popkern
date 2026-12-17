@@ -226,9 +226,11 @@ impl BRepBuilder {
     /// runs. Returns
     /// `CoreError::Validation` if any check fails.
     pub fn build(self) -> Result<BRep, CoreError> {
-        let brep = self.build_unchecked();
-        brep.validate().map_err(CoreError::from)?;
-        Ok(brep)
+        crate::kept_report!({
+            let brep = self.build_unchecked();
+            brep.validate().map_err(CoreError::from)?;
+            Ok(brep)
+        })
     }
 
     /// Consume the builder without validation.

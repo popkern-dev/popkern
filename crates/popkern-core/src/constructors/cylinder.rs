@@ -106,332 +106,334 @@ impl BRep {
     /// Returns [`CoreError`] if `radius` or `height` is not positive,
     /// or if validation fails.
     pub fn cylinder(radius: f64, height: f64, tolerance: Tolerance) -> Result<Self, CoreError> {
-        if radius <= 0.0 {
-            return Err(CoreError::PreconditionFailed(
-                "cylinder radius must be positive".into(),
-            ));
-        }
-        if height <= 0.0 {
-            return Err(CoreError::PreconditionFailed(
-                "cylinder height must be positive".into(),
-            ));
-        }
-
-        let mut brep = BRep::new(tolerance);
-        let h = height;
-
-        // -- Vertices --
-        let v_bot = brep.vertices.insert(Vertex {
-            position: Point3::new(radius, 0.0, 0.0),
-            outgoing: Default::default(),
-            name: None,
-            tolerance: None,
-        });
-        let v_top = brep.vertices.insert(Vertex {
-            position: Point3::new(radius, 0.0, h),
-            outgoing: Default::default(),
-            name: None,
-            tolerance: None,
-        });
-
-        // -- Solid / Shell (placeholders, wired below) --
-        let (_solid_h, shell_h) = brep.add_solid_region(Default::default());
-
-        // -- Faces & loops (placeholders) --
-        let loop_lateral = brep.loops.insert(Loop {
-            half_edge: Default::default(),
-            face: Default::default(),
-            vertex: None,
-        });
-        let loop_bot = brep.loops.insert(Loop {
-            half_edge: Default::default(),
-            face: Default::default(),
-            vertex: None,
-        });
-        let loop_top = brep.loops.insert(Loop {
-            half_edge: Default::default(),
-            face: Default::default(),
-            vertex: None,
-        });
-
-        let f_lateral = brep.faces.insert(Face {
-            outer_loop: loop_lateral,
-            inner_loops: Vec::new(),
-            back: shell_h.back,
-            front: shell_h.front,
-            surface: None,
-            name: None,
-            tolerance: None,
-            role: Default::default(),
-        });
-        let f_bot = brep.faces.insert(Face {
-            outer_loop: loop_bot,
-            inner_loops: Vec::new(),
-            back: shell_h.back,
-            front: shell_h.front,
-            surface: None,
-            name: None,
-            tolerance: None,
-            role: Default::default(),
-        });
-        let f_top = brep.faces.insert(Face {
-            outer_loop: loop_top,
-            inner_loops: Vec::new(),
-            back: shell_h.back,
-            front: shell_h.front,
-            surface: None,
-            name: None,
-            tolerance: None,
-            role: Default::default(),
-        });
-
-        brep.loops[loop_lateral].face = f_lateral;
-        brep.loops[loop_bot].face = f_bot;
-        brep.loops[loop_top].face = f_top;
-        brep.set_sides_anchor(shell_h, f_lateral);
-
-        // -- Edges --
-        let e_bot_circle = brep.insert_edge_tracked(Edge {
-            half_edge: Default::default(),
-            curve: None,
-            name: None,
-            tolerance: None,
-            canonical: Default::default(),
-            role: Default::default(),
-        });
-        let e_top_circle = brep.insert_edge_tracked(Edge {
-            half_edge: Default::default(),
-            curve: None,
-            name: None,
-            tolerance: None,
-            canonical: Default::default(),
-            role: Default::default(),
-        });
-        let e_seam = brep.insert_edge_tracked(Edge {
-            half_edge: Default::default(),
-            curve: None,
-            name: None,
-            tolerance: None,
-            canonical: Default::default(),
-            role: Default::default(),
-        });
-
-        // -- Half-edges --
-        // Lateral face loop (4 half-edges):
-        //   he_bot_arc -> he_seam_up -> he_top_arc -> he_seam_down -> he_bot_arc
-        let he_bot_arc = brep.half_edges.insert(HalfEdge {
-            origin: v_bot,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_bot_circle,
-            loop_: loop_lateral,
-            pcurve: None,
-        });
-        let he_seam_up = brep.half_edges.insert(HalfEdge {
-            origin: v_bot,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_seam,
-            loop_: loop_lateral,
-            pcurve: None,
-        });
-        let he_top_arc = brep.half_edges.insert(HalfEdge {
-            origin: v_top,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_top_circle,
-            loop_: loop_lateral,
-            pcurve: None,
-        });
-        let he_seam_down = brep.half_edges.insert(HalfEdge {
-            origin: v_top,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_seam,
-            loop_: loop_lateral,
-            pcurve: None,
-        });
-
-        // Cap face loops (1 half-edge each, self-loop):
-        let he_bot_cap = brep.half_edges.insert(HalfEdge {
-            origin: v_bot,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_bot_circle,
-            loop_: loop_bot,
-            pcurve: None,
-        });
-        let he_top_cap = brep.half_edges.insert(HalfEdge {
-            origin: v_top,
-            ring: RadialLinks::alone(),
-            next: Default::default(),
-            prev: Default::default(),
-            edge: e_top_circle,
-            loop_: loop_top,
-            pcurve: None,
-        });
-
-        // -- Wire twins --
-        brep.half_edges[he_bot_arc].set_mate(he_bot_cap);
-        brep.half_edges[he_bot_cap].set_mate(he_bot_arc);
-        brep.half_edges[he_top_arc].set_mate(he_top_cap);
-        brep.half_edges[he_top_cap].set_mate(he_top_arc);
-        brep.half_edges[he_seam_up].set_mate(he_seam_down);
-        brep.half_edges[he_seam_down].set_mate(he_seam_up);
-
-        // -- Wire lateral loop: next/prev --
-        brep.half_edges[he_bot_arc].next = he_seam_up;
-        brep.half_edges[he_bot_arc].prev = he_seam_down;
-        brep.half_edges[he_seam_up].next = he_top_arc;
-        brep.half_edges[he_seam_up].prev = he_bot_arc;
-        brep.half_edges[he_top_arc].next = he_seam_down;
-        brep.half_edges[he_top_arc].prev = he_seam_up;
-        brep.half_edges[he_seam_down].next = he_bot_arc;
-        brep.half_edges[he_seam_down].prev = he_top_arc;
-
-        // -- Wire cap self-loops --
-        brep.half_edges[he_bot_cap].next = he_bot_cap;
-        brep.half_edges[he_bot_cap].prev = he_bot_cap;
-        brep.half_edges[he_top_cap].next = he_top_cap;
-        brep.half_edges[he_top_cap].prev = he_top_cap;
-
-        // -- Wire loop -> half_edge --
-        brep.loops[loop_lateral].half_edge = he_bot_arc;
-        brep.loops[loop_bot].half_edge = he_bot_cap;
-        brep.loops[loop_top].half_edge = he_top_cap;
-
-        // -- Wire edge -> half_edge --
-        // CONTRACT (closed edges, see recompute_face_pcurves): the
-        // edge's canonical `half_edge` must traverse the stored curve
-        // FORWARD. Both circle curves run CCW (angle increasing), which
-        // the lateral loop traverses forward along the BOTTOM circle
-        // but BACKWARD along the TOP circle — so the top circle's
-        // canonical half is the cap side. Wiring the lateral side there
-        // made every pcurve re-authoring (shell/offset assembly) wind
-        // the lateral and cap loops against their orientation flags.
-        brep.edges[e_bot_circle].half_edge = he_bot_arc;
-        brep.edges[e_top_circle].half_edge = he_top_cap;
-        brep.edges[e_seam].half_edge = he_seam_up;
-
-        // -- Wire vertex -> outgoing --
-        brep.vertices[v_bot].outgoing = he_bot_arc;
-        brep.vertices[v_top].outgoing = he_top_arc;
-
-        // =====================================================================
-        // Geometry
-        // =====================================================================
-
-        // -- Surface geometry --
-        brep.set_face_surface(
-            f_lateral,
-            Some(SurfaceOnFace {
-                geometry: SurfaceGeometry::Cylinder {
-                    origin: Point3::new(0.0, 0.0, 0.0),
-                    axis: Vec3::new(0.0, 0.0, 1.0),
-                    radius,
-                },
-                orientation: true,
-            }),
-        );
-        // Bottom cap chart is RIGHT-handed w.r.t. its −Z normal
-        // (u×v = −z): with the standard CCW circle pcurve this makes
-        // the cap loop traverse the rim OPPOSITE to the lateral loop
-        // in 3D — the twin contract open edges obey. The historical
-        // left-handed chart (v = +y) authored CO-DIRECTED closed-rim
-        // twins: invisible while the rim stayed one closed edge, but
-        // splitting it (PK-325 arc-join rim pre-split) could not
-        // produce a consistent open-edge state — one cap was forced
-        // winding-dishonest no matter how the sub-curves were routed.
-        brep.set_face_surface(
-            f_bot,
-            Some(SurfaceOnFace {
-                geometry: SurfaceGeometry::Plane {
-                    origin: Point3::new(0.0, 0.0, 0.0),
-                    normal: Vec3::new(0.0, 0.0, -1.0),
-                    u_axis: Vec3::new(1.0, 0.0, 0.0),
-                    v_axis: Vec3::new(0.0, -1.0, 0.0),
-                },
-                orientation: true,
-            }),
-        );
-        brep.set_face_surface(
-            f_top,
-            Some(SurfaceOnFace {
-                geometry: SurfaceGeometry::Plane {
-                    origin: Point3::new(0.0, 0.0, h),
-                    normal: Vec3::new(0.0, 0.0, 1.0),
-                    u_axis: Vec3::new(1.0, 0.0, 0.0),
-                    v_axis: Vec3::new(0.0, 1.0, 0.0),
-                },
-                orientation: true,
-            }),
-        );
-
-        // -- Edge curves --
-        // Circle edges: NURBS full circles starting at (radius, 0, z).
-        brep.set_edge_curve(
-            e_bot_circle,
-            Some(CurveOnEdge {
-                geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
-                t_start: 0.0,
-                t_end: TAU,
-            }),
-        );
-        brep.set_edge_curve(
-            e_top_circle,
-            Some(CurveOnEdge {
-                geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, h)),
-                t_start: 0.0,
-                t_end: TAU,
-            }),
-        );
-        // Seam edge: line from V_bot to V_top.
-        brep.set_edge_curve(
-            e_seam,
-            Some(CurveOnEdge {
-                geometry: CurveGeometry::Line {
-                    origin: Point3::new(radius, 0.0, 0.0),
-                    direction: Vec3::new(0.0, 0.0, h),
-                },
-                t_start: 0.0,
-                t_end: 1.0,
-            }),
-        );
-
-        // -- Pcurves --
-        // Lateral face pcurves (UV domain [0,TAU] x [0,h]):
-        //   he_bot_arc:    (0, 0) -> (TAU, 0)
-        //   he_seam_up:    (TAU, 0) -> (TAU, h)
-        //   he_top_arc:    (TAU, h) -> (0, h)
-        //   he_seam_down:  (0, h) -> (0, 0)
-        let line_pcurve = |u0: f64, v0: f64, u1: f64, v1: f64| -> NurbsCurve {
-            NurbsCurve {
-                degree: 1,
-                knots: vec![0.0, 0.0, 1.0, 1.0],
-                control_points: vec![Point3::new(u0, v0, 0.0), Point3::new(u1, v1, 0.0)],
-                weights: vec![1.0, 1.0],
+        crate::kept_report!({
+            if radius <= 0.0 {
+                return Err(CoreError::PreconditionFailed(
+                    "cylinder radius must be positive".into(),
+                ));
             }
-        };
+            if height <= 0.0 {
+                return Err(CoreError::PreconditionFailed(
+                    "cylinder height must be positive".into(),
+                ));
+            }
 
-        brep.set_fin_pcurve(he_bot_arc, Some(line_pcurve(0.0, 0.0, TAU, 0.0).into()));
-        brep.set_fin_pcurve(he_seam_up, Some(line_pcurve(TAU, 0.0, TAU, h).into()));
-        brep.set_fin_pcurve(he_top_arc, Some(line_pcurve(TAU, h, 0.0, h).into()));
-        brep.set_fin_pcurve(he_seam_down, Some(line_pcurve(0.0, h, 0.0, 0.0).into()));
+            let mut brep = BRep::new(tolerance);
+            let h = height;
 
-        // Cap face pcurves: degree-2 rational NURBS circles.
-        brep.set_fin_pcurve(he_bot_cap, Some(cap_circle_pcurve(radius).into()));
-        brep.set_fin_pcurve(he_top_cap, Some(cap_circle_pcurve(radius).into()));
+            // -- Vertices --
+            let v_bot = brep.vertices.insert(Vertex {
+                position: Point3::new(radius, 0.0, 0.0),
+                outgoing: Default::default(),
+                name: None,
+                tolerance: None,
+            });
+            let v_top = brep.vertices.insert(Vertex {
+                position: Point3::new(radius, 0.0, h),
+                outgoing: Default::default(),
+                name: None,
+                tolerance: None,
+            });
 
-        // =====================================================================
-        // Validate
-        // =====================================================================
-        brep.validate().map_err(CoreError::Validation)?;
+            // -- Solid / Shell (placeholders, wired below) --
+            let (_solid_h, shell_h) = brep.add_solid_region(Default::default());
 
-        Ok(brep)
+            // -- Faces & loops (placeholders) --
+            let loop_lateral = brep.loops.insert(Loop {
+                half_edge: Default::default(),
+                face: Default::default(),
+                vertex: None,
+            });
+            let loop_bot = brep.loops.insert(Loop {
+                half_edge: Default::default(),
+                face: Default::default(),
+                vertex: None,
+            });
+            let loop_top = brep.loops.insert(Loop {
+                half_edge: Default::default(),
+                face: Default::default(),
+                vertex: None,
+            });
+
+            let f_lateral = brep.faces.insert(Face {
+                outer_loop: loop_lateral,
+                inner_loops: Vec::new(),
+                back: shell_h.back,
+                front: shell_h.front,
+                surface: None,
+                name: None,
+                tolerance: None,
+                role: Default::default(),
+            });
+            let f_bot = brep.faces.insert(Face {
+                outer_loop: loop_bot,
+                inner_loops: Vec::new(),
+                back: shell_h.back,
+                front: shell_h.front,
+                surface: None,
+                name: None,
+                tolerance: None,
+                role: Default::default(),
+            });
+            let f_top = brep.faces.insert(Face {
+                outer_loop: loop_top,
+                inner_loops: Vec::new(),
+                back: shell_h.back,
+                front: shell_h.front,
+                surface: None,
+                name: None,
+                tolerance: None,
+                role: Default::default(),
+            });
+
+            brep.loops[loop_lateral].face = f_lateral;
+            brep.loops[loop_bot].face = f_bot;
+            brep.loops[loop_top].face = f_top;
+            brep.set_sides_anchor(shell_h, f_lateral);
+
+            // -- Edges --
+            let e_bot_circle = brep.insert_edge_tracked(Edge {
+                half_edge: Default::default(),
+                curve: None,
+                name: None,
+                tolerance: None,
+                canonical: Default::default(),
+                role: Default::default(),
+            });
+            let e_top_circle = brep.insert_edge_tracked(Edge {
+                half_edge: Default::default(),
+                curve: None,
+                name: None,
+                tolerance: None,
+                canonical: Default::default(),
+                role: Default::default(),
+            });
+            let e_seam = brep.insert_edge_tracked(Edge {
+                half_edge: Default::default(),
+                curve: None,
+                name: None,
+                tolerance: None,
+                canonical: Default::default(),
+                role: Default::default(),
+            });
+
+            // -- Half-edges --
+            // Lateral face loop (4 half-edges):
+            //   he_bot_arc -> he_seam_up -> he_top_arc -> he_seam_down -> he_bot_arc
+            let he_bot_arc = brep.half_edges.insert(HalfEdge {
+                origin: v_bot,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_bot_circle,
+                loop_: loop_lateral,
+                pcurve: None,
+            });
+            let he_seam_up = brep.half_edges.insert(HalfEdge {
+                origin: v_bot,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_seam,
+                loop_: loop_lateral,
+                pcurve: None,
+            });
+            let he_top_arc = brep.half_edges.insert(HalfEdge {
+                origin: v_top,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_top_circle,
+                loop_: loop_lateral,
+                pcurve: None,
+            });
+            let he_seam_down = brep.half_edges.insert(HalfEdge {
+                origin: v_top,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_seam,
+                loop_: loop_lateral,
+                pcurve: None,
+            });
+
+            // Cap face loops (1 half-edge each, self-loop):
+            let he_bot_cap = brep.half_edges.insert(HalfEdge {
+                origin: v_bot,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_bot_circle,
+                loop_: loop_bot,
+                pcurve: None,
+            });
+            let he_top_cap = brep.half_edges.insert(HalfEdge {
+                origin: v_top,
+                ring: RadialLinks::alone(),
+                next: Default::default(),
+                prev: Default::default(),
+                edge: e_top_circle,
+                loop_: loop_top,
+                pcurve: None,
+            });
+
+            // -- Wire twins --
+            brep.half_edges[he_bot_arc].set_mate(he_bot_cap);
+            brep.half_edges[he_bot_cap].set_mate(he_bot_arc);
+            brep.half_edges[he_top_arc].set_mate(he_top_cap);
+            brep.half_edges[he_top_cap].set_mate(he_top_arc);
+            brep.half_edges[he_seam_up].set_mate(he_seam_down);
+            brep.half_edges[he_seam_down].set_mate(he_seam_up);
+
+            // -- Wire lateral loop: next/prev --
+            brep.half_edges[he_bot_arc].next = he_seam_up;
+            brep.half_edges[he_bot_arc].prev = he_seam_down;
+            brep.half_edges[he_seam_up].next = he_top_arc;
+            brep.half_edges[he_seam_up].prev = he_bot_arc;
+            brep.half_edges[he_top_arc].next = he_seam_down;
+            brep.half_edges[he_top_arc].prev = he_seam_up;
+            brep.half_edges[he_seam_down].next = he_bot_arc;
+            brep.half_edges[he_seam_down].prev = he_top_arc;
+
+            // -- Wire cap self-loops --
+            brep.half_edges[he_bot_cap].next = he_bot_cap;
+            brep.half_edges[he_bot_cap].prev = he_bot_cap;
+            brep.half_edges[he_top_cap].next = he_top_cap;
+            brep.half_edges[he_top_cap].prev = he_top_cap;
+
+            // -- Wire loop -> half_edge --
+            brep.loops[loop_lateral].half_edge = he_bot_arc;
+            brep.loops[loop_bot].half_edge = he_bot_cap;
+            brep.loops[loop_top].half_edge = he_top_cap;
+
+            // -- Wire edge -> half_edge --
+            // CONTRACT (closed edges, see recompute_face_pcurves): the
+            // edge's canonical `half_edge` must traverse the stored curve
+            // FORWARD. Both circle curves run CCW (angle increasing), which
+            // the lateral loop traverses forward along the BOTTOM circle
+            // but BACKWARD along the TOP circle — so the top circle's
+            // canonical half is the cap side. Wiring the lateral side there
+            // made every pcurve re-authoring (shell/offset assembly) wind
+            // the lateral and cap loops against their orientation flags.
+            brep.edges[e_bot_circle].half_edge = he_bot_arc;
+            brep.edges[e_top_circle].half_edge = he_top_cap;
+            brep.edges[e_seam].half_edge = he_seam_up;
+
+            // -- Wire vertex -> outgoing --
+            brep.vertices[v_bot].outgoing = he_bot_arc;
+            brep.vertices[v_top].outgoing = he_top_arc;
+
+            // =====================================================================
+            // Geometry
+            // =====================================================================
+
+            // -- Surface geometry --
+            brep.set_face_surface(
+                f_lateral,
+                Some(SurfaceOnFace {
+                    geometry: SurfaceGeometry::Cylinder {
+                        origin: Point3::new(0.0, 0.0, 0.0),
+                        axis: Vec3::new(0.0, 0.0, 1.0),
+                        radius,
+                    },
+                    orientation: true,
+                }),
+            );
+            // Bottom cap chart is RIGHT-handed w.r.t. its −Z normal
+            // (u×v = −z): with the standard CCW circle pcurve this makes
+            // the cap loop traverse the rim OPPOSITE to the lateral loop
+            // in 3D — the twin contract open edges obey. The historical
+            // left-handed chart (v = +y) authored CO-DIRECTED closed-rim
+            // twins: invisible while the rim stayed one closed edge, but
+            // splitting it (PK-325 arc-join rim pre-split) could not
+            // produce a consistent open-edge state — one cap was forced
+            // winding-dishonest no matter how the sub-curves were routed.
+            brep.set_face_surface(
+                f_bot,
+                Some(SurfaceOnFace {
+                    geometry: SurfaceGeometry::Plane {
+                        origin: Point3::new(0.0, 0.0, 0.0),
+                        normal: Vec3::new(0.0, 0.0, -1.0),
+                        u_axis: Vec3::new(1.0, 0.0, 0.0),
+                        v_axis: Vec3::new(0.0, -1.0, 0.0),
+                    },
+                    orientation: true,
+                }),
+            );
+            brep.set_face_surface(
+                f_top,
+                Some(SurfaceOnFace {
+                    geometry: SurfaceGeometry::Plane {
+                        origin: Point3::new(0.0, 0.0, h),
+                        normal: Vec3::new(0.0, 0.0, 1.0),
+                        u_axis: Vec3::new(1.0, 0.0, 0.0),
+                        v_axis: Vec3::new(0.0, 1.0, 0.0),
+                    },
+                    orientation: true,
+                }),
+            );
+
+            // -- Edge curves --
+            // Circle edges: NURBS full circles starting at (radius, 0, z).
+            brep.set_edge_curve(
+                e_bot_circle,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, 0.0)),
+                    t_start: 0.0,
+                    t_end: TAU,
+                }),
+            );
+            brep.set_edge_curve(
+                e_top_circle,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Nurbs(xy_circle_nurbs(radius, h)),
+                    t_start: 0.0,
+                    t_end: TAU,
+                }),
+            );
+            // Seam edge: line from V_bot to V_top.
+            brep.set_edge_curve(
+                e_seam,
+                Some(CurveOnEdge {
+                    geometry: CurveGeometry::Line {
+                        origin: Point3::new(radius, 0.0, 0.0),
+                        direction: Vec3::new(0.0, 0.0, h),
+                    },
+                    t_start: 0.0,
+                    t_end: 1.0,
+                }),
+            );
+
+            // -- Pcurves --
+            // Lateral face pcurves (UV domain [0,TAU] x [0,h]):
+            //   he_bot_arc:    (0, 0) -> (TAU, 0)
+            //   he_seam_up:    (TAU, 0) -> (TAU, h)
+            //   he_top_arc:    (TAU, h) -> (0, h)
+            //   he_seam_down:  (0, h) -> (0, 0)
+            let line_pcurve = |u0: f64, v0: f64, u1: f64, v1: f64| -> NurbsCurve {
+                NurbsCurve {
+                    degree: 1,
+                    knots: vec![0.0, 0.0, 1.0, 1.0],
+                    control_points: vec![Point3::new(u0, v0, 0.0), Point3::new(u1, v1, 0.0)],
+                    weights: vec![1.0, 1.0],
+                }
+            };
+
+            brep.set_fin_pcurve(he_bot_arc, Some(line_pcurve(0.0, 0.0, TAU, 0.0).into()));
+            brep.set_fin_pcurve(he_seam_up, Some(line_pcurve(TAU, 0.0, TAU, h).into()));
+            brep.set_fin_pcurve(he_top_arc, Some(line_pcurve(TAU, h, 0.0, h).into()));
+            brep.set_fin_pcurve(he_seam_down, Some(line_pcurve(0.0, h, 0.0, 0.0).into()));
+
+            // Cap face pcurves: degree-2 rational NURBS circles.
+            brep.set_fin_pcurve(he_bot_cap, Some(cap_circle_pcurve(radius).into()));
+            brep.set_fin_pcurve(he_top_cap, Some(cap_circle_pcurve(radius).into()));
+
+            // =====================================================================
+            // Validate
+            // =====================================================================
+            brep.validate().map_err(CoreError::Validation)?;
+
+            Ok(brep)
+        })
     }
 }
