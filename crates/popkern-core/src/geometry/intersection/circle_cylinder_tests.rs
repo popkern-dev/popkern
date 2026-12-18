@@ -42,7 +42,8 @@ fn hits(proud: f64) -> Vec<Point3> {
 /// axis: its two points at z = 162.5, x = −768 and x = −866.
 #[test]
 fn a_circle_past_a_cylinder_within_tolerance_touches_it_once_at_each_extreme() {
-    for proud in [0.0, 1e-7, 5e-7, 9e-7] {
+    let l = Tolerance::default().linear();
+    for proud in [0.0, 0.1 * l, 0.5 * l, 0.9 * l] {
         let mut pts = hits(proud);
         pts.sort_by(|p, q| q.x.total_cmp(&p.x));
         assert_eq!(pts.len(), 2, "proud {proud:e}: {pts:?}");
@@ -113,7 +114,7 @@ fn a_dip_at_the_window_seam_touches_once() {
         .map(|k| k as f64 * std::f64::consts::TAU / 36000.0)
         .max_by(|a, b| circle.point_at(*a).x.total_cmp(&circle.point_at(*b).x))
         .expect("samples");
-    let origin = Point3::new(0.0, -50.0 + 5e-7, 162.5);
+    let origin = Point3::new(0.0, -50.0 + 0.5 * Tolerance::default().linear(), 162.5);
     let axis = Vec3::new(1.0, 0.0, 0.0);
     let found = intersect_circle_cylinder(
         CylinderFrame {

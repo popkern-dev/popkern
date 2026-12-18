@@ -39,7 +39,8 @@ fn assert_no_fallbacks(name: &str, served: &Served) {
 }
 
 fn serve(body: &str, name: &str) -> Result<Served, String> {
-    let source = format!("{ROD}\nlet m = model();\n{body}\nm.assert_watertight();\nm\n");
+    let source =
+        format!("{ROD}\nlet m = model(#{{ unit: `m` }});\n{body}\nm.assert_watertight();\nm\n");
     let mut host = ScriptHost::new();
     let outcome = host
         .run(&source, name)

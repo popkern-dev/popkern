@@ -7,7 +7,7 @@ use popkern_rhai::{ScriptHost, report_value, to_rhai};
 /// The unit block's (+x, +y, top) corner, three radii, at G2.
 fn mixed_corner(options: &str) -> String {
     format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 let corner = [0.5, 0.5, 1.0];
 block.fillet_each([

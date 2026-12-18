@@ -7,7 +7,7 @@ use popkern_live::{HostOptions, Session};
 #[test]
 fn a_bored_plates_section_is_its_ring_drawn_and_measured() {
     let mut session = Session::new(HostOptions::default());
-    let source = r#"let m = model();
+    let source = r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(10.0, 10.0).sketch("plate").extrude(blind(2.0));
 let bore = m.tool(|t| t.profile(xy()).circle(2.0).sketch("bore").extrude(blind(2.0)));
 plate.subtract(bore);

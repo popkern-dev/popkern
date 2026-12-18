@@ -31,6 +31,9 @@ def main(path, adaptive=False):
     from OCP.TopExp import TopExp_Explorer
 
     reader = STEPControl_Reader()
+    from occ_check import read_in_metres
+
+    read_in_metres()
     if reader.ReadFile(path) != 1:
         print(json.dumps({"solids": []}))
         return 1

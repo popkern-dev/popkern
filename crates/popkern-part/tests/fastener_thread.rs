@@ -132,7 +132,7 @@ fn serve_and_check_volume(part: &Part, expected: f64, label: &str) {
 
 #[test]
 fn m6_rod_serves_with_iso_volume() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 4.0)
         .tip_chamfer(false)
         .build(Tolerance::default())
@@ -142,7 +142,10 @@ fn m6_rod_serves_with_iso_volume() {
 
 #[test]
 fn left_hand_rod_mirrors_the_right_hand_volume() {
-    let spec = ThreadSpec::parse("M6").expect("M6").left_handed();
+    let spec = ThreadSpec::parse("M6")
+        .expect("M6")
+        .in_length_unit(1.0)
+        .left_handed();
     let rod = ThreadedRod::new(spec.clone(), 4.0)
         .tip_chamfer(false)
         .build(Tolerance::default())
@@ -152,7 +155,10 @@ fn left_hand_rod_mirrors_the_right_hand_volume() {
 
 #[test]
 fn two_start_fine_rod_serves() {
-    let spec = ThreadSpec::parse("M8x1").expect("M8 fine").with_starts(2);
+    let spec = ThreadSpec::parse("M8x1")
+        .expect("M8 fine")
+        .in_length_unit(1.0)
+        .with_starts(2);
     let rod = ThreadedRod::new(spec.clone(), 5.0)
         .tip_chamfer(false)
         .build(Tolerance::default())
@@ -162,7 +168,7 @@ fn two_start_fine_rod_serves() {
 
 #[test]
 fn rod_with_tip_chamfer_serves_watertight() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec, 4.0)
         .build(Tolerance::default())
         .expect("chamfered rod");
@@ -171,7 +177,7 @@ fn rod_with_tip_chamfer_serves_watertight() {
 
 #[test]
 fn m6_nut_thread_serves_with_grown_volume() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let clearance = 0.15;
     // Bare thread geometry for the oracle: chamfers off, thickness a
     // pitch multiple, across-flats from the standard.
@@ -199,7 +205,7 @@ fn m6_nut_thread_serves_with_grown_volume() {
 #[test]
 fn off_pitch_rod_lengths_serve_watertight() {
     for len in [5.25, 5.1, 5.4, 6.75] {
-        let spec = ThreadSpec::parse("M6").expect("M6");
+        let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
         let rod = ThreadedRod::new(spec, len)
             .tip_chamfer(false)
             .build(Tolerance::default())
@@ -217,7 +223,7 @@ fn off_pitch_rod_lengths_serve_watertight() {
 /// probe-verified through 81 tool turns (PK-494).
 #[test]
 fn long_rod_beyond_the_march_turn_budget_serves() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 38.0)
         .tip_chamfer(false)
         .build(Tolerance::default())
@@ -232,7 +238,7 @@ fn long_rod_beyond_the_march_turn_budget_serves() {
 /// strand gate declines honestly (measured at 101 turns).
 #[test]
 fn sixty_turn_rod_serves_with_iso_volume() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 60.0)
         .tip_chamfer(false)
         .build(Tolerance::default())
@@ -260,7 +266,7 @@ fn sixty_turn_rod_serves_with_iso_volume() {
 #[test]
 #[ignore = "heavy: multi-wrap serve acceptance (PK-495) — nightly multiwrap-serve job, release"]
 fn hundred_turn_rod_serves_with_iso_volume() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 100.0)
         .tip_chamfer(false)
         .build(Tolerance::default())

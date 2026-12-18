@@ -9,6 +9,7 @@ use crate::geometry::edge_triple::options::{BranchPolicy, EdgeTripleOptions};
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
+use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
 
 // ─── Branch disambiguation (ADR §4) ───────────────────────────────
@@ -256,30 +257,66 @@ fn pick_u_basis(axis: &Vec3) -> Vec3 {
 
 // ─── pcurve rebuild for consistent parameterisation (G3) ──────────
 
-/// Rebuild a [`CurveOnSurface`] so both pcurves share the 3-D
-/// curve's degree, knots, and weights — projecting curve_3d's CPs
-/// to each surface's UV space individually.
+/// Rebuild a [`CurveOnSurface`] so both pcurves are co-parameterised
+/// with the 3-D curve (one parameter is one point of all three, ADR
+/// §13 G3) within the linear tolerance.
 ///
-/// Necessary because some `intersect_surfaces` fast paths return
-/// pcurves with different parameterisations than `curve_3d`
-/// (e.g. `case_perpendicular` returns a degree-1 hline UV against
-/// a degree-2 rational NURBS circle). The factory's G2/G3
-/// guarantees require all three curves to share `(degree, knots,
-/// weights)`.
+/// Some `intersect_surfaces` fast paths return pcurves with other
+/// parameterisations than `curve_3d` (e.g. `case_perpendicular`: a
+/// degree-1 hline UV against a degree-2 rational circle). A pcurve
+/// already co-parameterised is kept; else the chart image of the curve
+/// is fitted ([`crate::geometry::chart_pcurve::fit_chart_pcurve`]);
+/// only when that declines are the curve's control points projected,
+/// which is exact for a line or a chart-linear image and an
+/// approximation otherwise (the verify then judges it).
 pub(super) fn rebuild_consistent_cos(
     cos: &CurveOnSurface,
     surf_a: &SurfaceGeometry,
     surf_b: &SurfaceGeometry,
+    tol: &Tolerance,
 ) -> CurveOnSurface {
     let curve_3d = cos.curve_3d.clone();
-    let curve_uv1 = pcurve_from_curve_3d(&curve_3d, surf_a);
-    let curve_uv2 = pcurve_from_curve_3d(&curve_3d, surf_b);
+    let side = |given: &NurbsCurve, surf: &SurfaceGeometry| {
+        if co_parameterised(&curve_3d, given, surf, tol) {
+            return given.clone();
+        }
+        crate::geometry::chart_pcurve::fit_chart_pcurve(
+            surf,
+            &curve_3d,
+            curve_3d.parameter_range(),
+            tol,
+        )
+        .filter(|fit| co_parameterised(&curve_3d, fit, surf, tol))
+        .unwrap_or_else(|| pcurve_from_curve_3d(&curve_3d, surf))
+    };
+    let curve_uv1 = side(&cos.curve_uv1, surf_a);
+    let curve_uv2 = side(&cos.curve_uv2, surf_b);
     CurveOnSurface {
         curve_3d,
         curve_uv1,
         curve_uv2,
         is_closed: cos.is_closed,
     }
+}
+
+/// Whether `pcurve` on `surf` follows `curve` parameter for parameter
+/// within the linear tolerance, over its range (65 stations and their
+/// midpoints).
+fn co_parameterised(
+    curve: &NurbsCurve,
+    pcurve: &NurbsCurve,
+    surf: &SurfaceGeometry,
+    tol: &Tolerance,
+) -> bool {
+    let (t0, t1) = curve.parameter_range();
+    if pcurve.parameter_range() != (t0, t1) {
+        return false;
+    }
+    (0..=128).all(|i| {
+        let t = t0 + (t1 - t0) * i as f64 / 128.0;
+        let uv = pcurve.point_at(t);
+        tol.within_linear(surf.point_at(uv.x, uv.y).distance_to(&curve.point_at(t)))
+    })
 }
 
 fn pcurve_from_curve_3d(curve: &NurbsCurve, surf: &SurfaceGeometry) -> NurbsCurve {

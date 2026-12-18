@@ -338,8 +338,9 @@ fn a_line_just_outside_a_cone_misses_and_just_inside_touches() {
     };
     // At z = 1 the radius is 1; the cone's normal there leans 45
     // degrees, so a line at y = 1 + e is e/sqrt2 off the surface.
-    assert_eq!(at(1.0 + 1e-9), 0);
+    let l = tol.linear();
+    assert_eq!(at(1.0 + 0.1 * l), 0);
     assert_eq!(at(1.0), 1);
-    assert_eq!(at(1.0 - 1e-7), 1);
+    assert_eq!(at(1.0 - 0.1 * l), 1);
     assert_eq!(at(1.0 - 1e-4), 2);
 }

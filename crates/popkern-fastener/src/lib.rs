@@ -27,6 +27,10 @@
 //!
 //! [`BRep`]: popkern_core::topology::BRep
 
+/// Metres per millimetre: fastener tables are in millimetres, the
+/// kernel's lengths in metres.
+pub const METRES_PER_MM: f64 = 1e-3;
+
 pub mod builders;
 mod builders_shank;
 mod closed_side_census_probe;

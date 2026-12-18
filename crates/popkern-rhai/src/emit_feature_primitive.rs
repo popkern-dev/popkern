@@ -22,7 +22,7 @@ pub(super) fn primitive_statement(
 ) -> Result<Statement, EmitError> {
     let s = |id| scalar(tree, id, context);
     // Wire points are recorded in metres and spelled in the model unit.
-    let point = |p: [f64; 3]| vec3(p.map(|c| unit.from_si(c)));
+    let point = |p: [f64; 3]| vec3(p.map(|c| crate::emit_spelling::display_value(unit, c)));
     let mut pairs = vec![label_option(label)];
     let (verb, args) = match &desc.shape {
         PrimitiveShape::Box { x, y, z, centred } => {
@@ -114,8 +114,12 @@ pub(super) fn primitive_statement(
                 .map(|p| {
                     format!(
                         "[{}, {}]",
-                        crate::emit_spelling::float(unit.from_si(p[0])),
-                        crate::emit_spelling::float(unit.from_si(p[1]))
+                        crate::emit_spelling::float(crate::emit_spelling::display_value(
+                            unit, p[0]
+                        )),
+                        crate::emit_spelling::float(crate::emit_spelling::display_value(
+                            unit, p[1]
+                        ))
                     )
                 })
                 .collect();
@@ -175,7 +179,14 @@ pub(super) fn primitive_statement(
     }
     let world = PrimitiveFrame::default();
     if desc.frame.origin != world.origin {
-        pairs.push(("at", vec3(desc.frame.origin.map(|c| unit.from_si(c)))));
+        pairs.push((
+            "at",
+            vec3(
+                desc.frame
+                    .origin
+                    .map(|c| crate::emit_spelling::display_value(unit, c)),
+            ),
+        ));
     }
     if desc.frame.axis != world.axis {
         pairs.push(("axis", vec3(desc.frame.axis)));

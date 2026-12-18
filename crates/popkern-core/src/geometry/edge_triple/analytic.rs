@@ -200,7 +200,7 @@ fn dispatch_marching_inner(
 
     let picked = pick_branch(&curves, anchors, hint, opts)?;
     let chosen = curves[picked];
-    let chosen_repaired = rebuild_consistent_cos(chosen, surf_a, surf_b);
+    let chosen_repaired = rebuild_consistent_cos(chosen, surf_a, surf_b, tol);
 
     // `intersect_surfaces` doesn't expose its solver's residual /
     // iteration count, so we tag with placeholder values. The
@@ -291,7 +291,7 @@ fn dispatch_analytic_inner(
     // pcurves (e.g. degree-1 hline UV against degree-2 rational
     // 3-D circle in `case_perpendicular`); the factory's contract
     // (G2/G3) requires shared parameterisation.
-    let chosen_repaired = rebuild_consistent_cos(chosen, surf_a, surf_b);
+    let chosen_repaired = rebuild_consistent_cos(chosen, surf_a, surf_b, tol);
 
     cos_to_triple(
         &chosen_repaired,

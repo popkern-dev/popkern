@@ -172,8 +172,8 @@ fn a_rod_on_its_seam_touches_along_one_curve_near_and_far() {
     }
 }
 
-/// Two rods on a ruling, touching exactly and overlapping by 5e-7 (within
-/// the tolerance), each turned about its axis or not: one contact curve
+/// Two rods on a ruling, touching exactly and overlapping by half the
+/// tolerance, each turned about its axis or not: one contact curve
 /// imprinted and glued. Overlapping, the glued edge sat on the overlap's
 /// midline, the faces parallel there and 5e-7 apart, and the radial
 /// order's first probe, 1e-5 out, read the overlap's order: the glue
@@ -181,7 +181,8 @@ fn a_rod_on_its_seam_touches_along_one_curve_near_and_far() {
 /// solids). Ties are now probed beyond the lens their faces can enclose.
 #[test]
 fn rods_on_a_ruling_glue_touching_or_overlapping_within_the_tolerance() {
-    for (gap, turn) in [(0.0, 0.0), (-5e-7, 0.0), (0.0, 0.7), (-5e-7, 0.7)] {
+    let half = -0.5 * tol().linear();
+    for (gap, turn) in [(0.0, 0.0), (half, 0.0), (0.0, 0.7), (half, 0.7)] {
         let a = moved(
             BRep::cylinder(0.8, 2.0, tol()).expect("a"),
             &[Transform3::rotation_z(turn)],

@@ -13,7 +13,7 @@ use popkern_script::prelude::*;
 #[test]
 fn a_coil_springs_wall_is_periodic_and_its_volume_exact() {
     let (big_r, pitch, wire_r, turns) = (0.3_f64, 0.15_f64, 0.04_f64, 6.5_f64);
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let z_axis = AxisSpec::Literal {
         origin: [0.0, 0.0, 0.0],
         direction: [0.0, 0.0, 1.0],

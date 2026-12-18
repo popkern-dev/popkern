@@ -82,7 +82,8 @@ fn a_mapped_item_places_its_representation() {
         .map(|v| v.position.x)
         .fold(f64::INFINITY, f64::min);
     assert!(
-        (min_x - 10.0).abs() < 1e-12,
+        // 10 mm in the fixture's millimetres.
+        (min_x - 0.010).abs() < 1e-15,
         "moved by the mapping: {min_x}"
     );
 }

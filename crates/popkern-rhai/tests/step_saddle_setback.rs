@@ -22,7 +22,7 @@ use popkern_rhai::{ScriptHost, report_value};
 
 fn step_rounds(continuity: &str) -> serde_json::Value {
     let script = format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let step = m.profile(yz()).polygon([[0.0, 3.0], [1.0, 3.0], [1.0, 3.6], [0.6, 3.6], [0.6, 4.0], [0.0, 4.0]]).sketch("step").extrude(blind(1.0));
 step.fillet(edges().straight().direction("x").at_height(3.6)
     .or(edges().straight().direction("y").at_height(3.6).chord_length_between(0.39, 0.41))

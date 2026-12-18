@@ -38,6 +38,11 @@ pub struct FastenerAxis {
 /// fastener (a part built by exactly one fastener feature).
 pub(super) fn fastener_axes(assembly: &Assembly) -> BTreeMap<String, FastenerAxis> {
     let mut out = BTreeMap::new();
+    // Parameters and placements are SI; a film reads the assembly's unit.
+    let unit = assembly
+        .length_unit()
+        .unwrap_or(popkern_history::unit::Unit::Millimeters)
+        .to_si(1.0);
     for row in assembly.leaves() {
         let Some(model) = assembly
             .definition(row.definition)
@@ -61,25 +66,22 @@ pub(super) fn fastener_axes(assembly: &Assembly) -> BTreeMap<String, FastenerAxi
         let Some(pitch) = tree.parameters().get(thread.pitch).map(|p| p.value) else {
             continue;
         };
-        // Parameters are SI; the assembly places parts in their own
-        // document units.
-        let unit = model.length_unit().to_si(1.0);
         let lead = pitch * f64::from(thread.starts.max(1)) / unit;
         if !(lead.is_finite() && lead > 0.0) {
             continue;
         }
         out.insert(
             row.path.to_string(),
-            axis_of(&row.world, lead, thread.left_handed),
+            axis_of(&row.world, unit, lead, thread.left_handed),
         );
     }
     out
 }
 
-fn axis_of(world: &Placement, lead: f64, left_handed: bool) -> FastenerAxis {
+fn axis_of(world: &Placement, unit: f64, lead: f64, left_handed: bool) -> FastenerAxis {
     let (o, z) = (world.origin(), world.z_axis());
     FastenerAxis {
-        origin: [o.x, o.y, o.z],
+        origin: [o.x / unit, o.y / unit, o.z / unit],
         out: [-z.x, -z.y, -z.z],
         lead,
         left_handed,

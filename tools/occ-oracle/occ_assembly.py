@@ -84,7 +84,7 @@ def volumes(shape):
 
     props = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, props, 1e-9)
-    BRepMesh_IncrementalMesh(shape, 0.01, False, 0.1, True)
+    BRepMesh_IncrementalMesh(shape, 1e-5, False, 0.1, True)
     total = 0.0
     exp = TopExp_Explorer(shape, TopAbs_FACE)
     while exp.More():
@@ -121,6 +121,9 @@ def report(path):
 
     doc = TDocStd_Document(TCollection_ExtendedString("pk-assembly"))
     reader = STEPCAFControl_Reader()
+    from occ_check import read_in_metres
+
+    read_in_metres()
     reader.SetNameMode(True)
     status = reader.ReadFile(path)
     out = {"reader_status": str(status), "check_messages": [], "parts": 0, "instances": []}

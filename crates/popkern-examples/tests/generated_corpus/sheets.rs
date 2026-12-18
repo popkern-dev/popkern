@@ -49,7 +49,7 @@ fn sheet(kind: SheetKind, h: f64, tol: Tolerance) -> BRep {
         SheetKind::Quad => BRep::sheet_quad(-h, h, -h, h, 0.0, tol).expect("quad"),
         SheetKind::Dome => {
             let src = format!(
-                r#"let m = model();
+                r#"let m = model(#{{ unit: `m` }});
 let z = [[0.0, 0.1, 0.12, 0.0], [0.08, 0.3, 0.25, 0.05], [0.05, 0.28, 0.35, 0.1], [0.0, 0.06, 0.1, 0.02]];
 let net = [];
 for i in 0..4 {{ let row = []; for j in 0..4 {{ row.push([{w} * i / 3.0 - {h}, {w} * j / 3.0 - {h}, z[i][j] * {h}]); }} net.push(row); }}

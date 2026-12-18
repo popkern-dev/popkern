@@ -184,7 +184,7 @@ fn thread_cut_serve_cost_stays_subquadratic() {
     let _serial = serial();
     let build = |len: f64| {
         let t0 = Instant::now();
-        let spec = ThreadSpec::parse("M6").expect("M6");
+        let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
         let rod = ThreadedRod::new(spec, len)
             .tip_chamfer(false)
             .build(Tolerance::default())
@@ -227,7 +227,7 @@ fn lone_socket_screw_tip_chamfer_within_budget() {
     let build = |chamfer: bool| {
         let mut screw = None;
         let best = best_of(3, || {
-            let spec = ThreadSpec::parse("M5").expect("M5");
+            let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
             screw = Some(
                 SocketCapScrew::new(spec, 12.0)
                     .tip_chamfer(chamfer)
@@ -276,7 +276,7 @@ fn tapped_housing_taps_cost_what_the_first_did() {
         return;
     }
     let _serial = serial();
-    let spec = ThreadSpec::parse("M5").expect("M5");
+    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let housing = Profile::on(Plane::XY)
         .circle(55.0)
         .extrude(30.0)

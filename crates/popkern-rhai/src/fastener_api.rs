@@ -63,34 +63,27 @@ const CLEARANCE_OPTIONS: &[&str] = &[
     "entry_chamfer",
 ];
 
-/// What a designation's millimetre is worth in a model's length `unit`
-/// (see [`thread_spec`]).
-pub(crate) fn per_millimetre(unit: Unit) -> f64 {
-    match unit {
-        Unit::Millimeters | Unit::Centimeters | Unit::Inches => 1.0e-3 / unit.to_si(1.0),
-        _ => 1.0,
-    }
+/// What a parsed designation's length (kernel metres) is worth in a
+/// model's length `unit`.
+pub(crate) fn per_metre(unit: Unit) -> f64 {
+    1.0 / unit.to_si(1.0)
 }
 
-/// Parse a thread spec argument: a designation string (millimetre
-/// dimensions, converted into the model's length `unit`) or a
-/// `#{ major, pitch }` map (model units). A metre (default-unit)
-/// model keeps the convention that fastener sizes are millimetre
-/// MAGNITUDES (an "M6" records 6.0); a mm, cm or inch model records
-/// the true length — an M6 in an inch model is 0.236 in, not 6 in
-/// (PK-462).
+/// Parse a thread spec argument: a designation string (its true
+/// length, converted into the model's length `unit`: an M6 in an inch
+/// model is 0.236 in) or a `#{ major, pitch }` map (model units).
 pub(crate) fn thread_spec(
     value: &Dynamic,
     options: &Options,
     unit: Unit,
 ) -> Result<ThreadSpecArg, Box<EvalAltResult>> {
-    let per_mm = per_millimetre(unit);
+    let per_m = per_metre(unit);
     let mut arg = if let Ok(text) = value.clone().into_string() {
         let parsed = popkern_fastener::ThreadSpec::parse(&text)
             .map_err(|e| argument_error("spec", &e.to_string()[..]))?;
         ThreadSpecArg {
-            major: Scalar::Literal(parsed.major_diameter() * per_mm),
-            pitch: Scalar::Literal(parsed.pitch() * per_mm),
+            major: Scalar::Literal(parsed.major_diameter() * per_m),
+            pitch: Scalar::Literal(parsed.pitch() * per_m),
             left_handed: false,
             starts: 1,
         }

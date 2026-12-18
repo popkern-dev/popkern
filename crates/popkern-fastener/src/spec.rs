@@ -37,10 +37,9 @@ pub struct ThreadSpec {
     flank_angle: f64,
     handedness: Handedness,
     starts: u32,
-    /// Builder length units per millimetre (PK-462): the ISO tables
-    /// and their derived proportions are in millimetres. 1.0 when
-    /// lengths are millimetre magnitudes (designations, default-unit
-    /// documents); 0.001 when they are SI metres (a mm-unit document).
+    /// Builder length units per millimetre: the ISO tables and their
+    /// derived proportions are in millimetres, lengths in the kernel's
+    /// metres (0.001, the default).
     millimetre: f64,
 }
 
@@ -48,9 +47,9 @@ impl ThreadSpec {
     /// The ISO metric / unified flank angle: 60°.
     pub const ISO_FLANK_ANGLE: f64 = std::f64::consts::FRAC_PI_3;
 
-    /// A custom thread: any major diameter and pitch (same length
-    /// unit), 60° flank angle, right-handed, single-start. Adjust
-    /// with the builder setters.
+    /// A custom thread: any major diameter and pitch in metres, 60°
+    /// flank angle, right-handed, single-start. Adjust with the
+    /// builder setters.
     pub fn custom(major_diameter: f64, pitch: f64) -> ThreadSpec {
         ThreadSpec {
             major_diameter,
@@ -58,12 +57,21 @@ impl ThreadSpec {
             flank_angle: Self::ISO_FLANK_ANGLE,
             handedness: Handedness::Right,
             starts: 1,
-            millimetre: 1.0,
+            millimetre: crate::METRES_PER_MM,
         }
     }
 
+    /// A thread from millimetre dimensions, held in metres.
+    fn from_mm(major_mm: f64, pitch_mm: f64) -> ThreadSpec {
+        ThreadSpec::custom(
+            major_mm * crate::METRES_PER_MM,
+            pitch_mm * crate::METRES_PER_MM,
+        )
+    }
+
     /// Parse a standard designation. Accepted grammars
-    /// (case-insensitive, dimensions produced in millimetres):
+    /// (case-insensitive, dimensions read in millimetres and held in
+    /// metres, the kernel's unit):
     ///
     /// - `"M6"` — ISO metric, coarse pitch from the ISO 261 table
     /// - `"M6x0.75"` — ISO metric with explicit pitch
@@ -104,7 +112,7 @@ impl ThreadSpec {
                     ))
                 })?,
             };
-            return Ok(ThreadSpec::custom(major, pitch));
+            return Ok(ThreadSpec::from_mm(major, pitch));
         }
         if let Some(rest) = text.strip_prefix('#') {
             let (size, tpi) = rest
@@ -113,7 +121,7 @@ impl ThreadSpec {
             let size = number(size, "unified number size")?;
             let tpi = number(tpi, "threads per inch")?;
             let major_inch = 0.060 + 0.013 * size;
-            return Ok(ThreadSpec::custom(
+            return Ok(ThreadSpec::from_mm(
                 major_inch * standards::MM_PER_INCH,
                 standards::MM_PER_INCH / tpi,
             ));
@@ -124,7 +132,7 @@ impl ThreadSpec {
             let num = number(num, "inch fraction numerator")?;
             let den = number(den, "inch fraction denominator")?;
             let tpi = number(tpi, "threads per inch")?;
-            return Ok(ThreadSpec::custom(
+            return Ok(ThreadSpec::from_mm(
                 num / den * standards::MM_PER_INCH,
                 standards::MM_PER_INCH / tpi,
             ));
@@ -156,13 +164,27 @@ impl ThreadSpec {
     }
 
     /// Set how many of this spec's length units make one millimetre
-    /// (default 1.0: lengths are millimetre magnitudes). The ISO size
+    /// (default 0.001: lengths are the kernel's metres). The ISO size
     /// tables are looked up in millimetres and their dimensions come
     /// back in the spec's unit, so the same M6 gets the same ISO head
     /// whether its lengths are millimetres or SI metres (0.001).
     pub fn with_millimetre(mut self, units_per_millimetre: f64) -> ThreadSpec {
         self.millimetre = units_per_millimetre;
         self
+    }
+
+    /// This spec with its lengths expressed in another unit,
+    /// `units_per_millimetre` of them to the millimetre (0.001 the
+    /// kernel's metres, 1.0 millimetre magnitudes).
+    pub fn in_length_unit(self, units_per_millimetre: f64) -> ThreadSpec {
+        // Back to millimetres first, then out (see `DriveSpec`).
+        let rescale = |v: f64| v / self.millimetre * units_per_millimetre;
+        ThreadSpec {
+            major_diameter: rescale(self.major_diameter),
+            pitch: rescale(self.pitch),
+            millimetre: units_per_millimetre,
+            ..self
+        }
     }
 
     /// Length units per millimetre (see [`ThreadSpec::with_millimetre`]).

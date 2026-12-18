@@ -27,12 +27,13 @@ fn thicken_empty_brep_errors() {
 
 #[test]
 fn thicken_cube_very_small_thickness() {
-    // A very small thickness (1e-6) should still produce a valid result.
-    // The half-offset (5e-7) is below the arc-join resolution floor
-    // (sub-tolerance rounding is indistinguishable from the sharp
-    // join), so the skins stay sharp: outer (6) + inner (6) = 12 faces.
+    // A thickness of one tolerance should still produce a valid result.
+    // The half-offset (half a tolerance) is below the arc-join
+    // resolution floor (sub-tolerance rounding is indistinguishable from
+    // the sharp join), so the skins stay sharp: outer (6) + inner (6) =
+    // 12 faces.
     let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 1e-6, &ShellOptions::default(), tol()).unwrap();
+    let result = thicken(&brep, tol().linear(), &ShellOptions::default(), tol()).unwrap();
     assert_eq!(result.brep.faces.len(), 12);
 }
 

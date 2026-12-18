@@ -22,7 +22,7 @@
 
 use popkern_core::topology::BRep;
 
-const RACE: &str = "let m = model();
+const RACE: &str = "let m = model(#{ unit: `m` });
 let pitch = 0.7; let groove_r = 0.16; let lip = sqrt(groove_r * groove_r - 0.12 * 0.12);";
 
 const INNER_SECTION: &str = r#"

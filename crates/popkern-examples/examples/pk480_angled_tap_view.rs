@@ -8,7 +8,7 @@ use popkern_part::fastener::{HoleDepth, TapOptions, ThreadSpec};
 use popkern_part::prelude::*;
 
 fn main() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let plate: Part = Profile::on(Plane::XY)
         .rect(20.0, 20.0)
         .extrude(8.0)

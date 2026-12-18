@@ -25,7 +25,13 @@ use std::sync::atomic::{AtomicI32, Ordering};
 
 /// The linear resolution, in kernel length units, at scale 1: two points
 /// this close are one place. Read it through [`linear`].
-pub const LINEAR: f64 = 1e-6;
+pub const LINEAR: f64 = 1e-8;
+
+/// Half the size box, in kernel units: every coordinate of a body lies
+/// within +-500 m of the origin (Parasolid's box is 1 km across). Its
+/// roundoff sets how far over the resolution a distance between two
+/// coordinates may read ([`crate::tolerance::Tolerance::within_linear`]).
+pub const SIZE_BOX_HALF: f64 = 500.0;
 
 /// The resolution the kernel's numeric constants were tuned at, before
 /// the kernel had one: every constant with the dimension of a length to

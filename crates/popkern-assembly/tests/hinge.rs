@@ -209,6 +209,7 @@ fn the_swing_finds_the_analytic_first_contact() {
 #[test]
 fn print_in_place_leaves_are_apart_by_the_printed_clearance() {
     use popkern_assembly::{InterferenceOptions, PairStatus};
+    const MM: f64 = 1e-3;
     for (knuckles, c) in [(3.0, 0.15), (5.0, 0.3), (9.0, 0.6)] {
         let mut asm = Assembly::new("pip");
         asm.add_hinge(
@@ -227,7 +228,8 @@ fn print_in_place_leaves_are_apart_by_the_printed_clearance() {
             asm.set_assembly_param("h_angle", angle).expect("angle");
             let report = asm
                 .interference(&InterferenceOptions {
-                    clearance: 2.0 * c,
+                    // The hinge part is in millimetres; reports are SI.
+                    clearance: 2.0 * c * MM,
                     ..InterferenceOptions::default()
                 })
                 .expect("interference");
@@ -245,7 +247,7 @@ fn print_in_place_leaves_are_apart_by_the_printed_clearance() {
                 } => {
                     assert!(*refined, "the distance is refined onto the true faces");
                     assert!(
-                        (distance - c).abs() < 1e-6,
+                        (distance - c * MM).abs() < 1e-9,
                         "{knuckles} knuckles at {angle}°: distance {distance} vs clearance {c}"
                     );
                     assert!(

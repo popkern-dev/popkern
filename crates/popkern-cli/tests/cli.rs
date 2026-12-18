@@ -109,7 +109,8 @@ fn parameter_override_replays_before_exporting() {
         .into_iter()
         .find(|p| p.name == "extrude-1.distance")
         .expect("param");
-    assert!((distance.value - 0.5).abs() < 1e-12);
+    // `--param` speaks the parameter's own unit; the tree holds SI.
+    assert!((distance.unit.from_si(distance.value) - 0.5).abs() < 1e-12);
     // An unknown parameter is a script error (exit 2), not a decline.
     let cli = parsed(&["run", script.to_str().expect("utf8"), "--param", "nope=1"]);
     let summary = execute(&cli);
@@ -131,7 +132,7 @@ fn exit_codes_distinguish_script_kernel_and_gate_failures() {
     );
     let decline = write_script(
         "decline.rhai",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let cube = m.profile(xy()).rect(1.0, 1.0).sketch("cube").extrude(blind(1.0));
 cube.fillet(edges(), 0.9);
 m"#,
@@ -147,7 +148,7 @@ m"#,
     }
     let ok = write_script(
         "ok.rhai",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 m.profile(xy()).rect(1.0, 1.0).sketch("cube").extrude(blind(1.0));
 m"#,
     );
@@ -199,7 +200,7 @@ fn version_and_installed_page_layout() {
 fn runaway_scripts_stop_within_their_budgets() {
     let spin = write_script(
         "spin.rhai",
-        "let m = model();\nlet i = 0;\nloop { i += 1; }\n",
+        "let m = model(#{ unit: `m` });\nlet i = 0;\nloop { i += 1; }\n",
     );
     let started = std::time::Instant::now();
     let summary = execute(&parsed(&[
@@ -239,7 +240,7 @@ fn runaway_scripts_stop_within_their_budgets() {
     // An unbounded feature loop is bounded the same way.
     let pattern = write_script(
         "pattern.rhai",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let i = 0;
 loop { m.profile(xy_at(i * 1.0)).rect(1.0, 1.0).sketch("s" + i).extrude(blind(0.5)); i += 1; }
 "#,
@@ -269,7 +270,7 @@ fn settle(watcher: &mut Watcher) -> usize {
 fn watch_rebuilds_on_save_and_keeps_the_last_good_outputs() {
     let script = write_script(
         "watched.rhai",
-        "let m = model();\nm.profile(xy()).rect(1.0, 1.0).sketch(\"cube\").extrude(blind(1.0));\nm\n",
+        "let m = model(#{ unit: `m` });\nm.profile(xy()).rect(1.0, 1.0).sketch(\"cube\").extrude(blind(1.0));\nm\n",
     );
     let png = tmp("watched.png");
     let _ = std::fs::remove_file(&png);
@@ -292,7 +293,7 @@ fn watch_rebuilds_on_save_and_keeps_the_last_good_outputs() {
     assert_eq!(std::fs::read(&png).expect("png kept"), first_png);
     // A runaway save: the budget stops it and the watcher survives.
     std::thread::sleep(Duration::from_millis(20));
-    std::fs::write(&script, "let m = model();\nloop {}\n").expect("write");
+    std::fs::write(&script, "let m = model(#{ unit: `m` });\nloop {}\n").expect("write");
     assert_eq!(settle(&mut watcher), 3);
     assert!(matches!(
         watcher.history.last().map(|s| &s.outcome),
@@ -302,7 +303,7 @@ fn watch_rebuilds_on_save_and_keeps_the_last_good_outputs() {
     std::thread::sleep(Duration::from_millis(20));
     std::fs::write(
         &script,
-        "let m = model();\nm.profile(xy()).rect(1.0, 2.0).sketch(\"slab\").extrude(blind(1.0));\nm\n",
+        "let m = model(#{ unit: `m` });\nm.profile(xy()).rect(1.0, 2.0).sketch(\"slab\").extrude(blind(1.0));\nm\n",
     )
     .expect("write");
     assert_eq!(settle(&mut watcher), 4);

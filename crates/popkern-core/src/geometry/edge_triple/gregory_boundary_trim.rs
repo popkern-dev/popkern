@@ -164,7 +164,10 @@ fn closest_curve_parameter(
     let step = (t_end - t_start) / (samples - 1) as f64;
     let mut lo = t_start + step * best_index.saturating_sub(1) as f64;
     let mut hi = t_start + step * (best_index + 1).min(samples - 1) as f64;
-    for _ in 0..32 {
+    // To the bracket's rounding: 32 thirds left 1e-7 of parameter, past
+    // the metre kernel's resolution on a unit boundary (an anchor on the
+    // curve is a V-shaped minimum, so the distances order exactly).
+    for _ in 0..96 {
         let m1 = lo + (hi - lo) / 3.0;
         let m2 = hi - (hi - lo) / 3.0;
         if curve.point_at(m1).distance_to(&target) <= curve.point_at(m2).distance_to(&target) {

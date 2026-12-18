@@ -6,7 +6,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn block(w: f64, h: f64, t: f64) -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .rect(w, h)
         .sketch("block")
@@ -17,7 +17,7 @@ fn block(w: f64, h: f64, t: f64) -> Model {
 }
 
 fn rod(r: f64, t: f64) -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .circle(r)
         .sketch("rod")
@@ -155,7 +155,7 @@ fn a_rod_through_a_block_reports_the_analytic_overlap() {
 fn a_pin_in_a_bore_reports_its_radial_clearance() {
     // A plate with a radius-0.075 bore, a radius-0.07 pin through it:
     // 0.005 radial clearance, curved faces on both sides.
-    let mut plate = Model::new();
+    let mut plate = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = plate
         .profile(Plane::XY)
         .rect(1.0, 1.0)
@@ -201,7 +201,7 @@ fn a_fit_tighter_than_the_mesh_chord_is_certified_clear() {
     // holds an r = 9.998 pin, a 0.002 radial gap. The coarse meshes
     // cross and the mesh lower bound is negative: it used to read as
     // contact. Re-meshing just that pair certifies the gap.
-    let mut plate = Model::new();
+    let mut plate = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = plate
         .profile(Plane::XY)
         .rect(100.0, 100.0)

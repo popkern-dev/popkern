@@ -86,7 +86,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
     let mut problems = Vec::new();
     for (place_name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for (layout, y, fused_faces) in [("flush", 0.0, 6), ("offset", 3.0, 10)] {
-            for gap in [-1e-6, 0.0, 5e-7, 1e-6, 1.5e-6, 1e-5] {
+            for gap in [-1.0, 0.0, 0.5, 1.0, 1.5, 10.0].map(|g| g * linear) {
                 let name = |op: &str| format!("{place_name} {layout} gap {gap:e} {op}");
                 let a = || block((0.0, 0.0, 0.0), 10.0, tol, &place);
                 let b = || block((10.0 + gap, y, 0.0), 10.0, tol, &place);

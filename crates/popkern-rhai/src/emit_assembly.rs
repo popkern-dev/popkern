@@ -9,6 +9,8 @@
 //! the same tree with every placement to 1e-12.
 
 use popkern_assembly::{Assembly, DefinitionContent, DefinitionId, Document, Instance, Placement};
+use popkern_core::geometry::Point3;
+use popkern_history::unit::Unit;
 
 use crate::emit::{EmitError, to_rhai};
 use crate::emit_spelling::{float, quoted};
@@ -33,7 +35,20 @@ pub fn document_to_rhai(document: &mut Document) -> Result<String, EmitError> {
 ///
 /// As [`document_to_rhai`].
 pub fn assembly_to_rhai(assembly: &mut Assembly) -> Result<String, EmitError> {
-    let mut out = format!("let a = assembly({});\n", quoted(assembly.name()));
+    // Lengths are spelled in the assembly's unit, named when it is not
+    // the default millimetres.
+    let unit = assembly
+        .length_unit()
+        .unwrap_or(popkern_history::unit::Unit::Millimeters);
+    let mut out = if unit == popkern_history::unit::Unit::Millimeters {
+        format!("let a = assembly({});\n", quoted(assembly.name()))
+    } else {
+        format!(
+            "let a = assembly({}, #{{ unit: {} }});\n",
+            quoted(assembly.name()),
+            quoted(crate::args::unit_name(unit))
+        )
+    };
     // A joint's own parameter comes back with its `revolute` verb.
     let joint_params: Vec<String> = assembly
         .joints()
@@ -124,7 +139,7 @@ pub fn assembly_to_rhai(assembly: &mut Assembly) -> Result<String, EmitError> {
                 quoted(&definition.name)
             ));
             for instance in instances {
-                out.push_str(&format!("    {};\n", place("s", instance)));
+                out.push_str(&format!("    {};\n", place("s", instance, unit)));
             }
             out.push_str("});\n");
             emitted.push(id);
@@ -138,7 +153,7 @@ pub fn assembly_to_rhai(assembly: &mut Assembly) -> Result<String, EmitError> {
         .map(<[Instance]>::to_vec)
         .unwrap_or_default();
     for instance in &root {
-        out.push_str(&format!("{};\n", place("a", instance)));
+        out.push_str(&format!("{};\n", place("a", instance, unit)));
     }
     // The placements above already satisfy the mates, so declaring them
     // moves nothing; they come back for the solver and the sliders
@@ -149,10 +164,10 @@ pub fn assembly_to_rhai(assembly: &mut Assembly) -> Result<String, EmitError> {
     for (index, mate) in assembly.mates().iter().enumerate() {
         match assembly.joint_of_mate(index) {
             Some(joint) if joint.mates[0] == index => {
-                out.push_str(&joint_statement(assembly, joint));
+                out.push_str(&joint_statement(assembly, joint, unit));
             }
             Some(_) => {}
-            None => out.push_str(&mate_statement(mate)),
+            None => out.push_str(&mate_statement(mate, unit)),
         }
     }
     out.push_str("a\n");
@@ -183,12 +198,12 @@ fn body_lines(code: &str) -> Vec<&str> {
     lines[start..end.max(start)].to_vec()
 }
 
-fn place(owner: &str, instance: &Instance) -> String {
+fn place(owner: &str, instance: &Instance, unit: Unit) -> String {
     let mut text = format!(
         "{owner}.place(d{}, {}){}",
         instance.definition.0,
         quoted(&instance.name),
-        placement(&instance.placement)
+        placement(&instance.placement, unit)
     );
     if !instance.visible {
         text.push_str(".hide()");
@@ -196,11 +211,12 @@ fn place(owner: &str, instance: &Instance) -> String {
     text
 }
 
-fn placement(p: &Placement) -> String {
+fn placement(p: &Placement, unit: Unit) -> String {
     if p.is_identity() {
         return String::new();
     }
     let o = p.origin();
+    let o = Point3::new(length(unit, o.x), length(unit, o.y), length(unit, o.z));
     if p.is_translation() {
         return format!(".translate({}, {}, {})", float(o.x), float(o.y), float(o.z));
     }
@@ -220,7 +236,7 @@ fn placement(p: &Placement) -> String {
 }
 
 /// `a.occurrence("path").datum("z")` / `.face("name")`.
-fn mate_ref(r: &popkern_assembly::MateRef) -> String {
+fn mate_ref(r: &popkern_assembly::MateRef, unit: Unit) -> String {
     let entity = match &r.entity {
         popkern_assembly::MateEntity::Datum { datum } => {
             let d = match datum {
@@ -235,10 +251,18 @@ fn mate_ref(r: &popkern_assembly::MateRef) -> String {
         }
         popkern_assembly::MateEntity::Face { name } => format!("face({})", quoted(name)),
         popkern_assembly::MateEntity::Axis { origin, direction } => {
-            format!("axis({}, {})", triple(origin), triple(direction))
+            format!(
+                "axis({}, {})",
+                triple(&origin.map(|c| length(unit, c))),
+                triple(direction)
+            )
         }
         popkern_assembly::MateEntity::Plane { origin, normal } => {
-            format!("plane({}, {})", triple(origin), triple(normal))
+            format!(
+                "plane({}, {})",
+                triple(&origin.map(|c| length(unit, c))),
+                triple(normal)
+            )
         }
     };
     format!("a.occurrence({}).{entity}", quoted(&r.instance))
@@ -248,7 +272,7 @@ fn mate_ref(r: &popkern_assembly::MateRef) -> String {
 /// the concentric, the axial offset, the angle mate's zero entities and
 /// the driving parameter's value and limits (or the follow ratio and
 /// phase).
-fn joint_statement(assembly: &Assembly, joint: &popkern_assembly::Joint) -> String {
+fn joint_statement(assembly: &Assembly, joint: &popkern_assembly::Joint, unit: Unit) -> String {
     use popkern_assembly::{JointDrive, MateKind};
     let mates = assembly.mates();
     let (Some(axes), Some(seat), Some(angle)) = (
@@ -260,13 +284,13 @@ fn joint_statement(assembly: &Assembly, joint: &popkern_assembly::Joint) -> Stri
     };
     let mut opts = vec![format!(
         "zero: [{}, {}]",
-        mate_ref(&angle.a),
-        mate_ref(&angle.b)
+        mate_ref(&angle.a, unit),
+        mate_ref(&angle.b, unit)
     )];
     if let MateKind::AxialOffset { distance } = seat.kind
         && distance != 0.0
     {
-        opts.push(format!("offset: {}", float(distance)));
+        opts.push(format!("offset: {}", float(length(unit, distance))));
     }
     match &joint.drive {
         JointDrive::Param => {
@@ -290,20 +314,29 @@ fn joint_statement(assembly: &Assembly, joint: &popkern_assembly::Joint) -> Stri
     format!(
         "a.revolute({}, {}, {}, #{{ {} }});\n",
         quoted(&joint.name),
-        mate_ref(&axes.a),
-        mate_ref(&axes.b),
+        mate_ref(&axes.a, unit),
+        mate_ref(&axes.b, unit),
         opts.join(", ")
     )
 }
 
 /// One mate as its verb; a driven value as `p("param")` with its scale
 /// and offset when they are not the identity.
-fn mate_statement(mate: &popkern_assembly::Mate) -> String {
+fn mate_statement(mate: &popkern_assembly::Mate, unit: Unit) -> String {
     use popkern_assembly::MateKind;
-    let (a, b) = (mate_ref(&mate.a), mate_ref(&mate.b));
+    let (a, b) = (mate_ref(&mate.a, unit), mate_ref(&mate.b, unit));
+    // A distance mate's value and offset are lengths; an angle's degrees.
+    let is_length = matches!(mate.kind, MateKind::Distance { .. });
+    let spell = |v: f64| {
+        if is_length {
+            float(length(unit, v))
+        } else {
+            float(v)
+        }
+    };
     let value = |v: f64| match &mate.drive {
         Some(d) => format!("p({})", quoted(&d.param)),
-        None => float(v),
+        None => spell(v),
     };
     let mut pairs: Vec<String> = Vec::new();
     if let Some(d) = &mate.drive {
@@ -311,7 +344,7 @@ fn mate_statement(mate: &popkern_assembly::Mate) -> String {
             pairs.push(format!("scale: {}", float(d.scale)));
         }
         if d.offset != 0.0 {
-            pairs.push(format!("offset: {}", float(d.offset)));
+            pairs.push(format!("offset: {}", spell(d.offset)));
         }
     }
     let opts = |mut extra: Vec<String>, pairs: &[String]| {
@@ -350,7 +383,7 @@ fn mate_statement(mate: &popkern_assembly::Mate) -> String {
         MateKind::Angle { degrees, about } => {
             let extra = about
                 .as_ref()
-                .map(|r| vec![format!("about: {}", mate_ref(r))])
+                .map(|r| vec![format!("about: {}", mate_ref(r, unit))])
                 .unwrap_or_default();
             format!(
                 "a.angle({a}, {b}, {}{});\n",
@@ -359,6 +392,11 @@ fn mate_statement(mate: &popkern_assembly::Mate) -> String {
             )
         }
     }
+}
+
+/// A length held in metres, spelled in `unit`.
+fn length(unit: Unit, si: f64) -> f64 {
+    crate::emit_spelling::display_value(unit, si)
 }
 
 fn triple(v: &[f64; 3]) -> String {

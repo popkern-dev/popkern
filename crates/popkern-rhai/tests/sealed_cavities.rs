@@ -18,7 +18,7 @@ fn served(source: &str) -> popkern_core::topology::BRep {
 #[test]
 fn a_plug_sealing_a_cylindrical_cup_leaves_a_cavity_shell() {
     let brep = served(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let cup = m.profile(xy()).circle(10.0).sketch("c").extrude(blind(20.0));
 cup = cup.subtract(m.tool(|t| t.profile(xy_at(2.0)).circle(8.0).sketch("h").extrude(blind(20.0))));
 cup.union(m.tool(|t| t.profile(xy_at(8.0)).circle(9.0).sketch("plug").extrude(blind(4.0))), #{ label: "plug" });
@@ -40,7 +40,7 @@ m"#,
 #[test]
 fn a_square_lid_on_a_cylindrical_cup_leaves_a_cavity_shell() {
     let brep = served(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let cup = m.profile(xy()).circle(10.0).sketch("c").extrude(blind(20.0));
 cup = cup.subtract(m.tool(|t| t.profile(xy_at(2.0)).circle(8.0).sketch("h").extrude(blind(20.0))));
 cup.union(m.tool(|t| t.profile(xy_at(8.0)).rect(18.0, 18.0).sketch("lid").extrude(blind(4.0))), #{ label: "lid" });

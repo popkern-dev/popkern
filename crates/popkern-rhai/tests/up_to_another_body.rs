@@ -35,7 +35,7 @@ fn served(source: &str) -> f64 {
     v
 }
 
-const BLOCK: &str = "let m = model();\nlet block = m.profile(xy()).rect(20.0, 20.0).sketch(\"block\").extrude(blind(10.0));\n";
+const BLOCK: &str = "let m = model(#{ unit: `m` });\nlet block = m.profile(xy()).rect(20.0, 20.0).sketch(\"block\").extrude(blind(10.0));\n";
 
 #[test]
 fn a_pad_runs_down_to_another_bodys_face() {
@@ -75,7 +75,7 @@ fn the_end_face_is_selected_on_the_named_body() {
     );
 }
 
-const DRUM: &str = "let m = model();\nlet drum = m.profile(yz_at(-20.0)).circle(10.0).sketch(\"drum\").extrude(blind(40.0));\n";
+const DRUM: &str = "let m = model(#{ unit: `m` });\nlet drum = m.profile(yz_at(-20.0)).circle(10.0).sketch(\"drum\").extrude(blind(40.0));\n";
 const PAD: &str =
     "m.profile(plane_at([0.0, 0.0, 15.0], [0.0, 0.0, -1.0])).rect(6.0, 6.0).sketch(\"pad\")";
 
@@ -100,7 +100,7 @@ fn a_pad_follows_a_drums_side() {
 /// the two apart.
 #[test]
 fn a_post_follows_a_domes_inner_face() {
-    let source = "let m = model();\nfn half_ball(m, r) {\n  m.profile(xz()).path(0.0, 0.0).line_to(r, 0.0).arc_to([r * 0.6, r * 0.8], [0.0, r]).close().sketch(\"half_disc\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle())\n}\nlet dome = half_ball(m, 20.0);\nlet cavity = m.tool(|m| half_ball(m, 18.0));\nm.set_active(cavity);\nm.label_face(\"inner\", faces().kind(\"sphere\"));\ndome = dome.subtract(cavity);\nlet plate = m.tool(|m| m.profile(xy_at(-2.0)).circle(20.0).sketch(\"plate\").extrude(blind(2.0)));\ndome = dome.union(plate);\nlet post = m.profile(xy()).circle(3.0).sketch(\"post\").extrude(up_to_surface(dome, faces().labeled(\"inner\")), #{ mode: \"boss\", label: \"post\" });\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nfn half_ball(m, r) {\n  m.profile(xz()).path(0.0, 0.0).line_to(r, 0.0).arc_to([r * 0.6, r * 0.8], [0.0, r]).close().sketch(\"half_disc\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle())\n}\nlet dome = half_ball(m, 20.0);\nlet cavity = m.tool(|m| half_ball(m, 18.0));\nm.set_active(cavity);\nm.label_face(\"inner\", faces().kind(\"sphere\"));\ndome = dome.subtract(cavity);\nlet plate = m.tool(|m| m.profile(xy_at(-2.0)).circle(20.0).sketch(\"plate\").extrude(blind(2.0)));\ndome = dome.union(plate);\nlet post = m.profile(xy()).circle(3.0).sketch(\"post\").extrude(up_to_surface(dome, faces().labeled(\"inner\")), #{ mode: \"boss\", label: \"post\" });\nm\n";
     let pi = std::f64::consts::PI;
     let post = 2.0 * pi / 3.0 * (5832.0 - 315.0 * 315f64.sqrt());
     let exact = 800.0 * pi + 2.0 / 3.0 * pi * (8000.0 - 5832.0) + post;

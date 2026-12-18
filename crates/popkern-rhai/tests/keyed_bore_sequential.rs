@@ -27,7 +27,7 @@ fn keyed_bore_script(rect: (f64, f64), at: (f64, f64)) -> String {
     let (cx, cy) = at;
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind({BLOCK_H}));
 b = b.subtract(m.tool(|t| t.profile(xy_at(-0.1)).circle({BORE_R}).sketch("bore").extrude(blind(0.5))), #{{ label: "bore_cut" }});
 b = b.subtract(m.tool(|t| t.profile(xy_at(-0.14)).rect({w}, {h}).at({cx}, {cy}).sketch("key").extrude(blind(0.58))), #{{ label: "key_cut" }});
@@ -170,7 +170,7 @@ fn wide_slot_crossing_the_bore_serves_watertight() {
 #[test]
 fn radial_keyway_into_tube_bore_serves_watertight() {
     const SCRIPT: &str = r#"
-let m = model();
+let m = model(#{ unit: `m` });
 let b = m.profile(xy()).circle(0.3).sketch("tube").extrude(blind(0.6));
 b = b.subtract(m.tool(|t| t.profile(plane_at([0.4, 0.0, 0.3], [-1.0, 0.0, 0.0])).circle(0.05).sketch("bore").extrude(blind(0.8))), #{ label: "bore_cut" });
 b = b.subtract(m.tool(|t| t.profile(plane_at([0.4, 0.0, 0.36], [-1.0, 0.0, 0.0])).rect(0.05, 0.04).sketch("key").extrude(blind(0.8))), #{ label: "key_cut" });

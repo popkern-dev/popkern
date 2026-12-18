@@ -124,7 +124,7 @@ fn single_fin(a: f64, sides: &[f64]) -> String {
         .unwrap_or_default();
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let h = m.profile(xy()).circle({R:?}).sketch("housing").extrude(blind(100.0));
 let fin = m.tool(|t| t.profile(xy_at({Z0:?})).polygon([{}]).sketch("fin").extrude(blind({H:?})));
 h = h.union(fin, #{{ label: "fin" }});
@@ -145,7 +145,7 @@ fn fin_ring(fins: usize, phase: f64, r: f64) -> String {
     format!(
         r#"
 let pi = 3.141592653589793;
-let m = model();
+let m = model(#{{ unit: `m` }});
 let h = m.profile(xy()).circle({R:?}).sketch("housing").extrude(blind(100.0));
 let pts = [];
 for k in 0..{fins} {{

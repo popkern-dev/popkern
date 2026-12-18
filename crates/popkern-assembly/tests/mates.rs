@@ -8,7 +8,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn block() -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .rect(1.0, 0.5)
         .sketch("block")

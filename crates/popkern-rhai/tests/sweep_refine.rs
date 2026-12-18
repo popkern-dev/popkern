@@ -15,7 +15,7 @@ fn a_pipe_wall_along_a_cubic_stays_its_radius_from_the_path() {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host
         .run(
-            r#"let m = model();
+            r#"let m = model(#{ unit: `m` });
 let rail = m.profile(xy()).path(0.0, 0.0)
     .spline_to([[12.0, -16.0], [32.0, -16.0], [44.0, 0.0]], #{ degree: 3 }).close().sketch("rail").extrude(blind(1.0));
 rail.pipe(edges().nurbs().at_height(0.0), 20.0, #{ label: "pipe" });

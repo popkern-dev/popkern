@@ -116,7 +116,8 @@ fn an_occ_torus_meshes_whole_and_says_what_was_lifted() {
         })
         .sum();
     let pi = std::f64::consts::PI;
-    let want = 2.0 * pi * pi * 10.0 * 9.0;
+    // The fixture is in millimetres; the kernel holds metres.
+    let want = 2.0 * pi * pi * 10.0 * 9.0 * 1e-9;
     assert!(
         (volume.abs() - want).abs() < 5e-3 * want,
         "mesh volume {volume}, exact {want}"

@@ -36,7 +36,7 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
 /// `body` (a wire, then optionally a solid built on it) measures
 /// `length` and `volume` to `rel`, and so does its emitted script.
 fn assert_serves(body: &str, length: f64, volume: f64, rel: f64) {
-    let source = format!("let m = model();\n{body}\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\n{body}\nm\n");
     let mut model = run(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
     let (l, v) = measure(&mut model);
     assert!(
@@ -166,7 +166,7 @@ fn bad_wires_are_named() {
         ),
         ("m.wire_helix(1.0, 0.0, 2.0)", "positive"),
     ] {
-        let source = format!("let m = model();\nlet w = {body};\nm\n");
+        let source = format!("let m = model(#{{ unit: `m` }});\nlet w = {body};\nm\n");
         match run(&source) {
             Ok(_) => panic!("{body} served"),
             Err(e) => assert!(e.contains(needle), "{body}: {e}"),

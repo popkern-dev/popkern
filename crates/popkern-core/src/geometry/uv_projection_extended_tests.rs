@@ -280,12 +280,15 @@ fn bounded_range_minimum_padding_applies() {
         u_axis: Vec3::new(1.0, 0.0, 0.0),
         v_axis: Vec3::new(0.0, 1.0, 0.0),
     };
+    // The minimum padding is a length: 1.0 at the tuned resolution,
+    // the tuned scale in metres.
+    let pad = crate::tuned_scale();
     let vertices = vec![Point3::new(5.0, 5.0, 0.0)];
     let ((u0, u1), (v0, v1)) = bounded_parameter_range(&vertices, &surface);
-    assert!((u0 - 4.0).abs() < 1e-10, "u0={u0}");
-    assert!((u1 - 6.0).abs() < 1e-10, "u1={u1}");
-    assert!((v0 - 4.0).abs() < 1e-10, "v0={v0}");
-    assert!((v1 - 6.0).abs() < 1e-10, "v1={v1}");
+    assert!((u0 - (5.0 - pad)).abs() < 1e-10, "u0={u0}");
+    assert!((u1 - (5.0 + pad)).abs() < 1e-10, "u1={u1}");
+    assert!((v0 - (5.0 - pad)).abs() < 1e-10, "v0={v0}");
+    assert!((v1 - (5.0 + pad)).abs() < 1e-10, "v1={v1}");
 }
 
 #[test]

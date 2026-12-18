@@ -1,5 +1,5 @@
 //! A rod lying along a block's top, touching exactly and overlapping by
-//! 5e-7 (within the tolerance): the operands meet in one tangent record,
+//! half a tolerance: the operands meet in one tangent record,
 //! a contact curve (W3c). The union declines on the line under the
 //! default policy and serves one general body under the general one.
 //! Before, the record entered the arrangement as a crossing: the split
@@ -29,7 +29,7 @@ fn block_and_rod(gap: f64) -> (BRep, BRep) {
 #[test]
 fn a_rod_lying_along_a_top_touches_along_a_contact_curve() {
     let tol = Tolerance::default();
-    for gap in [0.0, -5e-7] {
+    for gap in [0.0, -0.5 * tol.linear()] {
         let (block, rod) = block_and_rod(gap);
         let decline = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
@@ -110,17 +110,19 @@ fn a_turned_rod_on_a_top_is_traced_into_a_contact_line() {
     }
 }
 
-/// Two balls of radius 1000 overlapping by two tolerances cross at
-/// 9e-5 rad, under the angular tolerance, round a lens two tolerances
+/// Two balls of radius 100 overlapping by two tolerances cross at
+/// 2e-5 rad, under the angular tolerance, round a lens two tolerances
 /// thick: a crossing, never a contact curve, and the cell complex's
 /// radial order alternates the balls' faces at its rim. Read by the
 /// bare angle, the record went to the contact reading and then the
 /// order tied the faces by curvature, and the common was served empty
 /// (SS-E 695). Off both balls' seams and poles.
 #[test]
-fn balls_a_thousand_across_two_tolerances_deep_meet_in_a_lens() {
+fn balls_two_hundred_across_two_tolerances_deep_meet_in_a_lens() {
     let tol = Tolerance::default();
-    let r = 1000.0;
+    // Inside the size box (half 500): a thousand across at 1e-6 was this
+    // ratio of radius to tolerance and more.
+    let r = 100.0;
     let d = Vec3::new(1.0_f64.pcos(), 1.0_f64.psin(), 0.3)
         .normalized()
         .expect("dir");

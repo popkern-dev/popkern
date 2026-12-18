@@ -94,7 +94,9 @@ fn literal(
             args::float(name, &a[2])?,
         ])
     };
-    let origin = triple("origin", point)?;
+    // The origin is a length in the assembly's unit; the direction is not.
+    let k = o.owner.metres_per_unit();
+    let origin = triple("origin", point)?.map(|c| c * k);
     let dir = triple("direction", direction)?;
     let entity = if axis {
         MateEntity::Axis {
@@ -255,13 +257,18 @@ fn distance(
     let aligned = o.with("aligned", args::boolean)?.unwrap_or(false);
     let scale = o.with("scale", args::float)?.unwrap_or(1.0);
     let offset = o.with("offset", args::float)?.unwrap_or(0.0);
+    // Lengths in the assembly's unit; the mate holds metres and a driving
+    // parameter's SI value.
+    let k = a.metres_per_unit();
     match args::scalar("distance", d)? {
         Scalar::Literal(distance) => {
             no_drive(scale, offset)?;
+            let distance = distance * k;
             add(a, MateKind::Distance { distance, aligned }, x, y)
         }
         Scalar::Param(param) => {
-            let distance = offset + scale * param_value(a, &param)?;
+            let offset = offset * k;
+            let distance = offset + scale * param_si(a, &param)?;
             let report = add(a, MateKind::Distance { distance, aligned }, x, y)?;
             drive_last(a, &param, scale, offset)?;
             Ok(report)
@@ -281,6 +288,17 @@ fn param_value(a: &ScriptAssembly, name: &str) -> Result<f64, Box<EvalAltResult>
         .iter()
         .find(|p| p.name == name)
         .map(|p| p.display_value())
+        .ok_or_else(|| argument_error("p", format!("no assembly parameter '{name}'")))
+}
+
+/// The SI value of assembly parameter `name` (a distance mate's metres).
+fn param_si(a: &ScriptAssembly, name: &str) -> Result<f64, Box<EvalAltResult>> {
+    a.borrow_mut()
+        .assembly
+        .params()
+        .iter()
+        .find(|p| p.name == name)
+        .map(|p| p.value)
         .ok_or_else(|| argument_error("p", format!("no assembly parameter '{name}'")))
 }
 

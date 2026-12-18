@@ -27,7 +27,7 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
 }
 
 fn assert_serves(body: &str, volume: f64, area: Option<f64>) {
-    let source = format!("let m = model();\n{body}\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\n{body}\nm\n");
     let mut model = run(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
     let (v, a) = measure(&mut model);
     assert!(
@@ -87,7 +87,7 @@ fn a_closed_path_is_mitred_at_every_corner() {
 
 #[test]
 fn a_u_turn_has_no_mitre() {
-    let source = "let m = model();\nlet w = m.wire_polyline([[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 0.0, 0.0]]);\nlet b = m.profile(yz()).rect(1.0, 1.0).sketch(\"sq\").sweep(w);\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet w = m.wire_polyline([[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 0.0, 0.0]]);\nlet b = m.profile(yz()).rect(1.0, 1.0).sketch(\"sq\").sweep(w);\nm\n";
     match run(source) {
         Ok(_) => panic!("a U-turn served"),
         Err(e) => assert!(e.contains("U-turn"), "{e}"),

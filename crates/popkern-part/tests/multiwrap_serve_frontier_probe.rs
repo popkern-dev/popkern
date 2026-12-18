@@ -27,7 +27,7 @@ fn probe_turn_scale() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(20.0);
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     match ThreadedRod::new(spec, len)
         .tip_chamfer(false)
         .build(Tolerance::default())

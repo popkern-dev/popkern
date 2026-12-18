@@ -18,7 +18,7 @@ fn unit_cube(m: &mut Model) -> Body {
 }
 
 fn oversized_fillet() -> ScriptError {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = unit_cube(&mut m);
     cube.fillet(&mut m, edges(), 0.9)
         .expect_err("r = 0.9 on every unit-cube edge cannot construct")
@@ -100,7 +100,7 @@ fn failure_payload_serialises_with_the_spec_field_names() {
 
 #[test]
 fn migration_edit_failures_carry_the_same_payload() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = unit_cube(&mut m);
     cube.fillet_with(&mut m, edges(), 0.1, FilletRecipeDesc::default(), "rounds")
         .expect("r = 0.1 serves");
@@ -125,7 +125,7 @@ fn a_declined_feature_recorded_again_declines_again() {
     // repeats the step's content but not its feature id, and cached
     // records resume only for their own id, so the second attempt
     // executes and declines again rather than replaying a stale serve.
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = unit_cube(&mut m);
     for attempt in 0..2 {
         let err = cube

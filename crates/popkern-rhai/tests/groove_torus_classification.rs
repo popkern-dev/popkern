@@ -9,7 +9,7 @@
 use popkern_bool::error::PointClassification;
 use popkern_core::geometry::{Point3, PortableMath};
 
-const PREAMBLE: &str = "let m = model();
+const PREAMBLE: &str = "let m = model(#{ unit: `m` });
 let pitch = 0.7; let groove_r = 0.16; let lip = sqrt(groove_r * groove_r - 0.12 * 0.12);";
 
 /// The gallery's chamfered inner race.

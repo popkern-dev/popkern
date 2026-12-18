@@ -127,9 +127,22 @@ impl Assembly {
                 params: &self.params,
                 drives: &self.drives,
                 joints: &self.joints,
+                length_unit: self.length_unit,
             },
         };
         serde_json::to_vec(&out).map_err(|e| AssemblyError::Document(e.to_string()))
+    }
+
+    /// The length unit the assembly's own literals are authored in, if
+    /// recorded. Placements and every other stored length are SI
+    /// (metres); the unit says how a skin reads and writes them.
+    pub fn length_unit(&self) -> Option<popkern_history::unit::Unit> {
+        self.length_unit
+    }
+
+    /// Record the length unit the assembly's literals are authored in.
+    pub fn set_length_unit(&mut self, unit: popkern_history::unit::Unit) {
+        self.length_unit = Some(unit);
     }
 
     /// Save to `path`.
@@ -167,6 +180,8 @@ struct AssemblyOut<'a> {
     drives: &'a [crate::params::Drive],
     #[serde(skip_serializing_if = "<[crate::joints::Joint]>::is_empty")]
     joints: &'a [crate::joints::Joint],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    length_unit: Option<popkern_history::unit::Unit>,
 }
 
 #[derive(Serialize)]
@@ -208,6 +223,8 @@ struct AssemblyIn {
     drives: Vec<crate::params::Drive>,
     #[serde(default)]
     joints: Vec<crate::joints::Joint>,
+    #[serde(default)]
+    length_unit: Option<popkern_history::unit::Unit>,
 }
 
 #[derive(Deserialize)]
@@ -276,6 +293,7 @@ impl AssemblyIn {
         assembly.params = self.params;
         assembly.drives = self.drives;
         assembly.joints = self.joints;
+        assembly.length_unit = self.length_unit;
         assembly.mark_history_unrecorded();
         Ok(assembly)
     }

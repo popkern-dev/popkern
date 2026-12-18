@@ -19,7 +19,7 @@
 
 use popkern_rhai::{ScriptHost, report_value};
 
-const MET_AND_DOWNGRADED: &str = r#"let m = model();
+const MET_AND_DOWNGRADED: &str = r#"let m = model(#{ unit: `m` });
 let cube = m.profile(xy()).rect(1.0, 1.0).sketch("cube").extrude(blind(1.0));
 cube.fillet(edges().at_height(1.0), 0.15, #{ continuity: "g2", label: "top" });
 let step = m.profile(yz()).polygon([[0.0, 3.0], [1.0, 3.0], [1.0, 3.6], [0.6, 3.6], [0.6, 4.0], [0.0, 4.0]]).sketch("step").extrude(blind(1.0));
@@ -74,7 +74,7 @@ fn report_rows_carry_elapsed_ms_and_the_blend_downgrade_verdict() {
 /// with every edge on its faces.
 #[test]
 fn blend_on_blend_g2_serves_consistent() {
-    const BLEND_ON_BLEND: &str = r#"let m = model();
+    const BLEND_ON_BLEND: &str = r#"let m = model(#{ unit: `m` });
 let cube = m.profile(xy()).rect(1.0, 1.0).sketch("cube").extrude(blind(1.0));
 cube = cube.fillet(edges().at_height(1.0), 0.15, #{ continuity: "g2", label: "top" });
 cube.fillet(edges().straight().direction("z"), 0.1, #{ continuity: "g2", label: "verticals" });

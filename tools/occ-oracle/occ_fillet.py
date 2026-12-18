@@ -11,7 +11,7 @@ FILE.step holds the UNFILLETED body. With --angled-hole the body is
 built natively in OCC instead (a FILE.step before the flag is ignored), independent of any popkern export: a
 40 x 40 x 20 block centred on the z axis with an r 5 cylinder through
 (0, 0, 30) along (AX, AY, AZ) subtracted (the PK-888 fixture). Every edge whose curve is not a
-line and whose samples all lie within 1e-6 of z = Z is filleted with
+line and whose samples all lie within 1e-9 (metres) of z = Z is filleted with
 RADIUS (an angled hole's top rim: a plane x oblique cylinder ellipse).
 The volume is BRepGProp's adaptive integral (1e-9 relative).
 
@@ -110,6 +110,9 @@ def main(path, z, radius, native=None):
         shape = angled_hole_block(*native)
     else:
         reader = STEPControl_Reader()
+        from occ_check import read_in_metres
+
+        read_in_metres()
         if reader.ReadFile(path) != 1:
             print(json.dumps({"edges": 0, "valid": False, "volume": None}))
             return 1
@@ -129,7 +132,7 @@ def main(path, z, radius, native=None):
             continue
         t0, t1 = curve.FirstParameter(), curve.LastParameter()
         if all(
-            abs(curve.Value(t0 + (t1 - t0) * k / 16).Z() - z) <= 1e-6 for k in range(17)
+            abs(curve.Value(t0 + (t1 - t0) * k / 16).Z() - z) <= 1e-9 for k in range(17)
         ):
             fillet.Add(radius, edge)
             count += 1

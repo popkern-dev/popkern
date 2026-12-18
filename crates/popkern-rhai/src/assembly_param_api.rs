@@ -9,7 +9,6 @@
 //! Setting `width` (a slider, `--param width=…`, `a.set_param`) sets the
 //! driven parameter in every listed part and rebuilds each once.
 
-use popkern_history::unit::Unit;
 use rhai::{Array, Dynamic, Engine, EvalAltResult};
 
 use crate::args;
@@ -22,8 +21,9 @@ fn param(
     value: Dynamic,
     unit: Dynamic,
 ) -> Result<(), Box<EvalAltResult>> {
+    // A parameter with no unit is a length in the assembly's unit.
     let unit = if unit.is_unit() {
-        Unit::Meters
+        a.length_unit()
     } else {
         args::unit("unit", &unit)?
     };

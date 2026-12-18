@@ -12,10 +12,11 @@ use serde::{Deserialize, Serialize};
 /// Relative allowance for rounding when a distance is compared with the
 /// linear tolerance ([`Tolerance::within_linear`]). A distance between
 /// points carries the rounding of their coordinates, not of the
-/// tolerance: a gap of 1e-6 set at x = 10^4 measures a relative 3.4e-7
-/// off, and faces 1e-6 apart on a turned 10 unit block 1.8e-9 over.
-/// A part in a million of the tolerance covers coordinates to 10^4.
-pub(crate) const LINEAR_ROUNDING: f64 = 1e-6;
+/// tolerance: four ulps of the size box's farthest coordinate
+/// (`resolution::SIZE_BOX_HALF`) over the resolution, 4.4e-5 at 1e-8 m,
+/// so a gap of one resolution set anywhere in the box is within it.
+pub(crate) const LINEAR_ROUNDING: f64 =
+    4.0 * f64::EPSILON * crate::resolution::SIZE_BOX_HALF / crate::resolution::LINEAR;
 
 /// Tolerance values for geometric comparisons.
 ///

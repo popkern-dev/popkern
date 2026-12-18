@@ -103,29 +103,36 @@ mod tests {
 
     #[test]
     fn ordinary_scale_faces_keep_the_legacy_floor() {
+        // The angle is padded by the floor, the length (v) by the floor
+        // in lengths, which reads the tuned scale.
+        let t = crate::tuned_scale();
         let v = [Point3::new(3.0, 0.0, 0.0), Point3::new(3.0, 0.0, 10.0)];
-        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), (1.0, 1.0));
-        assert_eq!(scaled_padding_floor(0.05, &v, &cylinder(3.0)), (0.05, 0.05));
+        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), (1.0, t));
+        assert_eq!(
+            scaled_padding_floor(0.05, &v, &cylinder(3.0)),
+            (0.05, 0.05 * t)
+        );
         // A unit cube's faces are at the boundary: unchanged.
         let q = [Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
-        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), (1.0, 1.0));
+        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), (1.0, t));
     }
 
     #[test]
     fn millimetre_scale_faces_get_a_proportional_floor() {
-        let s = 1e-3;
+        let s = 1e-3 * crate::tuned_scale();
         let v = [
             Point3::new(3.0 * s, 0.0, 0.0),
             Point3::new(3.0 * s, 0.0, 10.0 * s),
         ];
         let floor = scaled_padding_floor(1.0, &v, &cylinder(3.0 * s)).1;
         let extent = (10.0f64 * s).hypot(0.0);
-        assert!((floor - 2.0 * extent).abs() < 1e-15, "floor {floor}");
+        assert!((floor - 2.0 * extent).abs() < 1e-18, "floor {floor}");
     }
 
     #[test]
     fn degenerate_faces_keep_the_legacy_floor() {
-        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), (1.0, 1.0));
+        let t = crate::tuned_scale();
+        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), (1.0, t));
     }
 
     #[test]

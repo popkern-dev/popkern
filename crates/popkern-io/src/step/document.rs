@@ -93,9 +93,11 @@ impl Default for RepresentationContext {
     fn default() -> Self {
         Self {
             dimension: 3,
-            length_unit: LengthUnit::Millimetre,
+            // The kernel's unit and resolution (popkern_core::resolution):
+            // coordinates are written as the kernel holds them.
+            length_unit: LengthUnit::Metre,
             angle_unit: AngleUnit::Radian,
-            uncertainty: 1e-6,
+            uncertainty: popkern_core::resolution::LINEAR,
         }
     }
 }
@@ -182,9 +184,9 @@ mod tests {
     fn default_representation_context() {
         let ctx = RepresentationContext::default();
         assert_eq!(ctx.dimension, 3);
-        assert_eq!(ctx.length_unit, LengthUnit::Millimetre);
+        assert_eq!(ctx.length_unit, LengthUnit::Metre);
         assert_eq!(ctx.angle_unit, AngleUnit::Radian);
-        assert!((ctx.uncertainty - 1e-6).abs() < f64::EPSILON);
+        assert_eq!(ctx.uncertainty, popkern_core::resolution::LINEAR);
     }
 
     #[test]

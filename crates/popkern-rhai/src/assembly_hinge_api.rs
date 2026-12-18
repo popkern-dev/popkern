@@ -61,11 +61,8 @@ fn hinge(
             per_leaf: o
                 .with("holes", args::scalar)?
                 .unwrap_or(Scalar::Literal(2.0)),
-            thread: crate::fastener_api::thread_spec(
-                screw,
-                &o,
-                popkern_history::unit::Unit::Meters,
-            )?,
+            // In the unit the hinge's part models are authored in.
+            thread: crate::fastener_api::thread_spec(screw, &o, a.length_unit())?,
             countersink: o.with("countersink", args::boolean)?.unwrap_or(true),
         }),
         None => None,

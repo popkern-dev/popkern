@@ -22,7 +22,7 @@ fn counts(m: &mut Model) -> (usize, usize, usize) {
 
 #[test]
 fn full_revolution_of_a_rectangle_is_a_valid_ring() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XZ)
         .rect(0.2, 0.1)
         .at(0.6, 3.0)
@@ -64,7 +64,7 @@ fn surface_kinds(brep: &popkern_core::topology::BRep) -> Vec<&'static str> {
 
 #[test]
 fn circle_profile_revolves_to_a_torus_with_its_curvature() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .circle(0.3)
         .at(1.0, 0.0)
@@ -124,7 +124,7 @@ fn circle_profile_revolves_to_a_torus_with_its_curvature() {
 
 #[test]
 fn profile_touching_the_axis_revolves_to_a_disc() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XZ)
         .rect(0.2, 0.1)
         .at(0.1, 3.0)
@@ -141,7 +141,7 @@ fn profile_touching_the_axis_revolves_to_a_disc() {
 
 #[test]
 fn partial_revolution_is_capped_and_valid() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XZ)
         .rect(0.2, 0.1)
         .at(0.6, 3.0)
@@ -162,7 +162,7 @@ fn partial_revolution_is_capped_and_valid() {
 
 #[test]
 fn a_boolean_on_a_revolved_ring_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let ring = m
         .profile(Plane::XZ)
         .rect(0.2, 0.1)
@@ -201,7 +201,7 @@ fn a_boolean_on_a_revolved_ring_serves() {
 
 #[test]
 fn slanted_line_revolves_to_an_exact_cone() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XZ)
         .polygon(&[(0.0, 0.0), (0.5, 0.0), (0.0, 1.0)])
         .sketch("cone_section")
@@ -220,7 +220,7 @@ fn slanted_line_revolves_to_an_exact_cone() {
 /// venv is present (skips otherwise).
 #[test]
 fn exact_ring_step_export_passes_the_occ_oracle() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XZ)
         .rect(0.2, 0.1)
         .at(0.6, 3.0)

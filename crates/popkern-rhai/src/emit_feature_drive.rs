@@ -35,7 +35,10 @@ pub(super) fn drive_call(
         DrivePlacementDesc::Axis(a) => axis(spell, a, unit)?,
         DrivePlacementDesc::Face { face, at } => {
             if let Some(at) = at {
-                pairs.push(("at", vec3(at.map(|c| unit.from_si(c)))));
+                pairs.push((
+                    "at",
+                    vec3(at.map(|c| crate::emit_spelling::display_value(unit, c))),
+                ));
             }
             spell("face", std::slice::from_ref(face), true)?
         }

@@ -28,7 +28,7 @@ const H: f64 = 4.6;
 /// are filleted to a full round), then `finish` (`"tops"`, `"chamfer"`).
 fn funnel(collar: &str, finish: &[&str]) -> String {
     let mut s = String::from(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let pi = 3.141592653589793;
 let body = m.profile(xz())
     .path(34.5, -11.6).line_to(36.3, -11.6).line_to(36.5, -11.1).line_to(36.43, -10.7)
@@ -174,7 +174,7 @@ fn the_inner_chamfer_removes_its_exact_ring() {
     // revolved: Pappus, 2 pi times its centroid radius times its area.
     let ring = |chamfer: bool| {
         let mut s = String::from(
-            r#"let m = model();
+            r#"let m = model(#{ unit: `m` });
 let body = m.profile(xz())
     .path(27.98, 5.8).line_to(33.0, 5.8).line_to(33.0, 7.0).line_to(27.95, 7.0).close()
     .sketch("ring").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());

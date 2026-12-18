@@ -28,7 +28,7 @@ fn bbox(part: &Part) -> ([f64; 3], [f64; 3]) {
 
 #[test]
 fn m6_hex_bolt_serves_watertight_with_iso_dimensions() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 8.0)
         .thread_length(5.0)
         .build(Tolerance::default())
@@ -60,7 +60,7 @@ fn m6_hex_bolt_serves_watertight_with_iso_dimensions() {
 
 #[test]
 fn m4_socket_cap_screw_serves_watertight() {
-    let spec = ThreadSpec::parse("M4").expect("M4");
+    let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
     let screw = SocketCapScrew::new(spec, 8.0)
         .thread_length(3.0)
         .build(Tolerance::default())
@@ -75,7 +75,7 @@ fn m4_socket_cap_screw_serves_watertight() {
 
 #[test]
 fn m5_countersunk_screw_serves_watertight() {
-    let spec = ThreadSpec::parse("M5").expect("M5");
+    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let screw = CountersunkScrew::new(spec, 10.0)
         .thread_length(3.0)
         .build(Tolerance::default())
@@ -98,7 +98,7 @@ fn m5_countersunk_screw_serves_watertight() {
 /// × tl 8 all declined; tl 6/7 all served).
 #[test]
 fn m6_bolt_nine_turn_thread_serves_watertight() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 14.0)
         .thread_length(8.0)
         .build(Tolerance::default())
@@ -108,7 +108,7 @@ fn m6_bolt_nine_turn_thread_serves_watertight() {
 
 #[test]
 fn m6_nut_with_chamfers_serves_watertight() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let decisions = popkern_core::decision::Recording::start();
     let nut = HexNut::new(spec)
         .clearance(0.15)
@@ -132,7 +132,7 @@ fn m6_nut_with_chamfers_serves_watertight() {
 /// now serve through the cellular pipeline.
 #[test]
 fn m6_nut_clearance_0p2_mouth_chamfers_serve_cellular() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let decisions = popkern_core::decision::Recording::start();
     let nut = HexNut::new(spec)
         .clearance(0.2)
@@ -161,7 +161,7 @@ fn assert_cellular_served(decisions: &popkern_core::decision::Recording, fixture
 fn m5_countersunk_pk491_phase_points_serve_watertight() {
     let mut failures = Vec::new();
     for (length, thread) in [(12.0, 5.0), (11.0, 6.0)] {
-        let spec = ThreadSpec::parse("M5").expect("M5");
+        let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
         let screw = CountersunkScrew::new(spec, length)
             .thread_length(thread)
             .build(Tolerance::default());
@@ -188,6 +188,7 @@ fn m5_countersunk_pk491_phase_points_serve_watertight() {
 fn left_hand_two_start_bolt_serves() {
     let spec = ThreadSpec::parse("M8")
         .expect("M8")
+        .in_length_unit(1.0)
         .left_handed()
         .with_starts(2);
     let bolt = HexBolt::new(spec, 9.0)
@@ -206,7 +207,7 @@ fn left_hand_two_start_bolt_serves() {
 /// face's branch (PK-564).
 #[test]
 fn m4_socket_cap_with_short_thread_serves_watertight() {
-    let spec = ThreadSpec::parse("M4").expect("M4");
+    let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
     let screw = SocketCapScrew::new(spec, 10.0)
         .thread_length(6.0)
         .build(Tolerance::default())
@@ -296,7 +297,7 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
     let mut failures = Vec::new();
     for &(size, hex, occ_volume) in cases {
         let label = format!("{size} {}", if hex { "hex" } else { "socket" });
-        let spec = ThreadSpec::parse(size).expect("spec");
+        let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let decisions = popkern_core::decision::Recording::start();
         let built = if hex {
             HexBolt::new(spec, 12.0)
@@ -339,7 +340,7 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
 /// circle, not the hexagon nicked at its corners.
 #[test]
 fn hex_head_chamfer_meets_the_face_on_its_circle() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 8.0)
         .thread_length(5.0)
         .build(Tolerance::default())
@@ -371,7 +372,7 @@ fn hex_head_chamfer_meets_the_face_on_its_circle() {
 fn full_thread_socket_cap_screws_serve_cellular() {
     for (size, length) in [("M4", 10.0), ("M5", 12.0), ("M6", 16.0), ("M8", 20.0)] {
         let decisions = popkern_core::decision::Recording::start();
-        let spec = ThreadSpec::parse(size).expect("spec");
+        let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let screw = SocketCapScrew::new(spec, length)
             .build(Tolerance::default())
             .expect("socket cap screw");

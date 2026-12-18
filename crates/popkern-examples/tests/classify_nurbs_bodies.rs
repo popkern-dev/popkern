@@ -41,7 +41,7 @@ fn classify(body: &BRep, p: Point3) -> PointClassification {
 /// the +x half-plane.
 fn vase() -> BRep {
     script(
-        "let m = model();\nm.profile(xz()).path(0.0, 0.0).line_to(0.9, 0.0)\
+        "let m = model(#{ unit: `m` });\nm.profile(xz()).path(0.0, 0.0).line_to(0.9, 0.0)\
          .spline_to([[1.25, 0.7], [0.7, 1.4], [0.6, 2.0]], #{})\
          .line_to(0.0, 2.0).close().sketch(\"vase\")\
          .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\nm",
@@ -130,7 +130,7 @@ fn points_in_a_small_nurbs_ball_classify_inside() {
     }
     #{ net: net, weights: wts }
 }
-let m = model();
+let m = model(#{ unit: `m` });
 let b = ball_net(1.0);
 m.sheet_nurbs(b.net, #{ degree: [2, 2], weights: b.weights,
 knots: [[0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0]] });

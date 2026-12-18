@@ -74,13 +74,14 @@ fn everyday_bodies_are_left_as_they_are() {
 }
 
 /// A lobe no wider than the tolerance bounds no area at the resolution
-/// (PK-1131): the bow tie with its left lobe a sliver 7.5e-8 wide (its
-/// corners a unit apart, one 1e-7 off the line through the others) is
+/// (PK-1131): the bow tie with its left lobe a sliver 0.075 resolutions
+/// wide (its corners a unit apart, one a tenth of a resolution off the
+/// line through the others) is
 /// left one face. Failing state: before the width test its winding
 /// sign parted the sliver as a piece (tier scene 1842, a tube's face).
 #[test]
 fn a_lobe_thinner_than_the_tolerance_is_not_a_piece() {
-    let d = 1.0e-7;
+    let d = 0.1 * crate::tolerance::Tolerance::default().linear();
     let mut b = prism_pinched_at_one_one(|z| {
         vec![
             Point3::new(0.0, 1.0 - d, z),

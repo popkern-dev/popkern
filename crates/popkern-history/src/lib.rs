@@ -262,6 +262,11 @@ pub struct FeatureTree {
     /// before the field existed was scheme 1.
     #[serde(default = "scheme_one")]
     pub(crate) naming_scheme: u32,
+    /// The length unit the document's literals were authored in (see
+    /// [`document`]). Stored values are SI whatever it is; `None` in a
+    /// document saved before it was recorded.
+    #[serde(default)]
+    pub(crate) length_unit: Option<unit::Unit>,
 }
 
 fn scheme_one() -> u32 {
@@ -306,6 +311,7 @@ impl FeatureTree {
             config_pinned_base: HashMap::default(),
             appearance: None,
             naming_scheme: popkern_core::naming::NAMING_SCHEME_VERSION,
+            length_unit: None,
         }
     }
 

@@ -14,7 +14,7 @@ use popkern_rhai::ScriptHost;
 /// The result of `a <op> b` for two bodies given as script lines.
 fn run(a: &str, b: &str, op: &str) -> Result<BRep, String> {
     let source = format!(
-        "let m = model();\nlet a = {a};\nlet b = m.tool(|t| {b});\na.{op}(b, #{{ label: \"op\" }});\nm"
+        "let m = model(#{{ unit: `m` }});\nlet a = {a};\nlet b = m.tool(|t| {b});\na.{op}(b, #{{ label: \"op\" }});\nm"
     );
     let mut host = ScriptHost::new();
     let mut outcome = host.run(&source, "touch.rhai").map_err(|e| e.render())?;

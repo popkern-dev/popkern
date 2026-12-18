@@ -203,8 +203,8 @@ fn recess(
             let (_, _, _, _, t, depth) = pan_row(d)?;
             let torx = DriveSpec::parse(&format!("T{t}"))?;
             let drive = DriveSpec {
-                size: torx.size * mm,
-                width: torx.width.map(|w| w * mm),
+                size: torx.size / torx.millimetre * mm,
+                width: torx.width.map(|w| w / torx.millimetre * mm),
                 millimetre: mm,
                 ..torx
             };

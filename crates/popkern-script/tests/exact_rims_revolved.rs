@@ -70,7 +70,7 @@ fn sphere(m: &mut Model) -> Body {
 
 #[test]
 fn a_cap_cut_off_a_sphere_leaves_one_exact_circular_rim_that_selects() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let ball = sphere(&mut m);
     let brep = m.brep_of(ball).expect("brep");
     assert!(
@@ -113,7 +113,7 @@ fn a_cap_cut_off_a_sphere_leaves_one_exact_circular_rim_that_selects() {
 
 #[test]
 fn a_torus_cut_above_its_spine_keeps_both_latitude_rims_and_its_seams_exact() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let ring = m
         .profile(Plane::XZ)
         .circle(0.3)
@@ -162,7 +162,7 @@ fn a_torus_cut_above_its_spine_keeps_both_latitude_rims_and_its_seams_exact() {
 /// circular rims shared by the plane annulus and the half torus.
 #[test]
 fn a_torus_cut_through_its_equator_keeps_both_equators_as_shared_rims() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let ring = m
         .profile(Plane::XZ)
         .circle(0.3)
@@ -221,7 +221,8 @@ fn a_torus_cut_through_its_equator_keeps_both_equators_as_shared_rims() {
 #[test]
 fn a_bored_ball_at_a_coarse_tolerance_meshes_watertight() {
     let mut m =
-        Model::with_tolerance(popkern_core::tolerance::Tolerance::default().with_linear(1.0e-3));
+        Model::with_tolerance(popkern_core::tolerance::Tolerance::default().with_linear(1.0e-3))
+            .unit(popkern_history::unit::Unit::Meters);
     let ball = sphere(&mut m);
     let bore = m
         .tool(|m| {

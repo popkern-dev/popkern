@@ -44,7 +44,7 @@ fn assert_near(name: &str, v: f64, exact: f64) {
     );
 }
 
-const BOX: &str = "let m = model();\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\n";
+const BOX: &str = "let m = model(#{ unit: `m` });\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\n";
 
 #[test]
 fn a_box_offset_grows_and_shrinks_by_the_distance() {

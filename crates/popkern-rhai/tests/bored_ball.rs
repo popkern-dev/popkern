@@ -10,7 +10,7 @@ use popkern_rhai::ScriptHost;
 
 fn bored(ball: &str) -> (f64, f64) {
     let source = format!(
-        "let m = model();\nlet b = {ball};\nlet t = m.tool(|m| m.profile(xz()).circle(6.0).at(5.0, 0.0).sketch(\"bore\").extrude(mid_plane(21.0)));\nb = b.subtract(t);\nm\n"
+        "let m = model(#{{ unit: `m` }});\nlet b = {ball};\nlet t = m.tool(|m| m.profile(xz()).circle(6.0).at(5.0, 0.0).sketch(\"bore\").extrude(mid_plane(21.0)));\nb = b.subtract(t);\nm\n"
     );
     let mut host = ScriptHost::with_options(Default::default());
     let mut model = host

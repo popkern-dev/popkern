@@ -68,7 +68,9 @@ fn disagreements(a: &BRep, b: &BRep, d: f64, x: f64, t: f64) -> usize {
 #[test]
 fn the_one_tool_cut_matches_the_sequential_cuts() {
     for designation in ["M3", "M5", "M8"] {
-        let spec = ThreadSpec::parse(designation).expect("spec");
+        let spec = ThreadSpec::parse(designation)
+            .expect("spec")
+            .in_length_unit(1.0);
         let d = spec.major_diameter();
         let t = 2.6 * d;
         for depth in [HoleDepth::Blind(1.7 * d), HoleDepth::Through] {
@@ -113,7 +115,7 @@ fn the_one_tool_cut_matches_the_sequential_cuts() {
 /// build, and both holes match the sequential cuts.
 #[test]
 fn holes_of_one_shape_share_a_tool() {
-    let spec = ThreadSpec::parse("M4").expect("spec");
+    let spec = ThreadSpec::parse("M4").expect("spec").in_length_unit(1.0);
     let d = spec.major_diameter();
     let t = 2.6 * d;
     let x2 = 4.0 * d;
@@ -138,7 +140,9 @@ fn holes_of_one_shape_share_a_tool() {
 #[test]
 fn every_size_and_fit_serves_or_declines_with_the_profile_reason() {
     for designation in ["M3", "M4", "M5", "M6", "M8"] {
-        let spec = ThreadSpec::parse(designation).expect("spec");
+        let spec = ThreadSpec::parse(designation)
+            .expect("spec")
+            .in_length_unit(1.0);
         let d = spec.major_diameter();
         let t = 2.6 * d;
         for clearance in [0.0, 0.05, 0.1, 0.15, 0.2] {

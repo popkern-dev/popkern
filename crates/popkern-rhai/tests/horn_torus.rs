@@ -6,7 +6,7 @@ use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn a_horn_torus_validates_and_reads_its_volume() {
-    let source = "let m = model();\n\
+    let source = "let m = model(#{ unit: `m` });\n\
                   m.profile(xz()).circle(5.0).at(5.0, 0.0).sketch(\"section\")\n\
                       .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\nm";
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());

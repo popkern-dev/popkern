@@ -67,12 +67,12 @@ fn opposed_normals_pinch_the_union_and_the_common() {
 }
 
 /// The same rods with the thin one ending `end` past the touch: the
-/// wedge along it reaches `end^2 / 4` there, 25 tolerances at 1e-2 and a
-/// quarter of one at 1e-3, where it has no inside and nothing pinches.
+/// wedge along it reaches `end^2 / 4` there, 25 tolerances at 1e-3 and a
+/// quarter of one at 1e-4, where it has no inside and nothing pinches.
 #[test]
 fn a_wedge_an_edge_ends_inside_the_tolerance_is_no_pinch() {
     let b = rod_y(2.0, 4.0);
-    for (end, pinched) in [(1e-2, 1), (1e-3, 0)] {
+    for (end, pinched) in [(1e-3, 1), (1e-4, 0)] {
         let a = rod_x(1.0, 2.0, end - 2.0);
         assert_eq!(expected(Subtraction, &a, &b).len(), pinched, "end {end}");
     }

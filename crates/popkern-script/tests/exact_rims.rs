@@ -33,7 +33,7 @@ fn bored_block(m: &mut Model) -> Body {
 
 #[test]
 fn a_bore_leaves_two_exact_circular_rims_that_select_and_fillet_by_label() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let mut block = bored_block(&mut m);
     let brep = m.brep_of(block).expect("brep");
     let arcs: Vec<f64> = brep
@@ -94,7 +94,7 @@ fn a_bore_leaves_two_exact_circular_rims_that_select_and_fillet_by_label() {
 #[test]
 fn a_union_junction_rim_is_exact_and_hosts_g1_and_g2_fillets() {
     for continuity in [ContinuityKind::G1, ContinuityKind::G2] {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         let plate = m
             .profile(Plane::XY)
             .rect(2.4, 1.6)
@@ -160,7 +160,7 @@ fn a_union_junction_rim_is_exact_and_hosts_g1_and_g2_fillets() {
 /// the walker's seed rule is spelling-agnostic.
 #[test]
 fn a_bore_rim_hosts_a_g2_fillet_on_its_exact_arc() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let block = bored_block(&mut m);
     m.label_edge("bore_rim", &edges().circular().at_height(0.5))
         .expect("the top rim is circular");
@@ -206,7 +206,7 @@ fn a_union_rim_fillet_adds_material_on_the_void_side() {
         boss_r + r * (10.0 - 3.0 * std::f64::consts::PI) / (12.0 - 3.0 * std::f64::consts::PI);
     let expected_gain = section * std::f64::consts::TAU * rho;
     for continuity in [ContinuityKind::G1, ContinuityKind::G2] {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         let plate = m
             .profile(Plane::XY)
             .rect(2.4, 1.6)

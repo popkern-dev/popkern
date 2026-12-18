@@ -51,7 +51,7 @@ fn inside_mesh(mesh: &popkern_mesh::TriMesh, p: Point3) -> bool {
 
 #[test]
 fn tapped_through_hole_serves_and_rod_fits_with_clearance() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let plate = block(14.0, 14.0, 3.5);
     let tapped = plate
         .tapped_hole(
@@ -97,7 +97,7 @@ fn tapped_through_hole_serves_and_rod_fits_with_clearance() {
 
 #[test]
 fn angled_tapped_hole_serves_watertight() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let plate = block(20.0, 20.0, 8.0);
     // A non-axis-aligned fitting: 30° off vertical, tilted in x and y.
     let direction = Vec3::new(0.35, 0.2, -1.0);
@@ -118,7 +118,7 @@ fn angled_tapped_hole_serves_watertight() {
 
 #[test]
 fn clearance_holes_with_countersink_and_counterbore_serve() {
-    let spec = ThreadSpec::parse("M5").expect("M5");
+    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let plate = block(30.0, 16.0, 6.0);
     let with_csk = plate
         .clearance_hole(
@@ -149,7 +149,9 @@ fn clearance_holes_with_countersink_and_counterbore_serve() {
 
 #[test]
 fn external_thread_on_existing_shank_serves() {
-    let spec = ThreadSpec::parse("M8x1").expect("M8 fine");
+    let spec = ThreadSpec::parse("M8x1")
+        .expect("M8 fine")
+        .in_length_unit(1.0);
     let shank = Profile::on(Plane::XY)
         .circle(4.0)
         .extrude(10.0)

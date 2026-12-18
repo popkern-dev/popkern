@@ -25,7 +25,7 @@ fn an_edge_stamped_under_its_deviation_is_counted() {
         .map(|(he, _)| he)
         .unwrap();
     let pc = b.half_edges[he].pcurve.clone().unwrap();
-    b.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 2.0e-5));
+    b.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 20.0 * Tolerance::default().linear()));
     let c = b.tolerance_census();
     assert_eq!(c.under_stamped_edges, 1, "{c:?}");
     assert!((19.0..21.0).contains(&c.worst_under_stamp), "{c:?}");

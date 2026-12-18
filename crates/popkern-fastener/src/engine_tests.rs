@@ -114,7 +114,7 @@ fn frame_convention_left_handed() {
 #[test]
 fn helical_tool_lands_absolute_radii() {
     use popkern_core::geometry::PortableMath;
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let profile = thread_form::external_groove(&spec).expect("groove profile");
     let (z0, turns) = plan_turns(0.0, 3.0, spec.lead());
     let tool = helical_tool(&spec, &profile, z0, turns, 0, "pin", Tolerance::default())
@@ -177,7 +177,7 @@ fn plan_turns_quarter_integral_with_runout() {
 #[test]
 fn thread_tools_fold_outward() {
     use popkern_core::validation::MaterialSense;
-    let spec = ThreadSpec::parse("M8x1").expect("M8x1");
+    let spec = ThreadSpec::parse("M8x1").expect("M8x1").in_length_unit(1.0);
     let (z0, turns) = plan_turns(6.0, 10.0, spec.lead());
     for (name, profile) in [
         (
@@ -216,7 +216,7 @@ fn tip_chamfer_of_an_outward_shank_faces_out() {
     use popkern_core::geometry::SurfaceEval as _;
     use popkern_core::geometry::surface::SurfaceGeometry;
     let tol = Tolerance::default();
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let head = crate::engine::extrude_shape(
         popkern_sketch::ProfileShape::Circle { radius: 5.0 },
         -4.0,

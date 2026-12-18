@@ -111,7 +111,7 @@ fn every_decline_names_its_field_and_limit() {
         ),
         HingeError::InvalidSpec { field: "angle", .. }
     ));
-    let m8 = ThreadSpec::parse("M8").expect("M8");
+    let m8 = ThreadSpec::parse("M8").expect("M8").in_length_unit(1.0);
     assert!(matches!(
         decline(
             HingeKind::Butt,
@@ -149,7 +149,7 @@ fn holes_sit_centred_on_the_plate_beyond_the_notch() {
     let p = HingeParams {
         holes: Some(HingeHoles {
             per_leaf: 3,
-            thread: ThreadSpec::parse("M3").expect("M3"),
+            thread: ThreadSpec::parse("M3").expect("M3").in_length_unit(1.0),
             countersink: true,
         }),
         ..HingeParams::new(60.0)

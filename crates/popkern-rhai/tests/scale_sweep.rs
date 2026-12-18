@@ -50,7 +50,7 @@ fn sweep(name: &str, script: &str) {
 fn a_drilled_dome_is_the_same_body_at_every_scale() {
     sweep(
         "dome",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let body = m.profile(xz()).path(0.0, 0.0).line_to(K, 0.0).line_to(K, 2.0*K)
     .arc_to([0.70710678118654752*K, 2.70710678118654752*K], [0.0, 3.0*K]).close()
     .sketch("d").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());
@@ -66,7 +66,7 @@ fn a_fully_filleted_block_is_the_same_body_at_every_scale() {
     // surface-fix sphere gate, which read 0.5 m on a millimetre corner.
     sweep(
         "rounded block",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let b = m.profile(xy()).rect(2.0*K, 2.0*K).sketch("s").extrude(blind(K));
 b = b.fillet(edges(), 0.2*K);
 m"#,

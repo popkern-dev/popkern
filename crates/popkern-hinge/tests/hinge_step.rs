@@ -71,7 +71,7 @@ fn holed() -> HingeParams {
     HingeParams {
         holes: Some(HingeHoles {
             per_leaf: 2,
-            thread: ThreadSpec::parse("M3").expect("M3"),
+            thread: ThreadSpec::parse("M3").expect("M3").in_length_unit(1.0),
             countersink: true,
         }),
         ..HingeParams::new(60.0)

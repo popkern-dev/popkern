@@ -58,14 +58,10 @@ pub struct GenerativeSpec {
     pub max_cells: Option<u32>,
 }
 
-/// Millimetres per stored length unit: a mm, cm or inch document stores
-/// metres, a default-unit document millimetre magnitudes (PK-462, the
-/// rule simulation and the STEP export follow).
-fn mm_per_unit(unit: Unit) -> f64 {
-    match unit {
-        Unit::Millimeters | Unit::Centimeters | Unit::Inches => 1000.0,
-        _ => 1.0,
-    }
+/// Millimetres per stored length unit: every document stores metres,
+/// the kernel's unit.
+fn mm_per_unit(_unit: Unit) -> f64 {
+    1000.0
 }
 
 impl Body {

@@ -13,7 +13,7 @@ pub struct FilmContext {
     pub kind: String,
     /// The document's name (the assembly's name, or `"part"`).
     pub name: String,
-    /// Metres per document length unit (a mm part: 0.001; assemblies 1).
+    /// Metres per document length unit (a mm document: 0.001).
     pub unit_scale: f64,
     /// Occurrence paths of an assembly, depth-first (empty for a part).
     pub paths: Vec<String>,
@@ -121,7 +121,10 @@ impl FilmContext {
                 FilmContext {
                     kind: "assembly".into(),
                     name: assembly.name().to_string(),
-                    unit_scale: 1.0,
+                    unit_scale: assembly
+                        .length_unit()
+                        .unwrap_or(popkern_history::unit::Unit::Millimeters)
+                        .to_si(1.0),
                     paths,
                     bodies: 0,
                     joints,

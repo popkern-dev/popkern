@@ -10,7 +10,7 @@ use popkern_core::tolerance::Tolerance;
 
 fn rounds(bx: f64, by: f64, turn: f64) -> String {
     format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate_sketch").extrude(blind(0.4));
 let boss = m.tool(|m| m.profile(xy_at(0.2)).circle(0.35).sketch("boss_sketch")
              .extrude(blind(0.8))).translate({bx}, {by}, 0);

@@ -32,7 +32,7 @@ fn recover_edge_consistency_remeasures_a_stale_stamp() {
     let eh = brep.edges.keys().next().unwrap();
     brep.set_entity_tolerance(EntityHandle::Edge(eh), 1e-3);
     let result = brep.recover_edge_consistency(eh).unwrap();
-    assert!((result - 1e-6).abs() < 1e-15);
+    assert_eq!(result, Tolerance::default().linear());
     assert_eq!(brep.edges[eh].tolerance, None);
 }
 
@@ -63,6 +63,6 @@ fn recover_vertex_precision_remeasures_a_stale_stamp() {
     let vh = brep.vertices.keys().next().unwrap();
     brep.set_entity_tolerance(EntityHandle::Vertex(vh), 1e-3);
     let result = brep.recover_vertex_precision(vh).unwrap();
-    assert!((result - 1e-6).abs() < 1e-15);
+    assert_eq!(result, Tolerance::default().linear());
     assert_eq!(brep.vertices[vh].tolerance, None);
 }

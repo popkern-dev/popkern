@@ -84,7 +84,7 @@ fn cube_recorded(m: &mut Model) -> Body {
 #[test]
 fn profiles_extrude_in_parity() {
     // rect
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     cube_recorded(&mut m);
     assert_parity("rect extrude", cube_direct(), m);
     // circle, placed
@@ -93,7 +93,7 @@ fn profiles_extrude_in_parity() {
         .at(0.4, -0.2)
         .extrude(0.8)
         .expect("circle");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::xy_at(0.3))
         .circle(0.35)
         .at(0.4, -0.2)
@@ -113,7 +113,7 @@ fn profiles_extrude_in_parity() {
         .polygon(&hex)
         .extrude(0.5)
         .expect("hex");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .polygon(&hex)
         .sketch("hex")
@@ -130,7 +130,7 @@ fn profiles_extrude_in_parity() {
         .close()
         .extrude(0.4)
         .expect("path");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .path(0.0, 0.0)
         .line_to(2.0, 0.0)
@@ -149,7 +149,7 @@ fn dressups_in_parity() {
     let direct = cube_direct()
         .fillet(0.1, |e| e.straight().direction(Dir::Z))
         .expect("fillet");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = cube_recorded(&mut m);
     cube.fillet(&mut m, edges().straight().direction(Dir::Z), 0.1)
         .expect("fillet");
@@ -158,7 +158,7 @@ fn dressups_in_parity() {
     let direct = cube_direct()
         .chamfer(0.1, |e| e.straight().at_height(1.0))
         .expect("chamfer");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = cube_recorded(&mut m);
     cube.chamfer(&mut m, edges().straight().at_height(1.0), 0.1)
         .expect("chamfer");
@@ -167,7 +167,7 @@ fn dressups_in_parity() {
     let direct = cube_direct()
         .shell(0.1, |f| f.facing(Dir::Z))
         .expect("shell");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = cube_recorded(&mut m);
     cube.shell(
         &mut m,
@@ -185,7 +185,7 @@ fn booleans_and_transforms_in_parity() {
     let direct = cube_direct()
         .union(&cube_direct().translate(0.5, 0.0, 0.0).expect("t"))
         .expect("union");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let a = cube_recorded(&mut m);
     let b = m
         .tool(|m| {
@@ -204,7 +204,7 @@ fn booleans_and_transforms_in_parity() {
                 .expect("peg"),
         )
         .expect("subtract");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let a = cube_recorded(&mut m);
     let peg = m
         .tool(|m| {
@@ -220,7 +220,7 @@ fn booleans_and_transforms_in_parity() {
     let direct = cube_direct()
         .rotate_z(30.0_f64.to_radians())
         .expect("rotate");
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = cube_recorded(&mut m);
     cube.rotate(
         &mut m,
@@ -236,7 +236,7 @@ fn booleans_and_transforms_in_parity() {
 
 #[test]
 fn labels_bind_selections_and_renames_change_nothing() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = cube_recorded(&mut m);
     // Label the top face and one vertical edge, then select through the labels.
     let top = m
@@ -293,7 +293,7 @@ fn labels_bind_selections_and_renames_change_nothing() {
     let _ = filleted;
     // A label-bound face selection resolves after replay.
     let by_label = faces().labeled("top");
-    let mut again = Model::new();
+    let mut again = Model::new().unit(popkern_history::unit::Unit::Meters);
     again
         .profile(Plane::XY)
         .rect(1.0, 1.0)

@@ -32,7 +32,12 @@ pub(crate) fn newton_refine(
             (p2.x, p2.y, p2.z),
             tolerance.linear() * tolerance.linear(),
         ) {
-            return Some((t1, t2, p1));
+            // Within the tolerance is not on the crossing: two seeds
+            // stopped there land up to a tolerance apart on each side
+            // and read as two hits. A few more steps (quadratic, each
+            // kept only while it closes the gap) stand it on the
+            // crossing.
+            return Some(polish(curve1, curve2, (t1, t2), p1, p2));
         }
 
         let d1 = curve1.derivative_at(t1, 1);
@@ -59,6 +64,40 @@ pub(crate) fn newton_refine(
         t2 -= dt2;
     }
     None
+}
+
+/// Up to three Newton steps past the tolerance gate, each kept only while
+/// it closes the gap between the curves.
+fn polish(
+    curve1: &CurveGeometry,
+    curve2: &CurveGeometry,
+    (mut t1, mut t2): (f64, f64),
+    mut p1: Point3,
+    p2: Point3,
+) -> (f64, f64, Point3) {
+    let mut gap = p1.distance_to(&p2);
+    for _ in 0..3 {
+        if gap == 0.0 {
+            break;
+        }
+        let f = curve1.point_at(t1) - curve2.point_at(t2);
+        let d1 = curve1.derivative_at(t1, 1);
+        let d2 = curve2.derivative_at(t2, 1);
+        let (a, b, d) = (d1.dot(&d1), -d1.dot(&d2), d2.dot(&d2));
+        let det = a * d - b * b;
+        if !det.is_normal() {
+            break;
+        }
+        let (r1, r2) = (d1.dot(&f), -d2.dot(&f));
+        let (n1, n2) = (t1 - (d * r1 - b * r2) / det, t2 - (a * r2 - b * r1) / det);
+        let (q1, q2) = (curve1.point_at(n1), curve2.point_at(n2));
+        let next = q1.distance_to(&q2);
+        if next.partial_cmp(&gap) != Some(std::cmp::Ordering::Less) {
+            break;
+        }
+        (t1, t2, p1, gap) = (n1, n2, q1, next);
+    }
+    (t1, t2, p1)
 }
 
 #[cfg(test)]

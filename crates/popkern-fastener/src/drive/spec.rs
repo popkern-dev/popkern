@@ -140,7 +140,7 @@ impl DriveSpec {
             size,
             width: None,
             pin: false,
-            millimetre: 1.0,
+            millimetre: crate::METRES_PER_MM,
         }
     }
 
@@ -163,13 +163,27 @@ impl DriveSpec {
         super::bit::default_depth(self)
     }
 
+    /// This drive with its lengths expressed in another unit,
+    /// `units_per_millimetre` of them to the millimetre.
+    pub fn in_length_unit(self, units_per_millimetre: f64) -> DriveSpec {
+        // Back to millimetres first, then out: a designation's published
+        // size reads back exactly (4.5 mm held as metres reads 4.5).
+        let rescale = |v: f64| v / self.millimetre * units_per_millimetre;
+        DriveSpec {
+            size: rescale(self.size),
+            width: self.width.map(rescale),
+            millimetre: units_per_millimetre,
+            ..self
+        }
+    }
+
     /// Set the model units one millimetre spans.
     pub fn with_millimetre(mut self, millimetre: f64) -> DriveSpec {
         self.millimetre = millimetre;
         self
     }
 
-    /// Parse a designation, in millimetres: `"PH2"`, `"PZ2"`, `"T25"`,
+    /// Parse a designation (read in millimetres, held in metres): `"PH2"`, `"PZ2"`, `"T25"`,
     /// `"TR25"` (with pin), `"H5"`, `"SQ2"`, `"SL5.5"`, `"SL1.0x5.5"`
     /// (thickness × width), `"TA20"`, `"P5"`.
     ///
@@ -178,6 +192,17 @@ impl DriveSpec {
     /// [`FastenerError::UnknownDesignation`] naming the sizes the style
     /// has.
     pub fn parse(designation: &str) -> Result<DriveSpec, FastenerError> {
+        Self::parse_mm(designation).map(|d| {
+            DriveSpec {
+                millimetre: 1.0,
+                ..d
+            }
+            .in_length_unit(crate::METRES_PER_MM)
+        })
+    }
+
+    /// [`DriveSpec::parse`] with lengths left in millimetres.
+    fn parse_mm(designation: &str) -> Result<DriveSpec, FastenerError> {
         let text = designation.trim().to_ascii_uppercase();
         let split = text
             .find(|c: char| !c.is_ascii_alphabetic())

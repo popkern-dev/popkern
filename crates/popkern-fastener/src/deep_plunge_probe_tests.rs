@@ -23,7 +23,7 @@ use crate::thread_form::{self, internal_bore_radius, internal_ridge};
 #[test]
 fn deep_plunge_chamfer_on_perpendicular_plate() {
     let tolerance = Tolerance::default();
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let clearance = 0.15;
     let ridge = internal_ridge(&spec, clearance).expect("ridge");
     let r_bore = internal_bore_radius(&spec, clearance);

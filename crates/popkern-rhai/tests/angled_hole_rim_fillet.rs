@@ -48,7 +48,7 @@ fn block(tilt_deg: f64, roll: usize, fillet: Option<&str>) -> String {
         })
         .unwrap_or_default();
     format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let b = m.profile(xy()).rect(40.0, 40.0).sketch(\"s\").extrude(blind(20.0));\n\
          let d = m.tool(|t| t.profile(plane_at([0.0, 0.0, 30.0], [{ax}, {ay}, {az}])).circle(5.0).sketch(\"h\").extrude(blind(60.0)));\n\
          b = b.subtract(d, #{{ label: \"hole\" }});\n{rim}m"

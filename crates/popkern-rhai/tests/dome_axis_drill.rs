@@ -48,7 +48,7 @@ fn script(turn: &str, drilled: bool) -> String {
         ""
     };
     format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let body = m.profile(xz()).path(0.0, 0.0).line_to(1.0, 0.0).line_to(1.0, 2.0)
     .arc_to([0.70710678118654752, 2.70710678118654752], [0.0, 3.0]).close()
     .sketch("dome").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle()){turn};
@@ -289,7 +289,7 @@ fn a_cavity_inside_the_dome_serves_winding_honest_upright_and_turned() {
     std::fs::create_dir_all(&out_dir).expect("output dir");
     for (label, turn) in [("upright", ""), ("turned", TURN)] {
         let src = format!(
-            r#"let m = model();
+            r#"let m = model(#{{ unit: `m` }});
 let body = m.profile(xz()).path(0.0, 0.0).line_to(1.0, 0.0).line_to(1.0, 2.0)
     .arc_to([0.70710678118654752, 2.70710678118654752], [0.0, 3.0]).close()
     .sketch("dome").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle()){turn};

@@ -8,7 +8,7 @@ use popkern_core::tolerance::Tolerance;
 
 fn volume(side: &str) -> f64 {
     let source = format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let p = m.profile(xy()).path(5.0, 0.0).arc_to([0.0, 5.0], [-5.0, 0.0]).line_to(5.0, 0.0).close()\n\
              .sketch(\"half_disc\").extrude(blind(10.0));\n\
          p = p.remove_faces(faces().kind(\"plane\"));\n\

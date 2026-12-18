@@ -83,7 +83,7 @@ fn mesh_signature(part: &Part) -> (usize, usize, Vec<[i64; 3]>) {
 #[test]
 fn boss_plate_recorded_is_mesh_identical_to_the_direct_build() {
     let reference = direct();
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let started = std::time::Instant::now();
     let body = recorded(&mut m);
     let record_time = started.elapsed();
@@ -116,7 +116,7 @@ fn boss_plate_recorded_is_mesh_identical_to_the_direct_build() {
 
 #[test]
 fn every_literal_became_an_editable_feature_parameter() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     recorded(&mut m);
     let params = m.tree().parameters();
     let names: Vec<String> = params
@@ -144,7 +144,7 @@ fn every_literal_became_an_editable_feature_parameter() {
 
 #[test]
 fn save_open_replay_round_trips() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     recorded(&mut m);
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("boss_plate_parity");
     std::fs::create_dir_all(&dir).expect("dir");
@@ -193,7 +193,7 @@ fn save_open_replay_round_trips() {
 
 #[test]
 fn a_declined_feature_leaves_the_document_untouched() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = m
         .profile(Plane::XY)
         .rect(1.0, 1.0)
@@ -221,7 +221,7 @@ fn a_declined_feature_leaves_the_document_untouched() {
 
 #[test]
 fn empty_selection_is_a_structured_error() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let cube = m
         .profile(Plane::XY)
         .rect(1.0, 1.0)

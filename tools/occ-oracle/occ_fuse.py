@@ -30,6 +30,9 @@ def load(path):
     from OCP.STEPControl import STEPControl_Reader
 
     reader = STEPControl_Reader()
+    from occ_check import read_in_metres
+
+    read_in_metres()
     if reader.ReadFile(path) != 1:
         raise SystemExit(json.dumps({"done": False, "error": f"cannot read {path}"}))
     reader.TransferRoots()

@@ -55,7 +55,7 @@ fn rounded_box_top_rim_fillets_as_one_chain() {
     for r in [1.0, 3.0, 7.0] {
         let source = format!(
             r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(60.0, 40.0).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z"), 8.0, #{{ label: "corners" }});
 b = b.fillet(edges().at_height(20.0), {r:?}, #{{ label: "top_rim" }});
@@ -73,7 +73,7 @@ fn rounded_pocket_floor_rim_fillets_as_one_concave_chain() {
     for r in [1.0, 2.0, 5.0] {
         let source = format!(
             r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(80.0, 60.0).sketch("block").extrude(blind(20.0));
 let pocket = m.tool(|t| {{
     let p = t.profile(xy_at(8.0)).rect(50.0, 30.0).sketch("pocket").extrude(blind(20.0));
@@ -117,7 +117,7 @@ fn cylinder_tee_saddle_fillets_as_one_chain() {
                 .unwrap_or_default();
             format!(
                 r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let main = m.profile(xy()).circle(40.0).sketch("main").extrude(blind(120.0));
 let branch = m.tool(|t| t.profile(yz()).circle({rb:?}).at(0.0, 60.0).sketch("branch").extrude(blind(100.0)));
 let b = main.union(branch, #{{ label: "tee" }});
@@ -165,7 +165,7 @@ fn offset_axis_tee_saddle_fillets_with_junctions_slid_onto_the_seam() {
             .unwrap_or_default();
         format!(
             r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let main = m.profile(xy()).circle(40.0).sketch("main").extrude(blind(120.0));
 let branch = m.tool(|t| t.profile(yz()).circle(30.0).at(5.0, 60.0).sketch("branch").extrude(blind(100.0)));
 let b = main.union(branch, #{{ label: "tee" }});

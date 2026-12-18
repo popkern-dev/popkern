@@ -58,10 +58,11 @@ impl Model {
     pub fn with_tolerance(tolerance: Tolerance) -> Model {
         let mut tree = FeatureTree::new();
         tree.set_build_tolerance(Some(tolerance));
+        tree.set_length_unit(Unit::Millimeters);
         Model {
             tree,
             tolerance,
-            unit: Unit::Meters,
+            unit: Unit::Millimeters,
             active: None,
             pending_counter: 0,
             geometry_current: true,
@@ -106,10 +107,13 @@ impl Model {
             .last()
             .and_then(|&id| tree.feature(id))
             .map(|n| n.body);
+        // A document saved before its unit was recorded was authored in
+        // millimetres (or declared otherwise, which only new literals read).
+        let unit = tree.length_unit().unwrap_or(Unit::Millimeters);
         Ok(Model {
             tree,
             tolerance,
-            unit: Unit::Meters,
+            unit,
             active,
             pending_counter: 0,
             geometry_current: true,

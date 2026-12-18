@@ -7,32 +7,17 @@ use crate::error::ScriptError;
 use crate::model::Model;
 
 impl Model {
-    /// Set the length unit new literals are recorded in.
-    ///
-    /// The build tolerance is a length like any other literal, so it
-    /// follows the unit (PK-462): a document's tolerance means the
-    /// same fraction of its geometry whatever unit it is authored in.
-    /// A mm model with the default tolerance builds at 1e-6 mm (1e-9
-    /// m) — at 1e-6 m an M6 thread ran with a tolerance 1000x coarser
-    /// relative to its features than the same part authored in mm
-    /// magnitudes, and every weld gate landed at feature scale.
+    /// Set the length unit new literals are recorded in: every length
+    /// crosses into the kernel converted to metres (`Unit::to_si`). The
+    /// resolution is the kernel's, not the document's
+    /// (docs/architecture/fixed-resolution.md).
     pub fn unit(mut self, unit: Unit) -> Model {
-        let factor = |u: Unit| match u {
-            Unit::Meters | Unit::Millimeters | Unit::Centimeters | Unit::Inches => {
-                Some(u.to_si(1.0))
-            }
-            _ => None,
-        };
-        if let (Some(from), Some(to)) = (factor(self.unit), factor(unit)) {
-            let linear = self.tolerance.linear() * to / from;
-            self.tolerance = self.tolerance.with_linear(linear);
-            self.tree.set_build_tolerance(Some(self.tolerance));
-        }
         self.unit = unit;
+        self.tree.set_length_unit(unit);
         self
     }
 
-    /// The length unit literals are recorded in (default metres).
+    /// The length unit literals are recorded in (default millimetres).
     pub fn length_unit(&self) -> Unit {
         self.unit
     }
@@ -56,23 +41,10 @@ impl Model {
         })
     }
 
-    /// The STEP representation context this document's lengths are
-    /// declared in (PK-462). A mm, cm or inch document stores true SI
-    /// lengths and declares metres, so a consumer reads an M6 as 6 mm;
-    /// declaring millimetres made it 0.006 mm. A metre (default-unit)
-    /// document keeps the millimetre declaration of its
-    /// millimetre-magnitude convention. The uncertainty is the
-    /// document's own tolerance.
+    /// The STEP representation context: the kernel's (metres, its
+    /// resolution), the coordinates written as the kernel holds them.
     fn step_context(&self) -> popkern_io::RepresentationContext {
-        let mut context = popkern_io::RepresentationContext::default();
-        if matches!(
-            self.unit,
-            Unit::Millimeters | Unit::Centimeters | Unit::Inches
-        ) {
-            context.length_unit = popkern_io::LengthUnit::Metre;
-            context.uncertainty = self.tolerance.linear();
-        }
-        context
+        popkern_io::RepresentationContext::default()
     }
 
     /// The whole model as STEP Part 21 bytes with `name` as the

@@ -22,13 +22,14 @@ fn volume(outcome: popkern_rhai::RunOutcome) -> f64 {
     popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume")
 }
 
-/// What `recess` takes out of the body `b` that `body` makes.
+/// What `recess` takes out of the body `b` that `body` makes, in mm³
+/// (the scripts are in millimetres; the kernel holds metres).
 fn removed(body: &str, recess: &str) -> f64 {
     let whole = volume(run(&format!("let m = model();\n{body}\nm")));
     let cut = volume(run(&format!(
         "let m = model();\n{body}\nb = b.{recess};\nm.assert_watertight();\nm"
     )));
-    whole - cut
+    (whole - cut) * 1e9
 }
 
 /// A wavy free-form top, a spline wall, a bore, a ring's outside and a
@@ -102,7 +103,7 @@ fn a_recess_follows_its_size_and_its_face() {
     let script = |side: f64, across: f64| {
         format!(
             r#"
-let m = model();
+let m = model(#{{ unit: "m" }});
 m.param("side", 20.0, "m");
 m.param("across", 4.0, "m");
 let b = m.box(p("side"), p("side"), 10.0);
@@ -157,7 +158,7 @@ m"#);
     assert!(!emitted.contains("clearance: 0.0"), "{emitted}");
     let part = model.to_part().expect("part");
     let first = popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume");
-    assert!((volume(run(&emitted)) - first).abs() < 1e-9);
+    assert!((volume(run(&emitted)) - first).abs() <= 1e-12 * first);
 }
 
 /// The faces and edges a recess leaves keep their names, so the next

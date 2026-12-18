@@ -15,7 +15,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn boxed(w: f64, d: f64, h: f64, r: f64) -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let plate = m
         .profile(Plane::XY)
         .rect(w, d)

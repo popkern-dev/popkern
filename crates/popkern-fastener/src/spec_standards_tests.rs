@@ -4,7 +4,7 @@ use crate::standards::{self, ClearanceFit};
 /// The same M6 at millimetre magnitudes and in SI metres.
 fn both() -> (ThreadSpec, ThreadSpec) {
     let mm = match ThreadSpec::parse("M6") {
-        Ok(s) => s,
+        Ok(s) => s.in_length_unit(1.0),
         Err(e) => panic!("{e}"),
     };
     let si =

@@ -280,7 +280,8 @@ impl Part {
             PartError::NotApplicable(format!("cannot create '{}': {e}", path.display()))
         })?;
         let mut writer = std::io::BufWriter::new(file);
-        popkern_mesh::export_obj(&mesh, &mut writer).map_err(|source| PartError::Mesh { source })
+        popkern_mesh::export_obj(&in_millimetres(mesh), &mut writer)
+            .map_err(|source| PartError::Mesh { source })
     }
 
     /// Export the tessellated part as STL (binary by default).
@@ -290,7 +291,25 @@ impl Part {
     /// [`PartError::Mesh`] on tessellation or write failure.
     pub fn export_stl(&self, path: impl AsRef<std::path::Path>) -> Result<(), PartError> {
         let path = path.as_ref();
-        let mesh = self.mesh(&self.gate_tessellation())?;
+        let mesh = in_millimetres(self.mesh(&self.gate_tessellation())?);
         popkern_mesh::export_stl(&mesh, path, true).map_err(|source| PartError::Mesh { source })
     }
+}
+
+/// `mesh` (kernel metres) in millimetres, the unit OBJ and STL files are
+/// read in: positions scaled, normals unchanged.
+fn in_millimetres(mesh: popkern_mesh::TriMesh) -> popkern_mesh::TriMesh {
+    let vertices = mesh
+        .vertices
+        .into_iter()
+        .map(|v| popkern_mesh::MeshVertex {
+            position: popkern_core::geometry::Point3::new(
+                v.position.x * 1000.0,
+                v.position.y * 1000.0,
+                v.position.z * 1000.0,
+            ),
+            ..v
+        })
+        .collect();
+    popkern_mesh::TriMesh { vertices, ..mesh }
 }

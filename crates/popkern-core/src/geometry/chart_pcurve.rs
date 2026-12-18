@@ -18,6 +18,10 @@ use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::tolerance::Tolerance;
 
+/// Polyline length from which a fit still over the gate tries the
+/// cubic Hermite fit before doubling again.
+const HERMITE_FROM: usize = 257;
+
 /// Fit the chart image of `curve` over `range` on `surface` as a
 /// co-parameterized degree-1 NURBS.
 ///
@@ -89,9 +93,12 @@ pub fn fit_chart_pcurve(
             let on_surface = surface.point_at(u, v);
             worst = worst.max(on_surface.distance_to(&curve.point_at(t_mid)));
         }
-        if worst > gate && n >= 4097 {
-            // The cap reached with the sag past the tolerance: the cubic
-            // whose error falls with the fourth power of the step.
+        if worst > gate && n >= HERMITE_FROM {
+            // Past a few hundred chords with the sag still over the
+            // tolerance: the cubic, whose error falls with the fourth
+            // power of the step, before polylines thousands long (at the
+            // metre kernel's 1e-8 a unit arc needs more than 4097
+            // chords).
             let chart = |t: f64, near: Option<(f64, f64)>| {
                 let (u, v) = project_point_to_uv(surface, &curve.point_at(t))?;
                 Some((

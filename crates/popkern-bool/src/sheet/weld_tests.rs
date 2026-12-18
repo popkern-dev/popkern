@@ -47,9 +47,9 @@ fn weld_leaves_distinct_vertices_untouched() {
 
 #[test]
 fn weld_transitive_merge_via_middle_vertex() {
-    // Three vertices: A at (0,0,0), B at (1e-7, 0, 0), C at (2e-7, 0, 0).
-    // With default tol.linear() == 1e-6, A-B is within tol, B-C is
-    // within tol, A-C is within tol. All three collapse into one.
+    // Three vertices: A at the origin, B a tenth of a tolerance along x,
+    // C two tenths: A-B, B-C and A-C are each within the tolerance. All
+    // three collapse into one.
     let tol = Tolerance::default();
     let mut brep = BRep::new(tol);
     brep.vertices.insert(popkern_core::topology::Vertex {
@@ -59,13 +59,13 @@ fn weld_transitive_merge_via_middle_vertex() {
         tolerance: None,
     });
     brep.vertices.insert(popkern_core::topology::Vertex {
-        position: Point3::new(1e-7, 0.0, 0.0),
+        position: Point3::new(0.1 * popkern_core::resolution::LINEAR, 0.0, 0.0),
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
     brep.vertices.insert(popkern_core::topology::Vertex {
-        position: Point3::new(2e-7, 0.0, 0.0),
+        position: Point3::new(0.2 * popkern_core::resolution::LINEAR, 0.0, 0.0),
         outgoing: Default::default(),
         name: None,
         tolerance: None,

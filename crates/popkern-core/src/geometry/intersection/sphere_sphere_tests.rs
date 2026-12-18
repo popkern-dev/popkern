@@ -71,9 +71,10 @@ fn balls_passing_into_each_other_by_under_the_tolerance_touch() {
             .len()
     };
     // Outside: centres 6 apart less the overlap.
-    assert_eq!(curves(6.0 - 0.5e-6, 3.0), 0);
-    assert_eq!(curves(6.0 - 2e-6, 3.0), 1);
+    let l = tol.linear();
+    assert_eq!(curves(6.0 - 0.5 * l, 3.0), 0);
+    assert_eq!(curves(6.0 - 2.0 * l, 3.0), 1);
     // Inside: a ball of radius 1 against the inside of radius 3.
-    assert_eq!(curves(2.0 + 0.5e-6, 1.0), 0);
-    assert_eq!(curves(2.0 + 2e-6, 1.0), 1);
+    assert_eq!(curves(2.0 + 0.5 * l, 1.0), 0);
+    assert_eq!(curves(2.0 + 2.0 * l, 1.0), 1);
 }

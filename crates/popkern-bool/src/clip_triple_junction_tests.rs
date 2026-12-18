@@ -50,9 +50,10 @@ fn refines_onto_the_three_plane_point_and_respects_the_cap() {
         v_axis,
     };
     let exact = Point3::new(1.0, 1.0, 0.48);
-    // A seed slid 5e-3 along the edge — the amplified near-tangent
-    // crossing class this refinement retires.
-    let seed = Point3::new(1.0, 1.0, 0.48 + 5.0e-3);
+    // A seed slid 5000 tolerances along the edge (5e-3 at the 1e-6 it
+    // was measured at) — the amplified near-tangent crossing class this
+    // refinement retires.
+    let seed = Point3::new(1.0, 1.0, 0.48 + 5000.0 * tolerance.linear());
     let refined = refine_to_triple_point(&brep, eh, &plane, seed, &tolerance);
     assert!(
         refined.distance_to(&exact) < 1e-9,

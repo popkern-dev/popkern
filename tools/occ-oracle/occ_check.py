@@ -66,6 +66,7 @@ def check_file(path, self_interference=False):
     report = {"file": path}
 
     reader = STEPControl_Reader()
+    read_in_metres()
     status = reader.ReadFile(path)
     report["reader_status"] = str(status)
     if status != IFSelect_RetDone:
@@ -155,7 +156,7 @@ def check_file(path, self_interference=False):
 
     report["overall_valid"] = BRepCheck_Analyzer(shape).IsValid()
 
-    BRepMesh_IncrementalMesh(shape, 0.1, False, 0.5, True)
+    BRepMesh_IncrementalMesh(shape, 1e-4, False, 0.5, True)
     free_bounds = ShapeAnalysis_FreeBounds(shape)
     closed = free_bounds.GetClosedWires()
     opened = free_bounds.GetOpenWires()
@@ -208,6 +209,15 @@ def check_file(path, self_interference=False):
     )
     report["passed"] = passed
     return report, passed
+
+
+def read_in_metres():
+    """Read STEP lengths into metres, the kernel's unit: OCC converts to
+    millimetres by default (xstep.cascade.unit), so its volumes and
+    placements would read 1e9 and 1e3 times the kernel's."""
+    from OCP.Interface import Interface_Static
+
+    Interface_Static.SetCVal_s("xstep.cascade.unit", "M")
 
 
 def cache_key(path, self_interference):

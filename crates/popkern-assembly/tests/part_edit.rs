@@ -12,7 +12,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn block(height: f64) -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .rect(1.0, 0.5)
         .sketch("block")
@@ -84,7 +84,7 @@ fn a_refused_edit_leaves_the_assembly_as_it_was() {
     let before = asm.tree();
     // No body.
     assert!(matches!(
-        asm.replace_part_model(id, Model::new()),
+        asm.replace_part_model(id, Model::new().unit(popkern_history::unit::Unit::Meters)),
         Err(AssemblyError::EmptyDefinition { .. })
     ));
     // The mated face no longer has its name: the mates cannot solve.

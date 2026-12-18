@@ -237,12 +237,16 @@ fn si_prefix(prefix: &str) -> Option<f64> {
     })
 }
 
-/// Convert a mapped document from the file's length unit to
-/// millimetres: every solid scaled by `mm_per_length` (radii, pcurve
+/// Kernel length units (metres) per millimetre: the reader resolves file
+/// units to millimetres, the kernel holds metres.
+pub(crate) const KERNEL_PER_MM: f64 = 1e-3;
+
+/// Convert a mapped document from the file's length unit to the kernel's
+/// (metres): every solid scaled by `kernel_per_length` (radii, pcurve
 /// lengths and tolerances with it) and every occurrence placement's
 /// translation scaled the same way (`S ∘ T ∘ S⁻¹`), so shared
 /// representations stay shared.
-pub(crate) fn convert_lengths_to_mm(
+pub(crate) fn convert_lengths_to_kernel(
     products: &mut [crate::step::document::StepProductNode],
     mm_per_length: f64,
     log: &mut DiagnosticLog,
@@ -251,11 +255,12 @@ pub(crate) fn convert_lengths_to_mm(
     use popkern_math::hash::FastHashMap as HashMap;
     use std::sync::Arc;
 
-    if mm_per_length == 1.0 {
+    let kernel_per_length = mm_per_length * KERNEL_PER_MM;
+    if kernel_per_length == 1.0 {
         return;
     }
-    let scale = Transform3::scale_uniform(mm_per_length);
-    let unscale = Transform3::scale_uniform(1.0 / mm_per_length);
+    let scale = Transform3::scale_uniform(kernel_per_length);
+    let unscale = Transform3::scale_uniform(1.0 / kernel_per_length);
     let mut converted: HashMap<
         *const crate::step::document::ShapeRep,
         Arc<crate::step::document::ShapeRep>,
@@ -269,7 +274,7 @@ pub(crate) fn convert_lengths_to_mm(
             }
             let mut rep = (**shape).clone();
             for solid in rep.solids.iter_mut() {
-                match scale_solid(solid, &scale, mm_per_length) {
+                match scale_solid(solid, &scale, kernel_per_length) {
                     Ok(scaled) => *solid = scaled,
                     Err(e) => log.error(
                         Phase::MapGeometry,

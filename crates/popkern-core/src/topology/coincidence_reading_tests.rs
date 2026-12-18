@@ -10,9 +10,9 @@ fn precise_vertices_meet_within_the_linear_tolerance() {
     let (a, c) = (vs.next().unwrap(), vs.next().unwrap());
     let pa = b.vertices[a].position;
     b.vertices[c].position = pa;
-    b.vertices[c].position.x += 0.9e-6;
+    b.vertices[c].position.x += 0.9 * Tolerance::default().linear();
     assert!(b.vertices_coincide(a, c));
-    b.vertices[c].position.x = pa.x + 1.1e-6;
+    b.vertices[c].position.x = pa.x + 1.1 * Tolerance::default().linear();
     assert!(!b.vertices_coincide(a, c));
 }
 

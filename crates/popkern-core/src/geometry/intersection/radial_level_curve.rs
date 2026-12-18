@@ -52,6 +52,8 @@ const COARSE_STATIONS: usize = 33;
 /// interpolation error at this density is orders below the honesty
 /// band on any radius the graze gate admits.
 const SAMPLES_PER_WRAP: usize = 256;
+/// Densest trace the honesty band may ask for, per wrap.
+const MOST_SAMPLES_PER_WRAP: usize = 16 * SAMPLES_PER_WRAP;
 /// Hard station cap; a trace needing more declines (traced).
 const MAX_STATIONS: usize = 500_000;
 /// Minimum unwrapped chart excursion, in periods, for the arm to
@@ -286,118 +288,136 @@ fn trace_direction(
         }
     }
 
-    // Dense pass, re-run at higher density until the chart angle is
-    // unambiguous between neighbours (|Δθ| < π/2) — an unwrap through
-    // aliased stations would silently lose whole turns.
-    let mut n_dense = (8 * COARSE_STATIONS).max(SAMPLES_PER_WRAP / 4);
-    let traces = loop {
-        match dense_pass(wall, dir, s_range, r_range, n_r, n_dense, k, frame, graze) {
-            DensePass::Ok(traces) => {
-                let wraps = traces
-                    .iter()
-                    .map(|t| trace_wraps(t))
-                    .fold(0.0_f64, f64::max);
-                let want =
-                    ((wraps * SAMPLES_PER_WRAP as f64).ceil() as usize).max(SAMPLES_PER_WRAP / 4);
-                if want > MAX_STATIONS {
-                    trace_decline("station cap", k, wraps);
-                    return None;
+    // The trace's density: samples per wrap, doubled while the records
+    // miss the honesty band (the interpolated pcurves' error between
+    // samples falls with the fourth power of their spacing and does not
+    // scale with the resolution; at 1e-8 a coil wall needs more than
+    // 256 per wrap), up to MOST_SAMPLES_PER_WRAP.
+    let mut per_wrap = SAMPLES_PER_WRAP;
+    let (traces, records) = 'density: loop {
+        // Dense pass, re-run at higher density until the chart angle is
+        // unambiguous between neighbours (|Δθ| < π/2) — an unwrap through
+        // aliased stations would silently lose whole turns.
+        let mut n_dense = (8 * COARSE_STATIONS).max(per_wrap / 4);
+        let traces = loop {
+            match dense_pass(wall, dir, s_range, r_range, n_r, n_dense, k, frame, graze) {
+                DensePass::Ok(traces) => {
+                    let wraps = traces
+                        .iter()
+                        .map(|t| trace_wraps(t))
+                        .fold(0.0_f64, f64::max);
+                    let want = ((wraps * per_wrap as f64).ceil() as usize).max(per_wrap / 4);
+                    if want > MAX_STATIONS {
+                        trace_decline("station cap", k, wraps);
+                        return None;
+                    }
+                    if want as f64 > n_dense as f64 * 1.1 {
+                        n_dense = want;
+                        continue;
+                    }
+                    break traces;
                 }
-                if want as f64 > n_dense as f64 * 1.1 {
-                    n_dense = want;
-                    continue;
+                DensePass::Aliased => {
+                    n_dense = n_dense.checked_mul(4)?;
+                    if n_dense > MAX_STATIONS {
+                        trace_decline("aliasing cap", k, 0.0);
+                        return None;
+                    }
                 }
-                break traces;
+                DensePass::Decline => return None,
             }
-            DensePass::Aliased => {
-                n_dense = n_dense.checked_mul(4)?;
-                if n_dense > MAX_STATIONS {
-                    trace_decline("aliasing cap", k, 0.0);
-                    return None;
-                }
-            }
-            DensePass::Decline => return None,
-        }
-    };
+        };
 
-    // Multi-wrap scope: EVERY level curve must wrap beyond the gate,
-    // or the whole pair stays on the marching path (mixed emission is
-    // not a thing — the arm answers for the pair or not at all).
-    // Cones are exempt: the arm is their only path off the marcher's
-    // flank-end re-branching, and a chamfer's trace wraps about once.
-    for t in &traces {
-        if frame.slope == 0.0 && trace_wraps(t) <= MIN_WRAPS {
-            trace_decline("sub-wrap scope", k, trace_wraps(t));
-            return None;
-        }
-    }
-
-    // Emit: window-clip, seam-split, crease-split, fit, and verify
-    // every record.
-    let mut records = Vec::new();
-    for t in &traces {
-        let runs = split_trace(wall, dir, t, r_range, frame, cyl_v_range, tolerance);
-        let runs: Vec<Vec<MarchSample>> = runs
-            .into_iter()
-            .map(|run| {
-                run.iter()
-                    .map(|(sample, theta_branch)| make_sample(wall_first, sample, *theta_branch))
-                    .collect()
-            })
-            .collect();
-        // C0 crease crossings cut the runs too (PK-442 contract —
-        // a smooth fit across a faceted chart's corner rounds the
-        // true tangent break). No-op for smooth walls.
-        let runs =
-            crate::geometry::intersection::surface_surface_crease_split::split_samples_at_c0_creases(
-                runs, surface1, surface2, tolerance,
-            );
-        for samples in runs {
-            let chord: f64 = samples
-                .windows(2)
-                .map(|w| w[0].point.distance_to(&w[1].point))
-                .sum();
-            if samples.len() < 2 || chord <= tolerance.linear() {
-                continue;
-            }
-            match fit_march_samples(&samples, false) {
-                Ok(curve) => records.push((samples, curve)),
-                Err(_) => {
-                    trace_decline("record fit failed", k, 0.0);
-                    return None;
-                }
-            }
-        }
-    }
-    if records.is_empty() {
-        // Structure detected but everything clipped away: the level
-        // set lies outside the queried cylinder window — an exact
-        // empty answer.
-        return Some(Vec::new());
-    }
-    // Honesty gate: the fitted records must lie on the cylinder
-    // (analytic distance, serving-band scale) and their pcurves must
-    // track the 3D curve within the same-parameter drift bound that
-    // marched records live under (the 100×tol hull-gate scale — the
-    // two fits are independent least squares, so their
-    // parameterizations drift tangentially without either leaving
-    // its surface). A multi-turn wall chart amplifies pcurve fit
-    // error by its v-derivative (v ∈ [0,1] over the whole coil, so
-    // |∂S/∂v| is the coil length): on a drift violation the pcurves
-    // are refitted INTERPOLATING every exact sample, which removes
-    // the least-squares truncation the amplification magnifies. A
-    // record still off-band after that declines the whole arm.
-    let surface_band = GRAZE_BAND_FACTOR * tolerance.linear();
-    let drift_band = 100.0 * tolerance.linear();
-    for (samples, record) in &mut records {
-        if !record_on_surfaces(record, wall_first, wall, frame, surface_band, drift_band) {
-            radial_level_curve_emit::interpolate_pcurves(samples, record);
-            if !record_on_surfaces(record, wall_first, wall, frame, surface_band, drift_band) {
-                trace_decline("honesty band", k, 0.0);
+        // Multi-wrap scope: EVERY level curve must wrap beyond the gate,
+        // or the whole pair stays on the marching path (mixed emission is
+        // not a thing — the arm answers for the pair or not at all).
+        // Cones are exempt: the arm is their only path off the marcher's
+        // flank-end re-branching, and a chamfer's trace wraps about once.
+        for t in &traces {
+            if frame.slope == 0.0 && trace_wraps(t) <= MIN_WRAPS {
+                trace_decline("sub-wrap scope", k, trace_wraps(t));
                 return None;
             }
         }
-    }
+
+        // Emit: window-clip, seam-split, crease-split, fit, and verify
+        // every record.
+        let mut records = Vec::new();
+        for t in &traces {
+            let runs = split_trace(wall, dir, t, r_range, frame, cyl_v_range, tolerance);
+            let runs: Vec<Vec<MarchSample>> = runs
+                .into_iter()
+                .map(|run| {
+                    run.iter()
+                        .map(|(sample, theta_branch)| {
+                            make_sample(wall_first, sample, *theta_branch)
+                        })
+                        .collect()
+                })
+                .collect();
+            // C0 crease crossings cut the runs too (PK-442 contract —
+            // a smooth fit across a faceted chart's corner rounds the
+            // true tangent break). No-op for smooth walls.
+            let runs =
+            crate::geometry::intersection::surface_surface_crease_split::split_samples_at_c0_creases(
+                runs, surface1, surface2, tolerance,
+            );
+            for samples in runs {
+                let chord: f64 = samples
+                    .windows(2)
+                    .map(|w| w[0].point.distance_to(&w[1].point))
+                    .sum();
+                if samples.len() < 2 || chord <= tolerance.linear() {
+                    continue;
+                }
+                match fit_march_samples(&samples, false) {
+                    Ok(curve) => records.push((samples, curve)),
+                    Err(_) => {
+                        trace_decline("record fit failed", k, 0.0);
+                        return None;
+                    }
+                }
+            }
+        }
+        if records.is_empty() {
+            // Structure detected but everything clipped away: the level
+            // set lies outside the queried cylinder window — an exact
+            // empty answer.
+            return Some(Vec::new());
+        }
+        // Honesty gate: the fitted records must lie on the cylinder
+        // (analytic distance, serving-band scale) and their pcurves must
+        // track the 3D curve within the same-parameter drift bound that
+        // marched records live under (the 100×tol hull-gate scale — the
+        // two fits are independent least squares, so their
+        // parameterizations drift tangentially without either leaving
+        // its surface). A multi-turn wall chart amplifies pcurve fit
+        // error by its v-derivative (v ∈ [0,1] over the whole coil, so
+        // |∂S/∂v| is the coil length): on a drift violation the pcurves
+        // are refitted INTERPOLATING every exact sample, which removes
+        // the least-squares truncation the amplification magnifies. A
+        // record still off-band after that is traced densely again, and
+        // past the densest trace declines the whole arm. The pcurves are
+        // held to the curve's own band: the denser trace reaches it, and
+        // a record whose pcurves stray a hundred resolutions is a
+        // tolerant edge on every thread.
+        let surface_band = GRAZE_BAND_FACTOR * tolerance.linear();
+        let drift_band = surface_band;
+        for (samples, record) in &mut records {
+            if !record_on_surfaces(record, wall_first, wall, frame, surface_band, drift_band) {
+                radial_level_curve_emit::interpolate_pcurves(samples, record);
+                if !record_on_surfaces(record, wall_first, wall, frame, surface_band, drift_band) {
+                    if per_wrap < MOST_SAMPLES_PER_WRAP {
+                        per_wrap *= 2;
+                        continue 'density;
+                    }
+                    trace_decline("honesty band", k, 0.0);
+                    return None;
+                }
+            }
+        }
+        break (traces, records);
+    };
     if crate::trace::trace_enabled("radial-level") {
         let wraps = traces
             .iter()

@@ -19,11 +19,23 @@ pub(super) fn finalize_quality(
     surf_b: &SurfaceGeometry,
     tol: &Tolerance,
 ) -> Result<EdgeTriple, EdgeTripleError> {
-    let q = triple.verify(surf_a, surf_b, tol, 32).map_err(|_| {
-        EdgeTripleError::DegenerateSurfacePair {
-            reason: "post-construction verify failed",
+    // A fit short of the resolution is fitted again to it, once
+    // (`refit::refit_to_resolution`); still failing, the triple declines.
+    let failed = || EdgeTripleError::DegenerateSurfacePair {
+        reason: "post-construction verify failed",
+    };
+    let q = match triple.verify(surf_a, surf_b, tol, 32) {
+        Ok(q) => q,
+        Err(_) => {
+            triple = crate::geometry::edge_triple::refit::refit_to_resolution(
+                &triple, surf_a, surf_b, tol,
+            )
+            .ok_or_else(failed)?;
+            triple
+                .verify(surf_a, surf_b, tol, 32)
+                .map_err(|_| failed())?
         }
-    })?;
+    };
     let endpoint_err = endpoint_err_3d(&triple);
     triple.quality = EdgeTripleQuality {
         max_endpoint_error: endpoint_err,

@@ -22,6 +22,22 @@ pub fn float(v: f64) -> String {
     }
 }
 
+/// The value an emitted script spells for `si` in `unit`: the shortest
+/// decimal that reads back to exactly `si`. A millimetre literal held in
+/// metres converts back a rounding away from what was written
+/// (4.5 mm read 4.500000000000001); the shortest form rebuilds the same
+/// bits and reads as the author wrote it.
+pub fn display_value(unit: popkern_history::unit::Unit, si: f64) -> f64 {
+    let raw = unit.from_si(si);
+    if !raw.is_finite() {
+        return raw;
+    }
+    (0..17)
+        .filter_map(|digits| format!("{raw:.digits$e}").parse::<f64>().ok())
+        .find(|&candidate| unit.to_si(candidate) == si)
+        .unwrap_or(raw)
+}
+
 /// A quoted Rhai string literal.
 pub fn quoted(text: &str) -> String {
     format!("{text:?}")
@@ -65,7 +81,7 @@ pub fn scalar(tree: &FeatureTree, id: ParameterId, context: &str) -> Result<Stri
             "expr({})",
             quoted(&popkern_history::format_expression(expression, table))
         )),
-        None => Ok(float(param.unit.from_si(param.value))),
+        None => Ok(float(display_value(param.unit, param.value))),
     }
 }
 
@@ -94,7 +110,7 @@ fn literal_only(tree: &FeatureTree, b: &ScalarBinding, context: &str) -> Result<
                      coordinate has no spelling",
                 ));
             }
-            Ok(float(param.unit.from_si(param.value)))
+            Ok(float(display_value(param.unit, param.value)))
         }
     }
 }
@@ -229,7 +245,7 @@ pub fn plane(
         // The origin is recorded in SI; the script reads the model's unit.
         SketchPlaneDesc::Custom { origin, normal } => format!(
             "plane_at({}, {})",
-            vec3(origin.map(|c| model.length_unit().from_si(c))),
+            vec3(origin.map(|c| display_value(model.length_unit(), c))),
             vec3(*normal)
         ),
     })

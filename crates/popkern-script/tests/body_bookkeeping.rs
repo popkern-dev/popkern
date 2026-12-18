@@ -58,7 +58,7 @@ fn boss_plate_tool_bodies_by_label_match_the_direct_build() {
         )
         .expect("subtract");
 
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let plate = plate(&mut m);
     let boss = m
         .tool(|m| {
@@ -117,7 +117,7 @@ fn boss_plate_tool_bodies_by_label_match_the_direct_build() {
 #[test]
 fn the_receiver_is_the_body_the_op_is_called_on() {
     // Three bodies; union the second INTO the third, leaving the first alone.
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let a = plate(&mut m);
     let b = m
         .tool(|m| {
@@ -154,7 +154,7 @@ fn the_receiver_is_the_body_the_op_is_called_on() {
 
 #[test]
 fn raw_bodies_are_bodies() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let plate = plate(&mut m);
     let cube =
         popkern_core::topology::BRep::unit_cube(popkern_core::tolerance::Tolerance::default())

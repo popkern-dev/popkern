@@ -112,9 +112,10 @@ fn a_rounded_cube_seventy_tolerances_across_serves_exact_and_fast() {
 /// corner-resolution error.
 #[test]
 fn a_corner_radius_inside_the_tolerance_declines_fast() {
-    let (s, r) = (0.0016, 5e-7);
+    // Half a resolution.
+    let (s, r) = (0.0016, 5e-9);
     let source = format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let h = {s} / 2.0;\n\
          let die = m.profile(xy_at(-h)).rect({s}, {s}).sketch(\"block\").extrude(blind({s}));\n\
          die = die.fillet(edges(), {r}, #{{ label: \"rounds\" }});\nm"
@@ -145,7 +146,7 @@ fn a_tiny_rounded_cube_at_a_fine_tolerance_serves_exact() {
     let s = 0.0016 * (1e-6 / 1e-7);
     let r = 0.04375 * s;
     let source = format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let h = {s} / 2.0;\n\
          let die = m.profile(xy_at(-h)).rect({s}, {s}).sketch(\"block\").extrude(blind({s}));\n\
          die = die.fillet(edges(), {r}, #{{ label: \"rounds\" }});\nm"
@@ -177,7 +178,7 @@ fn a_tiny_rounded_cube_serves_at_coarse_tolerances() {
         let s = 0.0016 * (1e-6 / tolerance);
         let r = 0.04375 * s;
         let source = format!(
-            "let m = model();\n\
+            "let m = model(#{{ unit: `m` }});\n\
              let h = {s} / 2.0;\n\
              let die = m.profile(xy_at(-h)).rect({s}, {s}).sketch(\"block\").extrude(blind({s}));\n\
              die = die.fillet(edges(), {r}, #{{ label: \"rounds\" }});\nm"

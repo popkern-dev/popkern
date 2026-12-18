@@ -292,8 +292,8 @@ fn a_plane_and_a_cylinder_are_cleared_only_when_apart() {
             true,
         ),
         (
-            "lying 1e-7 above",
-            cylinder_at(1.0, 4.0, along_x, Vec3::new(-2.0, 0.0, 3.0 + 1e-7)),
+            "lying a tenth of a tolerance above",
+            cylinder_at(1.0, 4.0, along_x, Vec3::new(-2.0, 0.0, 3.0 + 1e-9)),
             false,
         ),
     ];

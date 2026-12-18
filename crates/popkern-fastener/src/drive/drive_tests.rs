@@ -24,7 +24,7 @@ fn designations_name_the_published_sizes() {
         ("TA20", DriveStyle::Triangle, 2.0, None, false),
         ("P5", DriveStyle::Pentalobe, 1.2, None, false),
     ] {
-        let spec = DriveSpec::parse(text).expect(text);
+        let spec = DriveSpec::parse(text).expect(text).in_length_unit(1.0);
         assert_eq!(
             (spec.style, spec.size, spec.width, spec.pin),
             (style, size, width, pin),
@@ -67,7 +67,7 @@ fn every_style_spells_itself() {
 fn torx_outlines_touch_both_diameters_smoothly() {
     for &(number, a, b) in TORX {
         for clearance in [0.0, 0.02 * a] {
-            let spec = DriveSpec::new(DriveStyle::Torx, a);
+            let spec = DriveSpec::new(DriveStyle::Torx, a).with_millimetre(1.0);
             let Ok(Some(ProfileShape::Path { start, segments })) = outline(&spec, clearance) else {
                 panic!("T{number} has an outline");
             };
@@ -186,12 +186,18 @@ fn phillips_sections_give_the_thickest_published_wing() {
 
 #[test]
 fn drives_that_cannot_exist_are_refused() {
-    let hex = DriveSpec::new(DriveStyle::Hex, 5.0);
+    let hex = DriveSpec::new(DriveStyle::Hex, 5.0).with_millimetre(1.0);
     for bad in [
         hex.with_width(1.0),
-        DriveSpec::new(DriveStyle::Phillips, 6.0).with_pin(),
-        DriveSpec::new(DriveStyle::TorqSet, 5.0).with_width(2.5),
-        DriveSpec::new(DriveStyle::Spanner, 5.0).with_width(5.0),
+        DriveSpec::new(DriveStyle::Phillips, 6.0)
+            .with_millimetre(1.0)
+            .with_pin(),
+        DriveSpec::new(DriveStyle::TorqSet, 5.0)
+            .with_millimetre(1.0)
+            .with_width(2.5),
+        DriveSpec::new(DriveStyle::Spanner, 5.0)
+            .with_millimetre(1.0)
+            .with_width(5.0),
     ] {
         assert!(
             matches!(bad.validate(), Err(FastenerError::InvalidDrive { .. })),
@@ -200,10 +206,12 @@ fn drives_that_cannot_exist_are_refused() {
     }
     for size in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(matches!(
-            DriveSpec::new(DriveStyle::Torx, size).validate(),
+            DriveSpec::new(DriveStyle::Torx, size)
+                .with_millimetre(1.0)
+                .validate(),
             Err(FastenerError::InvalidSpec { field: "size", .. })
         ));
     }
-    let torx = DriveSpec::new(DriveStyle::Torx, 4.5);
+    let torx = DriveSpec::new(DriveStyle::Torx, 4.5).with_millimetre(1.0);
     assert!(outline(&torx, 2.0).is_err(), "the flutes close");
 }

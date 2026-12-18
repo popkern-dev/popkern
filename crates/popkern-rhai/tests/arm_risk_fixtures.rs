@@ -158,7 +158,8 @@ fn r4_the_encoder_wheel_is_watertight_with_its_analytic_volume() {
         / 2.0;
     let bore = std::f64::consts::PI * (8.0_f64 + 0.05).powi(2);
     let want = (area - bore) * 1.5;
-    let got = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+    // The script is in millimetres; the kernel holds metres.
+    let got = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume") * 1e9;
     assert!(
         (got - want).abs() / want < 1e-4,
         "encoder volume {got} vs {want}"

@@ -227,14 +227,14 @@ mod tests {
                 &default_tol(),
             )
         };
-        let inside = at(33.0 - 1e-7);
+        let inside = at(33.0 - 0.1 * default_tol().linear());
         assert_eq!(inside.len(), 1, "{inside:?}");
         let SurfaceCurveIntersection::Point { point, .. } = &inside[0] else {
             panic!("point contact expected: {inside:?}");
         };
         assert!(point.x.abs() < 1e-9, "the foot point: {point:?}");
         assert!(
-            at(33.0 + 1e-7).is_empty(),
+            at(33.0 + 0.1 * default_tol().linear()).is_empty(),
             "a line outside the radius misses"
         );
         assert_eq!(

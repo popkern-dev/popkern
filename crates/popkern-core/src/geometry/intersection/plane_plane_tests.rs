@@ -468,7 +468,8 @@ fn planes_apart_past_the_tolerance_over_the_box_cross_in_a_line() {
 /// coincident, a tilt or not.
 #[test]
 fn planes_within_the_tolerance_over_the_box_are_coincident() {
-    let result = tilted_against_xy(1e-8);
+    // Half a tolerance at the box's edge, 5 from the line.
+    let result = tilted_against_xy(0.1 * default_tol().linear());
     assert!(
         matches!(
             result.as_slice(),
