@@ -31,6 +31,20 @@
 /// kernel's lengths in metres.
 pub const METRES_PER_MM: f64 = 1e-3;
 
+/// A length `v` held at `from` units per millimetre, held at `to` units
+/// per millimetre (`v * to / from`): divided by `from / to` when the new
+/// unit is larger, multiplied by `to / from` when smaller, so a
+/// millimetre length held in metres is exactly `Unit::to_si`'s `v / 1000`
+/// and an emitted script spells it back as written (4.5 mm held as
+/// `4.5 * 1e-3` read back 4.500000000000001).
+pub fn rescale_length(v: f64, from: f64, to: f64) -> f64 {
+    if to < from {
+        v / (from / to)
+    } else {
+        v * (to / from)
+    }
+}
+
 pub mod builders;
 mod builders_shank;
 mod closed_side_census_probe;

@@ -64,8 +64,8 @@ impl ThreadSpec {
     /// A thread from millimetre dimensions, held in metres.
     fn from_mm(major_mm: f64, pitch_mm: f64) -> ThreadSpec {
         ThreadSpec::custom(
-            major_mm * crate::METRES_PER_MM,
-            pitch_mm * crate::METRES_PER_MM,
+            crate::rescale_length(major_mm, 1.0, crate::METRES_PER_MM),
+            crate::rescale_length(pitch_mm, 1.0, crate::METRES_PER_MM),
         )
     }
 
@@ -178,7 +178,7 @@ impl ThreadSpec {
     /// kernel's metres, 1.0 millimetre magnitudes).
     pub fn in_length_unit(self, units_per_millimetre: f64) -> ThreadSpec {
         // Back to millimetres first, then out (see `DriveSpec`).
-        let rescale = |v: f64| v / self.millimetre * units_per_millimetre;
+        let rescale = |v: f64| crate::rescale_length(v, self.millimetre, units_per_millimetre);
         ThreadSpec {
             major_diameter: rescale(self.major_diameter),
             pitch: rescale(self.pitch),

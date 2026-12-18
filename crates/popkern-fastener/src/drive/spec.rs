@@ -168,7 +168,7 @@ impl DriveSpec {
     pub fn in_length_unit(self, units_per_millimetre: f64) -> DriveSpec {
         // Back to millimetres first, then out: a designation's published
         // size reads back exactly (4.5 mm held as metres reads 4.5).
-        let rescale = |v: f64| v / self.millimetre * units_per_millimetre;
+        let rescale = |v: f64| crate::rescale_length(v, self.millimetre, units_per_millimetre);
         DriveSpec {
             size: rescale(self.size),
             width: self.width.map(rescale),

@@ -158,15 +158,33 @@ fn a_face_off_its_edges_within_the_file_precision_meshes_watertight() {
         // Faces carry no tolerance (docs/decisions/2026-12-09-tolerance-
         // ordering.md): the miss is on the rim edges and their vertices.
         assert!(solid.faces.values().all(|f| f.tolerance.is_none()));
+        // The miss is absorbed: recorded on the rims, or (at the 1e-8
+        // resolution) the rims rebuilt on the cylinder, every edge then
+        // within the resolution of its faces.
+        let recorded = solid
+            .edges
+            .values()
+            .any(|e| e.tolerance.is_some_and(|t| t >= miss * 1e-3 * 0.99));
+        let held = solid
+            .edges
+            .keys()
+            .all(|e| solid.measure_edge_deviation(e) <= solid.tolerance.linear());
         assert!(
+            recorded || held,
+            "miss {miss}: the miss is absorbed on the rims ({:?}; deviations {:?})",
+            imported.diagnostics.entries(),
             solid
                 .edges
-                .values()
-                .any(|e| e.tolerance.is_some_and(|t| t >= miss * 1e-3 * 0.99)),
-            "miss {miss}: the miss is recorded on the rims"
+                .keys()
+                .map(|e| solid.measure_edge_deviation(e))
+                .collect::<Vec<_>>()
         );
-        let mesh = popkern_mesh::tessellate(solid, &popkern_mesh::TessellationOptions::default())
-            .expect("mesh");
+        // A 0.005 mm chord: the file is a millimetre part.
+        let options = popkern_mesh::TessellationOptions {
+            chord_height: 5e-6,
+            ..Default::default()
+        };
+        let mesh = popkern_mesh::tessellate(solid, &options).expect("mesh");
         assert_eq!(
             popkern_mesh::welded_open_edges(&mesh),
             0,

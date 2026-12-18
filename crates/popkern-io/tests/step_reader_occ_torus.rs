@@ -102,8 +102,12 @@ fn an_occ_torus_meshes_whole_and_says_what_was_lifted() {
         "the lift is recorded"
     );
     let brep = torus();
-    let mesh = popkern_mesh::tessellate(&brep, &popkern_mesh::TessellationOptions::default())
-        .expect("mesh");
+    // A 0.005 mm chord: the fixture is a millimetre part.
+    let options = popkern_mesh::TessellationOptions {
+        chord_height: 5e-6,
+        ..Default::default()
+    };
+    let mesh = popkern_mesh::tessellate(&brep, &options).expect("mesh");
     assert_eq!(popkern_mesh::welded_open_edges(&mesh), 0, "watertight");
     let volume: f64 = mesh
         .triangles

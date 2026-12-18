@@ -301,8 +301,12 @@ fn scale_solid(
     // The transform scales the body's stamps and ceiling with it
     // (tolerance policy, contract item 8); the model tolerance is the
     // file's, scaled here.
-    let mut out = solid.transform(scale)?;
-    out.tolerance = solid.tolerance.scale(k);
+    // The converted tolerance first: the transform keeps the stamps past
+    // the reach of the body's own tolerance, and the file's (a mm file's
+    // 1e-5) dropped every scaled stamp under it (a rim's 4.5e-6, FD3 S3).
+    let mut converted = solid.clone();
+    converted.tolerance = solid.tolerance.scale(k);
+    let mut out = converted.transform(scale)?;
     out.max_imprecision = out.max_imprecision.max(solid.max_imprecision * k);
     out.drop_default_stamps();
     Ok(out)
