@@ -24,7 +24,10 @@ pub(super) fn dedup_duplicate_covers(
         let (s, e) = (emb.uv[0], emb.uv[emb.uv.len() - 1]);
         scale = scale.max((s.0 - e.0).abs() + (s.1 - e.1).abs());
     }
-    let tol = 1e-7 * (1.0 + scale);
+    // Tuned at the 1e-6 resolution (fixed-resolution S2): unscaled, at
+    // 1e-8 it read a step 1.5 tolerances high as the curve below it and
+    // dropped the step's edges (a non-manifold union, FD3 S3).
+    let tol = 1e-7 * popkern_core::tuned_scale() * (1.0 + scale);
     // On a u-periodic chart, runs are not yet anchored to one branch
     // here: a closed rim and the record tracing it can sit a whole
     // period apart in u, so u compares modulo the period (measured,
