@@ -69,7 +69,8 @@ pub(super) fn crosses_inner_loop(
             let rim = CurveGeometry::Nurbs(rim);
             reached.into_iter().any(|q| {
                 let query = CurveGeometry::Nurbs(q.clone());
-                intersect_curves(&rim, rim_range, &query, curve_range, tolerance)
+                let chart_tolerance = surface.map_or(*tolerance, |s| tolerance.in_chart_units(s));
+                intersect_curves(&rim, rim_range, &query, curve_range, &chart_tolerance)
                     .is_ok_and(|r| !r.intersections.is_empty())
             })
         })

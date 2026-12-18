@@ -460,7 +460,7 @@ fn recognize_planar_bevel(control_points: &[Point3]) -> Option<SurfaceGeometry> 
         .iter()
         .map(|p| (*p - origin).length())
         .fold(0.0_f64, f64::max)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
     for p in control_points {
         let dev = (*p - origin).dot(&normal).abs();
         if dev > 1e-9 * scale {

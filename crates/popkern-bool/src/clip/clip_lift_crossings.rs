@@ -114,7 +114,7 @@ pub(super) fn closure_crossing(
     // Each parameter in its units, lengths in tuned units: an angle and a
     // length mixed read a small record's ends closed (fixed-resolution S2).
     let tuned = popkern_core::tuned_scale();
-    let (u_len, v_len) = chart_lengths(brep, boundary);
+    let (u_len, v_len) = super::clip_chart_units::chart_lengths(brep, boundary);
     let unit = |length: bool| if length { tuned } else { 1.0 };
     let diag = popkern_math::PortableMath::phypot(
         (u_hi - u_lo) / unit(u_len),
@@ -246,19 +246,6 @@ pub(super) fn query_leaves_wrapping_window(
     (straddles && (closed || wide)) || outside
 }
 
-/// Which of the boundary's face's chart parameters are lengths
-/// (`SurfaceGeometry::parameters_are_lengths`), read off its first edge's
-/// face; neither when the face has no surface.
-fn chart_lengths(brep: &BRep, boundary: &[(HalfEdgeHandle, NurbsCurve)]) -> (bool, bool) {
-    boundary
-        .first()
-        .and_then(|(he, _)| brep.half_edges.get(*he))
-        .and_then(|h| brep.loops.get(h.loop_))
-        .and_then(|l| brep.faces.get(l.face))
-        .and_then(|f| f.surface.as_ref())
-        .map_or((false, false), |s| s.geometry.parameters_are_lengths())
-}
-
 fn boundary_u_range(boundary: &[(HalfEdgeHandle, NurbsCurve)]) -> (f64, f64) {
     boundary
         .iter()
@@ -348,7 +335,12 @@ pub(super) fn extend_with_lifted_loop_crossings(
 ) {
     if !(is_once_winding_loop(curve_uv, period)
         && boundary_leaves_loop_window(boundary, curve_uv, period)
-        || query_leaves_wrapping_window(boundary, curve_uv, period, chart_lengths(brep, boundary)))
+        || query_leaves_wrapping_window(
+            boundary,
+            curve_uv,
+            period,
+            super::clip_chart_units::chart_lengths(brep, boundary),
+        ))
     {
         return;
     }
@@ -405,6 +397,8 @@ pub(super) fn lift_crossings(
     tolerance: &Tolerance,
 ) -> Vec<UvCrossing> {
     let curve_range = lift.parameter_range();
+    let chart_tolerance = super::clip_chart_units::boundary_surface(brep, boundary)
+        .map_or(*tolerance, |s| tolerance.in_chart_units(s));
     let mut found = Vec::new();
     for (he, pc) in boundary {
         let range = pc.parameter_range();
@@ -422,7 +416,7 @@ pub(super) fn lift_crossings(
             range,
             &CurveGeometry::Nurbs(lift.clone()),
             curve_range,
-            tolerance,
+            &chart_tolerance,
         ) else {
             continue;
         };

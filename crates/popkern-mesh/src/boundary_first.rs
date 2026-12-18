@@ -403,7 +403,7 @@ fn build_ring(
     // them by raw uv distance broke a served pipe ring (127 open
     // mesh edges).
     let loop_has_open = boundary_first_edge_samples::edge_endpoint_positions(brep, start)
-        .is_some_and(|(a, b)| a.distance_to(&b) >= 1.0e-9);
+        .is_some_and(|(a, b)| a.distance_to(&b) >= (1.0e-9 * popkern_core::tuned_scale()));
     // Chain-continuity period lift + folded-seam unfold (PK-457, same
     // scope as the PK-454 entry rule; see
     // `boundary_first_fold::fold_shift_for_leg`).
@@ -422,7 +422,7 @@ fn build_ring(
         // path. Endpoints resolve through twin-or-next so boundary
         // sides with a dead twin do not panic.
         let ends = boundary_first_edge_samples::edge_endpoint_positions(brep, he);
-        if ends.is_some_and(|(va, vb)| va.distance_to(&vb) < 1.0e-9)
+        if ends.is_some_and(|(va, vb)| va.distance_to(&vb) < (1.0e-9 * popkern_core::tuned_scale()))
             && !edge_samples.contains_key(&eh)
         {
             he = data.next;

@@ -91,7 +91,8 @@ pub(super) fn triangulate_region(
             continue;
         }
         let signed = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
-        if signed.abs() < 1e-16 {
+        // Twice an area, in a cap chart a length squared (fixed-resolution S2).
+        if signed.abs() < 1e-16 * popkern_core::tuned_scale().powi(2) {
             continue;
         }
         triangles.push(if signed > 0.0 { t } else { [t[0], t[2], t[1]] });

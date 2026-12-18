@@ -108,9 +108,9 @@ fn primary_cylinder_identity_of_face(
             .map(|s| &s.geometry)
         {
             let key = (
-                (origin.x * 1e6).round() as i64,
-                (origin.y * 1e6).round() as i64,
-                (origin.z * 1e6).round() as i64,
+                (origin.x * (1e6 / popkern_core::tuned_scale())).round() as i64,
+                (origin.y * (1e6 / popkern_core::tuned_scale())).round() as i64,
+                (origin.z * (1e6 / popkern_core::tuned_scale())).round() as i64,
                 (axis.x * 1e6).round() as i64,
                 (axis.y * 1e6).round() as i64,
                 (axis.z * 1e6).round() as i64,

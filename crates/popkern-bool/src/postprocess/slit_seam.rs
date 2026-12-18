@@ -153,7 +153,7 @@ pub(crate) fn dissolve_slit_seams_in(
                                     .geometry
                                     .point_at(c.t_start)
                                     .distance_to(&c.geometry.point_at(c.t_end))
-                                    .max(1e-9);
+                                    .max(1e-9 * popkern_core::tuned_scale());
                                 len * 0.05 + _tolerance.linear() * 100.0
                             };
                             (0..=16).any(|k| {

@@ -59,7 +59,10 @@ pub(in crate::boundary_first) fn mesh_band(
         let (eu, ev) = (((u1 - u0) * 1e-4).max(1e-9), ((v1 - v0) * 1e-4).max(1e-9));
         let pu = (surface.point_at(um + eu, vm) - p) * (1.0 / eu);
         let pv = (surface.point_at(um, vm + ev) - p) * (1.0 / ev);
-        let (du, dv) = (pu.length().max(1e-9), pv.length().max(1e-9));
+        let (du, dv) = (
+            pu.length().max(1e-9 * popkern_core::tuned_scale()),
+            pv.length().max(1e-9 * popkern_core::tuned_scale()),
+        );
         let shear = pu.dot(&pv) / du;
         let rest = (dv * dv - shear * shear).max((1e-3 * dv).powi(2)).sqrt();
         (du, dv, shear, rest)

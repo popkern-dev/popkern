@@ -23,6 +23,7 @@ mod clip_inner_crossing;
 mod clip_junction_pins;
 pub(crate) use clip_edge_box::{box_distance, edge_box};
 mod clip_boundary_coincident;
+mod clip_chart_units;
 mod clip_lift_crossings;
 mod clip_line;
 mod clip_line_exact;
@@ -43,7 +44,7 @@ mod clip_uv_crossings;
 mod clip_window_boundary;
 mod clip_window_crossings;
 mod clip_windows;
-pub(crate) mod clip_windows_clearance;
+mod clip_windows_clearance;
 mod clip_windows_decisive;
 mod clip_wrap_complement;
 

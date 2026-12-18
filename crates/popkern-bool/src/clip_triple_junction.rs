@@ -177,7 +177,7 @@ pub(crate) fn refine_to_triple_point(
             }
             return seed;
         }
-        if delta.length() < 1e-13 {
+        if delta.length() < 1e-13 * popkern_core::tuned_scale() {
             converged = true;
             break;
         }

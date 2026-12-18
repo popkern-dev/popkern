@@ -263,11 +263,12 @@ fn face_mesh_boundary_vertices(
     use popkern_math::hash::FastHashMap as HashMap;
     let mut canon: HashMap<(i64, i64, i64), usize> = HashMap::default();
     let mut remap = Vec::with_capacity(fm.vertices.len());
+    let per = 1.0e9 / popkern_core::tuned_scale();
     for v in &fm.vertices {
         let k = (
-            (v.position.x * 1.0e9).round() as i64,
-            (v.position.y * 1.0e9).round() as i64,
-            (v.position.z * 1.0e9).round() as i64,
+            (v.position.x * per).round() as i64,
+            (v.position.y * per).round() as i64,
+            (v.position.z * per).round() as i64,
         );
         let next = canon.len();
         remap.push(*canon.entry(k).or_insert(next));

@@ -81,7 +81,7 @@ pub(super) fn try_tessellate(
         .zip(ring.pos.iter().cycle().skip(1))
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
     if apex_indices
         .iter()
         .any(|&i| ring.pos[i].distance_to(&apex_pos) > 1e-7 * scale)

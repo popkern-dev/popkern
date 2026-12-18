@@ -157,12 +157,14 @@ pub(crate) fn find_uv_crossings(
                     working_curve.control_points.len()
                 );
             }
+            // A uv solve: its accuracy in the chart's units (S2).
+            let chart_tolerance = face_surface.map_or(*tolerance, |s| tolerance.in_chart_units(s));
             let result = intersect_curves(
                 &CurveGeometry::Nurbs(working_boundary.clone()),
                 boundary_range,
                 &CurveGeometry::Nurbs(working_curve.clone()),
                 curve_range,
-                tolerance,
+                &chart_tolerance,
             );
             if popkern_core::trace::trace_enabled("ring-crossing") {
                 match &result {

@@ -222,7 +222,7 @@ pub(super) fn vertex_snap_gate(
         .map_or(brep.tolerance.linear(), |(a, b)| {
             brep.vertex_tolerance(a).max(brep.vertex_tolerance(b))
         })
-        .max(1.0e-6)
+        .max(1.0e-6 * popkern_core::tuned_scale())
 }
 
 #[cfg(test)]

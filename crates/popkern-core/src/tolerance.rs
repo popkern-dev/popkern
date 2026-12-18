@@ -100,6 +100,17 @@ impl Tolerance {
         self.linear
     }
 
+    /// This tolerance with its linear value read in `surface`'s chart
+    /// units, for a solve working in uv (crossings of uv curves): on a
+    /// chart whose parameters are dimensionless (angles, knot values) the
+    /// linear value over the tuned scale, so the solve keeps the uv
+    /// accuracy it was tuned at whatever the scale; on a chart with a
+    /// length parameter, unchanged (`crate::resolution::in_chart_units`).
+    pub fn in_chart_units(&self, surface: &crate::geometry::surface::SurfaceGeometry) -> Self {
+        let linear = crate::resolution::in_chart_units(self.linear, surface);
+        Self { linear, ..*self }
+    }
+
     /// The linear tolerance, at least `floor`: a length tuned at the
     /// resolution of its day, read at the tuned scale (`tuned_scale`;
     /// docs/architecture/fixed-resolution.md).

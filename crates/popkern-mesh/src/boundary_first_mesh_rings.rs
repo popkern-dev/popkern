@@ -117,7 +117,10 @@ pub(super) fn mesh_rings(
         let eps_v = ((v1 - v0).abs() * 1e-4).max(1e-9);
         let pu = (surface.point_at(um + eps_u, vm) - p) * (1.0 / eps_u);
         let pv = (surface.point_at(um, vm + eps_v) - p) * (1.0 / eps_v);
-        let (du, dv) = (pu.length().max(1e-9), pv.length().max(1e-9));
+        let (du, dv) = (
+            pu.length().max(1e-9 * popkern_core::tuned_scale()),
+            pv.length().max(1e-9 * popkern_core::tuned_scale()),
+        );
         // The chart's shear (F of the first fundamental form) enters
         // the Delaunay metric through its Cholesky factor: a twisted
         // blade's chart maps uv-good triangles to near-collinear 3D

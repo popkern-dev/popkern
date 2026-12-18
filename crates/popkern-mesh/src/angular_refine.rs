@@ -215,7 +215,11 @@ fn refine(
         .find_map(|v| {
             let n = surface.normal_at(v.uv.0, v.uv.1);
             let d = n.dot(&v.normal);
-            (d.abs() > 1e-6).then_some(if d > 0.0 { 1.0 } else { -1.0 })
+            (d.abs() > (1e-6 * popkern_core::tuned_scale().powi(2))).then_some(if d > 0.0 {
+                1.0
+            } else {
+                -1.0
+            })
         })
         .unwrap_or(1.0);
     let mut singular: Vec<bool> = mesh

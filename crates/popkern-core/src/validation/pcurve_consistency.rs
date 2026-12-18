@@ -43,7 +43,7 @@ impl BRep {
                 .tolerance
                 .or(face_tolerance)
                 .unwrap_or_else(|| self.tolerance.linear())
-                .max(1.0e-9)
+                .max(1.0e-9 * crate::tuned_scale())
                 * PCURVE_BAND_FACTOR;
             // A closed edge's pcurve must run along the edge in the use's
             // own direction (the canonical half-edge forward, its twin

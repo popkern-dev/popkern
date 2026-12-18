@@ -61,7 +61,7 @@ pub(crate) fn sample_edges(
             let Some((va, vb)) = edge_endpoint_positions(brep, edge.half_edge) else {
                 continue;
             };
-            if va.distance_to(&vb) > 1.0e-9 {
+            if va.distance_to(&vb) > (1.0e-9 * popkern_core::tuned_scale()) {
                 map.insert(
                     eh,
                     EdgeSamples {
@@ -266,7 +266,9 @@ pub(super) fn rotate_ring_start(
     for _ in 0..10_000 {
         // GEOMETRIC closure, not vertex-handle identity: a tube seam
         // can carry two distinct vertex handles at one position.
-        if edge_endpoint_positions(brep, cand).is_some_and(|(a, b)| a.distance_to(&b) >= 1.0e-9) {
+        if edge_endpoint_positions(brep, cand)
+            .is_some_and(|(a, b)| a.distance_to(&b) >= (1.0e-9 * popkern_core::tuned_scale()))
+        {
             return cand;
         }
         cand = brep.half_edges[cand].next;
@@ -313,7 +315,7 @@ pub(super) fn refine_boundary_uv(
         let (perp1, perp2) = popkern_core::geometry::analytic_surfaces::orthonormal_basis(*axis);
         let d = *target - *origin;
         (uu, vv) = (d.dot(&perp2).patan2(d.dot(&perp1)), d.dot(axis));
-    } else if surface.point_at(uu, vv).distance_to(target) > 1.0e-9
+    } else if surface.point_at(uu, vv).distance_to(target) > (1.0e-9 * popkern_core::tuned_scale())
         && let Some((ru, rv)) =
             popkern_core::geometry::uv_projection::project_point_to_uv_near(surface, target, uu, vv)
     {
@@ -328,7 +330,7 @@ pub(super) fn refine_boundary_uv(
         .points
         .first()?
         .distance_to(samples.points.last()?)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
     let gate = 1.0e-3 * scale.max(1.0);
     if residual > gate {
         if let Some((gu, gv)) =
