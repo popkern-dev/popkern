@@ -201,10 +201,11 @@ m
 `fillet_each` gives each group of edges its own radius in one
 feature, and `at_vertex` picks the edges meeting at one corner. Here
 a block's top corner meets three different radii; with `continuity:
-"g2"` the corner is closed by a curvature-continuous cap:
+"g2"` the corner is closed by a curvature-continuous cap (a centimetre
+block):
 
 ```rhai
-let m = model();
+let m = model(#{ unit: "cm" });
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 let corner = [0.5, 0.5, 1.0];
 block.fillet_each([

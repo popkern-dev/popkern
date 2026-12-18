@@ -1,6 +1,7 @@
 //! Least-squares B-spline curve fitting.
 
 pub(crate) mod numerics;
+pub mod sample_ladder;
 mod surface_interpolation;
 use numerics::{BandRow, basis_function, solve_banded_system};
 pub use surface_interpolation::interpolate_surface_grid;

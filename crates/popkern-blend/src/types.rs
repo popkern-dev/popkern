@@ -34,7 +34,7 @@ pub use types_exact_boundary::{
 };
 pub use types_repair::{
     ApexConstructionDiagnostic, ApexConstructionRoute, ApexConstructionRouteDecision,
-    BlendRepairReport, CapSupportContinuityDiagnostic, CoherenceValidationDiagnostic,
+    BlendRepairReport, CapSupportContinuityDiagnostic, CoherenceValidationDiagnostic, ConformedCap,
     CylinderTrimFarSideStrategy, CylinderTrimMaterializationDeclineReason,
     CylinderTrimMaterializationDiagnostic, ExactBoundaryCandidatePerformanceReport,
     SERVING_SHAPE_DECLINE_PREFIX, ServingSelfIntersectionRetry, SideSupportContinuationDiagnostic,

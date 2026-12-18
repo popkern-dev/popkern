@@ -83,41 +83,19 @@ pub(super) fn repair_pair_corner_swept(
         (false, false) => return Err(Reason::StubUnresolved),
     }
 
-    // March the seam: chord samples refined onto BOTH strips by
-    // alternating projection. Interior samples only — the anchors
-    // are trusted fixed endpoints.
-    let mut pts: Vec<Point3> = Vec::with_capacity(SAMPLES);
-    let mut hint_n: Option<(f64, f64)> = None;
-    let mut hint_p: Option<(f64, f64)> = None;
-    for i in 0..SAMPLES {
-        let f = i as f64 / (SAMPLES - 1) as f64;
-        let mut p = Point3::new(
-            a_pos.x + f * (b_pos.x - a_pos.x),
-            a_pos.y + f * (b_pos.y - a_pos.y),
-            a_pos.z + f * (b_pos.z - a_pos.z),
-        );
-        if i > 0 && i < SAMPLES - 1 {
-            p = refine_onto_both(&geom_n, &geom_p, p, &mut hint_n, &mut hint_p, pos_tol)
-                .ok_or(Reason::StubUnresolved)?;
-            let off_n = surface_distance(&geom_n, &p, hint_n);
-            let off_p = surface_distance(&geom_p, &p, hint_p);
-            if off_n > pos_tol || off_p > pos_tol {
-                if popkern_core::trace::trace_enabled("blend-seam") {
-                    eprintln!(
-                        "[bsc-swept] sample {i} off_n={off_n:.3e} off_p={off_p:.3e} p=({:.4},{:.4},{:.4})",
-                        p.x, p.y, p.z
-                    );
-                }
-                return Err(Reason::StubUnresolved);
-            }
-        } else {
-            // Seed the hints from the anchors so interior samples
-            // stay on the corner-local chart branch.
-            hint_n = popkern_core::geometry::uv_projection::project_point_to_uv(&geom_n, &p);
-            hint_p = popkern_core::geometry::uv_projection::project_point_to_uv(&geom_p, &p);
+    // March the seam: chord samples refined onto BOTH strips, doubled
+    // until the curve through them holds both strips between samples
+    // (a cubic through 17 sagged 1.8e-6 beside a G2 corner).
+    let mut marched = None;
+    for samples in popkern_core::geometry::fitting::sample_ladder::sample_ladder(SAMPLES) {
+        let pts = march_seam(&geom_n, &geom_p, a_pos, b_pos, samples, pos_tol)?;
+        let holds = holds_between(&geom_n, &geom_p, &pts, pos_tol);
+        marched = Some(pts);
+        if holds {
+            break;
         }
-        pts.push(p);
     }
+    let pts = marched.ok_or(Reason::StubUnresolved)?;
 
     let params = chord_params(&pts);
     // The stored curve follows the primary half-edge's direction.
@@ -165,6 +143,71 @@ pub(super) fn repair_pair_corner_swept(
     Ok(())
 }
 
+/// The seam's `samples` points, its anchors `a` and `b` at the ends and
+/// the chord points between refined onto both strips.
+fn march_seam(
+    geom_n: &SurfaceGeometry,
+    geom_p: &SurfaceGeometry,
+    a_pos: Point3,
+    b_pos: Point3,
+    samples: usize,
+    pos_tol: f64,
+) -> Result<Vec<Point3>, Reason> {
+    let mut pts: Vec<Point3> = Vec::with_capacity(samples);
+    let mut hint_n: Option<(f64, f64)> = None;
+    let mut hint_p: Option<(f64, f64)> = None;
+    for i in 0..samples {
+        let f = i as f64 / (samples - 1) as f64;
+        let mut p = Point3::new(
+            a_pos.x + f * (b_pos.x - a_pos.x),
+            a_pos.y + f * (b_pos.y - a_pos.y),
+            a_pos.z + f * (b_pos.z - a_pos.z),
+        );
+        if i > 0 && i < samples - 1 {
+            p = refine_onto_both(geom_n, geom_p, p, &mut hint_n, &mut hint_p, pos_tol)
+                .ok_or(Reason::StubUnresolved)?;
+            let off_n = surface_distance(geom_n, &p, hint_n);
+            let off_p = surface_distance(geom_p, &p, hint_p);
+            if off_n > pos_tol || off_p > pos_tol {
+                if popkern_core::trace::trace_enabled("blend-seam") {
+                    eprintln!(
+                        "[bsc-swept] sample {i} off_n={off_n:.3e} off_p={off_p:.3e} p=({:.4},{:.4},{:.4})",
+                        p.x, p.y, p.z
+                    );
+                }
+                return Err(Reason::StubUnresolved);
+            }
+        } else {
+            // Seed the hints from the anchors so interior samples
+            // stay on the corner-local chart branch.
+            hint_n = popkern_core::geometry::uv_projection::project_point_to_uv(geom_n, &p);
+            hint_p = popkern_core::geometry::uv_projection::project_point_to_uv(geom_p, &p);
+        }
+        pts.push(p);
+    }
+    Ok(pts)
+}
+
+/// Whether the cubic through `pts` (chord-parameterised) lies on both
+/// strips within half the gate at every interval's middle.
+fn holds_between(
+    geom_n: &SurfaceGeometry,
+    geom_p: &SurfaceGeometry,
+    pts: &[Point3],
+    pos_tol: f64,
+) -> bool {
+    let params = chord_params(pts);
+    let Ok(curve) = popkern_core::geometry::fitting::interpolate_curve(pts, &params, 3) else {
+        return false;
+    };
+    let half = 0.5 * pos_tol;
+    params.windows(2).all(|w| {
+        use popkern_core::geometry::CurveEval;
+        let q = curve.point_at(0.5 * (w[0] + w[1]));
+        surface_distance(geom_n, &q, None).max(surface_distance(geom_p, &q, None)) <= half
+    })
+}
+
 /// Alternating-projection refinement of one point onto BOTH
 /// surfaces (residual-gated linear iteration; hint-seeded Newton
 /// projections keep the walk on the corner-local chart branch).
@@ -192,6 +235,28 @@ pub(super) fn refine_onto_both(
         }
         if moved < pos_tol * 0.05 && surface_distance(geom_a, &p, *hint_a) <= pos_tol * 0.5 {
             break;
+        }
+    }
+    // Alternating projection converges by the cosine of the strips'
+    // angle a round: where they meet nearly tangent (beside a G2 corner)
+    // it stalls microns short. The pair Newton finishes from there, and
+    // is kept only where it lands nearer both strips.
+    let off = |q: &Point3, ha: Option<(f64, f64)>, hb: Option<(f64, f64)>| {
+        surface_distance(geom_a, q, ha).max(surface_distance(geom_b, q, hb))
+    };
+    if off(&p, *hint_a, *hint_b) > pos_tol * 0.5 {
+        // The kernel's resolution, tighter than the corner's gate.
+        let tolerance = popkern_core::tolerance::Tolerance::default();
+        if let Some((q, uv_a, uv_b)) =
+            popkern_core::geometry::intersection::project_point_to_surface_pair(
+                geom_a, geom_b, &p, &tolerance,
+            )
+            && q.distance_to(&p) <= pos_tol * 1e4
+            && off(&q, Some(uv_a), Some(uv_b)) < off(&p, *hint_a, *hint_b)
+        {
+            *hint_a = Some(uv_a);
+            *hint_b = Some(uv_b);
+            p = q;
         }
     }
     Some(p)

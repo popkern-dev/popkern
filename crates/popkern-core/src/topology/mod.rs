@@ -84,10 +84,12 @@ pub use brep_nonmanifold_policy::{
 };
 
 pub mod coincidence_reading;
+pub mod edge_iso_adoption;
 mod edge_tolerance_measure;
 pub mod edit_journal;
 mod edit_journal_carry;
 mod edit_journal_shadow;
+pub mod face_boundary_conform;
 mod loop_chart_continuity;
 mod pcurve_end_snap;
 mod pcurve_image_check;

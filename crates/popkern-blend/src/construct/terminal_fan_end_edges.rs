@@ -213,9 +213,9 @@ pub(super) fn reauthor_fan_edge(
         sides.push((face, h, surface));
     }
     brep.set_edge_curve(edge, Some(trimmed.clone()));
-    // Projected pcurves densify (17 -> 65 samples) until the edge
-    // holds its band; lines on planes are exact at once.
-    for samples in [17usize, 33, 65] {
+    // Projected pcurves densify (the sample ladder from 17) until the
+    // edge holds its band; lines on planes are exact at once.
+    for samples in popkern_core::geometry::fitting::sample_ladder::sample_ladder(17) {
         for (face, h, surface) in &sides {
             let pcurve = match (&trimmed.geometry, surface) {
                 (

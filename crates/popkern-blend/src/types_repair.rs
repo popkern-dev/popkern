@@ -9,6 +9,20 @@ pub use types_repair_artifact::build_blend_repair_action_artifact;
 use super::types_exact_boundary::{CapContinuityReport, ExactBoundaryCapReport};
 use super::types_repair_exact_boundary::ExactBoundaryCapDiagnostic;
 
+/// A fitted face refitted onto its edges: the face serves a NURBS form
+/// of `constructed` whose boundaries on `edges` meet them at the
+/// resolution (FD3 S3).
+#[derive(Debug, Clone)]
+pub struct ConformedCap {
+    /// The face, in the served body.
+    pub face: FaceHandle,
+    /// The surface the corner construction produced (a Gregory patch or
+    /// a fitted NURBS), before its boundaries were refitted.
+    pub constructed: popkern_core::geometry::surface::SurfaceGeometry,
+    /// The edges whose sides were refitted.
+    pub edges: Vec<EdgeHandle>,
+}
+
 /// Structured diagnostics for repair and hardening actions performed during a
 /// blend operation.
 #[derive(Debug, Clone, Default)]
@@ -34,6 +48,10 @@ pub struct BlendRepairReport {
     pub bevel_growth_flips: usize,
     /// PK-1001: faces the growing bevels consumed whole (deleted).
     pub bevel_consumed_faces: usize,
+    /// FD3 S3: fitted faces refitted onto their edges at the resolution
+    /// (`construct::cap_boundary_conformance`), each with the surface
+    /// its construction produced.
+    pub conformed_caps: Vec<ConformedCap>,
     /// Whole-blend support-face seam relocation diagnostics.
     pub support_seam_relocation: SupportSeamRelocationReport,
     /// Straight edge curves reauthored to terminate at their owning topology
@@ -424,3 +442,27 @@ pub use types_repair_support_seam::*;
 #[path = "types_repair_serving.rs"]
 mod types_repair_serving;
 pub use types_repair_serving::ServingSelfIntersectionRetry;
+
+impl crate::types::BlendResult {
+    /// The surface the blend constructed for `face`: what the corner
+    /// construction produced where the face was refitted onto its edges
+    /// ([`BlendRepairReport::conformed_caps`]), else the served surface.
+    pub fn constructed_surface(
+        &self,
+        face: popkern_core::topology::FaceHandle,
+    ) -> Option<&popkern_core::geometry::surface::SurfaceGeometry> {
+        self.repair_report
+            .conformed_caps
+            .iter()
+            .find(|c| c.face == face)
+            .map(|c| &c.constructed)
+            .or_else(|| {
+                self.brep
+                    .faces
+                    .get(face)?
+                    .surface
+                    .as_ref()
+                    .map(|s| &s.geometry)
+            })
+    }
+}
