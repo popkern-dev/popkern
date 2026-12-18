@@ -60,7 +60,10 @@ impl Session {
         let Some(unit_n) = n.normalized() else {
             return Err(gate("a section plane needs a non-zero normal".into()));
         };
-        let origin = Point3::new(0.0, 0.0, 0.0) + unit_n * (offset / unit);
+        // The page's plane is in the viewer's world (SI, as the kernel
+        // holds it); the measures and drawing read the document's unit.
+        let origin = Point3::new(0.0, 0.0, 0.0) + unit_n * offset;
+        let to_doc = |v: f64| v / unit;
         let plane = SectionPlane::new(origin, unit_n)
             .ok_or_else(|| gate("a section plane needs a non-zero normal".into()))?;
         let bodies = bodies_of(document).map_err(gate)?;
@@ -91,21 +94,26 @@ impl Session {
             }
             measures.push(SectionMeasure {
                 body: name.clone(),
-                area,
+                area: to_doc(to_doc(area)),
                 centroid: if area > 0.0 {
-                    [cx / area, cy / area]
+                    [to_doc(cx / area), to_doc(cy / area)]
                 } else {
                     [0.0, 0.0]
                 },
             });
+            let in_doc = |pts: Vec<[f64; 2]>| -> Vec<[f64; 2]> {
+                pts.into_iter()
+                    .map(|p| [to_doc(p[0]), to_doc(p[1])])
+                    .collect()
+            };
             drawing.bodies.push(SectionBody {
                 name,
                 regions: section
                     .regions
                     .into_iter()
                     .map(|r| SectionArea {
-                        outer: r.outer.points,
-                        holes: r.holes.into_iter().map(|h| h.points).collect(),
+                        outer: in_doc(r.outer.points),
+                        holes: r.holes.into_iter().map(|h| in_doc(h.points)).collect(),
                     })
                     .collect(),
             });

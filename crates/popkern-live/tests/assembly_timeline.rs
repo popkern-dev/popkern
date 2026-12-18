@@ -64,7 +64,8 @@ fn a_mate_is_a_step_that_moves_what_it_mates() {
     assert!(session.assembly_step(0).expect("step 0").is_empty());
     assert_eq!(session.assembly_step(1).expect("step 1").len(), 1);
     let before = session.assembly_step(2).expect("step 2");
-    assert!((z_of(&before[1]) - 0.7).abs() < 1e-6, "authored height");
+    // The script's 0.7 mm, in the viewer's metres.
+    assert!((z_of(&before[1]) - 0.7e-3).abs() < 1e-9, "authored height");
     let after = session.assembly_step(3).expect("step 3");
     assert!(z_of(&after[1]).abs() < 1e-6, "mated flush with base");
     let run = envelope.assembly.expect("assembly view").instances;

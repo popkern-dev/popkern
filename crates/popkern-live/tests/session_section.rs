@@ -51,7 +51,8 @@ a.place(pin, "pin").translate(-15.0, 0.0, -10.0);
 a
 "#;
     assert!(session.run(source, "pair.rhai").outcome.is_served());
-    let reply = session.section([0.0, 0.0, 1.0], 5.0).expect("section");
+    // The plane's offset is the viewer's world SI: 5 mm.
+    let reply = session.section([0.0, 0.0, 1.0], 5e-3).expect("section");
     let names: Vec<&str> = reply.bodies.iter().map(|b| b.body.as_str()).collect();
     assert_eq!(names, ["block", "pin"]);
     assert!((reply.bodies[0].area - 400.0).abs() < 1e-9);

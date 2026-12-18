@@ -185,10 +185,13 @@ pub(crate) fn document_params(doc: &mut Document) -> Vec<ParamRow> {
                     Some(part) => format!("{part}:{}", p.name),
                     None => p.name,
                 },
-                value: p.value,
+                // The model holds SI; a row reads its parameter's unit.
+                value: p.unit.from_si(p.value),
                 unit: serde_json::to_value(p.unit).unwrap_or(serde_json::Value::Null),
                 expression: by.or(p.expression),
-                bounds: p.bounds.map(|(lo, hi)| [lo, hi]),
+                bounds: p
+                    .bounds
+                    .map(|(lo, hi)| [p.unit.from_si(lo), p.unit.from_si(hi)]),
                 read_only: p.read_only,
                 explicit: p.explicit,
             });

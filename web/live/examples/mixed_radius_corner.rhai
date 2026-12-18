@@ -9,7 +9,8 @@
 // corner's construction; with `corner_cap_strict: true` the fillet
 // fails rather than fall back. The report's `blend.corners` says what
 // closed the corner.
-let m = model();
+// A centimetre block (corners of sub-millimetre rounds are filed work).
+let m = model(#{ unit: "cm" });
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 
 let corner = [0.5, 0.5, 1.0];
