@@ -288,16 +288,6 @@ pub(super) fn without_back_steps(mut samples: Vec<MarchSample>) -> Vec<MarchSamp
     samples
 }
 
-/// `v` divided by its length `len`, component by component as
-/// `Vec3::normalized` divides (the same bits wherever it succeeds), with
-/// no absolute floor: a march tangent, two chart normals' cross, is a
-/// length to the fourth, which `normalized` read as zero at a 1/1024
-/// scale (fixed-resolution.md S2). `None` for a zero or infinite length.
-pub(super) fn unit_by_length(v: crate::geometry::Vec3, len: f64) -> Option<crate::geometry::Vec3> {
-    (len > 0.0 && len.is_finite())
-        .then(|| crate::geometry::Vec3::new(v.x / len, v.y / len, v.z / len))
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::MarchSample;

@@ -218,10 +218,7 @@ impl SurfaceOnFace {
         // floor on small parts: where it declines, the partials'
         // directions crossed (fixed-resolution.md S2).
         let (su, sv) = (self.geometry.partial_u(u, v), self.geometry.partial_v(u, v));
-        let n = su
-            .cross(&sv)
-            .normalized()
-            .or_else(|| su.normalized()?.cross(&sv.normalized()?).normalized())?;
+        let n = crate::resolution::normalized_at(su.cross(&sv), 2)?;
         Some(if self.orientation { n } else { n * -1.0 })
     }
 }

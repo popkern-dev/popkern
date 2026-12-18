@@ -78,10 +78,7 @@ impl Patch {
             // The partials' directions where their cross (a length
             // squared) is under `normalized`'s absolute floor
             // (fixed-resolution.md S2).
-            across: du
-                .cross(&dv)
-                .normalized()
-                .or_else(|| du.normalized()?.cross(&dv.normalized()?).normalized()),
+            across: popkern_core::resolution::normalized_at(du.cross(&dv), 2),
             points,
             net,
         })

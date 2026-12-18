@@ -56,6 +56,21 @@ pub fn in_chart_units(length: f64, surface: &crate::geometry::surface::SurfaceGe
     }
 }
 
+/// `v` normalized as `Vec3::normalized` does, declining under
+/// `f64::EPSILON` times the tuned scale to `dimension` (the power of a
+/// length `v`'s magnitude has: 2 for a chart normal, 4 for two chart
+/// normals crossed) rather than the absolute `f64::EPSILON`: the same
+/// result as `normalized` at the tuned resolution, and the same verdict
+/// on a part scaled with the resolution.
+pub fn normalized_at(v: crate::geometry::Vec3, dimension: i32) -> Option<crate::geometry::Vec3> {
+    let len = v.length();
+    if len < f64::EPSILON * tuned_scale().powi(dimension) || !len.is_finite() {
+        None
+    } else {
+        Some(crate::geometry::Vec3::new(v.x / len, v.y / len, v.z / len))
+    }
+}
+
 /// The probe's power-of-two exponent; zero outside a scale probe.
 static SCALE_EXPONENT: AtomicI32 = AtomicI32::new(0);
 

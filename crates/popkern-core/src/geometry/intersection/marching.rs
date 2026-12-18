@@ -179,7 +179,7 @@ pub(crate) fn march_one_direction(
             }
         } else {
             // By its own length, which the test above holds from zero.
-            match marching_helpers::unit_by_length(t_raw, t_len) {
+            match crate::resolution::normalized_at(t_raw, 4) {
                 Some(t) => t * direction_sign,
                 None => {
                     termination = "zero-tangent";
