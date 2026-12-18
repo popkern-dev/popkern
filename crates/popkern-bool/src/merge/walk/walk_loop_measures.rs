@@ -56,7 +56,7 @@ pub(crate) fn loop_newell(graph: &IntersectionGraph, loop_hes: &[usize]) -> Vec3
             // the outer-loop election). A closed piece keeps the
             // ownership rule.
             let dst = graph.nodes[graph.half_edges[he.twin].origin].position;
-            let forward = if origin_pos.distance_to(&dst) > 1e-9 {
+            let forward = if origin_pos.distance_to(&dst) > (1e-9 * popkern_core::tuned_scale()) {
                 let (a, b) = (c.geometry.point_at(t0), c.geometry.point_at(t1));
                 a.distance_to(&origin_pos) + b.distance_to(&dst)
                     <= b.distance_to(&origin_pos) + a.distance_to(&dst)
@@ -82,7 +82,7 @@ pub(crate) fn loop_newell(graph: &IntersectionGraph, loop_hes: &[usize]) -> Vec3
     let all_coincident = positions.len() >= 2
         && positions
             .iter()
-            .all(|p| p.distance_to(&positions[0]) < 1e-10);
+            .all(|p| p.distance_to(&positions[0]) < (1e-10 * popkern_core::tuned_scale()));
 
     if positions.len() < 3 || all_coincident {
         // Self-loop edge (closed curve like a circle): estimate area from
@@ -221,7 +221,7 @@ pub(super) fn loop_outside_outer(
         lo = (lo.0.min(x), lo.1.min(y));
         hi = (hi.0.max(x), hi.1.max(y));
     }
-    let band = 1.0e-3 * ((hi.0 - lo.0) + (hi.1 - lo.1)).max(1e-9);
+    let band = 1.0e-3 * ((hi.0 - lo.0) + (hi.1 - lo.1)).max(1e-9 * popkern_core::tuned_scale());
     let mut inside_n = 0usize;
     let mut outside_n = 0usize;
     for &he_idx in lp {
@@ -302,7 +302,7 @@ pub(crate) fn loop_newell_cancellation(graph: &IntersectionGraph, loop_hes: &[us
             // the outer-loop election). A closed piece keeps the
             // ownership rule.
             let dst = graph.nodes[graph.half_edges[he.twin].origin].position;
-            let forward = if origin_pos.distance_to(&dst) > 1e-9 {
+            let forward = if origin_pos.distance_to(&dst) > (1e-9 * popkern_core::tuned_scale()) {
                 let (a, b) = (c.geometry.point_at(t0), c.geometry.point_at(t1));
                 a.distance_to(&origin_pos) + b.distance_to(&dst)
                     <= b.distance_to(&origin_pos) + a.distance_to(&dst)

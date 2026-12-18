@@ -40,6 +40,9 @@ pub(crate) struct ChartCell {
     pub v_range: (f64, f64),
     u_period: Option<f64>,
     v_period: Option<f64>,
+    /// The bounding-box reject's floor, 1e-9 in the chart's units at the
+    /// tuned scale (`popkern_core::resolution::in_chart_units`).
+    pad_floor: f64,
     /// True when the ring closes in the plane (no net period
     /// winding) — the precondition for even-odd containment.
     closes: bool,
@@ -93,13 +96,20 @@ pub(crate) fn face_chart_cell(
     // came out u[6.283, 6.283] and every record dropped Outside). A
     // cell must enclose real chart area; degenerate rings keep the
     // existing machinery, which understands full-chart walls.
+    // The unit area of the chart at the tuned scale: a length parameter
+    // (a plane's u and v, a cylinder's or cone's v) scales with the
+    // resolution, so a small part's cell is not refused against an
+    // absolute uv area (fixed-resolution.md S2).
+    let tuned = popkern_core::tuned_scale();
+    let (u_length, v_length) = sof.geometry.parameters_are_lengths();
+    let unit_area = (if u_length { tuned } else { 1.0 }) * (if v_length { tuned } else { 1.0 });
     let min_area = 1.0e-6
         * u_period
             .or(v_period)
             .map(|p| p * p)
-            .unwrap_or(1.0)
+            .unwrap_or(unit_area)
             .max(((u_hi - u_lo) * (v_hi - v_lo)).abs());
-    if area2.abs() * 0.5 < min_area.max(1.0e-9) {
+    if area2.abs() * 0.5 < min_area.max(1.0e-9 * unit_area) {
         return None;
     }
     // Holes bound the face as its outer loop does (`chart_cell_ring`).
@@ -121,6 +131,7 @@ pub(crate) fn face_chart_cell(
         .flat_map(|r| r.sags.iter().copied())
         .fold(0.0, f64::max);
     Some(ChartCell {
+        pad_floor: popkern_core::resolution::in_chart_units(1e-9 * tuned, &sof.geometry),
         ring,
         holes,
         u_range: (u_lo, u_hi),
@@ -164,7 +175,7 @@ impl ChartCell {
         let (fu, fv) = self.fold(u, v);
         // Cheap bbox reject with a tolerance-free strict box (the
         // even-odd pass decides marginal points).
-        let pad = 1e-9 + self.max_sag;
+        let pad = self.pad_floor + self.max_sag;
         if fu < self.u_range.0 - pad
             || fu > self.u_range.1 + pad
             || fv < self.v_range.0 - pad

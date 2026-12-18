@@ -324,7 +324,9 @@ fn plane_key(brep: &BRep, face: FaceHandle) -> Option<(i64, i64, i64, i64)> {
         (n, d)
     };
     let q = |v: f64| (v * 1.0e7).round() as i64;
-    Some((q(n.x), q(n.y), q(n.z), q(d)))
+    // The offset is a length: its grid tuned (fixed-resolution S2).
+    let qd = (d * (1.0e7 / popkern_core::tuned_scale())).round() as i64;
+    Some((q(n.x), q(n.y), q(n.z), qd))
 }
 
 /// Remove a face, its loops, and its half-edges; surviving twin sides

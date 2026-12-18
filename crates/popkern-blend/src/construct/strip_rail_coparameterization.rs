@@ -26,7 +26,7 @@ pub(crate) fn coparameterize_strip_rails(
     faces: &[FaceHandle],
     tolerance: &Tolerance,
 ) -> usize {
-    let gate = tolerance.linear().max(1.0e-9) * 10.0;
+    let gate = tolerance.linear_at_least(1.0e-9) * 10.0;
     let trace = popkern_core::trace::trace_enabled("terminal-arc");
     let mut improved = 0_usize;
     // Measurement phase: per-face offender detection is read-only and

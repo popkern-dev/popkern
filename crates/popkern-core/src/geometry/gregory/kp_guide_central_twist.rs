@@ -146,7 +146,10 @@ fn common_normal(
         sum = sum + tps.normal();
     }
     let len = sum.length();
-    let threshold = options.corner_singularity_eps.max(1e-6) * (n as f64);
+    let threshold = options
+        .corner_singularity_eps
+        .max(1e-6 * crate::tuned_scale())
+        * (n as f64);
     if len < threshold {
         return Err(DirectConstructionError::CornerTangentPlaneSingular {
             corner_idx: 0,

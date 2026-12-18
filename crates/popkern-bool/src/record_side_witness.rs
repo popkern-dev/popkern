@@ -305,7 +305,9 @@ pub(crate) fn record_votes(
         let n_len = n.length();
         let v = Vec3::new(sample.x - q.x, sample.y - q.y, sample.z - q.z);
         let v_len = v.length();
-        if n_len < tolerance.numerical_floor() || v_len <= tolerance.linear() * 10.0 {
+        if n_len < tolerance.numerical_floor() * popkern_core::tuned_scale().powi(2)
+            || v_len <= tolerance.linear() * 10.0
+        {
             continue; // degenerate normal, or sample ON the wall — abstain
         }
         // FOOT-POINT stationarity: a projection clamped to the chart

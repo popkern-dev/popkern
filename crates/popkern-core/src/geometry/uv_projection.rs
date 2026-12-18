@@ -287,8 +287,9 @@ pub fn bounded_parameter_range(
     }
 
     // 50 % padding for solver headroom, floor scaled to the face (PK-462).
-    let u_pad = ((uv_hi.0 - uv_lo.0) * 0.5).max(scaled_padding_floor(1.0, vertices, surface));
-    let v_pad = ((uv_hi.1 - uv_lo.1) * 0.5).max(scaled_padding_floor(1.0, vertices, surface));
+    let (u_floor, v_floor) = scaled_padding_floor(1.0, vertices, surface);
+    let u_pad = ((uv_hi.0 - uv_lo.0) * 0.5).max(u_floor);
+    let v_pad = ((uv_hi.1 - uv_lo.1) * 0.5).max(v_floor);
 
     // Only override dimensions that were infinite (`padded_within`).
     let range = |lo: f64, hi: f64, pad: f64, (a, b): (f64, f64)| {
@@ -379,9 +380,9 @@ fn vertex_bounded_parameter_range(
         return ((u_min, u_max), (v_min, v_max));
     }
 
-    let floor = scaled_padding_floor(padding_minimum, vertices, surface);
-    let u_pad = ((uv_hi.0 - uv_lo.0) * padding_fraction).max(floor);
-    let v_pad = ((uv_hi.1 - uv_lo.1) * padding_fraction).max(floor);
+    let (u_floor, v_floor) = scaled_padding_floor(padding_minimum, vertices, surface);
+    let u_pad = ((uv_hi.0 - uv_lo.0) * padding_fraction).max(u_floor);
+    let v_pad = ((uv_hi.1 - uv_lo.1) * padding_fraction).max(v_floor);
 
     let projected_u = (uv_lo.0 - u_pad, uv_hi.0 + u_pad);
     let projected_v = (uv_lo.1 - v_pad, uv_hi.1 + v_pad);
@@ -428,7 +429,7 @@ pub fn project_point_to_uv_analytic(
     // generic projection on mismatch.
     if let Some((u, v)) = analytic {
         use crate::geometry::surface::SurfaceEval;
-        if surface.point_at(u, v).distance_to(p) < 1.0e-9 {
+        if surface.point_at(u, v).distance_to(p) < (1.0e-9 * crate::tuned_scale()) {
             return Some((u, v));
         }
     }

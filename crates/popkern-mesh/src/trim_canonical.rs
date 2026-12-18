@@ -54,7 +54,7 @@ pub(crate) fn sample_loop_canonical(
     // The UV image may legitimately sit a chord-height off the exact
     // surface point (fitted pcurves), plus the canonical samples'
     // own 3-D chord tolerance.
-    let band = (chord_height * 10.0).max(1.0e-4);
+    let band = (chord_height * 10.0).max(1.0e-4 * popkern_core::tuned_scale());
 
     let mut uv_points = Vec::new();
     let mut points_3d = Vec::new();
@@ -81,7 +81,8 @@ pub(crate) fn sample_loop_canonical(
         // the verification probe below, not the endpoints.
         let d_first = origin.distance_to(&es.points[0]);
         let d_last = origin.distance_to(&es.points[n - 1]);
-        let endpoints_distinct = es.points[0].distance_to(&es.points[n - 1]) > 1.0e-9;
+        let endpoints_distinct =
+            es.points[0].distance_to(&es.points[n - 1]) > (1.0e-9 * popkern_core::tuned_scale());
         // UV source: the co-parameterized pcurve when present, else
         // the surface's closed-form projection of the canonical 3-D
         // point (the missing-pcurve decline class); both are held to

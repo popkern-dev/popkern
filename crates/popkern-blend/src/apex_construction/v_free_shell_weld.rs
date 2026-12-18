@@ -24,7 +24,7 @@ pub(in crate::apex_construction) fn weld_dead_coincident_sides(
     brep: &mut BRep,
     preferred: &BTreeSet<EdgeHandle>,
 ) -> (usize, Vec<VertexHandle>) {
-    let tol = brep.tolerance.linear().max(1.0e-9) * 10.0;
+    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
     let dead: Vec<HalfEdgeHandle> = brep
         .half_edges
         .iter()
@@ -178,7 +178,7 @@ pub(in crate::apex_construction) fn merge_coincident_seam_vertices(
     seam: &[VertexHandle],
     preferred: &BTreeSet<VertexHandle>,
 ) -> BTreeMap<VertexHandle, VertexHandle> {
-    let tol = brep.tolerance.linear().max(1.0e-9) * 10.0;
+    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
     let mut unique: Vec<VertexHandle> = seam.to_vec();
     unique.sort();
     unique.dedup();

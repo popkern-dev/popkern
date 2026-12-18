@@ -150,8 +150,9 @@ pub(super) fn push_implicit_grid_seeds(
             (gu, gv, au, av)
         };
         let dir = {
-            let c = n1.cross(&n2);
-            match c.normalized() {
+            // Two chart normals crossed: a length to the fourth, its floor
+            // read at that dimension (fixed-resolution.md S2).
+            match crate::resolution::normalized_at(n1.cross(&n2), 4) {
                 Some(d) => d,
                 None => return, // tangent contact — not this seeder's class
             }

@@ -118,7 +118,7 @@ pub(super) fn fit_terminal_conic(
     };
     // Residual gate (same shape as the circular settlement): every
     // strip sample must lie on the fitted conic.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let gate = pos_tol.max(scale * 1.0e-3);
     let dense: Vec<Point3> = (0..=128)
         .map(|k| conic_point(conic.p0, conic.apex, conic.p2, w, k as f64 / 128.0))
@@ -249,7 +249,7 @@ pub(super) fn compute_swept_stub_conic(
     } else {
         reversed_quadratic(&half)
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let geometry = CurveGeometry::Nurbs(curve3);
     let coe = CurveOnEdge {
         geometry,

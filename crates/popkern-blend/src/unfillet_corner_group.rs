@@ -339,7 +339,7 @@ pub(crate) fn restore_corner_group(
     let merged = *merged;
 
     // Weld the corner cluster into one vertex at the triple point.
-    let corner_gate = (max_radius * 2.5).max(1e-6);
+    let corner_gate = (max_radius * 2.5).max(1e-6 * popkern_core::tuned_scale());
     let corner_cluster = loop_vertices_near(&out, merged, &corner_pos, corner_gate);
     if corner_cluster.len() < 2 {
         return Err(invalid(
@@ -357,7 +357,7 @@ pub(crate) fn restore_corner_group(
     let mut far_vs: Vec<VertexHandle> = Vec::new();
     let mut welded = vec![corner_v];
     for &(far, _) in &restored {
-        let far_gate = (max_radius * 1.5).max(1e-6);
+        let far_gate = (max_radius * 1.5).max(1e-6 * popkern_core::tuned_scale());
         let cluster = loop_vertices_near(&out, merged, &far, far_gate);
         if cluster.is_empty() {
             return Err(invalid(

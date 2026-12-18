@@ -60,7 +60,7 @@ impl SetbackRung<'_> {
         }
         let carried = crate::rolling_ball_corner::rounds_carry_a_ball(
             self.fillet_surfaces_pre.iter().map(|f| &f.surface),
-            self.tolerance.linear().max(1e-9),
+            self.tolerance.linear_at_least(1e-9),
         );
         if !carried {
             return None;
@@ -75,7 +75,7 @@ impl SetbackRung<'_> {
     /// cylinders between them. `None` (the model restored) when the corner
     /// holds no such opening or the carve refuses.
     fn opening(&self, brep: &mut BRep) -> Option<super::InsertVertexBlendOutput> {
-        let tol = self.tolerance.linear().max(1e-9);
+        let tol = self.tolerance.linear_at_least(1e-9);
         let served = CornerOpening::of(self.fillet_surfaces_pre, tol).and_then(|opening| {
             let pieces = fill_opening(
                 brep,

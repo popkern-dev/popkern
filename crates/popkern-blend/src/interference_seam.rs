@@ -97,7 +97,7 @@ pub(crate) fn try_complete_interference(
         let sep = c_b - c_a;
         let w = sep - axis * sep.dot(&axis);
         let d = w.length();
-        let gate = tolerance.linear().max(1e-9) * 10.0;
+        let gate = tolerance.linear_at_least(1e-9) * 10.0;
         if d <= gate || d >= r_a + r_b - gate || d <= (r_a - r_b).abs() + gate {
             if trace {
                 eprintln!(

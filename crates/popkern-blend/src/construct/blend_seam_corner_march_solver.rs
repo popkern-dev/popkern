@@ -107,7 +107,7 @@ pub(super) fn march_seam(
     let t0 = d_start.dot(&a_on);
     let s_of = |p: Point3| -> f64 { (p - plane.origin).dot(&plane.normal) };
     let s_start = s_of(start);
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if s_start.abs() <= pos_tol {
         return Err(Reason::MarchUnresolved);
     }

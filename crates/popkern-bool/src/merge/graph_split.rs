@@ -189,7 +189,7 @@ pub(crate) fn split_graph_edge_with_pcurves(
             // This decline is otherwise silent (the edge keeps its
             // full window and downstream adoption degrades to
             // chords), so it traces under the face-split key.
-            if dist > 1.0e-3 {
+            if dist > (1.0e-3 * popkern_core::tuned_scale()) {
                 if popkern_core::trace::trace_enabled("face-split") {
                     eprintln!(
                         "[gsplit-decline] he {he_idx} window split declined: nearest t {t_split:.6} dist {dist:.6} on w[{:.3},{:.3}]",

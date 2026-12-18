@@ -99,7 +99,7 @@ pub(crate) fn obstructed_strip(
     geometry: &EdgeGeometry,
     tolerance: &Tolerance,
 ) -> Option<BlendFailure> {
-    let tol = (tolerance.linear() * 10.0).max(1e-9);
+    let tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let a = brep.vertices.get(geometry.analysis.vertex_start)?.position;
     let b = brep.vertices.get(geometry.analysis.vertex_end)?.position;
     for (face, rail) in [

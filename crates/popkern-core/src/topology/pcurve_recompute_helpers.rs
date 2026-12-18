@@ -99,7 +99,7 @@ impl BRep {
             // phantom second-lap crossing broke the SECOND boolean on
             // the body). If the ring closes on itself consistently,
             // there is nothing to anchor — leave it alone.
-            if origin_pos.distance_to(&dest_pos) < 1e-9 {
+            if origin_pos.distance_to(&dest_pos) < (1e-9 * crate::tuned_scale()) {
                 let uv_closure = ((eval_end.x - eval_start.x).powi(2)
                     + (eval_end.y - eval_start.y).powi(2))
                 .sqrt();
@@ -265,7 +265,7 @@ impl BRep {
         // the inherited pcurve stayed on the source circle (PK-819
         // pcurve-consistency census, grooved cylinder grow).
         if !is_periodic {
-            let gate = self.tolerance.linear().max(1.0e-9) * 10.0;
+            let gate = self.tolerance.linear_at_least(1.0e-9) * 10.0;
             if self.pcurve_image_within(heh, existing, surface, gate) {
                 return true;
             }
@@ -285,7 +285,7 @@ impl BRep {
             let mid_uv = existing.point_at(0.5 * (t0 + t1));
             let on_surface = surface.point_at(mid_uv.x, mid_uv.y);
             self.edges[edge_h].curve.as_ref().is_some_and(|c| {
-                let gate = self.tolerance.linear().max(1.0e-9) * 10.0;
+                let gate = self.tolerance.linear_at_least(1.0e-9) * 10.0;
                 let min_d = (0..=8)
                     .map(|i| {
                         let t = c.t_start + (c.t_end - c.t_start) * i as f64 / 8.0;

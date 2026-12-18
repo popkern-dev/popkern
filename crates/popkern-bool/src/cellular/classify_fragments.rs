@@ -136,11 +136,11 @@ pub(super) fn classify_fragments_cellular(
     };
     let probe_eps = if model_diag.is_finite() && model_diag > 0.0 {
         (tolerance.linear() * 1.0e3)
-            .max(1.0e-3)
+            .max(1.0e-3 * popkern_core::tuned_scale())
             .min(model_diag * 2.0e-3)
             .max(tolerance.linear() * 8.0)
     } else {
-        (tolerance.linear() * 1.0e3).max(1.0e-3)
+        (tolerance.linear() * 1.0e3).max(1.0e-3 * popkern_core::tuned_scale())
     };
     // The coarser retry scale (corner-graze disambiguation) obeys the
     // same upper bound: an unclamped ×16 retry at linear=1e-2 probed

@@ -81,7 +81,7 @@ pub(super) fn nurbs_gauss_newton_single(
         let a01 = su.dot(&sv);
         let a11 = sv.dot(&sv);
         let det = a00 * a11 - a01 * a01;
-        if det.abs() < f64::EPSILON {
+        if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
             break;
         }
         let du = (a11 * rhs_u - a01 * rhs_v) / det;
@@ -148,7 +148,7 @@ pub(super) fn nurbs_gauss_newton_project(
             let a11 = sv.dot(&sv);
             let det = a00 * a11 - a01 * a01;
 
-            if det.abs() < f64::EPSILON {
+            if det.abs() < (f64::EPSILON * crate::tuned_scale().powi(4)) {
                 break;
             }
 

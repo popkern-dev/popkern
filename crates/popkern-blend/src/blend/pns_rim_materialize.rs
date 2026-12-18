@@ -90,7 +90,7 @@ pub(crate) fn normalize_low_valence_face_for_poke(
         let mut best: Option<(f64, f64)> = None;
         for jp in &junctions {
             if let Some(t) = he_curve.closest_point(jp) {
-                let band = ((t_max - t_min) * 1e-6).max(1e-9);
+                let band = ((t_max - t_min) * 1e-6).max(1e-9 * popkern_core::tuned_scale());
                 if !t.is_finite() || t <= t_min + band || t >= t_max - band {
                     continue;
                 }

@@ -55,8 +55,8 @@ pub(super) fn push_torus_closest_approach_seeds(
     let n1 = surface1.normal_at(u1c, 0.0);
     let n2 = surface2.normal_at(u2c, 0.0);
     let dir = {
-        let c = n1.cross(&n2);
-        c.normalized().unwrap_or(Vec3::new(0.0, 0.0, 1.0))
+        // Two chart normals crossed: a length to the fourth (S2).
+        crate::resolution::normalized_at(n1.cross(&n2), 4).unwrap_or(Vec3::new(0.0, 0.0, 1.0))
     };
     // Two seeds nudged to either side along the curve tangent so the
     // marcher can trace both lens loops.

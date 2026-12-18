@@ -135,7 +135,9 @@ fn arc_segment_hit(
             // actually ON the segment's line.
             let t = (hit - p0).dot(&seg) / (seg_len * seg_len);
             let foot = p0 + seg * t;
-            if (0.001..=0.999).contains(&t) && foot.distance_to(&hit) <= pos_tol.max(1e-7) * 10.0 {
+            if (0.001..=0.999).contains(&t)
+                && foot.distance_to(&hit) <= pos_tol.max(1e-7 * popkern_core::tuned_scale()) * 10.0
+            {
                 return Some(hit);
             }
         }

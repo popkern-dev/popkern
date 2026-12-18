@@ -52,7 +52,7 @@ pub(super) fn cut_corner_separators(
         // Corner gate: the pair must be corner-scale close (well
         // under either rail's span).
         let gate = spans[ti].min(spans[tj]) * 0.5;
-        if d > gate || d < tolerance.linear().max(1e-9) {
+        if d > gate || d < tolerance.linear_at_least(1e-9) {
             continue;
         }
         // The face whose one loop carries BOTH positions.
@@ -212,7 +212,7 @@ fn loop_hes_at_positions_in(
     pb: Point3,
     tolerance: &Tolerance,
 ) -> Option<(FaceHandle, HalfEdgeHandle, HalfEdgeHandle)> {
-    let tol = tolerance.linear().max(1e-9) * 100.0;
+    let tol = tolerance.linear_at_least(1e-9) * 100.0;
     for f in faces {
         let fd = brep.faces.get(f)?;
         let mut loops = vec![fd.outer_loop];

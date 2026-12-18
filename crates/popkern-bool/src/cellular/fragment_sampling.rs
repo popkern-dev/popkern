@@ -103,8 +103,8 @@ pub(crate) fn loop_uv_runs(
                         (c.t_end, c.t_start)
                     };
                     let p3 = |t: f64| c.geometry.point_at(t);
-                    let span3 = p3(w0).distance_to(&p3(w1)).max(1e-9);
-                    let tol3 = 1e-6 * (1.0 + span3);
+                    let tuned = popkern_core::tuned_scale();
+                    let tol3 = 1e-6 * (tuned + p3(w0).distance_to(&p3(w1)).max(1e-9 * tuned));
                     let verified = [0.0_f64, 0.5, 1.0].iter().all(|&f| {
                         let uv = pc.point_at(w0 + (w1 - w0) * f);
                         let on_surface = surface.point_at(uv.x, uv.y);

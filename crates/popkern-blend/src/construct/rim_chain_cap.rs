@@ -20,7 +20,7 @@ pub(crate) fn chain_consumes_cap(
     tolerance: &Tolerance,
 ) -> Option<String> {
     let n = plan.entries.len();
-    let join_tol = (tolerance.linear() * 10.0).max(1.0e-9);
+    let join_tol = (tolerance.linear() * 10.0).max(1.0e-9 * popkern_core::tuned_scale());
     let mut inset = Vec::with_capacity(n);
     for i in 0..n {
         let prev = &edge_geometries[plan.entries[(i + n - 1) % n].geometry_index];

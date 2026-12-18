@@ -314,7 +314,7 @@ fn find_edge_with_endpoints(
     p_end: &Point3,
     tolerance: &Tolerance,
 ) -> Option<EdgeHandle> {
-    let tol = tolerance.linear().max(1e-9);
+    let tol = tolerance.linear_at_least(1e-9);
     let close = |a: &Point3, b: &Point3| -> bool {
         let dx = a.x - b.x;
         let dy = a.y - b.y;

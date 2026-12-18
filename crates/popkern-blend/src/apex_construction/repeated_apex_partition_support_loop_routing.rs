@@ -222,7 +222,7 @@ pub(super) fn face_edge_endpoints_fit_face_plane(
     else {
         return false;
     };
-    let fit = brep.tolerance.linear().max(1.0e-9) * 10.0;
+    let fit = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
     [data.origin, end].into_iter().all(|vertex| {
         brep.vertices.get(vertex).is_some_and(|v| {
             surface

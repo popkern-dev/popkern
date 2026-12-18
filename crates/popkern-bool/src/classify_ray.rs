@@ -218,13 +218,13 @@ pub(super) fn ray_crossing_count(
                     }
                     let normal = surface.normal_at(*u, *v);
                     let n_len = normal.length();
-                    if n_len < tolerance.numerical_floor() {
+                    if n_len < tolerance.numerical_floor() * popkern_core::tuned_scale().powi(2) {
                         // Degenerate normal — skip.
                         continue;
                     }
                     let n_unit = normal * (1.0 / n_len);
                     let d_len = direction.length();
-                    if d_len < tolerance.numerical_floor() {
+                    if d_len < tolerance.numerical_floor() * popkern_core::tuned_scale() {
                         return Err(());
                     }
                     let d_unit = *direction * (1.0 / d_len);

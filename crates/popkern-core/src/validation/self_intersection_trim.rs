@@ -362,13 +362,26 @@ impl BRep {
         surface: &SurfaceGeometry,
         query: UvPoint,
     ) -> Option<TrimContainment> {
-        self.face_trim_classify_uv_band(face_handle, surface, query, self.trim_band(), &|_| false)
+        self.face_trim_classify_uv_band(
+            face_handle,
+            surface,
+            query,
+            self.trim_band(surface),
+            &|_| false,
+        )
     }
 
     /// The parametric band a trim reading calls `Boundary`.
-    pub(in crate::validation) fn trim_band(&self) -> f64 {
-        let base = self.tolerance.parametric_base();
-        base.max(self.tolerance.linear()).max(1.0e-9) * 10.0
+    pub(in crate::validation) fn trim_band(&self, surface: &SurfaceGeometry) -> f64 {
+        // The parametric floor as a tuned length, the band in chart units:
+        // a dimensionless floor took over a plane's length band at small
+        // scales (fixed-resolution.md S2). Unchanged at the tuned scale.
+        let tuned = crate::tuned_scale();
+        let base = self.tolerance.parametric_base() * tuned;
+        crate::resolution::in_chart_units(
+            base.max(self.tolerance.linear()).max(1.0e-9 * tuned) * 10.0,
+            surface,
+        )
     }
 
     /// [`Self::face_trim_classify_uv`] with an explicit parametric

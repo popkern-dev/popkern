@@ -18,11 +18,13 @@ use crate::mesh::TriMesh;
 /// triangle with a non-finite corner adds three.
 pub fn welded_open_edges(mesh: &TriMesh) -> usize {
     let mut key: HashMap<(i64, i64, i64), usize> = HashMap::default();
+    // A 1e-7 grid tuned at the resolution of its day (fixed-resolution S2).
+    let per = 1.0e7 / popkern_core::tuned_scale();
     let mut id = |p: Point3| -> usize {
         let k = (
-            (p.x * 1.0e7).round() as i64,
-            (p.y * 1.0e7).round() as i64,
-            (p.z * 1.0e7).round() as i64,
+            (p.x * per).round() as i64,
+            (p.y * per).round() as i64,
+            (p.z * per).round() as i64,
         );
         let next = key.len();
         *key.entry(k).or_insert(next)

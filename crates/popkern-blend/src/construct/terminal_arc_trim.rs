@@ -307,7 +307,7 @@ fn repair_corner(
         let d = p - cyl.origin;
         d - cyl.axis * d.dot(&cyl.axis)
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let trace = popkern_core::trace::trace_enabled("terminal-arc");
     for anchor in [anchor_in, anchor_out] {
         if (radial_of(anchor).length() - cyl.radius).abs() > pos_tol {

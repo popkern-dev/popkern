@@ -57,7 +57,7 @@ pub(super) fn repair_pair_corner_swept(
     };
     let a_pos = pos_of(c.anchor_near)?;
     let b_pos = pos_of(c.anchor_far)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if popkern_core::trace::trace_enabled("blend-seam") {
         eprintln!(
             "[bsc-swept] a off ({:.3e},{:.3e}) b off ({:.3e},{:.3e})",

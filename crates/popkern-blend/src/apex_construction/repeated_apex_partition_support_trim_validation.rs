@@ -62,7 +62,7 @@ fn replacement_trim_support_split_diagnostic(
     let Some(end_point) = brep.vertices.get(end).map(|vertex| vertex.position) else {
         return format!("stale trim end vertex {end:?} prevents support split planning");
     };
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let mut support_faces = Vec::new();
     for (face, face_data) in brep.faces.iter() {
         if face == cylinder_face {

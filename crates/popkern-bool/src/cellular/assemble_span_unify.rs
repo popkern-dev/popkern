@@ -73,7 +73,10 @@ impl SpanRegistry {
 
     fn exact_key(nodes: (usize, usize), mid: Point3) -> (usize, usize, i64, i64, i64) {
         let (lo, hi) = (nodes.0.min(nodes.1), nodes.0.max(nodes.1));
-        let q = |v: f64| (v / 1.0e-6).round() as i64;
+        // A grid tuned at the resolution of its day: an absolute 1e-6 cell
+        // took two spans of a small part for one (fixed-resolution.md S2).
+        let cell = 1.0e-6 * popkern_core::tuned_scale();
+        let q = |v: f64| (v / cell).round() as i64;
         (lo, hi, q(mid.x), q(mid.y), q(mid.z))
     }
 

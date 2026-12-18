@@ -351,7 +351,8 @@ pub(super) fn compute_perp_anchor_positions_for_face(
                                 < -0.1 * rail_vec.length() * walk_vec.length()
                             && distance_to_curve(curve, &candidate) > radius * 0.5;
                         if wrong_side {
-                            let gate = (_tolerance.linear() * 100.0).max(1e-7);
+                            let gate = (_tolerance.linear() * 100.0)
+                                .max(1e-7 * popkern_core::tuned_scale());
                             let placed = match neighbour_rail {
                                 Some(n) => reflex_mitre(&ReflexMitreQuery {
                                     brep,

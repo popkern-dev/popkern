@@ -139,7 +139,7 @@ pub(super) fn refine_record_junction_endpoints(
                 }
             }
             let Some((gap, pin)) = best else { continue };
-            if gap <= 1.0e-10 {
+            if gap <= (1.0e-10 * popkern_core::tuned_scale()) {
                 continue; // already exact
             }
             // An end already on either face's boundary, in space, is a

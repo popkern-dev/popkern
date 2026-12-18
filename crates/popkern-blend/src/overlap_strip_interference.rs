@@ -111,7 +111,7 @@ pub fn detect_strip_interference(
                 let width_b = rail_to_edge(trim_b, &rail_b, edge_j);
                 let b_into_a = rail_to_edge(trim_b, &rail_b, edge_i);
                 let a_into_b = rail_to_edge(trim_a, &rail_a, edge_j);
-                let slack = tolerance.linear().max(1.0e-9) * 10.0;
+                let slack = tolerance.linear_at_least(1.0e-9) * 10.0;
                 let hit = b_into_a + slack < width_a || a_into_b + slack < width_b;
                 if trace {
                     eprintln!(
@@ -282,7 +282,7 @@ pub(crate) fn planar_support_extent_overrun(
     let edge_a = brep.vertices.get(analysis.vertex_start)?.position;
     let edge_b = brep.vertices.get(analysis.vertex_end)?.position;
     let edge_dir = (edge_b - edge_a).normalized()?;
-    let slack = tolerance.linear().max(1.0e-9) * 10.0;
+    let slack = tolerance.linear_at_least(1.0e-9) * 10.0;
     for (face, surface) in [
         (analysis.face_1, &analysis.surface_1),
         (analysis.face_2, &analysis.surface_2),

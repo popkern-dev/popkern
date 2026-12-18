@@ -144,7 +144,7 @@ fn has_zero_length_edge_in_loop(brep: &BRep, loop_handle: crate::topology::LoopH
         };
 
         if let (Some(v1), Some(v2)) = (brep.vertices.get(he.origin), brep.vertices.get(twin.origin))
-            && v1.position.distance_to(&v2.position) < 1e-10
+            && v1.position.distance_to(&v2.position) < (1e-10 * crate::tuned_scale())
         {
             return true;
         }

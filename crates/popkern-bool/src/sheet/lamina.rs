@@ -41,7 +41,8 @@ fn opposite_planes(
         return false;
     };
     na.dot(&nb) < -1.0 + 1e-9
-        && (*ob - *oa).dot(&na).abs() < 1e-9 * (1.0 + oa.x.abs().max(oa.y.abs()).max(oa.z.abs()))
+        && (*ob - *oa).dot(&na).abs()
+            < 1e-9 * (popkern_core::tuned_scale() + oa.x.abs().max(oa.y.abs()).max(oa.z.abs()))
 }
 
 /// `body` in the single-face sheet form, when it is the two-face form:

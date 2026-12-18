@@ -33,7 +33,7 @@ pub fn region_volumes(
         return Ok(Vec::new());
     }
     let mesh = crate::body::tessellate_fine(brep)?;
-    let gate = 100.0 * brep.tolerance.linear().max(1e-9);
+    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
     let terms = crate::body_quadrature::quadrature_face_volumes(brep, &mesh, gate);
     let mut volumes: Vec<(RegionHandle, f64)> = solids.iter().map(|&r| (r, 0.0)).collect();
     for (face, term) in terms {

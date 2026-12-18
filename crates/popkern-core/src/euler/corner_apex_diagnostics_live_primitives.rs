@@ -300,7 +300,7 @@ fn plane_record(brep: &BRep, face: FaceHandle) -> Option<PlaneRecord> {
 }
 
 fn angle_tolerance(tolerance: DiagnosticTolerance) -> f64 {
-    tolerance_meters(tolerance).max(1e-9)
+    tolerance_meters(tolerance).max(1e-9 * crate::tuned_scale())
 }
 
 fn tolerance_meters(tolerance: DiagnosticTolerance) -> f64 {

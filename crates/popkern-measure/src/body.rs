@@ -176,7 +176,7 @@ pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
     // material side: the G2 boss plate read 1.0043 for a mesh volume of
     // 1.7593 (PK-1193).
     let mesh = tessellate_fine(brep)?;
-    let gate = 100.0 * brep.tolerance.linear().max(1e-9);
+    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
     Ok(crate::body_quadrature::quadrature_volume(brep, &mesh, gate).abs())
 }
 

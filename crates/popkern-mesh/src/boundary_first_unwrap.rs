@@ -50,7 +50,7 @@ pub(super) fn at_apex(
         .zip(ring.pos.iter().cycle().skip(1))
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
     let gate = 1.0e-4 * ring_scale;
     ring.uv
         .iter()

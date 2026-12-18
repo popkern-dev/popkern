@@ -426,7 +426,7 @@ fn cap_scale(nets: &[[Net; 4]]) -> f64 {
         .map(|k| (hi[k] - lo[k]).powi(2))
         .sum::<f64>()
         .sqrt()
-        .max(1e-9)
+        .max(1e-9 * crate::tuned_scale())
 }
 
 #[cfg(test)]

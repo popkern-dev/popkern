@@ -150,7 +150,7 @@ pub(super) fn repair_diverged_projections(
     let mut sorted = residuals.clone();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let median = sorted[n / 2];
-    let band = (10.0 * median).max(1e-9);
+    let band = (10.0 * median).max(1e-9 * popkern_core::tuned_scale());
     let good: Vec<bool> = residuals.iter().map(|&r| r <= band).collect();
     if good.iter().all(|&g| g) || good.iter().filter(|&&g| g).count() < 2 {
         return;

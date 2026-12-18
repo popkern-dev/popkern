@@ -95,7 +95,7 @@ fn support_faces_containing_vertex(
     let Some(point) = brep.vertices.get(vertex).map(|vertex| vertex.position) else {
         return Vec::new();
     };
-    let tolerance = brep.tolerance.linear().max(1.0e-9);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-9);
     let mut faces = allowed_support_faces
         .iter()
         .copied()

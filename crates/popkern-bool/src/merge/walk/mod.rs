@@ -702,7 +702,10 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
             // gear's tooth hole rerouted round four clash lenses
             // served alone while the lenses hung as holes on the
             // rim (its lens copies never formed).
-            let own_hole = winding_dot < -1e-9
+            // Two Newell area vectors dotted: a length to the fourth
+            // (fixed-resolution.md S2).
+            let winding_floor = 1e-9 * popkern_core::tuned_scale().powi(4);
+            let own_hole = winding_dot < -winding_floor
                 && lp.iter().any(|&h| {
                     !matches!(
                         graph.half_edges[h].source,
@@ -712,7 +715,7 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
             if own_hole {
                 false
             } else if face_on_workpiece {
-                winding_dot >= -1e-9
+                winding_dot >= -winding_floor
             } else {
                 true
             }

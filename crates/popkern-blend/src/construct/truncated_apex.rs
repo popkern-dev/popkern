@@ -81,7 +81,7 @@ pub(crate) fn settle_truncated_apexes(
     tolerance: &Tolerance,
 ) -> Result<TruncatedApexReport, (EdgeHandle, BlendFailure)> {
     let trace = popkern_core::trace::trace_enabled("truncated-apex");
-    let gate = (tolerance.linear() * 10.0).max(1e-9);
+    let gate = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let mut report = TruncatedApexReport::default();
     for corner in candidate_corners(input, edge_geometries) {
         let Some(vertex) = corner_vertex(out, &corner, gate) else {

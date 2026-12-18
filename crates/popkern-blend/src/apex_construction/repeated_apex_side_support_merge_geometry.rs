@@ -70,7 +70,7 @@ impl SideGeneratorCurveAuthoring {
                     .curve_3d
                     .point_at(triple.t_end)
                     .distance_to(&end_point);
-                if start_error.max(end_error) > brep.tolerance.linear().max(1.0e-9) {
+                if start_error.max(end_error) > brep.tolerance.linear_at_least(1.0e-9) {
                     return Self::Refused(format!(
                         "edge-triple endpoint mismatch start={start_error:.3e} end={end_error:.3e}"
                     ));
@@ -152,6 +152,9 @@ fn canonical_edge_curve(
     tolerance: f64,
 ) -> CurveGeometry {
     curve
-        .canonical_line_in_range((t_start, t_end), tolerance.max(1.0e-8))
+        .canonical_line_in_range(
+            (t_start, t_end),
+            tolerance.max(1.0e-8 * popkern_core::tuned_scale()),
+        )
         .unwrap_or(curve)
 }

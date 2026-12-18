@@ -137,7 +137,7 @@ pub(crate) fn loop_strictly_inside_outer(
         lo = (lo.0.min(x), lo.1.min(y));
         hi = (hi.0.max(x), hi.1.max(y));
     }
-    let band = 1.0e-3 * ((hi.0 - lo.0) + (hi.1 - lo.1)).max(1e-9);
+    let band = 1.0e-3 * ((hi.0 - lo.0) + (hi.1 - lo.1)).max(1e-9 * popkern_core::tuned_scale());
     let mut inside_n = 0usize;
     for (px, py) in sample_loop(lp) {
         let mut min_d = f64::MAX;

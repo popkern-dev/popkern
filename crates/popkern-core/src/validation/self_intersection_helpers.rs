@@ -31,7 +31,7 @@ pub(super) fn cylinder_cylinder_near_samples(
     };
 
     const GRID: usize = 17;
-    let threshold = (linear_tol * 10.0).max(1.0e-8);
+    let threshold = (linear_tol * 10.0).max(1.0e-8 * crate::tuned_scale());
     let mut samples = Vec::new();
     // Validation containment for unsupported skew cylinder-cylinder pairs:
     // use bounded implicit-distance sampling plus trim classification instead
@@ -276,7 +276,7 @@ pub(in crate::validation) fn analytic_free_form_near_samples(
     // Out-resolve the free-form control nets this path serves
     // (fillet cap sectors run 38..67 control points per direction).
     const GRID: usize = 96;
-    let threshold = (linear_tol * 10.0).max(1.0e-8);
+    let threshold = (linear_tol * 10.0).max(1.0e-8 * crate::tuned_scale());
     let signed_distance = |u: f64, v: f64| -> f64 {
         let p = free_form.point_at(u, v);
         analytic_signed_distance(analytic, &p).unwrap_or(f64::INFINITY)

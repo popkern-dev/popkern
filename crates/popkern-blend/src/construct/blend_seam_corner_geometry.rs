@@ -47,7 +47,7 @@ pub(super) fn solve_equal_radius_seam_frame(
     anchor_2: Point3,
     tolerance: &Tolerance,
 ) -> Result<SeamFrame, Reason> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let radius = cyl_a.radius;
     if (cyl_a.radius - cyl_b.radius).abs() > pos_tol.max(radius * 1e-9) {
         return Err(Reason::MismatchedRadii);
@@ -120,7 +120,7 @@ pub(super) fn seam_angle(
     p: Point3,
     tolerance: &Tolerance,
 ) -> Result<f64, Reason> {
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let q = p - frame.center;
     if q.dot(&frame.normal).abs() > pos_tol {
         return Err(Reason::AnchorsOffSeam);
@@ -190,7 +190,7 @@ pub(super) fn author_seam_curve(
         t_start: psi_s,
         t_end: psi_s + sweep,
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if (arc.geometry.point_at(arc.t_start) - p_start).length() > pos_tol
         || (arc.geometry.point_at(arc.t_end) - p_end).length() > pos_tol
     {
@@ -239,7 +239,7 @@ pub(super) fn author_side_pcurve(
     let v_cos = -radius * n.dot(&perp1) / axial;
     let v_sin = -radius * n.dot(&perp2) / axial;
 
-    let chart_tol = (tolerance.linear() * 100.0).max(1e-6);
+    let chart_tol = (tolerance.linear() * 100.0).max(1e-6 * popkern_core::tuned_scale());
     let u_of = |p: Point3| -> f64 {
         let d = p - *origin;
         let radial = d - *axis * d.dot(axis);
@@ -282,7 +282,7 @@ pub(super) fn author_side_pcurve(
     let pcurve = Pcurve::sinusoidal(0.0, v_const, v_cos, v_sin, u_origin, u_dest);
     // Sample gate: the pcurve's surface trace must stay on the seam
     // ellipse and hit both endpoint positions.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     for k in 0..=8 {
         let t = u_origin + (u_dest - u_origin) * (k as f64 / 8.0);
         let uv = pcurve.point_at(t);

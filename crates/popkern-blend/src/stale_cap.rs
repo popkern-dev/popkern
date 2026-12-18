@@ -42,7 +42,7 @@ pub struct StaleCap {
 /// `tolerance.linear() × 100` (the same class of gate the serving
 /// validator uses for curve–surface deviation).
 pub fn detect_stale_caps(brep: &BRep, tolerance: &Tolerance) -> Vec<StaleCap> {
-    let gate = tolerance.linear().max(1e-9) * 100.0;
+    let gate = tolerance.linear_at_least(1e-9) * 100.0;
     let mut out = Vec::new();
     for (fh, f) in brep.faces.iter() {
         let Some(sof) = f.surface.as_ref() else {

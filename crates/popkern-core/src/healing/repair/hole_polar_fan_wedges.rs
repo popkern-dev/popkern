@@ -163,7 +163,7 @@ pub(super) fn build_polar_wedges(
         let wedge = RectangularGregoryDeg5::from_boundary_beziers(
             boundaries,
             inner_cps,
-            tolerance.max(1e-9),
+            tolerance.max(1e-9 * crate::tuned_scale()),
         )
         .map_err(|error| PolarFanCapError::Assembly {
             wedge: k,

@@ -157,7 +157,7 @@ fn endpoints_lie_on_support(
 ) -> bool {
     match support_surface {
         SurfaceGeometry::Plane { origin, normal, .. } => {
-            let tolerance = tolerance.max(1.0e-9);
+            let tolerance = tolerance.max(1.0e-9 * popkern_core::tuned_scale());
             (start - *origin).dot(normal).abs() <= tolerance
                 && (end - *origin).dot(normal).abs() <= tolerance
         }

@@ -283,7 +283,11 @@ fn assemble_patch(
         (member(2, 1), member(1, 1)),
         (member(2, 0), member(3, 0)),
     ];
-    RectangularGregoryDeg5::from_boundary_beziers(*boundaries, inner_cps, tolerance.max(1e-9))
+    RectangularGregoryDeg5::from_boundary_beziers(
+        *boundaries,
+        inner_cps,
+        tolerance.max(1e-9 * crate::tuned_scale()),
+    )
 }
 
 /// `(u, v)` on the patch for fraction `f` along ring side `s`,

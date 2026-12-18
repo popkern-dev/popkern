@@ -427,7 +427,7 @@ fn validate_support_split_span_geometry(
             ),
         });
     };
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let start_distance = (start_point - *origin).dot(normal).abs();
     let end_distance = (end_point - *origin).dot(normal).abs();
     if start_distance > tol || end_distance > tol {

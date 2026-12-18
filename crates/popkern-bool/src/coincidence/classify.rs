@@ -147,7 +147,7 @@ fn face_outward_normal(
         cz += p.z;
     }
     let centroid = Point3::new(cx / n, cy / n, cz / n);
-    let eps = (tolerance.linear() * 100.0).max(1.0e-5);
+    let eps = (tolerance.linear() * 100.0).max(1.0e-5 * popkern_core::tuned_scale());
     let probe_plus = Point3::new(
         centroid.x + axis.x * eps,
         centroid.y + axis.y * eps,

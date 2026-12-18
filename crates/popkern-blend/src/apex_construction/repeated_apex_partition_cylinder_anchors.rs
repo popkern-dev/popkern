@@ -57,7 +57,7 @@ pub(super) fn materialize_support_boundary_generator_anchor(
         else {
             continue;
         };
-        if (anchor.point - *origin).dot(normal).abs() > brep.tolerance.linear().max(1.0e-9) {
+        if (anchor.point - *origin).dot(normal).abs() > brep.tolerance.linear_at_least(1.0e-9) {
             continue;
         }
         if let Some(edge) = containing_outer_loop_edge_by_curve(brep, *support_face, anchor.point) {
@@ -207,7 +207,7 @@ fn support_topology_anchor_candidates(
     if axis_len2 <= 1.0e-24 {
         return Vec::new();
     }
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     let line_origin = origin + radial_unit * radius;
     let mut candidates = Vec::new();
     for (support_face, face_data) in brep.faces.iter() {

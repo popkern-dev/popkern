@@ -124,7 +124,7 @@ pub(crate) fn exact_conic_segment_box(
             f: point_component(center, k),
         };
         let (x, y) = wave.range((a, b));
-        let pad = 1e-12 * (1.0 + x.abs().max(y.abs()));
+        let pad = 1e-12 * (crate::tuned_scale() + x.abs().max(y.abs()));
         lo[k] = x - pad;
         hi[k] = y + pad;
     }

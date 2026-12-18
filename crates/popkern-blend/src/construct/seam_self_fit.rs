@@ -48,7 +48,7 @@ pub(in crate::construct) fn try_same_face_seam_fit(brep: &mut BRep, edge: EdgeHa
         .get(edge)
         .and_then(|e| e.tolerance)
         .unwrap_or_else(|| brep.tolerance.linear())
-        .max(1e-9)
+        .max(1e-9 * popkern_core::tuned_scale())
         * 10.0;
     let measure = |c: &popkern_core::geometry::curve::CurveOnEdge| -> f64 {
         let mut worst = 0.0_f64;

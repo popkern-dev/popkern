@@ -206,7 +206,7 @@ fn pcurve_claims_forward(brep: &BRep, he_h: HalfEdgeHandle) -> Option<bool> {
         return None;
     }
     let (tc, dist) = super::super::graph_split::nearest_param_on_curve(curve, &p1);
-    if dist > step.length() + 1.0e-3 {
+    if dist > step.length() + 1.0e-3 * popkern_core::tuned_scale() {
         return None;
     }
     let tangent = curve.geometry.derivative_at(tc, 1);

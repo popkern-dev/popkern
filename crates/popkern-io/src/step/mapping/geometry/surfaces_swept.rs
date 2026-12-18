@@ -139,7 +139,8 @@ impl GeometryCache<'_> {
             lo = Point3::new(lo.x.min(p.x), lo.y.min(p.y), lo.z.min(p.z));
             hi = Point3::new(hi.x.max(p.x), hi.y.max(p.y), hi.z.max(p.z));
         }
-        let reach = 1.1 * lo.distance_to(&hi).max(1e-9) / sweep.length();
+        let reach =
+            1.1 * lo.distance_to(&hi).max(1e-9 * popkern_core::tuned_scale()) / sweep.length();
         let n = profile.control_points.len();
         let mut control_points = Vec::with_capacity(2 * n);
         let mut weights = Vec::with_capacity(2 * n);

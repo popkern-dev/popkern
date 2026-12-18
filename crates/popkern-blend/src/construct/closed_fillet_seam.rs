@@ -301,7 +301,7 @@ pub(super) fn exact_torus_seam_arc(
     };
     // Endpoint honesty gate: the arc must START at p_out and END at
     // p_in within the authoring band, else decline to the fallback.
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let s = (&arc.geometry as &dyn CurveEval).point_at(arc.t_start);
     let e = (&arc.geometry as &dyn CurveEval).point_at(arc.t_end);
     if s.distance_to(&p_out) > pos_tol || e.distance_to(&p_in) > pos_tol {

@@ -70,7 +70,7 @@ pub(super) fn repair_pair_corner_mixed(
 ) -> Result<(), Reason> {
     let cyl_n = strip_cylinder(brep, c.strip_n).ok_or(Reason::EulerRejected)?;
     let cyl_p = strip_cylinder(brep, c.strip_p).ok_or(Reason::EulerRejected)?;
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let pos_of =
         |b: &BRep, v: VertexHandle| -> Option<Point3> { Some(b.vertices.get(v)?.position) };
     let a_pos = pos_of(brep, c.anchor_near).ok_or(Reason::EulerRejected)?;
@@ -229,7 +229,8 @@ pub(super) fn repair_pair_corner_mixed(
             let uv = chart_polyline(cyl, &pts, b_end_anchor.map(|(u, _)| u));
             if let Some((au, av)) = b_end_anchor {
                 let (u0c, v0c) = uv[0];
-                let chart_tol = (tolerance.linear() * 100.0).max(1e-6);
+                let chart_tol =
+                    (tolerance.linear() * 100.0).max(1e-6 * popkern_core::tuned_scale());
                 if ((u0c - au).abs() * cyl.radius).max((v0c - av).abs()) > chart_tol {
                     return Err(Reason::PcurveClosureFailed);
                 }
@@ -276,7 +277,9 @@ pub(super) fn repair_pair_corner_mixed(
 
     // Postconditions.
     for eh in [c.seam_edge, stub.edge, rail.edge] {
-        if brep.measure_edge_deviation(eh) > (tolerance.linear() * 100.0).max(1e-7) {
+        if brep.measure_edge_deviation(eh)
+            > (tolerance.linear() * 100.0).max(1e-7 * popkern_core::tuned_scale())
+        {
             return Err(Reason::ValidationFailed);
         }
     }

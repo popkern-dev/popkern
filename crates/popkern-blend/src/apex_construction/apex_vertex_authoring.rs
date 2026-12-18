@@ -289,7 +289,7 @@ pub(super) fn author_gregory_apex_vertices(
     // measurement that classified the corner disagrees with the
     // targets being authored — and still decline with the class
     // named (the recorded vertex-blend fallback serves).
-    let corner_gate = tolerance.linear().max(1.0e-9) * 10.0;
+    let corner_gate = tolerance.linear_at_least(1.0e-9) * 10.0;
     for k in 0..n {
         let t_b = plan.target_topology.apex_vertices[2 * k + 1];
         let t_a_next = plan.target_topology.apex_vertices[2 * ((k + 1) % n)];

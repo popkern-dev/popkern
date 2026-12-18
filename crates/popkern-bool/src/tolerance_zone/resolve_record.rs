@@ -56,7 +56,8 @@ pub(super) fn separation(
         ds.dot(&de) < -0.9 * ds.length() * de.length()
             && !arms_part(point_at, (lo, hi), (ds.length(), de.length()), h, closing)
     };
-    let closed = gap <= 1e-12 * (1.0 + inner) || (gap <= closing && !doubles_back());
+    let closed =
+        gap <= 1e-12 * (popkern_core::tuned_scale() + inner) || (gap <= closing && !doubles_back());
     if closed {
         let outer = arc_between(point_at, lo, t0) + arc_between(point_at, t1, hi);
         inner.min(outer)

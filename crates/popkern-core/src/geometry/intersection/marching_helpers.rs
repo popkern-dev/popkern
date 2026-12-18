@@ -93,7 +93,7 @@ pub(super) fn estimate_normal_near_singularity(
     let mut count = 0usize;
     for (du, dv) in &offsets {
         let n = surface.normal_at(u + du, v + dv);
-        if n.length() > 1e-10 {
+        if n.length() > (1e-10 * crate::tuned_scale().powi(2)) {
             sum = sum + n;
             count += 1;
         }
@@ -146,7 +146,7 @@ pub(super) fn find_tangent_march_direction(
     tolerance: &Tolerance,
 ) -> Option<Vec3> {
     let n1 = surface1.normal_at(u1, v1);
-    if n1.length() < tolerance.numerical_floor() {
+    if n1.length() < (tolerance.numerical_floor() * crate::tuned_scale().powi(2)) {
         return None;
     }
     let delta = tolerance.linear() * 10.0;

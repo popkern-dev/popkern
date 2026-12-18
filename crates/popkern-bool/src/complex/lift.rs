@@ -84,7 +84,7 @@ pub(crate) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
     let na = graph.half_edges[key].origin;
     let nb = graph.half_edges[twin].origin;
     let (pa, pb) = (graph.nodes[na].position, graph.nodes[nb].position);
-    if pa.distance_to(&pb) >= 1.0e-9 {
+    if pa.distance_to(&pb) >= (1.0e-9 * popkern_core::tuned_scale()) {
         return false;
     }
     let curve = graph.half_edges[key]
@@ -95,7 +95,7 @@ pub(crate) fn is_degenerate_key(graph: &IntersectionGraph, key: usize) -> bool {
         None => true,
         Some(c) => {
             let pm = c.geometry.point_at(0.5 * (c.t_start + c.t_end));
-            pm.distance_to(&pa) < 1.0e-9
+            pm.distance_to(&pa) < (1.0e-9 * popkern_core::tuned_scale())
         }
     }
 }

@@ -45,7 +45,7 @@ fn unique_analytic_surface_for_edge(
 ) -> Option<SurfaceGeometry> {
     let edge = brep.edges.get(edge)?;
     let curve = edge.curve.as_ref()?;
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     let candidates = brep
         .faces
         .iter()
@@ -79,7 +79,7 @@ fn unique_analytic_surface_for_boundary(
     side: ExactBoundaryOuterSide,
     boundary: &PreparedExactBoundaryCurve,
 ) -> Option<SurfaceGeometry> {
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     let range = boundary.curve.parameter_range();
     let candidates = brep
         .faces

@@ -69,7 +69,7 @@ pub(super) fn edge_is_straight(edge_curve: &Option<crate::geometry::curve::Curve
                     ap.dot(&chord) / len2
                 };
                 let q = Point3::new(a.x + chord.x * f, a.y + chord.y * f, a.z + chord.z * f);
-                if p.distance_to(&q) > 1.0e-9 {
+                if p.distance_to(&q) > (1.0e-9 * crate::tuned_scale()) {
                     return false;
                 }
             }

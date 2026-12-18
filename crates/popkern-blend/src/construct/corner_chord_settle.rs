@@ -114,7 +114,7 @@ pub(crate) fn settle_vertex_on_incident_surfaces(
             .fold(0.0_f64, f64::max)
     };
     let before = residual(&pos);
-    if before < tolerance.linear().max(1e-9) * 10.0 {
+    if before < tolerance.linear_at_least(1e-9) * 10.0 {
         return Some(0);
     }
     for _ in 0..500 {
@@ -124,7 +124,7 @@ pub(crate) fn settle_vertex_on_incident_surfaces(
                 p = g.point_at(u, v);
             }
         }
-        if residual(&p) < tolerance.linear().max(1e-9) {
+        if residual(&p) < tolerance.linear_at_least(1e-9) {
             break;
         }
     }

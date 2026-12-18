@@ -326,7 +326,7 @@ pub(crate) fn fillet_edges_attempt(
         .repair_report
         .edge_curve_endpoint_coherence_repairs += apply_result
         .brep
-        .repair_edge_curve_endpoint_coherence(tolerance.linear().max(1.0e-8));
+        .repair_edge_curve_endpoint_coherence(tolerance.linear_at_least(1.0e-8));
     construct::corner_patch_support_completion::complete_corner_patch_support_pcurves(
         &mut apply_result.brep,
         &apply_result.corner_patches,

@@ -234,7 +234,7 @@ impl BRep {
         let origin = self.vertices.get(data.origin)?.position;
         let start_pos = curve.geometry.point_at(curve.t_start);
         let end_pos = curve.geometry.point_at(curve.t_end);
-        let closed = start_pos.distance_to(&end_pos) < 1e-9;
+        let closed = start_pos.distance_to(&end_pos) < (1e-9 * crate::tuned_scale());
         let forward = if closed {
             self.edges.get(data.edge)?.half_edge == side
         } else {
@@ -291,7 +291,7 @@ fn polyline_pcurve(samples: &[Point3]) -> Pcurve {
             first.y + chord.y * f,
             first.z + chord.z * f,
         );
-        p.distance_to(&q) <= 1.0e-9
+        p.distance_to(&q) <= (1.0e-9 * crate::tuned_scale())
     });
     let control_points: Vec<Point3> = if straight {
         vec![first, last]

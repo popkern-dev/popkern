@@ -210,7 +210,7 @@ fn seam_parity_constraints(brep: &BRep) -> Vec<SeamConstraint> {
         .filter(|(_, data)| !data.mate().is_some_and(|m| brep.half_edges.contains_key(m)))
         .map(|(handle, _)| handle)
         .collect();
-    let tol = brep.tolerance.linear().max(1.0e-9) * 10.0;
+    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
     for i in 0..dead.len() {
         let Some((a_start, a_end)) = side_span(brep, dead[i]) else {
             continue;

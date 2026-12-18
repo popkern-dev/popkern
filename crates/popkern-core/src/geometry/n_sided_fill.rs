@@ -343,7 +343,7 @@ fn strip_for_edge(side: usize, edge: &FillBoundaryEdge) -> Result<Bi2BorderStrip
         // exactly the direction a G1 join needs.
         let transversal = normal.cross(&tangent);
         let len = transversal.length();
-        if len < 1e-9 {
+        if len < 1e-9 * crate::tuned_scale() {
             return Err(NSidedFillError::DegenerateFrame {
                 side,
                 sample,

@@ -109,7 +109,8 @@ impl BRep {
                 let curve_start_pos = curve_on_edge.geometry.point_at(curve_on_edge.t_start);
                 let curve_end_pos = curve_on_edge.geometry.point_at(curve_on_edge.t_end);
 
-                let closed = curve_start_pos.distance_to(&curve_end_pos) < 1e-9;
+                let closed =
+                    curve_start_pos.distance_to(&curve_end_pos) < (1e-9 * crate::tuned_scale());
                 if closed {
                     // Endpoint distances are EQUAL on a closed curve —
                     // the comparison below always picked forward, so

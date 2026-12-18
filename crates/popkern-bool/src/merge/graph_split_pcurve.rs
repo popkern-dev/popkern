@@ -104,7 +104,9 @@ pub(super) fn curve_co_directed_with_fwd(
     let tan_curve = curve.geometry.point_at(t_mid + (t1 - t0) * 1e-3) - p_mid;
     let best = pcurve_station_near(pc, surface, &p_mid, p_near_start.distance_to(&p_mid));
     // The pcurve must actually pass the reference point.
-    let curve_len_scale = p_near_start.distance_to(&p_mid).max(1e-9);
+    let curve_len_scale = p_near_start
+        .distance_to(&p_mid)
+        .max(1e-9 * popkern_core::tuned_scale());
     if best.0 > curve_len_scale * 0.2 {
         return None;
     }
@@ -211,7 +213,7 @@ pub(super) fn distribute_split_pcurves(
     // distributed pieces were garbage, and a sphere − cube at that
     // tolerance walked every fragment into the discard set and served
     // an EMPTY body where the honest closure decline used to fire.
-    let tolerance = tolerance.min(1.0e-4);
+    let tolerance = tolerance.min(1.0e-4 * popkern_core::tuned_scale());
     // Scope: preserved pieces serve the CLOSED-NURBS-CHART class,
     // where projection cannot recover a seam branch. Analytic charts
     // keep the historical drop-and-reproject — their periodicity is

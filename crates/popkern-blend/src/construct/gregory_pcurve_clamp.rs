@@ -91,8 +91,8 @@ pub(crate) fn clamp_bounded_pcurves(brep: &mut BRep) -> usize {
         if let popkern_core::geometry::pcurve::PcurveGeometry::Linear { start, end } =
             &pcurve.geometry
         {
-            let band_u = ((u_hi - u_lo).abs() * 1e-3).max(1e-9);
-            let band_v = ((v_hi - v_lo).abs() * 1e-3).max(1e-9);
+            let band_u = ((u_hi - u_lo).abs() * 1e-3).max(1e-9 * popkern_core::tuned_scale());
+            let band_v = ((v_hi - v_lo).abs() * 1e-3).max(1e-9 * popkern_core::tuned_scale());
             let mut new_start = *start;
             let mut new_end = *end;
             let mut fix = false;
@@ -225,5 +225,5 @@ fn clamp_worsened_edge_agreement(
     if !after.is_finite() {
         return true;
     }
-    after > before + brep.tolerance.linear().max(1.0e-9)
+    after > before + brep.tolerance.linear_at_least(1.0e-9)
 }

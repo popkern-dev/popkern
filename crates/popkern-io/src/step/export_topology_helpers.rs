@@ -30,7 +30,9 @@ pub(super) fn pcurve_endpoints_match_edge_segment(
     let uv_end = pcurve.point_at(pcurve.t_end);
     let point_start = surface.point_at(uv_start.x, uv_start.y);
     let point_end = surface.point_at(uv_end.x, uv_end.y);
-    let limit = tolerance.max(brep.tolerance.linear()).max(1e-9);
+    let limit = tolerance
+        .max(brep.tolerance.linear())
+        .max(1e-9 * popkern_core::tuned_scale());
     let forward = point_start
         .distance_to(&start)
         .max(point_end.distance_to(&end));

@@ -80,7 +80,7 @@ impl BRep {
     pub fn validate_gregory_self_intersection(&self) -> Result<(), ValidationError> {
         use crate::geometry::surface::SurfaceGeometry;
 
-        let tol_linear = self.tolerance.linear().max(1e-6);
+        let tol_linear = self.tolerance.linear_at_least(1e-6);
         for (fh, face) in &self.faces {
             let Some(sof) = face.surface.as_ref() else {
                 continue;

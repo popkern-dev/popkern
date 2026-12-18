@@ -329,7 +329,7 @@ pub(crate) fn settle_rolling_ball_corners(
     tolerance: &Tolerance,
     strict: bool,
 ) -> Result<usize, (VertexHandle, String)> {
-    let tol = tolerance.linear().max(1e-9);
+    let tol = tolerance.linear_at_least(1e-9);
     let mut by_corner: BTreeMap<VertexHandle, Vec<usize>> = BTreeMap::new();
     for (k, patch) in result.corner_patches.iter().enumerate() {
         by_corner.entry(patch.vertex).or_default().push(k);

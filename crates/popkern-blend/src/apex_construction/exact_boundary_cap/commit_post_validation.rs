@@ -23,7 +23,7 @@ pub(crate) fn post_commit_validation_diagnostic(
     let baseline_residual = validation_error_max_residual(baseline_errors).unwrap_or(0.0);
     let post_residual = validation_error_max_residual(post_errors).unwrap_or(0.0);
     if post_errors.len() > baseline_errors.len()
-        || post_residual > baseline_residual + tolerance.max(1.0e-9)
+        || post_residual > baseline_residual + tolerance.max(1.0e-9 * popkern_core::tuned_scale())
     {
         let err = most_informative_validation_error(post_errors)?;
         return Some(post_commit_validation_failed(

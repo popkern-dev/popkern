@@ -35,7 +35,7 @@ pub(super) fn precompute_chord_crossings(
         })
         .collect();
     let mut intersections: Vec<Vec<(f64, Point3, usize)>> = vec![Vec::new(); n];
-    let cross_gate = tolerance.linear().max(1e-9) * 1.0e4;
+    let cross_gate = tolerance.linear_at_least(1e-9) * 1.0e4;
     for i in 0..n {
         for j in (i + 1)..n {
             let (a, b) = segments[i];

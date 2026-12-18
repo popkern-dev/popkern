@@ -27,7 +27,7 @@ pub(super) fn coplanar_residual_support_faces(
     else {
         return Vec::new();
     };
-    let tol = brep.tolerance.linear().max(1.0e-9);
+    let tol = brep.tolerance.linear_at_least(1.0e-9);
     brep.faces
         .iter()
         .filter_map(|(face, face_data)| {

@@ -47,7 +47,9 @@ pub(super) fn node_on_face_boundary(
             let span = a.distance_to(&b).max(1e-12);
             for i in 0..=16 {
                 let t = c.t_start + (c.t_end - c.t_start) * i as f64 / 16.0;
-                if c.geometry.point_at(t).distance_to(&p) < 1e-6 * (1.0 + span) {
+                if c.geometry.point_at(t).distance_to(&p)
+                    < 1e-6 * (popkern_core::tuned_scale() + span)
+                {
                     return true;
                 }
             }
@@ -59,7 +61,7 @@ pub(super) fn node_on_face_boundary(
             }
             let t = ((p - a).dot(&ab) / l2).clamp(0.0, 1.0);
             let foot = a + ab * t;
-            if foot.distance_to(&p) < 1e-6 * (1.0 + l2.sqrt()) {
+            if foot.distance_to(&p) < 1e-6 * (popkern_core::tuned_scale() + l2.sqrt()) {
                 return true;
             }
         }

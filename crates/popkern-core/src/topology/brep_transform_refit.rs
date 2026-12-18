@@ -52,7 +52,7 @@ impl BRep {
             let own = edge
                 .tolerance
                 .unwrap_or_else(|| self.tolerance.linear())
-                .max(1.0e-9);
+                .max(1.0e-9 * crate::tuned_scale());
             if report.max_deviation.is_finite() && report.max_deviation > own * BAND_FACTOR {
                 touched.edges.insert(data.edge);
             }

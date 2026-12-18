@@ -154,7 +154,7 @@ pub(crate) fn chamfer_grown(
         return Err(declined);
     };
     let trace = popkern_core::trace::trace_enabled("bevel-growth");
-    let gate = (tolerance.linear() * 10.0).max(1e-9);
+    let gate = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     for s in GROWTH_FRACTIONS {
         let small: Vec<ChamferSpec> = specs
             .iter()

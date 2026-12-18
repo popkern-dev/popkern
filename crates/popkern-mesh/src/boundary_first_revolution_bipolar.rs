@@ -45,7 +45,7 @@ pub(super) fn try_tessellate(
         .zip(ring.pos.iter().cycle().skip(1))
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
 
     // Two degenerate runs, two non-degenerate ladders, in cyclic
     // alternation.
@@ -355,7 +355,7 @@ pub(super) fn seam_spine_revolution(
         .zip(ring.pos.iter().cycle().skip(1))
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max)
-        .max(1e-9);
+        .max(1e-9 * popkern_core::tuned_scale());
     let u_degenerate: Vec<bool> = ring
         .uv
         .iter()

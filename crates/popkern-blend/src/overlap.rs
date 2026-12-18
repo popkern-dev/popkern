@@ -116,7 +116,7 @@ fn curves_intersect(a: &NurbsCurve, b: &NurbsCurve, tolerance: &Tolerance) -> bo
     // that ALSO share an endpoint is out of this detector's scope —
     // the strip-interference region test covers overlapping strips
     // independently.
-    let touch = tolerance.linear().max(1.0e-9) * 10.0;
+    let touch = tolerance.linear_at_least(1.0e-9) * 10.0;
     let ends = |c: &NurbsCurve, lo: f64, hi: f64| (c.point_at(lo), c.point_at(hi));
     let (a0, a1) = ends(a, t_a_min, t_a_max);
     let (b0, b1) = ends(b, t_b_min, t_b_max);

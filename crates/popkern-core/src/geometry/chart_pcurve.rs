@@ -46,7 +46,7 @@ pub fn fit_chart_pcurve(
     if !(t1 - t0).is_finite() || (t1 - t0).abs() < tolerance.numerical_floor() {
         return None;
     }
-    let gate = tolerance.linear().max(1.0e-9);
+    let gate = tolerance.linear_at_least(1.0e-9);
     let (period_u, period_v) =
         crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
 

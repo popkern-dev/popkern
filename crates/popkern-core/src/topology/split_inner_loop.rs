@@ -140,7 +140,7 @@ impl BRep {
                         return Some(i);
                     }
                 }
-                let band = tolerance.linear().max(1e-9) * 10.0;
+                let band = tolerance.linear_at_least(1e-9) * 10.0;
                 let mut best: Option<(f64, usize)> = None;
                 for (i, (_, p)) in entries.iter().enumerate() {
                     if Some(i) == taken {

@@ -297,7 +297,7 @@ fn curve_period(curve: &CurveGeometry) -> Option<(f64, f64)> {
         CurveGeometry::Nurbs(n) => {
             let (lo, hi) = (n.knots[n.degree], n.knots[n.control_points.len()]);
             let closed = n.point_at(lo).distance_to(&n.point_at(hi))
-                <= 1e-9 * (1.0 + magnitude(n.point_at(lo)));
+                <= 1e-9 * (popkern_core::tuned_scale() + magnitude(n.point_at(lo)));
             closed.then_some((lo, hi - lo))
         }
         _ => None,

@@ -261,7 +261,7 @@ fn clip_and_resample(
         cum[i] = cum[i - 1] + centres[i].distance_to(&centres[i - 1]);
     }
     let total = cum[centres.len() - 1];
-    if total < tolerance.linear().max(1.0e-9) * 10.0 {
+    if total < tolerance.linear_at_least(1.0e-9) * 10.0 {
         return Err(decline(
             "trim clip",
             format!("clipped strip span is degenerate: length {total:.3e}"),

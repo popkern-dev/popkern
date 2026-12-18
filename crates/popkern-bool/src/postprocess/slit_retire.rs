@@ -42,7 +42,7 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
                 use popkern_core::geometry::surface::SurfaceEval;
                 let sfc = &surf.geometry;
                 let ((u0, u1), (v0, v1)) = sfc.parameter_range();
-                let gate = brep.tolerance.linear().max(1.0e-9) * 10.0;
+                let gate = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
                 let closed_u = (0..=4).all(|i| {
                     let v = v0 + (v1 - v0) * i as f64 / 4.0;
                     sfc.point_at(u0, v).distance_to(&sfc.point_at(u1, v)) < gate

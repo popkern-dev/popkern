@@ -15,7 +15,7 @@ pub(super) fn retire_stale_face_use_pcurve_authorities(brep: &mut BRep) {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let gate = (brep.tolerance.linear() * 10.0).max(1e-9);
+    let gate = (brep.tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let keys: Vec<popkern_core::topology::FaceUseTrimKey> =
         brep.face_use_pcurves.keys().copied().collect();
     for key in keys {

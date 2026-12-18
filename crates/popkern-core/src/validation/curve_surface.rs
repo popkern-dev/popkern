@@ -196,7 +196,7 @@ impl BRep {
                 .tolerance
                 .or(face_data.tolerance)
                 .unwrap_or_else(|| self.tolerance.linear())
-                .max(1.0e-9)
+                .max(1.0e-9 * crate::tuned_scale())
                 // At the stamp with the rounding allowance (contract item
                 // 12; tolerant-modeling-foundations T4): the policy's stamp
                 // covers its measure with a margin, and a sample of a

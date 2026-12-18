@@ -84,7 +84,7 @@ pub(super) fn try_curved_fit(
             .get(edge)
             .and_then(|e| e.tolerance)
             .unwrap_or_else(|| brep.tolerance.linear())
-            .max(1e-9)
+            .max(1e-9 * popkern_core::tuned_scale())
             * 10.0;
         if worst > band.max(3.3e-5) && popkern_core::trace::trace_enabled("edge-reconcile") {
             eprintln!(
@@ -338,7 +338,7 @@ pub(super) fn try_curved_fit(
         .get(edge)
         .and_then(|e| e.tolerance)
         .unwrap_or_else(|| brep.tolerance.linear())
-        .max(1e-9)
+        .max(1e-9 * popkern_core::tuned_scale())
         * 10.0;
     if achieved > accept_band.max(5.0e-5) {
         if popkern_core::trace::trace_enabled("edge-reconcile") {
@@ -358,7 +358,7 @@ pub(super) fn try_curved_fit(
         // A fit leaving more than a hundredth of the body's size is a
         // defect the relative ceiling refuses (measured: 4.7e-2 corner
         // chords tripped Precision errors); less is honest growth.
-        let model_band = brep.tolerance.linear().max(1e-9);
+        let model_band = brep.tolerance.linear_at_least(1e-9);
         if popkern_core::trace::trace_enabled("edge-reconcile") {
             eprintln!("[fit-tol] {edge:?} achieved {achieved:.3e}");
         }

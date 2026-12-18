@@ -310,7 +310,7 @@ pub fn compute_blend_boundary_with_options(
             &fillet_arcs,
             &fillet_endpoints,
             &face_supports,
-            tolerance.linear().max(1e-6),
+            tolerance.linear_at_least(1e-6),
         );
         let reorder = match options.ring_sense {
             Some(rule) => super::boundary_ring_sense::orient_pushed_ring(
@@ -318,7 +318,7 @@ pub fn compute_blend_boundary_with_options(
                 &faces_at_vertex,
                 vertex_pos,
                 reorder,
-                tolerance.linear().max(1e-6) * 10.0,
+                tolerance.linear_at_least(1e-6) * 10.0,
                 rule,
             ),
             None => reorder,
@@ -356,7 +356,7 @@ pub fn compute_blend_boundary_with_options(
                     &arc_end,
                     &next_start,
                     &face_supports,
-                    tolerance.linear().max(1e-6),
+                    tolerance.linear_at_least(1e-6),
                 ) {
                     segments.push(bridge);
                     if let Some(kind) = fallback_kind {

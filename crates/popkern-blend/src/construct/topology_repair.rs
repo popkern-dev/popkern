@@ -340,7 +340,9 @@ fn try_repair_chord_pair(brep: &mut BRep, cyl_face: FaceHandle, cand: ChordPairC
     let off_anchor_in = anchor_off_cyl_distance(&p_anchor_in, &cyl_sof.geometry);
     let off_anchor_out = anchor_off_cyl_distance(&p_anchor_out, &cyl_sof.geometry);
     let max_anchor_drift = off_anchor_in.max(off_anchor_out);
-    let score_tol = (3.0 * max_anchor_drift).max(1e-6).min(chord_len * 0.5);
+    let score_tol = (3.0 * max_anchor_drift)
+        .max(1e-6 * popkern_core::tuned_scale())
+        .min(chord_len * 0.5);
     if best_score > score_tol {
         if trace {
             eprintln!(

@@ -1,0 +1,28 @@
+# Bare-threshold RATCHET baseline (FD3 S2): per crate, library places
+# comparing against or flooring at a small float literal. Only ever
+# lowered; each area of the foundations plan works its crates down.
+popkern-analysis 22
+popkern-analysis-fixtures 2
+popkern-assembly 20
+popkern-blend 1111
+popkern-bool 278
+popkern-cli 5
+popkern-constraint 5
+popkern-core 681
+popkern-draft 18
+popkern-examples 40
+popkern-fastener 19
+popkern-generative 3
+popkern-hinge 7
+popkern-history 31
+popkern-io 64
+popkern-live 1
+popkern-measure 21
+popkern-mesh 207
+popkern-part 14
+popkern-rhai 6
+popkern-shell 61
+popkern-sketch 9
+popkern-sweep 83
+popkern-viz 30
+# total 2738

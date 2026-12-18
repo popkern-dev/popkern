@@ -82,7 +82,7 @@ pub(super) fn settle_junction_sections(
         .keys()
         .filter(|f| !source.faces.contains_key(*f))
         .collect();
-    let band = tolerance.linear().max(1e-9) * 100.0;
+    let band = tolerance.linear_at_least(1e-9) * 100.0;
     // Vertex → its edges.
     let mut at: std::collections::BTreeMap<VertexHandle, Vec<EdgeHandle>> = Default::default();
     for (e, data) in &result.edges {

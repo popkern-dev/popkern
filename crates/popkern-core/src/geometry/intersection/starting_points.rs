@@ -327,7 +327,9 @@ fn classify_tangent(
     let len2 = n2.length();
 
     // Degenerate normals can't be classified; treat as non-tangent.
-    if len1 < tolerance.numerical_floor() || len2 < tolerance.numerical_floor() {
+    if len1 < (tolerance.numerical_floor() * crate::tuned_scale().powi(2))
+        || len2 < (tolerance.numerical_floor() * crate::tuned_scale().powi(2))
+    {
         return false;
     }
 
@@ -399,7 +401,7 @@ pub(crate) fn push_junction_seeds(
         // transversal — the tangency-silent contract stays with the
         // interior seeding's classifier.
         let norms = n1.length() * n2.length();
-        if norms < tolerance.numerical_floor()
+        if norms < (tolerance.numerical_floor() * crate::tuned_scale().powi(4))
             || n1.cross(&n2).length() / norms <= tolerance.angular()
         {
             continue;

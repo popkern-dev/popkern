@@ -126,7 +126,7 @@ pub(super) fn detect_defects(brep: &BRep) -> Defects {
 }
 
 fn tess_non_manifold_summary(brep: &BRep) -> (usize, f64) {
-    let threshold = 5.0 * brep.tolerance.linear().max(1e-9);
+    let threshold = 5.0 * brep.tolerance.linear_at_least(1e-9);
     let reports = brep.find_tessellation_non_manifold_edges(16, threshold);
     let max_div = reports
         .iter()

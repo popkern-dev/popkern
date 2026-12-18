@@ -390,7 +390,7 @@ fn execute_boolean_routes(
                         .sqrt()
                 }
             };
-            let tear_threshold = (0.01 * diag).max(5.0 * tolerance.linear().max(1e-9));
+            let tear_threshold = (0.01 * diag).max(5.0 * tolerance.linear_at_least(1e-9));
             let tears = rescued.find_tessellation_non_manifold_edges(16, tear_threshold);
             if tears.is_empty() {
                 if popkern_core::trace::trace_enabled("boolean") {

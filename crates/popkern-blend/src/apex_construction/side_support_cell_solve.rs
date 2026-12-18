@@ -186,7 +186,7 @@ pub(crate) fn resolve_pocket_faces(
 }
 
 fn fit_gate(brep: &BRep) -> f64 {
-    brep.tolerance.linear().max(1.0e-9) * 10.0
+    brep.tolerance.linear_at_least(1.0e-9) * 10.0
 }
 
 fn he_fits(sample: &HeSample, carrier: &Carrier, gate: f64) -> bool {

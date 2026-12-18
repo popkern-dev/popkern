@@ -93,7 +93,7 @@ fn coincident_surface_support_side(
 ) -> Option<(HalfEdgeHandle, FaceHandle)> {
     let cap_edge = brep.half_edges.get(cap_half_edge)?.edge;
     let edge_curve = brep.edges.get(cap_edge)?.curve.as_ref();
-    let tolerance = brep.tolerance.linear().max(1.0e-6);
+    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
     for (face, face_data) in brep.faces.iter() {
         if face == cap_face {
             continue;

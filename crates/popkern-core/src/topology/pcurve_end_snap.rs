@@ -61,7 +61,7 @@ impl BRep {
         else {
             return false;
         };
-        let pos_tol = self.tolerance.linear().max(1e-9);
+        let pos_tol = self.tolerance.linear_at_least(1e-9);
         // The snapped pcurve, exactly as endpoint surgery builds it.
         let mut snapped = nurbs.clone();
         let n = snapped.control_points.len();

@@ -262,7 +262,7 @@ pub(super) fn fragment_interior_sample(
             for (i, (q, t)) in boundary_3d.iter().enumerate() {
                 // Skip degenerate segments (branch-glue joints map to
                 // one 3D point) — their tangent carries no direction.
-                if t.length_squared() < 1e-24 {
+                if t.length_squared() < (1e-24 * popkern_core::tuned_scale().powi(2)) {
                     continue;
                 }
                 let d = pt.distance_to(q);

@@ -159,7 +159,8 @@ fn seam_continuity(
             Axis::V => (other, at),
         };
         let (su, sv) = s.first_partials(u, v);
-        su.cross(&sv).normalized()
+        // A length squared beside a pole (fixed-resolution.md S2).
+        crate::resolution::normalized_at(su.cross(&sv), 2)
     };
     let (lo, hi, a, b) = match axis {
         Axis::U => (u0, u1, v0, v1),
@@ -291,7 +292,7 @@ fn classify(
                 Axis::U => (at + step, t),
             };
             let (su, sv) = s.first_partials(u, v);
-            su.cross(&sv).normalized()
+            crate::resolution::normalized_at(su.cross(&sv), 2)
         })
         .collect();
     let Some(first) = normals.first() else {

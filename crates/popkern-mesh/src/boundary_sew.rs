@@ -79,7 +79,7 @@ pub(crate) fn sew_boundaries_to_edge_polylines(
         // triangle. The gate is generous (20% of the face diagonal):
         // boundary chords at coarse tessellation sit several percent
         // off the neighbor's finer chords of the same 3D curve.
-        let tol = 0.2 * face_mesh_diagonal(fm).max(1.0e-6);
+        let tol = 0.2 * face_mesh_diagonal(fm).max(1.0e-6 * popkern_core::tuned_scale());
         // Only trust edges whose 3D curve actually lies on THIS
         // face's surface (a sphere seam records a pole-to-pole chord
         // Line — sewing onto it pulls vertices inside the solid).
@@ -263,11 +263,12 @@ fn face_mesh_boundary_vertices(
     use popkern_math::hash::FastHashMap as HashMap;
     let mut canon: HashMap<(i64, i64, i64), usize> = HashMap::default();
     let mut remap = Vec::with_capacity(fm.vertices.len());
+    let per = 1.0e9 / popkern_core::tuned_scale();
     for v in &fm.vertices {
         let k = (
-            (v.position.x * 1.0e9).round() as i64,
-            (v.position.y * 1.0e9).round() as i64,
-            (v.position.z * 1.0e9).round() as i64,
+            (v.position.x * per).round() as i64,
+            (v.position.y * per).round() as i64,
+            (v.position.z * per).round() as i64,
         );
         let next = canon.len();
         remap.push(*canon.entry(k).or_insert(next));

@@ -174,7 +174,7 @@ pub(super) fn reauthor_fan_edge(
             }
         }
     };
-    let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     if (trimmed.geometry.point_at(if from_corner {
         trimmed.t_start
     } else {

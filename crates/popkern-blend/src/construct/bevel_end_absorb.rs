@@ -50,7 +50,7 @@ pub(super) fn absorb_bevel_end_triangle(
     tolerance: &Tolerance,
 ) -> Result<bool, String> {
     let trace = popkern_core::trace::trace_enabled("bevel-end");
-    let gate = (tolerance.linear() * 10.0).max(1e-9);
+    let gate = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let Some((h_out, h_in)) = corner_half_edges(brep, disc, corner) else {
         return Ok(false);
     };

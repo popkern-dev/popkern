@@ -52,7 +52,7 @@ fn triangulate(points: &[(f64, f64)], walk: bool) -> Option<Vec<[usize; 3]>> {
         y0 = y0.min(y);
         y1 = y1.max(y);
     }
-    let d = ((x1 - x0).max(y1 - y0)).max(1e-9) * 16.0;
+    let d = ((x1 - x0).max(y1 - y0)).max(1e-9 * popkern_core::tuned_scale()) * 16.0;
     let cx = 0.5 * (x0 + x1);
     let cy = 0.5 * (y0 + y1);
     let mut pts: Vec<(f64, f64)> = points.to_vec();

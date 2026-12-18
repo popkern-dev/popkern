@@ -56,6 +56,10 @@ pub(crate) fn march_one_direction(
 ) -> (Vec<MarchSample>, MarchEnd) {
     let max_steps = 400_000;
     let epsilon = tolerance.solver();
+    // Chart normals are lengths squared (fixed-resolution.md S2).
+    let tuned = crate::tuned_scale();
+    let len_floor = tolerance.numerical_floor() * tuned.powi(2);
+    let norms_floor = len_floor * tuned.powi(2);
     let min_step = tolerance.linear();
     let max_step = tolerance.linear() * 1000.0;
     // The step ceiling is the curvature-quality (chord-sag) bound
@@ -103,7 +107,7 @@ pub(crate) fn march_one_direction(
         let mut n2 = surface2.normal_at(current.u2, current.v2);
 
         // Check singularity: degenerate normal on surface 1.
-        if n1.length() < epsilon {
+        if n1.length() < epsilon * tuned {
             if handler.on_singularity(&current.point) {
                 termination = "singularity-1";
                 break;
@@ -123,7 +127,7 @@ pub(crate) fn march_one_direction(
         }
 
         // Check singularity: degenerate normal on surface 2.
-        if n2.length() < epsilon {
+        if n2.length() < epsilon * tuned {
             if handler.on_singularity(&current.point) {
                 termination = "singularity-2";
                 break;
@@ -174,8 +178,8 @@ pub(crate) fn march_one_direction(
                 }
             }
         } else {
-            // Normalize tangent direction and apply direction sign.
-            match t_raw.normalized() {
+            // By its own length, which the test above holds from zero.
+            match crate::resolution::normalized_at(t_raw, 4) {
                 Some(t) => t * direction_sign,
                 None => {
                     termination = "zero-tangent";
@@ -271,7 +275,7 @@ pub(crate) fn march_one_direction(
                     let n2_post = surface2.normal_at(sample.u2, sample.v2);
                     let cross_len = n1_post.cross(&n2_post).length();
                     let norms = n1_post.length() * n2_post.length();
-                    if norms > tolerance.numerical_floor() {
+                    if norms > norms_floor {
                         let sin_angle = cross_len / norms;
 
                         // Branch point detection (spec §2.4) and second-order
@@ -283,8 +287,7 @@ pub(crate) fn march_one_direction(
                             let svv1 = surface1.second_partial_vv(sample.u1, sample.v1);
                             let suu2 = surface2.second_partial_uu(sample.u2, sample.v2);
                             let svv2 = surface2.second_partial_vv(sample.u2, sample.v2);
-                            let n_unit =
-                                n1_post * (1.0 / n1_post.length().max(tolerance.numerical_floor()));
+                            let n_unit = n1_post * (1.0 / n1_post.length().max(len_floor));
                             let curv_diff =
                                 (suu1 - suu2).dot(&n_unit).abs() + (svv1 - svv2).dot(&n_unit).abs();
 

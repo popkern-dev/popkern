@@ -88,8 +88,10 @@ impl BRep {
                         let ceval: &dyn CurveEval = &curve.geometry;
                         let a = ceval.point_at(curve.t_start);
                         let b = ceval.point_at(curve.t_end);
-                        (a.distance_to(&origin) < 1e-6 && b.distance_to(&dest) < 1e-6)
-                            || (a.distance_to(&dest) < 1e-6 && b.distance_to(&origin) < 1e-6)
+                        (a.distance_to(&origin) < (1e-6 * crate::tuned_scale())
+                            && b.distance_to(&dest) < (1e-6 * crate::tuned_scale()))
+                            || (a.distance_to(&dest) < (1e-6 * crate::tuned_scale())
+                                && b.distance_to(&origin) < (1e-6 * crate::tuned_scale()))
                     });
                 if let Some(curve) = fresh_curve {
                     let ceval: &dyn CurveEval = &curve.geometry;
@@ -101,7 +103,8 @@ impl BRep {
                     // against the loop (boundary-substitute
                     // resolution) read alternating segment directions
                     // and their votes cancel.
-                    let reversed = ceval.point_at(curve.t_start).distance_to(&origin) >= 1e-6;
+                    let reversed = ceval.point_at(curve.t_start).distance_to(&origin)
+                        >= (1e-6 * crate::tuned_scale());
                     let (s0, s1) = if reversed {
                         (curve.t_end, curve.t_start)
                     } else {

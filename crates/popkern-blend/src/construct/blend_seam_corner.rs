@@ -217,7 +217,7 @@ fn recognize_pair_corners(
     created: &HashSet<FaceHandle>,
     tolerance: &Tolerance,
 ) -> Vec<PairCornerCandidate> {
-    let stale_tol = (tolerance.linear() * 10.0).max(1e-9);
+    let stale_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let mut found = Vec::new();
     for (edge, e) in brep.edges.iter() {
         let Some(he_a) = brep.half_edges.get(e.half_edge) else {
@@ -374,7 +374,7 @@ fn dispatch_repair(
         strip_cylinder(brep, c.strip_p),
     ) {
         (Some(cyl_n), Some(cyl_p)) => {
-            let pos_tol = (tolerance.linear() * 10.0).max(1e-9);
+            let pos_tol = (tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
             let equal_radii =
                 (cyl_n.radius - cyl_p.radius).abs() <= pos_tol.max(cyl_n.radius * 1e-9);
             let near_on_both = brep.vertices.get(c.anchor_near).is_some_and(|v| {

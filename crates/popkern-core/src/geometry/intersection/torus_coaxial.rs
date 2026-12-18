@@ -283,7 +283,8 @@ fn coaxial_gates(
     tolerance: &Tolerance,
 ) -> Option<()> {
     if let Some(pa) = partner_axis
-        && pa.cross(&axis_n).length() * extent.max(1.0e-9) > tolerance.linear()
+        && pa.cross(&axis_n).length() * extent.max(1.0e-9 * crate::tuned_scale())
+            > tolerance.linear()
     {
         return None;
     }

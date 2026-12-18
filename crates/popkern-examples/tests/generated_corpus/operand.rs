@@ -372,7 +372,12 @@ pub fn operand(kind: Kind, variant: u8) -> Arc<Operand> {
     if let Some(op) = cache.lock().expect("cache").get(&(kind, variant)) {
         return op.clone();
     }
-    let built = Arc::new(assemble(kind, variant % 3));
+    // Built at the unscaled resolution, as an unscaled run builds it: a
+    // scale probe scales the placed operand exactly instead
+    // (`popkern_core::resolution::unscaled`).
+    let built = Arc::new(popkern_core::resolution::unscaled(|| {
+        assemble(kind, variant % 3)
+    }));
     cache
         .lock()
         .expect("cache")

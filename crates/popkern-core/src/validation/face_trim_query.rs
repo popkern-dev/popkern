@@ -64,7 +64,7 @@ impl BRep {
         (u, v): (f64, f64),
         clear: &dyn Fn(LoopHandle) -> bool,
     ) -> Option<FaceUvContainment> {
-        let band = self.trim_band();
+        let band = self.trim_band(surface);
         let query = UvPointForSense { u, v };
         let containment = self.face_trim_classify_uv_band(face, surface, query, band, clear)?;
         Some(match containment {

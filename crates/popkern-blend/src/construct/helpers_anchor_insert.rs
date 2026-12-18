@@ -99,7 +99,7 @@ pub(super) fn insert_anchor_at_position(
             best = Some((eh, proj, d));
         }
     }
-    let gate = brep.tolerance.linear().max(1.0e-9) * 1.0e4;
+    let gate = brep.tolerance.linear_at_least(1.0e-9) * 1.0e4;
     if popkern_core::trace::trace_enabled("anchor-insert") {
         eprintln!(
             "[anchor-insert] position {position:?} best {:?} gate {gate:.3e}",
@@ -172,7 +172,7 @@ pub(in crate::construct) fn insert_anchor_with_spur(
         popkern_core::geometry::uv_projection::project_point_to_uv(&sof.geometry, &position)
             .map(|(u, v)| sof.geometry.point_at(u, v).distance_to(&position))
             .unwrap_or(f64::INFINITY);
-    let gate = tolerance.linear().max(1e-9) * gate_multiplier;
+    let gate = tolerance.linear_at_least(1e-9) * gate_multiplier;
     if on_surface > gate {
         return Err(format!(
             "anchor {position:?} is {on_surface:.3e} off face {face:?} — not an interior anchor"

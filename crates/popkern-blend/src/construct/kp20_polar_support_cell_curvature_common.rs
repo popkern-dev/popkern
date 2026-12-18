@@ -336,7 +336,10 @@ fn row_control_limit(band: &DerivedRowBand, max_control_fraction: f64) -> f64 {
         .zip(band.row0.iter())
         .map(|(a, b)| a.distance_to(b))
         .fold(0.0_f64, f64::max);
-    max_control_fraction * boundary_length.max(band_depth).max(1.0e-9)
+    max_control_fraction
+        * boundary_length
+            .max(band_depth)
+            .max(1.0e-9 * popkern_core::tuned_scale())
 }
 
 pub(super) fn fill_curvature_coefficients(

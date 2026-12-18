@@ -105,7 +105,7 @@ fn validate_authored_boundary_hint(
     };
     let classification = classify_boundary_pcurve(surface, pcurve);
     let authored_deviation = classification.deviation_for(boundary);
-    let threshold = tolerance.max(1.0e-7);
+    let threshold = tolerance.max(1.0e-7 * crate::tuned_scale());
     if authored_deviation > threshold {
         return AuthoredBoundaryHintValidation::Declined(SurfaceBoundaryHintDecline {
             reason: SurfaceBoundaryHintDeclineReason::AuthoredHintBoundaryMismatch,
@@ -136,7 +136,7 @@ fn infer_boundary_from_pcurve(
 ) -> Option<EdgeHint> {
     let pcurve = brep.half_edges.get(half_edge)?.pcurve.as_ref()?;
     let classification = classify_boundary_pcurve(surface, pcurve);
-    let threshold = tolerance.max(1.0e-8);
+    let threshold = tolerance.max(1.0e-8 * crate::tuned_scale());
     let boundary =
         (classification.best_deviation <= threshold).then_some(classification.best_boundary?)?;
     Some(EdgeHint::SurfaceBoundary { side, boundary })
@@ -153,7 +153,7 @@ fn infer_boundary_from_topology(
     let next = brep.half_edges.get(he.next)?;
     let start = brep.vertices.get(he.origin)?.position;
     let end = brep.vertices.get(next.origin)?.position;
-    let threshold = tolerance.max(1.0e-7);
+    let threshold = tolerance.max(1.0e-7 * crate::tuned_scale());
     [
         BoundarySide::UMin,
         BoundarySide::UMax,
