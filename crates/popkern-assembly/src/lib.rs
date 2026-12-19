@@ -33,6 +33,7 @@
 
 pub mod assembly;
 pub mod document;
+mod document_migration;
 pub mod document_ops;
 pub mod error;
 pub mod family;

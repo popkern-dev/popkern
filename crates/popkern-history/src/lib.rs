@@ -32,6 +32,8 @@ pub(crate) mod curve_chain;
 pub mod deferred_certification;
 pub mod delete;
 mod document;
+pub mod document_migration;
+mod document_migration_features;
 pub mod document_state;
 pub mod error;
 pub mod expression;

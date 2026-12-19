@@ -1,11 +1,11 @@
 //! `.pkn` assembly documents (design §6.2) and the one opener for
 //! either kind of document.
 //!
-//! A version-5 envelope carries `tree` (a part document, read by
+//! An envelope (version 5 on) carries `tree` (a part document, read by
 //! `popkern-history`) or `assembly`:
 //!
 //! ```json
-//! { "version": 5, "naming_scheme": 3,
+//! { "version": 6, "naming_scheme": 3,
 //!   "assembly": { "name": "gearbox",
 //!     "definitions": [ { "name": "planet", "part": <FeatureTree> },
 //!                      { "name": "stage", "instances": [ … ] } ],
@@ -76,7 +76,7 @@ impl Document {
                     )));
                 }
                 assembly
-                    .into_assembly()
+                    .into_assembly(envelope.version)
                     .map(|a| Document::Assembly(Box::new(a)))
             }
         }
@@ -242,14 +242,34 @@ impl AssemblyIn {
     /// Rebuild through the public construction path, so a loaded
     /// document meets exactly the invariants a scripted one does
     /// (names, uniqueness, acyclicity, known definitions).
-    fn into_assembly(self) -> Result<Assembly, AssemblyError> {
+    ///
+    /// `version` is the file's: a part tree opens at it (so a tree saved
+    /// in raw lengths migrates), and the assembly's own lengths migrate
+    /// with it (`document_migration`).
+    fn into_assembly(mut self, version: u32) -> Result<Assembly, AssemblyError> {
+        let raw = crate::document_migration::holds_raw_lengths(version);
+        if raw {
+            let k = crate::document_migration::RAW_SCALE;
+            crate::document_migration::rescale_mates(&mut self.mates, &self.params, k);
+            crate::document_migration::rescale_params(&mut self.params, k);
+            for instance in self.root.iter_mut().chain(
+                self.definitions
+                    .iter_mut()
+                    .flat_map(|d| d.instances.iter_mut().flatten()),
+            ) {
+                crate::document_migration::rescale_instance(instance, k)?;
+            }
+            self.length_unit = self
+                .length_unit
+                .or(Some(popkern_history::unit::Unit::Millimeters));
+        }
         let mut assembly = Assembly::new(&self.name);
         let mut pending: Vec<(DefinitionId, Vec<Instance>)> = Vec::new();
         for definition in self.definitions {
             let id = match (definition.part, definition.instances) {
                 (Some(tree), None) => {
                     let bytes = serde_json::to_vec(&serde_json::json!({
-                        "version": CURRENT_VERSION,
+                        "version": version,
                         "naming_scheme": NAMING_SCHEME_VERSION,
                         "tree": tree,
                     }))
