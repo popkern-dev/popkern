@@ -107,6 +107,15 @@ pub const ROOTS: [(&str, usize); 9] = [
     ("link_6", 6),
 ];
 
+/// A placement read in the script's millimetres: the kernel's world is
+/// metres, the arm and its oracle are drawn in mm.
+pub fn in_mm(mut m: M4) -> M4 {
+    for row in m.iter_mut().take(3) {
+        row[3] *= 1e3;
+    }
+    m
+}
+
 /// The largest disagreement between the solved root placements and the
 /// oracle: translation in mm, rotation entries scaled by the reach.
 pub fn worst(asm: &Assembly, t: &Dh, q: &[f64; 6], reach: f64) -> f64 {
@@ -119,7 +128,7 @@ pub fn worst(asm: &Assembly, t: &Dh, q: &[f64; 6], reach: f64) -> f64 {
         let got = rows
             .iter()
             .find(|r| r.path.to_string() == name)
-            .map(|r| r.world.transform().matrix)
+            .map(|r| in_mm(r.world.transform().matrix))
             .unwrap_or_else(|| panic!("no root {name}"));
         for i in 0..3 {
             for j in 0..4 {

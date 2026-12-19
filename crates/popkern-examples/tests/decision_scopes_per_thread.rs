@@ -53,8 +53,10 @@ fn union_on_its_own_thread(gap: f64) -> DecisionLog {
 
 #[test]
 fn each_thread_receives_only_its_own_decisions() {
-    let slot = union_on_its_own_thread(5e-7);
-    let apart = union_on_its_own_thread(1e-5);
+    // Half the resolution: a slot the union closes; a micron: apart.
+    let half = 0.5 * popkern_core::resolution::LINEAR;
+    let slot = union_on_its_own_thread(half);
+    let apart = union_on_its_own_thread(1e-6);
     assert_eq!(
         slot.by_site("SubTolerance").count(),
         1,
@@ -63,10 +65,8 @@ fn each_thread_receives_only_its_own_decisions() {
     );
     let closed = popkern_bool::decision::BoolDecision::sub_tolerance(&slot);
     assert!(
-        closed
-            .iter()
-            .all(|f| f.kind == SubToleranceKind::SlotClosed
-                && (f.measured_width - 5e-7).abs() < 1e-9),
+        closed.iter().all(|f| f.kind == SubToleranceKind::SlotClosed
+            && (f.measured_width - half).abs() < 1e-3 * half),
         "{closed:?}"
     );
     assert_eq!(

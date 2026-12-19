@@ -235,6 +235,10 @@ fn hinge_bodies(
         gap: o.with("gap", args::scalar)?,
     };
     let start = o.with("angle", args::float)?.unwrap_or(0.0);
+    // The seam's place is written in the assembly's unit; the kernel's
+    // world is metres.
+    let unit = a.length_unit();
+    let origin = origin.map(|c| unit.to_si(c));
     let parts = a
         .borrow_mut()
         .assembly

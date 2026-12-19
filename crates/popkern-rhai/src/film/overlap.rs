@@ -33,8 +33,8 @@ pub struct FilmOverlap {
 }
 
 /// Every occurrence pair `film` drives into overlap, at the first frame
-/// it does (ordered by time). `unit_scale` is metres per document unit
-/// (the film's lengths are SI).
+/// it does (ordered by time). The film's lengths and the assembly's
+/// placements are both SI.
 ///
 /// # Errors
 ///
@@ -43,7 +43,6 @@ pub struct FilmOverlap {
 pub fn film_overlaps(
     assembly: &mut Assembly,
     film: &Film,
-    unit_scale: f64,
 ) -> Result<Vec<FilmOverlap>, AssemblyError> {
     let motions: Vec<&Track> = film
         .tracks
@@ -57,11 +56,6 @@ pub fn film_overlaps(
     if motions.is_empty() {
         return Ok(Vec::new());
     }
-    let to_doc = if unit_scale.is_finite() && unit_scale > 0.0 {
-        1.0 / unit_scale
-    } else {
-        1.0
-    };
     let fps = f64::from(film.fps.max(1));
     let last = (film.duration * fps).ceil().max(0.0) as u32;
     // Frame 0 and every frame a motion track runs over: between them the
@@ -83,7 +77,7 @@ pub fn film_overlaps(
     let mut first: BTreeMap<[String; 2], FilmOverlap> = BTreeMap::new();
     for frame in frames {
         let t = f64::from(frame) / fps;
-        let pose = pose_at(&motions, t, &leaves, to_doc)?;
+        let pose = pose_at(&motions, t, &leaves)?;
         if pose.is_empty() {
             continue;
         }
@@ -116,7 +110,7 @@ pub fn film_overlaps(
 }
 
 /// The world motion `film` gives occurrence `path` at `t` (seconds),
-/// in document units (`unit_scale` metres each): its tracks' offsets
+/// in metres, as the film and the kernel hold lengths: its tracks' offsets
 /// and turns as the page composes them. `None` where no track moves it.
 ///
 /// # Errors
@@ -126,19 +120,13 @@ pub fn occurrence_motion(
     film: &Film,
     path: &str,
     t: f64,
-    unit_scale: f64,
 ) -> Result<Option<Placement>, AssemblyError> {
     let motions: Vec<&Track> = film
         .tracks
         .iter()
         .filter(|t| matches!(t.channel, Channel::Move { .. } | Channel::Turn { .. }))
         .collect();
-    let to_doc = if unit_scale.is_finite() && unit_scale > 0.0 {
-        1.0 / unit_scale
-    } else {
-        1.0
-    };
-    Ok(pose_at(&motions, t, &[path.to_string()], to_doc)?.remove(path))
+    Ok(pose_at(&motions, t, &[path.to_string()])?.remove(path))
 }
 
 /// Each moved leaf occurrence's world motion at `t` (absent: in place).
@@ -146,7 +134,6 @@ fn pose_at(
     motions: &[&Track],
     t: f64,
     leaves: &[String],
-    to_doc: f64,
 ) -> Result<BTreeMap<String, Placement>, AssemblyError> {
     let mut out = BTreeMap::new();
     for path in leaves {
@@ -164,7 +151,7 @@ fn pose_at(
             match &track.channel {
                 Channel::Move { from, to, .. } => {
                     for (axis, value) in offset.iter_mut().enumerate() {
-                        *value += (from[axis] + (to[axis] - from[axis]) * k) * to_doc;
+                        *value += from[axis] + (to[axis] - from[axis]) * k;
                     }
                 }
                 Channel::Turn {
@@ -176,7 +163,7 @@ fn pose_at(
                 } => {
                     let degrees = from + (to - from) * k;
                     let turn = Placement::rotation(
-                        Point3::new(origin[0] * to_doc, origin[1] * to_doc, origin[2] * to_doc),
+                        Point3::new(origin[0], origin[1], origin[2]),
                         Vec3::new(direction[0], direction[1], direction[2]),
                         degrees,
                     )?;

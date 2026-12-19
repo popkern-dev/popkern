@@ -3,7 +3,7 @@
 // an exact rational helix — quarter arcs with true weights — so the
 // coil radius never drifts, and the circular wire section keeps its
 // exact curvature (four smooth faces per coil, not a faceted tube).
-let m = model();
+let m = model(#{ unit: "m" });
 m.param("wire_r", 0.04, "m");
 
 // The compression spring: 6.5 turns at constant radius and pitch,

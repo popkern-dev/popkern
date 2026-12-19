@@ -5,7 +5,7 @@
 // and the internal ring. The planets are PHASED so all three mesh
 // simultaneously; the assembly constraint (Zs + Zr) % N == 0 is checked
 // in the source.
-let m = model();
+let m = model(#{ unit: "m" });
 m.param("width", 0.4, "m");
 m.param("pin_bore", 0.075, "m");
 

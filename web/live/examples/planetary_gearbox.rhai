@@ -6,7 +6,7 @@
 // and one outline function cuts both the external gears and the internal
 // ring. The planet phasing makes all three mesh simultaneously; the
 // assembly constraint (Zs + Zr) % N == 0 is checked in the source.
-let a = assembly("planetary_gearbox");
+let a = assembly("planetary_gearbox", #{ unit: "m" });
 let width = 0.4;
 let pin_bore = 0.075;
 

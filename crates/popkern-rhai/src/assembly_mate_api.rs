@@ -95,8 +95,8 @@ fn literal(
         ])
     };
     // The origin is a length in the assembly's unit; the direction is not.
-    let k = o.owner.metres_per_unit();
-    let origin = triple("origin", point)?.map(|c| c * k);
+    let unit = o.owner.length_unit();
+    let origin = triple("origin", point)?.map(|c| unit.to_si(c));
     let dir = triple("direction", direction)?;
     let entity = if axis {
         MateEntity::Axis {
@@ -259,15 +259,15 @@ fn distance(
     let offset = o.with("offset", args::float)?.unwrap_or(0.0);
     // Lengths in the assembly's unit; the mate holds metres and a driving
     // parameter's SI value.
-    let k = a.metres_per_unit();
+    let unit = a.length_unit();
     match args::scalar("distance", d)? {
         Scalar::Literal(distance) => {
             no_drive(scale, offset)?;
-            let distance = distance * k;
+            let distance = unit.to_si(distance);
             add(a, MateKind::Distance { distance, aligned }, x, y)
         }
         Scalar::Param(param) => {
-            let offset = offset * k;
+            let offset = unit.to_si(offset);
             let distance = offset + scale * param_si(a, &param)?;
             let report = add(a, MateKind::Distance { distance, aligned }, x, y)?;
             drive_last(a, &param, scale, offset)?;

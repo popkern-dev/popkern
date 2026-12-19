@@ -45,7 +45,7 @@ fn a_screw_slid_sideways_through_a_bracket_warns_at_the_frame_it_enters() {
     let mut doc = document(BRACKET, "bracket.rhai");
     // 40 to +x over 2 s at 20 fps: 1 a frame. The screw's side reaches
     // the bracket at offset 3, frame 3.
-    let (f, scale) = film(
+    let (f, _) = film(
         &mut doc,
         r#"let film = storyboard(#{ fps: 20 });
 film.step("Through", "", 2.0, |s| {
@@ -57,7 +57,7 @@ film"#,
     let Document::Assembly(assembly) = &mut doc else {
         panic!("an assembly")
     };
-    let overlaps = film_overlaps(assembly, &f, scale).expect("checked");
+    let overlaps = film_overlaps(assembly, &f).expect("checked");
     assert_eq!(overlaps.len(), 1, "{overlaps:?}");
     let o = &overlaps[0];
     assert_eq!(o.pair, ["bracket".to_string(), "screw".to_string()]);
@@ -81,11 +81,7 @@ film"#,
     let Document::Assembly(assembly) = &mut doc else {
         panic!("an assembly")
     };
-    assert!(
-        film_overlaps(assembly, &clear, scale)
-            .expect("checked")
-            .is_empty()
-    );
+    assert!(film_overlaps(assembly, &clear).expect("checked").is_empty());
 }
 
 #[test]
@@ -123,11 +119,11 @@ fn the_gallery_assembly_films_drive_no_part_through_another() {
         if !matches!(doc, Document::Assembly(_)) {
             continue;
         }
-        let (f, scale) = film(&mut doc, &film_source, &name);
+        let (f, _) = film(&mut doc, &film_source, &name);
         let Document::Assembly(assembly) = &mut doc else {
             unreachable!()
         };
-        let overlaps = film_overlaps(assembly, &f, scale).expect("checked");
+        let overlaps = film_overlaps(assembly, &f).expect("checked");
         assert!(overlaps.is_empty(), "{name}: {overlaps:#?}");
         // Control: the nut slid along the bolt WITHOUT its turns drives
         // its thread through the bolt's, and the check sees it.
@@ -137,11 +133,11 @@ fn the_gallery_assembly_films_drive_no_part_through_another() {
                 .filter(|l| !l.contains("s.turn(\"nut_1\""))
                 .collect::<Vec<_>>()
                 .join("\n");
-            let (f, scale) = film(&mut doc, &unturned, &name);
+            let (f, _) = film(&mut doc, &unturned, &name);
             let Document::Assembly(assembly) = &mut doc else {
                 unreachable!()
             };
-            let overlaps = film_overlaps(assembly, &f, scale).expect("checked");
+            let overlaps = film_overlaps(assembly, &f).expect("checked");
             assert!(
                 overlaps.iter().any(|o| o.pair.iter().any(|p| p == "nut_1")),
                 "the unturned nut must warn: {overlaps:?}"

@@ -222,7 +222,7 @@ pub fn run_films(cli: &Cli, source: &FilmSource) -> Result<FilmRun, (u8, String)
                 // cut-away on purpose.
                 let warnings = match session.document_mut() {
                     Some(popkern_assembly::Document::Assembly(assembly)) => {
-                        film_overlaps(assembly, &reply.film, reply.context.unit_scale)
+                        film_overlaps(assembly, &reply.film)
                             .map_err(|e| (3, format!("film {name}: overlap check: {e}")))?
                     }
                     _ => Vec::new(),

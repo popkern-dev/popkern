@@ -395,7 +395,14 @@ pub(super) fn seam_hinge_call(
         let call = format!(
             "seam_hinge({}, axis_at({}, {}), {}{})",
             quoted(kind_text),
-            vec3_text(seam.origin),
+            vec3_text({
+                // The seam's place in the model's unit, as the script wrote it.
+                let unit = tree
+                    .length_unit()
+                    .unwrap_or(popkern_history::unit::Unit::Millimeters);
+                seam.origin
+                    .map(|c| crate::emit_spelling::display_value(unit, c))
+            }),
             vec3_text(seam.axis),
             scalar(tree, l, context)?,
             options(pairs)

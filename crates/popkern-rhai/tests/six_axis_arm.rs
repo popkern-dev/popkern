@@ -106,7 +106,10 @@ fn the_tube_sliders_move_the_far_joints_and_rebuild_only_the_tubes(mut asm: Asse
         asm.tree()
             .iter()
             .find(|r| r.path.to_string() == name)
-            .map(|r| r.world.origin())
+            .map(|r| {
+                let o = r.world.origin();
+                [o.x * 1e3, o.y * 1e3, o.z * 1e3]
+            })
             .unwrap_or_else(|| panic!("no {name}"))
     };
     let (elbow, wrist) = (at(&asm, "link_2"), at(&asm, "link_3"));
@@ -124,11 +127,11 @@ fn the_tube_sliders_move_the_far_joints_and_rebuild_only_the_tubes(mut asm: Asse
     // The far end casting and everything beyond move 25 mm out along
     // the arm (−x at home).
     let (e2, w2) = (at(&asm, "link_2"), at(&asm, "link_3"));
-    assert!((e2.x - elbow.x + 25.0).abs() < 1e-9 && (e2.y - elbow.y).abs() < 1e-9);
-    assert!((w2.x - wrist.x + 25.0).abs() < 1e-9);
+    assert!((e2[0] - elbow[0] + 25.0).abs() < 1e-9 && (e2[1] - elbow[1]).abs() < 1e-9);
+    assert!((w2[0] - wrist[0] + 25.0).abs() < 1e-9);
     let rebuilt = asm.set_assembly_param("forearm", 380.0).expect("forearm");
     assert_eq!(rebuilt, vec!["forearm_tube".to_string()]);
-    assert!((at(&asm, "link_3").x - w2.x - 12.0).abs() < 1e-9);
+    assert!((at(&asm, "link_3")[0] - w2[0] - 12.0).abs() < 1e-9);
     // Below the end castings' reach the slider refuses.
     assert!(asm.set_assembly_param("upper_arm", 200.0).is_err());
 }
@@ -368,7 +371,7 @@ fn the_gripper_fingers_open_by_half_the_grip_and_meet_when_closed(mut asm: Assem
         asm.tree()
             .iter()
             .find(|r| r.path.to_string() == name)
-            .map(|r| r.world.transform().matrix)
+            .map(|r| in_mm(r.world.transform().matrix))
             .unwrap_or_else(|| panic!("no {name}"))
     };
     let (a0, b0) = (placement(&asm, "finger_a"), placement(&asm, "finger_b"));

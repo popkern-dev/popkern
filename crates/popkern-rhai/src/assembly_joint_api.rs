@@ -94,7 +94,7 @@ fn revolute(
 ) -> Result<Dynamic, Box<EvalAltResult>> {
     let mut options = options(map)?;
     // The axial offset is a length in the assembly's unit.
-    options.offset *= a.metres_per_unit();
+    options.offset = a.length_unit().to_si(options.offset);
     let report = a
         .borrow_mut()
         .assembly

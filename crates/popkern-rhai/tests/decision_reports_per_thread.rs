@@ -55,8 +55,10 @@ fn replay(gap: f64, start: &Barrier) -> Reported {
 fn two_documents_replayed_at_once_report_only_their_own_decisions() {
     let start = Barrier::new(2);
     let (slot, apart) = std::thread::scope(|s| {
-        let slot = s.spawn(|| replay(5e-7, &start));
-        let apart = s.spawn(|| replay(1e-5, &start));
+        // The documents are in metres: half the 1e-8 resolution closes,
+        // a micron stays apart.
+        let slot = s.spawn(|| replay(5e-9, &start));
+        let apart = s.spawn(|| replay(1e-6, &start));
         (
             slot.join().expect("document A"),
             apart.join().expect("document B"),

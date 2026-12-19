@@ -2,7 +2,7 @@
 // point-by-point in this script — the gear math lives in the source,
 // not in a library. Twenty teeth, tooth_module 0.05, 20° pressure angle;
 // bored, keyed, and chamfered like a real part.
-let m = model();
+let m = model(#{ unit: "m" });
 m.param("width", 0.3, "m");
 
 let pi = 3.141592653589793;

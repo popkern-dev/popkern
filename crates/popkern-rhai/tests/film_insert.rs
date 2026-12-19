@@ -39,7 +39,7 @@ fn the_guide_written_with_insert_and_screw_in_moves_every_screw_as_its_explicit_
             .expect("explicit guide");
     let insert = std::fs::read_to_string(dir.join("examples/angled_fitting.guide.film.rhai"))
         .expect("guide");
-    let (a, scale) = film(&mut doc, &explicit).expect("explicit film");
+    let (a, _) = film(&mut doc, &explicit).expect("explicit film");
     let (b, _) = film(&mut doc, &insert).expect("insert film");
     assert!((a.duration - b.duration).abs() < 1e-12);
     let frames = (a.duration * f64::from(a.fps)).ceil() as u32;
@@ -48,8 +48,8 @@ fn the_guide_written_with_insert_and_screw_in_moves_every_screw_as_its_explicit_
         for frame in 0..=frames {
             let t = f64::from(frame) / f64::from(a.fps);
             let (pa, pb) = (
-                occurrence_motion(&a, screw, t, scale).expect("motion"),
-                occurrence_motion(&b, screw, t, scale).expect("motion"),
+                occurrence_motion(&a, screw, t).expect("motion"),
+                occurrence_motion(&b, screw, t).expect("motion"),
             );
             let (ma, mb) = match (pa, pb) {
                 (Some(x), Some(y)) => (x.transform().matrix, y.transform().matrix),

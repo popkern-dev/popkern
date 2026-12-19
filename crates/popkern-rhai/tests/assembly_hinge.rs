@@ -173,11 +173,12 @@ a
     assert_eq!(printed[0], "case_angle");
     let contact: f64 = printed[1].parse().expect("a contact angle");
     assert!((contact - 221.02).abs() < 0.5, "first contact {contact}");
-    // Open to 90°: no part replays, the lid's front edge rises.
+    // Open to 90°: no part replays, the lid's front edge (40 mm up and
+    // along, in the kernel's metres) rises.
     let lid_front = |asm: &Assembly| {
         let i = &asm.instances(popkern_assembly::Parent::Root).expect("root")[1];
         i.placement
-            .apply_point(&popkern_core::geometry::Point3::new(40.0, 0.0, 40.0))
+            .apply_point(&popkern_core::geometry::Point3::new(0.04, 0.0, 0.04))
     };
     let closed = lid_front(&asm);
     assert!(
@@ -186,7 +187,7 @@ a
             .is_empty()
     );
     let open = lid_front(&asm);
-    assert!(open.z > closed.z + 40.0, "{closed:?} -> {open:?}");
+    assert!(open.z > closed.z + 0.04, "{closed:?} -> {open:?}");
     let emitted = popkern_rhai::assembly_to_rhai(&mut asm).expect("emit");
     let (again, _) = run(&emitted);
     assert_eq!(asm.mates(), again.mates(), "{emitted}");

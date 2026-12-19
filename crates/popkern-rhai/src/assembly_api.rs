@@ -98,11 +98,6 @@ impl ScriptAssembly {
             .unwrap_or(popkern_history::unit::Unit::Millimeters)
     }
 
-    /// Metres per unit of the assembly's literals.
-    pub(crate) fn metres_per_unit(&self) -> f64 {
-        self.length_unit().to_si(1.0)
-    }
-
     /// Take the document out (the handle keeps an empty one).
     pub fn into_inner(self) -> Assembly {
         let mut state = self.state.borrow_mut();
@@ -196,7 +191,8 @@ pub(crate) fn record_part(
     params: Option<Map>,
 ) -> Result<Model, Box<EvalAltResult>> {
     let certification = owner.borrow_mut().certification;
-    let mut model = Model::new();
+    // A part's literals are written in its assembly's unit.
+    let mut model = Model::new().unit(owner.length_unit());
     model.set_continuity_certification(certification);
     let handle = ScriptModel::new(model);
     let result: Result<Dynamic, _> = match params {
@@ -288,11 +284,11 @@ fn translate(
     y: Dynamic,
     z: Dynamic,
 ) -> Result<ScriptInstance, Box<EvalAltResult>> {
-    let k = i.owner.metres_per_unit();
+    let unit = i.owner.length_unit();
     i.moved(Placement::translation(
-        args::float("dx", &x)? * k,
-        args::float("dy", &y)? * k,
-        args::float("dz", &z)? * k,
+        unit.to_si(args::float("dx", &x)?),
+        unit.to_si(args::float("dy", &y)?),
+        unit.to_si(args::float("dz", &z)?),
     ))
 }
 
@@ -307,9 +303,13 @@ fn rotate(
             "an instance turns about a literal axis_at(point, direction): an edge selection names an edge of a body, not of the assembly",
         ));
     };
-    let k = i.owner.metres_per_unit();
+    let unit = i.owner.length_unit();
     let turn = Placement::rotation(
-        Point3::new(origin[0] * k, origin[1] * k, origin[2] * k),
+        Point3::new(
+            unit.to_si(origin[0]),
+            unit.to_si(origin[1]),
+            unit.to_si(origin[2]),
+        ),
         Vec3::new(direction[0], direction[1], direction[2]),
         args::float("angle", &degrees)?,
     )
@@ -333,9 +333,9 @@ fn frame(
         args::vec3("z", &z)?,
         args::vec3("x", &x)?,
     );
-    let k = i.owner.metres_per_unit();
+    let unit = i.owner.length_unit();
     let frame = Placement::frame(
-        Point3::new(o[0] * k, o[1] * k, o[2] * k),
+        Point3::new(unit.to_si(o[0]), unit.to_si(o[1]), unit.to_si(o[2])),
         Vec3::new(z[0], z[1], z[2]),
         Vec3::new(x[0], x[1], x[2]),
     )
@@ -358,9 +358,13 @@ fn seat(
         ));
     };
     let z = Vec3::new(direction[0], direction[1], direction[2]);
-    let k = i.owner.metres_per_unit();
+    let unit = i.owner.length_unit();
     let frame = Placement::frame(
-        Point3::new(origin[0] * k, origin[1] * k, origin[2] * k),
+        Point3::new(
+            unit.to_si(origin[0]),
+            unit.to_si(origin[1]),
+            unit.to_si(origin[2]),
+        ),
         z,
         popkern_fastener::holes::insertion_x_seed(z),
     )
@@ -386,12 +390,14 @@ fn interference(a: &mut ScriptAssembly, options: Dynamic) -> Result<Dynamic, Box
         &["clearance", "tolerance", "among"],
     )?;
     // Lengths in and out in the assembly's unit; the kernel works SI.
-    let k = a.metres_per_unit();
+    let unit = a.length_unit();
     let mut check = popkern_assembly::InterferenceOptions::default();
     if let Some(c) = options.with("clearance", args::float)? {
-        check.clearance = c * k;
+        check.clearance = unit.to_si(c);
     }
-    check.tolerance = options.with("tolerance", args::float)?.map(|t| t * k);
+    check.tolerance = options
+        .with("tolerance", args::float)?
+        .map(|t| unit.to_si(t));
     if let Some(paths) = options.with("among", |_, v: &Dynamic| {
         v.clone()
             .into_typed_array::<rhai::ImmutableString>()
@@ -405,7 +411,7 @@ fn interference(a: &mut ScriptAssembly, options: Dynamic) -> Result<Dynamic, Box
         .assembly
         .interference(&check)
         .assembly()?
-        .in_unit(k);
+        .in_unit(unit.to_si(1.0));
     rhai::serde::to_dynamic(&report).map_err(|e| argument_error("interference", e.to_string()))
 }
 
