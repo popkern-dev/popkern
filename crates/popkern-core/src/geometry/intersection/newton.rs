@@ -37,7 +37,7 @@ pub(crate) fn newton_refine(
             // and read as two hits. A few more steps (quadratic, each
             // kept only while it closes the gap) stand it on the
             // crossing.
-            return Some(polish(curve1, curve2, (t1, t2), p1, p2));
+            return Some(polish(curve1, curve2, (t1, t2), p1, p2, tolerance.linear()));
         }
 
         let d1 = curve1.derivative_at(t1, 1);
@@ -66,15 +66,28 @@ pub(crate) fn newton_refine(
     None
 }
 
+/// How far, in tolerances, polishing may move a hit that already met
+/// the gate: the hit lies within one tolerance of the crossing.
+const POLISH_LEASH: f64 = 4.0;
+
 /// Up to three Newton steps past the tolerance gate, each kept only while
-/// it closes the gap between the curves.
+/// it closes the gap between the curves and stays within a few
+/// tolerances of where the gate was met. Curves running together (one
+/// lying along the other, or touching tangentially) have no single
+/// crossing: there the step is ill-conditioned and slid a rod's rim hit
+/// along the box edge it rests on, closing the gap somewhere else
+/// (a flush rod on a box declined with half-registered records).
 fn polish(
     curve1: &CurveGeometry,
     curve2: &CurveGeometry,
     (mut t1, mut t2): (f64, f64),
     mut p1: Point3,
     p2: Point3,
+    linear: f64,
 ) -> (f64, f64, Point3) {
+    // A hit already within the tolerance moves at most this far.
+    let leash = POLISH_LEASH * linear;
+    let (start1, start2) = (p1, p2);
     let mut gap = p1.distance_to(&p2);
     for _ in 0..3 {
         if gap == 0.0 {
@@ -92,7 +105,10 @@ fn polish(
         let (n1, n2) = (t1 - (d * r1 - b * r2) / det, t2 - (a * r2 - b * r1) / det);
         let (q1, q2) = (curve1.point_at(n1), curve2.point_at(n2));
         let next = q1.distance_to(&q2);
-        if next.partial_cmp(&gap) != Some(std::cmp::Ordering::Less) {
+        if next.partial_cmp(&gap) != Some(std::cmp::Ordering::Less)
+            || q1.distance_to(&start1) > leash
+            || q2.distance_to(&start2) > leash
+        {
             break;
         }
         (t1, t2, p1, gap) = (n1, n2, q1, next);
