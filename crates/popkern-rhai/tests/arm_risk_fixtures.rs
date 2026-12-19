@@ -85,7 +85,8 @@ fn r2_the_biarc_disc_holds_the_cycloid_to_a_quarter_backlash() {
             matches!(
                 f.surface.as_ref().map(|s| &s.geometry),
                 Some(popkern_core::geometry::surface::SurfaceGeometry::Cylinder { radius, .. })
-                    if (radius - 11.05).abs() < 1e-9 || (radius - 3.95).abs() < 1e-9
+                    // The kernel's metres, read in the script's mm.
+                    if (radius * 1e3 - 11.05).abs() < 1e-9 || (radius * 1e3 - 3.95).abs() < 1e-9
             )
         })
         .count();
@@ -108,6 +109,7 @@ fn r2_the_biarc_disc_holds_the_cycloid_to_a_quarter_backlash() {
         let (a, b) = (curve.t_start, curve.t_end);
         for k in 0..=8 {
             let p = curve.geometry.point_at(a + (b - a) * k as f64 / 8.0);
+            let p = popkern_core::geometry::Point3::new(p.x * 1e3, p.y * 1e3, p.z * 1e3);
             // The flank's cap edges (the bores lie inside r = 30).
             if p.z.abs() > 1e-9 || p.x.hypot(p.y) < 33.0 {
                 continue;

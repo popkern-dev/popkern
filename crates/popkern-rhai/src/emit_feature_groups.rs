@@ -58,11 +58,14 @@ pub(super) fn fillet_each_call(
 /// `setback_ends`), spelled only when set.
 pub(super) fn setback_pairs(
     recipe: &FilletRecipeDesc,
+    unit: popkern_history::unit::Unit,
     spell: Speller<'_>,
 ) -> Result<Vec<(&'static str, String)>, EmitError> {
+    // Stored in metres, spelled in the model's unit as written.
+    let length = |si: f64| float(crate::emit_spelling::display_value(unit, si));
     let mut pairs = Vec::new();
     if let Some(setback) = recipe.setback {
-        pairs.push(("setback", float(setback)));
+        pairs.push(("setback", length(setback)));
     }
     if !recipe.end_setbacks.is_empty() {
         let groups = recipe
@@ -73,7 +76,7 @@ pub(super) fn setback_pairs(
                     "[{}, {}, {}]",
                     spell("edges", &g.edges, false)?,
                     spell("edges", &g.at, false)?,
-                    float(g.distance)
+                    length(g.distance)
                 ))
             })
             .collect::<Result<Vec<_>, EmitError>>()?;
@@ -129,7 +132,7 @@ pub(super) fn fillet_options(
     if recipe.corner_cap.strict {
         pairs.push(("corner_cap_strict", "true".to_string()));
     }
-    pairs.extend(setback_pairs(recipe, spell)?);
+    pairs.extend(setback_pairs(recipe, model.length_unit(), spell)?);
     match &recipe.radius_law {
         FilletRadiusLaw::Constant => {}
         FilletRadiusLaw::Linear { end } => {
