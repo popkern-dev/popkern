@@ -15,6 +15,9 @@
 //! floating point, so a decision that differs from the unscaled run's is
 //! a length constant not read from the resolution (the scale-covariance
 //! probe, docs/architecture/fixed-resolution.md S2).
+//! `CORPUS_SIZE_EXP=<k>` scales the scene alone by 2^k, the resolution
+//! fixed: the corpus at another physical size (k = -7 turns its unit
+//! scenes into the 8-80 mm parts scripts make, FD3 S8).
 //! `CORPUS_DECISIONS=<file>` writes every decision the scene made
 //! (`popkern_core::decision`, one scope over its check and judge), one
 //! JSON object a line: `site`, `kind` (`from`, `to` for a fallback),
@@ -50,7 +53,11 @@ fn replay() {
         .ok()
         .map(|v| v.parse().expect("CORPUS_SCALE_EXP: an integer exponent"))
         .unwrap_or(0);
-    let scene = scene.scaled_by_power_of_two(exponent);
+    let size: i32 = std::env::var("CORPUS_SIZE_EXP")
+        .ok()
+        .map(|v| v.parse().expect("CORPUS_SIZE_EXP: an integer exponent"))
+        .unwrap_or(0);
+    let scene = scene.scaled_by_power_of_two(exponent + size);
     popkern_core::resolution::with_scale(exponent, || replay_scene(&scene));
 }
 
