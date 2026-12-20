@@ -31,9 +31,13 @@ fn piece_areas_match_face_areas_on_both_fixtures() {
                 areas[p.face.0 as usize] += p.area;
             }
             for (f, face) in m.faces.iter().enumerate() {
+                // Rounding only: the fixtures are metre files read into
+                // millimetres, so vertices carry the scale's last-bit
+                // error (2.9e-12 at worst, 1e-12 held for exact
+                // millimetre decimals).
                 let rel = (areas[f] - face.area).abs() / face.area;
                 assert!(
-                    rel <= 1e-12,
+                    rel <= 1e-11,
                     "{name} h {h} face {f}: {} vs {} ({rel:e})",
                     areas[f],
                     face.area
