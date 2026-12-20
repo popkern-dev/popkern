@@ -33,12 +33,15 @@ const SIDE_BAND: f64 = 1e-3;
 
 impl BRep {
     /// Refit every side of `face`'s parameter domain that misses its
-    /// edge's curve by more than half the linear tolerance onto that
-    /// curve, within a tenth of it. Applies to Gregory and NURBS faces;
+    /// edge's curve by more than `allowance` (at least half the linear
+    /// tolerance) onto that curve, within a tenth of the tolerance. A
+    /// side within the allowance is left for the edge's tolerance stamp:
+    /// a refit adds knots beside the boundary, and a certified cap
+    /// refitted there no longer certified its seams (KP20, FD3 S3). Applies to Gregory and NURBS faces;
     /// returns the edges whose side was refitted (none when nothing
     /// strayed, or a side would not converge: that side is left as it
     /// was).
-    pub fn conform_face_boundaries(&mut self, face: FaceHandle) -> Vec<EdgeHandle> {
+    pub fn conform_face_boundaries(&mut self, face: FaceHandle, allowance: f64) -> Vec<EdgeHandle> {
         let Some(on_face) = self.faces.get(face).and_then(|f| f.surface.clone()) else {
             return Vec::new();
         };
@@ -57,9 +60,11 @@ impl BRep {
             _ => return Vec::new(),
         };
         let linear = self.tolerance.linear();
-        // A side within half the tolerance already meets its edge.
-        let half = 0.5 * linear;
+        // A side within half the tolerance already meets its edge; one
+        // within the allowance is the stamp's to cover.
+        let half = (0.5 * linear).max(allowance);
         let mut conformed = Vec::new();
+        let mut refitted = false;
         for (fin, side) in self.boundary_fins(face, &nurbs) {
             let Some(edge) = self.half_edges.get(fin).map(|h| h.edge) else {
                 continue;
@@ -104,6 +109,7 @@ impl BRep {
             let refit = if miss <= half {
                 Some(start.clone())
             } else {
+                refitted = true;
                 conform_boundary(&start, side, &target, 0.1 * linear)
             };
             if let Some(refit) = refit {
@@ -118,7 +124,11 @@ impl BRep {
                 }
             }
         }
-        if !conformed.is_empty() {
+        // The face's own surface is kept unless a side was refitted: a
+        // cap whose sides already meet keeps its construction (a Gregory
+        // cap rewritten as its NURBS conversion no longer certified its
+        // seams; KP20, FD3 S3).
+        if refitted {
             self.set_face_surface(
                 face,
                 Some(SurfaceOnFace {

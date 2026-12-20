@@ -126,12 +126,18 @@ fn the_tube_sliders_move_the_far_joints_and_rebuild_only_the_tubes(mut asm: Asse
     );
     // The far end casting and everything beyond move 25 mm out along
     // the arm (−x at home).
+    // Read in millimetres from the kernel's metres: within a tenth of
+    // the resolution (1e-6 mm; the metres' rounding reads 1.4e-9 mm).
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
     let (e2, w2) = (at(&asm, "link_2"), at(&asm, "link_3"));
-    assert!((e2[0] - elbow[0] + 25.0).abs() < 1e-9 && (e2[1] - elbow[1]).abs() < 1e-9);
-    assert!((w2[0] - wrist[0] + 25.0).abs() < 1e-9);
+    assert!(
+        near(e2[0] - elbow[0], -25.0) && near(e2[1], elbow[1]),
+        "elbow {elbow:?} -> {e2:?}"
+    );
+    assert!(near(w2[0] - wrist[0], -25.0));
     let rebuilt = asm.set_assembly_param("forearm", 380.0).expect("forearm");
     assert_eq!(rebuilt, vec!["forearm_tube".to_string()]);
-    assert!((at(&asm, "link_3")[0] - w2[0] - 12.0).abs() < 1e-9);
+    assert!(near(at(&asm, "link_3")[0] - w2[0], 12.0));
     // Below the end castings' reach the slider refuses.
     assert!(asm.set_assembly_param("upper_arm", 200.0).is_err());
 }
@@ -155,7 +161,9 @@ fn the_arm_shares_its_joint_modules_with_the_module_showcase() {
 
 fn every_joint_drive_train_sits_as_in_the_module_showcase(mut asm: Assembly) {
     use popkern_assembly::{InterferenceOptions, PairStatus};
-    let backlash = 0.02;
+    // The cycloid's backlash, 0.02 mm, in the kernel's metres (the
+    // interference report's distances are metres).
+    let backlash = 0.02e-3;
     for q in [[0.0; 6], [37.0, -71.0, 104.0, -122.0, 0.0, 215.0]] {
         pose(&mut asm, &q);
         for k in 1..=6 {
@@ -209,7 +217,7 @@ fn every_joint_swings_its_full_range_and_the_base_yaw_turns_clear(mut asm: Assem
                     to,
                     step: 5.0,
                     resolution: 0.5,
-                    clearance: Some(0.5),
+                    clearance: Some(0.5e-3), // 0.5 mm, in metres
                     // The joint's own races, flange and housing turn
                     // about their common axis: the module's business.
                     exclude: vec![[format!("{st}/j{k}_"), format!("{out}/j{k}_")]],
@@ -435,7 +443,7 @@ fn the_gripper_fingers_open_by_half_the_grip_and_meet_when_closed(mut asm: Assem
                 to: 80.0,
                 step: 5.0,
                 resolution: 0.5,
-                clearance: Some(0.5),
+                clearance: Some(0.5e-3), // 0.5 mm, in metres
                 exclude: Vec::new(),
             },
         )

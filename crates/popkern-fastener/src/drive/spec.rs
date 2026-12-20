@@ -133,7 +133,8 @@ pub struct DriveSpec {
 }
 
 impl DriveSpec {
-    /// A drive of `style` and governing `size`, in millimetre units.
+    /// A drive of `style` and governing `size`, in model units (metres:
+    /// a millimetre is `millimetre` of them, [`crate::METRES_PER_MM`]).
     pub fn new(style: DriveStyle, size: f64) -> DriveSpec {
         DriveSpec {
             style,

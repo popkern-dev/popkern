@@ -18,26 +18,36 @@ fn outside_counts(script: &str) -> Vec<(String, usize, usize)> {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host.run(&source, script).expect("runs");
     // A model's bodies in body order, an assembly's occurrences in
-    // placement order (world frame).
-    let bodies: Vec<popkern_core::topology::BRep> = match (run.model, run.assembly) {
-        (Some(mut model), _) => model
-            .to_parts_all()
-            .expect("parts")
-            .into_iter()
-            .map(|p| p.brep().clone())
-            .collect(),
-        (None, Some(mut assembly)) => assembly
-            .flatten()
-            .expect("flatten")
-            .into_iter()
-            .map(|o| o.brep)
-            .collect(),
+    // placement order (world frame), and the metres in the script's
+    // length unit (the display chord is read in it).
+    let (bodies, unit): (Vec<popkern_core::topology::BRep>, f64) = match (run.model, run.assembly) {
+        (Some(mut model), _) => (
+            model
+                .to_parts_all()
+                .expect("parts")
+                .into_iter()
+                .map(|p| p.brep().clone())
+                .collect(),
+            model.length_unit().to_si(1.0),
+        ),
+        (None, Some(mut assembly)) => {
+            let unit = assembly.length_unit().map_or(1e-3, |u| u.to_si(1.0));
+            (
+                assembly
+                    .flatten()
+                    .expect("flatten")
+                    .into_iter()
+                    .map(|o| o.brep)
+                    .collect(),
+                unit,
+            )
+        }
         (None, None) => panic!("{script}: returns a model or an assembly"),
     };
     let mut rows = Vec::new();
     for (pi, brep) in bodies.iter().enumerate() {
-        let mesh = popkern_mesh::tessellate(brep, &popkern_mesh::TessellationOptions::display())
-            .expect("mesh");
+        let options = popkern_mesh::TessellationOptions::display().in_length_unit(unit);
+        let mesh = popkern_mesh::tessellate(brep, &options).expect("mesh");
         for fm in &mesh.face_meshes {
             let surface = &brep.faces[fm.face]
                 .surface

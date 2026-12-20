@@ -165,9 +165,14 @@ fn non_welded_and_n4_apex_retaining_classes_keep_serving() {
             0,
             "{name}: the served body must hold check 9"
         );
+        // The first pass is rejected by a served-body gate: off its
+        // faces, or (since cap boundaries conform within the blend's
+        // growth bound) open where a residual face was glued.
         let details = retry_details(&result);
         assert!(
-            details.len() == 1 && details[0].contains("off their faces"),
+            details.len() == 1
+                && (details[0].contains("off their faces") || details[0].contains("OpenLoop"))
+                && details[0].contains("exclusion retry served"),
             "{name}: the apex-retaining first pass must be retried under the gate, got {details:?}"
         );
         assert_eq!(

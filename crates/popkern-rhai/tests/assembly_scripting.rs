@@ -7,7 +7,7 @@ use popkern_assembly::{Assembly, Document};
 use popkern_rhai::{ScriptHost, document_to_rhai};
 
 const BEARING: &str = r#"
-let a = assembly("balls");
+let a = assembly("balls", #{ unit: "m" });
 let ball = a.part("ball", |m| {
     print("building ball");
     m.profile(xz())

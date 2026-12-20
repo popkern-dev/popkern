@@ -5,7 +5,9 @@
 //! approximates the strip's boundary arc, one Bezier per side: at unit
 //! scale it misses the edge by 1e-7 to 1e-4, which the kernel's 1e-8
 //! resolution reads as an inconsistency (the strip holds the edge to
-//! 1e-16). Each such face the blend made is refitted onto its edges
+//! 1e-16). A side within half the blend's growth bound is a tolerant
+//! edge, stamped; each side past it, of a face the blend made, is
+//! refitted onto its edges
 //! (`BRep::conform_face_boundaries`) before the declared-accuracy pass
 //! settles the stamps: what remains for the stamps is the refit's own
 //! tenth of a tolerance. Faces the blend left as they were are not
@@ -26,6 +28,12 @@ pub(crate) fn conform_caps(source: &BRep, served: &mut BRep) -> Vec<ConformedCap
     if !enabled(Mechanism::CapBoundaryConformance) {
         return Vec::new();
     }
+    // A side missing its edge by less than half the blend's growth bound
+    // is a tolerant edge the declared-accuracy pass stamps (the other
+    // half left for the stamp's other readings); only a side past it,
+    // which would decline, is refitted.
+    let allowance =
+        0.5 * super::final_declared_accuracy::BLEND_GROWTH_PER_CEILING * served.max_imprecision;
     let kept = untouched_faces(source, served);
     let fitted: Vec<_> = served
         .faces
@@ -43,7 +51,7 @@ pub(crate) fn conform_caps(source: &BRep, served: &mut BRep) -> Vec<ConformedCap
         .into_iter()
         .filter_map(|face| {
             let constructed = served.faces.get(face)?.surface.as_ref()?.geometry.clone();
-            let edges = served.conform_face_boundaries(face);
+            let edges = served.conform_face_boundaries(face, allowance);
             (!edges.is_empty()).then_some(ConformedCap {
                 face,
                 constructed,

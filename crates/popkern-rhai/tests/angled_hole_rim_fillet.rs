@@ -29,6 +29,10 @@
 
 use popkern_rhai::ScriptHost;
 
+/// A millimetre in the kernel's metres: the block is 40 mm across, the
+/// script in `mm`, and its body reads in metres.
+const MM: f64 = 1e-3;
+
 /// The hole's drilling direction: `tilt_deg` off -z, rolled by
 /// `roll` twelfths of a turn about z.
 fn hole_axis(tilt_deg: f64, roll: usize) -> (f64, f64, f64) {
@@ -48,7 +52,7 @@ fn block(tilt_deg: f64, roll: usize, fillet: Option<&str>) -> String {
         })
         .unwrap_or_default();
     format!(
-        "let m = model(#{{ unit: `m` }});\n\
+        "let m = model(#{{ unit: `mm` }});\n\
          let b = m.profile(xy()).rect(40.0, 40.0).sketch(\"s\").extrude(blind(20.0));\n\
          let d = m.tool(|t| t.profile(plane_at([0.0, 0.0, 30.0], [{ax}, {ay}, {az}])).circle(5.0).sketch(\"h\").extrude(blind(60.0)));\n\
          b = b.subtract(d, #{{ label: \"hole\" }});\n{rim}m"
@@ -94,7 +98,8 @@ fn oracle(
 /// The worst rolling-ball deviation of the served fillet strip: from
 /// each strip point a ball centre one radius along the normal must sit
 /// 1.5 from the top plane z = 20 and from the r 5 hole wall. Measured
-/// against the analytic supports, independently of the construction.
+/// against the analytic supports, independently of the construction,
+/// in millimetres.
 fn ball_deviation(brep: &popkern_core::topology::BRep, tilt: f64, roll: usize) -> f64 {
     use popkern_core::geometry::surface::SurfaceGeometry;
     use popkern_core::geometry::{Point3, SurfaceEval, Vec3};
@@ -114,6 +119,7 @@ fn ball_deviation(brep: &popkern_core::topology::BRep, tilt: f64, roll: usize) -
                 let u = u0 + (u1 - u0) * i as f64 / 400.0;
                 let v = v0 + (v1 - v0) * j as f64 / 8.0;
                 let p = strip.point_at(u, v);
+                let p = Point3::new(p.x / MM, p.y / MM, p.z / MM);
                 let Some(n) = strip.normal_at(u, v).normalized() else {
                     continue;
                 };
@@ -134,7 +140,7 @@ fn ball_deviation(brep: &popkern_core::topology::BRep, tilt: f64, roll: usize) -
 }
 
 /// Every placement serves validate_all-clean, OCC-valid as one solid,
-/// on the ideal rolling ball to the linear tolerance, and agrees in
+/// on the ideal rolling ball to ten linear tolerances, and agrees in
 /// volume with OpenCASCADE's own fillet of the same block built
 /// natively, to within that fillet's own measured error: OCC
 /// approximates a non-circular fillet (9.8e-4 off the ball at 8 deg,
@@ -151,9 +157,11 @@ fn an_angled_holes_rim_fillets_on_the_rolling_ball() {
             let errors = brep.validate_all();
             assert!(errors.is_empty(), "{name}: {errors:?}");
             let ball = ball_deviation(&brep, tilt, roll);
+            // Ten resolutions (1e-8 m), in mm: the stations are refined
+            // until the rails hold the walk to ten linear tolerances.
             assert!(
-                ball <= 1e-5,
-                "{name}: strip {ball:.2e} off the rolling ball"
+                ball <= 1e-4,
+                "{name}: strip {ball:.2e} mm off the rolling ball"
             );
             let Some(check) = oracle(&mut filleted, &name, "occ_check.py", &[]) else {
                 continue;
@@ -166,7 +174,8 @@ fn an_angled_holes_rim_fillets_on_the_rolling_ball() {
                 oracle(&mut filleted, &name, "occ_solids.py", &["--adaptive"]).expect("oracle");
             let solids = solids["solids"].as_array().expect("solids");
             assert_eq!(solids.len(), 1, "{name}: one solid");
-            let served = solids[0]["volume"].as_f64().expect("volume");
+            // The oracle reads the STEP in m^3; OCC's native block is in mm.
+            let served = solids[0]["volume"].as_f64().expect("volume") / MM.powi(3);
             let (ax, ay, az) = hole_axis(tilt, roll);
             let axis = [ax, ay, az].map(|c| c.to_string());
             let mut args: Vec<&str> = vec!["--angled-hole"];

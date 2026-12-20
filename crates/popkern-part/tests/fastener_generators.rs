@@ -60,17 +60,20 @@ fn m6_hex_bolt_serves_watertight_with_iso_dimensions() {
 
 #[test]
 fn m4_socket_cap_screw_serves_watertight() {
-    let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
-    let screw = SocketCapScrew::new(spec, 8.0)
-        .thread_length(3.0)
+    // In metres, as a part is built: the kernel's resolution is 1e-8 m.
+    let mm = 1e-3;
+    let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(mm);
+    let screw = SocketCapScrew::new(spec, 8.0 * mm)
+        .thread_length(3.0 * mm)
         .build(Tolerance::default())
         .expect("socket cap screw");
     assert_eq!(screw.open_edge_count().expect("mesh"), 0, "watertight");
     let (lo, hi) = bbox(&screw);
     // ISO 4762 M4: head Ø7 × height 4.
-    assert!((lo[2] + 4.0).abs() < 1e-6, "head base at z=−4: {}", lo[2]);
-    assert!((hi[2] - 8.0).abs() < 1e-6, "tip at z=8: {}", hi[2]);
-    assert!((hi[0] - lo[0] - 7.0).abs() < 1e-6, "head diameter 7");
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert!(near(lo[2], -4.0 * mm), "head base at z=−4 mm: {}", lo[2]);
+    assert!(near(hi[2], 8.0 * mm), "tip at z=8 mm: {}", hi[2]);
+    assert!(near(hi[0] - lo[0], 7.0 * mm), "head diameter 7 mm");
 }
 
 #[test]

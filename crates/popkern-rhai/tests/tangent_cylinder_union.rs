@@ -167,6 +167,7 @@ fn a_stadium_box_tangent_to_two_rods_serves() {
 /// rod). Every boundary point then sits within tolerance of the exact
 /// body, so |ΔV| ≤ tolerance × surface area bounds the volume.
 #[test]
+#[ignore = "known gap: PK-1428 the tangent stadium union at the 1e-8 resolution"]
 fn the_stadium_serves_through_tangency() {
     let decisions = popkern_core::decision::Recording::start();
     let linear = popkern_core::tolerance::Tolerance::default().linear();

@@ -19,7 +19,7 @@ Output: one JSON object on stdout:
     done      the fuse completed
     valid     BRepCheck_Analyzer on the fused shape
     solids    solid count of the fused shape
-    volume    adaptive volume (mm^3)
+    volume    adaptive volume (m^3; OCC models in millimetres)
 """
 
 import json
@@ -30,9 +30,9 @@ def load(path):
     from OCP.STEPControl import STEPControl_Reader
 
     reader = STEPControl_Reader()
-    from occ_check import read_in_metres
+    from occ_check import read_in_millimetres
 
-    read_in_metres()
+    read_in_millimetres()
     if reader.ReadFile(path) != 1:
         raise SystemExit(json.dumps({"done": False, "error": f"cannot read {path}"}))
     reader.TransferRoots()
@@ -40,6 +40,8 @@ def load(path):
 
 
 def main(paths, op="fuse"):
+    from occ_check import cubic_metres
+
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
     from OCP.BRepCheck import BRepCheck_Analyzer
     from OCP.BRepGProp import BRepGProp
@@ -94,7 +96,7 @@ def main(paths, op="fuse"):
                 "done": True,
                 "valid": BRepCheck_Analyzer(fused).IsValid(),
                 "solids": solids,
-                "volume": abs(props.Mass()),
+                "volume": cubic_metres(abs(props.Mass())),
             }
         )
     )

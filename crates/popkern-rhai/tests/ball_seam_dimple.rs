@@ -10,7 +10,7 @@ use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
-    let source = "let m = model(#{ unit: `m` });\nlet phi = (1.0 + sqrt(5.0)) / 2.0;\nlet ball = m.sphere(10.0);\n\
+    let source = "let m = model(#{ unit: `mm` });\nlet phi = (1.0 + sqrt(5.0)) / 2.0;\nlet ball = m.sphere(10.0);\n\
         for d in [[0.0, 1.0, phi], [phi, 0.0, 1.0], [0.0, 1.0, -phi]] {\n\
             let l = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);\n\
             let k = 10.6 / l;\n\
@@ -56,6 +56,7 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
         * (d * d + 2.0 * d * s - 3.0 * s * s + 2.0 * d * r + 6.0 * s * r - 3.0 * r * r)
         / (12.0 * d);
     let want = 4.0 / 3.0 * std::f64::consts::PI * r.powi(3) - 3.0 * lens;
-    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap();
+    // In cubic millimetres: the ball is 20 mm across, a golf ball's size.
+    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap() / 1e-9;
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

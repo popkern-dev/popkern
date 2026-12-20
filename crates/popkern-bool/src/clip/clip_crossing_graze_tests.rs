@@ -126,3 +126,30 @@ fn a_crossing_or_a_parting_keeps_its_reports() {
         2
     );
 }
+
+/// A closed record's lone report where it grazes the rim (the two ends
+/// of its stretch within the reach collapsed to one) is no crossing: the
+/// record lies inside the rim beyond it both ways round its closure. A
+/// lone report where the record crosses the rim (its partner missed)
+/// keeps it: beyond it the record lies on both sides.
+#[test]
+fn a_lone_report_of_a_graze_is_no_crossing() {
+    let tol = Tolerance::default();
+    let l = tol.linear();
+    let s = sphere();
+    let kept = drop_grazes(
+        (Some(&s), &rim()),
+        &arc(0.2 * l, 1e-3),
+        vec![on_arc(0.5)],
+        &tol,
+    );
+    assert!(kept.is_empty(), "{} kept", kept.len());
+    let half = 0.5 * (1e-4f64 / 1e-3).sqrt();
+    let kept = drop_grazes(
+        (Some(&s), &rim()),
+        &arc(-1e-4, 1e-3),
+        vec![on_arc(0.5 - half)],
+        &tol,
+    );
+    assert_eq!(kept.len(), 1);
+}

@@ -33,6 +33,13 @@ pub(super) fn certify_cap(
     report: &popkern_core::geometry::variational_cap::VariationalCapReport,
 ) -> Result<SetbackFitCertified, CapCommitError> {
     let caps: std::collections::BTreeSet<FaceHandle> = cap_faces.iter().copied().collect();
+    // The G2 bar is relative to the cap's own bending (a curvature jump
+    // is 1/length): `ContinuityGates::g2_curvature`'s reading.
+    let gates = &ContinuityGates {
+        g2_curvature: gates.g2_curvature
+            * crate::blend_continuity_evidence::scale::faces_bending(brep, cap_faces),
+        ..*gates
+    };
     // The claim needs bounds decided against the commercial gates; the
     // record also resolves the normal sine to `RECORD_SINE`. Pure
     // decision mode left recorded bounds just under the G1 gate
@@ -107,6 +114,7 @@ pub(super) fn certify_cap(
         level,
         rim,
         spoke,
+        g2_gate: gates.g2_curvature,
         refinement_levels: report.refinement_levels,
         unknowns: report.unknowns,
         min_regularity: report.min_regularity,
@@ -150,14 +158,14 @@ pub(crate) fn prove_fit(
         };
         return Err(CapCommitError {
             reason,
-            fit_certified: Some(certified),
+            fit_certified: Some(Box::new(certified)),
             interior: None,
         });
     }
     if let Err(intersection) = fit_cap_region_self_intersection(brep, cap_faces, fillet_surfaces) {
         return Err(CapCommitError {
             reason: format!("fit cap self-intersection postcondition failed: {intersection}"),
-            fit_certified: Some(certified),
+            fit_certified: Some(Box::new(certified)),
             interior: None,
         });
     }

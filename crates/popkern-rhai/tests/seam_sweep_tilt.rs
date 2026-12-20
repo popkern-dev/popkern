@@ -72,8 +72,9 @@ m
         let turned = screw
             .transform(&Transform3::rotation_z(turn))
             .expect("turn");
-        let mesh = popkern_mesh::tessellate(&turned, &popkern_mesh::TessellationOptions::display())
-            .expect("mesh");
+        // The display chord in the script's millimetres.
+        let options = popkern_mesh::TessellationOptions::display().in_length_unit(1e-3);
+        let mesh = popkern_mesh::tessellate(&turned, &options).expect("mesh");
         let (over, worst) = leaning(&turned, &mesh);
         if over > 0 {
             failures.push(format!(

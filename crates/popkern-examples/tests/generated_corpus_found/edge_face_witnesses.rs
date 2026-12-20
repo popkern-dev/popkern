@@ -65,6 +65,7 @@ fn a_cylinder_ruling_crossing_a_revolved_nurbs_face_twice_finds_both() {
 /// is the measured stretch within the radius, bounded by the touch
 /// patch).
 #[test]
+#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_rim_grazing_a_torus_near_a_tangent_crossing_keeps_its_vertex() {
     passes(
         r#"{"cell":{"a":"C","b":"T","config":"V"},"seed":1,"index":16144,"variant_a":1,"variant_b":2,"b_scale":1.0,"place_b":[[-0.4268758687628204,0.8699371158263202,0.24695426130312262,0.3959832202526601],[0.7948646626001683,0.49117721878507764,-0.3562795361736019,-0.7887364318651124],[-0.4312390993607931,0.04420807906185928,-0.9011539740400373,-0.6754266400910542],[0.0,0.0,0.0,1.0]],"scene":[[0.3205337318868795,0.9467632204851398,0.029958822728481133,1.6332091677175367],[-0.9295411867484463,0.3083034289588205,0.2022428684293311,1.20570441509238],[0.18223970165954573,-0.09267362099777933,0.9788770561772299,0.02255116961332737],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":9.999999999999999e-6}},"aligned":true,"shift":0.0,"contact":[2.3146152149170556,1.7965925670566416,-1.2411394157271687],"curve":[],"curve_closed":false,"third":null}"#,

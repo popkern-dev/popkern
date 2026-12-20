@@ -20,15 +20,11 @@ use crate::geometry::surface::SurfaceGeometry;
 /// surface's own radius (a cap with one vertex still has its circle).
 /// Degenerate sizes keep the unscaled floor.
 ///
-/// The size and the 0.5 it stops scaling at are lengths, tuned at the
-/// resolution of their day, so both read the tuned scale; a parameter
-/// that is a length (a plane's u and v, a cylinder's or cone's v) is
-/// padded by the floor in lengths, which scales with the resolution
-/// too, and an angle or a knot value by the dimensionless floor. A scene
-/// and the resolution scaled together keep their windows (a one-vertex
-/// disc face, size 0, padded a part a thousandth the size by a whole
-/// unit; fixed-resolution.md S2). At the tuned resolution every value
-/// is PK-462's.
+/// A parameter that is a length (a plane's u and v, a cylinder's or
+/// cone's v) is padded by geometry alone, PK-462's `2 · size` up to the
+/// floor: headroom is a margin about the face, not about the resolution.
+/// An angle or a knot value takes the dimensionless floor, scaled for
+/// faces under the tuned size (fixed-resolution.md S2).
 pub(crate) fn scaled_padding_floor(
     floor: f64,
     vertices: &[Point3],
@@ -59,13 +55,19 @@ pub(crate) fn scaled_padding_floor(
     };
     let tuned = crate::tuned_scale();
     let size = extent.max(radius.abs());
-    let share = if size.is_finite() && size > 0.0 {
+    let known = size.is_finite() && size > 0.0;
+    // A length parameter's headroom is geometry: twice the face's size,
+    // at most a metre (PK-462), whatever the resolution. Read through the
+    // tuned scale it gave a metre face a centimetre, and a thickened
+    // plate's side wall crossing past it read as a phantom (FD3 S3).
+    let geometric = if known { (2.0 * size).min(1.0) } else { 1.0 };
+    let angular = if known {
         (2.0 * size / tuned).min(1.0)
     } else {
         1.0
     };
     let (u_length, v_length) = surface.parameters_are_lengths();
-    let pad = |length: bool| floor * share * if length { tuned } else { 1.0 };
+    let pad = |length: bool| floor * if length { geometric } else { angular };
     (pad(u_length), pad(v_length))
 }
 
@@ -103,36 +105,31 @@ mod tests {
 
     #[test]
     fn ordinary_scale_faces_keep_the_legacy_floor() {
-        // The angle is padded by the floor, the length (v) by the floor
-        // in lengths, which reads the tuned scale.
-        let t = crate::tuned_scale();
+        // A metre-sized face: the angle and the length (v) both take the
+        // whole floor.
         let v = [Point3::new(3.0, 0.0, 0.0), Point3::new(3.0, 0.0, 10.0)];
-        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), (1.0, t));
-        assert_eq!(
-            scaled_padding_floor(0.05, &v, &cylinder(3.0)),
-            (0.05, 0.05 * t)
-        );
+        assert_eq!(scaled_padding_floor(1.0, &v, &cylinder(3.0)), (1.0, 1.0));
+        assert_eq!(scaled_padding_floor(0.05, &v, &cylinder(3.0)), (0.05, 0.05));
         // A unit cube's faces are at the boundary: unchanged.
         let q = [Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
-        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), (1.0, t));
+        assert_eq!(scaled_padding_floor(1.0, &q, &cylinder(0.0)), (1.0, 1.0));
     }
 
     #[test]
     fn millimetre_scale_faces_get_a_proportional_floor() {
-        let s = 1e-3 * crate::tuned_scale();
+        let s = 1e-3;
         let v = [
             Point3::new(3.0 * s, 0.0, 0.0),
             Point3::new(3.0 * s, 0.0, 10.0 * s),
         ];
         let floor = scaled_padding_floor(1.0, &v, &cylinder(3.0 * s)).1;
         let extent = (10.0f64 * s).hypot(0.0);
-        assert!((floor - 2.0 * extent).abs() < 1e-18, "floor {floor}");
+        assert!((floor - 2.0 * extent).abs() < 1e-15, "floor {floor}");
     }
 
     #[test]
     fn degenerate_faces_keep_the_legacy_floor() {
-        let t = crate::tuned_scale();
-        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), (1.0, t));
+        assert_eq!(scaled_padding_floor(1.0, &[], &cylinder(0.0)), (1.0, 1.0));
     }
 
     #[test]

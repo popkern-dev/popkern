@@ -78,9 +78,10 @@ fn dispatch_nurbs_fallback() {
         ],
         weights: vec![1.0; 3],
     });
-    let c2 = nurbs_line(Point3::new(0.0, 0.5, 0.0), Point3::new(1.0, 0.5, 0.0));
+    // y = 0.25 crosses the arch twice (y = 0.5 touches its apex).
+    let c2 = nurbs_line(Point3::new(0.0, 0.25, 0.0), Point3::new(1.0, 0.25, 0.0));
     let r = intersect_curves(&c1, (0.0, 1.0), &c2, (0.0, 1.0), &Tolerance::default()).unwrap();
-    assert!(r.intersections.len() >= 2);
+    assert_eq!(r.intersections.len(), 2);
 }
 
 #[test]

@@ -13,7 +13,7 @@ corpus gates were calibrated on it.
 
 Output: one JSON object on stdout:
     solids  one row per solid (placed occurrences repeat): faces, volume
-            (mm^3; the reader converts to millimetres as popkern does)
+            (m^3, the kernel's unit; OCC models in millimetres)
     counts  distinct faces, edges and vertices over every shape read
             (sheets, free edges and free vertices included)
 Exit code 0 when the file loaded.
@@ -31,9 +31,9 @@ def main(path, adaptive=False):
     from OCP.TopExp import TopExp_Explorer
 
     reader = STEPControl_Reader()
-    from occ_check import read_in_metres
+    from occ_check import cubic_metres, read_in_millimetres
 
-    read_in_metres()
+    read_in_millimetres()
     if reader.ReadFile(path) != 1:
         print(json.dumps({"solids": []}))
         return 1
@@ -53,7 +53,7 @@ def main(path, adaptive=False):
             while explorer.More():
                 faces += 1
                 explorer.Next()
-            rows.append({"faces": faces, "volume": abs(props.Mass())})
+            rows.append({"faces": faces, "volume": cubic_metres(abs(props.Mass()))})
             solids.Next()
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_VERTEX
     from OCP.TopExp import TopExp

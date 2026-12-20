@@ -28,8 +28,9 @@ fn rod_seam_line_pierces_every_turn_of_a_long_tool_flank() {
         Ok(p) => p,
         Err(e) => panic!("{e}"),
     };
-    let length = 49.7;
-    let (z0, turns) = plan_turns(0.0, 50.0, spec.lead());
+    // 49.7 mm of an M2.5 tool 50 mm long, in the kernel's metres.
+    let length = 49.7e-3;
+    let (z0, turns) = plan_turns(0.0, 50.0e-3, spec.lead());
     let tool = match helical_tool(&spec, &profile, z0, turns, 0, "pierce pin", tolerance) {
         Ok(t) => t,
         Err(e) => panic!("{e}"),

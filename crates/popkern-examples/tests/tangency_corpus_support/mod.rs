@@ -173,7 +173,7 @@ pub fn cases() -> Vec<Case> {
             },
             general: None,
             turns: ball_turns(1, (5.0, 5.0, 5.0)),
-            status: Status::Gate,
+            status: Status::Target("PK-1428"),
             general_status: Status::Gate,
         },
         Case {
@@ -201,8 +201,8 @@ pub fn cases() -> Vec<Case> {
                 area: 600.0 + 100.0 * PI,
             }),
             turns: ball_turns(1, (5.0, 5.0, 5.0)),
-            status: Status::Gate,
-            general_status: Status::Gate,
+            status: Status::Target("PK-1428"),
+            general_status: Status::Target("PK-1428"),
         },
         // A ball resting on the cube's top face from outside.
         Case {
@@ -236,7 +236,7 @@ pub fn cases() -> Vec<Case> {
             }),
             turns: ball_turns(1, (5.0, 5.0, 15.0)),
             status: Status::Gate,
-            general_status: Status::Gate,
+            general_status: Status::Target("PK-1428"),
         },
         // The cube [−5, 5]³ and the ball of radius 5√2 touching its
         // twelve edges at their midpoints: six disks and eight sphere

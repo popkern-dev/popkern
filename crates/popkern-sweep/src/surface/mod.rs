@@ -4,6 +4,7 @@
 
 pub(crate) mod canonical;
 pub(crate) mod canonical_curves;
+pub(crate) mod canonical_normal;
 pub mod guided;
 pub mod loft_continuity;
 pub mod loft_surface;

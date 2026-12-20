@@ -23,8 +23,17 @@
 //! sides is a crossing (`resolve_contact_runs` makes it one), and a
 //! pair whose sides abstain keeps its reports.
 //!
-//! Only a closed record's lone pair is judged: there the clip keeps the
-//! hull between two crossings, the stretch, and drops the record. An
+//! A closed record's lone report is judged the same way, round its
+//! closure: a graze whose two ends one report stands for (the
+//! duplicate collapse keeps one of a pair at one place) left the record
+//! an odd count, no hull, and the clip dropped it whole (a portafilter
+//! collar's round end, internally tangent to the ring's rim on the ring
+//! top, at every unit after the flip to metres; FD3 S3). Beyond a true
+//! crossing the record lies on opposite sides, and the report is kept.
+//!
+//! Only a closed record's lone pair or lone report is judged: there the
+//! clip keeps the hull between two crossings, the stretch, and drops the
+//! record, or finds no hull for one. An
 //! open record's graze, or one among other crossings, keeps its reports
 //! for the arms that read them (a cap a tolerance short of a ring's
 //! extreme touches the ring's rim where another record ends, and its
@@ -65,11 +74,31 @@ pub(super) fn drop_grazes(
             .distance_to(&surface.point_at(q.x, q.y))
             <= tolerance.linear()
     };
-    if crossings.len() != 2 || !closed {
+    if !closed || !(1..=2).contains(&crossings.len()) {
         return crossings;
     }
     let (lo, hi) = (ct0.min(ct1), ct0.max(ct1));
     let span = (hi - lo).max(1e-12);
+    if let [lone] = crossings.as_slice() {
+        let graze = boundary
+            .iter()
+            .find(|(h, _)| *h == lone.boundary_he)
+            .is_some_and(|(_, pc)| {
+                let edge = Edge {
+                    surface,
+                    pcurve: pc,
+                    curve: curve_uv,
+                    wrap: Some((lo, hi)),
+                };
+                let a = lone.t_curve;
+                // Each way round the closure, as far as half the record.
+                let reach = (a - 0.5 * span, a + 0.5 * span);
+                edge.decisive_side(a, reach.0, span * 1e-6, tolerance)
+                    .zip(edge.decisive_side(a, reach.1, span * 1e-6, tolerance))
+                    .is_some_and(|(x, y)| x == y)
+            });
+        return if graze { Vec::new() } else { crossings };
+    }
     let mut out = Vec::with_capacity(crossings.len());
     let mut i = 0;
     while i < crossings.len() {
@@ -85,6 +114,7 @@ pub(super) fn drop_grazes(
                         surface,
                         pcurve: pc,
                         curve: curve_uv,
+                        wrap: None,
                     };
                     let (a, b) = (crossings[i].t_curve, crossings[i + 1].t_curve);
                     // A spread pair: reports at one parameter were judged
@@ -108,12 +138,18 @@ struct Edge<'a> {
     surface: &'a SurfaceGeometry,
     pcurve: &'a NurbsCurve,
     curve: &'a NurbsCurve,
+    /// A closed record's parameter range, read round its closure.
+    wrap: Option<(f64, f64)>,
 }
 
 impl Edge<'_> {
     /// The record's signed side of the edge in the chart at `t`, and
     /// its distance off the edge in space there.
     fn side(&self, t: f64) -> Option<(f64, f64)> {
+        let t = match self.wrap {
+            Some((lo, hi)) if hi > lo => lo + (t - lo).rem_euclid(hi - lo),
+            _ => t,
+        };
         let q = self.curve.point_at(t);
         let tb = crate::curve_projection::project_onto_curve_dense(self.pcurve, &q)?;
         let (b, tan) = (self.pcurve.point_at(tb), self.pcurve.tangent_at(tb));

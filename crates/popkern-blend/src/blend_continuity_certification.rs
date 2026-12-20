@@ -77,8 +77,9 @@ impl BlendContinuityEvidence {
     /// [`crate::measure_blend_continuity_evidence`] builds inline:
     /// same options, same certificates, same classification.
     pub fn certify_next_deferred(&mut self, brep: &BRep) -> Option<DeferredSeamCertified> {
-        let options = evidence_certify_options(brep, &self.gates);
+        let gates = self.gates;
         let seam = self.seams.iter_mut().find(|s| s.certification_deferred)?;
+        let options = evidence_certify_options(brep, &seam.seam_gates(&gates));
         seam.certificate = Some(certify_seam_for_evidence(brep, seam.edge, &options));
         seam.certification_deferred = false;
         let edge = seam.edge;
@@ -100,7 +101,10 @@ impl BlendContinuityEvidence {
 /// needing more fall back to sampled classification, recorded.
 pub const EVIDENCE_CERTIFY_BUDGET: usize = 512;
 
-/// Certification options for evidence on `brep` against `gates`.
+/// Certification options for evidence on `brep` against `gates`, the
+/// G2 bar absolute: one seam's ([`SeamContinuityRecord::seam_gates`]).
+///
+/// [`SeamContinuityRecord::seam_gates`]: crate::blend_continuity_evidence::SeamContinuityRecord::seam_gates
 pub fn evidence_certify_options(brep: &BRep, gates: &ContinuityGates) -> SeamCertifyOptions {
     let base = seam_certify_options(brep);
     SeamCertifyOptions {
@@ -139,16 +143,17 @@ pub(crate) fn certify_seam_for_evidence(
 pub(crate) fn certify_gated_seams(
     brep: &BRep,
     seams: &mut [crate::blend_continuity_evidence::SeamContinuityRecord],
-    options: &SeamCertifyOptions,
+    gates: &crate::blend_continuity_evidence::ContinuityGates,
     inline: bool,
 ) {
     if !inline {
         return;
     }
     let certify_one = |record: &crate::blend_continuity_evidence::SeamContinuityRecord| {
-        record
-            .gated
-            .then(|| certify_seam_for_evidence(brep, record.edge, options))
+        record.gated.then(|| {
+            let options = evidence_certify_options(brep, &record.seam_gates(gates));
+            certify_seam_for_evidence(brep, record.edge, &options)
+        })
     };
     #[cfg(feature = "parallel")]
     let certificates: Vec<Option<SeamCertificate>> = {

@@ -117,9 +117,10 @@ fn pentagon_flagship_g2_request_measures_g2_on_every_rim_quarter() {
     for s in evidence.seams.iter().filter(|s| s.gated) {
         let upper = s.certificate.as_ref().map_or(f64::INFINITY, |c| c.g2_upper);
         assert!(
-            upper <= gates.g2_curvature,
-            "seam {:?}: certified g2 upper {upper:.3e} over the gate",
-            s.edge
+            upper <= s.g2_gate(&gates),
+            "seam {:?}: certified g2 upper {upper:.3e} over the gate {:.3e}",
+            s.edge,
+            s.g2_gate(&gates)
         );
     }
     assert_eq!(

@@ -56,7 +56,9 @@ def bbox(shape):
     BRepBndLib.AddOptimal_s(shape, box, False, False)
     lo = box.CornerMin()
     hi = box.CornerMax()
-    return [[lo.X(), lo.Y(), lo.Z()], [hi.X(), hi.Y(), hi.Z()]]
+    from occ_check import metres
+
+    return [[metres(lo.X()), metres(lo.Y()), metres(lo.Z())], [metres(hi.X()), metres(hi.Y()), metres(hi.Z())]]
 
 
 def solids(shape):
@@ -84,7 +86,7 @@ def volumes(shape):
 
     props = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, props, 1e-9)
-    BRepMesh_IncrementalMesh(shape, 1e-5, False, 0.1, True)
+    BRepMesh_IncrementalMesh(shape, 0.01, False, 0.1, True)
     total = 0.0
     exp = TopExp_Explorer(shape, TopAbs_FACE)
     while exp.More():
@@ -106,7 +108,9 @@ def volumes(shape):
                     + p.Z() * (q.X() * r.Y() - q.Y() * r.X())
                 ) / 6.0
         exp.Next()
-    return props.Mass(), total
+    from occ_check import cubic_metres
+
+    return cubic_metres(props.Mass()), cubic_metres(total)
 
 
 def report(path):
@@ -121,9 +125,9 @@ def report(path):
 
     doc = TDocStd_Document(TCollection_ExtendedString("pk-assembly"))
     reader = STEPCAFControl_Reader()
-    from occ_check import read_in_metres
+    from occ_check import read_in_millimetres
 
-    read_in_metres()
+    read_in_millimetres()
     reader.SetNameMode(True)
     status = reader.ReadFile(path)
     out = {"reader_status": str(status), "check_messages": [], "parts": 0, "instances": []}

@@ -14,13 +14,15 @@ fn run(source: &str) -> Result<popkern_script::Model, String> {
         .ok_or_else(|| "no model".into())
 }
 
+/// The model's volume in cubic millimetres (its parts are millimetre
+/// parts).
 fn volume(model: &mut popkern_script::Model) -> f64 {
-    model
+    1e9 * model
         .to_parts_all()
         .expect("parts")
         .iter()
         .map(|p| popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume"))
-        .sum()
+        .sum::<f64>()
 }
 
 /// A hub (r 10, z 0..10), a stop (within 25 of the axis between 120°
@@ -30,7 +32,7 @@ fn volume(model: &mut popkern_script::Model) -> f64 {
 fn rib(end: &str, options: &str) -> String {
     let (c, s) = (7.5f64.to_radians(), 15f64.to_radians());
     format!(
-        "let m = model(#{{ unit: `m` }});\nlet hub = m.profile(xy()).circle(10.0).sketch(\"hub\").extrude(blind(10.0));\nlet stop = m.profile(xy()).path(0.0, 0.0).line_to(25.0, 0.0).arc_to([{:?}, {:?}], [{:?}, {:?}]).close().sketch(\"stop\").extrude(blind(10.0));\nm.label_face(\"stop_face\", faces().facing_neg(\"y\"));\nstop = stop.rotate(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), 120.0);\nlet rib = m.profile(xz()).rect(15.0, 4.0).at(12.5, 2.0).sketch(\"rib\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), {end}{options});\nhub = hub.union(stop);\nm\n",
+        "let m = model(#{{ unit: `mm` }});\nlet hub = m.profile(xy()).circle(10.0).sketch(\"hub\").extrude(blind(10.0));\nlet stop = m.profile(xy()).path(0.0, 0.0).line_to(25.0, 0.0).arc_to([{:?}, {:?}], [{:?}, {:?}]).close().sketch(\"stop\").extrude(blind(10.0));\nm.label_face(\"stop_face\", faces().facing_neg(\"y\"));\nstop = stop.rotate(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), 120.0);\nlet rib = m.profile(xz()).rect(15.0, 4.0).at(12.5, 2.0).sketch(\"rib\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), {end}{options});\nhub = hub.union(stop);\nm\n",
         25.0 * c.cos(),
         25.0 * c.sin(),
         25.0 * s.cos(),
@@ -60,7 +62,7 @@ fn a_new_body_turned_to_a_slanted_face_declines() {
     // A stop face that the rib's points meet at different angles: the
     // plane x = 2 through y, met by the rib's inner corner long before
     // its outer one. Only a boss into its body could follow it.
-    let source = "let m = model(#{ unit: `m` });\nlet wall = m.profile(xy()).rect(1.0, 60.0).at(-2.5, 0.0).sketch(\"wall\").extrude(blind(10.0));\nm.label_face(\"wall_face\", faces().facing(\"x\"));\nlet rib = m.profile(xz()).rect(15.0, 4.0).at(12.5, 2.0).sketch(\"rib\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), up_to_surface(wall, faces().labeled(\"wall_face\")));\nm\n";
+    let source = "let m = model(#{ unit: `mm` });\nlet wall = m.profile(xy()).rect(1.0, 60.0).at(-2.5, 0.0).sketch(\"wall\").extrude(blind(10.0));\nm.label_face(\"wall_face\", faces().facing(\"x\"));\nlet rib = m.profile(xz()).rect(15.0, 4.0).at(12.5, 2.0).sketch(\"rib\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), up_to_surface(wall, faces().labeled(\"wall_face\")));\nm\n";
     let err = match run(source) {
         Ok(_) => panic!("a new body turned to a slanted face served"),
         Err(e) => e,

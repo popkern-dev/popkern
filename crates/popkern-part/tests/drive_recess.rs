@@ -1,6 +1,9 @@
 //! Screw drive recesses (PK-1414): what each style removes, against
 //! closed forms or an integral of the driver point's own definition. Where
-//! a recess goes is `drive_recess_placement.rs`.
+//! a recess goes is `drive_recess_placement.rs`. Everything is built at
+//! its real size, in millimetres (a screw drive 1000 times too large sits
+//! at a thousandth of the relative resolution and cuts for minutes), and
+//! volumes read in cubic millimetres.
 #![allow(clippy::result_large_err)]
 
 use std::f64::consts::{PI, TAU};
@@ -18,24 +21,27 @@ const DOWN: Vec3 = Vec3 {
     z: -1.0,
 };
 
+/// Metres in a millimetre.
+const MM: f64 = 1e-3;
+
 fn plate() -> Part {
     Profile::on(Plane::XY)
-        .rect(60.0, 60.0)
-        .extrude(30.0)
+        .rect(60.0 * MM, 60.0 * MM)
+        .extrude(30.0 * MM)
         .expect("plate")
 }
 
 fn top() -> Point3 {
-    Point3::new(0.0, 0.0, 30.0)
+    Point3::new(0.0, 0.0, 30.0 * MM)
 }
 
 fn ball(r: f64) -> Part {
     let tol = Tolerance::default();
-    Part::from_brep(BRep::sphere(r, tol).expect("ball"), tol, "ball").expect("ball")
+    Part::from_brep(BRep::sphere(r * MM, tol).expect("ball"), tol, "ball").expect("ball")
 }
 
 fn volume(part: &Part) -> f64 {
-    popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume")
+    popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume") / MM.powi(3)
 }
 
 fn removed(host: &Part, spec: &DriveSpec, options: &DriveRecessOptions) -> f64 {
@@ -47,8 +53,8 @@ fn removed(host: &Part, spec: &DriveSpec, options: &DriveRecessOptions) -> f64 {
 
 fn deep(depth: f64, clearance: f64) -> DriveRecessOptions {
     DriveRecessOptions {
-        depth: Some(depth),
-        clearance,
+        depth: Some(depth * MM),
+        clearance: clearance * MM,
         angle: 0.0,
     }
 }
@@ -92,44 +98,37 @@ fn straight_drives_remove_their_section_times_their_depth() {
         let notch = s / 2.0 / (PI / n - step).cos();
         n * m * tip * notch * step.sin()
     };
-    let torx = DriveSpec::parse("T25").expect("T25").in_length_unit(1.0);
+    let torx = DriveSpec::parse("T25").expect("T25");
     let host = plate();
     let depth = 2.5;
     for c in [0.0, 0.1] {
         let g = 2.0 * c;
         let cases = [
+            (DriveSpec::parse("H5").expect("H5"), polygon(5.0 + g, 6.0)),
             (
-                DriveSpec::parse("H5").expect("H5").in_length_unit(1.0),
-                polygon(5.0 + g, 6.0),
-            ),
-            (
-                DriveSpec::parse("SQ2").expect("SQ2").in_length_unit(1.0),
+                DriveSpec::parse("SQ2").expect("SQ2"),
                 (2.86 + g) * (2.86 + g),
             ),
             (
-                DriveSpec::parse("SL1.0x5.5")
-                    .expect("slot")
-                    .in_length_unit(1.0),
+                DriveSpec::parse("SL1.0x5.5").expect("slot"),
                 (5.5 + g) * (1.0 + g),
             ),
             // The height is one and a half inscribed diameters.
             (
-                DriveSpec::parse("TA27").expect("TA27").in_length_unit(1.0),
+                DriveSpec::parse("TA27").expect("TA27"),
                 polygon(1.8 + g, 3.0),
             ),
             (
-                DriveSpec::new(DriveStyle::DoubleHex, 5.0).with_millimetre(1.0),
+                DriveSpec::new(DriveStyle::DoubleHex, 5.0 * MM),
                 star(5.0 + g, 6.0, 2.0),
             ),
             (
-                DriveSpec::new(DriveStyle::TripleSquare, 5.0).with_millimetre(1.0),
+                DriveSpec::new(DriveStyle::TripleSquare, 5.0 * MM),
                 star(5.0 + g, 4.0, 3.0),
             ),
             (torx, lobed_area(6.0, 4.5, 3.25, 0.36, c)),
             (
-                DriveSpec::new(DriveStyle::Spanner, 5.0)
-                    .with_millimetre(1.0)
-                    .with_width(2.0),
+                DriveSpec::new(DriveStyle::Spanner, 5.0 * MM).with_width(2.0 * MM),
                 2.0 * PI * (1.0 + c).powi(2),
             ),
         ];
@@ -150,15 +149,11 @@ fn straight_drives_remove_their_section_times_their_depth() {
 fn offset_wings_remove_their_arms() {
     let host = plate();
     // Four arms w wide from the middle to 2.5: 4 (2.5 w), no overlap.
-    let torq = DriveSpec::new(DriveStyle::TorqSet, 5.0)
-        .with_millimetre(1.0)
-        .with_width(1.0);
+    let torq = DriveSpec::new(DriveStyle::TorqSet, 5.0 * MM).with_width(1.0 * MM);
     assert!((removed(&host, &torq, &deep(2.0, 0.0)) - 20.0).abs() < 1e-6);
     // Three: each gains the triangle between its left wall and the next
     // arm's right wall, w² / (2 √3).
-    let tri = DriveSpec::new(DriveStyle::TriWing, 5.0)
-        .with_millimetre(1.0)
-        .with_width(1.0);
+    let tri = DriveSpec::new(DriveStyle::TriWing, 5.0 * MM).with_width(1.0 * MM);
     let area = 3.0 * (2.5 + 0.5 / 3.0_f64.sqrt());
     assert!((removed(&host, &tri, &deep(2.0, 0.0)) - 2.0 * area).abs() < 1e-6);
 }
@@ -167,7 +162,7 @@ fn offset_wings_remove_their_arms() {
 #[test]
 fn a_security_drive_keeps_its_pin() {
     let host = plate();
-    let plain = DriveSpec::new(DriveStyle::Hex, 5.0).with_millimetre(1.0);
+    let plain = DriveSpec::new(DriveStyle::Hex, 5.0 * MM);
     let cut = host
         .drive_recess(&plain.with_pin(), top(), DOWN, &deep(4.0, 0.0))
         .expect("cut");
@@ -178,7 +173,7 @@ fn a_security_drive_keeps_its_pin() {
         .brep()
         .vertices
         .iter()
-        .filter(|(_, v)| (v.position.z - 29.0).abs() < 1e-9)
+        .filter(|(_, v)| (v.position.z - 29.0 * MM).abs() < 1e-9 * MM)
         .count();
     assert!(tops > 0, "the pin's rim stands at z = 29");
 }
@@ -293,7 +288,7 @@ fn phillips_recesses_remove_the_published_point() {
             },
         ),
     ] {
-        let spec = DriveSpec::parse(name).expect(name).in_length_unit(1.0);
+        let spec = DriveSpec::parse(name).expect(name);
         let got = removed(&host, &spec, &deep(depth, 0.0));
         let expected = point_volume(&p, depth);
         assert!(
@@ -311,14 +306,14 @@ fn every_style_cuts_a_flat_and_a_dome() {
     let (host, dome) = (plate(), ball(9.0));
     let mut specs: Vec<DriveSpec> = DriveStyle::ALL
         .iter()
-        .map(|&s| DriveSpec::new(s, 4.0).with_millimetre(1.0))
+        .map(|&s| DriveSpec::new(s, 4.0 * MM))
         .collect();
     for name in ["PH0", "PZ2", "TR25"] {
-        specs.push(DriveSpec::parse(name).expect(name).in_length_unit(1.0));
+        specs.push(DriveSpec::parse(name).expect(name));
     }
     for spec in specs {
         let flat = removed(&host, &spec, &DriveRecessOptions::default());
-        let pole = Point3::new(0.0, 5.4, 7.2);
+        let pole = Point3::new(0.0, 5.4 * MM, 7.2 * MM);
         let cut = dome
             .drive_recess(
                 &spec,
@@ -343,10 +338,8 @@ fn every_style_cuts_a_flat_and_a_dome() {
 fn recesses_combine_on_one_axis() {
     let host = plate();
     let options = DriveRecessOptions::default();
-    let cross = DriveSpec::parse("PH2").expect("PH2").in_length_unit(1.0);
-    let slot = DriveSpec::parse("SL1.2x8")
-        .expect("slot")
-        .in_length_unit(1.0);
+    let cross = DriveSpec::parse("PH2").expect("PH2");
+    let slot = DriveSpec::parse("SL1.2x8").expect("slot");
     let both = host
         .drive_recess(&cross, top(), DOWN, &options)
         .and_then(|p| p.drive_recess(&slot, top(), DOWN, &options))
@@ -365,9 +358,7 @@ fn recesses_combine_on_one_axis() {
 #[test]
 fn the_angle_turns_the_recess() {
     let host = plate();
-    let slot = DriveSpec::parse("SL1.0x5.5")
-        .expect("slot")
-        .in_length_unit(1.0);
+    let slot = DriveSpec::parse("SL1.0x5.5").expect("slot");
     for angle in [0.0, 0.5, TAU / 8.0] {
         let options = DriveRecessOptions {
             angle,
@@ -381,7 +372,7 @@ fn the_angle_turns_the_recess() {
             .vertices
             .iter()
             .map(|(_, v)| v.position)
-            .filter(|p| p.x.abs() < 20.0 && (p.z - 30.0).abs() < 1e-9)
+            .filter(|p| p.x.abs() < 20.0 * MM && (p.z - 30.0 * MM).abs() < 1e-9 * MM)
             .collect();
         corners.sort_by(|a, b| a.y.atan2(a.x).total_cmp(&b.y.atan2(b.x)));
         assert_eq!(corners.len(), 4);

@@ -26,7 +26,7 @@ fn stud_thread_edges_lie_on_both_faces() {
     };
     let params = RodParams {
         spec,
-        length: 8.0,
+        length: 8.0 * crate::METRES_PER_MM,
         tip_chamfer: false,
         cosmetic_thread: false,
     };

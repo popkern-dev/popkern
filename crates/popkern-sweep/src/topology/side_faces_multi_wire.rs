@@ -247,8 +247,10 @@ fn build_wire_ring(
         let (surface_geometry, chart) = recognized
             .map(|(g, c)| (g, Some(c)))
             .unwrap_or_else(|| (SurfaceGeometry::Nurbs(surfaces[i].clone()), None));
-        let orientation =
-            crate::surface::canonical::canonical_normal_agreement(&surfaces[i], &surface_geometry);
+        let orientation = crate::surface::canonical_normal::canonical_normal_agreement(
+            &surfaces[i],
+            &surface_geometry,
+        );
         builder.set_face_surface(
             face,
             SurfaceOnFace {

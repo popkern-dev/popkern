@@ -280,9 +280,9 @@ fn bounded_range_minimum_padding_applies() {
         u_axis: Vec3::new(1.0, 0.0, 0.0),
         v_axis: Vec3::new(0.0, 1.0, 0.0),
     };
-    // The minimum padding is a length: 1.0 at the tuned resolution,
-    // the tuned scale in metres.
-    let pad = crate::tuned_scale();
+    // A plane's parameters are lengths: one vertex has no size, so the
+    // geometric floor applies whole (PK-462).
+    let pad = 1.0;
     let vertices = vec![Point3::new(5.0, 5.0, 0.0)];
     let ((u0, u1), (v0, v1)) = bounded_parameter_range(&vertices, &surface);
     assert!((u0 - (5.0 - pad)).abs() < 1e-10, "u0={u0}");

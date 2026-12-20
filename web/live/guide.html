@@ -152,8 +152,8 @@ block = block.chamfer(edges().straight().at_height(0.0), 0.04,
 m.assert_watertight();
 m
 </code></pre>
-<p><code>fillet_each</code> gives each group of edges its own radius in one feature, and <code>at_vertex</code> picks the edges meeting at one corner. Here a block's top corner meets three different radii; with <code>continuity: "g2"</code> the corner is closed by a curvature-continuous cap:</p>
-<pre class="lang-rhai"><code>let m = model();
+<p><code>fillet_each</code> gives each group of edges its own radius in one feature, and <code>at_vertex</code> picks the edges meeting at one corner. Here a block's top corner meets three different radii; with <code>continuity: "g2"</code> the corner is closed by a curvature-continuous cap (a centimetre block):</p>
+<pre class="lang-rhai"><code>let m = model(#{ unit: "cm" });
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 let corner = [0.5, 0.5, 1.0];
 block.fillet_each([

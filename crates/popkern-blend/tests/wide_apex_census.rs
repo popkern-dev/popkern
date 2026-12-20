@@ -198,7 +198,9 @@ fn octagonal_low_apexes_serve() {
     // (PK-595) serves, certified G2. h 0.8 variable: the fan reads 10.6
     // (a G1 downgrade); the tangent fit read 18.3 on the midpoint
     // layout and 2.76 with the spokes' feet nearest its centre, and
-    // serves at G1 (PK-618).
+    // serves at G1 (PK-618). Under the relative bar (FD3 S3) the
+    // curvature-weighted fit aims a quarter of it and still yields to
+    // the tangent corner-cell fit here.
     for h in [0.4, 0.8] {
         let (method, level, fairness) = outcome(8, h, &WIDE);
         assert_eq!(
@@ -208,12 +210,20 @@ fn octagonal_low_apexes_serve() {
         );
     }
     assert_eq!(served(8, 0.4, &VARIABLE), Some(ContinuityLevel::G2));
-    let (method, level, fairness) = outcome(8, 0.8, &VARIABLE);
+    let (method, level, fairness, fit) = outcome_and_fit(8, 0.8, &VARIABLE);
     assert_eq!(
         (method, level),
         (CornerMethod::PlateMin, ContinuityLevel::G1)
     );
     assert!(fairness.is_some_and(|f| f > 4.0), "{fairness:?}");
+    let fit = fit.expect("a served fit");
+    assert_eq!(
+        (fit.mode, fit.border),
+        (
+            SetbackFitMode::TangentCornerCells,
+            SetbackFitBorder::Corners
+        )
+    );
 }
 
 #[test]

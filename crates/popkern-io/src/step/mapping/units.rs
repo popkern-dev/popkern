@@ -107,7 +107,14 @@ pub(crate) fn resolve_file_units(graph: &EntityGraph, log: &mut DiagnosticLog) -
             ),
         );
     }
-    if chosen != FileUnits::default() {
+    // Converted is a fact worth a warning only where the file is not in
+    // the kernel's own metres and radians: our own export (metres) read
+    // back reported a conversion it never made.
+    let native = FileUnits {
+        mm_per_length: 1.0 / KERNEL_PER_MM,
+        radians_per_angle: 1.0,
+    };
+    if chosen != native {
         log.warn(
             Phase::MapGeometry,
             None,

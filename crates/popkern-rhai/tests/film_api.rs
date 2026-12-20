@@ -17,7 +17,7 @@ fn document(source: &str) -> Document {
     }
 }
 
-const SLIDE: &str = r#"let a = assembly("slide");
+const SLIDE: &str = r#"let a = assembly("slide", #{ unit: "m" });
 a.param("gap", 0.5, "m");
 a.param("width", 1.0, "m");
 let block = a.part("block", |m| {

@@ -27,8 +27,10 @@ fn param(e: &Envelope, name: &str) -> f64 {
 }
 
 /// The translation column of a column-major world matrix.
+/// An instance's origin in the arm's millimetres: the page's world
+/// matrices are in the kernel's metres, as its meshes are.
 fn origin(m: &[f32; 16]) -> [f64; 3] {
-    [m[12] as f64, m[13] as f64, m[14] as f64]
+    [m[12] as f64 * 1e3, m[13] as f64 * 1e3, m[14] as f64 * 1e3]
 }
 
 #[test]
