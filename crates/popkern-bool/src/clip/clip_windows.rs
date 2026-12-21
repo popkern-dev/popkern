@@ -368,8 +368,18 @@ fn clip_curve_uv_space_tuned(
             } else {
                 (brep_b, face_b)
             };
+            let other = if owner_is_a {
+                ((brep_b, face_b), &curve.curve_uv2)
+            } else {
+                ((brep_a, face_a), &curve.curve_uv1)
+            };
             for (t_enter, t_exit) in subtract_window_sets(mine, &joint) {
                 if t_exit - t_enter < span_eps
+                    || !super::clip_residue_reach::off_span_in_opening(
+                        other.0,
+                        other.1,
+                        (t_enter, t_exit),
+                    )
                     || !residue_ends_on_owner_boundary(
                         owner,
                         face,

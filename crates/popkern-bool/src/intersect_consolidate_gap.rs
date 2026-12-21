@@ -141,3 +141,37 @@ pub(super) fn gap_bridged<'r>(
             || (os.distance_to(&s) <= band && oe.distance_to(&e) <= band)
     })
 }
+
+/// True when the closure gap of `record` lies on a boundary of either
+/// face: its chart midpoint, put on the surface, within the trim
+/// test's boundary band (ten tolerances, measured in space) of the
+/// face's loops. The midpoint test of [`gap_leaves_a_face`] cannot
+/// decide there, and a gap running along a boundary is no stretch
+/// inside both faces: the record's ends are two clip junctions on it,
+/// an arc to keep open. Generated corpus YF-V 10090000: a cylinder
+/// crossing a frustum at its top rim's touch, a lens on the frustum
+/// wall 0.043 across, both ends on the rim, a straight line of the
+/// cone's chart; welded at the midpoint once the face pair's median
+/// record extent lifted the slop gate over it, it split the cap's
+/// record at a vertex the cylinder never had. Read for the self-weld
+/// only: two pieces' facing ends may be two traces of one junction on
+/// a boundary.
+pub(super) fn closure_gap_on_a_boundary(
+    a: &BRep,
+    b: &BRep,
+    record: &IntersectionRecord,
+    tolerance: &Tolerance,
+) -> bool {
+    let on_boundary = |brep: &BRep, face: FaceHandle, uv: &NurbsCurve| {
+        let Some(mid) = chart_midpoint(brep, face, uv, true, uv, false) else {
+            return false;
+        };
+        let Some(surface) = brep.faces.get(face).and_then(|f| f.surface.as_ref()) else {
+            return false;
+        };
+        let p = surface.geometry.point_at(mid.x, mid.y);
+        brep.point_near_face_boundary(face, &p, 10.0 * tolerance.linear())
+    };
+    on_boundary(a, record.face_a, &record.curve.curve_uv1)
+        || on_boundary(b, record.face_b, &record.curve.curve_uv2)
+}

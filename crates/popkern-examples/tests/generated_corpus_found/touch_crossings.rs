@@ -11,7 +11,7 @@ fn cylinders_a_thousandth_across_crossing_at_their_touch_keep_all_four_sectors()
     );
 }
 
-/// Failed at 0e00e593 (W3 V cells, tangency design §4.8): a cylinder and a frustum crossing at their touch; the march accepted the crossing four steps ahead and pushed it straight after its last sample, so the branch records ran a chord 0.16 off both surfaces into the crossing and their ends dangled in the walk (`marching_crossing::Crossing::approach`).
+/// Failed at 0e00e593 (W3 V cells, tangency design §4.8): a cylinder and a frustum crossing at their touch; the march accepted the crossing four steps ahead and pushed it straight after its last sample, so the branch records ran a chord 0.16 off both surfaces into the crossing and their ends dangled in the walk (`marching_crossing::Crossing::approach`). Failed again once trim residues kept to openings (PK-1456): the lens on the frustum wall, both ends on its top rim 0.043 apart, was self-welded shut at its midpoint when the face pair's median record extent lifted the slop gate over the gap (`intersect_consolidate_gap::closure_gap_on_a_boundary`).
 #[test]
 fn a_cylinder_and_a_frustum_crossing_at_their_touch_reach_the_crossing_on_both_surfaces() {
     passes(
