@@ -889,6 +889,25 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   into it. A surface-fit score is a distance question and uses
   `project_point_to_uv_multisheet`: the construction projector lands a
   turn away on a coiled thread wall.
+- **Metres at one resolution (FD3, PK-1423)** — the kernel works in
+  metres at a fixed linear resolution, `popkern_core::resolution::LINEAR`
+  = 1e-8 m (Parasolid's model); everything reads it through
+  `resolution::linear()`, never a literal (`structural_resolution_authority`,
+  `structural_bare_thresholds`). Constants tuned at the old 1e-6 scale by
+  `tuned_scale()` (`TUNED_AT`); `resolution::with_scale(k, ..)` scales
+  the resolution by 2^k for a covariance probe (tests only). Documents
+  carry a unit, millimetres by default (`Unit::to_si` is the conversion
+  in), and readouts, exports and displays are in the document's unit;
+  STEP imports to metres whole. `.pkn` v6 stores metres; older
+  documents scale their raw lengths 1e-3 on load and the report says
+  so. Model extent is to be bounded by `SIZE_BOX_HALF` (500 m, a typed
+  rejection from FD3's size-box stage). The analysis
+  adapter's model is millimetres: callers cross with
+  `step_model::in_millimetres`. A scene that differs between
+  `CORPUS_SCALE_EXP` (scene and resolution scaled) and unscaled is an
+  absolute length constant; `CORPUS_SIZE_EXP` scales the scene alone (a
+  part at another size, the resolution fixed). Design and log:
+  `docs/architecture/fixed-resolution.md` (local).
 - **`no_file_exceeds_500_lines`** — structural test enforced. When adding code, check `wc -l` before committing. Extract tests to `*_tests.rs` files with `#[path]` attribute if needed.
 
 ## Local Checks
