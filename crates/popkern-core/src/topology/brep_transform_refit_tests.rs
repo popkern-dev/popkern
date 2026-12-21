@@ -52,3 +52,28 @@ fn the_scaled_miss_is_past_the_bare_tolerance() {
         "expected the bare body refused: {issues:?}"
     );
 }
+
+/// A cone's rim pcurve, a few 1e-10 off its edge at unit size, strays
+/// past the resolution once scaled a hundred or a thousand times: the
+/// scale-up stamps it by the validator's own reading, so the scaled
+/// body validates (the directional trace read lower and let a cone at
+/// a metre through unstamped, refused by `validate_all` at 1.5e-8;
+/// generated corpus PC-N, FQ-D, SL-N, FD3). Fails with the screen on
+/// the directional trace.
+#[test]
+fn a_scaled_cone_and_cylinder_validate() {
+    let tol = Tolerance::default();
+    let turn = Transform3::rotation_x(1.1).compose(&Transform3::rotation_z(-0.7));
+    for body in [
+        BRep::cone(0.9, 1.8, tol).unwrap(),
+        BRep::cylinder(0.8, 2.0, tol).unwrap(),
+    ] {
+        for scale in [100.0, 144.75, 1000.0] {
+            let placed = body
+                .transform(&turn.compose(&Transform3::scale_uniform(scale)))
+                .unwrap();
+            let errors = placed.validate_all();
+            assert!(errors.is_empty(), "scale {scale}: {:?}", errors.first());
+        }
+    }
+}

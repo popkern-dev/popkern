@@ -45,32 +45,7 @@ impl BRep {
                 .unwrap_or_else(|| self.tolerance.linear())
                 .max(1.0e-9 * crate::tuned_scale())
                 * PCURVE_BAND_FACTOR;
-            // A closed edge's pcurve must run along the edge in the use's
-            // own direction (the canonical half-edge forward, its twin
-            // backward) and both its ends sit on the edge's one vertex.
-            // The direction-free trace alone passed a pcurve run against
-            // its edge: the canonical-forward audit exempts a pair whose
-            // two uses claim one direction, and that is exactly what a
-            // loop closure leaves when it reverses a pcurve to close a
-            // chart around a mis-wired rim (PK-878: a drilled dome served
-            // three faces inside-out with every validator green).
-            let closed = self.edge_is_closed(data.edge);
-            // The one measure (contract item 6, tolerant-modeling-foundations
-            // T4): the fin's point-set deviation, ends never excused and a
-            // trace run against the half-edge read at matched fractions,
-            // the quantity its stamp was settled from. The old directional
-            // trace read 1.33e-6 where the image passes 4.9e-7 from the
-            // curve (another stretch of it nearer), refusing a body whose
-            // stamp covers its measure.
-            let measured = self
-                .fin_measure(half_edge)
-                .map_or(report.max_deviation, |m| m.deviation);
-            let deviation = if closed {
-                let end_gap = self.pcurve_end_gap_to_origin(half_edge).unwrap_or(0.0);
-                measured.max(end_gap)
-            } else {
-                measured
-            };
+            let deviation = self.pcurve_band_deviation(half_edge, report.max_deviation);
             if deviation.is_finite() && deviation > band {
                 errors.push(ValidationError::PcurveDeviation {
                     half_edge,
@@ -80,6 +55,43 @@ impl BRep {
             }
         }
         errors
+    }
+}
+
+impl BRep {
+    /// The deviation a half-edge's pcurve is held to its band by: the
+    /// one measure (contract item 6, tolerant-modeling-foundations T4),
+    /// the fin's point-set deviation, ends never excused and a trace run
+    /// against the half-edge read at matched fractions, the quantity its
+    /// stamp was settled from (`fallback`, the directional trace, only
+    /// where the fin cannot be measured). The old directional trace read
+    /// 1.33e-6 where the image passes 4.9e-7 from the curve (another
+    /// stretch of it nearer), refusing a body whose stamp covers its
+    /// measure. A closed edge's pcurve must also run along the edge in
+    /// the use's own direction with both its ends on the edge's one
+    /// vertex: the direction-free trace alone passed a pcurve run against
+    /// its edge, which a loop closure leaves when it reverses a pcurve to
+    /// close a chart around a mis-wired rim (PK-878: a drilled dome
+    /// served three faces inside-out with every validator green). Both
+    /// validation and a scale-up's stamps read it (FD3: a screen on the
+    /// directional trace missed fins the validator then refused).
+    pub(crate) fn pcurve_band_deviation(
+        &self,
+        half_edge: crate::topology::HalfEdgeHandle,
+        fallback: f64,
+    ) -> f64 {
+        let measured = self
+            .fin_measure(half_edge)
+            .map_or(fallback, |m| m.deviation);
+        let closed = self
+            .half_edges
+            .get(half_edge)
+            .is_some_and(|he| self.edge_is_closed(he.edge));
+        if closed {
+            measured.max(self.pcurve_end_gap_to_origin(half_edge).unwrap_or(0.0))
+        } else {
+            measured
+        }
     }
 }
 

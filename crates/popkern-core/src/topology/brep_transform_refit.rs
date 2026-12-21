@@ -53,7 +53,12 @@ impl BRep {
                 .tolerance
                 .unwrap_or_else(|| self.tolerance.linear())
                 .max(1.0e-9 * crate::tuned_scale());
-            if report.max_deviation.is_finite() && report.max_deviation > own * BAND_FACTOR {
+            // The validator's own reading (`pcurve_band_deviation`): the
+            // directional trace read lower than the fin measure, and a
+            // scaled cone's rim passed this screen at 1.5e-8 the
+            // validator then refused (FD3, corpus PC-N at a metre).
+            let deviation = self.pcurve_band_deviation(half_edge, report.max_deviation);
+            if deviation.is_finite() && deviation > own * BAND_FACTOR {
                 touched.edges.insert(data.edge);
             }
         }
