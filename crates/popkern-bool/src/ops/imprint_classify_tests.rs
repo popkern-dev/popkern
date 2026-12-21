@@ -12,8 +12,8 @@ use super::FaceClass;
 #[test]
 fn an_overlapping_cube_splits_faces_inside_and_outside() {
     let tol = Tolerance::default();
-    let target = BRep::unit_cube(tol).expect("cube");
-    let tool = BRep::unit_cube(tol)
+    let target = BRep::unit_cube().expect("cube");
+    let tool = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, 0.5)))
         .expect("tool");
     let r = crate::ops::imprint::imprint(&target, &tool, &tol).expect("imprint");
@@ -36,7 +36,6 @@ fn block(lo: [f64; 3], hi: [f64; 3]) -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         hi[2] - lo[2],
-        Tolerance::default(),
     )
     .expect("block")
 }

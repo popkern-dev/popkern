@@ -48,6 +48,7 @@ use popkern_core::geometry::intersection::surface_surface::{
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::uv_projection::tight_bounded_parameter_range;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 #[path = "topology_repair_candidates.rs"]
@@ -278,7 +279,7 @@ fn try_repair_chord_pair(brep: &mut BRep, cyl_face: FaceHandle, cand: ChordPairC
     let (u1_range, v1_range) = tight_bounded_parameter_range(&positions_1, &cyl_sof.geometry);
     let (u2_range, v2_range) =
         tight_bounded_parameter_range(&positions_2, &plane_sof_clone.geometry);
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
     let result = match intersect_surfaces(
         &cyl_sof.geometry,
         u1_range,

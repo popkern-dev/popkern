@@ -9,7 +9,6 @@
 
 use std::sync::Arc;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     HealingLevel, OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind,
@@ -87,7 +86,7 @@ fn first_body(result: &popkern_io::StepImportResult) -> &BRep {
 /// Honest body roundtrip: mapping must not INTRODUCE dishonesty.
 #[test]
 fn honest_cube_roundtrip_imports_honest() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert_honest(&brep, "unit_cube pre-export");
     let exported = export_step(&document_with_body(brep), &StepExportOptions::default()).unwrap();
     let imported = import_step(&exported, &import_options()).unwrap();
@@ -105,7 +104,7 @@ fn honest_cube_roundtrip_imports_honest() {
 /// may not trust the file's claim over the measured invariant.
 #[test]
 fn dishonest_flag_body_imports_honest() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let victim = brep.faces.keys().next().unwrap();
     {
         let sof = brep.faces[victim]

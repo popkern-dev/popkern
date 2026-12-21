@@ -4,16 +4,11 @@ use super::side_walls_support::plane_from_quad;
 use super::*;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn find_boundary_edges_one_removed_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let removed_set: HashSet<FaceHandle> = [first_face].into_iter().collect();
     let edges = find_boundary_edges(&brep, first_face, &removed_set).unwrap();
@@ -23,7 +18,7 @@ fn find_boundary_edges_one_removed_face() {
 
 #[test]
 fn find_boundary_edges_two_adjacent_removed() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face_handles: Vec<FaceHandle> = brep.faces.keys().collect();
     // Remove first two faces. Some edges between them won't be boundary.
     let removed_set: HashSet<FaceHandle> = [face_handles[0], face_handles[1]].into_iter().collect();

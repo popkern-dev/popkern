@@ -49,7 +49,7 @@ fn tol() -> Tolerance {
 /// Hollow cube (no removed faces): outer + mirrored inner skin.
 #[test]
 fn shell_hollow_cube_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         0.1,
@@ -67,7 +67,7 @@ fn shell_hollow_cube_is_winding_honest() {
 /// Whole-body offset: same-orientation clone, no mirror expected.
 #[test]
 fn offset_solid_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = offset_solid(&brep, 0.2, &ShellOptions::default(), tol()).expect("offset solid");
     assert_honest(&result.brep, "offset_solid");
 }
@@ -75,7 +75,7 @@ fn offset_solid_is_winding_honest() {
 /// Thicken: outer skin same-orientation + mirrored inner skin.
 #[test]
 fn thicken_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).expect("thicken");
     assert_honest(&result.brep, "thicken");
 }
@@ -83,7 +83,7 @@ fn thicken_is_winding_honest() {
 /// Open box (one face removed): inner skin + side-wall authors.
 #[test]
 fn shell_open_box_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let removed = brep.faces.keys().next().unwrap();
     let result = shell(
         &brep,

@@ -22,7 +22,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn capture_reporter_records_one_edge_event_per_spec() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -72,7 +72,7 @@ fn capture_reporter_records_one_edge_event_per_spec() {
 /// dominant apply phase emitted exactly one event, at completion.
 #[test]
 fn capture_reporter_records_one_corner_event_per_vertex_blend() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -126,7 +126,7 @@ fn capture_reporter_records_one_corner_event_per_vertex_blend() {
 
 #[test]
 fn capture_reporter_records_all_pipeline_phases() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -177,7 +177,7 @@ fn walker_path_populates_newton_iterations() {
     // which populates `center_result.contact_solutions` and thus
     // `EdgeGeometry::iterations_used`. The telemetry should
     // report `Some(n)` for that edge, not `None`.
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone BRep should build");
+    let cone = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let chosen = cone
         .edges
         .keys()
@@ -254,7 +254,7 @@ fn offset_intersect_path_leaves_newton_iterations_none() {
     // A plain cube fillet at a small radius takes the offset-
     // intersect vertex-blend path (no walker, no contact solutions),
     // so `iterations_used` stays None.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,

@@ -40,8 +40,8 @@ fn assemble_single_triangle() {
     };
 
     // Use an empty BRep as source (no surface geometry to copy).
-    let brep_a = BRep::new(Tolerance::default());
-    let brep_b = BRep::new(Tolerance::default());
+    let brep_a = BRep::new();
+    let brep_b = BRep::new();
 
     let result = assemble_result(
         &graph,
@@ -70,7 +70,7 @@ fn assemble_single_triangle() {
 fn reorder_recovers_twin_fallback_loop() {
     use popkern_core::constructors::builder::BRepBuilder;
 
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -143,8 +143,8 @@ fn unselected_fragments_are_skipped() {
         flip: false,
     };
 
-    let brep_a = BRep::new(Tolerance::default());
-    let brep_b = BRep::new(Tolerance::default());
+    let brep_a = BRep::new();
+    let brep_b = BRep::new();
 
     let result = assemble_result(
         &graph,

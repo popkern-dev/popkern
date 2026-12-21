@@ -41,7 +41,7 @@ fn make_fillet_result(
 #[test]
 fn blend_boundary_two_fillets() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
     let vertex_pos = brep.vertices.get(vertex).expect("vertex exists").position;
 
@@ -84,7 +84,7 @@ fn blend_boundary_two_fillets() {
 #[test]
 fn blend_boundary_empty_fillets() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
     let result = compute_blend_boundary(vertex, &[], &[], &brep, &tol);
     assert!(result.is_err(), "should fail with no fillet indices");
@@ -93,7 +93,7 @@ fn blend_boundary_empty_fillets() {
 #[test]
 fn blend_boundary_invalid_fillet_index() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
     let result = compute_blend_boundary(vertex, &[99], &[], &brep, &tol);
     assert!(result.is_err(), "should fail with out-of-range index");

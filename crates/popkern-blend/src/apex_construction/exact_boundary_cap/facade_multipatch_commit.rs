@@ -4,6 +4,7 @@ use popkern_core::error::ValidationError;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use crate::types::{ApexConstructionDiagnostic, ExactBoundaryRouteDecisionStep};
@@ -96,7 +97,7 @@ pub(super) fn commit_multipatch_routes_transactionally(
         // Scoped to the committed faces' one-ring (PK-273) — same
         // rule as the one-patch commit path and the entry baseline.
         &brep.validate_region_collect_fast(&brep.validation_region(&faces)),
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     ) {
         return declined(
             diagnostic.code.to_string(),

@@ -10,15 +10,14 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn scene(motion: &Transform3, scale: f64) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let place = |b: BRep| {
         b.transform(&Transform3::scale(scale, scale, scale))
             .and_then(|b| b.transform(motion))
             .expect("placed")
     };
     (
-        place(BRep::unit_cube(tol).expect("cube")),
-        place(BRep::sphere(0.7, tol).expect("sphere")),
+        place(BRep::unit_cube().expect("cube")),
+        place(BRep::sphere(0.7).expect("sphere")),
     )
 }
 
@@ -50,7 +49,7 @@ fn a_sphere_whose_seam_lies_in_a_cube_face_serves_every_boolean() {
                     boolean(op, cube, ball, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
                 let issues = body.validate_all();
                 assert!(issues.is_empty(), "{at}: {issues:?}");
-                let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&body).expect("volume");
                 let want = unit_volume * scale.powi(3);
                 assert!(
                     (v - want).abs() <= 1e-6 * want,

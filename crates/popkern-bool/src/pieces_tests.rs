@@ -4,8 +4,7 @@ use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    let tol = Tolerance::default();
-    BRep::unit_cube(tol)
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }

@@ -210,7 +210,7 @@ fn diagnose_model(name: &str, brep: &BRep) {
 
 fn build_shelled_box() -> Option<BRep> {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).ok()?;
+    let cube = BRep::unit_cube().ok()?;
     let face_to_remove = cube.faces.keys().next()?;
     match popkern_shell::shell(
         &cube,
@@ -232,7 +232,7 @@ fn build_shelled_box() -> Option<BRep> {
 
 fn build_fillet_showcase() -> Option<BRep> {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).ok()?;
+    let cube = BRep::unit_cube().ok()?;
     let edge_handles: Vec<_> = cube.edges.keys().collect();
     let specs: Vec<popkern_blend::FilletSpec> = edge_handles
         .iter()
@@ -274,8 +274,8 @@ fn build_fillet_showcase() -> Option<BRep> {
 
 fn build_boolean_showcase() -> Option<BRep> {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).ok()?;
-    let hole = BRep::cylinder(0.2, 2.0, tol).ok()?;
+    let cube = BRep::unit_cube().ok()?;
+    let hole = BRep::cylinder(0.2, 2.0).ok()?;
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .ok()?;
@@ -357,7 +357,7 @@ fn diagnostic_trim_regression() {
 #[test]
 fn print_single_fillet_vertices() {
     let tol = popkern_core::tolerance::Tolerance::default();
-    let cube = popkern_core::topology::BRep::unit_cube(tol).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let result = popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None).unwrap();
     eprintln!(
@@ -378,7 +378,7 @@ fn print_single_fillet_vertices() {
 #[test]
 fn print_fillet_footprint_positions() {
     let tol = popkern_core::tolerance::Tolerance::default();
-    let cube = popkern_core::topology::BRep::unit_cube(tol).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
 
     // Print the edge being filleted
@@ -408,7 +408,7 @@ fn print_fillet_footprint_positions() {
 fn trace_fillet_center_curve() {
     use popkern_core::geometry::curve::CurveEval;
     let tol = popkern_core::tolerance::Tolerance::default();
-    let cube = popkern_core::topology::BRep::unit_cube(tol).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
 
     // Get the analysis for this edge

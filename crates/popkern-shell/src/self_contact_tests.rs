@@ -16,7 +16,7 @@ fn holed_box(tol: Tolerance) -> BRep {
         ]
     };
     let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
-    let rod = BRep::cylinder(3.0, 30.0, tol)
+    let rod = BRep::cylinder(3.0, 30.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -15.0)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))

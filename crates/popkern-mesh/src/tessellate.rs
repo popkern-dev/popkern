@@ -1,6 +1,7 @@
 //! Core tessellation: per-face meshing and top-level BRep tessellation.
 
 use popkern_core::geometry::{SurfaceEval, SurfaceGeometry, chart::ChartDescriptor};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::adaptive::adaptive_subdivide_bounded;
@@ -228,7 +229,7 @@ pub(crate) fn tessellate_face_with_samples(
     } else {
         max_subdivisions
     };
-    let chart = ChartDescriptor::of(surface, &brep.tolerance);
+    let chart = ChartDescriptor::of(surface, &Tolerance::default());
     let cells = adaptive_subdivide_bounded(
         surface,
         u_range,
@@ -238,7 +239,7 @@ pub(crate) fn tessellate_face_with_samples(
         angular.map(|a| (a, &*chart)),
     );
 
-    let floor = brep.tolerance.numerical_floor();
+    let floor = Tolerance::default().numerical_floor();
     let (mut vertices, mut triangles) =
         crate::grid_lattice::lattice_mesh(surface, &cells, orientation, floor);
     // Trim: use pcurve-based adaptive polylines for precise boundary clipping.
@@ -518,7 +519,7 @@ fn tessellate_brep_reusing(
             if let Some(sof) = brep.faces.get(fm.face).and_then(|f| f.surface.as_ref()) {
                 let (s, chart) = (
                     &sof.geometry,
-                    ChartDescriptor::of(&sof.geometry, &brep.tolerance),
+                    ChartDescriptor::of(&sof.geometry, &Tolerance::default()),
                 );
                 let chord = options.chord_height;
                 crate::tilt_refine::finish_tilt_from(fm, s, &chart, chord, bound, Some(&seeds));
@@ -577,11 +578,10 @@ pub(crate) type PairWindingVotes = popkern_math::hash::FastHashMap<(usize, usize
 mod tests {
     use super::*;
     use crate::tessellate;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn tessellate_unit_cube_correct_counts() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
         // Boundary-first tessellation: counts depend on the interior
         // grid + boundary sampling; the structural contract is one
@@ -608,7 +608,7 @@ mod tests {
 
     #[test]
     fn tessellate_unit_cube_min_subdiv_1() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let opts = TessellationOptions {
             min_subdivisions: 1,
             ..Default::default()
@@ -622,14 +622,14 @@ mod tests {
 
     #[test]
     fn tessellate_sphere_adaptive() {
-        let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+        let sphere = BRep::sphere(1.0).unwrap();
         let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
         assert!(mesh.triangles.len() > 12);
     }
 
     #[test]
     fn tessellate_cube_normals_axis_aligned() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
         for v in &mesh.vertices {
             let abs_sum = v.normal.x.abs() + v.normal.y.abs() + v.normal.z.abs();
@@ -645,7 +645,7 @@ mod tests {
 
     #[test]
     fn tessellate_sphere_vertices_on_surface() {
-        let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+        let sphere = BRep::sphere(1.0).unwrap();
         let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
         for v in &mesh.vertices {
             let dist = (v.position.x.powi(2) + v.position.y.powi(2) + v.position.z.powi(2)).sqrt();
@@ -655,7 +655,7 @@ mod tests {
 
     #[test]
     fn tighter_chord_height_more_triangles() {
-        let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+        let sphere = BRep::sphere(1.0).unwrap();
         let coarse = tessellate(
             &sphere,
             &TessellationOptions {
@@ -677,7 +677,7 @@ mod tests {
 
     #[test]
     fn all_indices_in_bounds() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
         for tri in &mesh.triangles {
             for &idx in tri {

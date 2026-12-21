@@ -20,7 +20,7 @@ fn tol() -> Tolerance {
 /// Hollow cube shell: two shells recorded, validates clean.
 #[test]
 fn hollow_cube_shell_records_two_shells_and_validates() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let result = shell(
         &cube,
         0.1,
@@ -50,7 +50,7 @@ fn hollow_cube_shell_records_two_shells_and_validates() {
 /// loopless (`BrokenCycle`) and duplicating every vertical.
 #[test]
 fn open_shell_is_one_connected_manifold_shell() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let first_face = cube.faces.keys().next().expect("cube has faces");
     let result = shell(
         &cube,
@@ -95,7 +95,7 @@ fn open_shell_is_one_connected_manifold_shell() {
 /// record, validates clean.
 #[test]
 fn thickened_cube_records_two_shells_and_validates() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let result = thicken(&cube, 0.1, &ShellOptions::default(), tol()).expect("thicken serves");
     assert_eq!(result.brep.back_shell_count(), 2);
     assert!(

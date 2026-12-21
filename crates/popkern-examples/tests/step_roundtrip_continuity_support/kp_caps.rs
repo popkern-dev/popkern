@@ -56,8 +56,7 @@ fn fillet_vertex(
 /// The KP20 flagship: a pentagonal pyramid's five apex edges filleted
 /// G2 at r = 0.16 (the setback cap serves the apex).
 pub(crate) fn pyramid_apex() -> Result<BRep, String> {
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).map_err(|e| format!("{e}"))?;
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).map_err(|e| format!("{e}"))?;
     let apex = pyramid
         .vertices
         .iter()
@@ -70,7 +69,7 @@ pub(crate) fn pyramid_apex() -> Result<BRep, String> {
 /// A unit cube's (1,1,1) corner: three G2 edge fillets meeting in a
 /// convex vertex blend.
 pub(crate) fn cube_corner() -> Result<BRep, String> {
-    let cube = BRep::unit_cube(Tolerance::default()).map_err(|e| format!("{e}"))?;
+    let cube = BRep::unit_cube().map_err(|e| format!("{e}"))?;
     let corner = vertex_at(&cube, Point3::new(1.0, 1.0, 1.0))?;
     fillet_vertex(&cube, corner, &[0.2], ContinuityLevel::G2)
 }
@@ -81,7 +80,7 @@ pub(crate) fn cube_corner() -> Result<BRep, String> {
 pub(crate) fn notched_saddle() -> Result<BRep, String> {
     let tol = Tolerance::default();
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
-    let cube = || BRep::unit_cube(tol).map_err(|e| format!("{e}"));
+    let cube = || BRep::unit_cube().map_err(|e| format!("{e}"));
     let tool = cube()?.transform(&notch).map_err(|e| format!("{e}"))?;
     let body = popkern_bool::subtraction(cube()?, tool, tol, None).map_err(|e| format!("{e:?}"))?;
     let saddle = vertex_at(&body, Point3::new(0.6, 0.6, 0.6))?;
@@ -94,7 +93,7 @@ pub(crate) fn notched_saddle() -> Result<BRep, String> {
 /// with no override. At 0.05 / 0.2 / 0.3 the G2 fit bends past the
 /// fairness bound and the tangent fit serves (PK-614).
 pub(crate) fn fit_cube_corner() -> Result<BRep, String> {
-    let cube = BRep::unit_cube(Tolerance::default()).map_err(|e| format!("{e}"))?;
+    let cube = BRep::unit_cube().map_err(|e| format!("{e}"))?;
     let corner = vertex_at(&cube, Point3::new(1.0, 1.0, 1.0))?;
     fillet_vertex(&cube, corner, &[0.08, 0.2, 0.3], ContinuityLevel::G2)
 }

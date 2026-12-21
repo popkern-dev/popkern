@@ -10,15 +10,13 @@ use crate::error::ValidationError;
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// Plane face over [0,1]² at z=0 plus a disconnected quadratic-arch
 /// NURBS face whose (u0,v0) corner sits at (0.5, 0.5, corner_z) —
 /// touching the plane's INTERIOR — and rises steeply away from it.
 fn plane_and_corner_touch_patch(corner_z: f64) -> BRep {
-    let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
 
     // Face A: unit quad carrying an analytic Plane at z = 0.
     let mvfs_a = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();

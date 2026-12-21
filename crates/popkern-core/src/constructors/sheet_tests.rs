@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn sheet_quad_has_expected_topology_counts() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     // 2 faces (front + backside), 4 edges, 4 vertices, 1 shell, 1 solid.
     assert_eq!(sheet.faces.len(), 2);
     assert_eq!(sheet.edges.len(), 4);
@@ -24,7 +24,7 @@ fn sheet_quad_has_expected_topology_counts() {
 
 #[test]
 fn sheet_quad_validates() {
-    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 3.0, 0.5, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 3.0, 0.5).unwrap();
     // Full validate passes — implies manifold edges, loop closure,
     // half-edge pairing, vertex valence, and Euler identity all hold.
     sheet.validate().unwrap();
@@ -35,14 +35,14 @@ fn sheet_quad_euler_identity() {
     // For a topological sphere (which a 2-face planar paper-thin
     // shell is, topologically: two hemispheres joined at all 4 edges),
     // V - E + F = 2. With 4 vertices, 4 edges, 2 faces: 4 − 4 + 2 = 2. ✓
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let euler = sheet.vertices.len() as i64 - sheet.edges.len() as i64 + sheet.faces.len() as i64;
     assert_eq!(euler, 2);
 }
 
 #[test]
 fn sheet_quad_front_face_has_plane_surface() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     // At least one face has a Plane surface attached.
     let with_plane: usize = sheet
         .faces
@@ -62,14 +62,14 @@ fn sheet_quad_front_face_has_plane_surface() {
 #[test]
 fn sheet_quad_rejects_degenerate_extents() {
     // x_min == x_max → zero-width quad.
-    assert!(BRep::sheet_quad(0.0, 0.0, 0.0, 1.0, 0.0, tol()).is_err());
+    assert!(BRep::sheet_quad(0.0, 0.0, 0.0, 1.0, 0.0).is_err());
     // y_min > y_max → inverted.
-    assert!(BRep::sheet_quad(0.0, 1.0, 1.0, 0.5, 0.0, tol()).is_err());
+    assert!(BRep::sheet_quad(0.0, 1.0, 1.0, 0.5, 0.0).is_err());
 }
 
 #[test]
 fn sheet_quad_vertices_are_at_requested_corners() {
-    let sheet = BRep::sheet_quad(1.0, 3.0, -1.0, 2.0, 5.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(1.0, 3.0, -1.0, 2.0, 5.0).unwrap();
     let mut positions: Vec<(f64, f64, f64)> = sheet
         .vertices
         .values()
@@ -147,7 +147,7 @@ fn sheet_polygon_pentagon_validates() {
             Point3::new(a.cos(), a.sin(), 0.0)
         })
         .collect();
-    let sheet = BRep::sheet_polygon(&pts, tol()).unwrap();
+    let sheet = BRep::sheet_polygon(&pts).unwrap();
     assert_eq!(sheet.vertices.len(), 5);
     assert_eq!(sheet.edges.len(), 5);
     assert_eq!(sheet.faces.len(), 2);
@@ -157,9 +157,9 @@ fn sheet_polygon_pentagon_validates() {
 #[test]
 fn sheet_polygon_rejects_too_few_vertices() {
     let two: [Point3; 2] = [Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
-    assert!(BRep::sheet_polygon(&two, tol()).is_err());
+    assert!(BRep::sheet_polygon(&two).is_err());
     let empty: [Point3; 0] = [];
-    assert!(BRep::sheet_polygon(&empty, tol()).is_err());
+    assert!(BRep::sheet_polygon(&empty).is_err());
 }
 
 // ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@ fn sheet_polygon_rejects_too_few_vertices() {
 
 #[test]
 fn sheet_arched_triangle_has_expected_topology() {
-    let sheet = BRep::sheet_arched_triangle(1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(1.0, 0.0).unwrap();
     // Triangle: 3 vertices, 3 edges, 2 faces (front + backside paper-thin shell).
     assert_eq!(sheet.vertices.len(), 3);
     assert_eq!(sheet.edges.len(), 3);
@@ -180,7 +180,7 @@ fn sheet_arched_triangle_has_expected_topology() {
 
 #[test]
 fn sheet_arched_triangle_validates() {
-    let sheet = BRep::sheet_arched_triangle(2.0, 0.5, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(2.0, 0.5).unwrap();
     sheet.validate().unwrap();
 }
 
@@ -188,7 +188,7 @@ fn sheet_arched_triangle_validates() {
 fn sheet_arched_triangle_vertices_are_at_requested_positions() {
     let r = 1.5_f64;
     let z = 0.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, z, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, z).unwrap();
     let has_v0 = sheet.vertices.values().any(|v| {
         (v.position.x - (-r)).abs() < 1e-12
             && v.position.y.abs() < 1e-12
@@ -210,7 +210,7 @@ fn sheet_arched_triangle_vertices_are_at_requested_positions() {
 #[test]
 fn sheet_arched_triangle_has_two_arc_edges_and_one_line_edge() {
     use crate::geometry::curve::CurveGeometry;
-    let sheet = BRep::sheet_arched_triangle(1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(1.0, 0.0).unwrap();
     let arc_count = sheet
         .edges
         .values()
@@ -240,7 +240,7 @@ fn sheet_arched_triangle_arc_curves_pass_through_midpoint() {
     use crate::geometry::curve::CurveEval;
     use crate::geometry::curve::CurveGeometry;
     let r = 1.0;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
 
     // Each arc edge's curve should evaluate to a point on the
     // circle of radius r centred at the origin.
@@ -261,8 +261,8 @@ fn sheet_arched_triangle_arc_curves_pass_through_midpoint() {
 
 #[test]
 fn sheet_arched_triangle_rejects_bad_radius() {
-    assert!(BRep::sheet_arched_triangle(0.0, 0.0, tol()).is_err());
-    assert!(BRep::sheet_arched_triangle(-1.0, 0.0, tol()).is_err());
-    assert!(BRep::sheet_arched_triangle(f64::NAN, 0.0, tol()).is_err());
-    assert!(BRep::sheet_arched_triangle(f64::INFINITY, 0.0, tol()).is_err());
+    assert!(BRep::sheet_arched_triangle(0.0, 0.0).is_err());
+    assert!(BRep::sheet_arched_triangle(-1.0, 0.0).is_err());
+    assert!(BRep::sheet_arched_triangle(f64::NAN, 0.0).is_err());
+    assert!(BRep::sheet_arched_triangle(f64::INFINITY, 0.0).is_err());
 }

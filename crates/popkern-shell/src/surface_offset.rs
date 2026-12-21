@@ -237,7 +237,7 @@ mod tests {
 
     #[test]
     fn cube_faces_offset_successfully() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let classification = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[]).unwrap();
         let result = compute_offset_surfaces(&brep, &classification, true, &tol()).unwrap();
         // All 6 cube faces should offset successfully (they are planes).
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn cube_with_removed_face() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let first_face = brep.faces.keys().next().unwrap();
         let classification =
             classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[first_face]).unwrap();
@@ -262,7 +262,7 @@ mod tests {
         // For this test, we verify the code path works with allow_partial=true
         // by using a very large offset on a cube (planes never self-intersect,
         // but offset_surface should still succeed).
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let classification =
             classify_faces(&brep, 1000.0, &[], ShellDirection::Inward, &[]).unwrap();
         let result = compute_offset_surfaces(&brep, &classification, true, &tol()).unwrap();
@@ -275,7 +275,7 @@ mod tests {
         // Removing EVERY face leaves nothing to offset: classification
         // declines up front (PK-347 — the empty result used to sail
         // through the pipeline and serve a 0-face body clean).
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let all_faces: Vec<FaceHandle> = brep.faces.keys().collect();
         let result = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &all_faces);
         assert!(matches!(result, Err(crate::error::ShellError::NoFaces)));
@@ -286,7 +286,7 @@ mod tests {
         // When allow_partial is false and a face fails, the whole operation fails.
         // We test this indirectly: cube planes never fail, so this just verifies
         // the success path with allow_partial=false.
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let classification = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[]).unwrap();
         let result = compute_offset_surfaces(&brep, &classification, false, &tol()).unwrap();
         assert_eq!(result.surfaces.len(), 6);
@@ -297,7 +297,7 @@ mod tests {
         // When allow_partial is true, a face with no surface geometry is added
         // to auto_removed and a warning is emitted. If at least one other face
         // succeeds, the result is Ok with the auto_removed face listed.
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
 
         // Strip surface geometry from one face.
         let (stripped_face, good_face) = {
@@ -330,7 +330,7 @@ mod tests {
     fn face_with_no_surface_fails_when_not_allow_partial() {
         // When allow_partial is false and the only face has no surface,
         // AllFacesFailed should be returned.
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let stripped_face = brep.faces.keys().next().unwrap();
         brep.faces[stripped_face].surface = None;
 
@@ -357,7 +357,7 @@ mod tests {
         // When allow_partial is false and a second valid face also fails (not
         // the case with planes, but we test the error branch explicitly):
         // If ALL faces in offset_faces fail, AllFacesFailed is returned.
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let faces: Vec<FaceHandle> = brep.faces.keys().take(2).collect();
         for &fh in &faces {
             brep.faces[fh].surface = None;

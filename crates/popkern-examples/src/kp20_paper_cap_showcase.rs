@@ -37,7 +37,6 @@ use popkern_core::geometry::gregory::{
     elevate_bi6_grid_to_bi9,
 };
 use popkern_core::geometry::surface::SurfaceOnFace;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument,
@@ -279,7 +278,7 @@ fn write_patch_grid_obj(
 }
 
 fn build_cap_brep(bi9_grids: &[[[Point3; 10]; 10]]) -> Result<BRep, String> {
-    let mut builder = BRepBuilder::new(Tolerance::default());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     for grid in bi9_grids {

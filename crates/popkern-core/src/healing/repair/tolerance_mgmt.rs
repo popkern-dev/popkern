@@ -102,12 +102,12 @@ pub fn auto_adjust_tolerances(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn enforce_hierarchy_on_valid_cube_is_noop() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let adjustments = enforce_tolerance_hierarchy(&mut brep);
         // A fresh cube has no per-entity tolerances, so the BRep default
         // applies uniformly -- no hierarchy violations.
@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn enforce_hierarchy_raises_vertex_tolerance() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         // Set a high edge tolerance on the first edge.
         let edge = brep.edges.keys().next().unwrap();
         brep.edges[edge].tolerance = Some(0.1);
@@ -144,7 +144,7 @@ mod tests {
         // The old clamp lowered a stamp past the bounds to their maximum,
         // hiding the inconsistency it covered; the stamp stays and its
         // vertices grow to hold it.
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         brep.edges[edge].tolerance = Some(1.0);
         let bounds = ToleranceBounds::default();
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn suggest_tolerance_on_cube_edge() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         // The cube's edge curves lie exactly on the adjacent plane surfaces,
         // so the suggested tolerance should be very small (or None if no curve).

@@ -1,5 +1,6 @@
 //! Shape validity and repair-readiness facts for bridge diagnostics.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeSet;
 
 use crate::euler::{
@@ -129,7 +130,7 @@ fn small_feature_repair_fact(
     brep: &BRep,
     operation: &BridgeDiagnosticOperationRequest,
 ) -> Option<ValidityRepairFact> {
-    let tolerance = brep.tolerance.linear();
+    let tolerance = Tolerance::default().linear();
     let shortest = [&operation.first_interval, &operation.second_interval]
         .into_iter()
         .filter(|interval| interval.len() >= 2)

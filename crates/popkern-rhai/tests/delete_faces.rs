@@ -4,7 +4,6 @@
 //! a countersink and a corner's rounds each give back the solid before
 //! the blend; a face that is no blend declines.
 
-use popkern_core::tolerance::Tolerance;
 use std::f64::consts::PI;
 
 fn volume(source: &str) -> f64 {
@@ -17,7 +16,7 @@ fn volume(source: &str) -> f64 {
         .clone();
     let errors = b.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
-    popkern_measure::body_volume(&b, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&b).unwrap()
 }
 
 fn close(v: f64, want: f64) {

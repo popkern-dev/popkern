@@ -114,7 +114,7 @@ fn a_meridian_touching_a_cone_far_from_the_origin_lands_on_the_touch() {
     use crate::geometry::Transform3;
     let tol = Tolerance::default();
     let o = Vec3::new(1234.5, -678.25, 910.125);
-    let ball = crate::topology::BRep::sphere(15.0, tol)
+    let ball = crate::topology::BRep::sphere(15.0)
         .and_then(|b| b.transform(&Transform3::translation(o.x, o.y, o.z)))
         .expect("ball");
     let seam = ball

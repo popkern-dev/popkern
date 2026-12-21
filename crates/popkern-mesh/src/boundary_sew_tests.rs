@@ -7,7 +7,6 @@
 //! boundary components than BRep loops — and a torn face is skipped
 //! so the open-edge census reports the genuine defect.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::sew_boundaries_to_edge_polylines;
@@ -26,7 +25,7 @@ fn subdivided_cube_face(brep: &BRep) -> crate::mesh::FaceMesh {
 
 #[test]
 fn torn_face_is_not_sewn_and_healthy_face_still_is() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let healthy = subdivided_cube_face(&brep);
 
     // Tear the interior: drop one triangle whose corners are all off

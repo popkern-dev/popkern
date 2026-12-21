@@ -65,7 +65,7 @@ struct RawMetrics {
 }
 
 fn fillet_cube_mixed_biseptic() -> RawMetrics {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let radii = [0.08_f64, 0.10, 0.12];
@@ -156,7 +156,7 @@ fn fillet_cube_mixed_biseptic() -> RawMetrics {
 /// rungs. Partition caps commit no `corner_patches` records, so
 /// this fixture is pinned by the whole-body fingerprint.
 fn fillet_pyramid4_mixed_default() -> u64 {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(1.0, 0.8).unwrap();
     let apex = pyramid
         .vertices
         .keys()
@@ -255,7 +255,7 @@ fn bit_identical_output_on_repeat_run_pyramid4_mixed() {
 /// presolve and consumed by the serial apply. Whole-body
 /// fingerprint of the served result.
 fn fillet_cube_g2_ladder() -> u64 {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

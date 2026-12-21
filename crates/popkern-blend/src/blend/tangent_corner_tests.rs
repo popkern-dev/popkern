@@ -103,7 +103,7 @@ fn build_blend_surface_dispatches_tangent_to_planar_cap() {
     use popkern_core::topology::BRep;
 
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).expect("unit cube");
+    let brep = BRep::unit_cube().expect("unit cube");
     let vertex = brep.vertices.keys().next().expect("has vertex");
 
     let cyl = SurfaceGeometry::Cylinder {

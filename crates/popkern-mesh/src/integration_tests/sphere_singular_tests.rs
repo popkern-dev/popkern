@@ -1,7 +1,7 @@
 //! Sphere meshes at and away from the sphere's poles (split from the
 //! integration module: these tests describe the sphere's geometry).
 
-use popkern_core::{tolerance::Tolerance, topology::BRep};
+use popkern_core::topology::BRep;
 
 use crate::{TessellationOptions, tessellate};
 
@@ -11,7 +11,7 @@ fn non_pole_triangles_on_sphere_are_non_degenerate() {
     // map to the same 3-D point (sin(0) = sin(PI) = 0). This test verifies that
     // the vast majority of triangles are non-degenerate, which demonstrates
     // correct tessellation everywhere except the polar singularities.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty());
     let mut non_degenerate = 0_usize;
@@ -48,7 +48,7 @@ fn sphere_normals_are_unit_length_away_from_poles() {
     // At the poles of the sphere, the surface normal is degenerate (zero length)
     // because the parametric partial derivatives collapse. Non-pole vertices
     // should have unit-length normals.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     for v in &mesh.vertices {
         let len = (v.normal.x.powi(2) + v.normal.y.powi(2) + v.normal.z.powi(2)).sqrt();

@@ -4,7 +4,6 @@ use crate::construct::kp20_polar_support_cell_inventory::{
 };
 use popkern_core::geometry::gregory::{GregoryPatch, Kp20PieceId, RectangularGregoryBiNonic};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use std::collections::BTreeSet;
 
@@ -140,7 +139,7 @@ fn semantic_kp20_topology_keeps_origin_slots_off_support_boundary() {
 }
 
 fn build_flat_2ngon(n: usize) -> (BRep, FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let count = 2 * n;
     let pts = (0..count)
         .map(|k| {

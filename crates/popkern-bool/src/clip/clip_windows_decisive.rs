@@ -4,6 +4,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::clip_uv::UvCrossing;
@@ -195,7 +196,7 @@ pub(super) fn decisive_windows(
     // exact trim puts outside, its midpoint measurably off every
     // boundary edge curve, is a genuine gap however shallow its
     // crossings and however close the 2 % clearance puts it.
-    let off_band = 10.0 * brep.tolerance.linear();
+    let off_band = 10.0 * Tolerance::default().linear();
     let clear_gap = |a: f64, b: f64| -> bool {
         let p = curve_uv.point_at(wrap(a + (b - a) * 0.5));
         exact_verdict(a, b) == Some(false)
@@ -243,7 +244,7 @@ pub(super) fn decisive_windows(
                     crossings,
                     (a, b),
                     (back, before),
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 )
             })?;
             flags = [exact; 3];
@@ -302,7 +303,7 @@ pub(super) fn decisive_windows(
                     crossings,
                     intervals[k],
                     (mid(j), verdicts[j]?),
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 )
             });
         if let Some(v) = side {
@@ -364,7 +365,7 @@ pub(super) fn decisive_windows(
         // wall; the rim stretch across the seam sampled "inside", the
         // long one "outside", and a 25-sample polyline test could not
         // see the rim within 1e-4 for its chords' 2.6e-3 sag).
-        let on_band = brep.tolerance.linear();
+        let on_band = Tolerance::default().linear();
         let tight_hug_at = |a: f64, b: f64| -> bool {
             (1..=5).all(|k| {
                 let t = a + (b - a) * k as f64 / 6.0;

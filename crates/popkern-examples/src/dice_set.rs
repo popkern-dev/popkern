@@ -24,7 +24,6 @@ use popkern_math::hash::FastHashMap as HashMap;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, SurfaceOnFace, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::*;
 
 /// Geometric epsilon for hull plane membership on unit-scale
@@ -722,9 +721,8 @@ fn engrave_d4_face(
 fn build_polyhedron(
     points: &[Point3],
     faces: &[FaceSpec],
-    tolerance: Tolerance,
 ) -> Result<BRep, popkern_core::error::CoreError> {
-    let mut brep = BRep::new(tolerance);
+    let mut brep = BRep::new();
 
     let vhs: Vec<VertexHandle> = points
         .iter()
@@ -1000,7 +998,6 @@ fn die_vertices(sides: usize) -> Vec<Point3> {
 }
 
 fn main() {
-    let tol = Tolerance::default();
     let dice = [4usize, 6, 8, 10, 12, 20];
     // Corner-trim fraction: how far along each edge the cut points
     // sit. 0.18 reads as a generous, foot-friendly trim.
@@ -1068,7 +1065,7 @@ fn main() {
         for p in &mut tp {
             p.x += dx;
         }
-        let brep = build_polyhedron(&tp, &specs, tol)
+        let brep = build_polyhedron(&tp, &specs)
             .unwrap_or_else(|e| panic!("d{sides} build failed: {e:?}"));
         let mesh = popkern_mesh::tessellate(&brep, &popkern_mesh::TessellationOptions::default())
             .unwrap_or_else(|e| panic!("d{sides} tessellation failed: {e:?}"));

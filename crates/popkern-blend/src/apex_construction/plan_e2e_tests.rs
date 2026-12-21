@@ -37,7 +37,7 @@ use super::telemetry::ConstructionRung;
 
 #[test]
 fn direct_rung_succeeds_on_uniform_cube() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     assert_eq!(edges.len(), 3, "cube corner has 3 incident edges");
     let radius = 0.1;
@@ -101,7 +101,7 @@ fn direct_rung_succeeds_on_uniform_cube() {
 /// strips at N=4 (measured 2026-07-28).
 #[test]
 fn direct_rung_succeeds_on_uniform_pyramid() {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, test_tolerance()).expect("square pyramid builds");
+    let pyramid = BRep::square_pyramid(1.0, 0.8).expect("square pyramid builds");
     // Pyramid apex is the highest vertex; pick the one with
     // 4 incident edges.
     let (apex, edges) = {
@@ -168,8 +168,7 @@ fn direct_rung_succeeds_on_uniform_pyramid() {
 /// survivors `plan_setback_rung` requires.
 #[test]
 fn setback_rung_succeeds_when_one_pyramid_fillet_unsupported() {
-    let pyramid =
-        BRep::n_gonal_pyramid(6, 1.0, 0.8, test_tolerance()).expect("hexagon pyramid builds");
+    let pyramid = BRep::n_gonal_pyramid(6, 1.0, 0.8).expect("hexagon pyramid builds");
     let (apex, edges) = {
         let mut best: Option<(VertexHandle, Vec<EdgeHandle>)> = None;
         for v in pyramid.vertices.keys() {
@@ -235,7 +234,7 @@ fn setback_rung_succeeds_when_one_pyramid_fillet_unsupported() {
 
 #[test]
 fn open_rung_when_too_few_fillets_succeed_on_cube() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     assert_eq!(edges.len(), 3);
     let radius = 0.1;
@@ -304,7 +303,7 @@ fn input_validation_short_circuits_rung_ladder() {
     // 2 fillets — fails InsufficientFillets at the validation
     // gate before the rung ladder runs.  Confirms we don't
     // accidentally fall through to Open rung for input errors.
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let specs: Vec<FilletSpec> = edges
         .iter()

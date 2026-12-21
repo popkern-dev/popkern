@@ -6,7 +6,7 @@ use crate::types::{ChamferKind, ChamferOptions, ChamferSpec};
 
 /// Chamfer one edge of a unit cube and return (result, chamfer face).
 fn chamfered_cube(dist: f64) -> (BRep, popkern_core::topology::FaceHandle) {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let out = crate::chamfer_edges(
         &cube,
@@ -113,7 +113,7 @@ fn distance_round_trip_restores_corners() {
 /// chamfer path must not silently reshape fillets).
 #[test]
 fn fillet_face_declines_with_kind_reason() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let out = crate::fillet_edges(
         &cube,

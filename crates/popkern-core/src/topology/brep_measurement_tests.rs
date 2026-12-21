@@ -1,11 +1,10 @@
 //! Tests for BRep geometric deviation measurement.
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn edge_deviation_on_unit_cube_is_small() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     for (eh, _) in &brep.edges {
         let dev = brep.measure_edge_deviation(eh);
         // Cube edges are linear — pcurves should match exactly.
@@ -18,7 +17,7 @@ fn edge_deviation_on_unit_cube_is_small() {
 
 #[test]
 fn edge_pcurve_deviation_report_identifies_adjacent_faces() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     for (eh, edge) in &brep.edges {
         let report = brep
             .measure_edge_pcurve_deviation(eh)
@@ -63,7 +62,7 @@ fn edge_pcurve_deviation_report_identifies_adjacent_faces() {
 
 #[test]
 fn vertex_deviation_on_unit_cube_is_small() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     for (vh, _) in &brep.vertices {
         let dev = brep.measure_vertex_deviation(vh);
         // Cube vertices should sit exactly on their edge curves.
@@ -76,7 +75,7 @@ fn vertex_deviation_on_unit_cube_is_small() {
 
 #[test]
 fn edge_deviation_returns_zero_for_invalid_handle() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     // Use a default (invalid) handle.
     let eh = slotmap::KeyData::from_ffi(u64::MAX).into();
     assert_eq!(brep.measure_edge_deviation(eh), 0.0);
@@ -85,7 +84,7 @@ fn edge_deviation_returns_zero_for_invalid_handle() {
 
 #[test]
 fn vertex_deviation_returns_zero_for_invalid_handle() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let vh = slotmap::KeyData::from_ffi(u64::MAX).into();
     assert_eq!(brep.measure_vertex_deviation(vh), 0.0);
 }
@@ -97,7 +96,7 @@ fn vertex_deviation_returns_zero_for_invalid_handle() {
 /// flagged — incoherent at model scale).
 #[test]
 fn reversed_pcurve_is_flagged_by_direction_contract() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let heh = brep.half_edges.keys().next().unwrap();
     let pcurve = brep.half_edges[heh].pcurve.as_mut().unwrap();
     let nurbs = pcurve.as_nurbs_mut().expect("cube pcurves are NURBS");
@@ -171,7 +170,7 @@ fn trace_direction_classifier_bands() {
 /// end-identity rule catches it.
 #[test]
 fn superset_pcurve_is_flagged_by_its_ends() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let heh = brep.half_edges.keys().next().unwrap();
     let pcurve = brep.half_edges[heh].pcurve.as_mut().unwrap();
     let nurbs = pcurve.as_nurbs_mut().expect("cube pcurves are NURBS");

@@ -7,7 +7,7 @@ use popkern_core::tolerance::Tolerance;
 #[test]
 fn a_boundary_sample_moves_with_the_edge_or_corner_of_its_faces() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let motions: HashMap<FaceHandle, f64> = brep.faces.keys().map(|f| (f, -1.0)).collect();
     let walls = wall_faces(&brep, &motions);
     let normal = |p: &Point3, w: &WallFace| {

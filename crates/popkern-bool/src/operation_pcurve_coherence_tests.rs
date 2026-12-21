@@ -3,7 +3,6 @@
 use super::gate_loop_period_winding;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::{Point3, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn all_winding(body: &BRep) -> usize {
@@ -17,8 +16,7 @@ fn all_winding(body: &BRep) -> usize {
 /// left as it is.
 #[test]
 fn a_rim_run_the_long_way_round_is_rederived() {
-    let tol = Tolerance::default();
-    let clean = BRep::cylinder(0.5, 2.0, tol).expect("cylinder");
+    let clean = BRep::cylinder(0.5, 2.0).expect("cylinder");
     let mut untouched = clean.clone();
     assert!(gate_loop_period_winding(&mut untouched).is_ok());
     assert_eq!(

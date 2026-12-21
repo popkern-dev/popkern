@@ -4,6 +4,7 @@
 //! `self_intersection_trim.rs` (500-line ratchet, PK-328).
 
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, LoopHandle};
 
 use super::self_intersection_uv_containment::{RawLoopSample, UvPoint, assemble_periodic_polygon};
@@ -40,7 +41,7 @@ impl BRep {
         const SAMPLES_PER_PCURVE: usize = 6;
         const MIN_LOOP_SAMPLES: usize = 24;
         let (periodic_u, periodic_v) = surface.is_periodic();
-        let linear = self.tolerance.linear();
+        let linear = Tolerance::default().linear();
         let mut loop_len = 0usize;
         {
             let mut cursor = start_he;
@@ -55,10 +56,9 @@ impl BRep {
         }
         let samples_per_pcurve = SAMPLES_PER_PCURVE.max(MIN_LOOP_SAMPLES / loop_len.max(1));
         // The classifier's parametric boundary band (`face_trim_classify_uv`).
-        let band = self
-            .tolerance
+        let band = Tolerance::default()
             .parametric_base()
-            .max(self.tolerance.linear())
+            .max(Tolerance::default().linear())
             .max(1.0e-9)
             * 10.0;
         let mut raw_samples: Vec<RawLoopSample> = Vec::new();

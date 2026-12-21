@@ -21,7 +21,7 @@ const SPLIT: BoolOptions = BoolOptions {
 };
 
 fn volume(b: &BRep) -> f64 {
-    popkern_measure::body_volume(b, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(b).expect("volume")
 }
 
 /// A split serve: several bodies, each valid, together the volume of
@@ -53,8 +53,8 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
     for (pname, place, scale3) in placements() {
         let tol = Tolerance::default();
         for case in cases() {
-            let a = build(case.a, &place, tol);
-            let b = build(case.b, &place, tol);
+            let a = build(case.a, &place);
+            let b = build(case.b, &place);
             let (va, vb) = (volume(&a), volume(&b));
             let single = boolean_with_options(case.op, a.clone(), b.clone(), tol, None, &SPLIT);
             let outcome = boolean_bodies(case.op, a, b, tol, None, &SPLIT);
@@ -102,21 +102,18 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
             build(
                 nonmanifold_support::Shape::Cube((0.0, 0.0, 0.0), 2.0),
                 &place,
-                tol,
             )
         };
         let first_tool = || {
             build(
                 nonmanifold_support::Shape::Cube((1.0, -0.5, -0.5), 1.5),
                 &place,
-                tol,
             )
         };
         let second_tool = || {
             build(
                 nonmanifold_support::Shape::Cube((-0.5, 1.0, -0.5), 1.5),
                 &place,
-                tol,
             )
         };
         let general = BoolOptions {
@@ -204,16 +201,14 @@ fn touching_split_bodies_in_one_body_fail_validate_all() {
     let a = build(
         nonmanifold_support::Shape::Cube((0.0, 0.0, 0.0), 1.0),
         &place,
-        tol,
     );
     let b = build(
         nonmanifold_support::Shape::Cube((1.0, 1.0, 0.0), 1.0),
         &place,
-        tol,
     );
     let bodies = boolean_bodies(BoolOperation::Union, a, b, tol, None, &SPLIT).expect("splits");
     assert_eq!(bodies.len(), 2);
-    let mut body = BRep::new(tol);
+    let mut body = BRep::new();
     for one in &bodies {
         assert!(one.validate_all().is_empty());
         body.append_body(one);
@@ -244,13 +239,13 @@ fn nonmanifold_rows_serve_general_bodies_with_nothing_recorded() {
             if !matches!(case.expect, Expect::NonManifold) {
                 continue;
             }
-            let a = build(case.a, &place, tol);
-            let b = build(case.b, &place, tol);
+            let a = build(case.a, &place);
+            let b = build(case.b, &place);
             let want = volume(&a) + volume(&b);
             let touch = boolean_bodies(case.op, a.clone(), b.clone(), tol, None, &SPLIT)
                 .map_err(|e| format!("split declined: {e}"))
                 .and_then(|bodies| {
-                    let mut pieces = BRep::new(tol);
+                    let mut pieces = BRep::new();
                     for one in &bodies {
                         pieces.append_body(one);
                     }

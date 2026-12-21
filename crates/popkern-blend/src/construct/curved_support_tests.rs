@@ -22,7 +22,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
 
     // Fillet one edge — any edge will do; we pick the first one
     // whose endpoints give an axis-aligned x-direction edge.
@@ -90,7 +90,7 @@ fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
 #[test]
 fn item6_curved_support_second_fillet_does_not_crash() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
 
     // Fillet edge 0 with a moderate radius.
     let edge0 = cube.edges.keys().next().expect("cube has ≥1 edge");

@@ -61,7 +61,7 @@ fn open_box_specs(ob: &BRep, n: usize) -> Vec<FilletSpec> {
 }
 
 fn fillet_open_box(n_edges: usize, kind: CapKind) -> Result<crate::BlendResult, crate::BlendError> {
-    let ob = BRep::open_box(tol()).unwrap();
+    let ob = BRep::open_box().unwrap();
     let opts = FilletOptions {
         cap_kind: kind,
         ..FilletOptions::default()
@@ -103,7 +103,7 @@ fn fillet_open_box_interior_edge_with_open_cap_validates() {
 #[test]
 fn inserted_open_sheet_caps_serve_exact_boundaries() {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let ob = BRep::open_box(tol()).unwrap();
+    let ob = BRep::open_box().unwrap();
     let all = boundary_adjacent_interior_edges(&ob).len();
     for (kind, n) in [
         (CapKind::Flat, 1),

@@ -20,7 +20,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 /// whole scene scaled by `k`.
 fn apex_evidence(k: f64) -> BlendContinuityEvidence {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(4, 1.0, 0.8, tol)
+    let body = BRep::n_gonal_pyramid(4, 1.0, 0.8)
         .and_then(|b| b.transform(&Transform3::scale_uniform(k)))
         .expect("pyramid");
     let apex = body

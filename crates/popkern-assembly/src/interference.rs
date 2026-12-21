@@ -331,7 +331,7 @@ impl Assembly {
                     // coarse meshes crossed, PK-747).
                     Ok(overlap) if overlap.faces.is_empty() => continue,
                     Ok(overlap) => {
-                        match popkern_measure::body_volume(&overlap, &Tolerance::default()) {
+                        match popkern_measure::body_volume(&overlap) {
                             Ok(volume) if volume.abs() > tolerance.powi(3) => {
                                 PairStatus::Interfering {
                                     volume: Some(volume.abs()),

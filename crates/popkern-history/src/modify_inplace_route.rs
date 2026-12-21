@@ -17,6 +17,7 @@
 //! full-invalidation replay — the in-place path can refuse, never
 //! misbuild (each crate modifier validates before serving).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::FeatureTree;
@@ -116,7 +117,7 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::FilletRadius::Constant(new_v),
-                        state.tolerance,
+                        Tolerance::default(),
                     ) {
                         Ok(s) => s,
                         Err(e) => {
@@ -163,7 +164,7 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::ChamferKind::Equal(new_v),
-                        state.tolerance,
+                        Tolerance::default(),
                     )
                     .ok()?;
                 }
@@ -198,7 +199,7 @@ impl FeatureTree {
                         new_v,
                         normal,
                         popkern_draft::NeutralReference::Plane { origin, normal },
-                        state.tolerance,
+                        Tolerance::default(),
                     )
                     .ok()?
                     .brep;
@@ -248,7 +249,7 @@ fn translate_supports(
         };
     let (o1, n1) = plane(b1)?;
     let (o2, n2) = plane(b2)?;
-    let tol = after.tolerance.linear();
+    let tol = Tolerance::default().linear();
     Some((
         face_with_plane(after, o1, n1, tol)?,
         face_with_plane(after, o2, n2, tol)?,

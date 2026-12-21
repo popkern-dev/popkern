@@ -20,10 +20,7 @@ use crate::error::MeasureError;
 ///
 /// [`MeasureError`] for a body that is not a solid, general or empty
 /// (the kind gate), or a tessellation failure.
-pub fn region_volumes(
-    brep: &BRep,
-    _tol: &Tolerance,
-) -> Result<Vec<(RegionHandle, f64)>, MeasureError> {
+pub fn region_volumes(brep: &BRep) -> Result<Vec<(RegionHandle, f64)>, MeasureError> {
     brep.require_kind(
         "region volumes",
         &[BodyKind::Solid, BodyKind::General, BodyKind::Empty],
@@ -33,7 +30,7 @@ pub fn region_volumes(
         return Ok(Vec::new());
     }
     let mesh = crate::body::tessellate_fine(brep)?;
-    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
+    let gate = 100.0 * Tolerance::default().linear_at_least(1e-9);
     let terms = crate::body_quadrature::quadrature_face_volumes(brep, &mesh, gate);
     let mut volumes: Vec<(RegionHandle, f64)> = solids.iter().map(|&r| (r, 0.0)).collect();
     for (face, term) in terms {

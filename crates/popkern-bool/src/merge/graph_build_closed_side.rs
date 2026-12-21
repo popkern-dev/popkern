@@ -2,6 +2,7 @@
 //! from `graph_build.rs` under the 500-line file budget). See
 //! [`closed_he_runs_curve_forward`].
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::topology::{BRep, FaceHandle as FHandle, HalfEdgeHandle};
@@ -63,9 +64,9 @@ impl<'a> ClosedSideContext<'a> {
             .find(|(f, _)| *f == face)
             .map(|(_, a)| a.diagonal())
             .unwrap_or(0.0);
-        let eps = (diag * 1.0e-3).max(brep.tolerance.linear() * 10.0);
+        let eps = (diag * 1.0e-3).max(Tolerance::default().linear() * 10.0);
         let classify = |p: popkern_core::geometry::Point3| {
-            crate::classify::point_in_solid(&p, brep, aabbs, &brep.tolerance).ok()
+            crate::classify::point_in_solid(&p, brep, aabbs, &Tolerance::default()).ok()
         };
         use crate::error::PointClassification::{Inside, Outside};
         let plus = classify(q + n * eps)?;

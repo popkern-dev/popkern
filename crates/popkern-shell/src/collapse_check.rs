@@ -135,7 +135,7 @@ mod tests {
     }
 
     fn recomputed_inner(thickness: f64) -> (BRep, BRep, SkinMap) {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let classification =
             classify_faces(&outer, thickness, &[], ShellDirection::Inward, &[]).unwrap();
         let offset = compute_offset_surfaces(&outer, &classification, true, &tol()).unwrap();

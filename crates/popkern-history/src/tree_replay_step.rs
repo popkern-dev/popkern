@@ -236,9 +236,7 @@ impl FeatureTree {
 
         // Take this body's BRep out of the map so we can pass both
         // `&mut brep` and `&mut body_breps` to execute_feature.
-        let mut brep = body_breps
-            .remove(&body)
-            .unwrap_or_else(|| BRep::new(*tolerance));
+        let mut brep = body_breps.remove(&body).unwrap_or_default();
         // Snapshot BRep before execution for atomic rollback on failure.
         let brep_backup = brep.clone();
         // References an upstream edit renumbered rebind by their

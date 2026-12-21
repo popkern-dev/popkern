@@ -9,7 +9,7 @@ use super::*;
 use crate::error::ContactKind;
 
 fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
-    BRep::sphere(r, Tolerance::default())
+    BRep::sphere(r)
         .expect("sphere builds")
         .transform(&Transform3::translation(c.0, c.1, c.2))
         .expect("translates")

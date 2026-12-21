@@ -4,7 +4,6 @@ use crate::euler::{
     CylinderMediatedSupportContinuationDelta, CylinderMediatedSupportContinuationRequest,
 };
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
 #[test]
@@ -252,7 +251,7 @@ impl CylinderMediatedFixture {
 }
 
 fn cylinder_mediated_fixture() -> CylinderMediatedFixture {
-    let mut builder = BRepBuilder::new(Tolerance::default());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     let vertices = [
@@ -333,7 +332,7 @@ fn cylinder_mediated_fixture() -> CylinderMediatedFixture {
 }
 
 fn long_interval_cylinder_mediated_fixture() -> LongIntervalCylinderMediatedFixture {
-    let mut builder = BRepBuilder::new(Tolerance::default());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     let outside_face = builder.add_face(shell);

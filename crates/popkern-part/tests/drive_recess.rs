@@ -37,11 +37,11 @@ fn top() -> Point3 {
 
 fn ball(r: f64) -> Part {
     let tol = Tolerance::default();
-    Part::from_brep(BRep::sphere(r * MM, tol).expect("ball"), tol, "ball").expect("ball")
+    Part::from_brep(BRep::sphere(r * MM).expect("ball"), tol, "ball").expect("ball")
 }
 
 fn volume(part: &Part) -> f64 {
-    popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume") / MM.powi(3)
+    popkern_measure::body_volume(part.brep()).expect("volume") / MM.powi(3)
 }
 
 fn removed(host: &Part, spec: &DriveSpec, options: &DriveRecessOptions) -> f64 {

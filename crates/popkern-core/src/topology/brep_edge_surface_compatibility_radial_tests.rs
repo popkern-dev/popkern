@@ -3,7 +3,7 @@ use crate::topology::RadialLinks;
 
 #[test]
 fn detects_radial_face_use_edge_surface_incompatibility() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     let base = brep.edges[edge].half_edge;
     let twin = brep.half_edges[base].mate().unwrap_or_default();

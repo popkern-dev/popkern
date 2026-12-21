@@ -32,7 +32,7 @@ pub(super) fn ball(
         surface.knots_v[0],
         surface.knots_v[surface.knots_v.len() - 1],
     );
-    let mut brep = BRep::sphere(1.0, tolerance).map_err(|e| failed(shape, "ball", e))?;
+    let mut brep = BRep::sphere(1.0).map_err(|e| failed(shape, "ball", e))?;
     let (south, north) = (surface.point_at(u0, v0), surface.point_at(u0, v1));
     let Some((face, _)) = brep.faces.iter().next() else {
         return Err(failed(shape, "ball", "the sphere has no face"));

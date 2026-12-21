@@ -119,10 +119,7 @@ fn served_volume_of(script: &str) -> Option<f64> {
     let mut model = outcome.model.expect("model");
     let part = model.to_part().expect("part");
     let brep = part.brep();
-    Some(
-        popkern_measure::body_volume(brep, &brep.tolerance)
-            .unwrap_or_else(|e| panic!("volume: {e}")),
-    )
+    Some(popkern_measure::body_volume(brep).unwrap_or_else(|e| panic!("volume: {e}")))
 }
 
 /// The script's error text when the kernel declines it.

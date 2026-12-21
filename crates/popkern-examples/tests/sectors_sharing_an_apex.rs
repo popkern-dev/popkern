@@ -23,8 +23,8 @@ use popkern_core::topology::BRep;
 /// 45 degrees about z from its centre, turned `spin` about z.
 fn sector(spin: f64) -> BRep {
     let tol = Tolerance::default();
-    let ball = BRep::sphere(10.0, tol).expect("ball");
-    let cone = BRep::cone(10.0, 10.0, tol)
+    let ball = BRep::sphere(10.0).expect("ball");
+    let cone = BRep::cone(10.0, 10.0)
         .and_then(|c| c.transform(&Transform3::rotation_x(PI)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 10.0)))
         .expect("cone");
@@ -66,7 +66,7 @@ fn assert_sectors(spin_a: f64, spin_b: f64, scale: f64) {
             "{op:?}: {:?}",
             body.validate_all()
         );
-        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+        let v = popkern_measure::body_volume(&body).expect("volume");
         let want = want * scale.powi(3);
         assert!(
             (v - want).abs() < 1e-6 * want,

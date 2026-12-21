@@ -14,6 +14,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
 use super::EdgeGeometry;
@@ -30,8 +31,8 @@ fn rail_ends_at(rail: &NurbsCurve, p: Point3, gate: f64) -> bool {
 /// The gate a vanishing end is measured with: ten times the model's
 /// linear tolerance (contacts converge onto the tangent point exactly;
 /// the band covers the fitted rail's end).
-fn vanishing_gate(brep: &BRep) -> f64 {
-    brep.tolerance.linear_at_least(1e-9) * 10.0
+fn vanishing_gate(_brep: &BRep) -> f64 {
+    Tolerance::default().linear_at_least(1e-9) * 10.0
 }
 
 /// Whether `geometry`'s strip vanishes at `vertex`: both rails end on it.

@@ -130,7 +130,7 @@ fn to_vec3(p: Point3) -> Vec3 {
 ///
 /// A general body's volume is the sum of its solid regions'
 /// ([`crate::region_volumes`]).
-pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
+pub fn body_volume(brep: &BRep) -> Result<f64, MeasureError> {
     let kind = brep.require_kind(
         "volume",
         &[
@@ -151,10 +151,10 @@ pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
                 -offset.x, -offset.y, -offset.z,
             ))
             .map_err(|e| MeasureError::DegenerateGeometry(e.to_string()))?;
-        return body_volume(&moved, tol);
+        return body_volume(&moved);
     }
     if kind == popkern_core::topology::BodyKind::General {
-        return Ok(crate::region_volumes(brep, tol)?.iter().map(|r| r.1).sum());
+        return Ok(crate::region_volumes(brep)?.iter().map(|r| r.1).sum());
     }
     // Fast path: all-planar bodies (boxes, prisms, polyhedra) are exact.
     let all_planar = brep.faces.iter().all(|(_, face)| {
@@ -176,7 +176,7 @@ pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
     // material side: the G2 boss plate read 1.0043 for a mesh volume of
     // 1.7593 (PK-1193).
     let mesh = tessellate_fine(brep)?;
-    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
+    let gate = 100.0 * Tolerance::default().linear_at_least(1e-9);
     Ok(crate::body_quadrature::quadrature_volume(brep, &mesh, gate).abs())
 }
 
@@ -209,7 +209,7 @@ pub fn body_surface_area(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureErr
 ///
 /// Uses the divergence theorem to compute the first moments of volume, then
 /// divides by total volume to obtain the centroid coordinates.
-pub fn body_centroid(brep: &BRep, _tol: &Tolerance) -> Result<Point3, MeasureError> {
+pub fn body_centroid(brep: &BRep) -> Result<Point3, MeasureError> {
     brep.require_kind(
         "centroid",
         &[
@@ -310,11 +310,7 @@ pub fn body_bounding_box(brep: &BRep) -> Result<BoundingBox, MeasureError> {
 /// A point-mass-at-tet-centroid approximation is NOT used: it drops each
 /// tetrahedron's own second moment and undercounts a unit cube by
 /// exactly 2× (1/12 instead of 1/6).
-pub fn body_moment_of_inertia(
-    brep: &BRep,
-    axis: Axis,
-    tol: &Tolerance,
-) -> Result<f64, MeasureError> {
+pub fn body_moment_of_inertia(brep: &BRep, axis: Axis) -> Result<f64, MeasureError> {
     brep.require_kind(
         "moment of inertia",
         &[
@@ -323,7 +319,7 @@ pub fn body_moment_of_inertia(
         ],
     )?;
     let mesh = tessellate_fine(brep)?;
-    let centroid = body_centroid(brep, tol)?;
+    let centroid = body_centroid(brep)?;
 
     // Accumulate the exact diagonal second moments ∫x²dV, ∫y²dV, ∫z²dV
     // with the body centroid as the coordinate origin (so the tet apex

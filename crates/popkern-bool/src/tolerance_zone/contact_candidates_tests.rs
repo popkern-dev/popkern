@@ -19,7 +19,7 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
         .iter()
         .map(|&(x, y)| Point3::new(x, y, 0.0))
         .collect();
-    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 10.0, tol).expect("box");
+    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 10.0).expect("box");
     let profile: Vec<Point3> = [
         (8.0, 0.0),
         (20.0, 0.0),
@@ -33,9 +33,9 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
     .iter()
     .map(|&(x, z)| Point3::new(x, 0.0, z))
     .collect();
-    let c = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 10.0, tol).expect("prism");
+    let c = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 10.0).expect("prism");
     let centre = Point3::new(6.0, 5.0, 13.0);
-    let mut ball = BRep::sphere(3.0, tol)
+    let mut ball = BRep::sphere(3.0)
         .and_then(|s| s.transform(&Transform3::translation(6.0, 5.0, 13.0)))
         .expect("ball");
     if turned {

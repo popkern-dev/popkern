@@ -2,14 +2,13 @@
 //! edge (PK-873): landing it on fewer faces opens the weld.
 
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{CurveSamples, edge_curve_midpoint, face_uses};
 
 #[test]
 fn a_chord_splits_only_with_a_copy_in_every_face_of_its_edge() {
-    let brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     // A rim: an edge with a curve whose two half-edges lie in different
     // faces.
     let (edge, faces) = brep

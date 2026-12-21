@@ -85,7 +85,7 @@ struct CubeFaces {
 
 #[test]
 fn draft_one_cube_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces = classify_cube_faces(&brep);
     let face = faces
         .front
@@ -110,7 +110,7 @@ fn draft_one_cube_face() {
 
 #[test]
 fn draft_two_opposite_faces() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces = classify_cube_faces(&brep);
 
     // Draft front and back faces.
@@ -147,7 +147,7 @@ fn draft_two_opposite_faces() {
 
 #[test]
 fn draft_all_side_faces() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces = classify_cube_faces(&brep);
 
     // Draft all 4 side faces (front, back, left, right) — classic mold cavity.
@@ -180,7 +180,7 @@ fn draft_all_side_faces() {
 
 #[test]
 fn draft_variable_angle() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
 
     let specs = vec![DraftSpec {
@@ -202,7 +202,7 @@ fn draft_variable_angle() {
 
 #[test]
 fn parting_line_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Parting plane at y=0.25 separates faces above and below.
     let parting = PartingLine::Plane {
@@ -227,7 +227,7 @@ fn parting_line_cube() {
 
 #[test]
 fn draft_with_transition_faces() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
 
     let specs = vec![DraftSpec {
@@ -256,7 +256,7 @@ fn draft_with_transition_faces() {
 
 #[test]
 fn draft_angle_too_large() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
 
     let result = draft_face(
@@ -274,14 +274,14 @@ fn draft_angle_too_large() {
 
 #[test]
 fn draft_empty_specs() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = draft_faces(&brep, &[], &DraftOptions::default(), tol(), None);
     assert!(matches!(result, Err(DraftError::EmptySpecs)));
 }
 
 #[test]
 fn draft_invalid_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = draft_face(
         &brep,
         Default::default(), // invalid handle
@@ -298,7 +298,7 @@ fn draft_invalid_face() {
 fn draft_angle_matches_request() {
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces = classify_cube_faces(&brep);
     let face = faces
         .front
@@ -344,7 +344,7 @@ fn draft_angle_matches_request() {
 
 #[test]
 fn drafted_mold_has_pcurves_on_all_half_edges() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = draft_face(
         &brep,

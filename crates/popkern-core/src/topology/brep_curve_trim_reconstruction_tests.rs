@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::trim_domain::TrimDomainCandidateKind;
 use crate::geometry::{SurfaceEval, SurfaceGeometry};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn options(replace_existing: bool) -> BrepCurveTrimReconstructionOptions {
@@ -25,7 +24,7 @@ fn stale_options() -> BrepCurveTrimReconstructionOptions {
 
 #[test]
 fn reconstructs_missing_trim_from_existing_edge_curve_transactionally() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = surfaced_half_edge(&brep);
     bound_owning_face_to_existing_uv_box(&mut brep, half_edge);
     brep.half_edges[half_edge].pcurve = None;
@@ -68,7 +67,7 @@ fn reconstructs_missing_trim_from_existing_edge_curve_transactionally() {
 
 #[test]
 fn replaces_corrupted_existing_trim_when_requested() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = surfaced_half_edge(&brep);
     bound_owning_face_to_existing_uv_box(&mut brep, half_edge);
     brep.half_edges[half_edge].pcurve = Some(crate::geometry::pcurve::Pcurve::linear(
@@ -98,7 +97,7 @@ fn replaces_corrupted_existing_trim_when_requested() {
 
 #[test]
 fn replaces_only_stale_existing_trim_when_enabled() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = surfaced_half_edge(&brep);
     bound_owning_face_to_existing_uv_box(&mut brep, half_edge);
     let clean_count = brep
@@ -133,7 +132,7 @@ fn replaces_only_stale_existing_trim_when_enabled() {
 
 #[test]
 fn declines_missing_edge_curve_without_mutating_existing_clone() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = surfaced_half_edge(&brep);
     let edge = brep.half_edges[half_edge].edge;
     bound_owning_face_to_existing_uv_box(&mut brep, half_edge);

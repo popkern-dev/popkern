@@ -10,7 +10,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn a_record_riding_a_patch_edge_is_claimed_by_one_face_whole() {
     let tol = Tolerance::default();
-    let torus = BRep::torus(1.0, 0.3, tol)
+    let torus = BRep::torus(1.0, 0.3)
         .and_then(|t| t.transform(&Transform3::rotation_z(0.7)))
         .expect("torus");
     let n = 65;

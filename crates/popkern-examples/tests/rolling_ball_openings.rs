@@ -110,10 +110,7 @@ fn rounded_volume(planes: &[Plane], r: f64) -> f64 {
 fn block(half: f64) -> BRep {
     let t = Transform3::translation(-half, -half, -half);
     let t = t.compose(&Transform3::scale_uniform(2.0 * half));
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .transform(&t)
-        .unwrap()
+    BRep::unit_cube().unwrap().transform(&t).unwrap()
 }
 
 /// The planes' solid, cut from a block.
@@ -166,7 +163,7 @@ fn on_the_ball() -> FilletOptions {
 fn check(what: &str, body: &BRep, want: f64) {
     let issues = body.validate_all();
     assert!(issues.is_empty(), "{what}: {issues:?}");
-    let volume = body_volume(body, &body.tolerance).unwrap();
+    let volume = body_volume(body).unwrap();
     assert!(
         ((volume - want) / want).abs() < 1e-8,
         "{what}: volume {volume}, exact {want}"

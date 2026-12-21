@@ -25,7 +25,7 @@ use popkern_blend::{BlendResult, fillet_edges};
 
 fn cube_with_corner_fillets(use_direct_apex: bool, radii: [f64; 3]) -> BlendResult {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex = cube.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = {
         let mut edge_set: std::collections::BTreeSet<EdgeHandle> =

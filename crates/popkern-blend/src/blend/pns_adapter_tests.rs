@@ -140,15 +140,13 @@ fn paired_position_endpoints_match_arc_start_and_bridge_end() {
 
 #[test]
 fn surface_aware_adapter_falls_back_gracefully_on_empty_brep() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
     // Surface lookups are soft: when a segment's surface can't be
     // resolved the adapter falls back to placeholder derivatives
     // (rather than hard-failing). With an empty BRep / empty fillet
     // list this means every sector uses the fallback path.
     let bb = synth_blend_boundary(3, 1.0);
-    let tol = Tolerance::default();
-    let brep = BRep::new(tol);
+    let brep = BRep::new();
     let fillets: Vec<crate::fillet_surface::FilletSurfaceResult> = vec![];
     let result = super::pns_adapter::blend_boundary_to_pns_ring_with_surfaces(&bb, &fillets, &brep);
     let ring = result.expect("soft fallback should produce a ring");
@@ -164,7 +162,7 @@ fn surface_aware_derivs_are_perpendicular_to_curve_tangents() {
     // product with (0,0,1) ≈ 0).
     use popkern_core::geometry::Vec3;
     use popkern_core::geometry::surface::SurfaceGeometry;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     let n_fillets = 3;
@@ -172,8 +170,7 @@ fn surface_aware_derivs_are_perpendicular_to_curve_tangents() {
     // Override segments to reference fillet_index 0..n_fillets and
     // the same FaceHandle — we'll build fillet_surfaces as planes
     // and set up a BRep with that face.
-    let tol = Tolerance::default();
-    let brep = BRep::new(tol);
+    let brep = BRep::new();
 
     // Every fillet surface = plane z=0 with normal +z.
     let plane = SurfaceGeometry::Plane {
@@ -241,7 +238,7 @@ fn surface_aware_derivs_point_into_the_cap_like_the_placeholder() {
     use popkern_core::geometry::Vec3;
     use popkern_core::geometry::gregory::hub_from_boundary;
     use popkern_core::geometry::surface::SurfaceGeometry;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     let n_fillets = 4;
@@ -273,7 +270,7 @@ fn surface_aware_derivs_point_into_the_cap_like_the_placeholder() {
             curve,
         };
     }
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let surface_ring =
         super::pns_adapter::blend_boundary_to_pns_ring_with_surfaces(&bb, &fillets, &brep)
             .expect("planar supports resolve");

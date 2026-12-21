@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn repair_gap_on_valid_cube_is_noop() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge = brep.edges.keys().next().unwrap();
         let result = repair_gap(
@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn repair_all_gaps_on_valid_cube_returns_empty() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let results = repair_all_gaps(&mut brep, GapRepairStrategy::GeometricAdjustment, &tol);
         assert!(
@@ -262,7 +262,7 @@ mod tests {
 
     #[test]
     fn tolerance_absorption_sets_edge_tolerance() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge = brep.edges.keys().next().unwrap();
         // A valid cube has no curve-vertex gap, so no tolerance will be set
@@ -285,7 +285,7 @@ mod tests {
         // This test verifies the function doesn't panic on a valid cube.
         // Real gap-closing is tested when we have a BRep with an
         // actual curve-vertex mismatch (e.g. from an import).
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge = brep.edges.keys().next().unwrap();
         let result = repair_gap(
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn invalid_edge_returns_error() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let bogus = EdgeHandle::default();
         let tol = Tolerance::default();
         let result = repair_gap(
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn no_curve_edge_returns_zero_gap() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge = brep.edges.keys().next().unwrap();
         // Remove the curve to test the no-geometry path.
@@ -336,7 +336,7 @@ mod tests {
 
     #[test]
     fn tolerance_absorption_on_gapped_edge() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         // Find an edge with a curve and introduce a gap by moving a vertex.
         let edge_h = brep
@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn geometric_adjustment_on_gapped_edge() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge_h = brep
             .edges
@@ -411,7 +411,7 @@ mod tests {
 
     #[test]
     fn repair_all_gaps_finds_gapped_edges() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         // Introduce gaps on multiple edges.
         let edge_handles: Vec<EdgeHandle> = brep
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn geometric_adjustment_moves_end_vertex_when_gap_at_end() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let edge_h = brep
             .edges

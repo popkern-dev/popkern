@@ -35,7 +35,7 @@ fn cube_corner_with_retry(
     strict: bool,
     serving_self_intersection_retry: bool,
 ) -> Result<BlendResult, BlendError> {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()

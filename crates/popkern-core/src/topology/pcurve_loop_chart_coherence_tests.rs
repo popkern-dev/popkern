@@ -5,7 +5,6 @@
 use crate::geometry::pcurve::{Pcurve, PcurveGeometry};
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
 use std::f64::consts::TAU;
 
@@ -62,7 +61,7 @@ fn loop_chain_gaps(brep: &BRep, fh: FaceHandle) -> (f64, f64) {
 /// below its loop-mates.)
 #[test]
 fn direct_face_recompute_restores_loop_branch_coherence() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     let fh = lateral_face(&brep);
     let hes = outer_loop_half_edges(&brep, fh);
     // Push one loop member a whole period out of its loop's branch.
@@ -103,7 +102,7 @@ fn direct_face_recompute_restores_loop_branch_coherence() {
 /// periodicity, never 3-D consistency.
 #[test]
 fn v_axis_closure_rechains_torus_loop() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     let fh = lateral_face(&brep);
     if let Some(sof) = brep.faces[fh].surface.as_mut() {
         sof.geometry = SurfaceGeometry::Torus {
@@ -150,7 +149,7 @@ fn v_axis_closure_rechains_torus_loop() {
 /// authored pcurve degree-1 ↔ degree-3 (double_boss_plate).
 #[test]
 fn seam_hover_axial_edge_classifies_iso_line() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     let fh = lateral_face(&brep);
     // The seam edge bounds the lateral face on both sides.
     let seam = brep

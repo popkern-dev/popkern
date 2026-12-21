@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn empty_brep() -> BRep {
-    BRep::new(tol())
+    BRep::new()
 }
 
 // ---------- weld_coincident_vertices ----------
@@ -77,7 +77,7 @@ fn weld_coincident_vertices_leaves_distinct_vertices_alone() {
 
 #[test]
 fn weld_coincident_vertices_unit_cube_unaffected() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let pre = cube.vertices.len();
     let n = cube.weld_coincident_vertices(&tol());
     assert_eq!(n, 0);

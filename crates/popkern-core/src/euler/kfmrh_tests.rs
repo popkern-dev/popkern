@@ -1,10 +1,9 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn kfmrh_merges_shells() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     let mvfs1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
@@ -44,7 +43,7 @@ fn kfmrh_merges_shells() {
 
 #[test]
 fn kfmrh_invalid_face_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.kfmrh(Default::default(), mvfs.face);
     assert!(result.is_err());
@@ -54,7 +53,7 @@ fn kfmrh_invalid_face_handle_fails() {
 
 #[test]
 fn kfmrh_same_shell_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.kfmrh(mvfs1.face, mvfs1.face);
     assert!(result.is_err());
@@ -62,7 +61,7 @@ fn kfmrh_same_shell_fails() {
 
 #[test]
 fn kfmrh_face_with_inner_loops_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs1.vertex, mvfs1.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -96,7 +95,7 @@ fn kfmrh_face_with_inner_loops_fails() {
 
 #[test]
 fn mfkrh_invalid_loop_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.mfkrh(Default::default());
     assert!(result.is_err());
@@ -104,7 +103,7 @@ fn mfkrh_invalid_loop_handle_fails() {
 
 #[test]
 fn mfkrh_outer_loop_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.mfkrh(mvfs.loop_);
     assert!(result.is_err());
@@ -112,7 +111,7 @@ fn mfkrh_outer_loop_fails() {
 
 #[test]
 fn mfkrh_separates_shells() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     let mvfs1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep

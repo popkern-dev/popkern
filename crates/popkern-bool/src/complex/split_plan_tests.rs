@@ -11,8 +11,8 @@ use crate::BoolOperation;
 use crate::error::ContactKind;
 use crate::postprocess::split_pieces::touch_contacts;
 
-fn cube_at(x: f64, y: f64, z: f64, tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn cube_at(x: f64, y: f64, z: f64) -> BRep {
+    BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(x, y, z))
         .expect("placed")
@@ -22,7 +22,7 @@ fn cube_at(x: f64, y: f64, z: f64, tol: Tolerance) -> BRep {
 /// complex split and accepted, every piece valid.
 fn split_union(x: f64, y: f64, z: f64) -> BRep {
     let tol = Tolerance::default();
-    let (a, b) = (cube_at(0.0, 0.0, 0.0, tol), cube_at(x, y, z, tol));
+    let (a, b) = (cube_at(0.0, 0.0, 0.0), cube_at(x, y, z));
     let ix = crate::intersect::find_intersections(&a, &b, &tol).expect("intersections");
     let (body, _) = crate::complex::serve::rescue_split(&a, &b, &ix, BoolOperation::Union, &tol)
         .expect("the split is manifold")

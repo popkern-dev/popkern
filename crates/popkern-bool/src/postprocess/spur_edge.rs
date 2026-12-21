@@ -296,12 +296,14 @@ fn tip_at_chart_singularity(
     // Asked of the chart service in space: the tip within the linear
     // tolerance of a singular row's point (it compared the partials at
     // 1e-6).
-    let descriptor =
-        popkern_core::geometry::chart::ChartDescriptor::of(&surface.geometry, &brep.tolerance);
+    let descriptor = popkern_core::geometry::chart::ChartDescriptor::of(
+        &surface.geometry,
+        &Tolerance::default(),
+    );
     popkern_core::geometry::chart::ops::singular_point_near(
         &descriptor,
         &tip,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )
     .is_some()
 }

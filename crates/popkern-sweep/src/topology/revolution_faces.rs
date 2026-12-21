@@ -247,7 +247,7 @@ pub(crate) fn build_full_revolution_topology(
     let canonical = recognized.iter().all(Option::is_some);
     let sense = sweep_sense(&surfaces[0], axis_origin, &axis_dir);
 
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 

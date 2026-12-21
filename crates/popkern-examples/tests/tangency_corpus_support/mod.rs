@@ -84,9 +84,9 @@ fn box_at(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
     BRep::polygon_frustum(&rect(z0), &rect(z1), tol).expect("box")
 }
 
-fn ball(r: f64, c: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
     moved(
-        BRep::sphere(r, tol).expect("sphere"),
+        BRep::sphere(r).expect("sphere"),
         &Transform3::translation(c.0, c.1, c.2),
     )
 }
@@ -157,7 +157,7 @@ pub fn cases() -> Vec<Case> {
     let inscribed = |tol| {
         (
             box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol),
-            ball(5.0, (5.0, 5.0, 5.0), tol),
+            ball(5.0, (5.0, 5.0, 5.0)),
         )
     };
     vec![
@@ -211,7 +211,7 @@ pub fn cases() -> Vec<Case> {
             build: |tol| {
                 (
                     box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol),
-                    ball(5.0, (5.0, 5.0, 15.0), tol),
+                    ball(5.0, (5.0, 5.0, 15.0)),
                 )
             },
             decline: Empty,
@@ -226,7 +226,7 @@ pub fn cases() -> Vec<Case> {
             build: |tol| {
                 (
                     box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol),
-                    ball(5.0, (5.0, 5.0, 15.0), tol),
+                    ball(5.0, (5.0, 5.0, 15.0)),
                 )
             },
             decline: NonManifold(vec![Point3::new(5.0, 5.0, 10.0)]),
@@ -247,7 +247,7 @@ pub fn cases() -> Vec<Case> {
             build: |tol| {
                 (
                     box_at((-5.0, -5.0, -5.0), (10.0, 10.0, 10.0), tol),
-                    ball(5.0 * 2f64.sqrt(), (0.0, 0.0, 0.0), tol),
+                    ball(5.0 * 2f64.sqrt(), (0.0, 0.0, 0.0)),
                 )
             },
             decline: Body {
@@ -309,7 +309,7 @@ pub fn cases() -> Vec<Case> {
             op: Intersection,
             build: |tol| {
                 let torus = moved(
-                    BRep::torus(5.0, 3.0, tol).expect("torus"),
+                    BRep::torus(5.0, 3.0).expect("torus"),
                     &Transform3::rotation_z(FRAC_PI_2),
                 );
                 (
@@ -331,15 +331,15 @@ pub fn cases() -> Vec<Case> {
         Case {
             name: "ice-cream-cone",
             op: Union,
-            build: |tol| {
+            build: |_tol| {
                 let cone = moved(
                     moved(
-                        BRep::cone(12.0, 16.0, tol).expect("cone"),
+                        BRep::cone(12.0, 16.0).expect("cone"),
                         &Transform3::rotation_x(PI),
                     ),
                     &Transform3::translation(0.0, 0.0, -9.0),
                 );
-                (ball(15.0, (0.0, 0.0, 0.0), tol), cone)
+                (ball(15.0, (0.0, 0.0, 0.0)), cone)
             },
             decline: Body {
                 volume: 15_079.644_737_231_007,
@@ -362,7 +362,7 @@ pub fn cases() -> Vec<Case> {
             build: |tol| {
                 (
                     box_at((0.0, 0.0, 0.0), (20.0, 20.0, 5.0), tol),
-                    ball(4.0, (16.0, 10.0, 5.0), tol),
+                    ball(4.0, (16.0, 10.0, 5.0)),
                 )
             },
             decline: Body {
@@ -382,7 +382,7 @@ pub fn cases() -> Vec<Case> {
             op: Subtraction,
             build: |tol| {
                 (
-                    ball(5.0, (0.0, 0.0, 0.0), tol),
+                    ball(5.0, (0.0, 0.0, 0.0)),
                     half_space((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 20.0, tol),
                 )
             },
@@ -404,12 +404,12 @@ pub fn cases() -> Vec<Case> {
 
 /// Viviani's operands, the ball's poles on the y axis and its seam
 /// through (−10, 0, 0), the cylinder's seam on its side at x = 0.
-fn viviani(tol: Tolerance) -> (BRep, BRep) {
+fn viviani(_tol: Tolerance) -> (BRep, BRep) {
     // The sphere's poles are on z and its seam at +x: turn z onto y
     // (poles at ±y), then a half turn about y (seam through −x).
     let ball = moved(
         moved(
-            BRep::sphere(10.0, tol).expect("sphere"),
+            BRep::sphere(10.0).expect("sphere"),
             &Transform3::rotation_x(-FRAC_PI_2),
         ),
         &Transform3::rotation_y(PI),
@@ -418,7 +418,7 @@ fn viviani(tol: Tolerance) -> (BRep, BRep) {
     // about its axis puts the seam at −x, then move it to x = 5.
     let rod = moved(
         moved(
-            BRep::cylinder(5.0, 24.0, tol).expect("cylinder"),
+            BRep::cylinder(5.0, 24.0).expect("cylinder"),
             &Transform3::rotation_z(PI),
         ),
         &Transform3::translation(5.0, 0.0, -12.0),

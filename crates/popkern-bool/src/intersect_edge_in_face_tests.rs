@@ -10,14 +10,14 @@ use super::recover_edge_in_face_records;
 use crate::intersect::{IntersectionRecord, compute_face_aabbs};
 
 /// The box [x0,x1]×[y0,y1]×[z0,z1].
-fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn block(lo: (f64, f64, f64), hi: (f64, f64, f64)) -> BRep {
     let profile = [
         Point3::new(lo.0, lo.1, lo.2),
         Point3::new(hi.0, lo.1, lo.2),
         Point3::new(hi.0, hi.1, lo.2),
         Point3::new(lo.0, hi.1, lo.2),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), hi.2 - lo.2, tol).expect("block")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), hi.2 - lo.2).expect("block")
 }
 
 /// The planar face through `p` whose plane normal is ±`axis`.
@@ -60,8 +60,8 @@ fn recover(a: &BRep, b: &BRep, records: &mut Vec<IntersectionRecord>, tol: &Tole
 #[test]
 fn the_span_of_an_edge_inside_a_face_is_imprinted_between_its_boundary_crossings() {
     let tol = Tolerance::default();
-    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0), tol);
-    let b = block((1.0, 0.5, -1.0), (3.0, 1.5, 0.0), tol);
+    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0));
+    let b = block((1.0, 0.5, -1.0), (3.0, 1.5, 0.0));
     let mut records = Vec::new();
     recover(&a, &b, &mut records, &tol);
 
@@ -132,8 +132,8 @@ fn the_span_of_an_edge_inside_a_face_is_imprinted_between_its_boundary_crossings
 #[test]
 fn an_edge_along_the_faces_own_boundary_is_not_imprinted() {
     let tol = Tolerance::default();
-    let a = block((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), tol);
-    let b = block((1.0, 0.0, -1.0), (2.0, 1.0, 0.0), tol);
+    let a = block((0.0, 0.0, 0.0), (1.0, 1.0, 1.0));
+    let b = block((1.0, 0.0, -1.0), (2.0, 1.0, 0.0));
     let mut records = Vec::new();
     recover(&a, &b, &mut records, &tol);
     assert!(records.is_empty(), "{records:#?}");
@@ -144,8 +144,8 @@ fn an_edge_along_the_faces_own_boundary_is_not_imprinted() {
 #[test]
 fn an_edge_whose_curve_misses_its_vertices_is_not_read() {
     let tol = Tolerance::default();
-    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0), tol);
-    let mut b = block((1.0, 0.5, -1.0), (3.0, 1.5, 0.0), tol);
+    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0));
+    let mut b = block((1.0, 0.5, -1.0), (3.0, 1.5, 0.0));
     for (_, v) in &mut b.vertices {
         v.position = v.position + Vec3::new(10.0, 0.0, 0.0);
     }
@@ -166,13 +166,13 @@ fn an_edge_whose_curve_misses_its_vertices_is_not_read() {
 #[test]
 fn a_record_of_either_face_along_the_edge_covers_it() {
     let tol = Tolerance::default();
-    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0), tol);
+    let a = block((0.0, 0.0, 0.0), (2.0, 2.0, 1.0));
     let profile = [
         Point3::new(0.5, 0.5, -1.0),
         Point3::new(1.5, 0.5, -1.0),
         Point3::new(1.0, 0.5, 0.0),
     ];
-    let wedge = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 1.0, tol).expect("wedge");
+    let wedge = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 1.0).expect("wedge");
     let along_ridge = |r: &IntersectionRecord| {
         runs_between(r, Point3::new(1.0, 0.5, 0.0), Point3::new(1.0, 1.5, 0.0))
     };

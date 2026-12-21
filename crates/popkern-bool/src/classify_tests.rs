@@ -59,7 +59,7 @@ fn ray_parallel_to_slab_outside_misses() {
 // -- point_in_solid
 
 fn unit_cube_with_aabbs() -> (BRep, Vec<(FaceHandle, Aabb)>) {
-    let cube = BRep::unit_cube(tol()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let aabbs = crate::intersect::compute_face_aabbs(&cube);
     (cube, aabbs)
 }
@@ -100,7 +100,7 @@ fn point_negative_outside_unit_cube() {
 
 #[test]
 fn pick_sample_point_on_cube_face_is_inside_bbox() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for fh in cube.faces.keys() {
         let pt = pick_sample_point(&cube, fh);
         assert!(pt.x >= -0.1 && pt.x <= 1.1, "x out of range: {}", pt.x);
@@ -113,7 +113,7 @@ fn pick_sample_point_on_cube_face_is_inside_bbox() {
 
 #[test]
 fn face_parameter_range_is_finite_for_cube() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for fh in cube.faces.keys() {
         let ((u_min, u_max), (v_min, v_max)) = face_parameter_range(&cube, fh);
         assert!(u_min.is_finite(), "u_min not finite");
@@ -128,7 +128,7 @@ fn face_parameter_range_is_finite_for_cube() {
 #[test]
 fn face_parameter_range_face_with_no_surface_returns_default() {
     use popkern_core::topology::{Face, HalfEdgeHandle, Loop};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Create a face with no surface.
     let loop_h = brep.loops.insert(Loop {
         half_edge: HalfEdgeHandle::default(),

@@ -34,7 +34,7 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)
 fn render_pk326_mixed_corner_bodies() {
     // L-bracket outward: saddle corners at the reflex-edge endpoints —
     // the two top-edge strips trim each other along an ellipse.
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let lo = offset_solid(&lb, 0.1, &ShellOptions::default(), tol()).unwrap();
     render(
         &lo.brep,
@@ -67,13 +67,13 @@ fn render_pk326_mixed_corner_bodies() {
 
     // Dilated cone: sphere apex cap tangent to the offset cone along
     // an exact circle, torus base rim.
-    let cone = BRep::cone(1.0, 1.5, tol()).unwrap();
+    let cone = BRep::cone(1.0, 1.5).unwrap();
     let oc = offset_solid(&cone, 0.15, &ShellOptions::default(), tol()).unwrap();
     render(&oc.brep, "cone_apex_cap", (2.8, 2.2, 2.6), (0.0, 0.0, 0.8));
 
     // Open-sheet thicken: rounded outer skin with rim arc corners,
     // flat rim walls.
-    let sheet = open_sheet(tol()).unwrap().brep;
+    let sheet = open_sheet().unwrap().brep;
     let ts = thicken(&sheet, 0.08, &ShellOptions::default(), tol()).unwrap();
     render(
         &ts.brep,
@@ -84,7 +84,7 @@ fn render_pk326_mixed_corner_bodies() {
 
     // PK-340: outward shell with an opening — rounded moved skin, arc
     // rim corners, planar sector walls at the opening.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let os = popkern_shell::shell(
         &cube,

@@ -6,7 +6,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 #[test]
@@ -68,7 +68,7 @@ where
 #[test]
 fn cylinder_lateral_face_area_exact() {
     // r=1, h=2 → lateral area = 2π * r * h = 4π
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
@@ -83,7 +83,7 @@ fn cylinder_lateral_face_area_exact() {
 #[test]
 fn cylinder_lateral_face_area_custom_radius() {
     // r=2.5, h=3.0 → lateral area = 2π * 2.5 * 3.0 = 15π
-    let cyl = BRep::cylinder(2.5, 3.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(2.5, 3.0).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
@@ -98,7 +98,7 @@ fn cylinder_lateral_face_area_custom_radius() {
 #[test]
 fn sphere_face_area_exact() {
     // r=1 → area = 4π
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
@@ -113,7 +113,7 @@ fn sphere_face_area_exact() {
 #[test]
 fn sphere_face_area_custom_radius() {
     // r=2.5 → area = 4π * 2.5² = 25π
-    let sph = BRep::sphere(2.5, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(2.5).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
@@ -128,7 +128,7 @@ fn sphere_face_area_custom_radius() {
 #[test]
 fn cone_lateral_face_area_exact() {
     // r=1, h=1 => lateral area = pi * r * sqrt(r^2 + h^2) = pi * sqrt(2)
-    let cone = BRep::cone(1.0, 1.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 1.0).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&cone, |g| matches!(g, SurfaceGeometry::Cone { .. }))
         .expect("cone lateral face");
@@ -143,7 +143,7 @@ fn cone_lateral_face_area_exact() {
 #[test]
 fn cone_lateral_face_area_custom_params() {
     // r=2, h=3 => lateral area = pi * r * sqrt(r^2 + h^2) = pi * 2 * sqrt(13)
-    let cone = BRep::cone(2.0, 3.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(2.0, 3.0).unwrap();
     let tol = Tolerance::default();
     let face = find_face_by_surface(&cone, |g| matches!(g, SurfaceGeometry::Cone { .. }))
         .expect("cone lateral face");
@@ -162,7 +162,7 @@ fn cone_lateral_face_area_custom_params() {
 #[test]
 fn cylinder_curvature_is_zero_and_reciprocal_radius() {
     // Cylinder r=1: principal curvatures are (0, 1/r) = (0, 1).
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
     let (k_min, k_max) = face_curvature(&cyl, face).unwrap();
@@ -176,7 +176,7 @@ fn cylinder_curvature_is_zero_and_reciprocal_radius() {
 #[test]
 fn cylinder_curvature_custom_radius() {
     // Cylinder r=3: principal curvatures are (0, 1/3).
-    let cyl = BRep::cylinder(3.0, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(3.0, 1.0).unwrap();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
     let (k_min, k_max) = face_curvature(&cyl, face).unwrap();
@@ -190,7 +190,7 @@ fn cylinder_curvature_custom_radius() {
 #[test]
 fn sphere_curvature_both_equal_reciprocal_radius() {
     // Sphere r=1: both principal curvatures = 1/r = 1.
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
     let (k_min, k_max) = face_curvature(&sph, face).unwrap();
@@ -207,7 +207,7 @@ fn sphere_curvature_both_equal_reciprocal_radius() {
 #[test]
 fn sphere_curvature_custom_radius() {
     // Sphere r=5: both principal curvatures = 1/5 = 0.2.
-    let sph = BRep::sphere(5.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(5.0).unwrap();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
     let (k_min, k_max) = face_curvature(&sph, face).unwrap();
@@ -224,7 +224,7 @@ fn sphere_curvature_custom_radius() {
 #[test]
 fn cone_curvature_is_zero_zero() {
     // Cone is a ruled surface — the analytic branch returns (0, 0).
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let face = find_face_by_surface(&cone, |g| matches!(g, SurfaceGeometry::Cone { .. }))
         .expect("cone face");
     let (k_min, k_max) = face_curvature(&cone, face).unwrap();
@@ -237,7 +237,7 @@ fn torus_curvature_via_fundamental_forms() {
     // Torus (R=3, r=1) curvature is computed via the finite-difference path.
     // At the outer equator (u=0, v=0): k_min = 1/(R+r) = 1/4, k_max = 1/r = 1.
     // We get values from the UV centroid of a patch, so just check ordering and sign.
-    let torus = BRep::torus(3.0, 1.0, Tolerance::default()).unwrap();
+    let torus = BRep::torus(3.0, 1.0).unwrap();
     let face = find_face_by_surface(&torus, |g| matches!(g, SurfaceGeometry::Torus { .. }))
         .expect("torus face");
     let (k_min, k_max) = face_curvature(&torus, face).unwrap();
@@ -271,7 +271,7 @@ fn torus_rectangular_patch_area_exact() {
     //       = 1 * pi/2 * |3*(pi/2) + 1*(1-0)|
     //       = pi/2 * (3*pi/2 + 1)
     let tol = Tolerance::default();
-    let torus = BRep::torus(3.0, 1.0, tol).unwrap();
+    let torus = BRep::torus(3.0, 1.0).unwrap();
     // Find a face with both delta_u and delta_v = pi/2 (rectangular patch).
     use crate::face_helpers::pcurve_uv_range;
     use std::f64::consts::PI;
@@ -324,7 +324,7 @@ fn planar_face_at_z(brep: &BRep, z: f64) -> popkern_core::topology::FaceHandle {
 fn disc_cap_bounded_by_one_circle_edge_has_circle_area() {
     // PK-771: a cap whose only boundary is one closed circle edge has
     // a one-vertex "polygon", so the vertex shoelace returned 0.
-    let cyl = BRep::cylinder(1.5, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.5, 2.0).unwrap();
     let tol = Tolerance::default();
     for z in [0.0, 2.0] {
         let area = face_area(&cyl, planar_face_at_z(&cyl, z), &tol).unwrap();
@@ -343,8 +343,8 @@ fn bored_face_area_subtracts_its_circular_holes() {
     // dropped (it returned 1.0).
     use popkern_core::geometry::transform::Transform3;
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let bore = BRep::cylinder(0.15, 3.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let bore = BRep::cylinder(0.15, 3.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .unwrap();

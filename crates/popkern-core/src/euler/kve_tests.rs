@@ -1,7 +1,6 @@
 //! Tests for the `kve` edge-contraction operator.
 
 use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, VertexHandle};
 
 /// Caller-side geometry repair after contraction: move the surviving
@@ -43,7 +42,7 @@ fn rebuild_incident_lines(brep: &mut BRep, vertex: VertexHandle) {
 
 #[test]
 fn kve_contracts_cube_edge() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let (v0, e0, f0) = (cube.vertices.len(), cube.edges.len(), cube.faces.len());
     let he = cube.edges.values().next().unwrap().half_edge;
     let result = cube.kve(he).expect("contract one cube edge");
@@ -66,7 +65,7 @@ fn kve_contracts_cube_edge() {
 
 #[test]
 fn kve_rejects_self_loop_and_small_loops() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     // Contract one edge of a quad face -> that face's loop has 3.
     let face = cube.faces.keys().next().unwrap();
     let l = cube.faces[face].outer_loop;

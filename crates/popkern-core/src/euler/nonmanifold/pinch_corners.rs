@@ -27,6 +27,7 @@
 use super::imprint_edge_pinch::{ANGLE_MARGIN, CUT_FRACTION, Run};
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::geometry::{PortableMath, Vec3};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
 impl BRep {
@@ -127,7 +128,7 @@ impl BRep {
         if !(shortest.is_finite() && shortest > 0.0) {
             return None;
         }
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         // The verdict at scale `s` and each corner's opening there.
         let read = |s: f64| -> Option<(bool, [f64; 2])> {
             // Each chord's direction in the tangent plane and its length.

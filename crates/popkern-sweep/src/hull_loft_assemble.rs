@@ -165,7 +165,7 @@ pub(super) fn assemble(
 ) -> Option<BRep> {
     let lin = tolerance.linear();
     let m = rulings.len();
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     // Vertices, one per distinct point of each section along the cycle.

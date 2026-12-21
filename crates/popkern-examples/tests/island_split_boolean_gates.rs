@@ -40,12 +40,12 @@ fn mesh_stats(brep: &BRep) -> f64 {
 
 #[test]
 fn subtractive_grooved_cylinder_matches_the_additive_construction() {
-    let base = BRep::cylinder(0.5, 1.0, tol()).unwrap();
-    let ring = BRep::cylinder(0.7, 0.1, tol())
+    let base = BRep::cylinder(0.5, 1.0).unwrap();
+    let ring = BRep::cylinder(0.7, 0.1)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, 0.45))
         .unwrap();
-    let plug = BRep::cylinder(0.3, 0.3, tol())
+    let plug = BRep::cylinder(0.3, 0.3)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, 0.35))
         .unwrap();

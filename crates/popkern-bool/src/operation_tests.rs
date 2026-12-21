@@ -33,9 +33,9 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn disjoint_cubes_union_produces_valid_result() {
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
+    let a = BRep::unit_cube().expect("unit cube a");
     let b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(5.0, 0.0, 0.0),
     );
     let result = execute_boolean(BoolOperation::Union, &a, &b, &tol())
@@ -46,9 +46,9 @@ fn disjoint_cubes_union_produces_valid_result() {
 
 #[test]
 fn disjoint_cubes_intersection_is_empty() {
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
+    let a = BRep::unit_cube().expect("unit cube a");
     let b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(5.0, 0.0, 0.0),
     );
     let result = execute_boolean(BoolOperation::Intersection, &a, &b, &tol())
@@ -58,9 +58,9 @@ fn disjoint_cubes_intersection_is_empty() {
 
 #[test]
 fn disjoint_cubes_subtraction_returns_a() {
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
+    let a = BRep::unit_cube().expect("unit cube a");
     let b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(5.0, 0.0, 0.0),
     );
     let result = execute_boolean(BoolOperation::Subtraction, &a, &b, &tol())
@@ -71,8 +71,8 @@ fn disjoint_cubes_subtraction_returns_a() {
 
 #[test]
 fn contained_cube_union_returns_outer() {
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let a = BRep::unit_cube().expect("unit cube a");
+    let b = BRep::unit_cube().expect("unit cube b");
     // Geometry-honest enlargement: vertex translation alone leaves the
     // stored surfaces stale (the classify hit-box gate rightly
     // rejects hits on a surface that no longer matches its face).
@@ -90,8 +90,8 @@ fn contained_cube_union_returns_outer() {
 
 #[test]
 fn contained_cube_intersection_returns_inner() {
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let a = BRep::unit_cube().expect("unit cube a");
+    let b = BRep::unit_cube().expect("unit cube b");
     // Geometry-honest enlargement: vertex translation alone leaves the
     // stored surfaces stale (the classify hit-box gate rightly
     // rejects hits on a surface that no longer matches its face).
@@ -109,8 +109,8 @@ fn contained_cube_intersection_returns_inner() {
 
 #[test]
 fn empty_a_returns_degenerate_input_error() {
-    let a = BRep::new(tol());
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let a = BRep::new();
+    let b = BRep::unit_cube().expect("unit cube b");
     let result = execute_boolean(BoolOperation::Union, &a, &b, &tol());
     assert!(result.is_err(), "empty A should produce an error");
     assert!(
@@ -140,8 +140,8 @@ fn into_error_fallback_when_no_error_set() {
 #[test]
 fn contained_cube_subtraction_a_inside_b_is_empty() {
     // A is inside B → A − B = empty (A is entirely consumed).
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let a = BRep::unit_cube().expect("unit cube a");
+    let b = BRep::unit_cube().expect("unit cube b");
     // Geometry-honest enlargement: vertex translation alone leaves the
     // stored surfaces stale (the classify hit-box gate rightly
     // rejects hits on a surface that no longer matches its face).
@@ -160,8 +160,8 @@ fn contained_cube_subtraction_a_inside_b_is_empty() {
 #[test]
 fn containment_subtraction_creates_hollow() {
     // outer − inner when inner is inside outer = hollow solid.
-    let outer = BRep::unit_cube(tol()).expect("outer cube");
-    let mut inner = BRep::unit_cube(tol()).expect("inner cube");
+    let outer = BRep::unit_cube().expect("outer cube");
+    let mut inner = BRep::unit_cube().expect("inner cube");
     for (_, v) in &mut inner.vertices {
         v.position = popkern_core::geometry::Point3::new(
             v.position.x * 0.6 + 0.2,
@@ -178,7 +178,7 @@ fn containment_subtraction_creates_hollow() {
 #[test]
 fn reverse_containment_union_returns_outer() {
     // B is inside A → union is just A.
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
+    let a = BRep::unit_cube().expect("unit cube a");
     // Geometry-honest enlargement: vertex translation alone leaves the
     // stored surfaces stale (the classify hit-box gate rightly
     // rejects hits on a surface that no longer matches its face).
@@ -189,7 +189,7 @@ fn reverse_containment_union_returns_outer() {
             -1.0, -1.0, -1.0,
         ))
         .unwrap();
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let b = BRep::unit_cube().expect("unit cube b");
     let result = execute_boolean(BoolOperation::Union, &a, &b, &tol())
         .expect("reverse containment union should succeed");
     assert_eq!(result.faces.len(), 6);
@@ -198,7 +198,7 @@ fn reverse_containment_union_returns_outer() {
 #[test]
 fn reverse_containment_intersection_returns_inner() {
     // B is inside A → intersection is B.
-    let a = BRep::unit_cube(tol()).expect("unit cube a");
+    let a = BRep::unit_cube().expect("unit cube a");
     // Geometry-honest enlargement: vertex translation alone leaves the
     // stored surfaces stale (the classify hit-box gate rightly
     // rejects hits on a surface that no longer matches its face).
@@ -209,7 +209,7 @@ fn reverse_containment_intersection_returns_inner() {
             -1.0, -1.0, -1.0,
         ))
         .unwrap();
-    let b = BRep::unit_cube(tol()).expect("unit cube b");
+    let b = BRep::unit_cube().expect("unit cube b");
     let result = execute_boolean(BoolOperation::Intersection, &a, &b, &tol())
         .expect("reverse containment intersection should succeed");
     assert_eq!(result.faces.len(), 6);
@@ -221,11 +221,11 @@ fn a_hollow_solids_void_faces_are_winding_honest_and_face_the_void() {
     // their flags were flipped, so every void face read winding-dishonest.
     use crate::error::PointClassification;
     use popkern_core::geometry::{Point3, Transform3};
-    let outer = BRep::unit_cube(tol())
+    let outer = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::scale_uniform(3.0))
         .unwrap();
-    let inner = BRep::unit_cube(tol())
+    let inner = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(1.0, 1.0, 1.0))
         .unwrap();

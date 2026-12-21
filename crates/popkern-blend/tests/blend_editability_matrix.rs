@@ -38,7 +38,7 @@ fn cylinder_faces(brep: &BRep) -> Vec<FaceHandle> {
 /// full cycle is a HARD GATE.
 #[test]
 fn cylinder_family_round_trips() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let pre_faces = brep.faces.len();
     let edge = brep.edges.keys().next().unwrap();
     let result = fillet_edges(
@@ -102,7 +102,7 @@ fn cylinder_family_round_trips() {
 /// the identify/modify/unfillet behavior on the sphere-cap family.
 #[test]
 fn sphere_cap_family_cycle_measured() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Three edges meeting at one vertex, equal radii.
     let mut chosen = Vec::new();
     'outer: for (v, _) in brep.vertices.iter() {
@@ -178,8 +178,7 @@ fn outward_cube_single_edge_fillet_weld_measured() {
         Point3::new(1.0, 1.0, 0.0),
         Point3::new(0.0, 1.0, 0.0),
     ];
-    let brep =
-        BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 1.0, default_tol()).expect("outward cube");
+    let brep = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("outward cube");
     let pristine_opens = mesh_gauges::welded_open_edges(&brep);
     eprintln!("[editability] outward cube pristine opens = {pristine_opens}");
     // PK-149: prism constructor authors planar pcurves, so its raw
@@ -218,7 +217,7 @@ fn outward_cube_single_edge_fillet_weld_measured() {
 /// restored edge).
 #[test]
 fn sphere_cap_modify_and_unfillet_measured() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut chosen = Vec::new();
     'outer: for (v, _) in brep.vertices.iter() {
         chosen.clear();
@@ -287,7 +286,7 @@ fn sphere_cap_modify_and_unfillet_measured() {
 /// the cap, measured.
 #[test]
 fn pyramid4_apex_family_measured() {
-    let brep = BRep::square_pyramid(2.0, 1.5, default_tol()).unwrap();
+    let brep = BRep::square_pyramid(2.0, 1.5).unwrap();
     // The four lateral edges meet at the apex.
     let apex = brep
         .vertices

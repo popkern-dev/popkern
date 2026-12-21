@@ -35,7 +35,7 @@ fn cos_line(p0: Point3, p1: Point3) -> CurveOnSurface {
 #[test]
 fn face_vertex_positions_loop_not_in_brep_returns_empty() {
     use popkern_core::topology::{Face, LoopHandle, ShellHandle};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Use a default LoopHandle that is NOT inserted into brep.loops.
     let face_h = brep.faces.insert(Face {
         outer_loop: LoopHandle::default(), // not in brep.loops → None branch
@@ -59,7 +59,7 @@ fn face_vertex_positions_loop_not_in_brep_returns_empty() {
 #[test]
 fn clip_curve_to_single_face_degenerate_face_no_panic() {
     // Face with only 2 vertices (no polygon — spur edge).
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let _mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -74,7 +74,7 @@ fn clip_curve_to_single_face_degenerate_face_no_panic() {
 #[test]
 fn clip_curve_to_single_face_off_plane_returns_none() {
     // Square face in z=0 plane.
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -97,7 +97,7 @@ fn clip_curve_to_single_face_off_plane_returns_none() {
 #[test]
 fn clip_curve_to_faces_curve_misses_face_b_returns_none() {
     // face_a: square [0,1]×[0,1] in z=0
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs_a = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_a");
     let mev1 = brep_a
         .mev_at_vertex(mvfs_a.vertex, mvfs_a.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -114,7 +114,7 @@ fn clip_curve_to_faces_curve_misses_face_b_returns_none() {
     let face_a = mef_a.face;
 
     // face_b: square [3,4]×[0,1] — far from face_a
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs_b = brep_b.mvfs(Point3::new(3.0, 0.0, 0.0)).expect("mvfs_b");
     let mev4 = brep_b
         .mev_at_vertex(mvfs_b.vertex, mvfs_b.loop_, Point3::new(4.0, 0.0, 0.0))
@@ -147,7 +147,7 @@ fn clip_curve_to_faces_curve_misses_face_b_returns_none() {
 #[test]
 fn clip_line_to_face_diagonal_outside_polygon_hits_early_exit() {
     // face: [0,1]×[0,1] square in z=0
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_a
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -164,7 +164,7 @@ fn clip_line_to_face_diagonal_outside_polygon_hits_early_exit() {
     let face_a = mef_a.face;
 
     // face_b: duplicate structure so clip_curve_to_faces has a valid second face.
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs_b = brep_b.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_b");
     let mev4 = brep_b
         .mev_at_vertex(mvfs_b.vertex, mvfs_b.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -198,7 +198,7 @@ fn clip_line_to_face_diagonal_outside_polygon_hits_early_exit() {
 #[test]
 fn clip_line_to_face_tangent_to_corner_hits_post_loop_check() {
     // face: [0,1]×[0,1] square in z=0
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_a
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -214,7 +214,7 @@ fn clip_line_to_face_tangent_to_corner_hits_post_loop_check() {
         .expect("mef_a");
     let face_a = mef_a.face;
 
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs_b = brep_b.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_b");
     let mev4 = brep_b
         .mev_at_vertex(mvfs_b.vertex, mvfs_b.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -249,7 +249,7 @@ fn clip_line_to_face_tangent_to_corner_hits_post_loop_check() {
 #[test]
 fn clip_curve_to_faces_disjoint_ranges_returns_none() {
     // face_a: [0, 0.4]×[0,1] in z=0
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs_a = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_a");
     let mev1 = brep_a
         .mev_at_vertex(mvfs_a.vertex, mvfs_a.loop_, Point3::new(0.4, 0.0, 0.0))
@@ -266,7 +266,7 @@ fn clip_curve_to_faces_disjoint_ranges_returns_none() {
     let face_a = mef_a.face;
 
     // face_b: [0.6, 1.0]×[0,1] in z=0
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs_b = brep_b.mvfs(Point3::new(0.6, 0.0, 0.0)).expect("mvfs_b");
     let mev4 = brep_b
         .mev_at_vertex(mvfs_b.vertex, mvfs_b.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -297,7 +297,7 @@ fn clip_curve_to_faces_disjoint_ranges_returns_none() {
 
 #[test]
 fn face_uv_boundary_returns_pcurves_for_cube() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
     let boundary = super::face_uv_boundary(&cube, face);
     assert!(
@@ -311,7 +311,7 @@ fn face_uv_boundary_returns_pcurves_for_cube() {
 #[test]
 fn face_uv_boundary_returns_none_without_pcurves() {
     // Build a face with no pcurves (manual Euler ops, no surface geometry).
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -334,7 +334,7 @@ fn face_uv_boundary_returns_none_without_pcurves() {
 
 #[test]
 fn find_uv_crossings_detects_diagonal_through_cube_face() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
 
     // Get the face's UV boundary to understand the UV domain.
@@ -369,7 +369,7 @@ fn find_uv_crossings_detects_diagonal_through_cube_face() {
 
 #[test]
 fn find_uv_crossings_outside_face_returns_empty() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
 
     // UV curve far outside the face's UV domain.

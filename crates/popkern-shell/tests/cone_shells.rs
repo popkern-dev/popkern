@@ -15,7 +15,7 @@ fn outward_cone_shell_serves_clean_with_honest_pcurves() {
     // canonical-backward rim (OpenCASCADE: 0.766 vs popkern 0.783; now
     // equal to 1e-10).
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let brep = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cone(1.0, 2.0).unwrap();
     let base_cap = brep
         .faces
         .iter()

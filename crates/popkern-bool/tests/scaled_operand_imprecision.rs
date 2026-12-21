@@ -20,13 +20,7 @@ fn unit_box(at: Point3) -> BRep {
         Point3::new(at.x + 1.0, at.y + 1.0, at.z),
         Point3::new(at.x, at.y + 1.0, at.z),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("box")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("box")
 }
 
 #[test]

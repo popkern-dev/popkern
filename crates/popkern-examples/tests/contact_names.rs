@@ -25,11 +25,11 @@ const GENERAL: BoolOptions = BoolOptions {
 
 /// A ball of radius `r` turned so no pole or seam lies at its bottom,
 /// its bottom at `(x, y, z)`.
-fn ball(r: f64, at: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn ball(r: f64, at: (f64, f64, f64)) -> BRep {
     let turn =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 1.0)
             .expect("axis");
-    BRep::sphere(r, tol)
+    BRep::sphere(r)
         .and_then(|b| b.transform(&turn))
         .and_then(|b| b.transform(&Transform3::translation(at.0, at.1, at.2 + r)))
         .expect("ball")
@@ -69,12 +69,12 @@ fn named(mut body: BRep, op: u64) -> BRep {
 
 fn ball_on_cube(x: f64, y: f64, scheme: u32) -> BRep {
     let tol = Tolerance::default();
-    let cube = named(BRep::unit_cube(tol).expect("cube"), 1);
+    let cube = named(BRep::unit_cube().expect("cube"), 1);
     let mut ctx = TrackingContext::new(OperationId(7)).with_naming_scheme(scheme);
     boolean_with_options(
         BoolOperation::Union,
         cube,
-        named(ball(0.25, (x, y, 1.0), tol), 2),
+        named(ball(0.25, (x, y, 1.0)), 2),
         tol,
         Some(&mut ctx),
         &GENERAL,
@@ -166,7 +166,7 @@ fn a_contact_on_an_edge_names_the_edge_pieces_too() {
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 1.0)
             .expect("axis");
     let one = || {
-        BRep::sphere(1.0, tol)
+        BRep::sphere(1.0)
             .and_then(|b| b.transform(&turn))
             .expect("ball")
     };
@@ -203,10 +203,10 @@ fn a_contact_on_an_edge_names_the_edge_pieces_too() {
 fn a_contact_curve_is_named_a_contact_under_scheme_seven() {
     let tol = Tolerance::default();
     for (scheme, want) in [(7, RoleCategory::Contact), (6, RoleCategory::Intersection)] {
-        let cube = named(BRep::unit_cube(tol).expect("cube"), 1);
+        let cube = named(BRep::unit_cube().expect("cube"), 1);
         // Turned about its axis so its seam is off the contact line (an
         // edge on the line descends from the seam, `Modified`).
-        let rod = BRep::cylinder(0.25, 0.6, tol)
+        let rod = BRep::cylinder(0.25, 0.6)
             .and_then(|c| c.transform(&Transform3::rotation_z(0.7)))
             .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
             .and_then(|c| c.transform(&Transform3::translation(0.2, 0.5, 1.25)))

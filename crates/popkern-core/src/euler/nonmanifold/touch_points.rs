@@ -22,6 +22,7 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::geometry::{Point3, Vec3};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 /// Stations per edge.
@@ -38,7 +39,7 @@ impl BRep {
         ends_too: bool,
         plan: &mut TouchPlan,
     ) {
-        let tol = self.tolerance.linear();
+        let tol = Tolerance::default().linear();
         let Some(surface) = self.faces.get(g).and_then(|x| x.surface.as_ref()) else {
             return;
         };

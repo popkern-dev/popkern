@@ -10,9 +10,9 @@ use popkern_core::topology::BRep;
 #[test]
 fn a_balls_hole_tells_its_flag() {
     let tol = Tolerance::default();
-    let ball = BRep::sphere(1.0, tol).unwrap();
+    let ball = BRep::sphere(1.0).unwrap();
     // A square pocket in the side away from the ball's seam.
-    let peg = BRep::unit_cube(tol)
+    let peg = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .unwrap()

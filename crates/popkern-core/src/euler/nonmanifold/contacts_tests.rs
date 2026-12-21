@@ -1,11 +1,6 @@
 use super::*;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::BodyKind;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -13,7 +8,7 @@ fn assert_valid(body: &BRep, what: &str) {
 }
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -72,7 +67,7 @@ impl BRep {
 
 /// `bodies` appended into one body and glued where they touch.
 fn reglued(bodies: &[BRep]) -> BRep {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     for b in bodies {
         body.append_body(b);
     }

@@ -33,7 +33,7 @@ struct SampleAgreement {
 fn fillet_mixed_corner(
     use_biquintic_full: bool,
 ) -> (BRep, Vec<popkern_core::topology::FaceHandle>) {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

@@ -13,6 +13,7 @@
 //! face lying on another body's face (a coincident patch) is not
 //! decided here: it declines, and the caller falls back.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, Partition};
@@ -43,7 +44,7 @@ fn run_curve_along(body: &mut BRep, h: popkern_core::topology::HalfEdgeHandle) {
     let at = |t: f64| curve.geometry.point_at(t);
     let (a, b) = (at(curve.t_start), at(curve.t_end));
     let origin = body.vertices[he.origin].position;
-    let reversed = if a.distance_to(&b) > body.tolerance.linear() {
+    let reversed = if a.distance_to(&b) > Tolerance::default().linear() {
         origin.distance_to(&b) < origin.distance_to(&a)
     } else {
         // Closed: compare the curve's first step with the half-edge's.
@@ -182,7 +183,7 @@ impl Partition {
             }
         }
         if kept == 0 {
-            return Ok(BRep::new(self.tolerance));
+            return Ok(BRep::new());
         }
         let operands: Vec<&BRep> = self.bodies.iter().collect();
         let mut carried = crate::serve_region::Carried::default();

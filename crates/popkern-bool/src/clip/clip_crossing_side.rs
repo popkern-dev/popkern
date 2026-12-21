@@ -226,7 +226,8 @@ pub(super) fn certified_clip(
     if is_closed || crossings.len() < 3 {
         return None;
     }
-    let sides = EdgeSides::new(brep, face, curve_uv, crossings, &brep.tolerance)?;
+    let kernel = Tolerance::default();
+    let sides = EdgeSides::new(brep, face, curve_uv, crossings, &kernel)?;
     let (t0, t1) = curve_uv.parameter_range();
     let mut ts: Vec<f64> = vec![t0];
     for (k, c) in crossings.iter().enumerate() {
@@ -323,7 +324,7 @@ impl<'a> Containment<'a> {
             edges.push(super::clip_crossing_reports::tight_nurbs(
                 pc,
                 surface,
-                &brep.tolerance,
+                &Tolerance::default(),
             ));
         }
         let band = super::clip_uv_band::UvBand::of(brep, face, curve_uv);
@@ -352,7 +353,7 @@ impl<'a> Containment<'a> {
                 self.brep,
                 self.face,
                 q,
-                &self.brep.tolerance,
+                &Tolerance::default(),
                 POLYGON_DENSITY,
             ),
         )

@@ -33,7 +33,11 @@ pub(super) struct StoredBRep {
     regions: SlotMap<RegionHandle, Region>,
     #[serde(default)]
     outside: RegionHandle,
-    tolerance: Tolerance,
+    /// Retired (FD3): a body's own resolution. A stored value coarser
+    /// than the kernel's becomes explicit stamps on the entities that
+    /// read it by default, so no sloppiness is lost.
+    #[serde(default)]
+    tolerance: Option<Tolerance>,
     #[serde(default)]
     name_pool: NamePool,
     #[serde(default)]
@@ -66,7 +70,7 @@ pub(super) struct StoredBRep {
 
 impl From<StoredBRep> for BRep {
     fn from(s: StoredBRep) -> Self {
-        let mut b = BRep::new(s.tolerance);
+        let mut b = BRep::new();
         b.vertices = s.vertices;
         b.half_edges = s.half_edges;
         b.edges = s.edges;
@@ -83,6 +87,9 @@ impl From<StoredBRep> for BRep {
         b.surface_boundary_audit_events = s.surface_boundary_audit_events;
         b.face_use_pcurves = s.face_use_pcurves;
         b.derive_regions();
+        if let Some(stored) = s.tolerance {
+            b.stamp_defaults_at(stored.linear());
+        }
         b.tolerance_contract = s.tolerance_contract;
         b.settle_legacy_tolerances();
         b

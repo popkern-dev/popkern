@@ -9,7 +9,7 @@ fn open_rung_is_a_clean_noop() {
     };
     use crate::types::{FilletRadius, FilletSpec};
 
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let mut surfaces = build_fillet_surfaces(&cube, &edges, radius);

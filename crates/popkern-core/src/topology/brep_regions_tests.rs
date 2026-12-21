@@ -1,9 +1,8 @@
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, RegionKind};
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 /// A cube is one solid region bounded by one face set, its faces
@@ -40,7 +39,7 @@ fn a_cube_is_a_solid_region_inside_the_outside() {
 /// outside; a further shell bounds a cavity, a void region of its own.
 #[test]
 fn a_further_shell_of_a_solid_bounds_a_cavity() {
-    let mut body = BRep::new(Tolerance::default());
+    let mut body = BRep::new();
     let (region, outer) = body.add_solid_region(FaceHandle::default());
     let cavity = body.add_region_shell(region, FaceHandle::default());
     assert_eq!(body.region_outer_shell(region), Some(outer.back));
@@ -55,7 +54,7 @@ fn a_further_shell_of_a_solid_bounds_a_cavity() {
 /// A shell of the outside holds a sheet: both sides of its faces.
 #[test]
 fn a_void_regions_shell_holds_both_sides() {
-    let mut body = BRep::new(Tolerance::default());
+    let mut body = BRep::new();
     let outside = body.outside;
     let sides = body.add_region_shell(outside, FaceHandle::default());
     assert_eq!(sides.back, sides.front);

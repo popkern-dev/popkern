@@ -1,13 +1,8 @@
 use super::*;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -103,7 +98,7 @@ fn an_internal_face_is_tagged_and_bounds_both_solids() {
 /// point; a face-less body has no triangles.
 #[test]
 fn wires_and_acorns_mesh_as_polylines_and_points() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let out = body.outside;
     let a = body
         .make_acorn(out, Point3::new(0.0, 0.0, 0.0))

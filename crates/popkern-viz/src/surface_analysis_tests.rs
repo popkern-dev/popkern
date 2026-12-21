@@ -3,7 +3,6 @@
 //! produce the expected image structure.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn diverging_palette_endpoints_and_center() {
@@ -35,8 +34,7 @@ fn robust_range_ignores_spikes_and_flat_bulk() {
 
 #[test]
 fn sphere_zebra_has_both_bands_and_curvature_is_uniform_red() {
-    let tol = Tolerance::default();
-    let brep = popkern_core::topology::BRep::sphere(0.8, tol).expect("sphere");
+    let brep = popkern_core::topology::BRep::sphere(0.8).expect("sphere");
     let mesh =
         popkern_mesh::tessellate(&brep, &popkern_mesh::TessellationOptions::default()).expect("m");
     let camera = Camera::default();

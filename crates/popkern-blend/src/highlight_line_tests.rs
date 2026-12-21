@@ -14,7 +14,7 @@ fn tol() -> Tolerance {
 /// high-N·H region and produce contours.
 #[test]
 fn highlight_lines_on_plane_face_returns_lines() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let any_face = cube.faces.keys().next().unwrap();
 
     let report = highlight_lines_on_face(
@@ -38,7 +38,7 @@ fn highlight_lines_on_plane_face_returns_lines() {
 /// than panicking.
 #[test]
 fn highlight_lines_missing_face_returns_empty_report() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Invent a dead face handle by pulling a real one and then using
     // its default-constructed counterpart.
     let fake: popkern_core::topology::FaceHandle = popkern_core::topology::FaceHandle::default();
@@ -112,7 +112,7 @@ fn report_accessors_match_lines_field() {
 /// contours (it's curved, so the normal varies across it).
 #[test]
 fn highlight_lines_on_fillet_blend_face() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -183,7 +183,7 @@ fn highlight_lines_on_fillet_blend_face() {
 /// runs without panicking on a trivial configuration.
 #[test]
 fn highlight_boundary_kink_runs_on_adjacent_faces() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,

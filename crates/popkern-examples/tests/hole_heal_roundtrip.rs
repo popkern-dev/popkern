@@ -17,7 +17,7 @@ use popkern_part::Part;
 #[test]
 fn healed_open_box_is_watertight_and_occ_clean() {
     let tolerance = Tolerance::default();
-    let mut brep = BRep::open_box(tolerance).expect("open box fixture");
+    let mut brep = BRep::open_box().expect("open box fixture");
     assert_eq!(brep.free_edges().len(), 4, "fixture starts open");
 
     let report = heal_holes(&mut brep, tolerance.linear());

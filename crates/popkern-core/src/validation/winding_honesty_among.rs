@@ -4,6 +4,7 @@
 //! re-derives the flags of the faces it touched without auditing the
 //! rest.
 
+use crate::tolerance::Tolerance;
 use std::collections::VecDeque;
 
 use slotmap::SecondaryMap;
@@ -97,7 +98,7 @@ impl BRep {
             .point_at(curve.t_start)
             .distance_to(&curve.geometry.point_at(curve.t_end))
             .max(curve.geometry.point_at(curve.t_start).distance_to(p));
-        let step = 1.0e-3 * chord.max(1.0e3 * self.tolerance.linear());
+        let step = 1.0e-3 * chord.max(1.0e3 * Tolerance::default().linear());
         let interior = |f: FaceHandle| -> Option<crate::geometry::Vec3> {
             let surface = &self.faces.get(f)?.surface.as_ref()?.geometry;
             let (u, v) = surface.closest_point(p)?;

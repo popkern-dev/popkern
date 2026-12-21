@@ -21,6 +21,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::chart::{ChartDescriptor, ops};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, Edge};
 
 /// Smallest curve-window fraction a step is split to below the span
@@ -67,11 +68,12 @@ fn turns_past_quarter(brep: &BRep, edge: &Edge, pa: &Point3, pb: &Point3) -> boo
                 return false;
             }
             let (period_u, period_v) = ChartDescriptor::evaluation_periods_of(surface);
-            let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+            let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
             // A chart point, `None` at the apex, within the linear
             // tolerance of it (one place: no longitude there).
             let chart = |p: &Point3| {
-                if ops::singular_point_near(&descriptor, p, brep.tolerance.linear()).is_some() {
+                if ops::singular_point_near(&descriptor, p, Tolerance::default().linear()).is_some()
+                {
                     return None;
                 }
                 surface.closest_point(p)

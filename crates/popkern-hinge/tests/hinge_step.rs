@@ -54,7 +54,7 @@ fn check(name: &str, kind: HingeKind, p: &HingeParams, occ: &[f64]) {
     let built = bodies(kind, p);
     let path = step(name, &built);
     for (i, body) in built.iter().enumerate() {
-        let v = popkern_measure::body_volume(body, &Tolerance::default()).expect("volume");
+        let v = popkern_measure::body_volume(body).expect("volume");
         eprintln!("{name} body {i}: popkern {v:.6} ({})", path.display());
         if let Some(&o) = occ.get(i) {
             let rel = (v - o).abs() / o;

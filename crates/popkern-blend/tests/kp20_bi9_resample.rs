@@ -110,7 +110,7 @@ fn assert_same_claims(name: &str, build: &dyn Fn() -> BlendResult) {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_cube_corner() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -122,7 +122,7 @@ fn bi9_cap_keeps_the_certified_claims_on_the_cube_corner() {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_variable_pentagon() {
-    let body = BRep::n_gonal_pyramid(5, 1.0, 0.8, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(5, 1.0, 0.8).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -136,7 +136,7 @@ fn bi9_cap_keeps_the_certified_claims_on_the_variable_pentagon() {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_blunt_pentagon() {
-    let body = BRep::n_gonal_pyramid(5, 1.0, 3.0, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(5, 1.0, 3.0).expect("pyramid");
     let apex = body
         .vertices
         .iter()

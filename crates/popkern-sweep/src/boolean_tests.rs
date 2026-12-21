@@ -73,7 +73,7 @@ fn wire_offset(profile: &SweepProfile) -> NurbsCurve {
 #[test]
 fn sweep_add_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -94,7 +94,7 @@ fn sweep_add_produces_brep() {
 #[test]
 fn sweep_cut_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -115,7 +115,7 @@ fn sweep_cut_produces_brep() {
 #[test]
 fn sweep_intersect_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -136,7 +136,7 @@ fn sweep_intersect_produces_brep() {
 #[test]
 fn loft_add_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let sections = vec![
         LoftSection {
@@ -180,7 +180,7 @@ fn loft_add_produces_brep() {
 #[test]
 fn loft_cut_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let sections = vec![
         LoftSection {
@@ -219,7 +219,7 @@ fn loft_cut_produces_brep() {
 #[test]
 fn pipe_add_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let path = offset_z_path();
     let radius = PipeRadius::Constant(0.2);
     let opts = SweepOptions::default();
@@ -239,7 +239,7 @@ fn pipe_add_produces_brep() {
 #[test]
 fn pipe_cut_produces_brep() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let path = offset_z_path();
     let radius = PipeRadius::Constant(0.2);
     let opts = SweepOptions::default();
@@ -260,7 +260,7 @@ fn pipe_cut_produces_brep() {
 fn sweep_add_propagates_sweep_error() {
     // Empty multi-wire profile triggers InvalidProfile error.
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let bad_profile = SweepProfile::MultiWire(vec![]);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -272,7 +272,7 @@ fn sweep_add_propagates_sweep_error() {
 #[test]
 fn sweep_cut_propagates_sweep_error() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let bad_profile = SweepProfile::MultiWire(vec![]);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -284,7 +284,7 @@ fn sweep_cut_propagates_sweep_error() {
 #[test]
 fn sweep_intersect_propagates_sweep_error() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let bad_profile = SweepProfile::MultiWire(vec![]);
     let path = offset_z_path();
     let opts = SweepOptions::default();
@@ -296,7 +296,7 @@ fn sweep_intersect_propagates_sweep_error() {
 #[test]
 fn loft_add_with_single_section_fails() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.5);
     let sections = vec![LoftSection {
         curve: wire_offset(&profile),
@@ -314,7 +314,7 @@ fn loft_add_with_single_section_fails() {
 #[test]
 fn loft_cut_with_single_section_fails() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.5);
     let sections = vec![LoftSection {
         curve: wire_offset(&profile),
@@ -332,7 +332,7 @@ fn loft_cut_with_single_section_fails() {
 #[test]
 fn pipe_add_with_zero_radius_fails() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let path = offset_z_path();
     let radius = PipeRadius::Constant(0.0);
     let opts = SweepOptions::default();
@@ -344,7 +344,7 @@ fn pipe_add_with_zero_radius_fails() {
 #[test]
 fn pipe_cut_with_negative_radius_fails() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let path = offset_z_path();
     let radius = PipeRadius::Constant(-1.0);
     let opts = SweepOptions::default();
@@ -357,7 +357,7 @@ fn pipe_cut_with_negative_radius_fails() {
 fn sweep_cut_preserves_warnings() {
     // Use allow_self_intersection to test that warnings pass through.
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit_cube");
+    let cube = BRep::unit_cube().expect("unit_cube");
     let profile = circle_profile(0.2);
     let path = offset_z_path();
     let opts = SweepOptions {

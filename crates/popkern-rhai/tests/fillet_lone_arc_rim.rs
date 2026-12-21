@@ -31,7 +31,7 @@ fn a_semicircular_rim_fillets_alone_and_runs_out_on_the_flat_side() {
         let mut model = outcome.model.expect("model");
         let part = model.to_part().expect("part");
         let brep = part.brep();
-        let got = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+        let got = popkern_measure::body_volume(brep).expect("volume");
         let a = (1.0 - pi / 4.0) * r * r;
         let x = r * (10.0 - 3.0 * pi) / (3.0 * (4.0 - pi));
         let want = 0.5 * pi * radius * radius * h - a * pi * (radius - x);

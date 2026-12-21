@@ -62,7 +62,7 @@ fn shelled_cone_volume_in_analytic_band() {
     // the outer cone minus the inner cone (apex translated down the
     // axis by d/sin(half_angle), rim flush in the base plane).
     let (r, h, d) = (1.0_f64, 2.0_f64, 0.1_f64);
-    let brep = BRep::cone(r, h, tol()).unwrap();
+    let brep = BRep::cone(r, h).unwrap();
     let base = find_plane_face(&brep);
     let result = shell(
         &brep,
@@ -101,7 +101,7 @@ fn offset_cone_volume_in_analytic_band() {
     // plus the sphere dome above the same plane (spherical cap of
     // height d·(1 − sinβh) on the radius-d apex sphere).
     let (r, h, d) = (1.0_f64, 2.0_f64, 0.15_f64);
-    let brep = BRep::cone(r, h, tol()).unwrap();
+    let brep = BRep::cone(r, h).unwrap();
     let result = offset_solid(&brep, d, &ShellOptions::default(), tol()).unwrap();
     assert!(
         result.brep.validate_all().is_empty(),
@@ -142,7 +142,7 @@ fn offset_cone_volume_in_analytic_band() {
 fn thickened_cylinder_volume_in_analytic_band() {
     // thicken(cylinder r=1 h=2, 0.2): hollow wall between the outward
     // and inward half-offset skins.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
     assert!(
         result.brep.validate_all().is_empty(),
@@ -166,9 +166,9 @@ fn volume_gauge_matches_primitives_and_hollow_bodies() {
     // deliberately flipped inside-out and its volume ADDED instead of
     // subtracting (thickened cube measured 2.240 = outer+inner). The
     // containment-parity side rule makes void skins subtract.
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
-    let cone = BRep::cone(1.0, 2.0, tol()).unwrap();
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert_volume_band(mesh_volume(&cyl), PI * 2.0, 0.01, "solid cylinder");
     // 1.5% band doubles as the seam-crack pin: with the PK-332 grid
     // truncation the cone read -2.02% (crack + chord); chord error
@@ -239,15 +239,15 @@ fn arc_join_bodies_tessellate_watertight() {
     // each read the projected pole (v ~ 1e-6) as regular geometry —
     // bogus atan2 u's then tore the cap chains off the strips
     // (measured 23-77 open welded edges at the four top corners).
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let rounded = offset_solid(&cube, 0.15, &ShellOptions::default(), tol()).unwrap();
     assert_eq!(open_mesh_edges(&rounded.brep), 0, "rounded cube");
 
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let tc = thicken(&cyl, 0.2, &ShellOptions::default(), tol()).unwrap();
     assert_eq!(open_mesh_edges(&tc.brep), 0, "arc cylinder thicken");
 
-    let cone = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let oc = offset_solid(&cone, 0.15, &ShellOptions::default(), tol()).unwrap();
     assert_eq!(open_mesh_edges(&oc.brep), 0, "arc cone offset");
 
@@ -283,10 +283,10 @@ fn primitives_tessellate_watertight() {
     // beyond-apex micro-ring). Conforming closure + natural-bound
     // clamping make the meshes genuinely watertight; hollow bodies
     // stay watertight per shell.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     for (name, brep) in [
-        ("cone", BRep::cone(1.0, 2.0, tol()).unwrap()),
-        ("cylinder", BRep::cylinder(1.0, 2.0, tol()).unwrap()),
+        ("cone", BRep::cone(1.0, 2.0).unwrap()),
+        ("cylinder", BRep::cylinder(1.0, 2.0).unwrap()),
         ("cube", cube.clone()),
         (
             "thickened cube",
@@ -316,9 +316,9 @@ fn shelled_bodies_tessellate_watertight() {
     // same curve after sewing. The zipper's curve-parameter station
     // merge closes them; before it, the shelled cylinder read 27 open
     // edges on the opening rim (detection evidence for the pin).
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
-    let cone = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let shelled = |brep: &BRep, z: f64| {
         let top = brep
             .faces

@@ -1,12 +1,11 @@
 use super::*;
 use crate::geometry::Point3;
 use crate::healing::repair::hole_fill::DetectedHole;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn fill_n_sided_hole_rejects_fewer_than_3_sides() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let hole = DetectedHole {
         boundary_edges: vec![],
         num_sides: 2,
@@ -68,7 +67,7 @@ use crate::topology::EdgeHandle;
 
 /// Build a triangular single-face BRep with line edge curves.
 fn make_triangle_brep() -> (BRep, Vec<EdgeHandle>) {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(0.5, 1.0, 0.0));
@@ -108,7 +107,7 @@ fn make_triangle_brep() -> (BRep, Vec<EdgeHandle>) {
 
 /// Build a pentagon single-face BRep with line edge curves.
 fn make_pentagon_brep() -> (BRep, Vec<EdgeHandle>) {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let angle = |i: usize| std::f64::consts::TAU * (i as f64) / 5.0;
     let mut verts = Vec::new();
     for i in 0..5 {
@@ -197,7 +196,7 @@ fn hole_vertex_positions_returns_correct_count() {
 
 #[test]
 fn fill_hole_with_missing_edge_curves_returns_none() {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(0.5, 1.0, 0.0));

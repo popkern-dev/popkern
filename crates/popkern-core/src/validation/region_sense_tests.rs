@@ -1,12 +1,7 @@
 use crate::error::ValidationError;
 use crate::geometry::transform::Transform3;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The outer shell's folded-normal volume of `body`'s only solid region.
 fn outer_volume(body: &BRep) -> f64 {
@@ -49,17 +44,17 @@ fn every_primitive_faces_out_of_its_material() {
     ];
     let up = Vec3::new(0.0, 0.0, 1.0);
     let bodies = [
-        ("cube", BRep::unit_cube(tol())),
-        ("ccw prism", BRep::prism(&square, up, 2.0, tol())),
-        ("cw prism", BRep::prism(&clockwise, up, 2.0, tol())),
-        ("reflex-start prism", BRep::prism(&ell, up, 1.0, tol())),
-        ("split-side prism", BRep::prism(&split_side, up, 1.0, tol())),
-        ("square pyramid", BRep::square_pyramid(2.0, 1.0, tol())),
-        ("hex pyramid", BRep::n_gonal_pyramid(6, 1.0, 2.0, tol())),
-        ("sphere", BRep::sphere(1.5, tol())),
-        ("cylinder", BRep::cylinder(0.5, 2.0, tol())),
-        ("cone", BRep::cone(0.5, 2.0, tol())),
-        ("torus", BRep::torus(2.0, 0.5, tol())),
+        ("cube", BRep::unit_cube()),
+        ("ccw prism", BRep::prism(&square, up, 2.0)),
+        ("cw prism", BRep::prism(&clockwise, up, 2.0)),
+        ("reflex-start prism", BRep::prism(&ell, up, 1.0)),
+        ("split-side prism", BRep::prism(&split_side, up, 1.0)),
+        ("square pyramid", BRep::square_pyramid(2.0, 1.0)),
+        ("hex pyramid", BRep::n_gonal_pyramid(6, 1.0, 2.0)),
+        ("sphere", BRep::sphere(1.5)),
+        ("cylinder", BRep::cylinder(0.5, 2.0)),
+        ("cone", BRep::cone(0.5, 2.0)),
+        ("torus", BRep::torus(2.0, 0.5)),
     ];
     for (name, body) in bodies {
         let body = body.unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -73,7 +68,7 @@ fn every_primitive_faces_out_of_its_material() {
 /// its region and outer shell.
 #[test]
 fn a_solid_facing_into_its_material_is_reported() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     cube.reverse_body_orientation();
     let region = cube.solid_regions()[0];
     let outer = cube.region_outer_shell(region);
@@ -100,8 +95,8 @@ fn a_solid_facing_into_its_material_is_reported() {
 #[test]
 fn a_cavity_faces_into_the_hollow() {
     let hollow = |turn: bool| {
-        let mut host = BRep::unit_cube(tol()).expect("cube");
-        let mut tool = BRep::unit_cube(tol())
+        let mut host = BRep::unit_cube().expect("cube");
+        let mut tool = BRep::unit_cube()
             .and_then(|t| t.transform(&Transform3::scale_uniform(0.5)))
             .and_then(|t| t.transform(&Transform3::translation(0.25, 0.25, 0.25)))
             .expect("small cube");
@@ -131,7 +126,7 @@ fn a_cavity_faces_into_the_hollow() {
 /// A sheet bounds no solid region, so it is not judged either way.
 #[test]
 fn a_sheet_is_not_judged() {
-    let mut open = BRep::open_box(tol()).expect("open box");
+    let mut open = BRep::open_box().expect("open box");
     assert!(open.validate_region_sense_all().is_empty());
     open.reverse_body_orientation();
     assert!(open.validate_region_sense_all().is_empty());
@@ -143,8 +138,8 @@ fn a_sheet_is_not_judged() {
 /// region reads true again, partners and all.
 #[test]
 fn exchanging_the_outer_shell_fixes_a_body_turned_inside_out() {
-    let mut host = BRep::unit_cube(tol()).expect("cube");
-    let mut tool = BRep::unit_cube(tol())
+    let mut host = BRep::unit_cube().expect("cube");
+    let mut tool = BRep::unit_cube()
         .and_then(|t| t.transform(&Transform3::scale_uniform(0.5)))
         .and_then(|t| t.transform(&Transform3::translation(0.25, 0.25, 0.25)))
         .expect("small cube");

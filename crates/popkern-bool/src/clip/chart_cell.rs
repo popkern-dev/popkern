@@ -316,7 +316,7 @@ pub(crate) fn cell_clip(
     is_closed: bool,
 ) -> Option<super::clip_uv::UvClipResult> {
     use popkern_core::geometry::curve::CurveEval as _;
-    let cell = face_chart_cell(brep, face, &brep.tolerance)?;
+    let cell = face_chart_cell(brep, face, &Tolerance::default())?;
     let mut windows = cell_windows(&cell, uv);
     let (t0, t1) = uv.parameter_range();
     if is_closed
@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn primitive_torus_cells_cover_the_chart() {
         let tol = Tolerance::default();
-        let torus = popkern_core::topology::BRep::torus(1.0, 0.35, tol).expect("torus");
+        let torus = popkern_core::topology::BRep::torus(1.0, 0.35).expect("torus");
         let mut cells = Vec::new();
         for (fh, _) in &torus.faces {
             match face_chart_cell(&torus, fh, &tol) {

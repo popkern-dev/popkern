@@ -7,6 +7,7 @@
 use super::brep::BRep;
 use super::tolerance_policy::Touched;
 use crate::precision::EntityHandle;
+use crate::tolerance::Tolerance;
 use crate::topology::{EdgeHandle, VertexHandle};
 
 impl BRep {
@@ -100,7 +101,8 @@ impl BRep {
         vertex.position = target;
         self.settle_vertex(v, motion);
         if motion > self.max_imprecision {
-            self.max_imprecision = (motion * 1.01).max(motion + self.tolerance.numerical_floor());
+            self.max_imprecision =
+                (motion * 1.01).max(motion + Tolerance::default().numerical_floor());
         }
     }
 
@@ -116,7 +118,7 @@ impl BRep {
         if !scale.is_finite() || scale == 0.0 || (scale - 1.0).abs() <= 1e-12 {
             return;
         }
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         let at = |t: Option<f64>| t.map(|t| t * scale).filter(|&t| t > reach);
         for v in self.vertices.values_mut() {
             v.tolerance = at(v.tolerance);
@@ -124,13 +126,14 @@ impl BRep {
         for e in self.edges.values_mut() {
             e.tolerance = at(e.tolerance);
         }
-        self.max_imprecision = (self.max_imprecision * scale).max(100.0 * self.tolerance.linear());
+        self.max_imprecision =
+            (self.max_imprecision * scale).max(100.0 * Tolerance::default().linear());
     }
 
     /// Stamps within the reach of the model tolerance read as the
     /// default (after the model tolerance changed).
     pub fn drop_default_stamps(&mut self) {
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         for v in self.vertices.values_mut() {
             v.tolerance = v.tolerance.filter(|&t| t > reach);
         }
@@ -146,7 +149,7 @@ impl BRep {
     pub fn carry_edge_tolerance(&mut self, e: EdgeHandle, source: f64) {
         if let Some(edge) = self.edges.get_mut(e)
             && source > edge.tolerance.unwrap_or(0.0)
-            && source > self.tolerance.linear_reach()
+            && source > Tolerance::default().linear_reach()
         {
             edge.tolerance = Some(source);
             // Its ends' balls hold the carried tube (contract item 1):
@@ -165,17 +168,15 @@ impl BRep {
         }
     }
 
-    /// Before this body's entities are carried into an operation at
-    /// `linear`: when the body's own linear tolerance is coarser, every
-    /// vertex and edge reading it by default (`None`) records it
-    /// explicitly (faces carry no tolerance in the contract), so its
-    /// effective tolerance is unchanged when read against the
-    /// operation's. A body at or finer than `linear` is left as it is
-    /// (its defaults only grow when read at `linear`). Returns how many
+    /// A body read back with its own (retired) resolution `own`: when
+    /// it is coarser than the kernel's, every vertex and edge reading the
+    /// default (`None`) records `own` explicitly (faces carry no
+    /// tolerance in the contract), so its effective tolerance is
+    /// unchanged now that the default is the kernel's. A value at or
+    /// finer than the kernel's changes nothing. Returns how many
     /// entities were made explicit.
-    pub fn keep_effective_tolerances_at(&mut self, linear: f64) -> usize {
-        let own = self.tolerance.linear();
-        if own <= linear {
+    pub fn stamp_defaults_at(&mut self, own: f64) -> usize {
+        if own <= crate::resolution::linear() {
             return 0;
         }
         let mut made = 0;

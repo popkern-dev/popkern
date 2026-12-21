@@ -13,13 +13,12 @@ use popkern_core::topology::BRep;
 use crate::{BoolError, BoolOperation, BoolOptions, NonManifoldPolicy, boolean_with_options};
 
 fn block_and_rod(gap: f64) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let rect: Vec<Point3> = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)]
         .iter()
         .map(|&(x, y)| Point3::new(x, y, 0.0))
         .collect();
-    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("block");
-    let rod = BRep::cylinder(0.5, 3.0, tol)
+    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("block");
+    let rod = BRep::cylinder(0.5, 3.0)
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.5, 2.0, 2.5 + gap)))
         .expect("rod");
@@ -81,8 +80,8 @@ fn a_turned_rod_on_a_top_is_traced_into_a_contact_line() {
         .iter()
         .map(|&(x, y)| Point3::new(x, y, 0.0))
         .collect();
-    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("block");
-    let rod = BRep::cylinder(0.5, 3.0, tol)
+    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("block");
+    let rod = BRep::cylinder(0.5, 3.0)
         .and_then(|c| c.transform(&Transform3::rotation_z(0.7)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.5, 2.0, 2.5)))
@@ -127,8 +126,8 @@ fn balls_two_hundred_across_two_tolerances_deep_meet_in_a_lens() {
         .normalized()
         .expect("dir");
     let reach = 2.0 * r - 2.0 * tol.linear();
-    let a = BRep::sphere(r, tol).expect("a");
-    let b = BRep::sphere(r, tol)
+    let a = BRep::sphere(r).expect("a");
+    let b = BRep::sphere(r)
         .and_then(|s| {
             s.transform(&Transform3::translation(
                 d.x * reach,

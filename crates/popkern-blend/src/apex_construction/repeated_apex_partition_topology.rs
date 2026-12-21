@@ -1,6 +1,7 @@
 //! Low-level topology helpers for planned repeated-apex partitioning.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, Edge, EdgeHandle, Face, FaceHandle, HalfEdge, HalfEdgeHandle, Loop, TopologyRole,
@@ -214,7 +215,7 @@ pub(super) fn wire_existing_loop(
             .zip(brep.vertices.get(next_start))
             .is_some_and(|(current_vertex, next_vertex)| {
                 current_vertex.position.distance_to(&next_vertex.position)
-                    <= brep.tolerance.linear_at_least(1.0e-9)
+                    <= Tolerance::default().linear_at_least(1.0e-9)
             });
         if current_end != next_start && !coincident_endpoint {
             return Err(ApexBuildError::PlanMismatch {

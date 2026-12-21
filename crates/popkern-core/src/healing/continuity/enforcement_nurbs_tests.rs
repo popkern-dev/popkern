@@ -23,8 +23,7 @@ use crate::topology::{BRep, EdgeHandle, FaceHandle};
 ///
 /// Face A (flat) and Face B (tilted by `tilt`) share edge v1-v4.
 fn make_nurbs_brep(tilt: f64, deg: usize) -> BRep {
-    let tol = Tolerance::default();
-    let mut b = BRepBuilder::new(tol);
+    let mut b = BRepBuilder::new();
     let (ct, st) = (tilt.cos(), tilt.sin());
 
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));

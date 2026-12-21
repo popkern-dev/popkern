@@ -44,7 +44,7 @@ fn base_edge(brep: &BRep) -> EdgeHandle {
 /// below the plane and major radius outside the rim.
 #[test]
 fn cone_base_fillet_serves_with_inscribed_torus() {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = base_edge(&cone);
     for radius in [0.005_f64, 0.03] {
         let specs = vec![FilletSpec {
@@ -96,7 +96,7 @@ fn cone_base_fillet_serves_with_inscribed_torus() {
 /// retry at 90% of the reported value actually serves.
 #[test]
 fn cone_base_fillet_declines_honestly_above_max_radius() {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = base_edge(&cone);
     let attempt = |r: f64| {
         fillet_edges(

@@ -19,7 +19,7 @@ pub(crate) fn half_space(a: Point3, n: Vec3, size: f64) -> BRep {
     let v = n.cross(&u);
     let q = |su: f64, sv: f64| a + u * (su * size) + v * (sv * size);
     let outline = [q(-1.0, -1.0), q(1.0, -1.0), q(1.0, 1.0), q(-1.0, 1.0)];
-    BRep::prism(&outline, -n, 2.0 * size, Tolerance::default()).expect("half-space box")
+    BRep::prism(&outline, -n, 2.0 * size).expect("half-space box")
 }
 
 pub(crate) const APEX: (f64, f64, f64) = (0.13, -0.07, 1.1);

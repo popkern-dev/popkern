@@ -2,6 +2,7 @@ use super::*;
 use popkern_core::geometry::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::uv_projection::project_point_to_uv;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn trace_loop_for_acceptance_failure(
     brep: &BRep,
@@ -420,7 +421,7 @@ fn half_edge_destination_vertex_for_acceptance(
     } else {
         p0
     };
-    let tolerance = brep.tolerance.linear_at_least(1.0e-9);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-9);
     brep.vertices
         .iter()
         .filter_map(|(vertex, data)| {

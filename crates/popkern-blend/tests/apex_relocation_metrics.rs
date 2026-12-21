@@ -34,7 +34,6 @@
 //! through their own work items.
 
 use popkern_core::error::ValidationError;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -54,11 +53,11 @@ fn build_with_apex_rebuild(
     let _g1 = popkern_blend::dispatch_overrides::SPHERE_FIT_BOUNDARY.set_guard(true);
 
     let (brep, vertex) = if is_pyramid {
-        let pyr = BRep::n_gonal_pyramid(radii.len(), 1.0, 0.8, Tolerance::default()).unwrap();
+        let pyr = BRep::n_gonal_pyramid(radii.len(), 1.0, 0.8).unwrap();
         let vertex = pick_vertex_with_valence(&pyr, radii.len()).unwrap();
         (pyr, vertex)
     } else {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let vertex = cube.vertices.keys().next().unwrap();
         (cube, vertex)
     };

@@ -9,7 +9,7 @@ use super::{BodySet, SetExpr, partition};
 use crate::PointClassification;
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -123,9 +123,8 @@ fn a_mixed_body_is_refused_by_kind() {
 /// outside y needs |x| and |z| both large); the three meet in one.
 #[test]
 fn three_orthogonal_cylinders_cut_nineteen_regions() {
-    let tol = Tolerance::default();
     let rod = |turn: Transform3| {
-        BRep::cylinder(0.5, 3.0, tol)
+        BRep::cylinder(0.5, 3.0)
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.5)))
             .and_then(|c| c.transform(&turn))
             .expect("rod")
@@ -238,7 +237,7 @@ fn three_cubes_select_every_expression() {
         let served = p
             .select_bodies(&expr, &options)
             .unwrap_or_else(|e| panic!("{expr:?}: {e}"));
-        let mut body = BRep::new(Tolerance::default());
+        let mut body = BRep::new();
         for one in &served {
             assert!(
                 one.validate_all().is_empty(),
@@ -329,7 +328,6 @@ fn block(lo: [f64; 3], hi: [f64; 3]) -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         hi[2] - lo[2],
-        Tolerance::default(),
     )
     .expect("block")
 }

@@ -102,9 +102,6 @@ fn assess_three_face_tangency(
         None if solve_live_three_face_tangency(brep, request, tolerance).is_some() => {
             CornerApexStrategyReadiness::Ready
         }
-        None if tolerance.nanometers == Some(0) => {
-            CornerApexStrategyReadiness::Invalid("three-face-tangency-residual-limit-failure")
-        }
         None => {
             CornerApexStrategyReadiness::RequiresMissingPrimitive("three-face-tangency-no-solution")
         }

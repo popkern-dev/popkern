@@ -54,7 +54,7 @@ fn measure(b: &BRep) -> (usize, f64, f64) {
         0,
         "display mesh open"
     );
-    let volume = popkern_measure::body_volume(b, &tol).unwrap();
+    let volume = popkern_measure::body_volume(b).unwrap();
     let area = b
         .faces
         .keys()

@@ -25,6 +25,7 @@
 //! tangency between other surface pairs (a cone on a plane, a torus);
 //! those pieces stay apart where they touch.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
@@ -163,7 +164,7 @@ impl BRep {
             b.grow(*center - r);
             b.grow(*center + r);
         }
-        b.padded(self.tolerance.linear())
+        b.padded(Tolerance::default().linear())
     }
 
     /// Every fin of `face`'s loops.
@@ -308,7 +309,7 @@ impl BRep {
         // ten-millionth of a tolerance over it was a contact to the
         // detection and none to the glue, and a body declined by default
         // served unglued under the general policy (PK-1170).
-        let tol = self.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let pieces = self.face_pieces();
         let count = pieces.values().max().map_or(0, |m| m + 1);
         let mut faces_of: Vec<Vec<FaceHandle>> = vec![Vec::new(); count];

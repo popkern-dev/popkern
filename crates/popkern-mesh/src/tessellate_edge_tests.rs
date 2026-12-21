@@ -4,13 +4,12 @@
 use super::*;
 use crate::tessellate;
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 
 // ── Empty BRep tessellation ─────────────────────────────────────────
 
 #[test]
 fn tessellate_empty_brep_produces_empty_mesh() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mesh = tessellate(&brep, &TessellationOptions::default()).unwrap();
     assert!(mesh.vertices.is_empty(), "no vertices for empty brep");
     assert!(mesh.triangles.is_empty(), "no triangles for empty brep");
@@ -20,7 +19,7 @@ fn tessellate_empty_brep_produces_empty_mesh() {
 
 #[test]
 fn tessellate_empty_brep_custom_options_produces_empty_mesh() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let opts = TessellationOptions {
         chord_height: 0.0001,
         min_subdivisions: 8,
@@ -38,7 +37,7 @@ fn flat_planar_face_min_subdivisions_1_produces_2_triangles() {
     // A flat plane should never refine beyond the initial grid because
     // chord_height error is zero for a plane. With min_subdivisions=1,
     // we get 1 quad = 2 triangles per face.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let opts = TessellationOptions {
         chord_height: 0.005,
         min_subdivisions: 1,
@@ -60,7 +59,7 @@ fn flat_planar_face_min_subdivisions_1_produces_2_triangles() {
 fn planar_face_never_refines_adaptively() {
     // Even with extremely tight tolerance, planes produce exactly
     // min_subdivisions^2 quads (no adaptive refinement needed).
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let tight = TessellationOptions {
         chord_height: 1e-12, // absurdly tight
         min_subdivisions: 2,
@@ -76,7 +75,7 @@ fn planar_face_never_refines_adaptively() {
 
 #[test]
 fn very_loose_tolerance_produces_minimal_triangles() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let opts = TessellationOptions {
         chord_height: 100.0, // absurdly loose
         min_subdivisions: 1,
@@ -108,7 +107,7 @@ fn very_loose_tolerance_produces_minimal_triangles() {
 /// leaves along (the seam inside the cap halved every round).
 #[test]
 fn very_loose_tolerance_on_the_atlas_meshes_each_piece_once() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let opts = TessellationOptions {
         chord_height: 100.0,
         min_subdivisions: 1,
@@ -138,7 +137,7 @@ fn very_loose_tolerance_on_the_atlas_meshes_each_piece_once() {
 
 #[test]
 fn very_tight_tolerance_produces_many_triangles() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let tight = TessellationOptions {
         chord_height: 0.0001,
         min_subdivisions: 4,
@@ -158,7 +157,7 @@ fn very_tight_tolerance_produces_many_triangles() {
 
 #[test]
 fn min_subdivisions_equals_max_no_panic() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let opts = TessellationOptions {
         chord_height: 0.005,
         min_subdivisions: 8,
@@ -173,7 +172,7 @@ fn min_subdivisions_equals_max_no_panic() {
 fn min_subdivisions_greater_than_max_still_works() {
     // Edge case: min > max. The adaptive_subdivide handles this by
     // setting max_depth to 0 (no refinement).
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let opts = TessellationOptions {
         chord_height: 0.005,
         min_subdivisions: 16,
@@ -188,7 +187,7 @@ fn min_subdivisions_greater_than_max_still_works() {
 
 #[test]
 fn single_face_sphere_tessellation() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     // Sphere has exactly 1 face.
     assert_eq!(sphere.faces.len(), 1);
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
@@ -205,7 +204,7 @@ fn single_face_sphere_tessellation() {
 
 #[test]
 fn cube_triangle_winding_matches_vertex_normals() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
 
     // For each triangle, the geometric normal (from cross product of edges)
@@ -248,7 +247,7 @@ fn cube_triangle_winding_matches_vertex_normals() {
 
 #[test]
 fn sphere_vertex_normals_are_consistent_with_winding() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
 
     // For non-degenerate triangles on the sphere, the geometric normal
@@ -307,7 +306,7 @@ fn sphere_vertex_normals_are_consistent_with_winding() {
 
 #[test]
 fn cylinder_cap_normals_point_outward() {
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
 
     // Cylinder caps have normals along Z axis: bottom cap = -Z, top cap = +Z.
@@ -326,7 +325,7 @@ fn cylinder_cap_normals_point_outward() {
 
 #[test]
 fn all_triangle_indices_valid_for_sphere() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     for tri in &mesh.triangles {
         for &idx in tri {
@@ -341,7 +340,7 @@ fn all_triangle_indices_valid_for_sphere() {
 
 #[test]
 fn face_meshes_count_matches_faces_with_geometry() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
     // All 6 faces have surface geometry.
     assert_eq!(mesh.face_meshes.len(), 6);

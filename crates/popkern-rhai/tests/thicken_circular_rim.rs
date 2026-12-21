@@ -4,8 +4,6 @@
 //! the arc's quad collapsed (its ends and their offsets are collinear)
 //! and the thicken declined.
 
-use popkern_core::tolerance::Tolerance;
-
 fn volume(side: &str) -> f64 {
     let source = format!(
         "let m = model(#{{ unit: `m` }});\n\
@@ -23,7 +21,7 @@ fn volume(side: &str) -> f64 {
         .clone();
     let errors = b.validate_all();
     assert!(errors.is_empty(), "{side}: {errors:?}");
-    popkern_measure::body_volume(&b, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&b).unwrap()
 }
 
 #[test]

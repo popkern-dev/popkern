@@ -1,7 +1,6 @@
 use crate::error::ValidationError;
 use crate::geometry::Point3;
 use crate::geometry::nurbs_curve::NurbsCurve;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn pcurve_errors(brep: &BRep) -> Vec<ValidationError> {
@@ -11,13 +10,12 @@ fn pcurve_errors(brep: &BRep) -> Vec<ValidationError> {
 /// Primitives on every chart kind carry consistent pcurves.
 #[test]
 fn primitives_have_consistent_pcurves() {
-    let tol = Tolerance::default();
     for (name, body) in [
-        ("cube", BRep::unit_cube(tol)),
-        ("cylinder", BRep::cylinder(0.5, 2.0, tol)),
-        ("cone", BRep::cone(1.0, 2.0, tol)),
-        ("sphere", BRep::sphere(1.0, tol)),
-        ("torus", BRep::torus(2.0, 0.5, tol)),
+        ("cube", BRep::unit_cube()),
+        ("cylinder", BRep::cylinder(0.5, 2.0)),
+        ("cone", BRep::cone(1.0, 2.0)),
+        ("sphere", BRep::sphere(1.0)),
+        ("torus", BRep::torus(2.0, 0.5)),
     ] {
         let body = body.expect(name);
         assert!(
@@ -32,7 +30,7 @@ fn primitives_have_consistent_pcurves() {
 /// half-edge (its trace still coincides) is reported.
 #[test]
 fn a_reversed_open_pcurve_is_reported() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut brep = BRep::unit_cube().expect("cube");
     let heh = brep.half_edges.keys().next().expect("half-edge");
     let pcurve = brep.half_edges[heh].pcurve.as_mut().expect("pcurve");
     let nurbs = pcurve.as_nurbs_mut().expect("cube pcurves are NURBS");
@@ -49,7 +47,7 @@ fn a_reversed_open_pcurve_is_reported() {
 /// offset that kept the source pcurve) is reported.
 #[test]
 fn a_closed_pcurve_off_its_edge_is_reported() {
-    let mut brep = BRep::cylinder(0.5, 2.0, Tolerance::default()).expect("cylinder");
+    let mut brep = BRep::cylinder(0.5, 2.0).expect("cylinder");
     let (heh, shifted) = brep
         .half_edges
         .iter()

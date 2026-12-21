@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }

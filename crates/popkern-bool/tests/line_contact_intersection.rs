@@ -12,10 +12,9 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn cylinder_on_box() -> (BRep, BRep) {
-    let tol = Tolerance::default();
-    let block = BRep::unit_cube(tol).expect("cube builds");
+    let block = BRep::unit_cube().expect("cube builds");
     // Axis along x after the rotation, resting on the top face z = 1.
-    let rod = BRep::cylinder(0.5, 1.0, tol)
+    let rod = BRep::cylinder(0.5, 1.0)
         .expect("cylinder builds")
         .transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .expect("rotates")
@@ -45,7 +44,7 @@ fn line_contact_intersection_is_an_empty_body() {
 /// boolean used to serve.
 #[test]
 fn validate_all_rejects_a_shell_without_faces() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut cube = BRep::unit_cube().expect("cube builds");
     let solid = cube.solid_regions()[0];
     cube.add_region_shell(solid, Default::default());
     let errors = cube.validate_all();

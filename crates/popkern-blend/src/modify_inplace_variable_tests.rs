@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 /// variable in-place reassigns the fillet face's surface
@@ -76,7 +76,7 @@ fn modify_closed_variable_takes_in_place_fast_path() {
     use std::time::Instant;
 
     let cube_brep = cube();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -355,7 +355,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
     use std::time::Instant;
 
     let cube_brep = cube();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();

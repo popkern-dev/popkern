@@ -8,7 +8,6 @@
 use super::*;
 use crate::geometry::NSidedFillError;
 use crate::healing::repair::hole_fill::DetectedHole;
-use crate::tolerance::Tolerance;
 
 /// The four edges bounding one face of a unit cube, in loop order —
 /// the shape a deleted face leaves behind.
@@ -30,7 +29,7 @@ fn cube_face_boundary(brep: &BRep) -> Vec<EdgeHandle> {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube fixture")
+    BRep::unit_cube().expect("unit cube fixture")
 }
 
 #[test]

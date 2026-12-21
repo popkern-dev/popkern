@@ -16,7 +16,7 @@ use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 const RADII: [f64; 3] = [0.02, 0.04, 0.06];
 
 fn apex() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
-    let body = BRep::n_gonal_pyramid(3, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(3, 1.0, 1.2).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -227,7 +227,7 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
     // Every edge of the unit cube rounded: each edge runs between two
     // corners of three rounds, so a 0.6 setback at both ends would
     // overlap. Each end's room is 1.0 - 0.6.
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

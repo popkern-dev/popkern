@@ -9,7 +9,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 fn first_edge_analysis(brep: &BRep) -> EdgeAnalysis {

@@ -14,7 +14,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 fn pentagon_apex() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

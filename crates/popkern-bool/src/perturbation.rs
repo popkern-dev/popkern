@@ -97,7 +97,7 @@ pub fn boolean_with_perturbation(
                 Ok(mut result) => {
                     // Project result vertices back toward original surfaces.
                     // For small perturbations this is approximately correct.
-                    project_back(&mut result, a, b, &tolerance);
+                    project_back(&mut result, a, b);
                     popkern_core::decision::emit(
                         crate::decision::BoolDecision::PerturbationServed {
                             operation: op,
@@ -131,7 +131,7 @@ fn is_perturbable_error(err: &BoolError) -> bool {
 /// For each result vertex, find the closest point on both original
 /// bodies' surfaces and snap to the nearest one. This corrects the
 /// small offset introduced by perturbation.
-fn project_back(_result: &mut BRep, _a: &BRep, _b: &BRep, _tolerance: &Tolerance) {
+fn project_back(_result: &mut BRep, _a: &BRep, _b: &BRep) {
     // For now, skip projection — the perturbation is small enough
     // (0.05× tolerance) that the result is within tolerance of the
     // unperturbed geometry. Full projection would iterate over result
@@ -152,8 +152,8 @@ mod tests {
     fn normal_boolean_succeeds_without_perturbation() {
         use popkern_core::geometry::Transform3;
 
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();

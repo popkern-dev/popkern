@@ -205,7 +205,7 @@ fn wire_part(
             Err(e) => Err(declined(format!("classifying {p:?}: {e}"))),
         }
     };
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     // Output vertices standing for the wire's own vertices.
     let mut at_vertex: popkern_math::hash::FastHashMap<VertexHandle, VertexHandle> =
         popkern_math::hash::FastHashMap::default();

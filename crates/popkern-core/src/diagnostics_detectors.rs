@@ -4,6 +4,7 @@
 //! 500-line ceiling. Each detector is a free function returning a
 //! `Vec<DefectKind>`; `Diagnostics::run` orchestrates them.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use crate::geometry::Point3;
@@ -126,7 +127,7 @@ pub(super) fn detect_defects(brep: &BRep) -> Defects {
 }
 
 fn tess_non_manifold_summary(brep: &BRep) -> (usize, f64) {
-    let threshold = 5.0 * brep.tolerance.linear_at_least(1e-9);
+    let threshold = 5.0 * Tolerance::default().linear_at_least(1e-9);
     let reports = brep.find_tessellation_non_manifold_edges(16, threshold);
     let max_div = reports
         .iter()
@@ -182,7 +183,7 @@ fn detect_naked_edges(brep: &BRep) -> Vec<NakedEdge> {
 }
 
 fn detect_degenerate_edges(brep: &BRep) -> Vec<DegenerateEdge> {
-    let tol = brep.tolerance.linear().max(1e-12);
+    let tol = Tolerance::default().linear().max(1e-12);
     let mut out = Vec::new();
     for (eh, edge) in &brep.edges {
         if edge.role == TopologyRole::ConstructionResidual {
@@ -201,7 +202,7 @@ fn detect_degenerate_edges(brep: &BRep) -> Vec<DegenerateEdge> {
 }
 
 fn detect_sliver_faces(brep: &BRep) -> Vec<SliverFace> {
-    let tol = brep.tolerance.linear().max(1e-12);
+    let tol = Tolerance::default().linear().max(1e-12);
     let area_floor = tol * tol * 100.0;
     let aspect_ceiling = 1000.0;
     let mut out = Vec::new();
@@ -224,7 +225,7 @@ fn detect_sliver_faces(brep: &BRep) -> Vec<SliverFace> {
 }
 
 fn detect_coincident_vertices(brep: &BRep) -> Vec<CoincidentPair> {
-    let tol = brep.tolerance.linear().max(1e-12);
+    let tol = Tolerance::default().linear().max(1e-12);
     let handles: Vec<VertexHandle> = brep.vertices.keys().collect();
     let mut out = Vec::new();
     for i in 0..handles.len() {
@@ -259,7 +260,7 @@ fn detect_coincident_vertices(brep: &BRep) -> Vec<CoincidentPair> {
 /// confuse OCCT-strict slicers. Brute force O(V × E) since BRep
 /// fixtures are small (tens of edges, tens of vertices).
 fn detect_t_junctions(brep: &BRep) -> Vec<TJunction> {
-    let tol = brep.tolerance.linear().max(1e-12);
+    let tol = Tolerance::default().linear().max(1e-12);
     let on_edge_threshold = tol * 5.0;
     let mut out = Vec::new();
     for (eh, edge) in &brep.edges {
@@ -378,7 +379,7 @@ fn detect_nurbs_defects(brep: &BRep) -> Vec<NurbsDefect> {
 /// from sliver_absorb or boolean ops cover the same 3-D region
 /// without sharing edge topology.
 fn detect_face_overlaps(brep: &BRep) -> Vec<FaceOverlap> {
-    let tol = brep.tolerance.linear().max(1e-12);
+    let tol = Tolerance::default().linear().max(1e-12);
     let handles: Vec<FaceHandle> = brep
         .faces
         .iter()

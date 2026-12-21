@@ -242,9 +242,8 @@ mod tests {
 
     #[test]
     fn load_brep_tessellates_unit_cube() {
-        use popkern_core::tolerance::Tolerance;
         let mut server = VizServer::new();
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube should build");
+        let brep = BRep::unit_cube().expect("cube should build");
         let result = server.load_brep(brep);
         assert!(result.is_ok());
         assert!(server.brep.is_some());

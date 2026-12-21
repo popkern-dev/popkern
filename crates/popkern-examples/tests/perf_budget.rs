@@ -104,7 +104,7 @@ fn plane_only_cube_shell_within_budget() {
     if debug_skip("plane-only cube shell") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube(tol()).expect("cube");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
     let top = cube.faces.keys().next().expect("cube has faces");
     let measured = best_of(5, || {
         let r = popkern_shell::shell(
@@ -135,8 +135,8 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
     if debug_skip("plane-dominant ratio") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube(tol()).expect("cube");
-    let lb = l_bracket(tol()).expect("fixture builds");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
+    let lb = l_bracket().expect("fixture builds");
     // Both sides run in ONE dedicated single-thread pool: the gate
     // bounds algorithmic cost, and thicken's rayon fan-out otherwise
     // loses a different share of its speedup per fixture under machine
@@ -190,7 +190,7 @@ fn wavy_plate_thicken_within_budget() {
     if debug_skip("wavy-plate thicken") {
         return;
     }
-    let f = wavy_plate(tol()).expect("fixture builds");
+    let f = wavy_plate().expect("fixture builds");
     let measured = best_of(3, || {
         let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
         assert!(r.brep.validate().is_ok());

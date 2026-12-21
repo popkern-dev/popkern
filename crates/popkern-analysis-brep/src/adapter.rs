@@ -6,6 +6,7 @@
 //! solid's mesh is closed when its BRep is, and checked for open edges,
 //! positive volume, and planar faces lying on their planes.
 
+use popkern_core::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use popkern_analysis::{
@@ -320,7 +321,7 @@ pub fn model_from_breps_named(
 /// at the pinned commit). A single-solid BRep is measured directly.
 fn solid_volume(brep: &BRep, solid: RegionHandle) -> Result<f64, AdapterError> {
     let measure = |b: &BRep| {
-        popkern_measure::body_volume(b, &b.tolerance).map_err(|e| AdapterError::Measure {
+        popkern_measure::body_volume(b).map_err(|e| AdapterError::Measure {
             detail: e.to_string(),
         })
     };
@@ -359,7 +360,7 @@ fn face_info(
         )
     );
     let exact_area = (curved && face.inner_loops.is_empty())
-        .then(|| popkern_measure::face_area(brep, handle, &brep.tolerance).ok())
+        .then(|| popkern_measure::face_area(brep, handle, &Tolerance::default()).ok())
         .flatten();
     Ok(FaceInfo {
         id,

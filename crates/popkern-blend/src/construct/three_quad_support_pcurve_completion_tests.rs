@@ -7,7 +7,6 @@ use popkern_core::geometry::gregory::{GregoryPatch, RectangularGregory};
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, Edge, Face, FaceHandle, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, Vertex, VertexHandle,
 };
@@ -58,7 +57,7 @@ fn rejected_cap_boundary_hint_falls_back_to_sample_repair() {
 }
 
 fn hinted_cap_support_fixture() -> (BRep, FaceHandle, HalfEdgeHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
 
     let start = Point3::new(0.0, 0.0, 0.0);

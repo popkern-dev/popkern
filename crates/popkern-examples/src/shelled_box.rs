@@ -12,7 +12,7 @@ fn main() {
     println!("=== Shelled Box ===");
     let tol = Tolerance::default();
 
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     println!(
         "  Cube: {} faces, {} edges",
         cube.faces.len(),

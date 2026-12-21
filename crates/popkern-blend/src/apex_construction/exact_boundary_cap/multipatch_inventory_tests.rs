@@ -1,4 +1,3 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::{ExactBoundaryMultiPatchInventory, ExactBoundaryMultiPatchInventoryDeclineReason};
@@ -166,7 +165,7 @@ fn semantic_names_do_not_expose_planning_labels() {
 }
 
 fn sector_input() -> ExactBoundaryCapSectorInput {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let half_edges: Vec<HalfEdgeHandle> = brep.half_edges.keys().collect();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();

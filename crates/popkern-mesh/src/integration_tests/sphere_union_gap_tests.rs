@@ -27,8 +27,8 @@ const ORACLE_VOLUME: f64 = 2.14679;
 
 fn cube_union_sphere() -> BRep {
     let t = Tolerance::default().with_linear(MODEL_LINEAR);
-    let cube = BRep::unit_cube(t).expect("cube");
-    let sphere = BRep::sphere(0.8, t)
+    let cube = BRep::unit_cube().expect("cube");
+    let sphere = BRep::sphere(0.8)
         .expect("sphere")
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .expect("translate");

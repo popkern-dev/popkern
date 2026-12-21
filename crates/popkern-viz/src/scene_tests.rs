@@ -1,12 +1,11 @@
 //! Additional scene (VizServer) edge-case tests.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn load_empty_brep_succeeds() {
     let mut server = VizServer::new();
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     // Empty BRep has no faces -> tessellation produces an empty TriMesh.
     // This should succeed without error.
     let result = server.load_brep(brep);
@@ -26,7 +25,7 @@ fn load_brep_resets_selection() {
     server.select(Selection::Face(FaceHandle::default()));
     assert!(matches!(server.selection, Selection::Face(_)));
 
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     server.load_brep(brep).expect("load succeeds");
     // Selection should be reset to None after loading.
     assert!(matches!(server.selection, Selection::None));
@@ -36,7 +35,7 @@ fn load_brep_resets_selection() {
 fn load_brep_fits_camera_to_model() {
     let mut server = VizServer::new();
     let initial_eye = server.camera.eye;
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     server.load_brep(brep).expect("load succeeds");
     // Camera should have been adjusted (eye moved).
     assert_ne!(
@@ -48,11 +47,11 @@ fn load_brep_fits_camera_to_model() {
 #[test]
 fn load_brep_twice_replaces_model() {
     let mut server = VizServer::new();
-    let brep1 = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep1 = BRep::unit_cube().expect("cube builds");
     server.load_brep(brep1).expect("first load succeeds");
     let first_face_count = server.brep.as_ref().map(|b| b.faces.len()).unwrap_or(0);
 
-    let brep2 = BRep::new(Tolerance::default());
+    let brep2 = BRep::new();
     server.load_brep(brep2).expect("second load succeeds");
     let second_face_count = server.brep.as_ref().map(|b| b.faces.len()).unwrap_or(0);
 

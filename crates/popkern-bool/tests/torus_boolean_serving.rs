@@ -42,8 +42,8 @@ fn torus_cylinder_union_completes_within_budget() {
         return;
     }
     let tol = Tolerance::default();
-    let torus = BRep::torus(1.0, 0.35, tol).expect("torus builds");
-    let cyl = BRep::cylinder(0.5, 3.0, tol)
+    let torus = BRep::torus(1.0, 0.35).expect("torus builds");
+    let cyl = BRep::cylinder(0.5, 3.0)
         .expect("cylinder builds")
         .transform(&Transform3::translation(0.8, 0.0, -1.5))
         .expect("translate");
@@ -87,8 +87,8 @@ fn rotated_torus_torus_union_is_fast_and_transactional() {
         return;
     }
     let tol = Tolerance::default();
-    let torus = BRep::torus(1.0, 0.35, tol).expect("torus builds");
-    let torus_b = BRep::torus(1.0, 0.35, tol)
+    let torus = BRep::torus(1.0, 0.35).expect("torus builds");
+    let torus_b = BRep::torus(1.0, 0.35)
         .expect("torus builds")
         .transform(&Transform3::rotation_x(0.5).compose(&Transform3::translation(0.7, 0.4, 0.15)))
         .expect("transform");
@@ -148,8 +148,8 @@ fn grazing_torus_torus_union_never_serves_uncut_overlay() {
     let tol = Tolerance::default();
     for depth in [0.002_f64, 0.05] {
         let d = 2.0 * (1.0 + 0.35) - depth;
-        let ta = BRep::torus(1.0, 0.35, tol).expect("torus a");
-        let tb = BRep::torus(1.0, 0.35, tol)
+        let ta = BRep::torus(1.0, 0.35).expect("torus a");
+        let tb = BRep::torus(1.0, 0.35)
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
@@ -191,8 +191,8 @@ fn grazing_micro_lens_serves_with_exact_junctions() {
     let tol = Tolerance::default();
     for depth in [0.0005_f64, 0.002] {
         let d = 2.0 * (1.0 + 0.35) - depth;
-        let ta = BRep::torus(1.0, 0.35, tol).expect("torus a");
-        let tb = BRep::torus(1.0, 0.35, tol)
+        let ta = BRep::torus(1.0, 0.35).expect("torus a");
+        let tb = BRep::torus(1.0, 0.35)
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");

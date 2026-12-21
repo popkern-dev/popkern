@@ -40,7 +40,7 @@ const WIDE: [f64; 8] = [0.05, 0.15, 0.08, 0.2, 0.06, 0.12, 0.1, 0.18];
 
 fn apex_fillet(n: usize, h: f64, radii: &[f64]) -> (BRep, Result<BlendResult, BlendError>) {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
         .iter()

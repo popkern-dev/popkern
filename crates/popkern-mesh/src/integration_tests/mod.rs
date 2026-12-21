@@ -14,7 +14,7 @@ use crate::{
 
 #[test]
 fn tessellate_cylinder() {
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty());
     assert_eq!(mesh.face_meshes.len(), cyl.faces.len());
@@ -22,7 +22,7 @@ fn tessellate_cylinder() {
 
 #[test]
 fn tessellate_cone() {
-    let cone = BRep::cone(0.5, 1.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(0.5, 1.0).unwrap();
     let mesh = tessellate(&cone, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty());
     assert_eq!(mesh.face_meshes.len(), cone.faces.len());
@@ -30,7 +30,7 @@ fn tessellate_cone() {
 
 #[test]
 fn tessellate_torus() {
-    let torus = BRep::torus(1.0, 0.3, Tolerance::default()).unwrap();
+    let torus = BRep::torus(1.0, 0.3).unwrap();
     let mesh = tessellate(&torus, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty(), "torus should produce triangles");
     assert_eq!(mesh.face_meshes.len(), torus.faces.len());
@@ -38,7 +38,7 @@ fn tessellate_torus() {
 
 #[test]
 fn tessellate_sphere_produces_triangles() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty());
     assert_eq!(mesh.face_meshes.len(), sphere.faces.len());
@@ -99,8 +99,8 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 #[test]
 fn tessellate_boolean_union_result() {
     let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = translate(BRep::unit_cube(tol).unwrap(), Vec3::new(0.5, 0.3, 0.2));
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
     let union = popkern_bool::union(a, b, tol, None).unwrap();
     // Faces without surface geometry (from the merge stage) are skipped gracefully.
     let mesh = tessellate(&union, &TessellationOptions::default()).unwrap();
@@ -113,8 +113,8 @@ fn tessellate_boolean_union_result() {
 #[test]
 fn tessellate_boolean_subtraction_result() {
     let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = translate(BRep::unit_cube(tol).unwrap(), Vec3::new(0.5, 0.3, 0.2));
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
     let result = popkern_bool::subtraction(a, b, tol, None).unwrap();
     let mesh = tessellate(&result, &TessellationOptions::default()).unwrap();
     assert!(!mesh.triangles.is_empty());
@@ -124,8 +124,7 @@ fn tessellate_boolean_subtraction_result() {
 fn tessellate_brep_with_no_surface_geometry_skips_faces() {
     // Build a BRep with a face that has no surface geometry and verify
     // tessellation succeeds, skipping it gracefully.
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Remove surface geometry from the first face.
     if let Some(face_handle) = brep.faces.keys().next() {
         brep.set_face_surface(face_handle, None);
@@ -145,7 +144,7 @@ fn cylinder_planar_cap_faces_have_valid_triangles() {
     // tessellator does not yet bound from vertex projections, so they may
     // produce degenerate NaN vertices; this is a known limitation tracked
     // separately.
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
     assert!(
         !mesh.triangles.is_empty(),
@@ -157,21 +156,21 @@ fn cylinder_planar_cap_faces_have_valid_triangles() {
 
 #[test]
 fn face_map_length_equals_triangle_count() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
     assert_eq!(mesh.face_map.len(), mesh.triangles.len());
 }
 
 #[test]
 fn face_map_length_equals_triangle_count_sphere() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     assert_eq!(mesh.face_map.len(), mesh.triangles.len());
 }
 
 #[test]
 fn all_face_map_handles_valid_for_cylinder() {
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
     for face_handle in &mesh.face_map {
         assert!(cyl.faces.contains_key(*face_handle));
@@ -180,7 +179,7 @@ fn all_face_map_handles_valid_for_cylinder() {
 
 #[test]
 fn cylinder_normals_are_unit_length() {
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
     for v in &mesh.vertices {
         let len = (v.normal.x.powi(2) + v.normal.y.powi(2) + v.normal.z.powi(2)).sqrt();
@@ -192,7 +191,7 @@ fn cylinder_normals_are_unit_length() {
 
 #[test]
 fn export_sphere_to_stl_binary_file() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_sphere.stl");
@@ -207,7 +206,7 @@ fn export_sphere_to_stl_binary_file() {
 
 #[test]
 fn export_sphere_to_stl_ascii_file() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_sphere_ascii.stl");
@@ -221,7 +220,7 @@ fn export_sphere_to_stl_ascii_file() {
 
 #[test]
 fn export_sphere_to_obj_writer() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     let mut buf = Vec::new();
     export_obj(&mesh, &mut buf).unwrap();
@@ -233,7 +232,7 @@ fn export_sphere_to_obj_writer() {
 
 #[test]
 fn export_sphere_to_gltf_files() {
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let mesh = tessellate(&sphere, &TessellationOptions::default()).unwrap();
     let dir = std::env::temp_dir();
     let stem = dir.join("popkern_test_sphere");
@@ -251,7 +250,7 @@ fn export_sphere_to_gltf_files() {
 
 #[test]
 fn export_stl_writer_binary_produces_correct_size() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
     let mut buf = Vec::new();
     export_stl_writer(&mesh, &mut buf, true).unwrap();
@@ -261,7 +260,7 @@ fn export_stl_writer_binary_produces_correct_size() {
 
 #[test]
 fn export_stl_writer_ascii_contains_all_facets() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let mesh = tessellate(&cube, &TessellationOptions::default()).unwrap();
     let mut buf = Vec::new();
     export_stl_writer(&mesh, &mut buf, false).unwrap();
@@ -272,7 +271,7 @@ fn export_stl_writer_ascii_contains_all_facets() {
 
 #[test]
 fn export_cylinder_all_formats() {
-    let cyl = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let mesh = tessellate(&cyl, &TessellationOptions::default()).unwrap();
 
     // STL binary
@@ -301,7 +300,7 @@ fn export_cylinder_all_formats() {
 #[test]
 fn max_subdivisions_equal_to_min_no_refinement() {
     // When max_subdivisions == min_subdivisions, no refinement can happen.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let opts = TessellationOptions {
         max_subdivisions: 4, // == the default min: the cap prevents refinement
         chord_height: 0.001, // very tight
@@ -327,11 +326,8 @@ fn tessellate_options_clone_and_debug() {
 #[test]
 fn tessellate_disjoint_cylinder_cube_union() {
     let tol = Tolerance::default().with_linear(1e-2);
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = translate(
-        BRep::cylinder(0.3, 1.0, tol).unwrap(),
-        Vec3::new(5.0, 0.0, 0.0),
-    );
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = translate(BRep::cylinder(0.3, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
     let result = popkern_bool::union(cube, cyl, tol, None).unwrap();
     let mesh = tessellate(&result, &TessellationOptions::default()).unwrap();
     assert!(
@@ -349,11 +345,8 @@ fn tessellate_disjoint_cylinder_cube_union() {
 #[test]
 fn tessellate_cylinder_through_cube_union() {
     let tol = Tolerance::default().with_linear(1e-2);
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = translate(
-        BRep::cylinder(0.3, 2.0, tol).unwrap(),
-        Vec3::new(0.5, 0.5, -0.5),
-    );
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = translate(BRep::cylinder(0.3, 2.0).unwrap(), Vec3::new(0.5, 0.5, -0.5));
     let result = popkern_bool::union(cube, cyl, tol, None).unwrap();
     let mesh = tessellate(&result, &TessellationOptions::default()).unwrap();
     assert!(
@@ -391,13 +384,7 @@ fn prism_mesh_wedge_volume_is_exact_and_deterministic() {
         popkern_core::geometry::Point3::new(2.0, 3.0, 0.0),
         popkern_core::geometry::Point3::new(0.0, 3.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("rectangular prism");
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("rectangular prism");
     let mut volumes = Vec::new();
     for _ in 0..3 {
         let mesh = tessellate(&prism, &fine_options()).expect("prism tessellation");
@@ -422,7 +409,7 @@ fn cylinder_mesh_wedge_volume_is_outward_and_closed() {
     // step — so the cap↔wall orientation constraint silently vanished
     // and one cap stayed inside-out (wedge volume exactly ⅔ of 2πr²h,
     // PK-101). Pinned within chord error of the true volume.
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mesh = tessellate(&cyl, &fine_options()).expect("cylinder tessellation");
     let vol = mesh_wedge_volume(&mesh);
     let expected = 2.0 * std::f64::consts::PI;

@@ -71,7 +71,7 @@ fn find_cylinder_plane_edge(brep: &BRep) -> Option<popkern_core::topology::EdgeH
 #[test]
 fn blend_on_blend_fillet_torus_plane_edge() {
     // Step 1: produce a cube corner with cylinder strips.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let corner = cube
         .vertices
         .iter()

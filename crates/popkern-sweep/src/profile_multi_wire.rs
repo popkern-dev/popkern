@@ -64,7 +64,7 @@ pub(super) fn loop_to_wire_chain(
                 let (t0, t1) = nurbs.parameter_range();
                 let s = nurbs.point_at(t0);
                 let e = nurbs.point_at(t1);
-                let forward = if origin.distance_to(&end) > brep.tolerance.linear() {
+                let forward = if origin.distance_to(&end) > Tolerance::default().linear() {
                     // Open span: orient by endpoint matching.
                     s.distance_to(&origin) + e.distance_to(&end)
                         <= s.distance_to(&end) + e.distance_to(&origin)

@@ -1,6 +1,7 @@
 //! The runs of a contact curve inside faces' trims, and the surfaces
 //! that touch along a line or at a point.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use super::{Box3, TouchPlan, at};
@@ -20,7 +21,7 @@ impl BRep {
         edge: EdgeHandle,
         face: FaceHandle,
     ) -> Vec<CurveOnEdge> {
-        let tol = self.tolerance.linear();
+        let tol = Tolerance::default().linear();
         if self.face_edges(face).contains(&edge) {
             return Vec::new();
         }
@@ -44,7 +45,7 @@ impl BRep {
     /// The runs of `curve` inside every one of `faces`, each end where
     /// it leaves one moved onto the boundary it crosses.
     fn runs_inside(&self, curve: &CurveOnEdge, faces: &[FaceHandle]) -> Vec<CurveOnEdge> {
-        let tol = self.tolerance.linear();
+        let tol = Tolerance::default().linear();
         let inside = |t: f64| {
             let p = curve.geometry.point_at(t);
             faces.iter().all(|&f| self.face_holds(f, &p, tol))
@@ -100,7 +101,7 @@ impl BRep {
         step: f64,
         faces: &[FaceHandle],
     ) -> f64 {
-        let tol = self.tolerance.linear();
+        let tol = Tolerance::default().linear();
         let reach = 4.0 * tol;
         let point = |s: f64| curve.geometry.point_at(s);
         let h = step * 1e-6;
@@ -144,8 +145,8 @@ impl BRep {
         boxes: &BTreeMap<FaceHandle, Box3>,
         plan: &mut TouchPlan,
     ) {
-        let tol = self.tolerance.linear();
-        let ang = self.tolerance.angular();
+        let tol = Tolerance::default().linear();
+        let ang = Tolerance::default().angular();
         let surface = |h: FaceHandle| self.faces[h].surface.as_ref().map(|s| &s.geometry);
         let (Some(sf), Some(sg)) = (surface(f), surface(g)) else {
             return;
@@ -211,7 +212,7 @@ impl BRep {
     ) {
         use crate::geometry::intersection::contact_classify::{ContactScale, SurfaceContactKind};
         use crate::geometry::intersection::contact_discovery::find_surface_contacts;
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         let (Some(wf), Some(wg)) = (self.face_trim_uv_window(f), self.face_trim_uv_window(g))
         else {
             return;
@@ -221,8 +222,8 @@ impl BRep {
             lo.distance_to(&hi)
         };
         let scale = ContactScale {
-            linear: self.tolerance.linear(),
-            extent: size(f).max(size(g)).max(self.tolerance.linear()),
+            linear: Tolerance::default().linear(),
+            extent: size(f).max(size(g)).max(Tolerance::default().linear()),
         };
         for c in find_surface_contacts(sf, wf, sg, wg, scale).contacts {
             if c.gap.abs() <= reach

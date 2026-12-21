@@ -29,7 +29,7 @@ m"#;
     assert!(errors.is_empty(), "{errors:?}");
     let pi = std::f64::consts::PI;
     let exact = 0.08 * (1.6 * 1.0 - (4.0 - pi) * 0.0225) - 4.0 * (pi / 2.0) * 0.14 * 0.00045;
-    let v = popkern_measure::body_volume(b, &b.tolerance).expect("volume");
+    let v = popkern_measure::body_volume(b).expect("volume");
     assert!((v - exact).abs() < 1e-9, "volume {v} vs Pappus {exact}");
 }
 
@@ -59,6 +59,6 @@ m"#;
     let straight = 2.0 * (1.6 - 0.3) + 2.0 * (1.0 - 0.3);
     let exact =
         0.08 * (1.6 - (4.0 - pi) * 0.0225) - straight * 0.00045 - 4.0 * (pi / 2.0) * 0.14 * 0.00045;
-    let v = popkern_measure::body_volume(b, &b.tolerance).expect("volume");
+    let v = popkern_measure::body_volume(b).expect("volume");
     assert!((v - exact).abs() < 1e-9, "volume {v} vs analytic {exact}");
 }

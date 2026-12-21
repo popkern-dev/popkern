@@ -16,7 +16,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn pyramid4_apex_fillet() -> BRep {
-    let brep = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let apex = brep
         .vertices
         .keys()
@@ -79,8 +79,7 @@ fn pyramid4_apex_serves_winding_honest_flags() {
 #[test]
 fn pyramid4_mesh_winding_agrees_with_measured_volume() {
     let out = pyramid4_apex_fillet();
-    let tol = Tolerance::default();
-    let measured = popkern_measure::body_volume(&out, &tol).expect("volume measurable");
+    let measured = popkern_measure::body_volume(&out).expect("volume measurable");
 
     let mesh = popkern_mesh::tessellate(&out, &popkern_mesh::TessellationOptions::default())
         .expect("tessellates");

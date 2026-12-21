@@ -94,7 +94,7 @@ fn max_relative_deviation(
 /// zero because planes have zero normal curvature everywhere.
 #[test]
 fn g2_cube_edge_plane_plane_meets_2_4_threshold() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -118,7 +118,7 @@ fn g2_cube_edge_plane_plane_meets_2_4_threshold() {
 /// at each boundary (target is still 0 since supports are planar).
 #[test]
 fn g2_cube_edge_variable_radius_meets_2_4_threshold() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -146,7 +146,7 @@ fn g2_cube_edge_variable_radius_meets_2_4_threshold() {
 /// samples (smaller radius → more samples needed for accuracy).
 #[test]
 fn g2_cube_edge_small_radius_meets_2_4_threshold() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -171,7 +171,7 @@ fn g2_cube_edge_small_radius_meets_2_4_threshold() {
 /// `BlendQuality::achieved_continuity` uses to classify G2.)
 #[test]
 fn g1_cube_edge_does_not_produce_degree_5_nurbs() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,

@@ -27,7 +27,7 @@ fn polygon(points: impl Fn(f64) -> Point3, n: usize) -> NurbsCurve {
 #[test]
 fn a_hole_crossing_the_split_goes_to_the_side_holding_most_of_it() {
     let tol = Tolerance::default();
-    let mut b = BRep::unit_cube(tol).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     // The top face, its plane chart.
     let top: FaceHandle = b
         .faces

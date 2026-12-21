@@ -38,7 +38,7 @@ fn two_circles_of_different_pairs_touching_on_a_face_serve() {
             .and_then(|b| b.transform(&place))
             .expect("box");
         let ball = |x: f64| {
-            BRep::sphere(3.0, tol)
+            BRep::sphere(3.0)
                 .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                 .and_then(|b| b.transform(&place))
                 .expect("ball")
@@ -55,7 +55,7 @@ fn two_circles_of_different_pairs_touching_on_a_face_serve() {
             )
             .expect("serves");
             assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-            let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+            let v = popkern_measure::body_volume(&body).expect("volume");
             assert!(
                 (v - want).abs() < 1e-6 * want,
                 "{policy:?}: volume {v} for {want}"

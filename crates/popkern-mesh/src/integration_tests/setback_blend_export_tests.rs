@@ -18,7 +18,7 @@ fn setback_blend_tessellates_closed() {
 
 fn run_setback_closure_gate(continuity: popkern_blend::ContinuityLevel) {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

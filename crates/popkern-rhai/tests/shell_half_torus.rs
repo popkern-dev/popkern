@@ -4,8 +4,6 @@
 //! to the axis only, and the inner rims kept the outer radius. Volume
 //! π²R(r² − (r − t)²) = 21π²/2.
 
-use popkern_core::tolerance::Tolerance;
-
 #[test]
 fn a_half_torus_shelled_open_at_its_ends_reads_its_closed_form() {
     let source = "let m = model(#{ unit: `m` });\n\
@@ -24,7 +22,7 @@ fn a_half_torus_shelled_open_at_its_ends_reads_its_closed_form() {
         .clone();
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
-    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap();
+    let v = popkern_measure::body_volume(&body).unwrap();
     let want = 10.5 * std::f64::consts::PI.powi(2);
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

@@ -139,8 +139,8 @@ fn quarter_arc() -> NurbsCurve {
 #[test]
 fn t46_cube_with_hole_and_fillets() {
     let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole = BRep::cylinder(0.2, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let hole = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -165,8 +165,8 @@ fn t46_cube_with_hole_and_fillets() {
 #[test]
 fn t47_cube_with_hole_then_shell() {
     let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole = BRep::cylinder(0.15, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let hole = BRep::cylinder(0.15, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -200,7 +200,7 @@ fn t47_cube_with_hole_then_shell() {
 #[test]
 fn t48_drafted_mold_cavity() {
     let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     // Draft a side face
     let face = cube
@@ -216,7 +216,7 @@ fn t48_drafted_mold_cavity() {
         .unwrap();
     let drafted = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, tol, None).unwrap();
     // Then subtract a hole
-    let hole = BRep::cylinder(0.15, 2.0, tol)
+    let hole = BRep::cylinder(0.15, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -243,7 +243,7 @@ fn t49_pipe_with_flanges() {
     )
     .unwrap();
     // Union a cylinder at one end as a flange
-    let flange = BRep::cylinder(0.6, 0.2, tol)
+    let flange = BRep::cylinder(0.6, 0.2)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .unwrap();
@@ -260,11 +260,11 @@ fn t49_pipe_with_flanges() {
 #[test]
 fn t50_cube_with_multiple_holes() {
     let tol = tol();
-    let mut current = BRep::unit_cube(tol).unwrap();
+    let mut current = BRep::unit_cube().unwrap();
     let positions = [(0.25, 0.25), (0.75, 0.25), (0.5, 0.75)];
     let mut success_count = 0;
     for (x, y) in positions {
-        let hole = BRep::cylinder(0.08, 2.0, tol)
+        let hole = BRep::cylinder(0.08, 2.0)
             .unwrap()
             .transform(&Transform3::translation(x, y, -0.5))
             .unwrap();
@@ -291,7 +291,7 @@ fn t50_cube_with_multiple_holes() {
 #[test]
 fn t51_filleted_shelled_box() {
     let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Fillet one edge first
     let edge = cube.edges.keys().next().unwrap();
     match fillet_edge(&cube, edge, 0.1, tol, None) {
@@ -374,8 +374,8 @@ fn t53_swept_handle() {
 fn t54_mechanical_bracket() {
     // L-shape from boolean union of two cubes, then punch holes, then fillet
     let tol = tol();
-    let block1 = BRep::unit_cube(tol).unwrap();
-    let block2 = BRep::unit_cube(tol)
+    let block1 = BRep::unit_cube().unwrap();
+    let block2 = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.0, 1.0, 0.0))
         .unwrap();
@@ -383,7 +383,7 @@ fn t54_mechanical_bracket() {
         Ok(l_shape) => {
             assert_finite_vertices(&l_shape);
             // Punch a hole
-            let hole = BRep::cylinder(0.15, 3.0, tol)
+            let hole = BRep::cylinder(0.15, 3.0)
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.5))
                 .unwrap();

@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{NurbsSurface, Point3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
@@ -44,8 +43,7 @@ fn measure_distortion_sphere_non_uniform() {
 #[test]
 fn reparameterize_face_plane_returns_none() {
     // Cube faces are planes, not NURBS, so reparameterization should return None.
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let face = brep.faces.keys().next();
     let Some(fh) = face else {
         return;
@@ -60,8 +58,7 @@ fn reparameterize_face_plane_returns_none() {
 #[test]
 fn reparameterize_all_valid_cube_empty() {
     // Unit cube has all planar faces, so no NURBS to reparameterize.
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let results = reparameterize_all(&mut brep, 5.0, 0.01);
     assert!(
         results.is_empty(),
@@ -263,8 +260,7 @@ fn arc_length_table_on_cylinder_surface() {
 #[test]
 fn reparameterize_face_on_distorted_nurbs() {
     use crate::geometry::surface::SurfaceOnFace;
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let fh = match brep.faces.keys().next() {
         Some(f) => f,
         None => return,

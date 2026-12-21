@@ -6,6 +6,7 @@
 use popkern_assembly::Document;
 use popkern_bool::ops::plane_section::{SectionPlane, plane_section};
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_io::section_drawing::{SectionArea, SectionBody, SectionDrawing};
 use serde::Serialize;
 
@@ -81,7 +82,7 @@ impl Session {
                 )
                 .map_or(1.0, |b| b.min.distance_to(&b.max));
             let chord = 1e-3 * size.max(1e-9);
-            let section = plane_section(&brep, &plane, chord, &brep.tolerance)
+            let section = plane_section(&brep, &plane, chord, &Tolerance::default())
                 .map_err(|e| gate(format!("{name}: the section declined: {e}")))?;
             if section.regions.is_empty() {
                 continue;

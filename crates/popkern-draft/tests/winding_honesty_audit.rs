@@ -48,7 +48,7 @@ fn tol() -> Tolerance {
 /// Single drafted cube face (auto neutral line).
 #[test]
 fn draft_single_face_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = draft_face(
         &brep,
@@ -66,7 +66,7 @@ fn draft_single_face_is_winding_honest() {
 /// All four cube side faces drafted together (mold-taper shape).
 #[test]
 fn draft_four_sides_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let specs: Vec<DraftSpec> = brep
         .faces

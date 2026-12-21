@@ -356,7 +356,7 @@ pub(crate) fn shell_impl_unchecked(
     stage_gate!();
     let t0 = popkern_core::time::Stopwatch::start();
     let (mut result, assembly_maps) =
-        assemble::assemble_shell_with_maps(brep, &inner, &all_removed, &skin_map, tolerance)?;
+        assemble::assemble_shell_with_maps(brep, &inner, &all_removed, &skin_map)?;
     if matches!(direction, ShellDirection::Outward) {
         assemble::outward_shell_out_of_material(&mut result, &assembly_maps);
     }

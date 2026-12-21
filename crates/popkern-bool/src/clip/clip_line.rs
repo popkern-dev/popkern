@@ -7,6 +7,7 @@ use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::face_vertex_positions;
@@ -102,7 +103,7 @@ pub(crate) fn clip_line_to_face(
     curve: &NurbsCurve,
 ) -> Option<(f64, f64)> {
     let vertex_polygon = face_vertex_positions(brep, face_handle);
-    let on_edge = brep.tolerance.linear_reach();
+    let on_edge = Tolerance::default().linear_reach();
     match clip_line_to_polygon(&vertex_polygon, curve, face_handle, on_edge) {
         Some((s_enter, s_exit)) if s_exit - s_enter < 1.0e-3 => {
             // Degenerate window — retry on the curve-sampled outline

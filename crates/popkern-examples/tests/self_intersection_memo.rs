@@ -60,7 +60,7 @@ fn faces_a_boolean_carries_are_not_marched_again() {
         ]
     });
     let s = 0.2;
-    let cutter = BRep::unit_cube(Tolerance::default())
+    let cutter = BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .expect("centred")

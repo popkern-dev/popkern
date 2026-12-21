@@ -1,11 +1,10 @@
 use super::*;
 use crate::euler::DiagnosticHandle;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[test]
 fn live_pyramid_apex_reports_high_valence_patch_candidate() {
-    let pyramid = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).expect("pyramid");
+    let pyramid = BRep::square_pyramid(2.0, 1.5).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

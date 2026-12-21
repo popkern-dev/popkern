@@ -102,7 +102,7 @@ fn assert_sphere_faces_survive(name: &str, native: &BRep) {
 #[test]
 fn filleted_cube_corner_patches_round_trip_with_their_material_side() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

@@ -8,6 +8,7 @@ use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::trim_domain::{
     TrimDomainCandidateKind, classify_trim_domain_candidate,
 };
+use popkern_core::tolerance::Tolerance;
 
 const BOUNDARY_AUTHORING_SAMPLE_COUNT: usize = 16;
 
@@ -195,8 +196,8 @@ fn projected_trim_domain_candidate(
     }
 }
 
-pub(super) fn tolerance_for_boundary_authoring(brep: &BRep) -> f64 {
-    brep.tolerance.linear().max(2.0e-4)
+pub(super) fn tolerance_for_boundary_authoring(_brep: &BRep) -> f64 {
+    Tolerance::default().linear().max(2.0e-4)
 }
 
 fn boundary_sides_for_segment_offset(segment_offset: usize) -> &'static [BoundarySide] {

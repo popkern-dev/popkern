@@ -64,7 +64,6 @@ fn plain_facet(
         triangles,
         owners,
         &FacetOptions::for_tolerance(&tolerance),
-        tolerance,
     )
     .unwrap_or_else(|e| panic!("{e}"))
 }
@@ -149,7 +148,7 @@ fn faceted_part() -> (popkern_part::Part, [f64; 3], [f64; 3]) {
 fn cylinder_at(x: f64, y: f64, z: f64, r: f64, h: f64) -> popkern_part::Part {
     use popkern_core::geometry::Transform3;
     let tolerance = Tolerance::default();
-    let c = popkern_core::topology::BRep::cylinder(r, h, tolerance)
+    let c = popkern_core::topology::BRep::cylinder(r, h)
         .and_then(|b| b.transform(&Transform3::translation(x, y, z)))
         .unwrap_or_else(|e| panic!("{e}"));
     popkern_part::Part::from_brep(c, tolerance, "cylinder").unwrap_or_else(|e| panic!("{e}"))

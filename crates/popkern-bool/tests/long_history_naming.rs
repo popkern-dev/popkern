@@ -21,7 +21,7 @@ use popkern_core::naming_lineage::prune_unreadable_lineage;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn slot(k: usize, n: usize, tol: Tolerance) -> BRep {
+fn slot(k: usize, n: usize) -> BRep {
     let a = std::f64::consts::TAU * k as f64 / n as f64;
     let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
     let pts = [
@@ -30,7 +30,7 @@ fn slot(k: usize, n: usize, tol: Tolerance) -> BRep {
         Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
         Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
     ];
-    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot prism")
+    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
 }
 
 /// Every named entity's name id.
@@ -47,14 +47,14 @@ fn live_names(brep: &BRep) -> Vec<NameId> {
 /// body after every cut.
 fn slotted(n: usize, scheme: u32) -> Vec<BRep> {
     let tol = Tolerance::default();
-    let mut bodies = vec![BRep::cylinder(30.0, 1.5, tol).expect("disc")];
+    let mut bodies = vec![BRep::cylinder(30.0, 1.5).expect("disc")];
     for k in 0..n {
         let mut ctx = TrackingContext::new(OperationId(100 + k as u64)).with_naming_scheme(scheme);
         let target = bodies.last().cloned().expect("a body");
         let cut = boolean(
             BoolOperation::Subtraction,
             target,
-            slot(k, n, tol),
+            slot(k, n),
             tol,
             Some(&mut ctx),
         )

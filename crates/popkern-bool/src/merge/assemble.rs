@@ -49,7 +49,7 @@ pub(crate) fn assemble_result(
     tolerance: Tolerance,
 ) -> Result<BRep, BoolDiagnostics> {
     super::graph::trace_uv_scramble("assemble", graph, brep_a, brep_b, &tolerance);
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     crate::cellular::assemble_edge_geometry::carry_imprecision_ceiling(
         builder.brep_mut(),
         &[brep_a, brep_b],

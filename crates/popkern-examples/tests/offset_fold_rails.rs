@@ -16,8 +16,8 @@ use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, max_safe_offset, offset::offset_solid};
 
 /// The wavy plate at `k` times its size.
-fn wavy_plate(k: f64, tol: Tolerance) -> BRep {
-    popkern_examples::offset_corpus::wavy_plate(tol)
+fn wavy_plate(k: f64) -> BRep {
+    popkern_examples::offset_corpus::wavy_plate()
         .expect("wavy plate")
         .brep
         .transform(&Transform3::scale_uniform(k))
@@ -31,7 +31,7 @@ fn wavy_plate(k: f64, tol: Tolerance) -> BRep {
 fn the_wavy_plates_fold_distance_scales_with_it() {
     let tol = Tolerance::default();
     let fold = |k: f64| {
-        max_safe_offset(&wavy_plate(k, tol), ShellDirection::Outward, tol)
+        max_safe_offset(&wavy_plate(k), ShellDirection::Outward, tol)
             .expect("max-safe report")
             .max_distance
     };
@@ -48,7 +48,7 @@ fn the_wavy_plates_fold_distance_scales_with_it() {
 #[test]
 fn the_wavy_plate_offsets_honestly_up_to_its_max_safe_distance() {
     let tol = Tolerance::default();
-    let fixture = wavy_plate(0.01, tol);
+    let fixture = wavy_plate(0.01);
     let max = max_safe_offset(&fixture, ShellDirection::Outward, tol)
         .expect("max-safe report")
         .max_distance;

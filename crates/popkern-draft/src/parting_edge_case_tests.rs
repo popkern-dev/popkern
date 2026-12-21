@@ -12,7 +12,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn very_small_draft_angle_succeeds() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -32,7 +32,7 @@ fn very_small_draft_angle_succeeds() {
 
 #[test]
 fn angle_near_max_limit_succeeds() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -54,7 +54,7 @@ fn angle_near_max_limit_succeeds() {
 
 #[test]
 fn angle_exceeding_max_returns_angle_too_large() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -75,7 +75,7 @@ fn angle_exceeding_max_returns_angle_too_large() {
 
 #[test]
 fn custom_max_angle_allows_larger_draft() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -101,7 +101,7 @@ fn custom_max_angle_allows_larger_draft() {
 
 #[test]
 fn negative_draft_angle_succeeds() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -125,7 +125,7 @@ fn negative_draft_angle_succeeds() {
 
 #[test]
 fn parting_plane_unnormalized_normal_succeeds() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 100.0),
@@ -146,7 +146,7 @@ fn parting_plane_unnormalized_normal_succeeds() {
 
 #[test]
 fn parting_line_edges_multiple() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut it = brep.edges.keys();
     let e1 = it.next().unwrap();
     let e2 = it.next().unwrap();
@@ -163,7 +163,7 @@ fn parting_line_edges_multiple() {
 
 #[test]
 fn face_centroids_are_distinct() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let cs: Vec<_> = brep
         .faces
         .keys()
@@ -178,7 +178,7 @@ fn face_centroids_are_distinct() {
 
 #[test]
 fn parting_line_no_warnings_for_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -202,7 +202,7 @@ fn parting_line_no_warnings_for_cube() {
 
 #[test]
 fn asymmetric_angles_euler_valid() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.25, 0.5, 0.5),
         normal: Vec3::new(1.0, 0.0, 0.0),
@@ -225,7 +225,7 @@ fn asymmetric_angles_euler_valid() {
 
 #[test]
 fn extend_trim_mode_on_parting_line() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -250,7 +250,7 @@ fn extend_trim_mode_on_parting_line() {
 
 #[test]
 fn transition_faces_mode_on_parting_line() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.5, 0.5, 0.3),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -275,7 +275,7 @@ fn transition_faces_mode_on_parting_line() {
 
 #[test]
 fn parting_line_on_cylinder() {
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let parting = PartingLine::Plane {
         origin: Point3::new(0.0, 0.0, 1.0),
         normal: Vec3::new(0.0, 0.0, 1.0),

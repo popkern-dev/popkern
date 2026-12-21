@@ -23,6 +23,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::chart::{ChartDescriptor, SingularKind};
 use popkern_core::geometry::curve::CurveEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use crate::step::diagnostics::{DiagnosticLog, Phase};
@@ -75,7 +76,7 @@ pub(crate) fn split_edges_at_chart_singularities(
 /// The first edge passing through (not ending at) a pole of an
 /// adjacent sphere face, with the pole and the edge's two faces.
 fn next_singular_crossing(brep: &BRep) -> Option<(EdgeHandle, Point3, [FaceHandle; 2])> {
-    let gate = 10.0 * brep.tolerance.linear();
+    let gate = 10.0 * Tolerance::default().linear();
     for (eh, edge) in brep.edges.iter() {
         let Some(curve) = edge.curve.as_ref() else {
             continue;
@@ -96,7 +97,7 @@ fn next_singular_crossing(brep: &BRep) -> Option<(EdgeHandle, Point3, [FaceHandl
             };
             // The chart service's chart singularities of the face's
             // surface: a sphere's poles, a NURBS ball's collapsed rows.
-            let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+            let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
             for row in descriptor
                 .singular_rows
                 .iter()
@@ -164,7 +165,7 @@ fn split_at_singular_point(
     // direction a closed curve leaves to a pcurve witness — and these
     // pcurves are the smeared ones — so the split vertex is checked
     // against the pole, mirrored when it missed.
-    let gate = 10.0 * brep.tolerance.linear();
+    let gate = 10.0 * Tolerance::default().linear();
     let curve = brep.edges[edge].curve.clone().ok_or("edge has no curve")?;
     let (t, _) = closest_parameter(&curve, &at);
     let fraction = (t - curve.t_start) / (curve.t_end - curve.t_start);

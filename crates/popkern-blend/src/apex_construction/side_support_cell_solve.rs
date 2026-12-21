@@ -19,6 +19,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 #[path = "side_support_cell_solve_geometry.rs"]
@@ -185,8 +186,8 @@ pub(crate) fn resolve_pocket_faces(
     report
 }
 
-fn fit_gate(brep: &BRep) -> f64 {
-    brep.tolerance.linear_at_least(1.0e-9) * 10.0
+fn fit_gate(_brep: &BRep) -> f64 {
+    Tolerance::default().linear_at_least(1.0e-9) * 10.0
 }
 
 fn he_fits(sample: &HeSample, carrier: &Carrier, gate: f64) -> bool {
@@ -398,7 +399,7 @@ fn split_off_run(
         run_origin,
         run_dest,
         gate,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )?;
     let mef = brep
         .mef(first_he, after_he)

@@ -5,6 +5,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, FaceHandle, HalfEdge, HalfEdgeHandle, LoopHandle, VertexHandle,
@@ -27,7 +28,7 @@ pub(super) fn rebuild_face_ring(
     face: FaceHandle,
     trusted: &[HalfEdgeHandle],
 ) -> Option<Vec<VertexHandle>> {
-    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let tol = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     let loop_handle = brep.faces.get(face)?.outer_loop;
     // PK-260: surfaceless residual slivers (the demotion passes strip
     // their inherited carrier before rung 1 runs) still have a
@@ -395,7 +396,7 @@ fn span_on_carrier_plane(
 pub(in super::super) fn rebuild_partnerless_chord_rings(
     brep: &mut BRep,
 ) -> (usize, Vec<VertexHandle>) {
-    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let tol = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     let has_coincident_counterpart = |brep: &BRep, side: HalfEdgeHandle| -> bool {
         let Some((a, b)) = side_span(brep, side) else {
             return false;

@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn skip_collapsed_edges_is_noop_on_healthy_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = brep
         .edges
         .keys()
@@ -48,7 +48,7 @@ fn skip_collapsed_edges_drops_collapsed_spec_and_emits_warning() {
     // the full spec list. The collapsed edge should be dropped
     // and a CollapsedEdgeSkipped warning emitted, while the
     // other 11 specs should pass through unchanged.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target_edge = brep.edges.keys().next().unwrap();
     let he = brep.edges[target_edge].half_edge;
     let twin = brep.half_edges[he].mate().unwrap_or_default();
@@ -110,7 +110,7 @@ fn skip_collapsed_edges_preserves_closed_intentional_edges() {
     // NB: this leaves the cube's half-edge chain structurally
     // invalid, but the pre-pass only reads positions, not the
     // loop chain, so the invariant-breaking is local to the test.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target_edge = brep.edges.keys().next().unwrap();
     let he = brep.edges[target_edge].half_edge;
     let twin = brep.half_edges[he].mate().unwrap_or_default();

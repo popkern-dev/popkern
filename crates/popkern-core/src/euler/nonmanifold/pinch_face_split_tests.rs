@@ -61,11 +61,10 @@ fn a_bow_tie_face_is_parted_into_its_two_pieces() {
 /// a box has no such loop. Neither changes.
 #[test]
 fn everyday_bodies_are_left_as_they_are() {
-    let tol = Tolerance::default();
     for mut body in [
-        BRep::cylinder(1.0, 2.0, tol).expect("cylinder"),
-        BRep::unit_cube(tol).expect("cube"),
-        BRep::sphere(1.0, tol).expect("ball"),
+        BRep::cylinder(1.0, 2.0).expect("cylinder"),
+        BRep::unit_cube().expect("cube"),
+        BRep::sphere(1.0).expect("ball"),
     ] {
         let faces = body.faces.len();
         assert_eq!(body.split_faces_at_pinches(), 0);

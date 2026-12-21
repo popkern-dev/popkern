@@ -67,19 +67,18 @@ fn drilled_and_bitten_tori_keep_their_trims_on_both_surfaces() {
     let tools = [
         (
             "drilled through the tube",
-            BRep::cylinder(0.15, 2.0, tol)
+            BRep::cylinder(0.15, 2.0)
                 .and_then(|c| c.transform(&Transform3::translation(1.0, 0.0, -1.0))),
         ),
         (
             "bitten at the outer equator",
-            BRep::sphere(0.2, tol)
-                .and_then(|s| s.transform(&Transform3::translation(1.3, 0.0, 0.0))),
+            BRep::sphere(0.2).and_then(|s| s.transform(&Transform3::translation(1.3, 0.0, 0.0))),
         ),
     ];
     for (case, tool) in tools {
         let tool = tool.expect("tool");
         for (name, r) in rotations() {
-            let torus = BRep::torus(1.0, 0.3, tol)
+            let torus = BRep::torus(1.0, 0.3)
                 .and_then(|t| t.transform(&r))
                 .expect("torus");
             let cut = boolean(

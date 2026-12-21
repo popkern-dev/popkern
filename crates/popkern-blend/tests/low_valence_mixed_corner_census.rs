@@ -26,7 +26,7 @@ const WIDE: [f64; 4] = [0.05, 0.15, 0.08, 0.2];
 
 fn verdict(n: usize, h: f64, radii: &[f64]) -> ContinuityLevel {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
         .iter()

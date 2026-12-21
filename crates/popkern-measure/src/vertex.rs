@@ -17,10 +17,9 @@ pub fn vertex_position(brep: &BRep, vertex: VertexHandle) -> Result<Point3, Meas
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     fn make_cube() -> BRep {
-        BRep::unit_cube(Tolerance::default()).expect("unit cube construction failed")
+        BRep::unit_cube().expect("unit cube construction failed")
     }
 
     #[test]

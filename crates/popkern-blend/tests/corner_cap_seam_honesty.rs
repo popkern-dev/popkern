@@ -32,7 +32,7 @@ fn cube_corner_g1(
     options: FilletOptions,
 ) -> (BlendResult, BlendContinuityEvidence) {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()

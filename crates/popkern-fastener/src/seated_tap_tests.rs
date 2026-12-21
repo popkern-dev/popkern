@@ -36,13 +36,7 @@ fn tapped_block_at(spec: &ThreadSpec, clearance: f64, depth: f64) -> BRep {
         Point3::new(half, half, 0.0),
         Point3::new(-half, half, 0.0),
     ];
-    let block = BRep::prism(
-        &pts,
-        Vec3::new(0.0, 0.0, 1.0),
-        3.0 * d,
-        Tolerance::default(),
-    )
-    .expect("block");
+    let block = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 3.0 * d).expect("block");
     let options = TapOptions {
         clearance,
         ..TapOptions::default()
@@ -166,13 +160,7 @@ fn blind_taps_serve_at_every_depth_phase() {
             Point3::new(half, half, 0.0),
             Point3::new(-half, half, 0.0),
         ];
-        let block = BRep::prism(
-            &pts,
-            Vec3::new(0.0, 0.0, 1.0),
-            3.0 * d,
-            Tolerance::default(),
-        )
-        .expect("block");
+        let block = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 3.0 * d).expect("block");
         for clearance in [0.0, 0.1] {
             for k in 0..12 {
                 let depth = 1.7 * d + spec.pitch() * k as f64 / 6.0;

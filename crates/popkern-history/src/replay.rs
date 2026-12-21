@@ -82,7 +82,7 @@ pub(crate) fn execute_feature(
             Ok(ExecuteSideEffects::empty())
         }
         Feature::RawBody { snapshot, .. } => {
-            crate::feature_snapshot::materialize_snapshot(brep, snapshot, tracking, tolerance)?;
+            crate::feature_snapshot::materialize_snapshot(brep, snapshot, tracking)?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::Extrude {

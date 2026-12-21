@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 /// RollingBallSphere comfort zone — no corner downgrade warning.
 #[test]
 fn full_cube_g1_emits_no_corner_continuity_downgraded_warning() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -42,7 +42,7 @@ fn full_cube_g1_emits_no_corner_continuity_downgraded_warning() {
 #[test]
 fn full_cube_corner_patches_classify_as_same_side_convex() {
     use crate::vertex_classifier::VertexBlendClassification;
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -69,7 +69,7 @@ fn full_cube_corner_patches_classify_as_same_side_convex() {
 /// continuity is G2 and NO downgrade warnings fire.
 #[test]
 fn full_cube_g2_request_serves_setback_g2_corners_without_downgrade() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

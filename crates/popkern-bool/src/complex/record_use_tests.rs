@@ -11,21 +11,21 @@ use crate::BoolOperation;
 use crate::complex::casting_scenes::Casting;
 
 /// The axis-aligned box over `[x0, x1] × [y0, y1] × [z0, z1]`.
-fn cuboid(x: (f64, f64), y: (f64, f64), z: (f64, f64), tol: Tolerance) -> BRep {
+fn cuboid(x: (f64, f64), y: (f64, f64), z: (f64, f64)) -> BRep {
     let profile = [
         Point3::new(x.0, y.0, z.0),
         Point3::new(x.1, y.0, z.0),
         Point3::new(x.1, y.1, z.0),
         Point3::new(x.0, y.1, z.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), z.1 - z.0, tol).expect("cuboid")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), z.1 - z.0).expect("cuboid")
 }
 
 /// A 1 × 1 × 0.3 block centred on the z axis, bored through by a
 /// 0.15-radius hole.
 fn bored_block(tol: Tolerance) -> BRep {
-    let block = cuboid((-0.5, 0.5), (-0.5, 0.5), (0.0, 0.3), tol);
-    let bore = BRep::cylinder(0.15, 0.5, tol)
+    let block = cuboid((-0.5, 0.5), (-0.5, 0.5), (0.0, 0.3));
+    let bore = BRep::cylinder(0.15, 0.5)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .expect("placed bore");
@@ -36,15 +36,15 @@ fn bored_block(tol: Tolerance) -> BRep {
 /// inner wall y = 0.14 crosses the bore, so the records where that wall
 /// meets the block's top and bottom faces run, between x = ±0.04,
 /// across those faces' holes.
-fn key(tol: Tolerance) -> BRep {
-    cuboid((-0.04, 0.04), (0.14, 0.2), (-0.14, 0.44), tol)
+fn key() -> BRep {
+    cuboid((-0.04, 0.04), (0.14, 0.2), (-0.14, 0.44))
 }
 
 #[test]
 fn a_record_across_a_hole_does_not_decline_the_complex() {
     let tol = Tolerance::default();
     let block = bored_block(tol);
-    let key = key(tol);
+    let key = key();
     let ix = crate::intersect::find_intersections(&block, &key, &tol).expect("intersections");
     let served = crate::complex::serve::rescue(&block, &key, &ix, BoolOperation::Subtraction, &tol)
         .expect("manifold");

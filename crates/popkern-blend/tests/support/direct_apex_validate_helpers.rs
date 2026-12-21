@@ -109,9 +109,9 @@ fn build_under_direct_apex_options(
     let _g = popkern_blend::dispatch_overrides::SPHERE_FIT_BOUNDARY.set_guard(true);
     let tol = Tolerance::default();
     let brep = if is_pyramid {
-        BRep::n_gonal_pyramid(radii.len(), 1.0, pyramid_height, tol).unwrap()
+        BRep::n_gonal_pyramid(radii.len(), 1.0, pyramid_height).unwrap()
     } else {
-        BRep::unit_cube(tol).unwrap()
+        BRep::unit_cube().unwrap()
     };
     let vertex = if is_pyramid {
         pick_vertex_with_valence(&brep, radii.len()).unwrap()

@@ -3,7 +3,6 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 
 use super::boundary::{BlendBoundary, BoundarySegment};
@@ -101,7 +100,7 @@ fn synth_planar_blend_for_promote_n(
         hex_boundary_cps_deg9: Vec::new(),
         fillet_end_arcs: Vec::new(),
     };
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     (boundary, fillets, brep)
 }
 

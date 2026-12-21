@@ -28,7 +28,7 @@ fn mitred(continuity: ContinuityLevel) -> FilletOptions {
 /// The unit cube and its three edges at the origin corner, in x, y,
 /// z order.
 fn cube_corner_edges() -> (BRep, [EdgeHandle; 3]) {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edge_to = |far: Point3| -> EdgeHandle {
         cube.edges
             .iter()
@@ -220,15 +220,14 @@ fn whole_bodies_mitre_every_mixed_radius_corner() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        tol,
     )
     .expect("prism");
     for (label, body, corners) in [
-        ("cube", BRep::unit_cube(tol).expect("cube"), 8),
+        ("cube", BRep::unit_cube().expect("cube"), 8),
         ("oblique prism", oblique, 8),
         (
             "triangular pyramid",
-            BRep::n_gonal_pyramid(3, 1.0, 1.2, tol).expect("pyramid"),
+            BRep::n_gonal_pyramid(3, 1.0, 1.2).expect("pyramid"),
             4,
         ),
     ] {

@@ -2,11 +2,10 @@
 //! file under the 500-line structural cap.
 
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn make_cube() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -37,7 +36,7 @@ fn cube_passes_watertight() {
 
 #[test]
 fn triangle_loop_is_closed() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -52,13 +51,13 @@ fn triangle_loop_is_closed() {
 #[test]
 fn loop_closure_with_curve_geometry() {
     // Use a cube with geometry to test the curve evaluation path
-    let cube = crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let cube = crate::topology::BRep::unit_cube().unwrap();
     assert!(cube.validate_loop_closure().is_ok());
 }
 
 #[test]
 fn watertight_with_curve_geometry() {
-    let cube = crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let cube = crate::topology::BRep::unit_cube().unwrap();
     assert!(cube.validate_watertight().is_ok());
 }
 
@@ -76,7 +75,7 @@ fn loop_closure_on_corrupted_brep_breaks_gracefully() {
 #[test]
 fn loop_closure_twin_path_with_curve() {
     // Build a cube with geometry, then verify closure works through twin-side curve eval
-    let brep = crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let brep = crate::topology::BRep::unit_cube().unwrap();
     // The cube has curves on all edges. Loop closure walks all loops and
     // picks the correct curve endpoint for each half-edge by direction
     // matching. Just ensure it passes.
@@ -106,8 +105,7 @@ fn corrupted_vertex_handle_breaks_gracefully() {
 #[test]
 fn watertight_with_corrupted_he_skips() {
     // Corrupt an edge's half_edge to point to nonexistent handle
-    let mut brep =
-        crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let mut brep = crate::topology::BRep::unit_cube().unwrap();
     let edge_handle = brep.edges.keys().next().unwrap();
     brep.edges[edge_handle].half_edge = Default::default();
     // Should not panic; just skip the corrupted edge
@@ -117,8 +115,7 @@ fn watertight_with_corrupted_he_skips() {
 #[test]
 fn watertight_with_bad_gap() {
     // Create a cube with geometry, then corrupt a vertex position to create a gap
-    let mut brep =
-        crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let mut brep = crate::topology::BRep::unit_cube().unwrap();
 
     // Move a vertex far away to create a gap
     let v_handle = brep.vertices.keys().next().unwrap();
@@ -131,8 +128,7 @@ fn watertight_with_bad_gap() {
 #[test]
 fn watertight_twin_vertex_missing_skips() {
     // Remove the twin's origin vertex to trigger the vertices.get(twin.origin) None path
-    let mut brep =
-        crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let mut brep = crate::topology::BRep::unit_cube().unwrap();
 
     // Find an edge with a curve
     let edge_h = brep
@@ -154,8 +150,7 @@ fn watertight_twin_vertex_missing_skips() {
 #[test]
 fn watertight_twin_missing_skips() {
     // Corrupt twin pointer to trigger he.twin None path
-    let mut brep =
-        crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let mut brep = crate::topology::BRep::unit_cube().unwrap();
 
     let edge_h = brep
         .edges
@@ -174,8 +169,7 @@ fn watertight_twin_missing_skips() {
 fn watertight_gap_end_detected() {
     // Create a gap at the twin (end) vertex, not the start vertex.
     // This tests the gap_end > tolerance path (line 151-153).
-    let mut brep =
-        crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let mut brep = crate::topology::BRep::unit_cube().unwrap();
 
     // Find an edge with a curve, then move the twin's origin far away
     // while keeping the canonical half-edge's origin in place.

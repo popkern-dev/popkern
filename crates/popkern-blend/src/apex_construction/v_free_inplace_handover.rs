@@ -20,6 +20,7 @@
 //! this on a CLONE and accepts only a defect-free census; anything
 //! partial falls through to the recorded aggregate redo unchanged.
 
+use popkern_core::tolerance::Tolerance;
 use std::collections::BTreeSet;
 
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, TopologyRole};
@@ -283,7 +284,7 @@ fn face_is_degenerate_sliver(brep: &BRep, outer_loop: popkern_core::topology::Lo
     let (a, b) = (positions[best.0], positions[best.1]);
     let axis = b - a;
     let len2 = axis.dot(&axis);
-    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let tol = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     positions.iter().all(|p| {
         let t = ((*p - a).dot(&axis) / len2).clamp(0.0, 1.0);
         let foot = a + axis * t;
@@ -332,7 +333,7 @@ fn has_dead_coincident_counterpart(
     let Some((a, b)) = span_of(brep, side) else {
         return false;
     };
-    let tol = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let tol = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     brep.half_edges.iter().any(|(handle, data)| {
         if handle == side || own_sides.contains(&handle) {
             return false;

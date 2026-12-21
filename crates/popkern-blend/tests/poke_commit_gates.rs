@@ -62,7 +62,7 @@ fn uniform_pyramid_apex_blend(
     popkern_blend::types::BlendResult,
     popkern_core::topology::VertexHandle,
 ) {
-    let pyramid = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(2.0, 1.5).unwrap();
     let apex = pick_vertex_with_valence(&pyramid, 4).expect("pyramid apex");
     let edges = incident_edges(&pyramid, apex);
     assert_eq!(edges.len(), 4);
@@ -271,7 +271,7 @@ fn uniform_pyramid_apex_subpatch_family_flag_keeps_poke_commit_reachable() {
 /// entry.
 #[test]
 fn mixed_pyramid_apex_serves_exact_boundary_over_apex_bridge_poke() {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(1.0, 0.8).unwrap();
     let apex = pick_vertex_with_valence(&pyramid, 4).expect("pyramid apex");
     let edges = incident_edges(&pyramid, apex);
     assert_eq!(edges.len(), 4);

@@ -62,7 +62,7 @@ fn serve(body: &str, name: &str) -> Result<Served, String> {
     let brep = part.brep();
     brep.validate()
         .map_err(|e| format!("{name}: invalid: {e}"))?;
-    let volume = popkern_measure::body_volume(brep, &brep.tolerance).map_err(|e| e.to_string())?;
+    let volume = popkern_measure::body_volume(brep).map_err(|e| e.to_string())?;
     let faces = brep.faces.len();
     Ok(Served {
         volume,

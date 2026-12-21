@@ -36,12 +36,12 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn overlapping_cubes_find_intersection_curves() {
-    let cube_a = BRep::unit_cube(tol()).expect("unit cube a");
+    let cube_a = BRep::unit_cube().expect("unit cube a");
     // Offset cube_b by (0.5, 0.3, 0.2) so it overlaps with cube_a but
     // none of the face planes are coincident (all 6 faces land on
     // distinct planes from cube_a's 6 faces).
     let cube_b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(0.5, 0.3, 0.2),
     );
 
@@ -56,10 +56,10 @@ fn overlapping_cubes_find_intersection_curves() {
 
 #[test]
 fn disjoint_cubes_no_intersection_curves() {
-    let cube_a = BRep::unit_cube(tol()).expect("unit cube a");
+    let cube_a = BRep::unit_cube().expect("unit cube a");
     // Offset cube_b by 5.0 in x so it is completely separate.
     let cube_b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(5.0, 0.0, 0.0),
     );
 
@@ -74,7 +74,7 @@ fn disjoint_cubes_no_intersection_curves() {
 
 #[test]
 fn compute_face_aabbs_unit_cube_has_six_faces() {
-    let cube = BRep::unit_cube(tol()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let aabbs = compute_face_aabbs(&cube);
     assert_eq!(aabbs.len(), 6, "unit cube should have 6 faces with AABBs");
 }
@@ -82,16 +82,16 @@ fn compute_face_aabbs_unit_cube_has_six_faces() {
 #[test]
 fn compute_face_aabbs_no_surface_returns_empty() {
     // A freshly-created BRep has no faces at all.
-    let brep = BRep::new(tol());
+    let brep = BRep::new();
     let aabbs = compute_face_aabbs(&brep);
     assert!(aabbs.is_empty());
 }
 
 #[test]
 fn intersection_result_aabbs_preserved() {
-    let cube_a = BRep::unit_cube(tol()).expect("unit cube a");
+    let cube_a = BRep::unit_cube().expect("unit cube a");
     let cube_b = translate(
-        BRep::unit_cube(tol()).expect("unit cube b"),
+        BRep::unit_cube().expect("unit cube b"),
         Vec3::new(5.0, 0.0, 0.0),
     );
     let result = find_intersections(&cube_a, &cube_b, &tol()).expect("no error");
@@ -101,7 +101,7 @@ fn intersection_result_aabbs_preserved() {
 
 #[test]
 fn face_aabb_unit_cube_face_is_bounded() {
-    let cube = BRep::unit_cube(tol()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     // Check every face produces a finite AABB within [0,1]^3 ± small epsilon.
     let aabbs = compute_face_aabbs(&cube);
     for (_, aabb) in &aabbs {
@@ -125,7 +125,7 @@ fn face_aabb_unit_cube_face_is_bounded() {
 #[test]
 fn face_vertex_positions_missing_half_edge_returns_empty() {
     use popkern_core::topology::{Face, HalfEdgeHandle, Loop, ShellHandle};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Insert a loop whose half_edge handle does not exist in brep.half_edges.
     let loop_h = brep.loops.insert(Loop {
         half_edge: HalfEdgeHandle::default(),
@@ -159,7 +159,7 @@ fn face_aabb_sphere_surface_samples_grid() {
         geometry::surface::{SurfaceGeometry, SurfaceOnFace},
         topology::{Face, HalfEdgeHandle, Loop, ShellHandle},
     };
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let loop_h = brep.loops.insert(Loop {
         half_edge: HalfEdgeHandle::default(),
         face: popkern_core::topology::FaceHandle::default(),
@@ -199,15 +199,15 @@ fn face_aabb_sphere_surface_samples_grid() {
 /// The perpendicular face pairs still produce intersection curves.
 #[test]
 fn coincident_cubes_succeeds_with_perpendicular_curves() {
-    let cube_a = BRep::unit_cube(tol()).expect("unit cube a");
-    let cube_b = BRep::unit_cube(tol()).expect("unit cube b (same position)");
+    let cube_a = BRep::unit_cube().expect("unit cube a");
+    let cube_b = BRep::unit_cube().expect("unit cube b (same position)");
     let result = find_intersections(&cube_a, &cube_b, &tol());
     assert!(result.is_ok(), "coincident cubes should not error");
 }
 
 #[test]
 fn compute_face_aabbs_sphere_returns_one_face() {
-    let sphere = BRep::sphere(1.0, tol()).expect("sphere");
+    let sphere = BRep::sphere(1.0).expect("sphere");
     let aabbs = compute_face_aabbs(&sphere);
     assert_eq!(
         aabbs.len(),
@@ -248,7 +248,7 @@ fn face_aabb_torus_surface_samples_grid() {
         geometry::surface::{SurfaceGeometry, SurfaceOnFace},
         topology::{Face, HalfEdgeHandle, Loop, ShellHandle},
     };
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let loop_h = brep.loops.insert(Loop {
         half_edge: HalfEdgeHandle::default(),
         face: popkern_core::topology::FaceHandle::default(),
@@ -292,7 +292,7 @@ fn face_aabb_torus_surface_samples_grid() {
 fn translate_brep_without_geometry_covers_no_surface_no_curve_branches() {
     // Build a minimal BRep (triangle) without calling attach_geometry —
     // so faces have no surface and edges have no curve.
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -326,8 +326,8 @@ fn branch_point_labeling_marks_coincident_endpoints() {
     // curves whose endpoints meet at the shared corner — a branch
     // point. After labeling, at least one record should have
     // OnBranchPoint at one of its endpoints.
-    let cube_a = BRep::unit_cube(tol()).unwrap();
-    let cube_b = translate(BRep::unit_cube(tol()).unwrap(), Vec3::new(0.5, 0.5, 0.5));
+    let cube_a = BRep::unit_cube().unwrap();
+    let cube_b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.5, 0.5));
     let result = find_intersections(&cube_a, &cube_b, &tol()).unwrap();
 
     let any_branch = result.records.iter().any(|r| {
@@ -346,8 +346,8 @@ fn branch_point_labeling_skips_disjoint_records() {
     // Disjoint cubes have no intersection curves at all, so the
     // labeling pass is a no-op. The records vector should remain
     // empty without panicking.
-    let cube_a = BRep::unit_cube(tol()).unwrap();
-    let cube_b = translate(BRep::unit_cube(tol()).unwrap(), Vec3::new(5.0, 0.0, 0.0));
+    let cube_a = BRep::unit_cube().unwrap();
+    let cube_b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
     let result = find_intersections(&cube_a, &cube_b, &tol()).unwrap();
     assert!(result.records.is_empty());
 }

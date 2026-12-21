@@ -65,10 +65,10 @@ fn a_chord_from_a_pole_vertex_keeps_its_sliver() {
     let want = 2.0 / 9.0 * (3.0 * std::f64::consts::PI - 4.0) * 1000.0;
     let tol = popkern_core::tolerance::Tolerance::default();
     for turn in [0.0, 0.7] {
-        let ball = BRep::sphere(10.0, tol)
+        let ball = BRep::sphere(10.0)
             .and_then(|b| b.transform(&Transform3::rotation_z(turn)))
             .expect("ball");
-        let rod = BRep::cylinder(5.0, 24.0, tol)
+        let rod = BRep::cylinder(5.0, 24.0)
             .and_then(|b| b.transform(&Transform3::rotation_z(std::f64::consts::PI)))
             .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
             .expect("rod");
@@ -80,7 +80,7 @@ fn a_chord_from_a_pole_vertex_keeps_its_sliver() {
             None,
         )
         .expect("Viviani's common");
-        let v = crate::body_volume(&body, &tol).expect("a volume");
+        let v = crate::body_volume(&body).expect("a volume");
         assert!(
             (v - want).abs() < 1e-9 * want,
             "turn {turn}: {v} for {want}"

@@ -60,8 +60,7 @@ impl ApexOutcome {
 /// test never built.
 pub fn run_pyramid_apex_outcome(n: usize, radii: &[f64]) -> ApexOutcome {
     assert_eq!(radii.len(), n);
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0, Tolerance::default())
-        .expect("n_gonal_pyramid fixture must build");
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0).expect("n_gonal_pyramid fixture must build");
     let vertex = pyramid_apex_vertex(&pyr, n);
     run_corner_outcome(pyr, vertex, radii)
 }
@@ -92,7 +91,7 @@ fn pyramid_apex_vertex(pyr: &BRep, n: usize) -> popkern_core::topology::VertexHa
 /// so the two fixtures' numbers are directly comparable.
 pub fn run_cube_corner_outcome(radii: &[f64]) -> ApexOutcome {
     assert_eq!(radii.len(), 3, "a cube corner has exactly 3 edges");
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube fixture must build");
+    let cube = BRep::unit_cube().expect("unit cube fixture must build");
     let vertex = cube.vertices.keys().next().expect("unit cube has vertices");
     run_corner_outcome(cube, vertex, radii)
 }
@@ -104,8 +103,7 @@ pub fn run_cube_corner_outcome(radii: &[f64]) -> ApexOutcome {
 /// valence-scaling comparisons.
 pub fn run_pyramid_apex_outcome_no_polar(n: usize, radii: &[f64]) -> ApexOutcome {
     assert_eq!(radii.len(), n);
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0, Tolerance::default())
-        .expect("n_gonal_pyramid fixture must build");
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0).expect("n_gonal_pyramid fixture must build");
     let vertex = pyramid_apex_vertex(&pyr, n);
     run_corner_outcome_with(pyr, vertex, radii, false, false)
 }
@@ -117,8 +115,7 @@ pub fn run_pyramid_apex_outcome_no_polar(n: usize, radii: &[f64]) -> ApexOutcome
 /// constructed complex is no longer a serve.
 pub fn run_pyramid_apex_outcome_served(n: usize, radii: &[f64]) -> ApexOutcome {
     assert_eq!(radii.len(), n);
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0, Tolerance::default())
-        .expect("n_gonal_pyramid fixture must build");
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, 3.0).expect("n_gonal_pyramid fixture must build");
     let vertex = pyramid_apex_vertex(&pyr, n);
     run_corner_outcome_with(pyr, vertex, radii, true, true)
 }

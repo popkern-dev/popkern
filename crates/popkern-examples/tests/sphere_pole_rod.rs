@@ -34,8 +34,8 @@ fn volumes(radius: f64, distance: f64, turn: f64) -> [f64; 3] {
         BoolOperation::Intersection,
     ];
     ops.map(|op| {
-        let sphere = BRep::sphere(1.0, tol).expect("sphere");
-        let rod = BRep::cylinder(radius, 3.0, tol)
+        let sphere = BRep::sphere(1.0).expect("sphere");
+        let rod = BRep::cylinder(radius, 3.0)
             .and_then(|c| c.transform(&Transform3::translation(distance, 0.0, -1.5)))
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
@@ -43,7 +43,7 @@ fn volumes(radius: f64, distance: f64, turn: f64) -> [f64; 3] {
         let body = boolean(op, sphere, rod, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{at}: invalid: {e:?}"));
-        body_volume(&body, &tol).unwrap_or_else(|e| panic!("{at}: {e}"))
+        body_volume(&body).unwrap_or_else(|e| panic!("{at}: {e}"))
     })
 }
 
@@ -86,8 +86,8 @@ fn areas(radius: f64, distance: f64, turn: f64) -> [f64; 6] {
         BoolOperation::Intersection,
     ];
     for (k, op) in ops.into_iter().enumerate() {
-        let sphere = BRep::sphere(1.0, tol).expect("sphere");
-        let rod = BRep::cylinder(radius, 3.0, tol)
+        let sphere = BRep::sphere(1.0).expect("sphere");
+        let rod = BRep::cylinder(radius, 3.0)
             .and_then(|c| c.transform(&Transform3::translation(distance, 0.0, -1.5)))
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
@@ -149,12 +149,12 @@ fn a_rod_whose_wall_passes_beside_the_poles_keeps_its_areas_at_every_turn() {
 #[test]
 fn a_rod_beside_the_poles_measures_its_common_volume() {
     let tol = Tolerance::default();
-    let sphere = BRep::sphere(1.0, tol).expect("sphere");
-    let rod = BRep::cylinder(0.6, 3.0, tol)
+    let sphere = BRep::sphere(1.0).expect("sphere");
+    let rod = BRep::cylinder(0.6, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.595, 0.0, -1.5)))
         .expect("rod");
     let common = boolean(BoolOperation::Intersection, sphere, rod, tol, None).expect("common");
-    let volume = body_volume(&common, &tol).expect("volume");
+    let volume = body_volume(&common).expect("volume");
     assert!((volume - 1.401867).abs() < 1e-3, "{volume}");
     // The display mesh, body-wide and face by face, covers the sphere
     // face itself (it meshed 10.9 for 3.35 on its own: PK-1059).

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn repair_declines_reanchor_when_vertex_motion_exceeds_policy() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     let half_edge = brep.edges[edge].half_edge;
     let start_vertex = brep.half_edges[half_edge].origin;

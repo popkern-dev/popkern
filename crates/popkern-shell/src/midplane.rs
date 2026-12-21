@@ -116,7 +116,6 @@ pub(crate) fn midplane_shell_impl(
         &inner_skin,
         &mapped_removed,
         &combined,
-        tolerance,
     )?;
     tracker.finish_stage("shell.midplane.assemble", t0, result.faces.len());
 

@@ -4,12 +4,8 @@ use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::transform::Transform3;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -36,7 +32,7 @@ fn glue_all_vertices(body: &mut BRep) {
 }
 
 fn volumes(body: &BRep) -> Vec<f64> {
-    let mut v: Vec<f64> = region_volumes(body, &tol())
+    let mut v: Vec<f64> = region_volumes(body)
         .expect("volumes")
         .into_iter()
         .map(|(_, v)| v)
@@ -80,7 +76,7 @@ fn cubes_glued_along_an_edge_have_a_region_each() {
     body.glue_edges(edges[0], edges[1]).expect("edge");
     assert_eq!(body.body_kind(), BodyKind::General);
     close(&volumes(&body), &[1.0, 1.0]);
-    let total = crate::body_volume(&body, &tol()).expect("volume");
+    let total = crate::body_volume(&body).expect("volume");
     assert!((total - 2.0).abs() < 1e-9, "{total}");
 }
 

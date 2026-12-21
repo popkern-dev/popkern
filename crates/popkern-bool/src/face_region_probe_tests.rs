@@ -10,7 +10,7 @@ use crate::{BoolOperation, boolean};
 /// A disc with eight radial slots: its caps are planar with holes.
 fn slotted_disc() -> BRep {
     let tol = Tolerance::default();
-    let mut body = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..8 {
         let a = std::f64::consts::TAU * k as f64 / 8.0;
         let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
@@ -20,7 +20,7 @@ fn slotted_disc() -> BRep {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot");
+        let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot");
         body = boolean(BoolOperation::Subtraction, body, slot, tol, None).expect("cut");
     }
     body
@@ -29,7 +29,7 @@ fn slotted_disc() -> BRep {
 #[test]
 fn the_probe_agrees_with_the_per_query_containment_on_every_face() {
     let body = slotted_disc();
-    let tol = body.tolerance;
+    let tol = Tolerance::default();
     let mut planar_holed = 0;
     for (face, data) in body.faces.iter() {
         if !data.inner_loops.is_empty() {

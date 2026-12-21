@@ -1,6 +1,5 @@
 //! Closed-edge canonical direction pins for constructors.
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// Closed-edge canonical convention (see `recompute_face_pcurves`): the
@@ -16,11 +15,8 @@ fn closed_edge_canonical_half_traverses_curve_forward() {
     use crate::geometry::surface::SurfaceEval;
 
     for (name, brep) in [
-        (
-            "cylinder",
-            BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap(),
-        ),
-        ("cone", BRep::cone(1.0, 2.0, Tolerance::default()).unwrap()),
+        ("cylinder", BRep::cylinder(1.0, 2.0).unwrap()),
+        ("cone", BRep::cone(1.0, 2.0).unwrap()),
     ] {
         for (eh, edge) in &brep.edges {
             let Some(curve) = &edge.curve else { continue };

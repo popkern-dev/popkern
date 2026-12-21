@@ -1,5 +1,6 @@
 use super::super::constructive_topology;
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) struct SupportSplitCyclePlan {
     pub(super) cycles: Vec<Vec<HalfEdgeHandle>>,
@@ -155,13 +156,14 @@ fn author_support_split_closing_span(
                      {support_face:?}: stale end vertex {end:?}"
                 ),
             })?;
-        let curve = CurveOnEdge::line_segment(start_point, end_point, brep.tolerance.linear())
-            .ok_or_else(|| ApexBuildError::PlanMismatch {
-                reason: format!(
-                    "planned repeated-apex partition cannot author degenerate support closing \
+        let curve =
+            CurveOnEdge::line_segment(start_point, end_point, Tolerance::default().linear())
+                .ok_or_else(|| ApexBuildError::PlanMismatch {
+                    reason: format!(
+                        "planned repeated-apex partition cannot author degenerate support closing \
                      span {start:?}->{end:?} on {support_face:?}"
-                ),
-            })?;
+                    ),
+                })?;
         let before_edges = brep.edges.len();
         let before_half_edges = brep.half_edges.len();
         let before_faces = brep.faces.len();
@@ -427,7 +429,7 @@ fn validate_support_split_span_geometry(
             ),
         });
     };
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     let start_distance = (start_point - *origin).dot(normal).abs();
     let end_distance = (end_point - *origin).dot(normal).abs();
     if start_distance > tol || end_distance > tol {

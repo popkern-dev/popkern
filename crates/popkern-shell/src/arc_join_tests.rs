@@ -43,7 +43,7 @@ fn surface_census(brep: &BRep) -> (usize, usize, usize, usize) {
 /// rounded box — 6 planes + 12 cylinder windows + 8 sphere octants.
 #[test]
 fn cube_outward_arc_offset_is_the_rounded_box() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let d = 0.15;
     let result = offset_solid(&brep, d, &arc_options(), tol()).unwrap();
     let out = &result.brep;
@@ -66,7 +66,7 @@ fn cube_outward_arc_offset_is_the_rounded_box() {
 /// box (today's behavior) on the same input.
 #[test]
 fn cube_outward_intersection_offset_stays_sharp() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = offset_solid(&brep, 0.15, &sharp_options(), tol()).unwrap();
     let out = &result.brep;
     assert_eq!(out.faces.len(), 6);
@@ -77,7 +77,7 @@ fn cube_outward_intersection_offset_stays_sharp() {
 /// Thicken under Arc: rounded outer skin, sharp (erosion) inner skin.
 #[test]
 fn cube_thicken_arc_rounds_only_the_outer_skin() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let t = 0.2;
     let result = thicken(&brep, t, &arc_options(), tol()).unwrap();
     let out = &result.brep;
@@ -92,7 +92,7 @@ fn cube_thicken_arc_rounds_only_the_outer_skin() {
 /// no caps.
 #[test]
 fn cylinder_thicken_arc_serves_torus_rims() {
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let t = 0.2;
     let result = thicken(&brep, t, &arc_options(), tol()).unwrap();
     let out = &result.brep;

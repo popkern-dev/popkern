@@ -14,7 +14,7 @@ use crate::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edg
 /// cap sectors.
 fn fitted_octagon_apex() -> (BRep, Vec<FaceHandle>) {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(8, 1.0, 0.8, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(8, 1.0, 0.8).expect("pyramid");
     let apex = body
         .vertices
         .iter()

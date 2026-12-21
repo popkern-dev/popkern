@@ -24,7 +24,7 @@ fn top_face(cube: &BRep) -> FaceHandle {
 
 #[test]
 fn a_residue_from_the_records_domain_start_inside_its_owner_is_not_on_its_boundary() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let face = top_face(&cube);
     // The record starts at the face's centre: the other face's box cut
     // it there, so the owner's window opens at the domain start with no
@@ -41,7 +41,7 @@ fn a_residue_from_the_records_domain_start_inside_its_owner_is_not_on_its_bounda
 
 #[test]
 fn a_residue_from_a_domain_start_on_its_owners_edge_is_kept() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let face = top_face(&cube);
     let record = line(Point3::new(0.0, 0.5, 1.0), Point3::new(2.0, 0.5, 1.0));
     assert!(residue_ends_on_owner_boundary(
@@ -54,7 +54,7 @@ fn a_residue_from_a_domain_start_on_its_owners_edge_is_kept() {
 
 #[test]
 fn a_residue_between_crossings_is_not_rechecked() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let face = top_face(&cube);
     // Both ends strictly inside the domain: they came from the trim's
     // crossings (or a shared cut), whatever the point there.
@@ -73,9 +73,9 @@ fn a_residue_between_crossings_is_not_rechecked() {
 /// tolerances short it stops inside.
 #[test]
 fn a_domain_end_within_the_boundary_band_is_on_the_boundary() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let face = top_face(&cube);
-    let tol = cube.tolerance.linear();
+    let tol = Tolerance::default().linear();
     let from = |inset: f64| line(Point3::new(inset, 0.5, 1.0), Point3::new(2.0, 0.5, 1.0));
     assert!(residue_ends_on_owner_boundary(
         &cube,
@@ -96,7 +96,7 @@ fn a_domain_end_within_the_boundary_band_is_on_the_boundary() {
 /// such spans left the partition crossing a face's corners).
 #[test]
 fn a_closed_records_domain_ends_are_not_ends() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let face = top_face(&cube);
     let p = |x: f64, y: f64| Point3::new(x, y, 1.0);
     let ring = NurbsCurve {

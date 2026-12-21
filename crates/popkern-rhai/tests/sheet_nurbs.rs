@@ -18,7 +18,7 @@ fn volume(source: &str) -> f64 {
         .clone();
     let errors = b.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
-    popkern_measure::body_volume(&b, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&b).unwrap()
 }
 
 #[test]

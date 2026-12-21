@@ -1,6 +1,7 @@
 //! Interior support trim patch authoring for repeated-apex cylinder rewrites.
 
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) struct InteriorSupportTrimPatchRequest {
     pub(super) support_face: FaceHandle,
@@ -79,5 +80,5 @@ fn support_trim_patch_connector_curve(
 ) -> Option<CurveOnEdge> {
     let start = brep.vertices.get(start)?.position;
     let end = brep.vertices.get(end)?.position;
-    CurveOnEdge::line_segment(start, end, brep.tolerance.linear())
+    CurveOnEdge::line_segment(start, end, Tolerance::default().linear())
 }

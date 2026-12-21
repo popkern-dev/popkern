@@ -2,11 +2,10 @@ use super::face_key;
 use crate::geometry::Point3;
 use crate::geometry::Vec3;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 fn cube() -> (BRep, FaceHandle) {
-    let b = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let b = BRep::unit_cube().expect("cube");
     let top = b
         .faces
         .keys()

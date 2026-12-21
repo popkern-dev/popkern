@@ -237,7 +237,7 @@ mod tests {
         // the anchor set will be non-empty (all neighbors). To trigger the
         // "fewer than 2 anchors" path we need a degenerate vertex.
         // Instead, test with a default (non-existent) vertex handle.
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let bogus = popkern_core::topology::VertexHandle::default();
         let result = insert_vertex_blend(
             &mut brep,
@@ -269,7 +269,7 @@ mod tests {
         // edge geometries should fail during blend surface computation
         // (since there are no fillet surfaces to blend), but it should
         // get past the anchor check (3 anchors >= 2).
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let vertex = brep.vertices.keys().next().unwrap();
         let result = insert_vertex_blend(
             &mut brep,

@@ -27,6 +27,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::surface::SurfaceEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
@@ -51,7 +52,7 @@ fn is_gap(brep: &BRep, face: FaceHandle, curve_uv: &NurbsCurve, (a, b): (f64, f6
         let verdict = if periodic {
             let q = surface.geometry.point_at(p.x, p.y);
             brep.face_point_trim_containment(face, &q)
-                .filter(|c| c.distance <= brep.tolerance.linear())
+                .filter(|c| c.distance <= Tolerance::default().linear())
                 .map(|c| c.containment)
         } else {
             brep.face_uv_trim_containment(face, &surface.geometry, p.x, p.y)
@@ -64,7 +65,7 @@ fn is_gap(brep: &BRep, face: FaceHandle, curve_uv: &NurbsCurve, (a, b): (f64, f6
             brep,
             face,
             (mid.x, mid.y),
-            10.0 * brep.tolerance.linear(),
+            10.0 * Tolerance::default().linear(),
         )
 }
 
@@ -176,7 +177,7 @@ mod tests {
         let tol = Tolerance::default();
         // An r = 4.25 groove 8 long in a block's top, its centre 1.502
         // above the top: the groove meets z = 10 at x = ±3.976.
-        let cutter = BRep::cylinder(4.25, 8.0, tol)
+        let cutter = BRep::cylinder(4.25, 8.0)
             .expect("cutter")
             .transform(&Transform3::rotation_x(-std::f64::consts::FRAC_PI_2))
             .expect("cutter along y")
@@ -191,7 +192,6 @@ mod tests {
             ],
             Vec3::new(0.0, 0.0, 1.0),
             10.0,
-            tol,
         )
         .expect("block");
         let grooved = crate::boolean(crate::BoolOperation::Subtraction, block, cutter, tol, None)

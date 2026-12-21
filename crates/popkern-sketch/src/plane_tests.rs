@@ -2,7 +2,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::SketchError;
@@ -14,8 +13,7 @@ use crate::plane::SketchPlane;
 
 #[test]
 fn from_face_offset_invalid_face_returns_error() {
-    let tol = Tolerance::default();
-    let brep = BRep::new(tol);
+    let brep = BRep::new();
     let bogus = FaceHandle::default();
 
     let result = SketchPlane::from_face_offset(&brep, bogus, 1.0);
@@ -35,8 +33,7 @@ fn from_face_offset_invalid_face_returns_error() {
 
 #[test]
 fn from_face_offset_zero_keeps_origin() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube should build");
+    let cube = BRep::unit_cube().expect("unit cube should build");
 
     // Find a planar face.
     let face = cube.faces.keys().next().expect("cube has faces");
@@ -62,8 +59,7 @@ fn from_face_offset_zero_keeps_origin() {
 
 #[test]
 fn from_face_offset_positive_shifts_along_normal() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube should build");
+    let cube = BRep::unit_cube().expect("unit cube should build");
     let face = cube.faces.keys().next().expect("cube has faces");
 
     let base = SketchPlane::from_face(&cube, face).expect("plane ok");
@@ -84,8 +80,7 @@ fn from_face_offset_positive_shifts_along_normal() {
 
 #[test]
 fn from_face_offset_negative_shifts_opposite_normal() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube should build");
+    let cube = BRep::unit_cube().expect("unit cube should build");
     let face = cube.faces.keys().next().expect("cube has faces");
 
     let base = SketchPlane::from_face(&cube, face).expect("plane ok");
@@ -110,8 +105,7 @@ fn from_face_offset_negative_shifts_opposite_normal() {
 
 #[test]
 fn from_face_non_planar_returns_error() {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder should build");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder should build");
 
     // Find the cylindrical face (non-planar).
     let cyl_face = cyl
@@ -138,8 +132,7 @@ fn from_face_non_planar_returns_error() {
 
 #[test]
 fn from_face_offset_non_planar_returns_error() {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder should build");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder should build");
 
     let cyl_face = cyl
         .faces
@@ -165,8 +158,7 @@ fn from_face_offset_non_planar_returns_error() {
 
 #[test]
 fn from_face_no_surface_returns_error() {
-    let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
 
     // Create minimal topology with a face that has no surface.
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs ok");
@@ -253,8 +245,7 @@ fn flip_preserves_right_hand_rule() {
 
 #[test]
 fn from_face_cube_preserves_axes_orientation() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube should build");
+    let cube = BRep::unit_cube().expect("unit cube should build");
 
     for (fh, _) in &cube.faces {
         let plane = SketchPlane::from_face(&cube, fh).expect("cube face should be planar");

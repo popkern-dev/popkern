@@ -45,7 +45,7 @@ fn opts_full_stack() -> FilletOptions {
 
 fn pyramid_apex_fillet(base_r: f64, height: f64, radius: f64) -> Option<usize> {
     let n = 5;
-    let pyr = BRep::n_gonal_pyramid(n, base_r, height, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, base_r, height).unwrap();
 
     // Pick the apex (valence-N vertex).
     let vertex = pyr.vertices.keys().find(|&v| {

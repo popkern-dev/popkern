@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 fn fillet_unit_cube_first_edge(radius: f64) -> (HashSet<FaceHandle>, BRep) {
@@ -292,7 +292,7 @@ fn round_5c3_closed_fillet_on_cube_hole_rim() {
     use popkern_core::geometry::Transform3;
 
     let cube_brep = cube();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();

@@ -1,6 +1,5 @@
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::{commit_multipatch_candidate_transactionally, preflight_multipatch_commit};
@@ -276,7 +275,7 @@ fn live_sector_fixture() -> (
     Vec<ExactBoundaryRibbonSample>,
     Point3,
 ) {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let cap_face = brep.faces.keys().next().expect("face");
     let loop_half_edges = loop_half_edges(&brep, cap_face);
     let selected = loop_half_edges[0];
@@ -401,7 +400,7 @@ fn quadratic_boundary_on_same_line(boundary: &NurbsCurve) -> NurbsCurve {
 }
 
 fn sector_input() -> ExactBoundaryCapSectorInput {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let half_edges: Vec<HalfEdgeHandle> = brep.half_edges.keys().collect();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();

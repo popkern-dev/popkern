@@ -17,7 +17,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn served_torus_union_winding_honesty() {
     let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let base_edge = cyl
         .edges
         .keys()
@@ -47,7 +47,7 @@ fn served_torus_union_winding_honesty() {
         Point3::new(1.5, 0.25, 0.75),
         Point3::new(0.5, 0.25, 0.75),
     ];
-    let boss = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).expect("boss builds");
+    let boss = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.5).expect("boss builds");
     let served = popkern_bool::union_ref(&filleted, &boss, tol, None).expect("union succeeds");
     let errs = served.validate_all();
     for e in &errs {

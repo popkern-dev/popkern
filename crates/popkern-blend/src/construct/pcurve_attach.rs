@@ -8,6 +8,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::helpers::project_to_uv;
@@ -348,7 +349,7 @@ fn slice_pcurve_to_halfedge(
         let t = 0.5 * (lo + hi);
         (t, image(t).distance_to(target))
     };
-    let band = brep.tolerance.linear() * 10.0;
+    let band = Tolerance::default().linear() * 10.0;
     let (t_origin, d_origin) = nearest(&origin);
     let (t_dest, d_dest) = nearest(&dest);
     if d_origin > band || d_dest > band {

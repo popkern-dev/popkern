@@ -40,8 +40,8 @@ fn point_outside_triangle() {
 
 #[test]
 fn identical_cubes_overlap_boundary() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
 
     // Pick any face pair (they're coplanar for identical cubes)
     let fa = a.faces.keys().next().unwrap();
@@ -61,8 +61,8 @@ fn identical_cubes_overlap_boundary() {
 
 #[test]
 fn non_planar_faces_return_empty() {
-    let sphere = BRep::sphere(1.0, tol()).unwrap();
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
+    let cube = BRep::unit_cube().unwrap();
 
     let fs = sphere.faces.keys().next().unwrap();
     let fc = cube.faces.keys().next().unwrap();
@@ -74,8 +74,8 @@ fn non_planar_faces_return_empty() {
 
 #[test]
 fn no_faces_return_empty() {
-    let empty = BRep::new(tol());
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let empty = BRep::new();
+    let cube = BRep::unit_cube().unwrap();
     let fc = cube.faces.keys().next().unwrap();
 
     // Empty BRep face handle won't exist — should return empty

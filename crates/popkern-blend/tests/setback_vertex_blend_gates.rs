@@ -11,7 +11,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn setback_commit_produces_valid_g2_vertex_blend() {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()
@@ -122,7 +122,7 @@ fn setback_commit_produces_valid_g2_vertex_blend() {
 #[test]
 fn setback_commit_is_independent_of_spec_order() {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

@@ -38,16 +38,16 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
     BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("block")
 }
 
-fn ball(r: f64, c: (f64, f64, f64), tol: Tolerance) -> BRep {
-    BRep::sphere(r, tol)
+fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
+    BRep::sphere(r)
         .and_then(|b| b.transform(&Transform3::translation(c.0, c.1, c.2)))
         .expect("ball")
 }
 
 /// A cylinder of radius `r`, `length` long from `base`, along x when
 /// `along_x`, else along z.
-fn rod(base: Point3, along_x: bool, r: f64, length: f64, tol: Tolerance) -> BRep {
-    let mut body = BRep::cylinder(r, length, tol).expect("rod");
+fn rod(base: Point3, along_x: bool, r: f64, length: f64) -> BRep {
+    let mut body = BRep::cylinder(r, length).expect("rod");
     if along_x {
         body = body
             .transform(&Transform3::rotation_y(0.5 * PI))
@@ -79,7 +79,7 @@ fn cases() -> Vec<Case> {
     let bored = boolean_with_options(
         BoolOperation::Subtraction,
         slab(),
-        rod(Point3::new(0.0, 0.0, -3.0), false, 1.0, 4.0, tol),
+        rod(Point3::new(0.0, 0.0, -3.0), false, 1.0, 4.0),
         tol,
         None,
         &GENERAL,
@@ -88,27 +88,24 @@ fn cases() -> Vec<Case> {
     vec![
         Case {
             name: "rod lying on a slab",
-            body: union(
-                slab(),
-                rod(Point3::new(-3.0, 0.0, 1.0), true, 1.0, 6.0, tol),
-            ),
+            body: union(slab(), rod(Point3::new(-3.0, 0.0, 1.0), true, 1.0, 6.0)),
             volumes: sorted(vec![200.0, 6.0 * PI]),
         },
         Case {
             name: "ball seated in a bore",
-            body: union(bored, ball(1.0, (0.0, 0.0, -1.0), tol)),
+            body: union(bored, ball(1.0, (0.0, 0.0, -1.0))),
             volumes: sorted(vec![200.0 - 2.0 * PI, 4.0 / 3.0 * PI]),
         },
         Case {
             name: "ball resting on a slab",
-            body: union(slab(), ball(1.0, (0.0, 0.0, 1.0), tol)),
+            body: union(slab(), ball(1.0, (0.0, 0.0, 1.0))),
             volumes: sorted(vec![200.0, 4.0 / 3.0 * PI]),
         },
     ]
 }
 
 fn region_volumes(body: &BRep) -> Vec<f64> {
-    let mut v: Vec<f64> = popkern_measure::region_volumes(body, &body.tolerance)
+    let mut v: Vec<f64> = popkern_measure::region_volumes(body)
         .expect("volumes")
         .into_iter()
         .map(|(_, v)| v)
@@ -147,7 +144,7 @@ fn the_general_mesh_encloses_each_region() {
         let mesh =
             popkern_mesh::tessellate_general(body, &popkern_mesh::TessellationOptions::default())
                 .unwrap_or_else(|e| panic!("{}: {e}", case.name));
-        let mut meshed: Vec<f64> = popkern_measure::region_volumes(body, &body.tolerance)
+        let mut meshed: Vec<f64> = popkern_measure::region_volumes(body)
             .expect("volumes")
             .into_iter()
             .map(|(region, _)| {

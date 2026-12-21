@@ -1,9 +1,8 @@
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn a_solid_has_no_mirror_loops() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for (h, f) in &cube.faces {
         assert!(!cube.is_mirror_loop(h, f.outer_loop));
     }
@@ -13,7 +12,7 @@ fn a_solid_has_no_mirror_loops() {
 fn a_one_face_sheet_holds_its_boundary_twice() {
     // The two-face quad's backside loop moved onto the front: the
     // single-face sheet form.
-    let mut quad = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, Tolerance::default()).expect("quad");
+    let mut quad = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).expect("quad");
     let mut faces: Vec<_> = quad.faces.keys().collect();
     faces.sort();
     let (front, back) = (faces[0], faces[1]);

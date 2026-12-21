@@ -19,6 +19,7 @@ use popkern_core::geometry::curve::CurveEval as _;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
 use popkern_core::geometry::{Point3, chart::Axis};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
 /// Interior fractions at which a pcurve is read against its edge.
@@ -34,7 +35,7 @@ pub(super) fn on_its_edges(
     surface: &SurfaceGeometry,
     boundary: &[(HalfEdgeHandle, NurbsCurve)],
 ) -> Vec<(HalfEdgeHandle, NurbsCurve)> {
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     boundary
         .iter()
         .map(|(h, pc)| {
@@ -83,7 +84,7 @@ fn relift(
         .windows(2)
         .map(|w| w[0].distance_to(&w[1]))
         .sum::<f64>()
-        .max(brep.tolerance.linear());
+        .max(Tolerance::default().linear());
     let ends_agree = [0.0, 1.0]
         .iter()
         .all(|&f| on_surface(f).distance_to(&on_edge(f)) <= 1e-2 * extent);

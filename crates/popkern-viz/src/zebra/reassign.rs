@@ -2,6 +2,7 @@
 //! hands a pixel between the display mesh's seam and the true seam to
 //! the neighbouring face whose surface its ray actually meets.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::{SurfaceHit, ZebraSample, locate};
@@ -70,7 +71,7 @@ pub(super) fn reassign_seam_pixels(
             };
             let sense = sign_of(n.face);
             let chart =
-                popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance);
+                popkern_core::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
             let query = locate::PixelQuery {
                 eye,
                 facet: sample.position,

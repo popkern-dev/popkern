@@ -14,6 +14,7 @@
 use super::{EulerError, VertexLoopDecline};
 use crate::error::VertexLoopRefusal;
 use crate::geometry::Point3;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, Loop, LoopHandle, Vertex, VertexHandle};
 use crate::validation::FaceUvContainment;
 
@@ -105,7 +106,9 @@ impl BRep {
             let Some(data) = self.faces.get(face) else {
                 return decline(VertexLoopDecline::UnknownFace);
             };
-            let tolerance = self.tolerance.linear().max(data.tolerance.unwrap_or(0.0));
+            let tolerance = Tolerance::default()
+                .linear()
+                .max(data.tolerance.unwrap_or(0.0));
             if let Err(refusal) = self.vertex_loop_site(face, &position, tolerance) {
                 return decline(VertexLoopDecline::Site(refusal));
             }

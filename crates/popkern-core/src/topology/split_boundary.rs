@@ -5,6 +5,7 @@ use crate::error::CoreError;
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveOnEdge;
 use crate::geometry::pcurve::Pcurve;
+use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::*;
 
@@ -135,7 +136,7 @@ impl BRep {
                 let lr = old_half.parameter_range();
                 let old_geometry = CurveGeometry::Nurbs(old_half);
                 let old_geometry = old_geometry
-                    .canonical_line_in_range(lr, self.tolerance.linear_at_least(1.0e-9))
+                    .canonical_line_in_range(lr, Tolerance::default().linear_at_least(1.0e-9))
                     .unwrap_or(old_geometry);
                 self.set_edge_curve(
                     edge,
@@ -148,7 +149,7 @@ impl BRep {
                 let rr = new_half.parameter_range();
                 let new_geometry = CurveGeometry::Nurbs(new_half);
                 let new_geometry = new_geometry
-                    .canonical_line_in_range(rr, self.tolerance.linear_at_least(1.0e-9))
+                    .canonical_line_in_range(rr, Tolerance::default().linear_at_least(1.0e-9))
                     .unwrap_or(new_geometry);
                 self.set_edge_curve(
                     edge_b,

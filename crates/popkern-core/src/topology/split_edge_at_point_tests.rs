@@ -10,7 +10,7 @@ use crate::topology::BRep;
 #[test]
 fn a_closed_edge_splits_where_asked() {
     let tol = Tolerance::default();
-    let upright = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let upright = BRep::cylinder(1.0, 2.0).unwrap();
     let flipped = upright
         .transform(&Transform3::rotation_x(std::f64::consts::PI))
         .unwrap();

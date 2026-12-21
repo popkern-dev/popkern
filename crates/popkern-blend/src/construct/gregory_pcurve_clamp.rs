@@ -19,6 +19,7 @@
 //! 3-D points many model-units away from the actual edge.
 
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Walk every half-edge with a pcurve on a bounded surface. If any
@@ -225,5 +226,5 @@ fn clamp_worsened_edge_agreement(
     if !after.is_finite() {
         return true;
     }
-    after > before + brep.tolerance.linear_at_least(1.0e-9)
+    after > before + Tolerance::default().linear_at_least(1.0e-9)
 }

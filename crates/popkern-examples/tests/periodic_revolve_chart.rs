@@ -61,7 +61,7 @@ fn a_full_nurbs_revolution_is_a_periodic_ring() {
     // Pappus: V = 2π ∫ x dA over the profile region. With w(z) =
     // 2z(1 − z) the bulge's offset from x = 1, ∫ x dA = ∫ (w + w²/2) dz
     // = 1/3 + 1/15 = 0.4.
-    let volume = popkern_measure::body_volume(&result.brep, &tol).expect("volume");
+    let volume = popkern_measure::body_volume(&result.brep).expect("volume");
     let pappus = std::f64::consts::TAU * 0.4;
     assert!(
         (volume - pappus).abs() / pappus < 1e-6,

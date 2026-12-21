@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -64,7 +64,7 @@ fn polygon(points: &[(f64, f64, f64)]) -> BRep {
     use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use crate::geometry::{Point3, Vec3};
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let outside = body.outside;
     let pts: Vec<Point3> = points
         .iter()

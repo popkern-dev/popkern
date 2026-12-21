@@ -57,7 +57,7 @@ fn check(unit: &str, metres_per_unit: f64, s: f64) {
         downgraded, 0,
         "s {s} {unit}: the G1 fillet reads as downgraded"
     );
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     let expected = exact_volume(s * metres_per_unit, r * metres_per_unit);
     assert!(
         ((volume - expected) / expected).abs() < 1e-4,
@@ -100,7 +100,7 @@ fn a_rounded_cube_seventy_tolerances_across_serves_exact_and_fast() {
     assert_eq!(downgraded, 0, "the G1 fillet reads as downgraded");
     let issues = brep.validate_all();
     assert!(issues.is_empty(), "{issues:?}");
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     let expected = exact_volume(s, r);
     assert!(
         ((volume - expected) / expected).abs() < 1e-6,
@@ -157,7 +157,7 @@ fn a_tiny_rounded_cube_at_a_fine_tolerance_serves_exact() {
     let brep = run.model.take().expect("model").to_brep().expect("brep");
     let issues = brep.validate_all();
     assert!(issues.is_empty(), "{issues:?}");
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     let expected = exact_volume(s, r);
     assert!(
         ((volume - expected) / expected).abs() < 1e-6,
@@ -189,7 +189,7 @@ fn a_tiny_rounded_cube_serves_at_coarse_tolerances() {
         let brep = run.model.take().expect("model").to_brep().expect("brep");
         let issues = brep.validate_all();
         assert!(issues.is_empty(), "tol {tolerance}: {issues:?}");
-        let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+        let volume = popkern_measure::body_volume(&brep).expect("volume");
         let expected = exact_volume(s, r);
         assert!(
             ((volume - expected) / expected).abs() < 1e-6,

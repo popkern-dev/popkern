@@ -23,7 +23,7 @@ fn centroid_3d(s: &PlaneSection) -> Point3 {
 
 #[test]
 fn a_cube_cut_square_on_and_across_its_diagonal() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let s = section(&cube, Point3::new(0.0, 0.0, 0.5), Vec3::new(0.0, 0.0, 1.0));
     assert_eq!(s.regions.len(), 1);
     assert!((s.area() - 1.0).abs() < 1e-12, "{}", s.area());
@@ -45,7 +45,7 @@ fn a_cube_cut_square_on_and_across_its_diagonal() {
 #[test]
 fn a_cylinder_cut_across_and_along_its_axis() {
     let (r, h) = (10.0, 4.0);
-    let cyl = BRep::cylinder(r, h, tol()).expect("cylinder");
+    let cyl = BRep::cylinder(r, h).expect("cylinder");
     let s = section(&cyl, Point3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 0.0, 1.0));
     let disc = std::f64::consts::PI * r * r;
     assert!(
@@ -74,11 +74,10 @@ fn a_bored_plate_section_keeps_its_hole_and_a_boss_its_disc() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         2.0,
-        tol(),
     )
     .expect("plate");
     let post = |z0: f64, height: f64| {
-        let c = BRep::cylinder(2.0, height, tol()).expect("post");
+        let c = BRep::cylinder(2.0, height).expect("post");
         c.transform(&popkern_core::geometry::Transform3::translation(
             5.0, 5.0, z0,
         ))
@@ -107,7 +106,7 @@ fn a_bored_plate_section_keeps_its_hole_and_a_boss_its_disc() {
 #[test]
 fn a_plane_split_halves_a_tilted_cylinder_larger_than_a_unit_cube() {
     use super::super::split_slice::{SplitPlane, split_by_plane};
-    let cyl = BRep::cylinder(10.0, 4.0, tol()).expect("cylinder");
+    let cyl = BRep::cylinder(10.0, 4.0).expect("cylinder");
     let plane = SplitPlane {
         origin: Point3::new(1.0, 0.0, 2.0),
         normal: Vec3::new(1.0, 0.0, 1.0),

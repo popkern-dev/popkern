@@ -85,7 +85,7 @@ fn assert_step_roundtrip(brep: &BRep, name: &str) {
 
 #[test]
 fn t19_fillet_single_cube_edge() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let result = fillet_edge(&cube, edge, 0.1, tol(), None).unwrap();
     let brep = &result.brep;
@@ -97,7 +97,7 @@ fn t19_fillet_single_cube_edge() {
 
 #[test]
 fn t20_fillet_three_edges_at_corner() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Pick the first 3 edges — they likely share a vertex
     let edges: Vec<_> = cube.edges.keys().take(3).collect();
     let specs: Vec<FilletSpec> = edges
@@ -126,7 +126,7 @@ fn t20_fillet_three_edges_at_corner() {
 
 #[test]
 fn t21_fillet_all_cube_edges() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edges: Vec<_> = cube.edges.keys().collect();
     let specs: Vec<FilletSpec> = edges
         .iter()
@@ -157,7 +157,7 @@ fn t21_fillet_all_cube_edges() {
 
 #[test]
 fn t22_fillet_result_has_torus_surfaces() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let result = fillet_edge(&cube, edge, 0.1, tol(), None).unwrap();
     // The fillet face should have a cylindrical or torus surface
@@ -179,7 +179,7 @@ fn t22_fillet_result_has_torus_surfaces() {
 
 #[test]
 fn t23_fillet_varying_radius() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -206,7 +206,7 @@ fn t23_fillet_varying_radius() {
 
 #[test]
 fn t24_fillet_with_mitred_vertex() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edges: Vec<_> = cube.edges.keys().take(3).collect();
     let specs: Vec<FilletSpec> = edges
         .iter()
@@ -234,7 +234,7 @@ fn t24_fillet_with_mitred_vertex() {
 
 #[test]
 fn t25_fillet_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let result = fillet_edge(&cube, edge, 0.1, tol(), None).unwrap();
     assert_step_roundtrip(&result.brep, "fillet_single_edge");
@@ -242,7 +242,7 @@ fn t25_fillet_step_roundtrip() {
 
 #[test]
 fn t26_chamfer_single_edge() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![ChamferSpec {
         edge,

@@ -2,12 +2,11 @@
 
 use super::*;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, TopologyRole};
 
 #[test]
 fn unit_cube_has_no_defects() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = Diagnostics::run(&brep);
     assert_eq!(report.topology.faces, 6);
     assert_eq!(report.topology.vertices, 8);
@@ -27,14 +26,14 @@ fn unit_cube_has_no_defects() {
 
 #[test]
 fn surface_kinds_histogram_counts_planes() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = Diagnostics::run(&brep);
     assert_eq!(report.topology.surface_kinds.get("Plane"), Some(&6));
 }
 
 #[test]
 fn diagnostics_do_not_panic_on_stale_half_edge_loop_reference() {
-    let Ok(mut brep) = BRep::unit_cube(Tolerance::default()) else {
+    let Ok(mut brep) = BRep::unit_cube() else {
         panic!("unit cube fixture should build");
     };
     let Some(edge) = brep.edges.keys().next() else {
@@ -50,7 +49,7 @@ fn diagnostics_do_not_panic_on_stale_half_edge_loop_reference() {
 
 #[test]
 fn construction_residual_topology_is_ignored_by_production_defects() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let Ok(mvfs) = brep.mvfs(Point3::new(0.0, 0.0, 0.0)) else {
         panic!("mvfs fixture should build");
     };
@@ -77,7 +76,7 @@ fn construction_residual_topology_is_ignored_by_production_defects() {
 
 #[test]
 fn coincident_vertices_detected() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _v1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let v2 = brep.vertices.insert(crate::topology::Vertex {
         position: Point3::new(1e-12, 0.0, 0.0),
@@ -98,7 +97,7 @@ fn nurbs_invalid_weight_detected() {
 
     // Build a degree-1 NURBS line with one zero weight — should
     // surface as InvalidWeight.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -133,7 +132,7 @@ fn nurbs_cp_knot_mismatch_detected() {
     use crate::geometry::nurbs_curve::NurbsCurve;
 
     // n+degree+1 should equal knots.len() — break it.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -166,7 +165,7 @@ fn t_junction_detected_when_vertex_lies_on_edge_interior() {
 
     // Build an edge from (0,0,0) to (2,0,0), then a stray vertex at
     // (1,0,0) — exactly on the edge midpoint.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(2.0, 0.0, 0.0))

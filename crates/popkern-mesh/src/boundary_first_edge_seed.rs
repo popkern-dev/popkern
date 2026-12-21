@@ -6,6 +6,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveGeometry;
+use popkern_core::tolerance::Tolerance;
 
 /// Turn measure across ordered interval samples `(fractions, points)`
 /// (first and last are the interval ends), in radians.
@@ -219,7 +220,7 @@ pub(super) fn vertex_snap_gate(
         ))
     };
     ends()
-        .map_or(brep.tolerance.linear(), |(a, b)| {
+        .map_or(Tolerance::default().linear(), |(a, b)| {
             brep.vertex_tolerance(a).max(brep.vertex_tolerance(b))
         })
         .max(1.0e-6 * popkern_core::tuned_scale())

@@ -39,7 +39,7 @@ fn cube_corner_result(
     radius_fn: impl Fn(usize) -> FilletRadius,
 ) -> popkern_blend::BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = incident_edges(&brep, vertex);
     assert_eq!(edges.len(), 3);
@@ -234,7 +234,7 @@ fn without_cap_conformance_the_conic_corner_misses_its_edges() {
     let declined = with_disabled(&[Mechanism::CapBoundaryConformance], || {
         popkern_blend::dispatch_overrides::with_setback_forced_to_decline(|| {
             let tol = Tolerance::default();
-            let brep = BRep::unit_cube(tol).unwrap();
+            let brep = BRep::unit_cube().unwrap();
             let vertex = brep.vertices.keys().next().unwrap();
             let specs: Vec<FilletSpec> = incident_edges(&brep, vertex)
                 .into_iter()

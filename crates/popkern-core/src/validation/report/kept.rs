@@ -17,6 +17,7 @@
 
 use super::content_hasher::ContentHasher;
 use super::{CheckReport, CheckRequest};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// A 128-bit digest of a body's checked content.
@@ -80,7 +81,11 @@ fn write_content(b: &BRep, w: &mut ContentHasher) {
     // geometry goes through the serializer (every value's bits).
     let key = |w: &mut ContentHasher, k: slotmap::KeyData| w.u64(30, k.as_ffi());
     let tol = |w: &mut ContentHasher, t: Option<f64>| w.u64(31, t.map_or(u64::MAX, f64::to_bits));
-    w.value(&(&b.tolerance, b.max_imprecision, b.tolerance_contract));
+    w.value(&(
+        &Tolerance::default(),
+        b.max_imprecision,
+        b.tolerance_contract,
+    ));
     key(w, b.outside.data());
     w.u64(20, b.vertices.len() as u64);
     for (h, v) in &b.vertices {

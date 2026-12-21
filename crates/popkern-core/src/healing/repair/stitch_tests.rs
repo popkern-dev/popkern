@@ -4,7 +4,7 @@ use crate::topology::BRep;
 
 #[test]
 fn valid_cube_has_no_free_edges() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let free = find_free_edges(&brep);
     assert!(
         free.is_empty(),
@@ -15,7 +15,7 @@ fn valid_cube_has_no_free_edges() {
 
 #[test]
 fn stitch_on_valid_cube_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = stitch_boundaries(&mut brep, 0.01, 0.005, &tol);
     assert_eq!(result.free_edges_before, 0);
@@ -29,14 +29,14 @@ fn stitch_on_valid_cube_is_noop() {
 
 #[test]
 fn empty_brep_has_no_free_edges() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let free = find_free_edges(&brep);
     assert!(free.is_empty());
 }
 
 #[test]
 fn stitch_on_empty_brep_is_noop() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let tol = Tolerance::default();
     let result = stitch_boundaries(&mut brep, 0.01, 0.005, &tol);
     assert_eq!(result.free_edges_before, 0);
@@ -46,7 +46,7 @@ fn stitch_on_empty_brep_is_noop() {
 
 #[test]
 fn find_matching_edges_empty_list_returns_empty() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let matches = find_matching_edges(&brep, &[], 0.01, 8);
     assert!(matches.result.is_empty());
     assert!(matches.ambiguous.is_empty());
@@ -69,7 +69,7 @@ fn directed_hausdorff_known_value() {
 
 #[test]
 fn detect_partial_overlap_no_geometry() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     // With no edges, should return None.
     let eh = EdgeHandle::default();
     let result = detect_partial_overlap(&brep, eh, eh, 0.01);
@@ -88,7 +88,7 @@ use crate::topology::EdgeHandle;
 /// Build a single-face BRep (one quad). All 4 edges are free boundaries
 /// because both half-edges of each edge belong to the same face.
 fn make_single_face_brep() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -108,7 +108,7 @@ fn make_single_face_brep() -> BRep {
 /// but are NOT topologically connected (separate vertices at the seam).
 /// Edges have Line curve geometry so sampling works.
 fn make_two_adjacent_patches() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let a0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let a1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let a2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -232,7 +232,7 @@ fn stitch_merges_coincident_boundary() {
 
 #[test]
 fn stitch_respects_max_displacement_limit() {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let a0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let a1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let a2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -336,7 +336,7 @@ fn attach_line(b: &mut BRepBuilder, eh: EdgeHandle, start: Point3, end: Point3) 
 
 /// Two patches where boundary edge on B is reversed vs A.
 fn make_two_reversed_patches() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let a0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let a1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let a2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -401,7 +401,7 @@ fn stitch_merges_reversed_boundary() {
 
 /// Overlapping edges: (0,0,0)->(2,0,0) and (1,0,0)->(3,0,0).
 fn make_overlapping_edge_brep() -> (BRep, EdgeHandle, EdgeHandle) {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let a0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let a1 = b.add_vertex(Point3::new(2.0, 0.0, 0.0));
     let a2 = b.add_vertex(Point3::new(2.0, 1.0, 0.0));

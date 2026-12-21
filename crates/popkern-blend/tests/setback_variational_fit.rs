@@ -210,7 +210,7 @@ fn row_876_all_edge_pyramids_serve_every_corner_with_kp20_forced_off() {
     let tol = Tolerance::default();
     for (n, h) in [(3usize, 0.8), (4, 1.2), (5, 0.8)] {
         let name = format!("pyramid{n} h{h} all edges");
-        let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+        let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
         let specs: Vec<FilletSpec> = body
             .edges
             .keys()

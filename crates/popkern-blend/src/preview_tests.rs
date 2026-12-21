@@ -8,7 +8,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -62,7 +62,7 @@ fn preview_fillet_rejects_nan_radius() {
 
 #[test]
 fn preview_fillet_empty_specs_rejected() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert!(matches!(
         preview_fillet(&brep, &[], tol()),
         Err(BlendError::InvalidParameter { .. })
@@ -118,7 +118,7 @@ fn preview_is_pure_and_does_not_mutate_input_brep() {
 /// classification + method + continuity without mutating the BRep.
 #[test]
 fn preview_corner_patches_on_full_cube_reports_one_per_corner() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pre_face_count = cube.faces.len();
     let specs: Vec<FilletSpec> = cube
         .edges
@@ -162,7 +162,7 @@ fn preview_corner_patches_empty_for_single_edge_spec() {
 /// would change behaviour when `use_rational_gregory=true`.
 #[test]
 fn preview_corner_patches_flags_trihedral_cube_corners_as_gregory_eligible() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Fillet all 3 edges incident to a single vertex.
     let vertex = brep.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = brep
@@ -202,7 +202,7 @@ fn preview_corner_patches_flags_trihedral_cube_corners_as_gregory_eligible() {
 /// ineligible even though planar.
 #[test]
 fn preview_corner_patches_does_not_flag_two_edge_corner_as_gregory_eligible() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = brep
         .half_edges

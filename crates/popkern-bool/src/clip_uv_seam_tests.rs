@@ -9,8 +9,7 @@ use super::*;
 pub(in super::super) fn build_face_with_pcurves(
     uv_corners: [(Point3, Point3); 4],
 ) -> (BRep, popkern_core::topology::FaceHandle) {
-    let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

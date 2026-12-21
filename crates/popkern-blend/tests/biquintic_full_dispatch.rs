@@ -47,7 +47,7 @@ fn incident_edges(
 }
 
 fn fillet_pyramid4_uniform(use_biquintic_full: bool) -> BlendResult {
-    let brep = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let vertex = brep
         .vertices
         .keys()

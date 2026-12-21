@@ -123,7 +123,7 @@ impl BRep {
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     /// Build a cube with a spur-ring on one face (mev into a fresh
@@ -133,7 +133,7 @@ mod tests {
     /// here is precondition honesty, exercised directly.
     #[test]
     fn kvr_rejects_non_empty_rings_and_wrong_faces() {
-        let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut cube = BRep::unit_cube().unwrap();
         let (face, outer) = {
             let (fh, f) = cube.faces.iter().next().unwrap();
             (fh, f.outer_loop)

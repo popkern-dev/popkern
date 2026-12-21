@@ -28,7 +28,7 @@ fn imported_damaged_model_heals_watertight_and_occ_clean() {
 
     // Damage travels through STEP: export the open shell, re-import
     // it with healing off.
-    let damaged = BRep::open_box(tolerance).expect("open box fixture");
+    let damaged = BRep::open_box().expect("open box fixture");
     let document = StepDocument {
         products: vec![StepProductNode {
             name: "damaged".into(),

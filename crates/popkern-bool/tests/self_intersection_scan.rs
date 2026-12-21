@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn healthy_cube_scans_clean() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let scan = find_self_intersections(&cube, &tol()).unwrap();
     assert!(scan.is_clean(), "clean cube must scan clean: {scan:?}");
     assert_eq!(scan.coincident_pairs_skipped, 0);
@@ -26,7 +26,7 @@ fn healthy_cube_scans_clean() {
 /// at z = −0.5). The boundary rows stay straight so the top face's
 /// edges remain exactly on the grafted surface.
 fn cube_with_piercing_top() -> BRep {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let top = brep
         .faces
         .keys()

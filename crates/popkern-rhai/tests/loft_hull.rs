@@ -4,8 +4,6 @@
 //! cone pieces where a corner faces an arc. The skinned surface paired
 //! the sections by chord length and read under half the hull.
 
-use popkern_core::tolerance::Tolerance;
-
 fn volume(source: &str) -> f64 {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host.run(source, "loft").unwrap_or_else(|e| panic!("{e}"));
@@ -14,7 +12,7 @@ fn volume(source: &str) -> f64 {
         .clone();
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
-    popkern_measure::body_volume(&body, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&body).unwrap()
 }
 
 #[test]

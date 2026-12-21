@@ -8,7 +8,7 @@ use crate::error::BoolOperation;
 
 /// The cube [0, 10]³.
 fn cube10() -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(10.0))
         .expect("scales")
@@ -18,7 +18,7 @@ fn cube10() -> BRep {
 /// about its centre first: unturned, its poles lie on the cube's top
 /// and bottom faces and its seam runs through the side contacts.
 fn inscribed_ball(turn: Option<([f64; 3], f64)>) -> BRep {
-    let mut ball = BRep::sphere(5.0, Tolerance::default()).expect("sphere builds");
+    let mut ball = BRep::sphere(5.0).expect("sphere builds");
     if let Some((axis, angle)) = turn {
         let axis = Vec3::new(axis[0], axis[1], axis[2]);
         let turn = Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), axis, angle)
@@ -128,7 +128,7 @@ fn inscribed_ball_cut_declines_at_the_six_face_centres() {
 /// right here and must stay so.
 #[test]
 fn a_ball_resting_on_the_cube_is_apart() {
-    let ball = BRep::sphere(5.0, Tolerance::default())
+    let ball = BRep::sphere(5.0)
         .expect("sphere builds")
         .transform(&Transform3::translation(5.0, 5.0, 15.0))
         .expect("translates");
@@ -169,7 +169,7 @@ fn the_verdict_needs_agreement() {
 /// ball none is a pole or on the seam.
 #[test]
 fn interior_probes_avoid_the_seam_and_poles() {
-    let ball = BRep::sphere(5.0, Tolerance::default()).expect("sphere builds");
+    let ball = BRep::sphere(5.0).expect("sphere builds");
     let face = ball.faces.keys().next().expect("a face");
     let pts = face_interior_points(&ball, face, INTERIOR_PER_FACE);
     assert_eq!(pts.len(), INTERIOR_PER_FACE);

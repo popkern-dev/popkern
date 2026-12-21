@@ -138,6 +138,20 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             options.non_manifold == crate::step::import_general::StepNonManifold::General,
         );
         let mut brep_solids = map_brep_solids(&graph, &mut geo_cache, &mut log, tolerance);
+        // Into metres before healing: every later stage reads the kernel's
+        // resolution, which is the file's only in metres.
+        if kernel_per_length != 1.0 {
+            for (_, brep) in brep_solids.iter_mut() {
+                match crate::step::mapping::units::solid_to_kernel(brep, kernel_per_length) {
+                    Ok(scaled) => *brep = scaled,
+                    Err(e) => log.error(
+                        Phase::MapGeometry,
+                        None,
+                        format!("length unit conversion failed for a solid: {e}"),
+                    ),
+                }
+            }
+        }
 
         // Healing
         let mut solids_only: Vec<_> = brep_solids.iter().map(|(_, b)| b.clone()).collect();
@@ -211,7 +225,11 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             // the synthesized edges' file imprecision untracked and part
             // validation refused them (measured: hose-fitting, vaccase,
             // weldment bodies off by 6e-5 to 4e-4).
-            crate::step::import_precision::measure_import_deviations(brep, allowance, &mut log);
+            crate::step::import_precision::measure_import_deviations(
+                brep,
+                allowance * kernel_per_length,
+                &mut log,
+            );
             // Import is a serving boundary for UNTRUSTED external data:
             // the stored orientation flag is derived state (loop winding
             // × surface), so a file whose `same_sense` contradicts its
@@ -257,7 +275,13 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             })
             .collect();
         let brep_refs: Vec<_> = brep_solids.iter().map(|(id, b)| (*id, b.clone())).collect();
-        let (mut products, mut roots) = map_products(&graph, &brep_refs, &mut geo_cache, &mut log);
+        let (mut products, mut roots) = map_products(
+            &graph,
+            &brep_refs,
+            &mut geo_cache,
+            kernel_per_length,
+            &mut log,
+        );
         if options.non_manifold == crate::step::import_general::StepNonManifold::General {
             for shape in products.iter_mut().flat_map(|p| p.shapes.iter_mut()) {
                 if let Some(merged) =
@@ -295,10 +319,9 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             roots = vec![products.len() - 1];
         }
 
-        crate::step::mapping::units::convert_lengths_to_kernel(
+        crate::step::mapping::units::convert_placements_to_kernel(
             &mut products,
             units.mm_per_length,
-            &mut log,
         );
 
         // Map presentation (colors, layers)
@@ -381,7 +404,7 @@ mod import_precision_tests {
         // A cylinder rim fin 2e-4 off its edge: past the 1e-4 ceiling but
         // within a 1e-3 file precision, a fact about the file the edge
         // records (its vertices holding its tube) and the envelope covers.
-        let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+        let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
         let (he, edge) = brep
             .half_edges
             .iter()
@@ -409,13 +432,13 @@ mod import_precision_tests {
     fn a_misfit_past_the_files_precision_is_rebuilt() {
         // The same fin 0.25 off: past the file's precision a stale
         // pcurve, rebuilt from the edge's curve rather than stamped.
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let half_edge = brep.edges[edge].half_edge;
         let pc = brep.half_edges[half_edge].pcurve.clone().unwrap();
         brep.half_edges[half_edge].pcurve = Some(pc.translated_uv(0.25, 0.0));
         let mut log = DiagnosticLog::new();
-        let allowance = brep.tolerance.linear();
+        let allowance = Tolerance::default().linear();
         crate::step::import_precision::measure_import_deviations(&mut brep, allowance, &mut log);
         assert_eq!(brep.edges[edge].tolerance, None);
         assert!(brep.edge_inconsistency(edge) < 1e-9);

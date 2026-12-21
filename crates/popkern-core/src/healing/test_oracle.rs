@@ -69,8 +69,7 @@ pub struct OracleResult {
 /// (which itself may produce topological defects, but the test model
 /// is marked as expecting zero defects from a valid cube).
 pub fn clean_cube() -> TestModel {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     TestModel {
         name: "clean_cube".into(),
         brep,
@@ -84,8 +83,7 @@ pub fn clean_cube() -> TestModel {
 /// check and/or edge-surface consistency check detects a geometric
 /// deviation.
 pub fn cube_with_gap() -> TestModel {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     // Displace the first vertex to create a gap.
     if let Some(v) = brep.vertices.keys().next()
@@ -111,8 +109,7 @@ pub fn cube_with_gap() -> TestModel {
 /// Sets an edge tolerance past its vertices', violating the vertex >=
 /// edge ordering: an edge's tube wider than its vertices' balls.
 pub fn cube_with_tolerance_violation() -> TestModel {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     // An edge tolerance past its vertices' (the body's default).
     if let Some((_, edge)) = brep.edges.iter_mut().next() {
@@ -135,8 +132,7 @@ pub fn cube_with_tolerance_violation() -> TestModel {
 ///
 /// Removes the curve geometry from the first edge that has one.
 pub fn cube_with_missing_geometry() -> TestModel {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     // Remove curve from the first edge.
     if let Some(e) = brep.edges.keys().next() {
@@ -160,8 +156,7 @@ pub fn cube_with_missing_geometry() -> TestModel {
 /// Moves two adjacent vertices very close together so that the
 /// edge connecting them is shorter than the linear tolerance.
 pub fn cube_with_small_edge() -> TestModel {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap_or_else(|_| BRep::new(tol));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     // Find the first edge and collapse its endpoints.
     let first_edge_he = brep.edges.iter().next().map(|(_, e)| e.half_edge);

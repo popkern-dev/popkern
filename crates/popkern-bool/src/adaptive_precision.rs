@@ -87,7 +87,7 @@ mod tests {
 
     #[test]
     fn robust_classification_inside_cube() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let aabbs = crate::intersect::compute_face_aabbs(&cube);
         let pt = Point3::new(0.5, 0.5, 0.5);
         let result = robust_point_in_solid(&pt, &cube, &aabbs, &Tolerance::default());
@@ -96,7 +96,7 @@ mod tests {
 
     #[test]
     fn robust_classification_outside_cube() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let aabbs = crate::intersect::compute_face_aabbs(&cube);
         let pt = Point3::new(5.0, 5.0, 5.0);
         let result = robust_point_in_solid(&pt, &cube, &aabbs, &Tolerance::default());

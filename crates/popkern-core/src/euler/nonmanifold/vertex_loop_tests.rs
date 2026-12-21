@@ -2,12 +2,7 @@ use super::super::NonManifoldCounts;
 use super::*;
 use crate::geometry::Vec3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, VertexUse};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -29,7 +24,7 @@ fn top_face(body: &BRep) -> FaceHandle {
 /// body still a solid that validates; killing it gives the cube back.
 #[test]
 fn a_vertex_loop_stands_on_a_face_and_goes_again() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let before = (cube.vertices.len(), cube.loops.len());
     let counts = NonManifoldCounts::of(&cube);
     let top = top_face(&cube);
@@ -57,7 +52,7 @@ fn a_vertex_loop_stands_on_a_face_and_goes_again() {
 /// face is reported (negative control).
 #[test]
 fn vertex_loops_decline_off_the_face_interior() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let top = top_face(&cube);
     cube.make_vertex_loop(top, Point3::new(0.25, 0.25, 1.0))
         .expect("first");
@@ -90,7 +85,7 @@ fn vertex_loops_decline_off_the_face_interior() {
 /// first's top face centre, the face's vertex loop glued to the corner.
 /// Returns the body and the shared vertex.
 fn corner_on_a_face() -> (BRep, VertexHandle) {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
+    let mut body = BRep::unit_cube().expect("cube");
     // The diagonal (1, 1, 1) turned to +z, the corner at the origin
     // then moved to the top face's centre: every other point lies above.
     let diagonal = Vec3::new(1.0, 1.0, 1.0);
@@ -98,7 +93,7 @@ fn corner_on_a_face() -> (BRep, VertexHandle) {
     let angle = (1.0 / 3.0_f64.sqrt()).acos();
     let turn =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), axis, angle).expect("turn");
-    let standing = BRep::unit_cube(tol())
+    let standing = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, 1.0).compose(&turn)))
         .expect("standing cube");
     let map = body.append_body(&standing);
@@ -161,7 +156,7 @@ fn a_vertex_loop_splits_and_glues_again() {
         assert_eq!(b.body_kind(), BodyKind::Solid);
         assert_valid(b, "piece");
     }
-    let mut again = BRep::new(tol());
+    let mut again = BRep::new();
     for b in &bodies {
         again.append_body(b);
     }
@@ -181,7 +176,7 @@ fn vertex_loops_survive_a_save_and_load() {
     assert_eq!(again.vertex_loops(), body.vertex_loops());
     assert_eq!(again.vertex_uses(shared), body.vertex_uses(shared));
     assert_valid(&again, "loaded");
-    let plain = serde_json::to_string(&BRep::unit_cube(tol()).expect("cube")).expect("save");
+    let plain = serde_json::to_string(&BRep::unit_cube().expect("cube")).expect("save");
     assert!(
         !plain.contains("\"vertex\":"),
         "loops of fins write no vertex"
@@ -196,7 +191,7 @@ fn vertex_loops_survive_a_save_and_load() {
 /// within the tolerance it still declines: that point is on an edge.
 #[test]
 fn a_vertex_loop_stands_beside_a_seam_but_not_on_it() {
-    let (r, mut body) = (1.2, BRep::cylinder(1.2, 2.0, tol()).expect("cylinder"));
+    let (r, mut body) = (1.2, BRep::cylinder(1.2, 2.0).expect("cylinder"));
     let lateral = body
         .faces
         .keys()

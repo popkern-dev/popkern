@@ -56,7 +56,7 @@ pub(crate) use edge_reconcile_snap::snap_vertex_and_adjacent_chords;
 /// vertex positions within tolerance are left alone.
 pub(crate) fn reconcile_edge_curves(brep: &mut BRep) {
     let edge_handles: Vec<EdgeHandle> = brep.edges.keys().collect();
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
     for edge in edge_handles {
         try_reconcile_cyl_plane_edge(brep, edge, &tolerance);
     }

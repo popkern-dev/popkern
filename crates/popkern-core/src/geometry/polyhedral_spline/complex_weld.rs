@@ -376,7 +376,7 @@ fn edge_curve_decline_reasons(
 fn assemble_components(
     complex: &PolyhedralSplineSurfaceComplex,
 ) -> Result<AssembledSurfaceComplex, String> {
-    let mut out = BRep::new(crate::tolerance::Tolerance::default());
+    let mut out = BRep::new();
     let mut edge_component = HashMap::default();
     let (_solid, shell) = out.add_solid_region(Default::default());
     for (component_index, component) in complex.components.iter().enumerate() {

@@ -6,7 +6,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 // ---------------------------------------------------------------------------
@@ -16,8 +16,7 @@ fn make_cube() -> BRep {
 #[test]
 fn unit_cube_volume() {
     let cube = make_cube();
-    let tol = Tolerance::default();
-    let vol = body_volume(&cube, &tol).unwrap();
+    let vol = body_volume(&cube).unwrap();
     assert!((vol - 1.0).abs() < 0.01, "expected ~1.0, got {vol}");
 }
 
@@ -32,8 +31,7 @@ fn unit_cube_surface_area() {
 #[test]
 fn unit_cube_centroid() {
     let cube = make_cube();
-    let tol = Tolerance::default();
-    let c = body_centroid(&cube, &tol).unwrap();
+    let c = body_centroid(&cube).unwrap();
     // Unit cube is [0,1]^3, centroid should be (0.5, 0.5, 0.5)
     assert!((c.x - 0.5).abs() < 0.01, "centroid x={}", c.x);
     assert!((c.y - 0.5).abs() < 0.01, "centroid y={}", c.y);
@@ -52,10 +50,9 @@ fn unit_cube_bounding_box() {
 #[test]
 fn unit_cube_moment_of_inertia() {
     let cube = make_cube();
-    let tol = Tolerance::default();
     // Moment of inertia of unit cube (side=1, mass=volume=1) about an axis through centroid:
     // I = (1/6) for a unit cube ~ 0.1667
-    let moi = body_moment_of_inertia(&cube, Axis::Z, &tol).unwrap();
+    let moi = body_moment_of_inertia(&cube, Axis::Z).unwrap();
     assert!((moi - 1.0 / 6.0).abs() < 0.05, "expected ~0.167, got {moi}");
 }
 
@@ -66,10 +63,9 @@ fn unit_cube_moment_of_inertia() {
 #[test]
 fn unit_cube_moi_all_axes_equal() {
     let cube = make_cube();
-    let tol = Tolerance::default();
-    let moi_x = body_moment_of_inertia(&cube, Axis::X, &tol).unwrap();
-    let moi_y = body_moment_of_inertia(&cube, Axis::Y, &tol).unwrap();
-    let moi_z = body_moment_of_inertia(&cube, Axis::Z, &tol).unwrap();
+    let moi_x = body_moment_of_inertia(&cube, Axis::X).unwrap();
+    let moi_y = body_moment_of_inertia(&cube, Axis::Y).unwrap();
+    let moi_z = body_moment_of_inertia(&cube, Axis::Z).unwrap();
     // By cubic symmetry, all three should be equal.
     assert!(
         (moi_x - moi_y).abs() < 0.05,
@@ -92,10 +88,9 @@ fn unit_cube_moi_all_axes_equal() {
 fn sphere_moi_positive_and_nonzero() {
     // Sphere MoI should be positive. The exact value is 8*pi/15 ~ 1.6755,
     // but the tet-centroid approximation may differ significantly.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
+    let sphere = BRep::sphere(1.0).unwrap();
 
-    let moi_z = body_moment_of_inertia(&sphere, Axis::Z, &tol).unwrap();
+    let moi_z = body_moment_of_inertia(&sphere, Axis::Z).unwrap();
     assert!(moi_z > 0.0, "sphere Iz should be positive, got {moi_z}");
 }
 
@@ -104,11 +99,10 @@ fn sphere_moi_all_axes_positive() {
     // Sphere has rotational symmetry about all axes. The centroid-based tet
     // approximation severely underestimates the sphere MoI due to the coarse
     // tessellation, but all axes should still produce positive values.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
-    let moi_x = body_moment_of_inertia(&sphere, Axis::X, &tol).unwrap();
-    let moi_y = body_moment_of_inertia(&sphere, Axis::Y, &tol).unwrap();
-    let moi_z = body_moment_of_inertia(&sphere, Axis::Z, &tol).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
+    let moi_x = body_moment_of_inertia(&sphere, Axis::X).unwrap();
+    let moi_y = body_moment_of_inertia(&sphere, Axis::Y).unwrap();
+    let moi_z = body_moment_of_inertia(&sphere, Axis::Z).unwrap();
 
     assert!(moi_x > 0.0, "sphere Ix should be positive, got {moi_x}");
     assert!(moi_y > 0.0, "sphere Iy should be positive, got {moi_y}");
@@ -125,10 +119,9 @@ fn cylinder_moment_of_inertia_about_axis() {
     // about its own axis (Z through centroid).
     // Volume = pi*r^2*h = 2*pi.
     // I_z = (1/2)*m*r^2 = (1/2)*(2*pi)*1 = pi ~ 3.1416.
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let expected = std::f64::consts::PI;
-    let moi_z = body_moment_of_inertia(&cyl, Axis::Z, &tol).unwrap();
+    let moi_z = body_moment_of_inertia(&cyl, Axis::Z).unwrap();
     assert!(
         (moi_z - expected).abs() / expected < 0.10,
         "cylinder Iz should be ~{expected}, got {moi_z}"
@@ -139,11 +132,10 @@ fn cylinder_moment_of_inertia_about_axis() {
 fn cylinder_moment_of_inertia_transverse() {
     // Solid cylinder r=1, h=2 about a transverse axis (X or Y through centroid).
     // I_x = m*(3*r^2 + h^2)/12 = 2*pi*(3+4)/12 = 7*pi/6 ~ 3.665.
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let m = std::f64::consts::PI * 1.0 * 1.0 * 2.0;
     let expected = m * (3.0 * 1.0 + 4.0) / 12.0;
-    let moi_x = body_moment_of_inertia(&cyl, Axis::X, &tol).unwrap();
+    let moi_x = body_moment_of_inertia(&cyl, Axis::X).unwrap();
     assert!(
         (moi_x - expected).abs() / expected < 0.20,
         "cylinder Ix should be ~{expected}, got {moi_x}"
@@ -153,10 +145,9 @@ fn cylinder_moment_of_inertia_transverse() {
 #[test]
 fn cylinder_moi_xy_symmetry() {
     // Cylinder axis is Z, so I_x == I_y.
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
-    let moi_x = body_moment_of_inertia(&cyl, Axis::X, &tol).unwrap();
-    let moi_y = body_moment_of_inertia(&cyl, Axis::Y, &tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
+    let moi_x = body_moment_of_inertia(&cyl, Axis::X).unwrap();
+    let moi_y = body_moment_of_inertia(&cyl, Axis::Y).unwrap();
     assert!(
         (moi_x - moi_y).abs() / moi_x.max(1e-12) < 0.05,
         "cylinder Ix={moi_x} should equal Iy={moi_y}"
@@ -180,18 +171,11 @@ fn rectangular_prism_moi_distinct_axes() {
         Point3::new(2.0, 3.0, 0.0),
         Point3::new(0.0, 3.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("rectangular prism");
-    let tol = Tolerance::default();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("rectangular prism");
 
-    let moi_x = body_moment_of_inertia(&prism, Axis::X, &tol).unwrap();
-    let moi_y = body_moment_of_inertia(&prism, Axis::Y, &tol).unwrap();
-    let moi_z = body_moment_of_inertia(&prism, Axis::Z, &tol).unwrap();
+    let moi_x = body_moment_of_inertia(&prism, Axis::X).unwrap();
+    let moi_y = body_moment_of_inertia(&prism, Axis::Y).unwrap();
+    let moi_z = body_moment_of_inertia(&prism, Axis::Z).unwrap();
 
     // I_x = m*(b^2+c^2)/12 = 6*(9+1)/12 = 5.0
     assert!(
@@ -220,18 +204,11 @@ fn rectangular_prism_moi_ordering() {
         Point3::new(2.0, 3.0, 0.0),
         Point3::new(0.0, 3.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("rectangular prism");
-    let tol = Tolerance::default();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("rectangular prism");
 
-    let moi_x = body_moment_of_inertia(&prism, Axis::X, &tol).unwrap();
-    let moi_y = body_moment_of_inertia(&prism, Axis::Y, &tol).unwrap();
-    let moi_z = body_moment_of_inertia(&prism, Axis::Z, &tol).unwrap();
+    let moi_x = body_moment_of_inertia(&prism, Axis::X).unwrap();
+    let moi_y = body_moment_of_inertia(&prism, Axis::Y).unwrap();
+    let moi_z = body_moment_of_inertia(&prism, Axis::Z).unwrap();
 
     assert!(
         moi_y < moi_x && moi_x < moi_z,
@@ -248,11 +225,10 @@ fn cone_moment_of_inertia_about_axis() {
     // Solid cone of radius r=1, height h=2.
     // Volume = (1/3)*pi*r^2*h = 2*pi/3.
     // I_z = (3/10)*m*r^2 = (3/10)*(2*pi/3)*1 = pi/5 ~ 0.6283.
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let m = std::f64::consts::PI / 3.0 * 2.0; // (1/3)*pi*r^2*h
     let expected = 3.0 / 10.0 * m * 1.0; // (3/10)*m*r^2
-    let moi_z = body_moment_of_inertia(&cone, Axis::Z, &tol).unwrap();
+    let moi_z = body_moment_of_inertia(&cone, Axis::Z).unwrap();
     assert!(
         (moi_z - expected).abs() / expected < 0.1,
         "cone Iz should be ~{expected}, got {moi_z}"
@@ -270,22 +246,17 @@ fn cone_moment_of_inertia_about_axis() {
 #[test]
 fn curved_body_volumes_match_their_analytic_values() {
     use std::f64::consts::PI;
-    let tol = Tolerance::default();
     let cases = [
         (
             "cylinder r1 h2",
-            BRep::cylinder(1.0, 2.0, tol).unwrap(),
+            BRep::cylinder(1.0, 2.0).unwrap(),
             2.0 * PI,
         ),
-        ("sphere r1", BRep::sphere(1.0, tol).unwrap(), 4.0 / 3.0 * PI),
-        (
-            "cone r1 h2",
-            BRep::cone(1.0, 2.0, tol).unwrap(),
-            2.0 / 3.0 * PI,
-        ),
+        ("sphere r1", BRep::sphere(1.0).unwrap(), 4.0 / 3.0 * PI),
+        ("cone r1 h2", BRep::cone(1.0, 2.0).unwrap(), 2.0 / 3.0 * PI),
     ];
     for (name, body, exact) in cases {
-        let v = body_volume(&body, &tol).unwrap();
+        let v = body_volume(&body).unwrap();
         assert!((v - exact).abs() < 1e-9 * exact, "{name}: {v} vs {exact}");
     }
 }
@@ -294,13 +265,13 @@ fn curved_body_volumes_match_their_analytic_values() {
 fn bored_cube_volume_is_exact() {
     use popkern_core::geometry::transform::Transform3;
     let tol = Tolerance::default();
-    let bore = BRep::cylinder(0.15, 3.0, tol)
+    let bore = BRep::cylinder(0.15, 3.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .unwrap();
-    let bored = popkern_bool::subtraction(BRep::unit_cube(tol).unwrap(), bore, tol, None).unwrap();
+    let bored = popkern_bool::subtraction(BRep::unit_cube().unwrap(), bore, tol, None).unwrap();
     let exact = 1.0 - std::f64::consts::PI * 0.0225;
-    let v = body_volume(&bored, &tol).unwrap();
+    let v = body_volume(&bored).unwrap();
     assert!((v - exact).abs() < 1e-9, "{v} vs {exact}");
 }
 
@@ -310,15 +281,14 @@ fn bored_cube_volume_is_exact() {
 /// 0.01 at (5, 0, 0) and at the origin agree to 1e-9.
 #[test]
 fn a_small_ball_far_from_the_origin_measures_its_volume() {
-    let tol = popkern_core::tolerance::Tolerance::default();
-    let ball = popkern_core::topology::BRep::sphere(0.01, tol).expect("sphere");
-    let here = body_volume(&ball, &tol).expect("volume");
+    let ball = popkern_core::topology::BRep::sphere(0.01).expect("sphere");
+    let here = body_volume(&ball).expect("volume");
     let far = ball
         .transform(&popkern_core::geometry::Transform3::translation(
             1000.0, 0.0, 0.0,
         ))
         .expect("moves");
-    let there = body_volume(&far, &tol).expect("volume");
+    let there = body_volume(&far).expect("volume");
     let exact = 4.0 / 3.0 * std::f64::consts::PI * 1e-6;
     assert!((here - exact).abs() / exact < 1e-9, "{here}");
     assert!((there - exact).abs() / exact < 1e-9, "{there}");
@@ -331,9 +301,9 @@ fn a_small_ball_far_from_the_origin_measures_its_volume() {
 #[test]
 fn a_kilometre_ball_measures_quickly_and_to_its_relative_precision() {
     let tol = popkern_core::tolerance::Tolerance::default().with_linear(1e-3);
-    let ball = popkern_core::topology::BRep::sphere(5000.0, tol).expect("sphere");
+    let ball = popkern_core::topology::BRep::sphere(5000.0).expect("sphere");
     let started = std::time::Instant::now();
-    let v = body_volume(&ball, &tol).expect("volume");
+    let v = body_volume(&ball).expect("volume");
     let a = body_surface_area(&ball, &tol).expect("area");
     let pi = std::f64::consts::PI;
     let (ev, ea) = (
@@ -374,13 +344,13 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
     )
     .expect("axis");
     for (turn_ball, turn_cone) in [(false, 0.0), (false, 0.7), (true, 0.0)] {
-        let ball = BRep::sphere(15.0, base).expect("ball");
+        let ball = BRep::sphere(15.0).expect("ball");
         let ball = if turn_ball {
             ball.transform(&ball_turn).expect("turn")
         } else {
             ball
         };
-        let cone = BRep::cone(12.0, 16.0, base)
+        let cone = BRep::cone(12.0, 16.0)
             .expect("cone")
             .transform(&Transform3::rotation_x(std::f64::consts::PI))
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -9.0)))
@@ -393,7 +363,7 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
                 .expect("union");
         // The ball and the cone below its tangent circle: 4500 pi + 300 pi.
         let exact = 4800.0 * std::f64::consts::PI * s.powi(3);
-        let v = body_volume(&union, &tol).expect("volume");
+        let v = body_volume(&union).expect("volume");
         assert!(
             (v - exact).abs() / exact < 1e-6,
             "{turn_ball} {turn_cone}: {v} for {exact}"
@@ -409,10 +379,9 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
 /// for its row and is integrated from the row's own parameter.
 #[test]
 fn a_kilometre_cone_at_a_micron_tolerance_measures_exactly() {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let (r, h) = (900.0, 1800.0);
-    let cone = popkern_core::topology::BRep::cone(r, h, tol).expect("cone");
-    let v = body_volume(&cone, &tol).expect("volume");
+    let cone = popkern_core::topology::BRep::cone(r, h).expect("cone");
+    let v = body_volume(&cone).expect("volume");
     let exact = std::f64::consts::PI * r * r * h / 3.0;
     assert!(((v - exact) / exact).abs() < 1e-12, "{v} for {exact}");
 }

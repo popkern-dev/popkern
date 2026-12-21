@@ -26,7 +26,6 @@ fn block() -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         6.0,
-        tol(),
     )
     .expect("block builds")
 }
@@ -43,7 +42,6 @@ fn rect_pocket_body() -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         6.0,
-        tol(),
     )
     .expect("pocket tool builds");
     subtraction(block(), tool, tol(), None).expect("pocket subtract")
@@ -61,7 +59,6 @@ fn trapezoid_pocket_body() -> BRep {
         ],
         Vec3::new(0.0, 1.0, 0.0),
         6.0,
-        tol(),
     )
     .expect("trapezoid tool builds");
     subtraction(block(), tool, tol(), None).expect("trapezoid subtract")

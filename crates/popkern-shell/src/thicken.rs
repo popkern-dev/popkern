@@ -208,13 +208,8 @@ pub(crate) fn thicken_impl(
         return Err(ShellError::Cancelled);
     }
     let t0 = popkern_core::time::Stopwatch::start();
-    let (mut result, assembly_maps) = crate::assemble::assemble_shell_with_maps(
-        &outer,
-        &inner,
-        &[],
-        &combined_skin_map,
-        tolerance,
-    )?;
+    let (mut result, assembly_maps) =
+        crate::assemble::assemble_shell_with_maps(&outer, &inner, &[], &combined_skin_map)?;
     tracker.finish_stage("thicken.assemble", t0, result.faces.len());
 
     // Assembly copies topology without pcurves — re-author them all

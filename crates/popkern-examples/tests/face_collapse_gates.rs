@@ -150,7 +150,7 @@ fn collapse_threshold_is_honest() {
 /// the chord-inversion gate still declines with OffsetTooLarge.
 #[test]
 fn whole_body_collapse_still_declines() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     for d in [0.5, 0.6] {
         let r = offset_solid(&cube, -d, &ShellOptions::default(), tol());
         assert!(

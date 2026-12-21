@@ -12,8 +12,8 @@ fn tol() -> Tolerance {
 
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let mut sheet = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let mut sheet = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cube");
     let face = sheet.faces.keys().next().expect("a face");
@@ -28,12 +28,11 @@ fn general_body() -> BRep {
 fn body_measures_refuse_a_general_body() {
     let body = general_body();
     // The sheet bounds no volume: the cube's region is the body's.
-    let volume = popkern_measure::body_volume(&body, &tol()).expect("volume");
+    let volume = popkern_measure::body_volume(&body).expect("volume");
     assert!((volume - 1.0).abs() < 1e-9, "{volume}");
     for result in [
-        popkern_measure::body_centroid(&body, &tol()).map(|_| ()),
-        popkern_measure::body_moment_of_inertia(&body, popkern_measure::Axis::Z, &tol())
-            .map(|_| ()),
+        popkern_measure::body_centroid(&body).map(|_| ()),
+        popkern_measure::body_moment_of_inertia(&body, popkern_measure::Axis::Z).map(|_| ()),
     ] {
         assert!(
             matches!(

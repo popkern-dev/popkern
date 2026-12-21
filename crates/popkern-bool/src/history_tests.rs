@@ -8,8 +8,8 @@ fn tol() -> Tolerance {
 }
 
 fn cube_pair() -> (BRep, BRep) {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -158,8 +158,8 @@ fn record_preserves_tolerance_for_re_execution() {
 fn boolean_recorded_propagates_errors() {
     // Attempting a boolean on degenerate input should propagate
     // the BoolError through boolean_recorded.
-    let empty = BRep::new(tol());
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let empty = BRep::new();
+    let cube = BRep::unit_cube().unwrap();
     let result = boolean_recorded(BoolOperation::Union, &empty, &cube, tol());
     // Either DegenerateInput or another error category — the
     // important property is that the call doesn't panic and

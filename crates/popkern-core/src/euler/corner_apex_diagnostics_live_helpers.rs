@@ -2,6 +2,7 @@
 
 use crate::euler::{DiagnosticHandle, DiagnosticTolerance, DiagnosticToleranceSource};
 use crate::geometry::curve::CurveEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 pub(super) fn incident_edges_at_vertex(brep: &BRep, vertex: VertexHandle) -> Vec<EdgeHandle> {
@@ -134,7 +135,7 @@ pub(super) fn local_tolerance(brep: &BRep, handle: DiagnosticHandle) -> Diagnost
         DiagnosticHandle::Vertex(vertex) if brep.vertices.contains_key(vertex) => {
             brep.vertex_tolerance(vertex)
         }
-        _ => brep.tolerance.linear(),
+        _ => Tolerance::default().linear(),
     };
     DiagnosticTolerance {
         source: DiagnosticToleranceSource::LocalGeometryPredicate,

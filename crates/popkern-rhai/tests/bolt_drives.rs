@@ -21,7 +21,7 @@ fn error(script: &str) -> String {
 /// holds metres).
 fn volume(outcome: popkern_rhai::RunOutcome) -> f64 {
     let part = outcome.model.expect("model").to_part().expect("part");
-    popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume") * 1e9
+    popkern_measure::body_volume(part.brep()).expect("volume") * 1e9
 }
 
 /// The volume of one bolt.

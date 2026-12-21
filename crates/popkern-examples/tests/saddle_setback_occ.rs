@@ -24,11 +24,11 @@ use popkern_core::topology::BRep;
 fn notched_cube(corner: Point3) -> (BRep, popkern_core::topology::VertexHandle) {
     let tol = Tolerance::default();
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
-    let tool = BRep::unit_cube(tol)
+    let tool = BRep::unit_cube()
         .expect("cube")
         .transform(&notch)
         .expect("notch transform");
-    let body = popkern_bool::subtraction(BRep::unit_cube(tol).expect("cube"), tool, tol, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, tol, None)
         .expect("notched cube builds");
     let vertex = body
         .vertices

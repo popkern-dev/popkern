@@ -1,11 +1,10 @@
 use super::types::*;
 use crate::euler::DiagnosticHandle;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, TopologyRole, VertexHandle};
 
 #[test]
 fn live_boundary_vertex_has_boundary_validity_fact() {
-    let open_box = BRep::open_box(Tolerance::default()).expect("open box");
+    let open_box = BRep::open_box().expect("open box");
     let boundary_edge = open_box
         .free_edges()
         .into_iter()
@@ -31,7 +30,7 @@ fn live_boundary_vertex_has_boundary_validity_fact() {
 
 #[test]
 fn live_nonmanifold_vertex_has_radial_validity_fact() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     cube.thread_test_third_fin(edges[0]);
@@ -51,7 +50,7 @@ fn live_nonmanifold_vertex_has_radial_validity_fact() {
 
 #[test]
 fn live_construction_residual_face_has_generated_context_fact() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].role = TopologyRole::ConstructionResidual;

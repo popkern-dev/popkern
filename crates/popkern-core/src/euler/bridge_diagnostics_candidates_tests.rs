@@ -5,7 +5,6 @@ use crate::euler::{
 };
 use crate::geometry::Point3;
 use crate::geometry::pcurve::Pcurve;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, HalfEdgeHandle, Loop, Vertex};
 
@@ -94,7 +93,7 @@ fn candidates_report_short_bridge_span_as_geometry_repair_required() {
 
 #[test]
 fn candidates_report_invalid_interval_as_topology_repair_readiness() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let loop_ = brep.loops.keys().next().expect("cube has a loop");
     let first = brep.loops[loop_].half_edge;
     let stale = HalfEdgeHandle::default();
@@ -128,7 +127,7 @@ fn candidates_report_invalid_interval_as_topology_repair_readiness() {
 
 #[test]
 fn candidates_report_stale_pcurve_as_geometry_repair_readiness() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let loop_ = brep.loops.keys().next().expect("cube has a loop");
     let first = brep.loops[loop_].half_edge;
     let second = brep.half_edges[first].next;
@@ -320,7 +319,7 @@ fn matrix_rejects_supported_readiness_without_candidate() {
 }
 
 fn two_boundary_loop_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let first = add_boundary_polygon(
         &mut brep,
@@ -347,7 +346,7 @@ fn two_boundary_loop_fixture() -> BRep {
 }
 
 fn same_loop_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let face = add_boundary_polygon(
         &mut brep,
@@ -367,7 +366,7 @@ fn same_loop_boundary_fixture() -> BRep {
 }
 
 fn short_edge_same_loop_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let face = add_boundary_polygon(
         &mut brep,

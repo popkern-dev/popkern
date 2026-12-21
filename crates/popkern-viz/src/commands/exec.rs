@@ -424,11 +424,10 @@ mod tests {
 
     #[test]
     fn exec_validate_with_model() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
         let mut scene = VizServer::new();
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         scene.load_brep(brep).expect("load succeeds");
 
         let result = execute_command(&mut scene, &Command::Validate);
@@ -438,11 +437,10 @@ mod tests {
 
     #[test]
     fn exec_fit_with_model() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
         let mut scene = VizServer::new();
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         scene.load_brep(brep).expect("load succeeds");
 
         let result = execute_command(&mut scene, &Command::Fit);

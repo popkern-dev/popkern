@@ -82,14 +82,14 @@ mod tests {
 
     #[test]
     fn tool_instance_creation() {
-        let tool = BRep::unit_cube(tol()).unwrap();
+        let tool = BRep::unit_cube().unwrap();
         let instance = ToolInstance::new(tool);
         assert!(!instance.aabbs.is_empty());
     }
 
     #[test]
     fn tool_instance_transform() {
-        let tool = BRep::unit_cube(tol()).unwrap();
+        let tool = BRep::unit_cube().unwrap();
         let instance = ToolInstance::new(tool);
         let transform = Transform3::translation(5.0, 0.0, 0.0);
         let moved = instance.at_transform(&transform).unwrap();
@@ -98,8 +98,8 @@ mod tests {
 
     #[test]
     fn pattern_api_does_not_panic() {
-        let target = BRep::unit_cube(tol()).unwrap();
-        let tool_brep = BRep::cylinder(0.1, 2.0, tol()).unwrap();
+        let target = BRep::unit_cube().unwrap();
+        let tool_brep = BRep::cylinder(0.1, 2.0).unwrap();
         let tool = ToolInstance::new(tool_brep);
         let transforms = vec![
             Transform3::translation(0.3, 0.3, -0.5),

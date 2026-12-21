@@ -37,7 +37,7 @@ fn bottom_neutral() -> NeutralReference {
 /// 10° equals a fresh 10° draft (vertex positions within tolerance).
 #[test]
 fn angle_change_matches_fresh_draft() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let a1 = 5.0_f64.to_radians();
@@ -91,7 +91,7 @@ fn angle_change_matches_fresh_draft() {
 /// Shrinking back restores the original within tolerance.
 #[test]
 fn angle_round_trip_restores_geometry() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let a1 = 3.0_f64.to_radians();
@@ -130,7 +130,7 @@ fn angle_round_trip_restores_geometry() {
 /// Auto neutral declines with the named reason.
 #[test]
 fn auto_neutral_declines_named() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let err = modify_draft_angle(
         &cube,
@@ -148,7 +148,7 @@ fn auto_neutral_declines_named() {
 /// Non-planar face declines.
 #[test]
 fn non_planar_face_declines() {
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     let wall = cyl
         .faces
         .iter()

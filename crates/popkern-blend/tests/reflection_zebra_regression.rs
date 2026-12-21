@@ -43,7 +43,7 @@ fn tol() -> Tolerance {
 }
 
 fn single_edge_cube_fillet() -> BRep {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -55,7 +55,7 @@ fn single_edge_cube_fillet() -> BRep {
 }
 
 fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -81,7 +81,7 @@ fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
 }
 
 fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -117,7 +117,7 @@ fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) 
 }
 
 fn pyramid_apex_gregory() -> Option<(BRep, Vec<popkern_core::topology::FaceHandle>)> {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, tol()).ok()?;
+    let pyramid = BRep::square_pyramid(1.0, 0.8).ok()?;
     let apex = pyramid
         .vertices
         .iter()
@@ -315,7 +315,7 @@ fn reflection_and_zebra_within_bounds_cross_fixture() {
 /// failure mode.
 #[test]
 fn reflection_kink_returns_none_on_flat_cube_face() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = blend_reflection_line_kink_max(&cube, face, VIEW, STRIPE, 0.15, 12, 0.01);
     // On a cube, every face abuts 4 perpendicular planar faces.

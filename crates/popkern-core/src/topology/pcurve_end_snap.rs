@@ -24,6 +24,7 @@ use super::HalfEdgeHandle;
 use super::brep::BRep;
 use crate::geometry::pcurve::{Pcurve, PcurveGeometry};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 
 /// Uniform samples (times four) when checking a snapped pcurve.
 const SNAP_CHECK_SAMPLES: usize = 16;
@@ -61,7 +62,7 @@ impl BRep {
         else {
             return false;
         };
-        let pos_tol = self.tolerance.linear_at_least(1e-9);
+        let pos_tol = Tolerance::default().linear_at_least(1e-9);
         // The snapped pcurve, exactly as endpoint surgery builds it.
         let mut snapped = nurbs.clone();
         let n = snapped.control_points.len();

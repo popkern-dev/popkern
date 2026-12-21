@@ -9,7 +9,7 @@ use super::partition;
 use crate::error::BoolError;
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -32,10 +32,10 @@ fn volume(b: &BRep) -> f64 {
     v.abs()
 }
 
-fn star_rods(n: usize, tol: Tolerance) -> Vec<BRep> {
+fn star_rods(n: usize) -> Vec<BRep> {
     (0..n)
         .map(|k| {
-            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0, tol)
+            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.017 * k as f64, -1.5)))
                 .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
                 .and_then(|c| c.transform(&Transform3::rotation_z(0.3 * k as f64 + 0.05)))
@@ -65,7 +65,7 @@ fn in_star_rod(k: usize, p: &popkern_core::geometry::Point3) -> (bool, f64) {
 #[test]
 fn six_rods_crossing_near_one_point_partition() {
     let tol = Tolerance::default();
-    let rods = star_rods(6, tol);
+    let rods = star_rods(6);
     let refs: Vec<&BRep> = rods.iter().collect();
     let p = partition(&refs, tol).expect("partition");
     let union = p
@@ -183,7 +183,7 @@ fn a_declined_partition_answers_as_its_fold_does() {
 #[test]
 fn six_rods_are_order_invariant() {
     let tol = Tolerance::default();
-    let rods = star_rods(6, tol);
+    let rods = star_rods(6);
     let memberships = |order: &[usize]| {
         let refs: Vec<&BRep> = order.iter().map(|&i| &rods[i]).collect();
         let p = partition(&refs, tol).expect("partition");
@@ -210,7 +210,7 @@ fn three_rods_exactly_one_splits_to_manifold_pieces() {
     let tol = Tolerance::default();
     let rods: Vec<BRep> = (0..3)
         .map(|k| {
-            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0, tol)
+            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.017 * k as f64, -1.5)))
                 .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
                 .and_then(|c| c.transform(&Transform3::rotation_z(0.7 * k as f64 + 0.05)))
@@ -259,9 +259,8 @@ fn three_rods_exactly_one_splits_to_manifold_pieces() {
 /// z = −0.1, radius 0.6): the rod's +x cutout straddles the sphere's
 /// u-seam.
 fn sphere_and_crossing_rod() -> (BRep, BRep) {
-    let tol = Tolerance::default();
-    let sphere = BRep::sphere(1.0, tol).expect("sphere");
-    let rod = BRep::cylinder(0.6, 3.0, tol)
+    let sphere = BRep::sphere(1.0).expect("sphere");
+    let rod = BRep::cylinder(0.6, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.1, 0.05, -1.5)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .expect("rod");

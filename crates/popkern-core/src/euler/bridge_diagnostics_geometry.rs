@@ -5,6 +5,7 @@ use crate::euler::{
     DiagnosticToleranceSource, GeometryFeasibility, GeometryFeasibilityFact,
 };
 use crate::geometry::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, HalfEdgeHandle};
 
 pub(super) fn geometry_facts_for_candidate(
@@ -17,13 +18,13 @@ pub(super) fn geometry_facts_for_candidate(
     }
     let tolerance = DiagnosticTolerance {
         source: DiagnosticToleranceSource::LocalTopology,
-        nanometers: Some(nanometers(brep.tolerance.linear())),
+        nanometers: Some(nanometers(Tolerance::default().linear())),
     };
     let mut facts = vec![match shortest_interval_edge_length(
         brep,
         [&operation.first_interval, &operation.second_interval],
     ) {
-        Some(length) if length <= brep.tolerance.linear() => GeometryFeasibilityFact {
+        Some(length) if length <= Tolerance::default().linear() => GeometryFeasibilityFact {
             feasibility: GeometryFeasibility::RepairRequiredBeforeConstruction,
             reason: "bridge-interval-has-short-or-degenerate-edge",
             tolerance,

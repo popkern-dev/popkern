@@ -35,7 +35,7 @@ fn serve(h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
 /// [`serve`] on the `n`-gonal pyramid's apex.
 fn serve_n(n: usize, h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
         .iter()

@@ -16,7 +16,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, TopologyRole};
 
 fn mixed_radius_cube() -> BRep {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

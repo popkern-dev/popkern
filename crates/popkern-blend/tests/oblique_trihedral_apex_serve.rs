@@ -34,8 +34,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 fn oblique_apex_body() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
-    let tol = Tolerance::default();
-    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8, tol).unwrap();
+    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8).unwrap();
     let apex = brep
         .vertices
         .iter()
@@ -233,7 +232,7 @@ fn subpatch_family_flag_stands_promotion_down_but_keeps_smooth_cap() {
 #[test]
 fn orthogonal_cube_corner_does_not_promote_to_direct_apex() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident_edges(&brep, vertex);
     assert_eq!(edges.len(), 3);

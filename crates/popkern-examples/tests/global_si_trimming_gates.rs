@@ -191,7 +191,7 @@ fn apple_volume(major: f64, minor_grown: f64) -> f64 {
 
 #[test]
 fn torus_lens_past_reach_serves_the_apple_with_pinch_poles() {
-    let fixture = torus_lens(tol()).unwrap();
+    let fixture = torus_lens().unwrap();
     let d = 0.2;
     let result = offset_solid(&fixture.brep, d, &ShellOptions::default(), tol())
         .expect("spindled torus grow must serve the apple");
@@ -261,7 +261,7 @@ fn torus_lens_past_reach_serves_the_apple_with_pinch_poles() {
 
 #[test]
 fn torus_lens_decline_policy_reports_the_pinch() {
-    let fixture = torus_lens(tol()).unwrap();
+    let fixture = torus_lens().unwrap();
     let options = ShellOptions::default().with_trim_policy(TrimPolicy::Decline);
     let err = offset_solid(&fixture.brep, 0.2, &options, tol())
         .expect_err("Decline policy must refuse the spindled grow");
@@ -320,7 +320,7 @@ fn distance_map_counter_is_zero_on_analytic_fixtures_and_runs_on_wavy() {
         );
     }
 
-    let wavy = wavy_plate(tol()).unwrap();
+    let wavy = wavy_plate().unwrap();
     let served = thicken(&wavy.brep, 0.02, &ShellOptions::default(), tol()).unwrap();
     let scans: Vec<_> = served
         .warnings

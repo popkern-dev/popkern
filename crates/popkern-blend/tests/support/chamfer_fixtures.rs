@@ -15,7 +15,7 @@ pub(crate) fn p(x: f64, y: f64, z: f64) -> Point3 {
 /// A prism over the CCW outline `xy` from `z0` up `h`.
 pub(crate) fn prism(xy: &[(f64, f64)], z0: f64, h: f64) -> BRep {
     let outline: Vec<Point3> = xy.iter().map(|&(x, y)| p(x, y, z0)).collect();
-    BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), h, Tolerance::default()).expect("prism")
+    BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), h).expect("prism")
 }
 
 pub(crate) fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<(f64, f64)> {

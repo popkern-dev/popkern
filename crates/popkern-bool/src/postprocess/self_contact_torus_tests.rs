@@ -50,9 +50,8 @@ fn cosine_ranges() {
 /// smaller than the whole torus's.
 #[test]
 fn a_torus_faces_box_holds_it() {
-    let tol = Tolerance::default();
     let turn = Transform3::rotation_x(0.7).compose(&Transform3::rotation_z(-1.3));
-    let torus = BRep::torus(1.0, 0.3, tol)
+    let torus = BRep::torus(1.0, 0.3)
         .and_then(|b| b.transform(&turn))
         .expect("torus");
     for face in torus.faces.keys() {
@@ -100,7 +99,7 @@ fn a_plane_over_a_torus_is_cleared_unless_it_rests_on_it() {
     let tol = Tolerance::default();
     let linear = tol.linear();
     for (gap, cleared) in [(0.1, true), (0.0, false)] {
-        let torus = BRep::torus(1.0, 0.3, tol).expect("torus");
+        let torus = BRep::torus(1.0, 0.3).expect("torus");
         let slab = BRep::prism(
             &[
                 Point3::new(-2.0, -2.0, 0.3 + gap),
@@ -110,7 +109,6 @@ fn a_plane_over_a_torus_is_cleared_unless_it_rests_on_it() {
             ],
             Vec3::new(0.0, 0.0, 1.0),
             1.0,
-            tol,
         )
         .expect("slab");
         let both = crate::operation::helpers::combine_breps(torus, slab).expect("both");

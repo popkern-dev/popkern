@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{
     BRep, BrepRepairActionOutcome, BrepRepairTopologyHandle, BrepSewingOptions,
@@ -156,7 +155,7 @@ fn pipeline_declines_nonmanifold_candidate_before_mutation() {
 
 #[test]
 fn pipeline_repairs_missing_trims_after_sewing_stage() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let half_edges = face_half_edges(&brep, face);
     for half_edge in &half_edges {
@@ -282,7 +281,7 @@ fn pipeline_keeps_open_sheet_fragmentation_warning_observable() {
 
 #[test]
 fn pipeline_repairs_edge_surface_compatibility_after_trim_stages() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     corrupt_edge_curve(&mut brep, edge, Vec3::new(0.11, 0.07, 0.13));
     let mut options = pipeline_options(true);
@@ -325,7 +324,7 @@ fn pipeline_repairs_edge_surface_compatibility_after_trim_stages() {
 
 #[test]
 fn pipeline_repairs_edge_surface_compatibility_from_surface_boundary_authority() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     corrupt_edge_curve(&mut brep, edge, Vec3::new(0.11, 0.07, 0.13));
     let half_edge = brep.edges[edge].half_edge;
@@ -366,7 +365,7 @@ fn pipeline_repairs_edge_surface_compatibility_from_surface_boundary_authority()
 }
 
 fn two_square_sheet() -> (BRep, EdgeHandle, EdgeHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
 
     let left = add_square(

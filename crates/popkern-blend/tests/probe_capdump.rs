@@ -24,7 +24,7 @@ fn dump() {
         std::env::set_var("POPKERN_TRACE", "direct-apex");
     }
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident(&brep, vertex);
     let radii = [0.08, 0.10, 0.12];
@@ -70,7 +70,7 @@ fn dump_pyramid3_uniform() {
         std::env::set_var("POPKERN_TRACE", "direct-apex");
     }
     let tol = Tolerance::default();
-    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8, tol).unwrap();
+    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8).unwrap();
     // Find apex vertex (the one not on z=0 plane).
     let apex_vh = brep
         .vertices
@@ -124,7 +124,7 @@ fn dump_pyramid3_uniform() {
 fn dump_vertex_blend() {
     popkern_blend::dispatch_overrides::SPHERE_FIT_BOUNDARY.set(Some(true));
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident(&brep, vertex);
     let radii = [0.08, 0.10, 0.12];

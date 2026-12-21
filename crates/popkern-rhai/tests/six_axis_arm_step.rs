@@ -62,7 +62,7 @@ fn an_independent_reader_finds_every_occurrence_where_and_as_we_place_it() {
                 popkern_mesh::tessellate(brep, &popkern_mesh::TessellationOptions::default())
                     .expect("mesh"),
             );
-            volume += popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+            volume += popkern_measure::body_volume(brep).expect("volume");
         }
         ours.insert(*id, (meshes, volume));
     }

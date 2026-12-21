@@ -12,8 +12,8 @@ fn tol() -> Tolerance {
 
 #[test]
 fn section_overlapping_cubes_produces_curves() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -27,8 +27,8 @@ fn section_overlapping_cubes_produces_curves() {
 
 #[test]
 fn section_disjoint_cubes_produces_no_curves() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -40,8 +40,8 @@ fn section_disjoint_cubes_produces_no_curves() {
 
 #[test]
 fn imprint_cylinder_onto_cube() {
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -56,8 +56,8 @@ fn imprint_cylinder_onto_cube() {
 
 #[test]
 fn imprint_disjoint_produces_no_curves() {
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.3, 1.0, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 1.0)
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -77,8 +77,8 @@ fn imprint_actually_splits_target_faces() {
     // A box subtraction tool fully bracketing one face of the target
     // produces enough intersection curves to drive face splitting; the
     // imprinted_target field should report more faces than the original.
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let tool = BRep::unit_cube(tol())
+    let cube = BRep::unit_cube().unwrap();
+    let tool = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
@@ -106,7 +106,7 @@ fn split_plane_api_does_not_panic() {
     use super::split_slice::{SplitPlane, split_by_plane};
     use popkern_core::geometry::Point3;
 
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let plane = SplitPlane {
         origin: Point3::new(0.5, 0.5, 0.5),
         normal: Vec3::new(1.0, 0.0, 0.0),
@@ -126,7 +126,7 @@ fn split_empty_body_returns_none() {
     use super::split_slice::{SplitPlane, split_by_plane};
     use popkern_core::geometry::Point3;
 
-    let empty = BRep::new(tol());
+    let empty = BRep::new();
     let plane = SplitPlane {
         origin: Point3::new(0.0, 0.0, 0.0),
         normal: Vec3::new(0.0, 0.0, 1.0),
@@ -143,8 +143,8 @@ fn face_level_boolean_with_overlapping_cubes() {
     use super::face_level::{FacePairSpec, face_level_boolean};
     use crate::error::BoolOperation;
 
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
@@ -167,8 +167,8 @@ fn face_level_boolean_empty_pairs() {
     use super::face_level::face_level_boolean;
     use crate::error::BoolOperation;
 
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
 
     let result = face_level_boolean(&a, &b, BoolOperation::Union, &[], &tol()).unwrap();
     assert_eq!(result.pairs_processed, 0);

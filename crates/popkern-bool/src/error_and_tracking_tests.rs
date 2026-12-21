@@ -195,8 +195,8 @@ fn bool_operation_variants_are_distinct() {
 
 #[test]
 fn empty_brep_a_returns_degenerate_input() {
-    let a = BRep::new(tol());
-    let b = BRep::unit_cube(tol()).expect("unit cube");
+    let a = BRep::new();
+    let b = BRep::unit_cube().expect("unit cube");
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), None);
     assert!(result.is_err());
     assert!(
@@ -207,8 +207,8 @@ fn empty_brep_a_returns_degenerate_input() {
 
 #[test]
 fn empty_brep_b_returns_degenerate_input() {
-    let a = BRep::unit_cube(tol()).expect("unit cube");
-    let b = BRep::new(tol());
+    let a = BRep::unit_cube().expect("unit cube");
+    let b = BRep::new();
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), None);
     assert!(result.is_err());
     assert!(
@@ -219,8 +219,8 @@ fn empty_brep_b_returns_degenerate_input() {
 
 #[test]
 fn both_empty_breps_returns_degenerate_input() {
-    let a = BRep::new(tol());
-    let b = BRep::new(tol());
+    let a = BRep::new();
+    let b = BRep::new();
     let result = crate::boolean(BoolOperation::Intersection, a, b, tol(), None);
     assert!(result.is_err());
     assert!(matches!(result.unwrap_err(), BoolError::DegenerateInput(_)));
@@ -230,11 +230,8 @@ fn both_empty_breps_returns_degenerate_input() {
 
 #[test]
 fn boolean_ref_union_matches_boolean() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
 
     let result_ref = crate::boolean_ref(BoolOperation::Union, &a, &b, tol(), None);
     assert!(
@@ -258,11 +255,8 @@ fn boolean_ref_union_matches_boolean() {
 
 #[test]
 fn boolean_ref_subtraction_works() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let result = crate::boolean_ref(BoolOperation::Subtraction, &a, &b, tol(), None);
     assert!(
         result.is_ok(),
@@ -273,11 +267,8 @@ fn boolean_ref_subtraction_works() {
 
 #[test]
 fn boolean_ref_intersection_works() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let result = crate::boolean_ref(BoolOperation::Intersection, &a, &b, tol(), None);
     assert!(
         result.is_ok(),
@@ -288,11 +279,8 @@ fn boolean_ref_intersection_works() {
 
 #[test]
 fn boolean_ref_preserves_inputs() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let a_faces_before = a.faces.len();
     let b_faces_before = b.faces.len();
 
@@ -305,8 +293,8 @@ fn boolean_ref_preserves_inputs() {
 
 #[test]
 fn boolean_ref_error_preserves_inputs() {
-    let a = BRep::new(tol());
-    let b = BRep::unit_cube(tol()).expect("cube b");
+    let a = BRep::new();
+    let b = BRep::unit_cube().expect("cube b");
     let a_verts = a.vertices.len();
 
     let result = crate::boolean_ref(BoolOperation::Union, &a, &b, tol(), None);
@@ -318,22 +306,16 @@ fn boolean_ref_error_preserves_inputs() {
 
 #[test]
 fn boolean_with_tracking_none_succeeds() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), None);
     assert!(result.is_ok());
 }
 
 #[test]
 fn boolean_with_tracking_context_assigns_names() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let mut ctx = TrackingContext::new(OperationId(42));
 
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), Some(&mut ctx));
@@ -355,11 +337,8 @@ fn boolean_with_tracking_context_assigns_names() {
 
 #[test]
 fn boolean_ref_with_tracking_context_assigns_names() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let mut ctx = TrackingContext::new(OperationId(99));
 
     let result = crate::boolean_ref(BoolOperation::Union, &a, &b, tol(), Some(&mut ctx));
@@ -372,11 +351,8 @@ fn boolean_ref_with_tracking_context_assigns_names() {
 
 #[test]
 fn tracking_context_records_history() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let mut ctx = TrackingContext::new(OperationId(7));
 
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), Some(&mut ctx));
@@ -394,11 +370,8 @@ fn tracking_context_records_history() {
 
 #[test]
 fn tracking_disabled_does_not_record() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     let mut ctx = TrackingContext::new(OperationId(8));
     ctx.enabled = false;
 
@@ -414,11 +387,8 @@ fn tracking_disabled_does_not_record() {
 fn boolean_with_tracking_disjoint_cubes_still_names_faces() {
     // Disjoint cubes follow the no-intersection shortcut, so tracking
     // still runs on the result.
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(5.0, 0.0, 0.0),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(5.0, 0.0, 0.0));
     let mut ctx = TrackingContext::new(OperationId(10));
 
     let result = crate::boolean(BoolOperation::Union, a, b, tol(), Some(&mut ctx));
@@ -434,11 +404,8 @@ fn boolean_with_tracking_disjoint_cubes_still_names_faces() {
 
 #[test]
 fn ref_convenience_wrappers_work() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.3, 0.2),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
     assert!(crate::union_ref(&a, &b, tol(), None).is_ok());
     assert!(crate::intersection_ref(&a, &b, tol(), None).is_ok());
     assert!(crate::subtraction_ref(&a, &b, tol(), None).is_ok());
@@ -448,8 +415,8 @@ fn ref_convenience_wrappers_work() {
 fn owned_convenience_wrappers_work() {
     let mk = || {
         (
-            BRep::unit_cube(tol()).expect("a"),
-            translate(BRep::unit_cube(tol()).expect("b"), Vec3::new(0.5, 0.3, 0.2)),
+            BRep::unit_cube().expect("a"),
+            translate(BRep::unit_cube().expect("b"), Vec3::new(0.5, 0.3, 0.2)),
         )
     };
     let (a, b) = mk();

@@ -47,7 +47,7 @@ fn sketch_rectangle_to_face() {
 #[test]
 fn sketch_on_cube_face() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let plane = SketchPlane::from_face(&cube, face).unwrap();

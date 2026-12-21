@@ -42,7 +42,7 @@ fn front_face_first_edges(sheet: &BRep, count: usize) -> Vec<EdgeHandle> {
 
 #[test]
 fn fillet_edges_2d_all_edges_of_quad_fillets_every_corner() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
     assert_eq!(all_edges.len(), 4);
 
@@ -55,7 +55,7 @@ fn fillet_edges_2d_all_edges_of_quad_fillets_every_corner() {
 
 #[test]
 fn fillet_edges_2d_three_edge_chain_fillets_two_interior_corners() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let chain = front_face_first_edges(&sheet, 3);
     let result = fillet_edges_2d(&sheet, &chain, 0.1).unwrap();
     assert_eq!(result.vertices.len(), 6);
@@ -65,7 +65,7 @@ fn fillet_edges_2d_three_edge_chain_fillets_two_interior_corners() {
 
 #[test]
 fn fillet_edges_2d_single_edge_is_no_op() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let edge: Vec<_> = sheet.edges.keys().take(1).collect();
     let result = fillet_edges_2d(&sheet, &edge, 0.1).unwrap();
     assert_eq!(result.vertices.len(), sheet.vertices.len());
@@ -74,7 +74,7 @@ fn fillet_edges_2d_single_edge_is_no_op() {
 
 #[test]
 fn fillet_edges_2d_empty_is_no_op() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let result = fillet_edges_2d(&sheet, &[], 0.1).unwrap();
     assert_eq!(result.vertices.len(), sheet.vertices.len());
     assert_eq!(result.edges.len(), sheet.edges.len());
@@ -82,7 +82,7 @@ fn fillet_edges_2d_empty_is_no_op() {
 
 #[test]
 fn fillet_edges_2d_disconnected_pair_is_no_op() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let mut bottom = None;
     let mut top = None;
     for (eh, edge) in &sheet.edges {
@@ -105,7 +105,7 @@ fn fillet_edges_2d_disconnected_pair_is_no_op() {
 
 #[test]
 fn chamfer_edges_2d_all_edges_of_quad_chamfers_every_corner() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
     let result = chamfer_edges_2d(&sheet, &all_edges, 0.1).unwrap();
     assert_eq!(result.vertices.len(), 8);
@@ -115,7 +115,7 @@ fn chamfer_edges_2d_all_edges_of_quad_chamfers_every_corner() {
 
 #[test]
 fn chamfer_edges_2d_single_edge_is_no_op() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let edge: Vec<_> = sheet.edges.keys().take(1).collect();
     let result = chamfer_edges_2d(&sheet, &edge, 0.1).unwrap();
     assert_eq!(result.vertices.len(), 4);
@@ -131,7 +131,7 @@ fn chamfer_edges_2d_single_edge_is_no_op() {
 /// 0.15 at the second.
 #[test]
 fn fillet_edges_2d_variable_linear_profile_on_quad_chain() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let chain = front_face_first_edges(&sheet, 3);
     let result = fillet_edges_2d_variable(&sheet, &chain, 0.05, 0.15).unwrap();
     assert_eq!(result.vertices.len(), 6);
@@ -159,7 +159,7 @@ fn fillet_edges_2d_variable_linear_profile_on_quad_chain() {
 /// result as the constant-radius path.
 #[test]
 fn fillet_edges_2d_variable_constant_equals_constant_api() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
     let r = 0.1_f64;
     let result_constant = fillet_edges_2d(&sheet, &all_edges, r).unwrap();
@@ -177,7 +177,7 @@ fn fillet_edges_2d_variable_constant_equals_constant_api() {
 /// interpolates across 4 corners (the walk visits every corner).
 #[test]
 fn fillet_edges_2d_variable_closed_quad_loop() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
     let result = fillet_edges_2d_variable(&sheet, &all_edges, 0.05, 0.2).unwrap();
     // 4 corners filleted regardless of interpolation.
@@ -209,7 +209,7 @@ fn fillet_edges_2d_variable_closed_quad_loop() {
 /// Non-finite start radius is rejected at the API boundary.
 #[test]
 fn fillet_edges_2d_variable_rejects_invalid_radii() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
     for bad in [-0.1, 0.0, f64::NAN, f64::INFINITY] {
         let err = fillet_edges_2d_variable(&sheet, &all_edges, bad, 0.1).unwrap_err();
@@ -222,7 +222,7 @@ fn fillet_edges_2d_variable_rejects_invalid_radii() {
 /// Disconnected edge set is rejected with a chain-walker error.
 #[test]
 fn fillet_edges_2d_variable_rejects_disconnected_set() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let mut bottom = None;
     let mut top = None;
     for (eh, edge) in &sheet.edges {
@@ -248,7 +248,7 @@ fn fillet_edges_2d_variable_rejects_disconnected_set() {
 /// validate.
 #[test]
 fn chamfer_edges_2d_variable_linear_profile_on_quad_chain() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let chain = front_face_first_edges(&sheet, 3);
     let result = chamfer_edges_2d_variable(&sheet, &chain, 0.05, 0.15).unwrap();
     assert_eq!(result.vertices.len(), 6);
@@ -279,7 +279,7 @@ fn front_planar_face(sheet: &BRep) -> popkern_core::topology::FaceHandle {
 /// edges.
 #[test]
 fn fillet_face_corners_2d_equivalent_to_fillet_edges_2d() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let face = front_planar_face(&sheet);
     let result_face = fillet_face_corners_2d(&sheet, face, 0.1).unwrap();
     let all_edges: Vec<_> = sheet.edges.keys().collect();
@@ -295,7 +295,7 @@ fn fillet_face_corners_2d_equivalent_to_fillet_edges_2d() {
 /// so the output doesn't depend on which face was passed.
 #[test]
 fn fillet_face_corners_2d_front_and_back_faces_give_same_result() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let faces: Vec<_> = sheet.faces.keys().collect();
     assert_eq!(faces.len(), 2);
     let r_f0 = fillet_face_corners_2d(&sheet, faces[0], 0.1).unwrap();
@@ -309,7 +309,7 @@ fn fillet_face_corners_2d_front_and_back_faces_give_same_result() {
 /// explicit-edge-list version).
 #[test]
 fn fillet_face_corners_2d_variable_linear_profile_on_quad() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let face = front_planar_face(&sheet);
     let result = fillet_face_corners_2d_variable(&sheet, face, 0.05, 0.2).unwrap();
     assert_eq!(result.vertices.len(), 8);
@@ -355,7 +355,7 @@ fn chamfer_face_corners_2d_on_sheet_triangle() {
 /// Variable-distance chamfer on a face loop. Smoke-test end-to-end.
 #[test]
 fn chamfer_face_corners_2d_variable_on_quad() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let face = front_planar_face(&sheet);
     let result = chamfer_face_corners_2d_variable(&sheet, face, 0.05, 0.15).unwrap();
     assert_eq!(result.vertices.len(), 8);
@@ -366,7 +366,7 @@ fn chamfer_face_corners_2d_variable_on_quad() {
 /// Invalid face handle is rejected as `InvalidParameter`.
 #[test]
 fn fillet_face_corners_2d_rejects_invalid_handle() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let err = fillet_face_corners_2d(&sheet, popkern_core::topology::FaceHandle::default(), 0.1)
         .unwrap_err();
     assert!(
@@ -379,7 +379,7 @@ fn fillet_face_corners_2d_rejects_invalid_handle() {
 /// underlying `fillet_corner_2d`.
 #[test]
 fn fillet_face_corners_2d_propagates_oversize_error() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let face = front_planar_face(&sheet);
     let err = fillet_face_corners_2d(&sheet, face, 2.0).unwrap_err();
     assert!(matches!(err, BlendError::PartialFailure { .. }));

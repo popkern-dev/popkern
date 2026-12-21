@@ -62,7 +62,7 @@ pub fn extend_convex_faces(
                 }
                 continue;
             }
-            let solid = region_of(surface, &samples, band)?.solid(centre, reach, tolerance)?;
+            let solid = region_of(surface, &samples, band)?.solid(centre, reach)?;
             healed = Some(match healed {
                 None => solid,
                 Some(h) => {

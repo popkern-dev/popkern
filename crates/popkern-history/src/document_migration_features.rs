@@ -48,8 +48,6 @@ pub(crate) fn rescale_feature(
             let scaled = snapshot
                 .transform(&Transform3::scale_uniform(k))
                 .map_err(|e| HistoryError::SerializeError(format!("raw body: {e}")))?;
-            let mut scaled = scaled;
-            scaled.tolerance = popkern_core::tolerance::Tolerance::default();
             **snapshot = scaled;
         }
         Feature::Transform {

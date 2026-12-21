@@ -42,7 +42,7 @@ fn make_closed_square_uv() -> NurbsCurve {
 
 #[test]
 fn add_inner_loop_creates_hole() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -59,7 +59,7 @@ fn add_inner_loop_creates_hole() {
 
 #[test]
 fn add_inner_loop_half_edges_form_closed_chain() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -100,7 +100,7 @@ fn add_inner_loop_half_edges_form_closed_chain() {
 
 #[test]
 fn add_inner_loop_too_few_segments_fails() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -114,7 +114,7 @@ fn add_inner_loop_too_few_segments_fails() {
 
 #[test]
 fn add_inner_loop_open_curve_fails() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     // An open curve (not closed).
@@ -134,7 +134,7 @@ fn add_inner_loop_open_curve_fails() {
 
 #[test]
 fn add_inner_loop_invalid_face_fails() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
 
     let curve_3d = make_closed_square_3d();
     let curve_uv = make_closed_square_uv();
@@ -147,7 +147,7 @@ fn add_inner_loop_invalid_face_fails() {
 
 #[test]
 fn add_inner_loop_twins_are_paired() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -178,7 +178,7 @@ fn add_inner_loop_twins_are_paired() {
 
 #[test]
 fn add_inner_loop_pcurves_are_set() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -203,7 +203,7 @@ fn add_inner_loop_pcurves_are_set() {
 
 #[test]
 fn add_inner_loop_edges_have_curves() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();
@@ -223,7 +223,7 @@ fn add_inner_loop_edges_have_curves() {
 
 #[test]
 fn add_inner_loop_vertices_at_sample_points() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let curve_3d = make_closed_square_3d();

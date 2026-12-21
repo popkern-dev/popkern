@@ -16,7 +16,6 @@ use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::{
     NurbsCurve, NurbsSurface, Point3, SurfaceEval, SurfaceGeometry, Vec3,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use std::f64::consts::{PI, TAU};
 
@@ -93,12 +92,7 @@ fn cylinder_ribbon_sample_lies_in_support_tangent_plane() {
         axis: Vec3::new(0.0, 0.0, 1.0),
         radius: 2.0,
     };
-    let dummy_edge = BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .edges
-        .keys()
-        .next()
-        .unwrap();
+    let dummy_edge = BRep::unit_cube().unwrap().edges.keys().next().unwrap();
     let theta = 0.4;
     let boundary = cylinder_line_boundary(&cylinder, theta, 0.2, 0.8, dummy_edge);
     let other_boundary = offset_boundary(&boundary, Vec3::new(0.0, 0.0, 0.2));
@@ -189,7 +183,7 @@ fn periodic_and_high_curvature_support_samples_remain_stable() {
 }
 
 fn hex_cap_fixture() -> (BRep, FaceHandle, Vec<EdgeHandle>) {
-    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()
@@ -273,12 +267,7 @@ fn dummy_curve() -> NurbsCurve {
 }
 
 fn dummy_edge() -> EdgeHandle {
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .edges
-        .keys()
-        .next()
-        .unwrap()
+    BRep::unit_cube().unwrap().edges.keys().next().unwrap()
 }
 
 fn assert_support_sample_is_tangent(

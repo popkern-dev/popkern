@@ -13,7 +13,6 @@ use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{NurbsCurve, NurbsSurface, Point3, SurfaceEval, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
@@ -279,7 +278,7 @@ fn assert_committed_exact_boundary_report_preserves_trims(
 }
 
 fn hex_cap_fixture() -> (BRep, FaceHandle, Vec<EdgeHandle>) {
-    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()

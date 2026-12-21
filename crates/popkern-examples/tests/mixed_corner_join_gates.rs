@@ -49,7 +49,7 @@ fn assert_clean(report: &popkern_mesh::offset_oracle::OffsetOracleReport, label:
 /// saddle corners with ellipse connectors (strip×strip transversal).
 #[test]
 fn l_bracket_outward_offset_serves_minkowski_exact() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let d = 0.1;
     let result = offset_solid(&lb, d, &ShellOptions::default(), tol()).expect("arc offset");
     assert!(
@@ -88,7 +88,7 @@ fn l_bracket_outward_offset_serves_minkowski_exact() {
 /// zero-exclusion Shrink agreement is unreachable without the arc.
 #[test]
 fn l_bracket_inward_offset_serves_erosion_exact() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let d = 0.1;
     let result = offset_solid(&lb, -d, &ShellOptions::default(), tol()).expect("arc erosion");
     assert!(
@@ -161,7 +161,7 @@ fn thin_rib_outward_offset_serves_minkowski_exact() {
 /// repeated runs (sorted surgery order, no ambient state).
 #[test]
 fn mixed_corner_construction_is_bit_identical() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let run = || {
         let result = offset_solid(&lb, 0.1, &ShellOptions::default(), tol()).expect("offset");
         let mut bits: Vec<[u64; 3]> = result
@@ -192,7 +192,7 @@ fn mixed_corner_construction_is_bit_identical() {
 /// (exact) with no cap and no warning.
 #[test]
 fn cone_apex_serves_sphere_cap_under_dilation() {
-    let cone = BRep::cone(1.0, 1.5, tol()).unwrap();
+    let cone = BRep::cone(1.0, 1.5).unwrap();
     let d = 0.1;
     let result = offset_solid(&cone, d, &ShellOptions::default(), tol()).expect("arc offset");
     assert!(
@@ -247,7 +247,7 @@ fn open_sheet_thicken_serves_rounded_with_rim_arc_corners() {
     use popkern_examples::offset_corpus::open_sheet;
     use popkern_shell::thicken::thicken;
 
-    let sheet = open_sheet(tol()).unwrap().brep;
+    let sheet = open_sheet().unwrap().brep;
     let t = 0.05;
     let result = thicken(&sheet, t, &ShellOptions::default(), tol()).expect("thicken");
     assert!(
@@ -307,7 +307,7 @@ fn open_sheet_thicken_serves_rounded_with_rim_arc_corners() {
 fn outward_shell_with_opening_is_band_faithful_outside_the_opening() {
     use popkern_shell::{ShellDirection, shell};
 
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let d = 0.1;
     // The first face is the removed one; find its plane to build the
     // exclusion zone.

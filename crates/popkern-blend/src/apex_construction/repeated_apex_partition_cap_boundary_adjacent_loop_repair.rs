@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 impl AdjacentLoopRewriteKind {
     pub(super) fn diagnostic_label(self) -> &'static str {
@@ -237,7 +238,7 @@ fn clone_same_direction_boundary_side(
         .or_else(|| {
             let start = brep.vertices.get(source_data.origin)?.position;
             let end = brep.vertices.get(expected_end)?.position;
-            CurveOnEdge::line_segment(start, end, brep.tolerance.linear())
+            CurveOnEdge::line_segment(start, end, Tolerance::default().linear())
         })
         .ok_or_else(|| ApexBuildError::PlanMismatch {
             reason: format!(
@@ -339,7 +340,7 @@ mod tests {
 
     #[test]
     fn boundary_bearing_adjacent_loop_repairs_with_same_direction_boundary_span() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let (_, shell) = brep.add_solid_region(Default::default());
         let vertices = [
             Point3::new(0.0, 0.0, 0.0),
@@ -363,7 +364,7 @@ mod tests {
             CurveOnEdge::line_segment(
                 brep.vertices[vertices[0]].position,
                 brep.vertices[vertices[1]].position,
-                brep.tolerance.linear(),
+                Tolerance::default().linear(),
             )
             .expect("shared edge has nondegenerate curve"),
         );
@@ -458,7 +459,7 @@ mod tests {
             CurveOnEdge::line_segment(
                 brep.vertices[start].position,
                 brep.vertices[end].position,
-                brep.tolerance.linear(),
+                Tolerance::default().linear(),
             )
             .expect("boundary span has nondegenerate curve"),
         );

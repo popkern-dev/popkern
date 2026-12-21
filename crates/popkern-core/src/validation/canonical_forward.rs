@@ -19,6 +19,7 @@
 
 use crate::error::ValidationError;
 use crate::geometry::SurfaceEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
 /// Indeterminate reason for an agreeing-claims pair neither the
@@ -285,8 +286,11 @@ impl BRep {
         // is small against the sampling step — direction ordering
         // survives any deviation well under half a step.
         let param_of = |p: crate::geometry::Point3| -> Option<f64> {
-            match crate::geometry::curve_inversion::invert_curve_at_point(curve, p, &self.tolerance)
-            {
+            match crate::geometry::curve_inversion::invert_curve_at_point(
+                curve,
+                p,
+                &Tolerance::default(),
+            ) {
                 Ok(t) => Some(t),
                 Err(_) => {
                     let (t, dist) =
@@ -387,7 +391,7 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use super::CanonicalForwardState;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     /// The audit is reversal-STABLE on a constructor cylinder: the
@@ -401,7 +405,7 @@ mod tests {
     /// sibling through the wall loop's opposite-direction invariant.
     #[test]
     fn cylinder_audit_is_reversal_stable() {
-        let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+        let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder");
         let verdicts = cyl.audit_canonical_forward();
         assert!(!verdicts.is_empty(), "cylinder has closed rim edges");
         assert!(

@@ -1,7 +1,6 @@
 use super::*;
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::naming::{EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 fn name(index: u32) -> EntityName {
     EntityName {
@@ -18,7 +17,7 @@ fn name(index: u32) -> EntityName {
 /// piece's pool interning the same names in the same order (as pieces
 /// taken from one named body share its pool).
 fn piece(x: f64, first: u32) -> BRep {
-    let mut cube = BRep::unit_cube(Tolerance::default())
+    let mut cube = BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(x, 0.0, 0.0))
         .expect("placed");

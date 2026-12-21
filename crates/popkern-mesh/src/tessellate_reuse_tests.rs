@@ -21,7 +21,7 @@ impl ProgressReporter for Stages {
 fn encroaching_subtraction() -> BRep {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
     let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let rim: Vec<_> = cyl
         .edges
         .iter()
@@ -41,7 +41,7 @@ fn encroaching_subtraction() -> BRep {
     let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol, None)
         .unwrap()
         .brep;
-    let cutter = BRep::unit_cube(tol)
+    let cutter = BRep::unit_cube()
         .unwrap()
         .transform(&popkern_core::geometry::Transform3::scale_uniform(1.8))
         .unwrap()

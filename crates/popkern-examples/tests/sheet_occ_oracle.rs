@@ -71,15 +71,15 @@ const PLACEMENTS: [Placement; 4] = [
     },
 ];
 
-fn solid(spec: &Value, tol: Tolerance) -> BRep {
+fn solid(spec: &Value) -> BRep {
     match spec["kind"].as_str() {
-        Some("box") => BRep::unit_cube(tol).expect("cube"),
-        Some("sphere") => BRep::sphere(spec["radius"].as_f64().expect("r"), tol).expect("sphere"),
+        Some("box") => BRep::unit_cube().expect("cube"),
+        Some("sphere") => BRep::sphere(spec["radius"].as_f64().expect("r")).expect("sphere"),
         other => panic!("solid {other:?}"),
     }
 }
 
-fn sheet(spec: &Value, tol: Tolerance) -> BRep {
+fn sheet(spec: &Value) -> BRep {
     let f = |k: &str, i: usize| spec[k][i].as_f64().expect("number");
     let body = match spec["kind"].as_str() {
         Some("plane") => BRep::sheet_quad(
@@ -88,13 +88,12 @@ fn sheet(spec: &Value, tol: Tolerance) -> BRep {
             f("y", 0),
             f("y", 1),
             spec["z"].as_f64().expect("z"),
-            tol,
         )
         .expect("quad"),
         Some("tube") => {
             let (z0, z1) = (f("z", 0), f("z", 1));
             let r = spec["radius"].as_f64().expect("r");
-            let mut c = BRep::cylinder(r, z1 - z0, tol)
+            let mut c = BRep::cylinder(r, z1 - z0)
                 .and_then(|c| {
                     c.transform(&Transform3::translation(f("centre", 0), f("centre", 1), z0))
                 })
@@ -145,7 +144,7 @@ fn open_area(
 fn volumes(
     r: Result<SheetBooleanResult, popkern_bool::BoolError>,
     row: &str,
-    tol: &Tolerance,
+    _tol: &Tolerance,
 ) -> Vec<f64> {
     let pieces = match r.unwrap_or_else(|e| panic!("{row}: {e}")) {
         SheetBooleanResult::Solid(b) => vec![b],
@@ -157,7 +156,7 @@ fn volumes(
         .map(|p| {
             let findings = p.validate_all();
             assert!(findings.is_empty(), "{row}: {findings:?}");
-            body_volume(p, tol).expect("volume")
+            body_volume(p).expect("volume")
         })
         .collect();
     out.sort_by(f64::total_cmp);
@@ -262,8 +261,8 @@ fn corpus() {
         for (k, place) in PLACEMENTS.iter().enumerate() {
             let row = format!("{name}@{k}");
             let t = place.transform();
-            let body = solid(solid_spec, tol).transform(&t).expect("place solid");
-            let s = sheet(sheet_spec, tol).transform(&t).expect("place sheet");
+            let body = solid(solid_spec).transform(&t).expect("place solid");
+            let s = sheet(sheet_spec).transform(&t).expect("place sheet");
             let common = open_area(
                 boolean_with_sheets(BoolOperation::Intersection, &body, &s, tol),
                 &row,

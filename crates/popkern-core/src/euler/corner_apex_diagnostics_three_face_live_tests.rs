@@ -4,12 +4,11 @@ use crate::geometry::gregory::{GregoryPatch, RectangularGregory};
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[test]
 fn live_three_face_tangency_names_unsupported_support_gap() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].surface.as_mut().expect("surface").geometry = SurfaceGeometry::Torus {
@@ -49,7 +48,7 @@ fn live_three_face_tangency_names_unsupported_support_gap() {
 
 #[test]
 fn live_three_face_tangency_names_nurbs_support_gap() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].surface.as_mut().expect("surface").geometry =
@@ -79,7 +78,7 @@ fn live_three_face_tangency_names_nurbs_support_gap() {
 
 #[test]
 fn live_three_face_tangency_names_gregory_support_as_conditional() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].surface.as_mut().expect("surface").geometry =
@@ -107,7 +106,7 @@ fn live_three_face_tangency_names_gregory_support_as_conditional() {
 
 #[test]
 fn live_three_face_tangency_accepts_analytic_sphere_support() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     let center = match &cube.faces[face].surface.as_ref().expect("surface").geometry {
@@ -126,7 +125,7 @@ fn live_three_face_tangency_accepts_analytic_sphere_support() {
 
 #[test]
 fn live_three_face_tangency_accepts_analytic_cylinder_support() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     let (origin, axis) = match &cube.faces[face].surface.as_ref().expect("surface").geometry {
@@ -174,7 +173,7 @@ fn live_three_face_tangency_accepts_analytic_cone_support() {
 
 #[test]
 fn live_three_face_tangency_accepts_two_cylinder_one_plane_supports() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -210,7 +209,7 @@ fn live_three_face_tangency_accepts_two_cylinder_one_plane_supports() {
 
 #[test]
 fn live_three_face_tangency_accepts_sphere_cylinder_plane_supports() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -241,7 +240,7 @@ fn live_three_face_tangency_accepts_sphere_cylinder_plane_supports() {
 
 #[test]
 fn live_three_face_tangency_accepts_sphere_cone_plane_supports() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -269,7 +268,7 @@ fn live_three_face_tangency_accepts_sphere_cone_plane_supports() {
 
 #[test]
 fn live_three_face_tangency_accepts_cylinder_cone_plane_supports() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -297,7 +296,7 @@ fn live_three_face_tangency_accepts_cylinder_cone_plane_supports() {
 
 #[test]
 fn live_three_face_tangency_accepts_sphere_cylinder_cone_supports() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]

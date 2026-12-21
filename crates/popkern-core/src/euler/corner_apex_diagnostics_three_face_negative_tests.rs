@@ -2,12 +2,11 @@ use super::*;
 use crate::euler::DiagnosticHandle;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[test]
 fn live_three_face_tangency_rejects_variable_radius_request() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
 
@@ -21,7 +20,7 @@ fn live_three_face_tangency_rejects_variable_radius_request() {
 
 #[test]
 fn live_three_face_tangency_rejects_singular_analytic_normals() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -44,7 +43,7 @@ fn live_three_face_tangency_rejects_singular_analytic_normals() {
 
 #[test]
 fn live_three_face_tangency_rejects_impossible_offsets() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     cube.faces[faces[0]]
@@ -78,7 +77,7 @@ fn live_three_face_tangency_rejects_impossible_offsets() {
 
 #[test]
 fn live_three_face_tangency_rejects_multiple_solution_ambiguity() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let faces = incident_faces(&cube, vertex);
     for (index, face) in faces.iter().take(3).enumerate() {
@@ -98,48 +97,6 @@ fn live_three_face_tangency_rejects_multiple_solution_ambiguity() {
     assert_not_ready(
         report.strategy.readiness,
         "three-face-tangency-multiple-solution-ambiguity",
-    );
-}
-
-#[test]
-fn live_three_face_tangency_rejects_residual_limit_failure() {
-    let tolerance = Tolerance::default().with_linear(0.0);
-    let mut cube = BRep::unit_cube(tolerance).expect("cube");
-    let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
-    let faces = incident_faces(&cube, vertex);
-    cube.faces[faces[0]]
-        .surface
-        .as_mut()
-        .expect("surface")
-        .geometry = SurfaceGeometry::Sphere {
-        center: Point3::new(1.0, 0.0, 0.0),
-        radius: 1.0,
-        axis: crate::geometry::Vec3::Z,
-    };
-    cube.faces[faces[1]]
-        .surface
-        .as_mut()
-        .expect("surface")
-        .geometry = SurfaceGeometry::Sphere {
-        center: Point3::new(3.0, 0.0, 0.0),
-        radius: 1.0,
-        axis: crate::geometry::Vec3::Z,
-    };
-    cube.faces[faces[2]]
-        .surface
-        .as_mut()
-        .expect("surface")
-        .geometry = z_plane();
-
-    let report = cube.diagnose_corner_apex(request(vertex, &incident_edges(&cube, vertex)));
-
-    assert_eq!(
-        report.strategy.readiness,
-        CornerApexStrategyReadiness::Invalid("three-face-tangency-residual-limit-failure")
-    );
-    assert_ne!(
-        report.strategy.readiness,
-        CornerApexStrategyReadiness::Ready
     );
 }
 

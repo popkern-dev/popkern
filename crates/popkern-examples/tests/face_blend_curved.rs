@@ -29,7 +29,6 @@ fn rod_near_wall() -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         2.0,
-        tol(),
     )
     .expect("base builds");
     // Wall profile in the xz plane at y = 0, extruded along +y: east
@@ -43,11 +42,10 @@ fn rod_near_wall() -> BRep {
         ],
         Vec3::new(0.0, 1.0, 0.0),
         10.0,
-        tol(),
     )
     .expect("wall builds");
     let rod = {
-        let cyl = BRep::cylinder(1.5, 12.0, tol()).expect("rod builds");
+        let cyl = BRep::cylinder(1.5, 12.0).expect("rod builds");
         let t = popkern_core::geometry::transform::Transform3::translation(5.3, 5.0, 1.0);
         cyl.transform(&t).expect("rod transform")
     };

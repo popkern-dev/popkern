@@ -11,6 +11,7 @@
 //! its cap wound like the outer loop, PK-819).
 
 use crate::error::ValidationError;
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// The band in units of the edge's tolerance: the stamp with the
@@ -42,7 +43,7 @@ impl BRep {
             let band = edge
                 .tolerance
                 .or(face_tolerance)
-                .unwrap_or_else(|| self.tolerance.linear())
+                .unwrap_or_else(|| Tolerance::default().linear())
                 .max(1.0e-9 * crate::tuned_scale())
                 * PCURVE_BAND_FACTOR;
             let deviation = self.pcurve_band_deviation(half_edge, report.max_deviation);

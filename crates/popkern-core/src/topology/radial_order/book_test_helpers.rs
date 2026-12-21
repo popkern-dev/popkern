@@ -22,7 +22,7 @@ pub(crate) fn tol() -> Tolerance {
 /// order the pages are given. Returns the body, the spine and each
 /// page's spine fin.
 pub(crate) fn book(angles: &[f64], forward: &[bool]) -> (BRep, EdgeHandle, Vec<HalfEdgeHandle>) {
-    let mut b = BRepBuilder::new(tol());
+    let mut b = BRepBuilder::new();
     let solid = b.add_solid();
     let shell = b.add_shell(solid);
     let s0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));

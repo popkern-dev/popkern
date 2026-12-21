@@ -65,7 +65,7 @@ fn axis_box(min: Point3, max: Point3) -> BRep {
         Point3::new(max.x, max.y, min.z),
         Point3::new(min.x, max.y, min.z),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z, tol()).expect("axis box builds")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z).expect("axis box builds")
 }
 
 fn regular_prism(n: usize, radius: f64, height: f64) -> BRep {
@@ -75,7 +75,7 @@ fn regular_prism(n: usize, radius: f64, height: f64) -> BRep {
             Point3::new(radius * theta.cos(), radius * theta.sin(), 0.0)
         })
         .collect();
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), height, tol()).expect("prism builds")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), height).expect("prism builds")
 }
 
 /// Face-count scaling: a 48-gon prism united with a side boss (~55
@@ -116,7 +116,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
         return;
     }
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let rim: Vec<_> = cyl
         .edges
         .iter()
@@ -136,7 +136,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
     let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol(), None)
         .expect("rim fillet completes")
         .brep;
-    let cutter = BRep::unit_cube(tol())
+    let cutter = BRep::unit_cube()
         .expect("cube builds")
         .transform(&popkern_core::geometry::Transform3::scale_uniform(1.8))
         .expect("scales")

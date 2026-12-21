@@ -12,10 +12,10 @@ use crate::intersect::IntersectionRecord;
 fn drilled_ball() -> (BRep, BRep, crate::intersect::IntersectionResult) {
     let tol = Tolerance::default();
     let turn = Transform3::rotation_z(0.7);
-    let ball = BRep::sphere(0.5, tol)
+    let ball = BRep::sphere(0.5)
         .and_then(|s| s.transform(&turn))
         .expect("sphere");
-    let bore = BRep::cylinder(0.2, 2.0, tol)
+    let bore = BRep::cylinder(0.2, 2.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&turn))

@@ -27,7 +27,7 @@ fn u_channel() -> BRep {
         Point3::new(3.0, 6.0, 0.0),
         Point3::new(0.0, 6.0, 0.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 5.0, default_tol()).unwrap()
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 5.0).unwrap()
 }
 
 /// The two inner slot walls: planes with normals ±X at x=3 and x=7.
@@ -149,7 +149,7 @@ fn v_notch() -> BRep {
         Point3::new(3.5, 6.0, 0.0),
         Point3::new(0.0, 6.0, 0.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 5.0, default_tol()).unwrap()
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 5.0).unwrap()
 }
 
 /// The two tilted notch walls, identified by their outward normals
@@ -262,7 +262,7 @@ fn deep_channel() -> BRep {
         Point3::new(3.0, 7.0, 0.0),
         Point3::new(0.0, 7.0, 0.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 8.0, default_tol()).unwrap()
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 8.0).unwrap()
 }
 
 #[test]

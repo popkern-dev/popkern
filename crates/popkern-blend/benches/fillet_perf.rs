@@ -122,7 +122,7 @@ fn bench_plane_plane_analytic_vs_nurbs(c: &mut Criterion) {
 // ===========================================================================
 
 fn bench_single_edge_cube_fillet(c: &mut Criterion) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -134,7 +134,7 @@ fn bench_single_edge_cube_fillet(c: &mut Criterion) {
 }
 
 fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -162,7 +162,7 @@ fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
 // loudly if either op ever stops serving.
 
 fn bench_cylinder_base_fillet(c: &mut Criterion) {
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder BRep should build");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder BRep should build");
     // Pick an edge with distinct adjacent faces (a base circle).
     let chosen = cyl
         .edges
@@ -188,7 +188,7 @@ fn bench_cylinder_base_fillet(c: &mut Criterion) {
 }
 
 fn bench_cone_base_fillet(c: &mut Criterion) {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone BRep should build");
+    let cone = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let chosen = cone
         .edges
         .keys()

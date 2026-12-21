@@ -59,7 +59,7 @@ fn split_at(body: &mut BRep, p: Point3) -> VertexHandle {
 /// splits the face in two; killing it merges them again. Both valid.
 #[test]
 fn an_edge_across_a_face_splits_it_and_goes_again() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let (p, q) = (Point3::new(0.5, 0.0, 1.0), Point3::new(0.5, 1.0, 1.0));
     let (a, b) = (split_at(&mut cube, p), split_at(&mut cube, q));
     let top = top_face(&cube);
@@ -80,7 +80,7 @@ fn an_edge_across_a_face_splits_it_and_goes_again() {
 /// vertex loop again.
 #[test]
 fn an_edge_to_a_vertex_loop_is_a_spur() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let p = Point3::new(0.5, 0.0, 1.0);
     let c = Point3::new(0.5, 0.5, 1.0);
     let a = split_at(&mut cube, p);
@@ -107,7 +107,7 @@ fn an_edge_to_a_vertex_loop_is_a_spur() {
 /// two fins. Killing it stands both ends as vertex loops again.
 #[test]
 fn an_edge_between_vertex_loops_is_a_slit() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let (p, q) = (Point3::new(0.3, 0.5, 1.0), Point3::new(0.7, 0.5, 1.0));
     let top = top_face(&cube);
     let a = cube.make_vertex_loop(top, p).expect("a");
@@ -129,7 +129,7 @@ fn an_edge_between_vertex_loops_is_a_slit() {
 /// unless its faces share a surface.
 #[test]
 fn imprints_decline_off_the_face() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let top = top_face(&cube);
     let bottom = cube
         .vertices

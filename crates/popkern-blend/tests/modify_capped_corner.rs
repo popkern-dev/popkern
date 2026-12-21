@@ -17,7 +17,7 @@ fn capped_corner_record() -> (
     popkern_core::topology::FaceHandle,
 ) {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
         .iter()

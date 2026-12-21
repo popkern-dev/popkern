@@ -35,11 +35,11 @@ pub fn edge_angle(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     fn make_cube() -> BRep {
-        BRep::unit_cube(Tolerance::default()).expect("cube")
+        BRep::unit_cube().expect("cube")
     }
 
     #[test]

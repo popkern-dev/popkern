@@ -67,7 +67,7 @@ fn check(
     if let Some(first) = served.validate_all().first() {
         return Err(format!("validate_all: {first}"));
     }
-    let v = popkern_measure::body_volume(&served, &tol).map_err(|e| format!("{e}"))?;
+    let v = popkern_measure::body_volume(&served).map_err(|e| format!("{e}"))?;
     if (v - want_volume).abs() > 1e-9 * want_volume {
         return Err(format!("volume {v} for {want_volume}"));
     }

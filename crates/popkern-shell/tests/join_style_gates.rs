@@ -18,7 +18,7 @@ fn tol() -> Tolerance {
 /// record them.
 #[test]
 fn join_faces_are_generated_with_source_edge_ancestor() {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Name every edge of the input so strips have ancestors to record.
     let edge_handles: Vec<_> = brep.edges.keys().collect();
     let mut edge_names = Vec::new();
@@ -92,7 +92,7 @@ fn join_faces_are_generated_with_source_edge_ancestor() {
 /// repeated runs are bit-identical.
 #[test]
 fn arc_join_construction_is_bit_identical_across_runs() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let runs: Vec<Vec<(u64, u64, u64)>> = (0..3)
         .map(|_| {
             let r =

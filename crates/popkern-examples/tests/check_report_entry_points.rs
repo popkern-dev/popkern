@@ -25,7 +25,7 @@ fn assert_kept(body: &BRep, what: &str) -> CheckReport {
 
 #[test]
 fn a_constructor_returns_a_checked_body() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let report = assert_kept(&cube, "unit cube");
     assert!(report.clean_where_measured());
 }
@@ -33,8 +33,8 @@ fn a_constructor_returns_a_checked_body() {
 #[test]
 fn a_boolean_returns_a_checked_body_and_an_edit_after_it_is_not_covered() {
     let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).unwrap_or_else(|e| panic!("{e}"));
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
+    let b = BRep::unit_cube()
         .unwrap_or_else(|e| panic!("{e}"))
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap_or_else(|e| panic!("{e}"));
@@ -53,7 +53,7 @@ fn a_boolean_returns_a_checked_body_and_an_edit_after_it_is_not_covered() {
 #[test]
 fn a_fillet_returns_a_checked_body() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap_or_else(|e| panic!("{e}"));
+    let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let edge = cube.edges.keys().next().unwrap_or_default();
     let filleted =
         popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None).unwrap_or_else(|e| panic!("{e}"));
@@ -63,7 +63,7 @@ fn a_fillet_returns_a_checked_body() {
 #[test]
 fn a_shell_returns_a_checked_body() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap_or_else(|e| panic!("{e}"));
+    let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let top = cube.faces.keys().next().unwrap_or_default();
     let shelled = popkern_shell::shell(
         &cube,

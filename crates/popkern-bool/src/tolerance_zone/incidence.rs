@@ -17,6 +17,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, closest_point_in_window};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::candidates::{CandidateVertex, Incidence};
@@ -346,8 +347,7 @@ pub(crate) fn add_crossing_zones(
             let Some(e) = operands[operand].edges.get(edge) else {
                 continue;
             };
-            let own =
-                super::candidates::own_tolerance(e.tolerance, operands[operand].tolerance.linear());
+            let own = super::candidates::own_tolerance(e.tolerance, Tolerance::default().linear());
             zone = zone.max(own);
             let Some(curve) = e.curve.as_ref() else {
                 continue;

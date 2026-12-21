@@ -38,7 +38,7 @@ use popkern_blend::{
 
 fn pyramid_default_result(radii: [f64; 4]) -> BlendResult {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8, tol).expect("pyramid fixture");
+    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
         .iter()
@@ -72,7 +72,7 @@ fn cube_default_result(radii: [f64; 3]) -> BlendResult {
 
 fn cube_result_with(radii: [f64; 3], options: &FilletOptions) -> BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
         .iter()

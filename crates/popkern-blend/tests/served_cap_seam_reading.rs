@@ -19,7 +19,7 @@ fn the_whole_seam_reading_sees_a_crease_the_mid_seam_misses() {
     // A cube facing into itself, as cubes were built before solids
     // faced outward: the outward cube commits a cap with no crease at
     // this corner (served_cap_seam_g1 2.9e-2), leaving nothing to read.
-    let mut cube = BRep::unit_cube(tol).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     cube.reverse_body_orientation();
     let corner = cube
         .vertices

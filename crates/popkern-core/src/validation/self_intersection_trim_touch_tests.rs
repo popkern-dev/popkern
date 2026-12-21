@@ -11,11 +11,10 @@ use crate::topology::BRep;
 /// `clear` from it along the edge's outward bisector, in one body of
 /// two shells, scaled by `scale`.
 fn cube_and_ball_beside_edge(clear: f64, scale: f64) -> BRep {
-    let tol = Tolerance::default();
     let r = 0.4;
     let d = (r + clear / scale) / std::f64::consts::SQRT_2;
-    let mut body = BRep::unit_cube(tol).expect("cube");
-    let ball = BRep::sphere(r, tol)
+    let mut body = BRep::unit_cube().expect("cube");
+    let ball = BRep::sphere(r)
         .expect("sphere")
         .transform(&Transform3::translation(1.0 + d, 0.5, 1.0 + d))
         .expect("moves");
@@ -57,7 +56,7 @@ fn a_point_on_an_edge_is_near_the_boundary_at_every_scale() {
     use crate::geometry::Point3;
     let reach = Tolerance::default().linear_reach();
     for scale in [1e-3, 1.0, 1e3, 2.7e3] {
-        let cube = BRep::unit_cube(Tolerance::default())
+        let cube = BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::scale_uniform(scale))
             .expect("scales");

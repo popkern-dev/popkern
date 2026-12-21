@@ -72,10 +72,10 @@ fn notched_and_octant_faces_measure_their_region_exactly() {
         // Cone (radius 1, height 2) less the corner box [0,1]^2 x
         // [0.8,1.8]: the lateral area less a quarter of the frustum band
         // between radii 0.6 and 0.1 (slant √1.25).
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .expect("box");
-        let cone = BRep::cone(1.0, 2.0, tol).expect("cone");
+        let cone = BRep::cone(1.0, 2.0).expect("cone");
         let notched = op(BoolOperation::Subtraction, cone, cube, &r, tol);
         let want = PI * 5.0_f64.sqrt() - PI * 0.7 * 1.25_f64.sqrt() / 4.0;
         assert_close(
@@ -87,11 +87,11 @@ fn notched_and_octant_faces_measure_their_region_exactly() {
         // A box and a sphere on its corner: 7/8 of the sphere shows on
         // the union, the inward octant on the difference.
         let ball = || {
-            BRep::sphere(0.5, tol)
+            BRep::sphere(0.5)
                 .and_then(|s| s.transform(&Transform3::translation(1.0, 1.0, 1.0)))
                 .expect("sphere")
         };
-        let cube = || BRep::unit_cube(tol).expect("box");
+        let cube = || BRep::unit_cube().expect("box");
         let united = op(BoolOperation::Union, cube(), ball(), &r, tol);
         assert_close(
             &format!("{name}: 7/8 sphere"),
@@ -114,8 +114,8 @@ fn holed_cylinder_and_sphere_faces_measure_exactly() {
         // A box pocketed into a cylinder wall (radius 0.5) at u = π/2:
         // the hole spans |x| < 0.1, i.e. 2·asin(0.2) of azimuth, over
         // height 0.2.
-        let cylinder = BRep::cylinder(0.5, 2.0, tol).expect("cylinder");
-        let pocket = BRep::unit_cube(tol)
+        let cylinder = BRep::cylinder(0.5, 2.0).expect("cylinder");
+        let pocket = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::scale_uniform(0.2)))
             .and_then(|c| c.transform(&Transform3::translation(-0.1, 0.4, 0.5)))
             .expect("pocket");
@@ -129,8 +129,8 @@ fn holed_cylinder_and_sphere_faces_measure_exactly() {
 
         // A sphere (radius 0.5) with a cap cut off by the plane x = 0.3:
         // its hole is a circle off the poles, and the cap has height 0.2.
-        let ball = BRep::sphere(0.5, tol).expect("sphere");
-        let slab = BRep::unit_cube(tol)
+        let ball = BRep::sphere(0.5).expect("sphere");
+        let slab = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.3, -0.5, -0.5)))
             .expect("slab");
         let capped = op(BoolOperation::Subtraction, ball, slab, &r, tol);
@@ -163,8 +163,8 @@ fn a_drilled_sphere_measures_exactly() {
         ("across, clear of the seam", across(1.0)),
     ] {
         for (name, r) in rotations() {
-            let ball = BRep::sphere(0.5, tol).expect("sphere");
-            let bore = BRep::cylinder(0.2, 2.0, tol)
+            let ball = BRep::sphere(0.5).expect("sphere");
+            let bore = BRep::cylinder(0.2, 2.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
                 .and_then(|c| c.transform(&tilt))
                 .expect("bore");
@@ -187,7 +187,7 @@ fn a_drilled_sphere_measures_exactly() {
 #[test]
 fn a_rectangle_bounded_face_keeps_its_closed_form() {
     let tol = Tolerance::default();
-    let cylinder = BRep::cylinder(0.5, 2.0, tol).expect("cylinder");
+    let cylinder = BRep::cylinder(0.5, 2.0).expect("cylinder");
     let got = curved_area(&cylinder, &tol, is_cylinder);
     let want = 2.0 * PI * 0.5 * 2.0;
     assert!(
@@ -263,8 +263,8 @@ fn trimmed_torus_faces_measure_exactly() {
     let edge = 2.0 * (bite_r / (2.0 * r)).asin();
     let bite = torus_hole(-edge, edge, &bite_k);
     for (name, rot) in rotations() {
-        let torus = || BRep::torus(big_r, r, tol).expect("torus");
-        let half_space = BRep::unit_cube(tol)
+        let torus = || BRep::torus(big_r, r).expect("torus");
+        let half_space = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::scale_uniform(4.0)))
             .and_then(|c| c.transform(&Transform3::translation(0.0, -2.0, -2.0)))
             .and_then(|c| c.transform(&Transform3::rotation_y(0.3)))
@@ -276,10 +276,10 @@ fn trimmed_torus_faces_measure_exactly() {
             "{name}: halved torus {got} vs {}",
             0.5 * whole
         );
-        let drill = BRep::cylinder(rho, 2.0, tol)
+        let drill = BRep::cylinder(rho, 2.0)
             .and_then(|c| c.transform(&Transform3::translation(big_r, 0.0, -1.0)))
             .expect("drill");
-        let bitten_by = BRep::sphere(bite_r, tol)
+        let bitten_by = BRep::sphere(bite_r)
             .and_then(|s| s.transform(&Transform3::translation(big_r + r, 0.0, 0.0)))
             .expect("sphere");
         for (case, tool, want) in [

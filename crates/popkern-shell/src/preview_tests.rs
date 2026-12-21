@@ -6,7 +6,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn cube_outward_preview_carries_faces_and_strips() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mesh = shell_preview(&brep, 0.15, ShellDirection::Outward, tol()).unwrap();
     assert!(!mesh.triangles.is_empty());
     let face_tris = mesh.face_map.iter().filter(|f| f.is_some()).count();
@@ -36,7 +36,7 @@ fn cube_outward_preview_carries_faces_and_strips() {
 
 #[test]
 fn cube_inward_preview_has_no_strips() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mesh = shell_preview(&brep, 0.1, ShellDirection::Inward, tol()).unwrap();
     assert!(mesh.face_map.iter().any(|f| f.is_some()));
     assert!(
@@ -47,7 +47,7 @@ fn cube_inward_preview_has_no_strips() {
 
 #[test]
 fn midplane_preview_combines_both_skins() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let inward = shell_preview(&brep, 0.2, ShellDirection::Inward, tol()).unwrap();
     let mid = shell_preview(&brep, 0.2, ShellDirection::Midplane, tol()).unwrap();
     assert!(mid.triangles.len() > inward.triangles.len());

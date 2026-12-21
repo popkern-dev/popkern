@@ -64,7 +64,7 @@ fn a_tilted_pole_carries_the_chart_with_it() {
 
 #[test]
 fn a_rotation_turns_the_sphere_axis() {
-    let rotated = popkern_core::topology::BRep::sphere(1.0, Default::default())
+    let rotated = popkern_core::topology::BRep::sphere(1.0)
         .expect("sphere")
         .transform(&Transform3::rotation_x(std::f64::consts::FRAC_PI_2))
         .expect("transform");

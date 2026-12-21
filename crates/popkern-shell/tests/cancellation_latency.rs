@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 /// won the tie. The input is untouched either way.
 #[test]
 fn shell_cancel_returns_within_one_second_either_way() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let token = CancellationToken::new();
     let worker_token = token.clone();
     let worker_cube = cube.clone();

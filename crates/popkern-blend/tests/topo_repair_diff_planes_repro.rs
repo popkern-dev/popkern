@@ -21,7 +21,7 @@ mod helpers;
 use helpers::{incident_edges, pick_vertex_with_valence};
 
 fn fillet_apex_only(n: usize, height: f64, radius: f64) -> BRep {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, height, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, height).unwrap();
     let apex = pick_vertex_with_valence(&pyr, n).expect("apex");
     let edges = incident_edges(&pyr, apex);
     let specs: Vec<FilletSpec> = edges

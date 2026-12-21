@@ -5,7 +5,6 @@
 use crate::error::ValidationError;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 /// A four-sided face through `corners` carrying `surface`.
@@ -28,7 +27,7 @@ fn quad_face(brep: &mut BRep, corners: [Point3; 4], surface: SurfaceGeometry) ->
 /// radius 0.4 about +X through (0, 0, 0.5) spanning x in `x_range`,
 /// angle in [-pi/4, pi/4] about its axis.
 fn two_walls(x_range: (f64, f64)) -> (BRep, FaceHandle, FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let a = quad_face(
         &mut brep,
         [

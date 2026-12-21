@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 /// Symmetric 45° chamfer on a unit `sheet_quad` corner.
 #[test]
 fn chamfer_corner_2d_symmetric_on_sheet_quad() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -35,7 +35,7 @@ fn chamfer_corner_2d_symmetric_on_sheet_quad() {
 /// distance-determined tangent points.
 #[test]
 fn chamfer_corner_2d_asymmetric_tangent_points_match_distances() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -83,7 +83,7 @@ fn chamfer_corner_2d_asymmetric_tangent_points_match_distances() {
 /// tangent points, not an `Arc`.
 #[test]
 fn chamfer_corner_2d_new_edge_is_a_line_curve() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -140,7 +140,7 @@ fn chamfer_corner_2d_on_sheet_triangle() {
 /// API boundary.
 #[test]
 fn chamfer_corner_2d_rejects_invalid_distances() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
 
     for bad in [-0.1_f64, 0.0, f64::NAN, f64::INFINITY] {
@@ -161,7 +161,7 @@ fn chamfer_corner_2d_rejects_invalid_distances() {
 /// rejected with `InvalidTopology`.
 #[test]
 fn chamfer_corner_2d_rejects_oversized_distance() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     // Edge length is 1.0; distance 1.5 exceeds.
     let err = chamfer_corner_2d(&sheet, corner, 1.5, 0.1).unwrap_err();
@@ -171,7 +171,7 @@ fn chamfer_corner_2d_rejects_oversized_distance() {
 /// Invalid vertex handle returns `InvalidParameter`.
 #[test]
 fn chamfer_corner_2d_rejects_invalid_vertex() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let err = chamfer_corner_2d(&sheet, VertexHandle::default(), 0.1, 0.1).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
@@ -186,7 +186,7 @@ fn chamfer_corner_2d_rejects_invalid_vertex() {
 /// `chamfer_corner_2d(b, v, 0.1, 0.1)`.
 #[test]
 fn chamfer_by_angle_45_45_matches_symmetric_distance_chamfer() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -235,7 +235,7 @@ fn chamfer_by_angle_45_45_matches_symmetric_distance_chamfer() {
 /// yields a non-equal second distance via law of sines.
 #[test]
 fn chamfer_by_angle_asymmetric_uses_law_of_sines() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -278,7 +278,7 @@ fn chamfer_by_angle_asymmetric_uses_law_of_sines() {
 /// would be parallel to (or away from) the second edge.
 #[test]
 fn chamfer_by_angle_rejects_angle_at_or_below_corner_angle() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     // Corner angle is π/2; angle_rad = π/2 should be rejected.
     let err =
@@ -289,7 +289,7 @@ fn chamfer_by_angle_rejects_angle_at_or_below_corner_angle() {
 /// `angle_rad ≥ π` is rejected.
 #[test]
 fn chamfer_by_angle_rejects_angle_at_or_above_pi() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     let err = chamfer_corner_2d_by_angle(&sheet, corner, 0.1, std::f64::consts::PI).unwrap_err();
     assert!(matches!(err, BlendError::PartialFailure { .. }));
@@ -299,7 +299,7 @@ fn chamfer_by_angle_rejects_angle_at_or_above_pi() {
 /// rejected at the API boundary.
 #[test]
 fn chamfer_by_angle_rejects_invalid_inputs() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
 
     for bad in [-0.1_f64, 0.0, f64::NAN, f64::INFINITY] {
@@ -318,7 +318,7 @@ fn chamfer_by_angle_rejects_invalid_inputs() {
 /// rejected with `InvalidTopology`.
 #[test]
 fn chamfer_by_angle_rejects_derived_dist_b_too_large() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     // dist_a=0.9, angle_rad=100° → dist_b = 0.9 · sin(100°)/sin(10°) ≈ 5.10,
     // well over the 1.0 edge length.
@@ -338,7 +338,7 @@ fn chamfer_by_angle_rejects_derived_dist_b_too_large() {
 /// distances in a single batch call.
 #[test]
 fn chamfer_corners_2d_all_four_sheet_quad_corners() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let specs: Vec<_> = sheet.vertices.keys().map(|v| (v, 0.1, 0.1)).collect();
     assert_eq!(specs.len(), 4);
 
@@ -356,7 +356,7 @@ fn chamfer_corners_2d_all_four_sheet_quad_corners() {
 /// Empty spec list returns the input unchanged.
 #[test]
 fn chamfer_corners_2d_empty_specs_is_identity() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let result = chamfer_corners_2d(&sheet, &[]).unwrap();
     assert_eq!(result.vertices.len(), 4);
 }
@@ -365,7 +365,7 @@ fn chamfer_corners_2d_empty_specs_is_identity() {
 /// exceed the shared edge length fail on the second call.
 #[test]
 fn chamfer_corners_2d_collision_rejects_second_corner() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let v0 = sheet
         .vertices
         .iter()
@@ -387,7 +387,7 @@ fn chamfer_corners_2d_collision_rejects_second_corner() {
 /// followed by another with symmetric distances.
 #[test]
 fn chamfer_corners_2d_mixed_symmetric_asymmetric() {
-    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0).unwrap();
     let mut iter = sheet.vertices.iter().map(|(h, v)| (h, v.position));
     let (v0, _) = iter.next().unwrap();
     let (v1, _) = iter.next().unwrap();
@@ -402,7 +402,7 @@ fn chamfer_corners_2d_mixed_symmetric_asymmetric() {
 /// Chamfer result passes full BRep validation.
 #[test]
 fn chamfer_corner_2d_result_validates() {
-    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()

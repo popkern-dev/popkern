@@ -137,11 +137,7 @@ fn moat_cut_serves_floating_core_as_own_solid() {
         "{:?}",
         result.brep().validate()
     );
-    let volume = popkern_measure::body_volume(
-        result.brep(),
-        &popkern_core::tolerance::Tolerance::default(),
-    )
-    .expect("volume");
+    let volume = popkern_measure::body_volume(result.brep()).expect("volume");
     // Ring (40² − 20²)·10 + core 12²·10 = 12000 + 1440.
     assert!(
         (volume - 13440.0).abs() < 1e-6,
@@ -191,11 +187,7 @@ fn cavity_union_serves_void_as_inner_shell_of_one_solid() {
         "{:?}",
         result.brep().validate()
     );
-    let volume = popkern_measure::body_volume(
-        result.brep(),
-        &popkern_core::tolerance::Tolerance::default(),
-    )
-    .expect("volume");
+    let volume = popkern_measure::body_volume(result.brep()).expect("volume");
     // Outer 20·20·16 minus the enclosed void 12·12·8.
     assert!(
         (volume - 5248.0).abs() < 1e-6,

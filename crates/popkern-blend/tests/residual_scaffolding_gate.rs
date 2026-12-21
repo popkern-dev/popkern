@@ -55,7 +55,7 @@ fn assert_no_unglued_scaffolding(brep: &BRep, label: &str) {
 #[test]
 fn mixed_radius_cube_ships_no_unglued_scaffolding() {
     for use_rational_gregory in [false, true] {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let vertex = cube.vertices.keys().next().unwrap();
         let incident_edges: Vec<_> = cube
             .half_edges

@@ -21,6 +21,7 @@
 //! a design not in the cache then declines as `NeedsSolve`, and the
 //! host asks for an explicit solve.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use std::cell::RefCell;
 use std::ops::ControlFlow;
@@ -157,7 +158,7 @@ fn parse_design_id(id: &str) -> Option<Key> {
 }
 
 /// Everything a solve reads, digested.
-pub(crate) fn key(prepared: &Prepared, request: &GenerativeRequest, space: &BRep) -> Key {
+pub(crate) fn key(prepared: &Prepared, request: &GenerativeRequest, _space: &BRep) -> Key {
     let mut k = Vec::new();
     for solid in &prepared.named.model.solids {
         for v in &solid.vertices {
@@ -178,7 +179,9 @@ pub(crate) fn key(prepared: &Prepared, request: &GenerativeRequest, space: &BRep
     k.extend_from_slice(
         format!(
             "{:?}|{:?}|{:?}",
-            prepared.setup, request.mm_per_unit, space.tolerance
+            prepared.setup,
+            request.mm_per_unit,
+            Tolerance::default()
         )
         .as_bytes(),
     );
@@ -218,7 +221,7 @@ pub fn generate_cached(
             let (solved, _) = solve(
                 &prepared,
                 request.mm_per_unit,
-                space.tolerance,
+                Tolerance::default(),
                 &mut observer,
             )?;
             if let Some(history) = solved.history {
@@ -229,7 +232,7 @@ pub fn generate_cached(
                 sources: solved.sources,
                 report: solved.report,
                 surface: solved.surface,
-                tolerance: space.tolerance,
+                tolerance: Tolerance::default(),
             });
             if let Ok(mut c) = cache().lock() {
                 if c.len() >= CAPACITY {

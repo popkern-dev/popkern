@@ -28,7 +28,6 @@ const T: f64 = popkern_core::resolution::LINEAR;
 /// vertical axis (moving its seam off P), the scene turned `turn` about
 /// an axis through P.
 fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
-    let tol = Tolerance::default();
     let spin = Transform3::rotation_around_axis(
         Point3::new(5.0, 5.0, 10.0),
         Vec3::new(0.3, 1.0, 0.2),
@@ -44,13 +43,12 @@ fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .and_then(|b| b.transform(&spin))
     .expect("box");
     let d = 2.0 * 3f64.sqrt() + gap;
     let ball = |x: f64| {
-        BRep::sphere(2.0, tol)
+        BRep::sphere(2.0)
             .and_then(|b| b.transform(&Transform3::rotation_z(own)))
             .and_then(|b| b.transform(&Transform3::translation(x, 5.0, 11.0)))
             .and_then(|b| b.transform(&spin))
@@ -60,7 +58,7 @@ fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 /// The box united with one ball and then the other, and the three

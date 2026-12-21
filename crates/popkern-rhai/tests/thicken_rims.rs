@@ -17,7 +17,7 @@ fn volume(source: &str) -> f64 {
     let parts = model.to_parts_all().expect("parts");
     parts
         .iter()
-        .map(|p| popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume"))
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume"))
         .sum()
 }
 

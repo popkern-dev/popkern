@@ -8,9 +8,10 @@ use crate::feature_transform::RigidMotionDesc;
 use crate::unit::Unit;
 use crate::{FeatureResult, FeatureTree, ReplayOutcome};
 use popkern_core::naming::OperationId;
+use popkern_core::tolerance::Tolerance;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube")
+    BRep::unit_cube().expect("unit cube")
 }
 
 fn raw_body(snapshot: BRep) -> Feature {
@@ -182,7 +183,7 @@ fn downstream_features_address_snapshot_entities_by_name() {
 #[test]
 fn empty_snapshot_declines_and_reports_failed() {
     let mut tree = FeatureTree::new();
-    let id = tree.add_feature(raw_body(BRep::new(Tolerance::default())), "Empty");
+    let id = tree.add_feature(raw_body(BRep::new()), "Empty");
     let result = tree
         .replay(Tolerance::default())
         .expect("replay is not fatal");

@@ -27,7 +27,7 @@ use popkern_mesh::{DISPLAY_MAX_FACET_ANGLE, TessellationOptions, TriMesh};
 /// A unit cube with one top edge along x rounded by `radius`.
 fn rounded_bar(radius: FilletRadius) -> BRep {
     let tol = Tolerance::default();
-    let bar = BRep::unit_cube(tol).expect("cube");
+    let bar = BRep::unit_cube().expect("cube");
     let top = bar
         .vertices
         .iter()
@@ -201,7 +201,7 @@ fn small_constant_round_meets_the_display_facet_bound() {
 /// honour the angular bound at the widest row as well.
 #[test]
 fn small_sphere_meets_tight_facet_bounds() {
-    let sphere = BRep::sphere(0.05, Tolerance::default()).expect("sphere");
+    let sphere = BRep::sphere(0.05).expect("sphere");
     for bound_deg in [12.0f64, 3.0] {
         let options = TessellationOptions {
             max_facet_angle: bound_deg.to_radians(),

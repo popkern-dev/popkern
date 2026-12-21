@@ -67,13 +67,7 @@ fn row_878_a_tilted_cap_is_rejected_on_its_certificate() {
 /// so the gate's decline is read from the record, not a fallthrough.
 #[test]
 fn e6_a_folded_fit_declines_at_the_fold_gate() {
-    let body = popkern_core::topology::BRep::n_gonal_pyramid(
-        4,
-        1.0,
-        3.0,
-        popkern_core::tolerance::Tolerance::default(),
-    )
-    .expect("pyramid");
+    let body = popkern_core::topology::BRep::n_gonal_pyramid(4, 1.0, 3.0).expect("pyramid");
     let apex = body
         .vertices
         .iter()

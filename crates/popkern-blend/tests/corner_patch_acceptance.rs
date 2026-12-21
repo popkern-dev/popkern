@@ -34,7 +34,7 @@ fn cube_fillet_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
 /// same-side convex.
 #[test]
 fn full_cube_fillet_produces_one_corner_patch_per_vertex() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
     let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
 
@@ -57,7 +57,7 @@ fn full_cube_fillet_produces_one_corner_patch_per_vertex() {
 /// radii via surface_fix, so Gregory stays as the final method.
 #[test]
 fn mixed_radius_trihedral_corner_produces_gregory() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -108,7 +108,7 @@ fn mixed_radius_trihedral_corner_produces_gregory() {
 /// the engine delivers the requested continuity.
 #[test]
 fn g2_cube_request_serves_g2_corners_without_downgrade_warnings() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
     let opts = FilletOptions {
         continuity: ContinuityLevel::G2,
@@ -135,7 +135,7 @@ fn g2_cube_request_serves_g2_corners_without_downgrade_warnings() {
 /// must see the same method/continuity badge pre- and post-commit.
 #[test]
 fn preview_parity_on_full_cube_matches_committed_run() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
 
     let preview = preview_corner_patches(&cube, &specs, tol()).unwrap();
@@ -185,7 +185,7 @@ fn preview_parity_on_full_cube_matches_committed_run() {
 /// because no vertex has two or more filleted incident edges.
 #[test]
 fn single_edge_fillet_produces_no_corner_patches() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -207,7 +207,7 @@ fn single_edge_fillet_produces_no_corner_patches() {
 /// it). Negative control for the OppositeSide/Mixed gating.
 #[test]
 fn same_side_convex_cube_corner_gets_rolling_ball_sphere() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
     let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
     for patch in &r.corner_patches {
@@ -228,7 +228,7 @@ fn same_side_convex_cube_corner_gets_rolling_ball_sphere() {
 /// anchor match used the per-vertex radius.
 #[test]
 fn variable_radius_fillet_trihedral_corner_produces_patch() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges

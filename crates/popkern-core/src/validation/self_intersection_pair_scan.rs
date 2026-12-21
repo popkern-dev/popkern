@@ -148,11 +148,11 @@ impl BRep {
         // genuine self-intersections, loose enough for fast intersection testing.
         // This is conservative: may report near-misses as intersections (false positives)
         // but won't miss actual intersections within tolerance (no false negatives).
-        let linear_tol = self.tolerance.linear();
+        let linear_tol = Tolerance::default().linear();
         let coarse_tol = Tolerance::default()
             .with_linear(linear_tol * 2.0)
-            .with_angular(self.tolerance.angular())
-            .with_parametric(self.tolerance.parametric_base());
+            .with_angular(Tolerance::default().angular())
+            .with_parametric(Tolerance::default().parametric_base());
 
         // ------------------------------------------------------------------ //
         // 3. Test non-adjacent, AABB-overlapping pairs with intersect_surfaces //
@@ -223,9 +223,9 @@ impl BRep {
             // A pair marched apart before passed every gate below then
             // (they read only the two faces): answered here, counted in
             // the budget as the gates would have.
-            let pair_key = key_of(i)
-                .zip(key_of(j))
-                .map(|(a, b)| memo::PairKey::new(a, b, &self.tolerance, tangential_band_is_clean));
+            let pair_key = key_of(i).zip(key_of(j)).map(|(a, b)| {
+                memo::PairKey::new(a, b, &Tolerance::default(), tangential_band_is_clean)
+            });
             if pair_key.as_ref().is_some_and(memo::known_apart) {
                 pairs_checked += 1;
                 continue;
@@ -431,7 +431,7 @@ impl BRep {
             // (asked only of a curve the trims read as crossing: costly).
             let (wi, wj) = (((u0i, u1i), (v0i, v1i)), ((u0j, u1j), (v0j, v1j)));
             let (si, sj) = ((&surf_i.geometry, wi), (&surf_j.geometry, wj));
-            let touch = |c: &_| is_touch_ring_of(c, si, sj, &self.tolerance);
+            let touch = |c: &_| is_touch_ring_of(c, si, sj, &Tolerance::default());
             match result {
                 Ok(ref r) => r.intersections.iter().any(|intersection| {
                     self.intersection_overlaps_face_trims(

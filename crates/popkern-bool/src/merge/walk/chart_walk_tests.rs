@@ -90,7 +90,7 @@ fn transversal_trim_yields_two_four_loops() {
         &xy_plane(),
         true,
         &[],
-        &BRep::new(popkern_core::tolerance::Tolerance::default()),
+        &BRep::new(),
         &popkern_core::tolerance::Tolerance::default(),
     );
     assert!(
@@ -124,7 +124,7 @@ fn walk_turns_onto_trim_at_boundary_t() {
         &xy_plane(),
         true,
         &[],
-        &BRep::new(popkern_core::tolerance::Tolerance::default()),
+        &BRep::new(),
         &popkern_core::tolerance::Tolerance::default(),
     );
     let orbits = walk_chart_orbits(&sub, &g).expect("orbits");
@@ -158,7 +158,7 @@ fn orientation_false_mirrors_the_partition() {
         &xy_plane(),
         false,
         &[],
-        &BRep::new(popkern_core::tolerance::Tolerance::default()),
+        &BRep::new(),
         &popkern_core::tolerance::Tolerance::default(),
     );
     // No stored ring reads on this synthetic face, so σ is the flag.

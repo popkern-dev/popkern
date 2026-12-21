@@ -5,7 +5,7 @@ use std::f64::consts::TAU;
 
 #[test]
 fn cube_face_produces_one_outer_trim_loop() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
     let face = &brep.faces[face_handle];
     let surface = &face.surface.as_ref().unwrap().geometry;
@@ -22,7 +22,7 @@ fn cube_face_produces_one_outer_trim_loop() {
 
 #[test]
 fn trim_loop_from_pcurves_is_closed() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
     let face = &brep.faces[face_handle];
     let surface = &face.surface.as_ref().unwrap().geometry;
@@ -48,8 +48,8 @@ fn trim_loop_from_pcurves_is_closed() {
 #[test]
 fn boolean_face_with_hole_produces_outer_and_inner_loops() {
     let tol = Tolerance::default().with_linear(1e-2);
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
 
     // Translate cylinder to center it on the cube's top face.
     let offset = popkern_core::geometry::Vec3::new(0.5, 0.5, -0.5);
@@ -146,8 +146,8 @@ fn classify_triangle_inside_hole_is_outside() {
 #[test]
 fn boolean_hole_face_inner_trim_loop_has_points() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&popkern_core::geometry::Transform3::translation(
             0.5, 0.5, -0.5,

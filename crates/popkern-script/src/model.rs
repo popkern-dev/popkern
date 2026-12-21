@@ -51,11 +51,7 @@ pub struct Model {
 impl Model {
     /// Begin a new document.
     pub fn new() -> Model {
-        Model::with_tolerance(Tolerance::default())
-    }
-
-    /// Begin a new document under an explicit build tolerance.
-    pub fn with_tolerance(tolerance: Tolerance) -> Model {
+        let tolerance = Tolerance::default();
         let mut tree = FeatureTree::new();
         tree.set_build_tolerance(Some(tolerance));
         tree.set_length_unit(Unit::Millimeters);

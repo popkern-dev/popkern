@@ -11,6 +11,7 @@
 pub(crate) use crate::modify_inplace_closed_layout::{ClosedLayout, collect_closed_layout};
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 use popkern_math::PortableMath;
 
@@ -348,7 +349,7 @@ fn modify_open_in_place_general(
     // re-authored to match. Same settlement as the fresh-blend
     // pipeline, scoped to the modified strip. Uses the body's own
     // tolerance — the in-place API carries no caller tolerance.
-    let body_tolerance = out.tolerance;
+    let body_tolerance = Tolerance::default();
     let _ = crate::construct::terminal_arc_trim::settle_terminal_arc_faces(
         &mut out,
         &[fillet_face],

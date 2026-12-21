@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn rederive_on_valid_cube_is_noop() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).ok();
+        let mut brep = BRep::unit_cube().ok();
         if let Some(ref mut b) = brep {
             let tol = Tolerance::default();
             let results = rederive_all_edges(b, &tol);
@@ -297,14 +297,14 @@ mod tests {
 
     #[test]
     fn adjacent_faces_returns_none_for_empty_brep() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let eh = EdgeHandle::default();
         assert!(adjacent_faces(&brep, eh).is_none());
     }
 
     #[test]
     fn rederive_all_empty_brep() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let tol = Tolerance::default();
         let results = rederive_all_edges(&mut brep, &tol);
         assert!(results.is_empty());
@@ -312,7 +312,7 @@ mod tests {
 
     #[test]
     fn rederive_edge_with_high_deviation() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         // Find an edge with a curve.
         let edge_h = brep.edges.keys().find(|&e| brep.edges[e].curve.is_some());
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn rederive_all_edges_on_corrupted_cube() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         // Corrupt several vertices.
         let vert_handles: Vec<_> = brep.vertices.keys().collect();
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn rederive_edge_without_curve_returns_error() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let eh = brep.edges.keys().next().unwrap();
         brep.edges[eh].curve = None;
         let tol = Tolerance::default();
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn rederive_edge_missing_surface_returns_error() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let eh = brep.edges.keys().next().unwrap();
         // Remove surface from one adjacent face.
         let he_handle = brep.edges[eh].half_edge;

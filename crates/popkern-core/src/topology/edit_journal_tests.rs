@@ -3,10 +3,9 @@
 use super::*;
 use crate::geometry::Vec3;
 use crate::mechanism::{Mechanism, with_disabled};
-use crate::tolerance::Tolerance;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 fn any_vertex(b: &BRep) -> VertexHandle {

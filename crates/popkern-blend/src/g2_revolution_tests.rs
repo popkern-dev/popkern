@@ -28,7 +28,7 @@ fn rim_edges(brep: &BRep, z: f64) -> Vec<popkern_core::topology::EdgeHandle> {
 }
 
 fn g2_rim(radius: f64) -> BlendResult {
-    let brep = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let specs: Vec<FilletSpec> = rim_edges(&brep, 2.0)
         .into_iter()
         .map(|edge| FilletSpec {

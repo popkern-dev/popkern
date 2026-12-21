@@ -19,7 +19,7 @@ fn step_label(config: &ImportRepairConfig, idx: usize) -> StepLabel {
 #[test]
 fn default_config_on_valid_cube_does_not_increase_defects() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("unit cube creation failed");
+    let mut brep = BRep::unit_cube().expect("unit cube creation failed");
     let config = ImportRepairConfig::default_config(tol);
     let report = run_import_repair(&mut brep, &config);
 
@@ -42,7 +42,7 @@ fn default_config_on_valid_cube_does_not_increase_defects() {
 #[test]
 fn empty_ops_returns_immediately() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("unit cube creation failed");
+    let mut brep = BRep::unit_cube().expect("unit cube creation failed");
     let config = ImportRepairConfig {
         operations: vec![],
         max_displacement: tol.linear() * 10.0,
@@ -103,7 +103,7 @@ fn max_displacement_scales_with_tolerance() {
 #[test]
 fn single_op_pipeline_runs() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("unit cube creation failed");
+    let mut brep = BRep::unit_cube().expect("unit cube creation failed");
     let config = ImportRepairConfig {
         operations: vec![RepairOperation::Standard(
             ImportRepairOp::ToleranceEnforcement,
@@ -122,7 +122,7 @@ fn single_op_pipeline_runs() {
 #[test]
 fn empty_brep_returns_no_defects() {
     let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     let config = ImportRepairConfig::default_config(tol);
     let report = run_import_repair(&mut brep, &config);
 
@@ -150,7 +150,7 @@ impl CustomRepairOp for NoopCustomOp {
 #[test]
 fn custom_op_can_be_inserted_and_executed() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("unit cube creation failed");
+    let mut brep = BRep::unit_cube().expect("unit cube creation failed");
     let mut config = ImportRepairConfig::default_config(tol);
 
     // Insert a custom op at position 2 (after orientation + periodic).
@@ -258,7 +258,7 @@ fn format_profiles_run_on_valid_cube() {
         ImportFormat::StepAP214,
         ImportFormat::Iges,
     ] {
-        let mut brep = BRep::unit_cube(tol).expect("unit cube creation failed");
+        let mut brep = BRep::unit_cube().expect("unit cube creation failed");
         let config = ImportRepairConfig::for_format(format, tol);
         let report = run_import_repair(&mut brep, &config);
         assert!(

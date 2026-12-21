@@ -121,7 +121,7 @@ fn mitred_cube_volume(r: f64) -> f64 {
 }
 
 fn cube_at_origin_corner() -> (BRep, Vec<EdgeHandle>) {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -179,7 +179,7 @@ fn cube_corner_mitre_is_exact() {
 #[test]
 fn regular_pyramid_apexes_mitre() {
     for n in 3..=6 {
-        let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+        let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid");
         let edges = incident_edges(&pyramid, highest_vertex(&pyramid));
         let result = popkern_blend::fillet_edges(
             &pyramid,
@@ -215,7 +215,7 @@ fn regular_pyramid_apexes_mitre() {
 /// side planes no longer share a point at distance r from all of them,
 /// so the fillet axes are not concurrent and no mitre point exists.
 fn skewed_square_pyramid(dx: f64, dy: f64) -> BRep {
-    let mut b = BRep::n_gonal_pyramid(4, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let mut b = BRep::n_gonal_pyramid(4, 1.0, 1.2).expect("pyramid");
     let apex = highest_vertex(&b);
     b.vertices[apex].position.x += dx;
     b.vertices[apex].position.y += dy;
@@ -308,13 +308,7 @@ fn triangular_prism() -> BRep {
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 0.8, 0.0),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("prism")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("prism")
 }
 
 /// A quad prism with 72°/108° profile corners and one skew side.
@@ -325,13 +319,7 @@ fn oblique_prism() -> BRep {
         Point3::new(1.3, 0.7, 0.0),
         Point3::new(-0.2, 0.6, 0.0),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("prism")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("prism")
 }
 
 /// Oblique trihedral corners (no symmetry): the residue carries stub
@@ -378,8 +366,8 @@ fn oblique_trihedral_corners_mitre() {
 /// (pyramid apex) alike.
 #[test]
 fn whole_bodies_mitre_every_corner() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let cube = BRep::unit_cube().expect("cube");
+    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 1.2).expect("pyramid");
     for (label, body, corners) in [
         ("cube", cube, 8),
         ("triangular prism", triangular_prism(), 6),

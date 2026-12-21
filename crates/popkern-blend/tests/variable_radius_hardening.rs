@@ -24,7 +24,7 @@ fn default_tol() -> Tolerance {
 /// structured (typed error / DirectApex warning — never a panic and
 /// never a completed-but-open body).
 fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let spec = FilletSpec { edge, radius };
     let result = fillet_edges(
@@ -44,7 +44,7 @@ fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
             // completions' volumes (computed live for honesty).
             let vol = mesh_volume(&out);
             let bracket = |r: f64| -> Option<f64> {
-                let b = BRep::unit_cube(default_tol()).unwrap();
+                let b = BRep::unit_cube().unwrap();
                 let e = b.edges.keys().next().unwrap();
                 fillet_edges(
                     &b,
@@ -129,7 +129,7 @@ fn by_points_waist_completes_or_declines_structured() {
 /// reason — a completed body here would be self-intersecting.
 #[test]
 fn overflow_law_declines_structured() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = fillet_edges(
         &brep,
@@ -177,7 +177,7 @@ fn overflow_law_declines_structured() {
 /// corners remain the PK-143 vertex-blend re-dispatch design.
 #[test]
 fn variable_ends_feed_corner_with_endpoint_radius() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Find two edges sharing a vertex.
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
@@ -252,7 +252,7 @@ fn variable_ends_feed_corner_with_endpoint_radius() {
 /// 0.033 off-surface seam edge (check-9 catch at the serving layer).
 #[test]
 fn varying_laws_matched_corner_close_swept_seam() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
         popkern_core::topology::EdgeHandle,
@@ -356,7 +356,7 @@ fn varying_laws_matched_corner_close_swept_seam() {
 /// off-surface seam.
 #[test]
 fn varying_laws_mismatched_corner_close_swept_exit() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
         popkern_core::topology::EdgeHandle,

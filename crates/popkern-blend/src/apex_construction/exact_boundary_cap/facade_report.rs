@@ -1,5 +1,6 @@
 //! Exact-boundary facade report construction.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 use crate::types::{
@@ -95,7 +96,7 @@ pub(crate) fn build_exact_boundary_report(
         committed_faces: committed_faces.to_vec(),
         preview_available: !sectors.is_empty(),
         tolerance_evidence: ExactBoundaryToleranceEvidence {
-            model_linear_tolerance: Some(brep.tolerance.linear()),
+            model_linear_tolerance: Some(Tolerance::default().linear()),
             max_reported_residual: report_diagnostics
                 .iter()
                 .filter_map(|diagnostic| diagnostic.residual)

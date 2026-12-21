@@ -81,12 +81,12 @@ fn assert_meshes(name: &str, body: &BRep, tol: &Tolerance, over: f64) {
     }
 }
 
-fn viviani(tol: Tolerance) -> (BRep, BRep) {
-    let ball = BRep::sphere(10.0, tol)
+fn viviani() -> (BRep, BRep) {
+    let ball = BRep::sphere(10.0)
         .and_then(|b| b.transform(&Transform3::rotation_x(-FRAC_PI_2)))
         .and_then(|b| b.transform(&Transform3::rotation_y(PI)))
         .expect("ball");
-    let rod = BRep::cylinder(5.0, 24.0, tol)
+    let rod = BRep::cylinder(5.0, 24.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(PI)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
         .expect("rod");
@@ -100,7 +100,7 @@ fn turned_viviani_operands_mesh_on_the_atlas() {
         ("union", popkern_bool::BoolOperation::Union),
         ("common", popkern_bool::BoolOperation::Intersection),
     ] {
-        let (ball, rod) = viviani(tol);
+        let (ball, rod) = viviani();
         let body = popkern_bool::boolean(op, ball, rod, tol, None).expect("boolean");
         assert_meshes(&format!("viviani {name}"), &body, &tol, 1e-6);
     }
@@ -118,7 +118,7 @@ fn the_midsphere_patches_mesh_on_the_atlas() {
         ]
     };
     let cube = BRep::polygon_frustum(&rect(-5.0), &rect(5.0), tol).expect("cube");
-    let ball = BRep::sphere(5.0 * 2f64.sqrt(), tol).expect("ball");
+    let ball = BRep::sphere(5.0 * 2f64.sqrt()).expect("ball");
     let body = popkern_bool::boolean(
         popkern_bool::BoolOperation::Intersection,
         cube,
@@ -133,8 +133,8 @@ fn the_midsphere_patches_mesh_on_the_atlas() {
 #[test]
 fn a_cube_and_sphere_union_meshes_on_the_atlas() {
     let tol = Tolerance::default().with_linear(1e-2);
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let sphere = BRep::sphere(0.8, tol)
+    let cube = BRep::unit_cube().expect("cube");
+    let sphere = BRep::sphere(0.8)
         .and_then(|b| b.transform(&Transform3::translation(0.5, 0.5, 0.5)))
         .expect("sphere");
     let body = popkern_bool::union(cube, sphere, tol, None).expect("union");
@@ -171,7 +171,7 @@ fn the_rest_of_a_sphere_beyond_a_cap_meshes_on_the_atlas() {
         ]
     };
     let block = BRep::polygon_frustum(&rect(-30.0), &rect(0.0), tol).expect("block");
-    let ball = BRep::sphere(10.0, tol).expect("ball");
+    let ball = BRep::sphere(10.0).expect("ball");
     let body = popkern_bool::boolean(
         popkern_bool::BoolOperation::Subtraction,
         ball,

@@ -3,7 +3,6 @@
 use crate::error::CoreError;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
 #[path = "torus_pcurves.rs"]
@@ -27,11 +26,7 @@ impl BRep {
     ///
     /// Returns [`CoreError::PreconditionFailed`] if either radius is
     /// non-positive, or if `minor_radius >= major_radius`.
-    pub fn torus(
-        major_radius: f64,
-        minor_radius: f64,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn torus(major_radius: f64, minor_radius: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if major_radius <= 0.0 || minor_radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
@@ -44,7 +39,7 @@ impl BRep {
                 ));
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // Build a 4-vertex circular profile in the XZ plane centred at
             // (major_radius, 0, 0) with radius minor_radius.  The polygon loop
@@ -398,11 +393,10 @@ fn walk_and_return_loop(brep: &BRep, face: FaceHandle) -> Result<LoopHandle, Cor
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
 
     #[test]
     fn torus_creates_valid_topology() {
-        let torus = BRep::torus(3.0, 1.0, Tolerance::default()).unwrap();
+        let torus = BRep::torus(3.0, 1.0).unwrap();
         assert!(!torus.vertices.is_empty());
         assert!(!torus.edges.is_empty());
         assert!(!torus.faces.is_empty());
@@ -419,7 +413,7 @@ mod tests {
 
     #[test]
     fn torus_vertices_on_surface() {
-        let torus = BRep::torus(3.0, 1.0, Tolerance::default()).unwrap();
+        let torus = BRep::torus(3.0, 1.0).unwrap();
         for v in torus.vertices.values() {
             let p = &v.position;
             let dist_from_axis = (p.x * p.x + p.y * p.y).sqrt();
@@ -433,7 +427,7 @@ mod tests {
 
     #[test]
     fn torus_half_edges_have_pcurves() {
-        let torus = BRep::torus(3.0, 1.0, Tolerance::default()).unwrap();
+        let torus = BRep::torus(3.0, 1.0).unwrap();
         for he_handle in torus.half_edges.keys() {
             assert!(
                 torus.half_edges[he_handle].pcurve.is_some(),
@@ -445,12 +439,12 @@ mod tests {
 
     #[test]
     fn torus_invalid_zero_radius() {
-        assert!(BRep::torus(0.0, 1.0, Tolerance::default()).is_err());
-        assert!(BRep::torus(1.0, 0.0, Tolerance::default()).is_err());
+        assert!(BRep::torus(0.0, 1.0).is_err());
+        assert!(BRep::torus(1.0, 0.0).is_err());
     }
 
     #[test]
     fn torus_minor_greater_than_major() {
-        assert!(BRep::torus(1.0, 2.0, Tolerance::default()).is_err());
+        assert!(BRep::torus(1.0, 2.0).is_err());
     }
 }

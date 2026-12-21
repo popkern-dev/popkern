@@ -23,7 +23,7 @@ use popkern_viz::surface_analysis::{SurfaceAnalysisMode, render_surface_analysis
 fn main() {
     println!("=== Surface Analysis Showcase ===");
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

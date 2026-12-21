@@ -197,7 +197,7 @@ impl FeatureTree {
     /// when no body is alive after the step.
     pub fn brep_at(&mut self, index: usize, tolerance: Tolerance) -> Result<BRep, ReplayError> {
         if index == 0 {
-            return Ok(BRep::new(tolerance));
+            return Ok(BRep::new());
         }
         let state = self.state_at(index, tolerance)?;
         self.step_body(&state, index)

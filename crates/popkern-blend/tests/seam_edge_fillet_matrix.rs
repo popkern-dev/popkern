@@ -22,7 +22,7 @@ fn default_tol() -> Tolerance {
 /// through the seam vertex). Measures completion or decline.
 #[test]
 fn cylinder_top_rim_through_seam_vertex() {
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     // Rim edges: endpoints both at z = top.
     let mut rim = Vec::new();
     let mut seam = Vec::new();
@@ -76,7 +76,7 @@ fn cylinder_top_rim_through_seam_vertex() {
 /// structured reason, never panic.
 #[test]
 fn direct_seam_edge_spec_declines_structured() {
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let seam = brep.edges.iter().find(|(_, d)| {
         let he = &brep.half_edges[d.half_edge];
         let f1 = brep.loops[he.loop_].face;
@@ -119,7 +119,7 @@ fn direct_seam_edge_spec_declines_structured() {
 fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
     use popkern_core::geometry::{Point3, Vec3};
     let tol = default_tol();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     // Locate the seam direction: sample the seam edge's midpoint.
     let seam_dir = cyl
         .edges
@@ -155,7 +155,7 @@ fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
         Point3::new(1.3, 0.25, boss_base_z),
         Point3::new(0.6, 0.25, boss_base_z),
     ];
-    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).unwrap();
+    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).unwrap();
     let united = match popkern_bool::union(cyl, boss, tol, None) {
         Ok(u) => u,
         Err(e) => {
@@ -341,7 +341,7 @@ fn seam_fixtures_step_export_and_occ() {
     std::fs::create_dir_all(&out_dir).expect("seam fixture dir");
 
     // Rim fixture: full periodic rim chain through the seam vertex.
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let rim: Vec<FilletSpec> = brep
         .edges
         .iter()

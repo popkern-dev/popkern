@@ -6,6 +6,7 @@ use super::topology_repair_geometry::{
 };
 use super::topology_repair_snap::snap_incident_edge_curve_endpoints_robust;
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 /// Surgery for the different-adjacent-planes case: the off-cyl
 /// vertex `cand.off_cyl_vertex` sits at the intersection of cyl,
@@ -68,7 +69,7 @@ pub(super) fn try_repair_chord_pair_different_planes(
     let p_off = brep.vertices[v_off].position;
     let p_anchor_in = brep.vertices[cand.anchor_in].position;
     let p_anchor_out = brep.vertices[cand.anchor_out].position;
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
 
     // #136 precondition: both anchors must lie ON the cylinder.
     // In pyramid apex-only fillets, cylinder face loops can have
@@ -352,7 +353,7 @@ fn rewrite_edge_to_arc(
         } else {
             reverse_nurbs(&sliced)
         };
-    let linear = brep.tolerance.linear();
+    let linear = Tolerance::default().linear();
     if let Some(edge_mut) = brep.edge_mut(edge) {
         let geometry = CurveGeometry::Nurbs(oriented_sliced);
         let geometry = geometry

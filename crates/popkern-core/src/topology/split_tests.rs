@@ -18,7 +18,7 @@ mod split_tests_face;
 
 #[test]
 fn split_edge_simple() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -35,7 +35,7 @@ fn split_edge_simple() {
 
 #[test]
 fn split_edge_on_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let v_before = brep.vertices.len();
     let e_before = brep.edges.len();
     let edge = brep.edges.keys().next().unwrap();
@@ -48,14 +48,14 @@ fn split_edge_on_cube() {
 
 #[test]
 fn split_edge_invalid_handle() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     assert!(brep.split_edge(Default::default(), 0.5).is_err());
 }
 
 #[test]
 fn split_edge_half_edge_chain_valid() {
     // After split, walking the loop should still form a cycle
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -82,7 +82,7 @@ fn split_edge_half_edge_chain_valid() {
 
 #[test]
 fn split_edge_t_out_of_range() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -103,7 +103,7 @@ fn split_edge_t_out_of_range() {
 fn split_edge_propagates_parent_curve_to_both_children() {
     use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
 
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -142,7 +142,7 @@ fn split_edge_preserves_none_curve_for_curveless_edge() {
     // Edges without curves stay None on both children; the
     // surface-derived path or chord fallback is unaffected for
     // curveless inputs.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -180,7 +180,7 @@ fn arc_brep(
     let p_start = arc.point_at(start_angle);
     let p_end = arc.point_at(end_angle);
 
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(p_start).unwrap();
     let mev = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, p_end).unwrap();
 
@@ -252,7 +252,7 @@ fn split_edge_at_point_on_nurbs_arc() {
     let p_end = arc_geom.point_at(FRAC_PI_2);
     let mid = arc_geom.point_at(FRAC_PI_4);
 
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(p_start).unwrap();
     let mev = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, p_end).unwrap();
     brep.edges[mev.edge].curve = Some(CurveOnEdge {
@@ -330,7 +330,7 @@ fn split_edge_at_point_at_endpoint_returns_error() {
 
 #[test]
 fn split_edge_at_point_no_curve_returns_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -355,7 +355,7 @@ fn split_edge_cuts_a_stale_range_pcurve_at_its_image() {
     use crate::geometry::surface::SurfaceEval;
     use crate::geometry::uv_projection::project_point_to_uv;
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // A vertical edge from z=0 to z=1.
     let (edge, he_ab, he_ba) = brep
         .edges

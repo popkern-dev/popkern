@@ -42,7 +42,7 @@ fn adjacent_edge_pair(brep: &BRep) -> (EdgeHandle, EdgeHandle) {
 }
 
 fn pair_result(r1: f64, r2: f64) -> BlendResult {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let (e1, e2) = adjacent_edge_pair(&brep);
     fillet_edges(
         &brep,

@@ -34,7 +34,7 @@ fn cube_chamfer_specs(cube: &BRep, count: usize) -> Vec<ChamferSpec> {
 /// before any work, input untouched.
 #[test]
 fn pre_signalled_token_cancels_chamfer_before_any_work() {
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_chamfer_specs(&cube, 12);
     let token = CancellationToken::new();
     token.cancel();
@@ -59,7 +59,7 @@ fn pre_signalled_token_cancels_chamfer_before_any_work() {
 /// invisible.
 #[test]
 fn never_fired_token_matches_plain_chamfer() {
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_chamfer_specs(&cube, 12);
     let plain = chamfer_edges(&cube, &specs, &ChamferOptions::default(), tol(), None)
         .expect("plain 12-edge chamfer serves");
@@ -86,7 +86,7 @@ fn never_fired_token_matches_plain_chamfer() {
 /// after cancel() must stay under the §17 second either way.
 #[test]
 fn mid_flight_chamfer_cancel_returns_within_one_second() {
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_chamfer_specs(&cube, 12);
     let token = CancellationToken::new();
     let worker_token = token.clone();

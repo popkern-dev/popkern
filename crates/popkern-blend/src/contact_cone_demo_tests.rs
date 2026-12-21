@@ -140,7 +140,7 @@ fn fillet_edge_on_cone_base_does_not_crash_pipeline() {
     // 1a is "the geometry-compute phase no longer hard-fails on
     // cones", which we verify by checking that the error (if any)
     // is no longer the cone-offset error message.
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     // Find the base circle edge: it's the only edge whose two
     // adjacent faces are different (the lateral cone face and the
@@ -216,7 +216,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
     // (that's phase 1c/1d cone-corner work); we only require that
     // the geometry-compute phase finish in bounded time and produce
     // a structured success or structured failure (not a hang).
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     let edges: Vec<_> = brep.edges.keys().collect();
     let mut chosen = edges[0];
@@ -299,7 +299,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
 fn compute_fillet_geometry_on_cone_base_produces_analytic_torus() {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     // Find the base circle edge — the one whose two adjacent
     // faces differ (the lateral cone face and the planar cap).
@@ -405,7 +405,7 @@ fn fillet_edge_on_cone_with_g2_cross_section_routes_through_g2_sweep() {
     // path) routes the surface assembly through g2_sweep_from_contact_solutions.
     // The pipeline must not crash and must not regress the cone-offset
     // bypass that phase 1a/1b/1c established.
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let edges: Vec<_> = brep.edges.keys().collect();
     let mut chosen = edges[0];
     for &eh in &edges {

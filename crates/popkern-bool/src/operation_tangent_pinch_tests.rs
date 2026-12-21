@@ -17,7 +17,7 @@ fn rod_x(r: f64, half: f64, along: f64) -> BRep {
     let lie = Transform3::rotation_y(std::f64::consts::FRAC_PI_2);
     let place = Transform3::translation(along, 0.0, -r);
     let t = place.compose(&lie).compose(&up);
-    BRep::cylinder(r, 2.0 * half, tol())
+    BRep::cylinder(r, 2.0 * half)
         .unwrap()
         .transform(&t)
         .unwrap()
@@ -53,8 +53,8 @@ fn agreeing_normals_pinch_the_differences() {
 /// normals oppose, so the union and the common pinch.
 #[test]
 fn opposed_normals_pinch_the_union_and_the_common() {
-    let ring = BRep::torus(3.0, 1.0, tol()).unwrap();
-    let block = BRep::unit_cube(tol())
+    let ring = BRep::torus(3.0, 1.0).unwrap();
+    let block = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::scale(3.0, 3.0, 3.0))
         .unwrap()

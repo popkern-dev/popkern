@@ -34,7 +34,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8, tol).expect("pyramid fixture");
+    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
         .iter()
@@ -149,7 +149,7 @@ fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
 #[test]
 fn pyramid4_mixed_default_serve_is_direct_and_clean() {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8, tol).expect("pyramid fixture");
+    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
         .iter()

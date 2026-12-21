@@ -13,7 +13,7 @@ use popkern_mesh::MeshVertex;
 #[test]
 fn a_triangle_collinear_in_uv_adds_only_its_slivers() {
     let tol = Tolerance::default();
-    let brep = BRep::cone(4.0, 4.0, tol)
+    let brep = BRep::cone(4.0, 4.0)
         .and_then(|c| c.transform(&Transform3::translation(1.0, 2.0, 3.0)))
         .expect("cone");
     let mesh = crate::body::tessellate_fine(&brep).expect("mesh");
@@ -57,7 +57,6 @@ fn a_triangle_collinear_in_uv_adds_only_its_slivers() {
 /// relative (PK-1186: the exact term stands in only for a misread face).
 #[test]
 fn analytic_faces_far_from_the_origin_read_their_exact_volume() {
-    let tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     let place = |b: BRep| {
         b.transform(&Transform3::rotation_x(0.7))
@@ -65,15 +64,12 @@ fn analytic_faces_far_from_the_origin_read_their_exact_volume() {
             .expect("placed")
     };
     let cases = [
-        (BRep::sphere(3.0, tol).expect("ball"), 4.0 / 3.0 * pi * 27.0),
-        (BRep::cylinder(1.5, 4.0, tol).expect("rod"), pi * 2.25 * 4.0),
-        (
-            BRep::cone(2.0, 5.0, tol).expect("cone"),
-            pi * 4.0 * 5.0 / 3.0,
-        ),
+        (BRep::sphere(3.0).expect("ball"), 4.0 / 3.0 * pi * 27.0),
+        (BRep::cylinder(1.5, 4.0).expect("rod"), pi * 2.25 * 4.0),
+        (BRep::cone(2.0, 5.0).expect("cone"), pi * 4.0 * 5.0 / 3.0),
     ];
     for (body, want) in cases {
-        let v = crate::body_volume(&place(body), &tol).expect("volume");
+        let v = crate::body_volume(&place(body)).expect("volume");
         assert!((v - want).abs() < 1e-10 * want, "volume {v} for {want}");
     }
 }
@@ -84,8 +80,7 @@ fn analytic_faces_far_from_the_origin_read_their_exact_volume() {
 /// (PK-1186).
 #[test]
 fn a_double_covering_mesh_leaves_the_exact_term() {
-    let tol = Tolerance::default();
-    let body = BRep::sphere(3.0, tol)
+    let body = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
     let mut mesh = crate::body::tessellate_fine(&body).expect("mesh");

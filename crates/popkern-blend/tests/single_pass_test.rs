@@ -71,7 +71,7 @@ fn count_bad_faces(brep: &BRep, threshold: f64) -> (usize, Vec<String>) {
 #[test]
 fn twelve_edge_fillet_surface_correctness() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -104,7 +104,7 @@ fn twelve_edge_fillet_surface_correctness() {
 #[test]
 fn twelve_edge_fillet_no_missing_surfaces() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

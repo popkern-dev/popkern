@@ -1,5 +1,4 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle};
 
 fn open_box_ring(brep: &BRep) -> Vec<EdgeHandle> {
@@ -14,7 +13,7 @@ fn fan_pole() -> Point3 {
 
 #[test]
 fn open_box_fan_closes_and_validates_strictly() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     let result = brep
         .cap_boundary_ring_fan(&ring, fan_pole())
@@ -37,7 +36,7 @@ fn open_box_fan_closes_and_validates_strictly() {
 
 #[test]
 fn fan_sectors_are_triangles_with_shared_spokes() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     let original_ring: std::collections::BTreeSet<_> = ring.iter().copied().collect();
     let result = brep
@@ -92,7 +91,7 @@ fn fan_sectors_are_triangles_with_shared_spokes() {
 
 #[test]
 fn fan_spokes_connect_ring_vertices_to_pole() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     let result = brep
         .cap_boundary_ring_fan(&ring, fan_pole())
@@ -114,7 +113,7 @@ fn fan_spokes_connect_ring_vertices_to_pole() {
 
 #[test]
 fn fan_decline_propagates_and_leaves_brep_untouched() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring: Vec<_> = open_box_ring(&brep).into_iter().take(3).collect();
     let before = serde_json::to_string(&brep).expect("BRep serializes");
     let error = brep

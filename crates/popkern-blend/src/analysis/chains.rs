@@ -235,11 +235,11 @@ pub fn group_vertices(analyses: &[EdgeAnalysis]) -> Vec<(VertexHandle, Vec<usize
 mod tests {
     use super::*;
     use crate::analysis::analyze_edges;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     fn make_cube() -> BRep {
-        BRep::unit_cube(Tolerance::default()).unwrap()
+        BRep::unit_cube().unwrap()
     }
 
     /// Collect all edge handles from the BRep.
@@ -312,7 +312,7 @@ mod tests {
 
     #[test]
     fn detect_chains_empty() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let chains = detect_chains(&brep, &[], 0.1);
         assert!(chains.is_empty());
     }

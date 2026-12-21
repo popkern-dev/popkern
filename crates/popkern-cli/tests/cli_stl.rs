@@ -5,7 +5,6 @@
 use std::path::{Path, PathBuf};
 
 use popkern_cli::{Outcome, execute, parse_args};
-use popkern_core::tolerance::Tolerance;
 
 fn example(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -82,7 +81,7 @@ fn boss_plate_volume() -> f64 {
     let mut outcome = host.run(&source, "boss_plate.rhai").expect("runs");
     let mut document = outcome.take_document().expect("document");
     let part = document.to_part_all().expect("part");
-    popkern_measure::body_volume(part.brep(), &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(part.brep()).expect("volume")
 }
 
 #[test]

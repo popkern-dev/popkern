@@ -6,7 +6,7 @@ use popkern_core::topology::BRep;
 use crate::{BoolOperation, boolean_with_diagnostics};
 
 fn cube(size: f64, at: (f64, f64, f64)) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(size)))
         .and_then(|c| c.transform(&Transform3::translation(at.0, at.1, at.2)))
         .expect("cube")
@@ -15,7 +15,7 @@ fn cube(size: f64, at: (f64, f64, f64)) -> BRep {
 #[test]
 fn an_inscribed_ball_touches_each_face_at_its_middle() {
     let tol = Tolerance::default();
-    let ball = BRep::sphere(5.0, tol)
+    let ball = BRep::sphere(5.0)
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 5.0)))
         .expect("ball");
     let (_, diag) = boolean_with_diagnostics(

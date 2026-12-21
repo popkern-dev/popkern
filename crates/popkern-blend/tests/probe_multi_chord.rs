@@ -28,7 +28,7 @@ fn count_face_types(brep: &BRep) -> (usize, usize, usize, usize) {
 #[test]
 fn twelve_edge_cube_fillet_face_type_count() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

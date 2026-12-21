@@ -11,9 +11,9 @@ use crate::options::NonManifoldPolicy;
 
 /// The shaft and the ring on it, turned by `turn`.
 fn ring_on_shaft(turn: &Transform3, tol: Tolerance) -> (BRep, BRep) {
-    let shaft = BRep::cylinder(5.0, 10.0, tol).expect("shaft");
-    let outer = BRep::cylinder(9.0, 6.0, tol).expect("outer");
-    let bore = BRep::cylinder(5.0, 8.0, tol)
+    let shaft = BRep::cylinder(5.0, 10.0).expect("shaft");
+    let outer = BRep::cylinder(9.0, 6.0).expect("outer");
+    let bore = BRep::cylinder(5.0, 8.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .expect("bore");
     let ring = crate::boolean(BoolOperation::Subtraction, outer, bore, tol, None)

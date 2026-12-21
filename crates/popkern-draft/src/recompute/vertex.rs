@@ -349,7 +349,7 @@ mod tests {
 
     #[test]
     fn recompute_empty_drafted_is_noop() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let drafted = HashMap::default();
         recompute_draft_vertices(&mut brep, &drafted, &tol()).unwrap();
         // Vertices should be unchanged.
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn recompute_drafted_cube_face() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         // Create a slightly tilted plane as the drafted surface.

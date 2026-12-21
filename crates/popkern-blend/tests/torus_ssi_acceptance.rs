@@ -50,7 +50,7 @@ fn with_marching_pinned<T>(f: impl FnOnce() -> T) -> T {
 
 /// Rim-filleted cylinder: the everyday torus-strip corpus part.
 fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mut rim = Vec::new();
     for (e, d) in brep.edges.iter() {
         let he = &brep.half_edges[d.half_edge];
@@ -79,8 +79,8 @@ fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
 /// [0.8, 1.0]) — general-position spiric plane×torus work for the
 /// boolean. Completes in both SSI modes (see the single-bite parity
 /// pin below for the configuration that does not).
-fn strip_crossing_cutter(tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn strip_crossing_cutter() -> BRep {
+    BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scale")
@@ -92,8 +92,8 @@ fn strip_crossing_cutter(tol: Tolerance) -> BRep {
 /// the fillet's chart seam inside the bite. Both SSI modes serve it
 /// (the y < 0 oval's closure crossing, PK-1021); the parity pin below
 /// keeps the analytic arms from flipping the outcome in one mode.
-fn single_bite_cutter(tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn single_bite_cutter() -> BRep {
+    BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scale")
@@ -176,7 +176,7 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
     let _guard = ENV_LOCK.lock().expect("env lock");
     let tol = Tolerance::default();
     let part = rim_filleted_cylinder(tol);
-    let cutter = strip_crossing_cutter(tol);
+    let cutter = strip_crossing_cutter();
 
     // The analytic-mode boolean must complete DETERMINISTICALLY —
     // this is the serving bar the arms are accountable for.
@@ -290,8 +290,8 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
 fn validate_all_on_double_rim_filleted_tube_is_not_slower_under_analytic_arms() {
     let _guard = ENV_LOCK.lock().expect("env lock");
     let tol = Tolerance::default();
-    let outer = BRep::cylinder(1.0, 2.0, tol).expect("outer");
-    let bore = BRep::cylinder(0.55, 2.6, tol)
+    let outer = BRep::cylinder(1.0, 2.0).expect("outer");
+    let bore = BRep::cylinder(0.55, 2.6)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("translate");
@@ -387,7 +387,7 @@ fn single_bite_boolean_outcome_is_mode_independent() {
     let _guard = ENV_LOCK.lock().expect("env lock");
     let tol = Tolerance::default();
     let part = rim_filleted_cylinder(tol);
-    let cutter = single_bite_cutter(tol);
+    let cutter = single_bite_cutter();
     let analytic = boolean(
         BoolOperation::Subtraction,
         part.clone(),
@@ -444,7 +444,7 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     let _guard = ENV_LOCK.lock().expect("env lock");
     let tol = Tolerance::default();
     let part = rim_filleted_cylinder(tol);
-    let cutter = single_bite_cutter(tol);
+    let cutter = single_bite_cutter();
     let decisions = popkern_core::decision::Recording::start();
     // The cellular classifier serves and the complex shadows it: the
     // complex made the rescue for this call (complex-primary, the

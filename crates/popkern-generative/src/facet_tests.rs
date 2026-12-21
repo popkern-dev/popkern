@@ -62,8 +62,7 @@ fn a_subdivided_box_merges_to_six_faces_and_four_edge_vertices() {
     let (v, t) = grid_box([2.0, 3.0, 5.0], 4);
     assert!(volume(&v, &t) > 29.99);
     let owners = vec![0; t.len()];
-    let body =
-        facet(&v, &t, &owners, &options(), Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let body = facet(&v, &t, &owners, &options()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(body.stats.faces, 6);
     assert_eq!(body.brep.faces.len(), 6);
     // Only the 8 corners stay: the edge-midpoint vertices sit on
@@ -85,8 +84,7 @@ fn owners_split_faces() {
             u32::from(top && left)
         })
         .collect();
-    let body =
-        facet(&v, &t, &owners, &options(), Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let body = facet(&v, &t, &owners, &options()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(body.stats.faces, 7);
     assert_eq!(body.owners.iter().filter(|&&o| o == 1).count(), 1);
 }
@@ -96,7 +94,7 @@ fn an_open_mesh_declines_where_it_is_open() {
     let (v, mut t) = grid_box([1.0, 1.0, 1.0], 1);
     t.pop();
     let owners = vec![0; t.len()];
-    match facet(&v, &t, &owners, &options(), Tolerance::default()) {
+    match facet(&v, &t, &owners, &options()) {
         Err(FacetError::NotClosed { uses: 1, .. }) => {}
         other => panic!("{other:?}"),
     }
@@ -113,7 +111,7 @@ fn two_boxes_touching_at_a_corner_decline_as_pinched() {
     }
     t.extend(t2.iter().map(|tri| tri.map(|i| i + base)));
     let owners = vec![0; t.len()];
-    match facet(&v, &t, &owners, &options(), Tolerance::default()) {
+    match facet(&v, &t, &owners, &options()) {
         Err(FacetError::PinchedVertex { at, .. }) => assert_eq!(at, [1.0, 1.0, 1.0]),
         other => panic!("{other:?}"),
     }
@@ -150,14 +148,7 @@ fn two_cubes_glued_on_a_wall_merge_across_the_seam() {
     triangles.extend(ta.iter().filter(|t| !on_wall(t)));
     triangles.extend(tb.iter().filter(|t| !on_wall(t)));
     let owners = vec![0; triangles.len()];
-    let body = facet(
-        &vertices,
-        &triangles,
-        &owners,
-        &options(),
-        Tolerance::default(),
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    let body = facet(&vertices, &triangles, &owners, &options()).unwrap_or_else(|e| panic!("{e}"));
     // The 2 × 1 × 1 box: six faces, the four x = 1 vertices dropped.
     assert_eq!(body.stats.faces, 6);
     assert_eq!(body.brep.vertices.len(), 8);
@@ -213,8 +204,7 @@ fn a_ring_keeps_its_top_as_one_face_with_a_hole() {
         .collect();
     let (v, t) = voxels(&cells);
     let owners = vec![0; t.len()];
-    let body =
-        facet(&v, &t, &owners, &options(), Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let body = facet(&v, &t, &owners, &options()).unwrap_or_else(|e| panic!("{e}"));
     // Top, bottom, four outer walls, four inner walls.
     assert_eq!(body.brep.faces.len(), 10);
     let holed = body
@@ -231,8 +221,7 @@ fn a_ring_keeps_its_top_as_one_face_with_a_hole() {
 fn separate_pieces_become_separate_solids() {
     let (v, t) = voxels(&[[0, 0, 0], [3, 0, 0]]);
     let owners = vec![0; t.len()];
-    let body =
-        facet(&v, &t, &owners, &options(), Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let body = facet(&v, &t, &owners, &options()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(body.brep.solid_regions().len(), 2);
     assert_eq!(body.brep.faces.len(), 12);
 }

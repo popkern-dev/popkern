@@ -386,7 +386,7 @@ pub(crate) fn finish(
     // line-contact intersection served one shell of zero faces,
     // PK-966).
     if result.faces.is_empty() {
-        return Ok(BRep::new(*tolerance));
+        return Ok(BRep::new());
     }
 
     // §12.5 / §7.3: gated post-validation. Run the boolean-specific
@@ -453,7 +453,7 @@ pub(crate) fn finish(
     // decides whether that emptiness is the answer.
     if result.faces.is_empty() {
         certify_empty()?;
-        return Ok(BRep::new(*tolerance));
+        return Ok(BRep::new());
     }
 
     // Debug/the boolean trace topic diagnostics on the SERVED result. This runs

@@ -11,7 +11,7 @@ pub(crate) fn assert_n_gonal_production_route_all_or_nothing(
     radii: &[f64],
     fixture: &str,
 ) {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, 0.8, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, 0.8).unwrap();
     let apex = pick_vertex_with_valence(&pyr, n).expect("n_gonal_pyramid apex");
     let edges = incident_edges(&pyr, apex);
     assert_eq!(edges.len(), radii.len());

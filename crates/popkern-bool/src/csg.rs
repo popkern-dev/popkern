@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn leaf_returns_brep_unchanged() {
         let tol = Tolerance::default();
-        let cube = BRep::unit_cube(tol).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face_count = cube.faces.len();
         let result = csg_eval(CsgNode::Leaf(Box::new(cube)), &tol).unwrap();
         assert_eq!(result.faces.len(), face_count);
@@ -77,10 +77,10 @@ mod tests {
     #[test]
     fn union_of_disjoint_cubes() {
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
@@ -98,10 +98,10 @@ mod tests {
     fn subtraction_of_disjoint_returns_left() {
         // A - B where B is far away = A
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
@@ -120,8 +120,8 @@ mod tests {
         // A is a unit cube, B is a large cube containing A.
         // Intersection = A (6 faces).
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
-        let b = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube().unwrap();
         // Geometry-honest enlargement: vertex translation alone leaves the
         // stored surfaces stale (the classify hit-box gate rightly
         // rejects hits on a surface that no longer matches its face).
@@ -145,16 +145,16 @@ mod tests {
     fn nested_tree_union_then_subtract() {
         // (A ∪ B) - C where all are disjoint
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
             ))
             .unwrap();
-        let c = BRep::unit_cube(tol)
+        let c = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 10.0, 0.0, 0.0,

@@ -203,19 +203,10 @@ pub fn place(scene: &Scene) -> Placed {
     let s = from_matrix(scene.scene);
     let pb = from_matrix(scene.place_b).compose(&Transform3::scale_uniform(scene.b_scale));
     let b_total = s.compose(&pb);
-    // The placed bodies hold the current resolution (a body's model
-    // tolerance is the caller's, `BRep::transform`): the operands' own
-    // outside a scale probe, the probe's scaled one inside it, set before
-    // the transform so its stamps are kept or dropped against it.
-    let at_resolution = |brep: &popkern_core::topology::BRep| {
-        let mut b = brep.clone();
-        b.tolerance = popkern_core::tolerance::Tolerance::default();
-        b
-    };
-    let a = at_resolution(&a_op.brep).transform(&s).expect("place A");
-    let b = at_resolution(&b_op.brep)
-        .transform(&b_total)
-        .expect("place B");
+    // A body has no resolution of its own (FD3): the placed operands read
+    // the current one, the scale probe's inside it.
+    let a = a_op.brep.transform(&s).expect("place A");
+    let b = b_op.brep.transform(&b_total).expect("place B");
     Placed {
         a_mesh: transform_mesh(&a_op.mesh, &s),
         b_mesh: transform_mesh(&b_op.mesh, &b_total),

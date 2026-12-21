@@ -1,5 +1,4 @@
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{BRep, Edge, Face, FaceHandle, HalfEdge, Loop, Vertex, VertexHandle};
 
@@ -15,7 +14,7 @@ use super::*;
 
 #[test]
 fn read_only_snapshot_accepts_existing_support_loop_split_candidate() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let support_face = faces[0];
     let cylinder_face = faces[1];
@@ -50,7 +49,7 @@ fn read_only_snapshot_accepts_existing_support_loop_split_candidate() {
 
 #[test]
 fn executable_continuation_refuses_stale_knowledge_graph() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let support_face = faces[0];
     let cylinder_face = faces[1];
@@ -221,7 +220,7 @@ fn read_only_snapshot_ready_for_boundary_bridge_plan() {
 
 #[test]
 fn read_only_snapshot_refuses_bridge_region_with_one_trim() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let support_face = faces[0];
     let cylinder_face = faces[1];
@@ -259,7 +258,7 @@ fn read_only_snapshot_refuses_bridge_region_with_one_trim() {
 
 #[test]
 fn executable_continuation_defers_outside_outside_plan_without_mutation() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let support_face = faces[0];
     let cylinder_face = faces[1];
@@ -328,7 +327,7 @@ fn trim_plan(build: impl FnOnce(&mut TrimRewriteSubcomplexBuilder)) -> TrimRewri
 }
 
 fn shared_edge_bridge_fixture(clear_surfaces: bool) -> (BRep, TrimRewriteSubcomplexPlan) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     if clear_surfaces {
         for face in brep.faces.values_mut() {
             face.surface = None;
@@ -400,7 +399,7 @@ fn outer_loop_vertices(brep: &BRep, face: FaceHandle) -> Vec<VertexHandle> {
 }
 
 fn two_boundary_quads() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
 
     let first_face = add_boundary_quad(

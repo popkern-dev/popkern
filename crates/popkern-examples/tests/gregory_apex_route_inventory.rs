@@ -253,7 +253,7 @@ impl RouteQuality {
 }
 
 fn mixed_radius_gregory_cube(options: FilletOptions) -> popkern_blend::BlendResult {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges = cube
         .half_edges

@@ -4,8 +4,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn cube(x: f64, y: f64, z: f64, s: f64) -> BRep {
-    let tol = Tolerance::default();
-    BRep::unit_cube(tol)
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale(s, s, s)))
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
@@ -53,7 +52,7 @@ fn a_plug_on_another_surface_is_not_dissolved() {
         None,
     )
     .expect("pocket");
-    let half = BRep::unit_cube(tol)
+    let half = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale(1.0, 1.0, 1.0)))
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, 0.5)))
         .expect("half plug");

@@ -34,6 +34,7 @@ use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip_endpoint_far::project_onto_curve_dense;
@@ -60,7 +61,9 @@ pub(super) fn boundary_coincident_windows(
         return None;
     }
     let other = &other_brep.faces.get(other_face)?.surface.as_ref()?.geometry;
-    let linear = brep_x.tolerance.linear().max(other_brep.tolerance.linear());
+    let linear = Tolerance::default()
+        .linear()
+        .max(Tolerance::default().linear());
     let tolerance = popkern_core::tolerance::Tolerance::default().with_linear(linear);
     let reach = tolerance.linear_reach();
     let (t_min, t_max) = curve.curve_3d.parameter_range();

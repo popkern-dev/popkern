@@ -26,7 +26,7 @@ fn side_face(brep: &BRep) -> popkern_core::topology::FaceHandle {
 #[test]
 fn draft_angle_exactly_at_max_boundary_succeeds() {
     // The check is `angle.abs() > max_angle`, so angle == max should pass.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -46,7 +46,7 @@ fn draft_angle_exactly_at_max_boundary_succeeds() {
 
 #[test]
 fn draft_angle_just_above_max_boundary_fails() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -63,7 +63,7 @@ fn draft_angle_just_above_max_boundary_fails() {
 #[test]
 fn draft_negative_angle_at_max_boundary_succeeds() {
     // Negative angle should also be checked via abs(), so -max_angle passes.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -83,7 +83,7 @@ fn draft_negative_angle_at_max_boundary_succeeds() {
 
 #[test]
 fn draft_with_custom_max_angle() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let custom_max = 0.05; // very small max
     let specs = vec![DraftSpec {
@@ -114,7 +114,7 @@ fn draft_with_custom_max_angle() {
 
 #[test]
 fn draft_with_adjacent_mode_extend_trim() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -136,7 +136,7 @@ fn draft_with_adjacent_mode_extend_trim() {
 
 #[test]
 fn draft_with_adjacent_mode_transition_faces() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -166,7 +166,7 @@ fn draft_with_adjacent_mode_transition_faces() {
 
 #[test]
 fn draft_with_adjacent_mode_extend_trim_with_fallback() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -190,7 +190,7 @@ fn draft_with_adjacent_mode_extend_trim_with_fallback() {
 #[test]
 fn draft_variable_angle_through_full_api() {
     // Exercise AngleVariation::Variable through the full draft_faces pipeline.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let variation = AngleVariation::Variable(vec![(0.0, 0.03), (0.5, 0.06), (1.0, 0.09)]);
     let specs = vec![DraftSpec {
@@ -213,7 +213,7 @@ fn draft_variable_angle_through_full_api() {
 #[test]
 fn draft_variable_angle_two_point_linear() {
     // Two-point variable angle: linear variation from 2 deg to 8 deg.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let variation = AngleVariation::Variable(vec![(0.0, 0.035), (1.0, 0.14)]);
     let specs = vec![DraftSpec {
@@ -235,7 +235,7 @@ fn draft_variable_angle_two_point_linear() {
 fn draft_cylinder_euler_characteristic_preserved() {
     // A proper cylinder has V=2, E=3, F=3 → V-E+F=2.
     // After drafting a cap face, Euler should still hold.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
 
     // Find a cap face (planar) to draft.
     let cap_face = brep
@@ -273,7 +273,7 @@ fn draft_cylinder_euler_characteristic_preserved() {
 #[test]
 fn draft_cylinder_lateral_face_euler_preserved() {
     // Draft the lateral (cylindrical) face and verify Euler.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
 
     let cyl_face = brep
         .faces
@@ -313,7 +313,7 @@ fn draft_cylinder_lateral_face_euler_preserved() {
 
 #[test]
 fn draft_multiple_faces_simultaneously() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Collect two side faces.
     let mut side_faces = Vec::new();
     for (fh, fd) in &brep.faces {
@@ -357,7 +357,7 @@ fn draft_multiple_faces_simultaneously() {
 
 #[test]
 fn draft_with_custom_nurbs_samples() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,

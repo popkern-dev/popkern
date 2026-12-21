@@ -18,6 +18,7 @@
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::{CurveOnEdge, NurbsSurface, Point3, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 use super::hole_commit::HoleCommitError;
@@ -111,7 +112,7 @@ pub fn ruled_fan_cap(
         // here with the measurement.
         crate::geometry::chart::authored_row(
             &surface,
-            &brep.tolerance,
+            &Tolerance::default(),
             (crate::geometry::chart::Axis::V, 0.0),
             None,
         )

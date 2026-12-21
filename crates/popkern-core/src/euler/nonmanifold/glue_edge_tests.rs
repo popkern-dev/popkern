@@ -1,12 +1,7 @@
 use super::*;
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, EdgeHandle, VertexHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -36,8 +31,8 @@ fn edges_between(body: &BRep, a: VertexHandle, b: VertexHandle) -> Vec<EdgeHandl
 /// at (1, 1, 0) and (1, 1, 1) glued. Returns the body, those two
 /// vertices and the two edges between them.
 fn sharing_the_edge(place: Transform3) -> (BRep, [VertexHandle; 2], Vec<EdgeHandle>) {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let other = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let other = BRep::unit_cube()
         .and_then(|c| c.transform(&place))
         .expect("other");
     body.append_body(&other);
@@ -59,9 +54,9 @@ fn sharing_the_edge(place: Transform3) -> (BRep, [VertexHandle; 2], Vec<EdgeHand
 #[test]
 fn two_cubes_glue_along_an_edge_and_come_apart() {
     let apart = {
-        let mut b = BRep::unit_cube(tol()).expect("cube");
+        let mut b = BRep::unit_cube().expect("cube");
         b.append_body(
-            &BRep::unit_cube(tol())
+            &BRep::unit_cube()
                 .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 0.0)))
                 .expect("cube"),
         );
@@ -136,7 +131,7 @@ fn a_glue_whose_faces_cross_declines() {
 /// a run that is the whole ring decline.
 #[test]
 fn bad_edge_glues_decline() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let mut edges = cube.edges.keys();
     let (a, b) = (edges.next().expect("edge"), edges.next().expect("edge"));
     assert_eq!(

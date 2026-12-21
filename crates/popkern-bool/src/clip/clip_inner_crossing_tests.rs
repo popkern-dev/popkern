@@ -21,16 +21,15 @@ fn plate_and_pin(tol: Tolerance) -> (BRep, BRep) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         4.0,
-        tol,
     )
     .expect("plate");
-    let window = BRep::cylinder(5.0, 6.0, tol)
+    let window = BRep::cylinder(5.0, 6.0)
         .expect("window")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("through");
     let plate =
         crate::boolean(BoolOperation::Subtraction, plate, window, tol, None).expect("window");
-    let pin = BRep::cylinder(1.6, 6.0, tol)
+    let pin = BRep::cylinder(1.6, 6.0)
         .expect("pin")
         .transform(&Transform3::translation(5.0 - 1.6 + DEPTH, 0.0, -1.0))
         .expect("proud of the wall");
@@ -99,7 +98,7 @@ fn a_ball_crossing_the_rim_of_two_joined_balls_serves_at_every_turn() {
     use popkern_core::geometry::PortableMath;
     let tol = Tolerance::default();
     let ball = |r: f64, at: Vec3, turn: f64| {
-        BRep::sphere(r, tol)
+        BRep::sphere(r)
             .expect("ball")
             .transform(&Transform3::rotation_x(turn))
             .expect("turned")

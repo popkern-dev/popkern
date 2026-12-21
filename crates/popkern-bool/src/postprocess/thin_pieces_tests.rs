@@ -7,15 +7,14 @@ use super::*;
 /// A unit cube and a slab `thickness` wide glued at the cube's corner
 /// (1, 1, 1): one general body, two shells touching at a vertex.
 fn cube_and_slab_at_a_corner(thickness: f64) -> BRep {
-    let tol = Tolerance::default();
-    let mut body = BRep::unit_cube(tol).expect("cube");
+    let mut body = BRep::unit_cube().expect("cube");
     let pts = [
         Point3::new(1.0, 1.0, 1.0),
         Point3::new(2.0, 1.0, 1.0),
         Point3::new(2.0, 1.0 + thickness, 1.0),
         Point3::new(1.0, 1.0 + thickness, 1.0),
     ];
-    let slab = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 1.0, tol).expect("slab");
+    let slab = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("slab");
     body.append_body(&slab);
     let corner: Vec<_> = body
         .vertices

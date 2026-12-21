@@ -174,12 +174,12 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     /// Helper: build a cube via mvfs + mev + mef + extrude.
     fn make_cube() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn mvfs_only_passes_euler_poincare() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         // V=1, E=0, F=1, L=1, S=1 => 1 - 0 + 1 - (1 - 1) = 2 = 2*1
         assert!(brep.validate_euler_poincare().is_ok());
@@ -212,7 +212,7 @@ mod tests {
 
     #[test]
     fn mvfs_plus_mev_passes_euler_poincare() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let _mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn corrupted_counts_fail_euler_poincare() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         // Remove the face but keep vertex — breaks Euler-Poincaré
         brep.faces.remove(mvfs.face);

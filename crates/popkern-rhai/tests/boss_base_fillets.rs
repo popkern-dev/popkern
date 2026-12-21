@@ -24,7 +24,7 @@ fn served_volume(source: &str) -> f64 {
     let part = model.to_part().expect("part");
     let brep = part.brep();
     assert!(brep.validate().is_ok(), "{:?}", brep.validate());
-    popkern_measure::body_volume(brep, &brep.tolerance).expect("volume")
+    popkern_measure::body_volume(brep).expect("volume")
 }
 
 fn rib_loop(r: f64, fillet: bool) -> String {

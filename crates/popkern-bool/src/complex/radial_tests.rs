@@ -9,7 +9,6 @@ use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::super::ids::{EdgeId, FinId};
@@ -53,7 +52,7 @@ fn fan(
     b: Point3,
     sheets: &[Sheet],
 ) -> (BRep, CellComplex, Vec<FinId>) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut brep = BRep::unit_cube().expect("cube");
     let handles: Vec<_> = brep.faces.keys().collect();
     assert!(sheets.len() <= handles.len());
     let mut c = CellComplex::new(1);

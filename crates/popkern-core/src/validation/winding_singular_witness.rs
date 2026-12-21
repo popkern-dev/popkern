@@ -24,6 +24,7 @@
 
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 /// Interior samples per boundary edge searched for the far point.
@@ -46,7 +47,8 @@ impl BRep {
         // side is read in v). Read by the normal's length against the
         // loop's median, a fixed fraction of the radius off the pole read
         // as the pole whatever the scale.
-        let descriptor = crate::geometry::chart::ChartDescriptor::of(surface, &self.tolerance);
+        let descriptor =
+            crate::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
         let mut samples = Vec::new();
         for &he in &members {
             samples.extend(self.half_edge_uv_samples(he, surface).ok()?);
@@ -57,7 +59,7 @@ impl BRep {
                 crate::geometry::chart::ops::singular_point_near(
                     &descriptor,
                     &surface.point_at(u, v),
-                    self.tolerance.linear(),
+                    Tolerance::default().linear(),
                 )
             })
             .filter(|(_, collapses_u)| *collapses_u)
@@ -97,7 +99,7 @@ impl BRep {
                 curve.geometry.point_at(curve.t_start),
                 curve.geometry.point_at(curve.t_end),
             );
-            let forward = if a.distance_to(&b) <= self.tolerance.linear() {
+            let forward = if a.distance_to(&b) <= Tolerance::default().linear() {
                 edge.half_edge == he
             } else {
                 let o = self.vertices.get(h.origin)?.position;
@@ -140,7 +142,7 @@ impl BRep {
         let step = curve.point_at(t + dt) - p;
         let tangent = step.normalized()?;
         let normal = surface.normal_at(u, v).normalized()? * if orientation { 1.0 } else { -1.0 };
-        let reach = step.length().max(self.tolerance.linear());
+        let reach = step.length().max(Tolerance::default().linear());
         let (_, v_left) = surface.closest_point(&(p + normal.cross(&tangent) * reach))?;
         // The left step's run along v, in space.
         let along_v = (v_left - v).abs() * surface.partial_v(u, v).length();

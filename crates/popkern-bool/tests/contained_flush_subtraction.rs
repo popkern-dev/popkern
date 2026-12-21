@@ -16,7 +16,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn block(lo: (f64, f64, f64), size: f64, place: &Transform3) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(size))
         .expect("scales")

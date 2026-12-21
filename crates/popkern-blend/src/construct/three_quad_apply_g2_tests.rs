@@ -30,7 +30,7 @@ use super::test_helpers::{assert_logical_gregory_corner, rectangular_gregory_cor
 
 #[test]
 fn r8_c8b_boundary_normal_curvature_deviation_gregory_wins() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -239,7 +239,7 @@ fn r8_c8b_cross_fixture_gregory_equal_or_better() {
 /// sweep, we want to see the numbers and decide. The caller's
 /// assertion handles the pass/fail gate.
 fn measure_scorecard(radii: &[f64; 3]) -> (f64, f64) {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

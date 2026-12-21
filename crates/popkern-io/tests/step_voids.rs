@@ -41,11 +41,11 @@ fn document_with_body(brep: BRep) -> StepDocument {
 /// A 3-cube with a unit-cube cavity at (1, 1, 1).
 fn hollow_cube() -> BRep {
     let tol = Tolerance::default();
-    let outer = BRep::unit_cube(tol)
+    let outer = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::scale_uniform(3.0))
         .unwrap();
-    let inner = BRep::unit_cube(tol)
+    let inner = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(1.0, 1.0, 1.0))
         .unwrap();

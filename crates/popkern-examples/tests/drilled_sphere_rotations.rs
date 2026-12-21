@@ -62,10 +62,10 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
     });
     for (turn, tilt) in across.chain(along) {
         for (name, r) in rotations() {
-            let ball = BRep::sphere(0.5, tol)
+            let ball = BRep::sphere(0.5)
                 .and_then(|s| s.transform(&r))
                 .expect("sphere");
-            let bore = BRep::cylinder(0.2, 2.0, tol)
+            let bore = BRep::cylinder(0.2, 2.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
                 .and_then(|c| c.transform(&tilt))
                 .and_then(|c| c.transform(&r))

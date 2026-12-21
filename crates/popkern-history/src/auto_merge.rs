@@ -318,7 +318,7 @@ impl CutWitness {
     /// round it): only the volumes tell those apart. A tool with no
     /// named faces is never judged, nor is a body whose volume cannot
     /// be measured.
-    fn removed_nothing(&self, result: &BRep, tolerance: &Tolerance) -> bool {
+    fn removed_nothing(&self, result: &BRep, _tolerance: &Tolerance) -> bool {
         if self.tool_faces.is_empty()
             || result.solid_regions().len() < self.host.solid_regions().len()
         {
@@ -339,8 +339,8 @@ impl CutWitness {
             return true;
         }
         match (
-            popkern_measure::body_volume(&self.host, tolerance),
-            popkern_measure::body_volume(result, tolerance),
+            popkern_measure::body_volume(&self.host),
+            popkern_measure::body_volume(result),
         ) {
             // Relative to the body: a measurement's own error is far
             // below it, any cut a user means is far above it.

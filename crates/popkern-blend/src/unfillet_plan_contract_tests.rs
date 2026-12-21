@@ -23,8 +23,8 @@ fn bore_rim_fillet() -> (BRep, popkern_core::topology::FaceHandle) {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -173,8 +173,7 @@ fn unfillet_plan_open_curved_support_declines_with_named_class() {
     // support kind and the record route, and must NOT use planning
     // labels.
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(0.5, 1.0, tol).unwrap();
+    let cyl = BRep::cylinder(0.5, 1.0).unwrap();
     let face = cyl
         .faces
         .iter()

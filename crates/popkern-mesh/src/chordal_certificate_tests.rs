@@ -1,15 +1,13 @@
 use super::*;
 use crate::{TessellationOptions, tessellate};
-use popkern_core::tolerance::Tolerance;
 
 fn primitives() -> Vec<(&'static str, BRep)> {
-    let tol = Tolerance::default();
     vec![
-        ("cube", BRep::unit_cube(tol).expect("cube")),
-        ("cylinder", BRep::cylinder(1.0, 2.0, tol).expect("cylinder")),
-        ("cone", BRep::cone(1.0, 2.0, tol).expect("cone")),
-        ("sphere", BRep::sphere(1.5, tol).expect("sphere")),
-        ("torus", BRep::torus(3.0, 1.0, tol).expect("torus")),
+        ("cube", BRep::unit_cube().expect("cube")),
+        ("cylinder", BRep::cylinder(1.0, 2.0).expect("cylinder")),
+        ("cone", BRep::cone(1.0, 2.0).expect("cone")),
+        ("sphere", BRep::sphere(1.5).expect("sphere")),
+        ("torus", BRep::torus(3.0, 1.0).expect("torus")),
     ]
 }
 
@@ -82,7 +80,7 @@ fn spheres_mesh_within_the_chord_at_every_scale() {
     let options = TessellationOptions::default();
     let mut failures = Vec::new();
     for r in [0.05, 0.3, 10.0] {
-        let brep = BRep::sphere(r, Tolerance::default()).expect("sphere");
+        let brep = BRep::sphere(r).expect("sphere");
         let mesh = tessellate(&brep, &options).expect("mesh");
         let cert = chordal_certificate(&brep, &mesh, options.chord_height);
         let truth = sampled(&brep, &mesh);
@@ -148,7 +146,7 @@ fn primitive_meshes_certify_and_their_bounds_cover_the_sampled_deviation() {
 fn a_coarse_mesh_is_proven_to_exceed_a_tight_tolerance() {
     // The cylinder at the default chord height, certified against a
     // tolerance a hundred times tighter: proven bounds, above it.
-    let brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let options = TessellationOptions::default();
     let mesh = tessellate(&brep, &options).expect("mesh");
     let cert = chordal_certificate(&brep, &mesh, options.chord_height / 100.0);
@@ -159,7 +157,7 @@ fn a_coarse_mesh_is_proven_to_exceed_a_tight_tolerance() {
 
 #[test]
 fn a_moved_vertex_raises_the_bound_by_its_offset() {
-    let brep = BRep::sphere(1.5, Tolerance::default()).expect("sphere");
+    let brep = BRep::sphere(1.5).expect("sphere");
     let options = TessellationOptions::default();
     let mut mesh = tessellate(&brep, &options).expect("mesh");
     let base = chordal_certificate(&brep, &mesh, options.chord_height).worst();
@@ -182,7 +180,7 @@ fn a_moved_vertex_raises_the_bound_by_its_offset() {
 #[cfg(feature = "parallel")]
 #[test]
 fn thread_count_does_not_change_the_certificate() {
-    let brep = BRep::torus(3.0, 1.0, Tolerance::default()).expect("torus");
+    let brep = BRep::torus(3.0, 1.0).expect("torus");
     let options = TessellationOptions::default();
     let mesh = tessellate(&brep, &options).expect("mesh");
     let at = |threads: usize| {

@@ -6,7 +6,6 @@ use crate::feature_primitive::{PrimitiveDesc, PrimitiveFrame, PrimitiveShape};
 use crate::feature_sketch::AnalyticSketchDesc;
 use crate::feature_transform::RigidMotionDesc;
 use crate::pattern::MirrorPlaneDesc;
-use popkern_core::tolerance::Tolerance;
 
 const K: f64 = 1e-3;
 
@@ -208,7 +207,7 @@ fn literal_points_axes_and_setbacks_scale() {
 /// millimetre one at the kernel's tolerance.
 #[test]
 fn a_raw_body_scales_as_a_body() {
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
     let Feature::RawBody { snapshot, .. } = migrated(Feature::RawBody {
         snapshot: Box::new(cube),
         origin: crate::feature_snapshot::SnapshotOrigin::Polyhedron,

@@ -36,12 +36,12 @@ use crate::vertex_classifier::{VertexBlendClassification, classify_vertex_blend}
 /// notch edges (the saddle vertex we test against).
 fn build_notched_cube() -> Option<(BRep, popkern_core::topology::VertexHandle)> {
     let tol = Tolerance::default();
-    let unit = BRep::unit_cube(tol).expect("unit cube");
+    let unit = BRep::unit_cube().expect("unit cube");
     // Notch: unit cube scaled by 0.6 then translated by (0.6, 0.6, 0.6).
     let scale = Transform3::scale_uniform(0.6);
     let translate = Transform3::translation(0.6, 0.6, 0.6);
     let notch_transform = translate.compose(&scale);
-    let notch_raw = BRep::unit_cube(tol).expect("unit cube for notch");
+    let notch_raw = BRep::unit_cube().expect("unit cube for notch");
     let notch = notch_raw.transform(&notch_transform).ok()?;
     let notched = subtraction(unit, notch, tol, None).ok()?;
 

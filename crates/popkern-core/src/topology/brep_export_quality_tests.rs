@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::{Point3, SurfaceGeometry, SurfaceOnFace, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{
     BRep, Edge, EdgeHandle, Face, FaceHandle, FaceSides, HalfEdge, HalfEdgeHandle, Loop,
@@ -62,7 +61,7 @@ fn export_quality_reports_missing_edge_curves_when_required() {
 
 #[test]
 fn export_quality_blocks_wrong_face_trim_authority() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces = brep.faces.keys().take(2).collect::<Vec<_>>();
     let source_loop = brep.faces[faces[0]].outer_loop;
     brep.faces[faces[1]].outer_loop = source_loop;
@@ -158,7 +157,7 @@ fn export_quality_artifact_lists_boundary_edges_deterministically() {
 
 #[test]
 fn export_quality_accepts_closed_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = analyze_brep_export_quality(&brep, options(BrepTopologyOutputPolicy::ClosedShell));
 
     assert_eq!(report.readiness, BrepExportReadiness::Ready);
@@ -173,7 +172,7 @@ fn export_quality_accepts_closed_cube() {
 
 #[test]
 fn export_quality_blocks_stale_pcurves_when_tolerance_is_required() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     brep.half_edges[half_edge].pcurve = Some(Pcurve::linear((10.0, 10.0), (11.0, 10.0), 0.0, 1.0));
 
@@ -193,7 +192,7 @@ fn export_quality_blocks_stale_pcurves_when_tolerance_is_required() {
 fn export_quality_blocks_edge_curve_off_adjacent_surface() {
     use crate::geometry::curve::{CurveEval, CurveOnEdge};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let curve = brep.edges[edge].curve.as_ref().unwrap();
     let offset = Vec3::new(0.11, 0.07, 0.13);
@@ -217,7 +216,7 @@ fn export_quality_blocks_edge_curve_off_adjacent_surface() {
 }
 
 fn single_square_sheet() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let square = add_square(
         &mut brep,
@@ -234,7 +233,7 @@ fn single_square_sheet() -> BRep {
 }
 
 fn collapsed_trim_sheet() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let vertex = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
@@ -363,7 +362,7 @@ fn add_square(brep: &mut BRep, shell: FaceSides, points: [Point3; 4]) -> SquareH
 /// serving gap is pinned by the owning campaign's census gates).
 #[test]
 fn export_quality_records_surfaceless_faces() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     brep.faces[face].surface = None;
 

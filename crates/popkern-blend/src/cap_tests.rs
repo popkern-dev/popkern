@@ -228,7 +228,7 @@ fn open_cap_leaves_edge_geometry_caps_none() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -259,7 +259,7 @@ fn flat_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -296,7 +296,7 @@ fn rounded_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -334,7 +334,7 @@ fn tangent_match_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -370,7 +370,7 @@ fn user_defined_cap_kind_falls_back_to_none() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];

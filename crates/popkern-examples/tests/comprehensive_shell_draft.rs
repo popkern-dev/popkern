@@ -119,7 +119,7 @@ fn find_side_faces(brep: &BRep, pull_dir: Vec3) -> Vec<popkern_core::topology::F
 
 #[test]
 fn t35_shell_cube_no_removal() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let result = shell(
         &cube,
         0.1,
@@ -141,7 +141,7 @@ fn t35_shell_cube_no_removal() {
 
 #[test]
 fn t36_shell_cube_one_face_removed() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face_to_remove = cube.faces.keys().next().unwrap();
     let result = shell(
         &cube,
@@ -171,7 +171,7 @@ fn t36_shell_cube_one_face_removed() {
 
 #[test]
 fn t37_shell_cube_inward_outward_midplane() {
-    let cube_orig = BRep::unit_cube(tol()).unwrap();
+    let cube_orig = BRep::unit_cube().unwrap();
     for direction in [
         ShellDirection::Inward,
         ShellDirection::Outward,
@@ -208,7 +208,7 @@ fn t37_shell_cube_inward_outward_midplane() {
 
 #[test]
 fn t38_offset_solid_grows_cube() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let result = offset_solid(&cube, 0.1, &ShellOptions::default(), tol()).unwrap();
     let brep = &result.brep;
     // Minkowski-faithful default (PK-325): the rounded box.
@@ -235,7 +235,7 @@ fn t38_offset_solid_grows_cube() {
 
 #[test]
 fn t39_offset_solid_shrinks_cube() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let result = offset_solid(&cube, -0.1, &ShellOptions::default(), tol()).unwrap();
     let brep = &result.brep;
     assert_eq!(brep.faces.len(), 6, "offset should keep 6 faces");
@@ -259,7 +259,7 @@ fn t39_offset_solid_shrinks_cube() {
 
 #[test]
 fn t40_shell_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = shell(
         &cube,
@@ -279,7 +279,7 @@ fn t40_shell_step_roundtrip() {
 
 #[test]
 fn t41_draft_one_side_face() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
     let result = draft_face(
@@ -312,7 +312,7 @@ fn t41_draft_one_side_face() {
 
 #[test]
 fn t42_draft_all_side_faces() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let side_faces = find_side_faces(&cube, pull);
     assert_eq!(side_faces.len(), 4, "unit cube has 4 side faces");
@@ -341,7 +341,7 @@ fn t42_draft_all_side_faces() {
 
 #[test]
 fn t43_draft_with_parting_line() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let parting = PartingLine::Plane {
         origin: popkern_core::geometry::Point3::new(0.5, 0.5, 0.5),
@@ -370,7 +370,7 @@ fn t43_draft_with_parting_line() {
 
 #[test]
 fn t44_draft_preserves_euler() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
     let result = draft_face(
@@ -388,7 +388,7 @@ fn t44_draft_preserves_euler() {
 
 #[test]
 fn t45_draft_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
     let result = draft_face(

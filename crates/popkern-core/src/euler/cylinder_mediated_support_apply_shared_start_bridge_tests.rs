@@ -4,7 +4,6 @@ use crate::euler::{
     CylinderMediatedSupportContinuationSegmentRequirement,
 };
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, EdgeHandle, Face, HalfEdge, HalfEdgeHandle, Loop, Vertex};
 
@@ -41,7 +40,7 @@ struct SharedStartCrossLoopFixture {
 }
 
 fn shared_start_cross_loop_fixture() -> SharedStartCrossLoopFixture {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let first = add_boundary_polygon(
         &mut brep,

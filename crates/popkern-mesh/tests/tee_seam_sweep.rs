@@ -21,7 +21,7 @@ const YB: f64 = -45.0;
 fn disc(seam_deg: f64) -> BRep {
     // BRep::cylinder runs along +z with its seam at +x: turn z to -y
     // (rotation about x by +90°), then spin the seam about y.
-    let rod = BRep::cylinder(RF, 12.0, Tolerance::default()).expect("disc");
+    let rod = BRep::cylinder(RF, 12.0).expect("disc");
     let t = Transform3::translation(0.0, -1.0, 0.0)
         .compose(&Transform3::rotation_y(-seam_deg.to_radians()))
         .compose(&Transform3::rotation_x(std::f64::consts::FRAC_PI_2));
@@ -31,7 +31,7 @@ fn disc(seam_deg: f64) -> BRep {
 /// The boss: radius RB, axis through (0, YB, 0), entering from azimuth
 /// `deg` and ending on the disc's axis.
 fn boss(deg: f64) -> BRep {
-    let rod = BRep::cylinder(RB, 90.0, Tolerance::default()).expect("boss");
+    let rod = BRep::cylinder(RB, 90.0).expect("boss");
     // Along +z from z = 0..90; turn +z to point from azimuth `deg`
     // toward the axis, then lift to y = YB.
     let t = Transform3::translation(0.0, YB, 0.0)

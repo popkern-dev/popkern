@@ -1,6 +1,5 @@
 use super::nearest_branch_delta;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
@@ -43,7 +42,7 @@ fn polyline_pcurve_keeps_curved_samples_as_polyline() {
 
 #[test]
 fn reconcile_is_a_no_op_on_non_periodic_faces() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let faces: Vec<_> = cube.faces.keys().collect();
     for face in faces {
         assert!(!cube.reconcile_periodic_pcurve_branches(face));

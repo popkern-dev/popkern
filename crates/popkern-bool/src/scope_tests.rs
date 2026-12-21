@@ -10,7 +10,7 @@ use super::{active_scope, scope_violation};
 use crate::error::BoolOperation;
 use crate::merge::graph::Operand;
 
-fn slot(k: usize, tol: Tolerance) -> BRep {
+fn slot(k: usize) -> BRep {
     let a = std::f64::consts::TAU * k as f64 / 64.0;
     let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
     let pts = [
@@ -19,18 +19,17 @@ fn slot(k: usize, tol: Tolerance) -> BRep {
         Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
         Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
     ];
-    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot prism")
+    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
 }
 
 #[test]
 fn the_last_slot_cut_touches_three_faces_and_carries_the_rest() {
     let tol = Tolerance::default();
-    let mut body = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        body = crate::boolean(BoolOperation::Subtraction, body, slot(k, tol), tol, None)
-            .expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot");
     }
-    let tool = slot(63, tol);
+    let tool = slot(63);
     let hits = crate::intersect::find_intersections(&body, &tool, &tol).expect("intersections");
     let scope = active_scope(&body, &hits.aabbs_a, &hits.aabbs_b, 10.0 * tol.linear());
     assert_eq!(
@@ -79,12 +78,11 @@ fn the_last_slot_cut_touches_three_faces_and_carries_the_rest() {
 #[test]
 fn the_scoped_merge_assembles_the_unscoped_body() {
     let tol = Tolerance::default();
-    let mut body = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        body = crate::boolean(BoolOperation::Subtraction, body, slot(k, tol), tol, None)
-            .expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot");
     }
-    let tool = slot(63, tol);
+    let tool = slot(63);
     let hits = crate::intersect::find_intersections(&body, &tool, &tol).expect("intersections");
     let scope = active_scope(&body, &hits.aabbs_a, &hits.aabbs_b, 10.0 * tol.linear());
     let merge_by = |s: Option<&super::ActiveScope>, source| {
@@ -161,10 +159,9 @@ fn a_far_hole_rim_bounds_the_scope() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        tol,
     )
     .expect("block");
-    let pocket = BRep::cylinder(0.3, 1.0, tol)
+    let pocket = BRep::cylinder(0.3, 1.0)
         .expect("pocket")
         .transform(&popkern_core::geometry::transform::Transform3::translation(
             0.0, 0.0, 0.5,
@@ -214,10 +211,9 @@ fn a_far_hole_rim_bounds_the_scope() {
 #[test]
 fn the_disc_as_tool_carries_its_far_holes() {
     let tol = Tolerance::default();
-    let mut disc = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let mut disc = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        disc = crate::boolean(BoolOperation::Subtraction, disc, slot(k, tol), tol, None)
-            .expect("slot");
+        disc = crate::boolean(BoolOperation::Subtraction, disc, slot(k), tol, None).expect("slot");
     }
     let boss = BRep::prism(
         &[
@@ -228,7 +224,6 @@ fn the_disc_as_tool_carries_its_far_holes() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         2.0,
-        tol,
     )
     .expect("boss");
     let op = BoolOperation::Union;

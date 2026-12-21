@@ -18,16 +18,15 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 fn scene(scale: f64, r: f64, at: (f64, f64), lift: f64, place: &Transform3) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let turn =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 1.0)
             .expect("axis");
     let s = Transform3::scale(scale, scale, scale);
-    let cube = BRep::unit_cube(tol)
+    let cube = BRep::unit_cube()
         .and_then(|b| b.transform(&s))
         .and_then(|b| b.transform(place))
         .expect("cube");
-    let ball = BRep::sphere(r * scale, tol)
+    let ball = BRep::sphere(r * scale)
         .and_then(|b| b.transform(&turn))
         .and_then(|b| {
             b.transform(&Transform3::translation(

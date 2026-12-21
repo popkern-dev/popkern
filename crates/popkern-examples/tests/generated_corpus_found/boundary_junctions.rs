@@ -253,7 +253,7 @@ fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
     let placed = super::generated_corpus::scene::place(&scene);
     let tol = popkern_core::tolerance::Tolerance::default();
     let volume =
-        |b: &popkern_core::topology::BRep| popkern_measure::body_volume(b, &tol).expect("a volume");
+        |b: &popkern_core::topology::BRep| popkern_measure::body_volume(b).expect("a volume");
     let mut sum = 0.0;
     for op in [BoolOperation::Union, BoolOperation::Intersection] {
         let r = boolean(op, placed.a.clone(), placed.b.clone(), tol, None)

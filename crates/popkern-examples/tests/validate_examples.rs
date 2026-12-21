@@ -86,8 +86,8 @@ fn build_boolean_showcase() -> BRep {
     use popkern_core::geometry::Transform3;
 
     let tol = tol();
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let hole = BRep::cylinder(0.2, 2.0, tol).expect("cylinder");
+    let cube = BRep::unit_cube().expect("cube");
+    let hole = BRep::cylinder(0.2, 2.0).expect("cylinder");
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("translate");
@@ -218,7 +218,7 @@ fn build_fillet_showcase() -> BRep {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 
     let tol = tol();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edges: Vec<_> = cube.edges.keys().collect();
     let specs: Vec<FilletSpec> = edges
         .iter()
@@ -308,7 +308,7 @@ fn build_drafted_mold() -> BRep {
     use popkern_draft::{NeutralReference, draft_face};
 
     let tol = tol();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
 
     let pull_dir = Vec3::new(0.0, 0.0, 1.0);
     let face = cube
@@ -391,7 +391,7 @@ fn build_shelled_box() -> BRep {
     use popkern_shell::{ShellDirection, ShellOptions, shell};
 
     let tol = tol();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face_to_remove = cube.faces.keys().next().expect("cube has faces");
 
     shell(

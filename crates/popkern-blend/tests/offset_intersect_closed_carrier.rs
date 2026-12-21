@@ -22,14 +22,14 @@ use popkern_core::topology::{BRep, EdgeHandle};
 /// The seam-straddling boss-on-wall union and its plane × cylinder
 /// chain pieces (edges on the wall between the caps).
 fn boss_on_wall_chain(tol: Tolerance) -> (BRep, Vec<EdgeHandle>) {
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let outline = [
         Point3::new(0.6, -0.25, 0.75),
         Point3::new(1.3, -0.25, 0.75),
         Point3::new(1.3, 0.25, 0.75),
         Point3::new(0.6, 0.25, 0.75),
     ];
-    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).expect("prism");
+    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).expect("prism");
     let united = popkern_bool::union(cyl, boss, tol, None).expect("union");
     let kind = |brep: &BRep, f| {
         brep.faces[f]

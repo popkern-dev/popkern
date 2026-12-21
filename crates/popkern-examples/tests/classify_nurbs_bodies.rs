@@ -9,6 +9,7 @@
 
 use popkern_bool::{PointClassification, point_in_solid_final};
 use popkern_core::geometry::{Point3, Transform3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn script(source: &str, label: &str) -> BRep {
@@ -33,7 +34,7 @@ fn turn() -> Transform3 {
 fn classify(body: &BRep, p: Point3) -> PointClassification {
     let boxes = popkern_bool::face_bounding_boxes(body);
     let p = turn().apply_point(&p);
-    point_in_solid_final(&p, body, &boxes, &body.tolerance).expect("classifies")
+    point_in_solid_final(&p, body, &boxes, &Tolerance::default()).expect("classifies")
 }
 
 /// The revolved vase of the corpus's R kind: a spline profile turned
@@ -94,8 +95,8 @@ fn points_in_a_revolved_nurbs_body_classify_inside_across_its_seam() {
                     continue;
                 }
                 let p = place.apply_point(&Point3::new(x, y, z));
-                let c =
-                    point_in_solid_final(&p, &body, &boxes, &body.tolerance).expect("classifies");
+                let c = point_in_solid_final(&p, &body, &boxes, &Tolerance::default())
+                    .expect("classifies");
                 if c != PointClassification::Inside {
                     wrong.push((p, c));
                 }

@@ -190,7 +190,7 @@ pub fn assembly_two_dimples() -> Result<Vec<u8>, FixtureError> {
 pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "two_boxes_one_body";
     let a = cube_10(NAME)?;
-    let b = kernel(NAME, BRep::unit_cube(Tolerance::default()))?;
+    let b = kernel(NAME, BRep::unit_cube())?;
     let b = kernel(NAME, b.transform(&Transform3::scale_uniform(2.0 * MM)))?;
     let b = Part::from_brep(b, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
@@ -222,7 +222,7 @@ fn kernel<T, E: std::fmt::Display>(
 
 /// A 10 mm cube at the origin.
 fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
-    let cube = kernel(fixture, BRep::unit_cube(Tolerance::default()))?;
+    let cube = kernel(fixture, BRep::unit_cube())?;
     kernel(
         fixture,
         cube.transform(&Transform3::scale_uniform(10.0 * MM)),
@@ -253,10 +253,7 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
     const NAME: &str = "block_two_bores";
     let mut body = cube_10(NAME)?;
     for x in [2.5, 7.5] {
-        let drill = kernel(
-            NAME,
-            BRep::cylinder(1.5 * MM, 20.0 * MM, Tolerance::default()),
-        )?;
+        let drill = kernel(NAME, BRep::cylinder(1.5 * MM, 20.0 * MM))?;
         let drill = kernel(
             NAME,
             drill.transform(&Transform3::translation(x * MM, 5.0 * MM, -5.0 * MM)),
@@ -274,7 +271,7 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
 /// spherical face.
 pub fn block_dimple() -> Result<Part, FixtureError> {
     const NAME: &str = "block_dimple";
-    let sphere = kernel(NAME, BRep::sphere(3.0 * MM, Tolerance::default()))?;
+    let sphere = kernel(NAME, BRep::sphere(3.0 * MM))?;
     let sphere = kernel(
         NAME,
         sphere.transform(&Transform3::translation(5.0 * MM, 5.0 * MM, 11.0 * MM)),

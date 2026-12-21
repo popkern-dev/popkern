@@ -165,12 +165,12 @@ mod tests {
         ResourceConflictKind,
     };
     use crate::geometry::Point3;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn overlap_classification_detects_shared_start() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let loop_ = brep.loops.keys().next().expect("cube has a loop");
         let first = brep.loops[loop_].half_edge;
         let second = brep.half_edges[first].next;
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn overlap_classification_detects_already_boundary_overlap() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let loop_ = brep.loops.keys().next().expect("cube has a loop");
         let first = brep.loops[loop_].half_edge;
         let second = brep.half_edges[first].next;
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn overlap_classification_distinguishes_paired_side_exposure() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let vertex = brep.vertices.keys().next().expect("cube has vertices");
         let outgoing = brep.vertices[vertex].outgoing;
         let spur = brep

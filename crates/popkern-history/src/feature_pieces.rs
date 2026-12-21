@@ -72,7 +72,7 @@ pub(crate) fn select_pieces(
         PieceRule::Largest(n) => {
             let mut by_volume: Vec<(usize, f64)> = (0..count)
                 .map(|i| {
-                    let v = popkern_measure::body_volume(pieces[i], tolerance).unwrap_or(0.0);
+                    let v = popkern_measure::body_volume(pieces[i]).unwrap_or(0.0);
                     (i, v)
                 })
                 .collect();

@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn pipeline_on_valid_cube_is_noop() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let result = run_pipeline(&mut brep, &options).unwrap();
         assert_eq!(result.defects_before, 0);
@@ -307,7 +307,7 @@ mod tests {
 
     #[test]
     fn pipeline_on_empty_brep_succeeds() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let options = HealOptions::new(Tolerance::default());
         let result = run_pipeline(&mut brep, &options).unwrap();
         assert_eq!(result.defects_before, 0);
@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn pipeline_conservative_on_valid_cube() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions {
             strategy: HealStrategy::Conservative,
             ..HealOptions::new(Tolerance::default())
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn heal_result_iterations_at_least_one() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let result = run_pipeline(&mut brep, &options).unwrap();
         assert!(
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn pipeline_max_iterations_respected() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions {
             max_iterations: 1,
             ..HealOptions::new(Tolerance::default())
@@ -351,7 +351,7 @@ mod tests {
 
     #[test]
     fn convergence_status_converged_on_zero_defects() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let result = run_pipeline(&mut brep, &options).unwrap();
         // A valid cube has 0 defects, so the pipeline converges immediately.
@@ -361,7 +361,7 @@ mod tests {
 
     #[test]
     fn convergence_status_on_empty_brep() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let options = HealOptions::new(Tolerance::default());
         let result = run_pipeline(&mut brep, &options).unwrap();
         assert_eq!(result.convergence, ConvergenceStatus::Converged);

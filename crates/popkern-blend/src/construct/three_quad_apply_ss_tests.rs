@@ -30,7 +30,7 @@ use super::test_helpers::{assert_logical_gregory_corner, rectangular_gregory_cor
 /// machine precision.
 #[test]
 fn item3_shirman_sequin_spoke_wise_g1_residual() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -188,7 +188,7 @@ fn item3_shirman_sequin_spoke_wise_g1_residual() {
 fn item3_gregory_spoke_normal_agreement_diagnostic() {
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -281,7 +281,7 @@ fn item3_gregory_spoke_normal_agreement_diagnostic() {
 /// the three-quad decomposition through the quintic path.
 #[test]
 fn item1_deg5_dispatch_produces_quintic_sub_patches() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -354,7 +354,7 @@ fn item1_deg5_dispatch_produces_quintic_sub_patches() {
 /// this gate.
 #[test]
 fn item3_reflection_line_continuity_canary() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

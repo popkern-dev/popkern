@@ -6,7 +6,6 @@
 //!   boundary-first path and meshed open (clevis21.stp's drill-point
 //!   circles).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate, welded_open_edges};
 
@@ -18,7 +17,7 @@ fn a_cylinder_thinner_than_the_chord_height_meshes_watertight() {
         0.45 * options.chord_height,
         2.0 * options.chord_height,
     ] {
-        let pin = BRep::cylinder(radius, 0.05, Tolerance::default()).expect("cylinder");
+        let pin = BRep::cylinder(radius, 0.05).expect("cylinder");
         let mesh = tessellate(&pin, &options).expect("mesh");
         assert_eq!(welded_open_edges(&mesh), 0, "radius {radius}");
         assert!(

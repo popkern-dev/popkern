@@ -208,7 +208,6 @@ fn the_near_tangent_cap_casting_serves_through_the_rim_extreme() {
 #[test]
 #[ignore = "known gap: PK-1428 the near-tangent cap casting at the 1e-8 resolution"]
 fn the_cap_on_the_ring_extreme_touches_itself() {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let mut failures = Vec::new();
     // At the extreme, a tolerance short, and a ten-thousandth of a
     // tolerance inside that. (Closer than the ring arc's own placement,
@@ -253,7 +252,7 @@ fn the_cap_on_the_ring_extreme_touches_itself() {
         if contacts.is_empty() || !contacts.iter().all(|c| on_line(&c.location)) {
             failures.push(format!("{name} general: contacts {contacts:?}"));
         }
-        let served = popkern_measure::body_volume(brep, &tol).expect("volume");
+        let served = popkern_measure::body_volume(brep).expect("volume");
         let fused_at = |x: f64| {
             served_and_fused(&near_tangent_cap(x), &format!("cap_ref_{x}"))
                 .ok()

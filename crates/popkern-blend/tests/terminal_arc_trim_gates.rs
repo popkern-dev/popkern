@@ -22,7 +22,7 @@ fn default_tol() -> Tolerance {
 }
 
 fn single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     fillet_edges(
         &brep,

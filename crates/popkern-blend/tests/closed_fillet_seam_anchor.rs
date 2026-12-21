@@ -28,15 +28,15 @@ fn two_offset_bosses_fillet_watertight() {
     // operation, boss centers OFFSET from the support's chart origin
     // (the corpus double_boss_plate regression class).
     let tol = Tolerance::default();
-    let plate = BRep::unit_cube(tol).expect("cube");
+    let plate = BRep::unit_cube().expect("cube");
     let plate = plate
         .transform(&Transform3::scale_uniform(80.0))
         .expect("scale");
-    let boss_a = BRep::cylinder(8.0, 12.0, tol)
+    let boss_a = BRep::cylinder(8.0, 12.0)
         .expect("boss a")
         .transform(&Transform3::translation(20.0, 40.0, 80.0))
         .expect("translate a");
-    let boss_b = BRep::cylinder(6.0, 15.0, tol)
+    let boss_b = BRep::cylinder(6.0, 15.0)
         .expect("boss b")
         .transform(&Transform3::translation(60.0, 40.0, 80.0))
         .expect("translate b");
@@ -91,11 +91,11 @@ fn two_offset_bosses_fillet_watertight() {
 #[test]
 fn closed_rim_fillets_keep_seam_edges_on_surface() {
     let tol = Tolerance::default();
-    let block = BRep::unit_cube(tol).expect("cube");
+    let block = BRep::unit_cube().expect("cube");
     let block = block
         .transform(&Transform3::scale_uniform(50.0))
         .expect("scale");
-    let boss = BRep::cylinder(10.0, 15.0, tol).expect("cylinder");
+    let boss = BRep::cylinder(10.0, 15.0).expect("cylinder");
     let boss = boss
         .transform(&Transform3::translation(25.0, 25.0, 50.0))
         .expect("translate");

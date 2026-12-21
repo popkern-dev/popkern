@@ -36,7 +36,7 @@ fn dented_box(place: &Transform3, tol: Tolerance) -> BRep {
         ]
     };
     let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
-    let ball = BRep::sphere(4.0, tol)
+    let ball = BRep::sphere(4.0)
         .and_then(|s| s.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .expect("ball");
     popkern_bool::boolean(
@@ -87,7 +87,7 @@ fn a_shell_touching_itself_at_a_point_serves_a_pinch_use() {
         };
         match run(3.0, &ShellOptions::default()) {
             Ok(r) => {
-                let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r.brep).expect("volume");
                 if (v - shelled(3.0)).abs() > 1e-9 * shelled(3.0) {
                     problems.push(format!("{name} 3.0: volume {v} for {}", shelled(3.0)));
                 }
@@ -126,7 +126,7 @@ fn a_shell_touching_itself_at_a_point_serves_a_pinch_use() {
                 if !points.iter().any(|p| p.distance_to(&touch) < 1e-5) {
                     problems.push(format!("{name} {TOUCH} general: no contact: {points:?}"));
                 }
-                let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r.brep).expect("volume");
                 if (v - shelled(TOUCH)).abs() > 1e-9 * shelled(TOUCH) {
                     problems.push(format!(
                         "{name} {TOUCH} general: volume {v} for {}",

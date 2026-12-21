@@ -360,23 +360,19 @@ fn component_is_open(brep: &BRep, component: &[FaceHandle]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
-    use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
+    use popkern_core::topology::BRep;
 
     #[test]
     fn empty_brep_returns_no_faces() {
-        let brep = BRep::new(tol());
+        let brep = BRep::new();
         let result = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[]);
         assert!(matches!(result, Err(ShellError::NoFaces)));
     }
 
     #[test]
     fn cube_all_faces_offset() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let result = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[]).unwrap();
         assert_eq!(result.offset_faces.len(), 6);
         assert_eq!(result.removed_faces.len(), 0);
@@ -392,7 +388,7 @@ mod tests {
 
     #[test]
     fn cube_one_face_removed() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let first_face = brep.faces.keys().next().unwrap();
         let result =
             classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[first_face]).unwrap();
@@ -403,7 +399,7 @@ mod tests {
 
     #[test]
     fn midplane_halves_thickness() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let result = classify_faces(&brep, 0.2, &[], ShellDirection::Midplane, &[]).unwrap();
         for &(_, dist, inward) in &result.offset_faces {
             assert!((dist - 0.1).abs() < 1e-12);
@@ -415,7 +411,7 @@ mod tests {
 
     #[test]
     fn outward_direction_sets_inward_false() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let result = classify_faces(&brep, 0.1, &[], ShellDirection::Outward, &[]).unwrap();
         for &(_, _, inward) in &result.offset_faces {
             // Material-Outward on the outward-folded cube = along +n.
@@ -425,7 +421,7 @@ mod tests {
 
     #[test]
     fn per_face_thickness_override() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let first_face = brep.faces.keys().next().unwrap();
         let result = classify_faces(
             &brep,

@@ -18,7 +18,7 @@ fn tol() -> Tolerance {
 
 /// A unit cube with every face carrying a distinct input name.
 fn named_cube() -> (BRep, Vec<EntityName>) {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let mut names = Vec::new();
     for (i, fh) in face_handles.iter().enumerate() {

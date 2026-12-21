@@ -295,7 +295,7 @@ fn gregory_repair_options() -> BrepRepairPipelineOptions {
 }
 
 fn mixed_radius_gregory_cube() -> Result<popkern_blend::BlendResult, String> {
-    let cube = BRep::unit_cube(Tolerance::default()).map_err(|err| err.to_string())?;
+    let cube = BRep::unit_cube().map_err(|err| err.to_string())?;
     let vertex = cube
         .vertices
         .keys()

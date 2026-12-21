@@ -188,9 +188,8 @@ mod tests {
 
     #[test]
     fn shell_result_debug() {
-        use popkern_core::tolerance::Tolerance;
         let result = ShellResult {
-            brep: BRep::new(Tolerance::default()),
+            brep: BRep::new(),
             warnings: vec![],
         };
         let _ = format!("{:?}", result);

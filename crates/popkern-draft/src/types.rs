@@ -112,7 +112,6 @@ impl popkern_core::validation::report::CarriesBodies for DraftResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn draft_options_default() {
@@ -168,7 +167,7 @@ mod tests {
     #[test]
     fn draft_result_construction() {
         let result = DraftResult {
-            brep: BRep::new(Tolerance::default()),
+            brep: BRep::new(),
             warnings: vec![],
         };
         let _ = format!("{:?}", result);

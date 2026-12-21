@@ -1,10 +1,9 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn mvfs_creates_vertex_face_shell_solid() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let result = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     assert_eq!(brep.vertices.len(), 1);
@@ -26,7 +25,7 @@ fn mvfs_creates_vertex_face_shell_solid() {
 
 #[test]
 fn kvfs_removes_everything() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let result = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.kvfs(result.vertex).unwrap();
 
@@ -39,13 +38,13 @@ fn kvfs_removes_everything() {
 
 #[test]
 fn kvfs_invalid_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     assert!(brep.kvfs(Default::default()).is_err());
 }
 
 #[test]
 fn two_mvfs_creates_two_solids() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let r1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let r2 = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
 
@@ -56,7 +55,7 @@ fn two_mvfs_creates_two_solids() {
 
 #[test]
 fn kvfs_fails_with_outgoing_edges() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
         .unwrap();
@@ -66,7 +65,7 @@ fn kvfs_fails_with_outgoing_edges() {
 
 #[test]
 fn kvfs_seed_removes_one_of_two_seed_solids() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let r1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let _r2 = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
 
@@ -78,7 +77,7 @@ fn kvfs_seed_removes_one_of_two_seed_solids() {
 
 #[test]
 fn kvfs_vertex_wrapper_rejects_ambiguous_seed_solids() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let r1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let _r2 = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
 
@@ -91,7 +90,7 @@ fn kvfs_vertex_wrapper_rejects_ambiguous_seed_solids() {
 
 #[test]
 fn kvfs_roundtrip() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let r = brep.mvfs(Point3::new(5.0, 5.0, 5.0)).unwrap();
     brep.kvfs(r.vertex).unwrap();
 
@@ -104,7 +103,7 @@ fn kvfs_roundtrip() {
 
 #[test]
 fn kvfs_allows_seed_after_kev_returns_loop_to_empty() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -118,7 +117,7 @@ fn kvfs_allows_seed_after_kev_returns_loop_to_empty() {
 
 #[test]
 fn kvfs_seed_with_face_with_inner_loops_rejects() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.faces[r.face].inner_loops.push(Default::default());
 

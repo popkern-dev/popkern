@@ -292,7 +292,7 @@ fn copy_findings(
 /// count, not a geometric copy test (W5). Measured over the whole
 /// kernel suite before the switch: 299 firings, 298 real contacts, 1
 /// glue declined, no identity defect. Returns whether it repaired.
-pub(crate) fn repair_identity_copies(brep: &mut BRep, _tolerance: &Tolerance) -> bool {
+pub(crate) fn repair_identity_copies(brep: &mut BRep) -> bool {
     if !brep.may_glue_coincident() {
         return false;
     }
@@ -420,9 +420,9 @@ mod identity_tests {
     #[test]
     fn a_real_contact_is_not_repaired() {
         let tol = Tolerance::default();
-        let mut body = BRep::unit_cube(tol).expect("cube");
+        let mut body = BRep::unit_cube().expect("cube");
         body.append_body(
-            &BRep::unit_cube(tol)
+            &BRep::unit_cube()
                 .expect("cube")
                 .transform(&Transform3::translation(1.0, 1.0, 0.0))
                 .expect("moves"),
@@ -432,14 +432,14 @@ mod identity_tests {
                 .expect("decided")
                 .is_empty()
         );
-        assert!(!repair_identity_copies(&mut body, &tol));
+        assert!(!repair_identity_copies(&mut body));
         assert!(
             !zero_thickness_contacts(&body, &tol)
                 .expect("decided")
                 .is_empty()
         );
-        let mut lone = BRep::unit_cube(tol).expect("cube");
-        assert!(!repair_identity_copies(&mut lone, &tol));
+        let mut lone = BRep::unit_cube().expect("cube");
+        assert!(!repair_identity_copies(&mut lone));
     }
 
     /// The same two cubes already glued along their edge hold no
@@ -449,9 +449,9 @@ mod identity_tests {
     #[test]
     fn a_contact_held_in_the_topology_is_found_without_copies() {
         let tol = Tolerance::default();
-        let mut body = BRep::unit_cube(tol).expect("cube");
+        let mut body = BRep::unit_cube().expect("cube");
         body.append_body(
-            &BRep::unit_cube(tol)
+            &BRep::unit_cube()
                 .expect("cube")
                 .transform(&Transform3::translation(1.0, 1.0, 0.0))
                 .expect("moves"),
@@ -471,9 +471,9 @@ mod identity_tests {
     fn coincident_copies_are_a_contact_only_through_the_glue() {
         use popkern_core::mechanism::{Mechanism, with_disabled};
         let tol = Tolerance::default();
-        let mut body = BRep::unit_cube(tol).expect("cube");
+        let mut body = BRep::unit_cube().expect("cube");
         body.append_body(
-            &BRep::unit_cube(tol)
+            &BRep::unit_cube()
                 .expect("cube")
                 .transform(&Transform3::translation(1.0, 1.0, 0.0))
                 .expect("moves"),

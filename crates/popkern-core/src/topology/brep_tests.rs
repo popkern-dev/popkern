@@ -1,10 +1,9 @@
 use super::*;
 use crate::precision::EntityHandle;
-use crate::tolerance::Tolerance;
 
 #[test]
 fn new_brep_is_empty() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     assert_eq!(brep.vertices.len(), 0);
     assert_eq!(brep.half_edges.len(), 0);
     assert_eq!(brep.edges.len(), 0);
@@ -15,15 +14,8 @@ fn new_brep_is_empty() {
 }
 
 #[test]
-fn brep_has_tolerance() {
-    let tol = Tolerance::default().with_linear(1e-3);
-    let brep = BRep::new(tol);
-    assert_eq!(brep.tolerance.linear(), 1e-3);
-}
-
-#[test]
 fn brep_serializes_round_trip() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let json = serde_json::to_string(&brep).unwrap();
     let brep2: BRep = serde_json::from_str(&json).unwrap();
     assert_eq!(brep2.vertices.len(), 0);
@@ -32,7 +24,7 @@ fn brep_serializes_round_trip() {
 #[test]
 fn brep_transform_translates_vertices() {
     use crate::geometry::transform::Transform3;
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let t = Transform3::translation(10.0, 0.0, 0.0);
     let transformed = brep.transform(&t).unwrap();
     for (_, v) in &transformed.vertices {
@@ -44,7 +36,7 @@ fn brep_transform_translates_vertices() {
 fn brep_transform_uniform_scale_keeps_unit_normals_and_scales_radii() {
     use crate::geometry::surface::SurfaceGeometry;
     use crate::geometry::transform::Transform3;
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let t = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
     let scaled = brep.transform(&t).unwrap();
     for (_, face) in &scaled.faces {
@@ -87,7 +79,7 @@ fn brep_transform_uniform_scale_keeps_unit_normals_and_scales_radii() {
 #[test]
 fn brep_transform_declines_non_uniform_scale() {
     use crate::geometry::transform::Transform3;
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let err = brep.transform(&Transform3::scale(1.0, 2.0, 1.0));
     assert!(
         matches!(err, Err(crate::error::CoreError::PreconditionFailed(_))),
@@ -117,7 +109,7 @@ fn similarity_scale_classifies_transforms() {
 
 #[test]
 fn face_outer_loop_positions_unit_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
     let positions = brep.face_outer_loop_positions(face_handle);
     assert_eq!(positions.len(), 4, "each cube face should have 4 vertices");
@@ -142,7 +134,7 @@ fn face_outer_loop_positions_unit_cube() {
 
 #[test]
 fn face_outer_loop_positions_invalid_face_returns_empty() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let bogus = FaceHandle::default();
     let positions = brep.face_outer_loop_positions(bogus);
     assert!(
@@ -152,15 +144,14 @@ fn face_outer_loop_positions_invalid_face_returns_empty() {
 }
 
 #[test]
-fn max_imprecision_default_from_tolerance() {
-    let tol = Tolerance::default().with_linear(1e-4);
-    let brep = BRep::new(tol);
-    assert!((brep.max_imprecision - 1e-2).abs() < 1e-15);
+fn max_imprecision_default_from_the_resolution() {
+    let brep = BRep::new();
+    assert_eq!(brep.max_imprecision, 100.0 * crate::resolution::linear());
 }
 
 #[test]
 fn precision_summary_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let summary = brep.precision_summary();
     assert_eq!(summary.health, crate::precision::PrecisionHealth::Good);
     assert!((summary.health_score - 1.0).abs() < 1e-15);
@@ -171,7 +162,7 @@ fn precision_summary_empty_brep() {
 
 #[test]
 fn precision_summary_with_degraded_vertex() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     // Set tolerance to 60% of max_imprecision => degraded
     let val = brep.max_imprecision * 0.6;
@@ -185,7 +176,7 @@ fn precision_summary_with_degraded_vertex() {
 
 #[test]
 fn precision_summary_with_critical_edge() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let eh = brep.edges.keys().next().unwrap();
     // Set tolerance to 95% of max_imprecision => critical
     let val = brep.max_imprecision * 0.95;
@@ -197,7 +188,7 @@ fn precision_summary_with_critical_edge() {
 
 #[test]
 fn degraded_entities_sorted_worst_first() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vhs: Vec<_> = brep.vertices.keys().collect();
     brep.set_entity_tolerance(EntityHandle::Vertex(vhs[0]), 1e-4);
     brep.set_entity_tolerance(EntityHandle::Vertex(vhs[1]), 5e-4);
@@ -210,7 +201,7 @@ fn degraded_entities_sorted_worst_first() {
 
 #[test]
 fn recover_entity_tolerance_tightens() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     brep.set_entity_tolerance(EntityHandle::Vertex(vh), 1e-3);
     assert!((brep.vertex_tolerance(vh) - 1e-3).abs() < 1e-15);
@@ -222,7 +213,7 @@ fn recover_entity_tolerance_tightens() {
 #[test]
 fn degradation_tracking_records() {
     use crate::precision::OperationPrecisionReport;
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     brep.enable_degradation_tracking(10);
     let report = OperationPrecisionReport {
         entity_deltas: vec![],
@@ -236,7 +227,7 @@ fn degradation_tracking_records() {
 
 #[test]
 fn set_entity_tolerance_face() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     let val = brep.max_imprecision * 0.7;
     brep.set_entity_tolerance(EntityHandle::Face(fh), val);

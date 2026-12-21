@@ -1,16 +1,14 @@
 //! The region audit gives the whole-body audit's verdicts (PK-815).
 
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 fn bodies() -> Vec<(&'static str, BRep)> {
-    let tol = Tolerance::default();
     vec![
-        ("cube", BRep::unit_cube(tol).unwrap()),
-        ("cylinder", BRep::cylinder(1.0, 2.0, tol).unwrap()),
-        ("cone", BRep::cone(1.0, 2.0, tol).unwrap()),
-        ("sphere", BRep::sphere(1.0, tol).unwrap()),
-        ("torus", BRep::torus(3.0, 1.0, tol).unwrap()),
+        ("cube", BRep::unit_cube().unwrap()),
+        ("cylinder", BRep::cylinder(1.0, 2.0).unwrap()),
+        ("cone", BRep::cone(1.0, 2.0).unwrap()),
+        ("sphere", BRep::sphere(1.0).unwrap()),
+        ("torus", BRep::torus(3.0, 1.0).unwrap()),
     ]
 }
 
@@ -18,7 +16,7 @@ fn bodies() -> Vec<(&'static str, BRep)> {
 /// every other verdict comes from a tangency-witness chain rooted there
 /// (the grid's faces meet G1, so every neighbour can vote).
 fn chained_torus(anchor: usize, flip: Option<usize>) -> BRep {
-    let mut b = BRep::torus(3.0, 1.0, Tolerance::default()).unwrap();
+    let mut b = BRep::torus(3.0, 1.0).unwrap();
     let faces: Vec<FaceHandle> = b.faces.keys().collect();
     for (k, &f) in faces.iter().enumerate() {
         if Some(k) == flip
@@ -106,7 +104,7 @@ fn region_audit_follows_tangency_witness_chains() {
 
 #[test]
 fn region_reconcile_flips_only_the_region() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let faces: Vec<FaceHandle> = cube.faces.keys().collect();
     for &f in &faces[..2] {
         let s = cube.faces[f].surface.as_mut().unwrap();

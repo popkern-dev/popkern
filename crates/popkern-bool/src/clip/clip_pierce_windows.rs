@@ -25,6 +25,7 @@
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
@@ -52,7 +53,7 @@ pub(super) fn pierce_crossing_params(
     cache: &mut PierceInventoryCache,
     x_is_a: bool,
 ) -> Option<Vec<(f64, popkern_core::geometry::Point3)>> {
-    let tolerance = &brep_x.tolerance;
+    let tolerance = &Tolerance::default();
     let fit_gate = tolerance.linear() * 2000.0;
     let (t_min, t_max) = curve.curve_3d.parameter_range();
     let span = (t_max - t_min).abs();
@@ -106,8 +107,8 @@ pub(super) fn compute_junction_points(
     };
     let other_surf = &other_surface.geometry;
     let ow = crate::intersect::bounded_parameter_range(other_brep, other_face, other_surf);
-    let tolerance = &brep_x.tolerance;
-    let margin = 100.0 * tolerance.linear().max(other_brep.tolerance.linear());
+    let tolerance = &Tolerance::default();
+    let margin = 100.0 * tolerance.linear().max(Tolerance::default().linear());
     for eh in trim_boundary_edges(brep_x, face_x) {
         // An edge wholly beside a planar other surface cannot meet it.
         if super::clip_edge_box::edge_clear_of_plane(brep_x, eh, other_surf, margin) {
@@ -165,7 +166,10 @@ pub(super) fn intervals_clear_of_boundary(
     ts: &[f64],
 ) -> bool {
     let (t_min, t_max) = curve.curve_3d.parameter_range();
-    let clearance = brep_a.tolerance.linear().max(brep_b.tolerance.linear()) * 1000.0;
+    let clearance = Tolerance::default()
+        .linear()
+        .max(Tolerance::default().linear())
+        * 1000.0;
     let mut bounds: Vec<f64> = Vec::with_capacity(ts.len() + 2);
     bounds.push(t_min);
     bounds.extend(ts.iter().copied());
@@ -353,7 +357,12 @@ fn region_contains(
     match surface.and_then(|s| brep.face_uv_trim_containment(face, &s.geometry, uv.x, uv.y)) {
         Some(FaceUvContainment::Interior) => true,
         Some(FaceUvContainment::Outside) => false,
-        _ => crate::split_inner_loop::point_inside_face_region_uv(brep, face, uv, &brep.tolerance),
+        _ => crate::split_inner_loop::point_inside_face_region_uv(
+            brep,
+            face,
+            uv,
+            &Tolerance::default(),
+        ),
     }
 }
 

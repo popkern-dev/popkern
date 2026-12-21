@@ -22,7 +22,7 @@ use popkern_io::{
 use std::sync::Arc;
 
 fn mixed_radius_gregory_cube_result() -> BlendResult {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

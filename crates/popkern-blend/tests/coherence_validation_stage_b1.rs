@@ -16,7 +16,7 @@ use helpers::incident_edges;
 
 #[test]
 fn corner_patch_support_completion_emits_coherence_validation_diagnostic() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let specs: Vec<_> = edges

@@ -43,7 +43,7 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
         &Point3::new(0.0, 0.0, 0.0),
         &body,
         &boxes,
-        &body.tolerance,
+        &Tolerance::default(),
     );
     assert!(
         matches!(at, Ok(popkern_bool::error::PointClassification::Inside)),
@@ -57,6 +57,6 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
         / (12.0 * d);
     let want = 4.0 / 3.0 * std::f64::consts::PI * r.powi(3) - 3.0 * lens;
     // In cubic millimetres: the ball is 20 mm across, a golf ball's size.
-    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap() / 1e-9;
+    let v = popkern_measure::body_volume(&body).unwrap() / 1e-9;
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

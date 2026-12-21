@@ -2,13 +2,12 @@
 
 use super::*;
 use crate::camera::{Camera, ViewPreset};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate};
 
 #[test]
 fn render_empty_brep_with_wireframe_is_all_background() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mesh = popkern_mesh::TriMesh::default();
     let camera = Camera::default_iso();
     let pixels = render(&brep, &mesh, &camera, 16, 16, true);
@@ -19,7 +18,7 @@ fn render_empty_brep_with_wireframe_is_all_background() {
 
 #[test]
 fn render_cube_from_different_views() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
 
     let presets = [
@@ -43,7 +42,7 @@ fn render_cube_from_different_views() {
 
 #[test]
 fn render_1x1_does_not_panic() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
     let camera = Camera::default_iso();
     let pixels = render(&brep, &mesh, &camera, 1, 1, false);
@@ -52,7 +51,7 @@ fn render_1x1_does_not_panic() {
 
 #[test]
 fn render_large_resolution_is_correct_size() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mesh = popkern_mesh::TriMesh::default();
     let camera = Camera::default_iso();
     let pixels = render(&brep, &mesh, &camera, 200, 100, false);
@@ -61,7 +60,7 @@ fn render_large_resolution_is_correct_size() {
 
 #[test]
 fn render_sphere_produces_visible_pixels() {
-    let brep = BRep::sphere(1.0, Tolerance::default()).expect("sphere builds");
+    let brep = BRep::sphere(1.0).expect("sphere builds");
     let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
     let mut camera = Camera::default_iso();
     camera.fit_to_bounds(

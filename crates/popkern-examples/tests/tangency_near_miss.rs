@@ -93,7 +93,7 @@ fn judge(
             if let Some(first) = body.validate_all().first() {
                 return Err(format!("validate_all: {first}"));
             }
-            let v = popkern_measure::body_volume(body, tol).map_err(|e| e.to_string())?;
+            let v = popkern_measure::body_volume(body).map_err(|e| e.to_string())?;
             match expect {
                 Expect::Body { volume, area } => {
                     let bound = if within_band {

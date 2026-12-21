@@ -98,7 +98,7 @@ fn request(brep: &BRep, volume_fraction: f64) -> GenerativeRequest {
 }
 
 fn volume(brep: &BRep) -> f64 {
-    popkern_measure::body_volume(brep, &tol()).unwrap_or_else(|e| panic!("{e}"))
+    popkern_measure::body_volume(brep).unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
         })
         .collect();
     let block = popkern_part::Part::polyhedron(&corners, tol()).unwrap_or_else(|e| panic!("{e}"));
-    let bore = BRep::cylinder(3.0, 52.0, tol())
+    let bore = BRep::cylinder(3.0, 52.0)
         .and_then(|c| {
             c.transform(
                 &Transform3::translation(-1.0, 0.0, 18.0)

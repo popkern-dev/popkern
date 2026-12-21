@@ -23,8 +23,8 @@ fn micro_lens_union_volume_in_envelope() {
     let tol = Tolerance::default();
     for depth in [0.0005_f64, 0.002] {
         let d = 2.0 * (1.0 + 0.35) - depth;
-        let ta = BRep::torus(1.0, 0.35, tol).expect("torus a");
-        let tb = BRep::torus(1.0, 0.35, tol)
+        let ta = BRep::torus(1.0, 0.35).expect("torus a");
+        let tb = BRep::torus(1.0, 0.35)
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");

@@ -18,7 +18,6 @@
 use std::collections::BTreeMap;
 
 use popkern_assembly::{Assembly, Document};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_rhai::ScriptHost;
 use popkern_script::Model;
@@ -216,9 +215,8 @@ fn compare(stem: &str) -> (Comparison, Model, Assembly) {
         bit_identical &= same_bits;
         if !same_bits {
             // Equal bits are the same solid; otherwise measure it.
-            let tolerance = Tolerance::default();
-            let va = popkern_measure::body_volume(old_body, &tolerance).expect("volume");
-            let vb = popkern_measure::body_volume(&body.brep, &tolerance).expect("volume");
+            let va = popkern_measure::body_volume(old_body).expect("volume");
+            let vb = popkern_measure::body_volume(&body.brep).expect("volume");
             worst_volume = worst_volume.max(((va - vb) / va).abs());
         }
     }

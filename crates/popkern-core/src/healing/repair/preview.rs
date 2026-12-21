@@ -9,6 +9,7 @@ use crate::healing::defects;
 use crate::healing::diagnostics::{Defect, EntityRef, Remediation};
 use crate::healing::options::{AnalysisOptions, HealOptions};
 use crate::healing::repair::pipeline::{self, HealResult};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// A single proposed repair action.
@@ -94,7 +95,7 @@ impl RepairPreview {
     /// a regression.
     pub fn apply_all(self, brep: &mut BRep) -> Result<HealResult, CoreError> {
         // Build default options from the BRep's tolerance.
-        let options = HealOptions::new(brep.tolerance);
+        let options = HealOptions::new(Tolerance::default());
         pipeline::run_pipeline(brep, &options)
     }
 
@@ -133,7 +134,7 @@ mod tests {
 
     #[test]
     fn preview_on_valid_cube_has_no_proposals() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let preview = compute_preview(&brep, &options);
         assert!(
@@ -146,7 +147,7 @@ mod tests {
 
     #[test]
     fn preview_on_empty_brep_has_no_proposals() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let options = HealOptions::new(Tolerance::default());
         let preview = compute_preview(&brep, &options);
         assert!(preview.is_empty());
@@ -154,7 +155,7 @@ mod tests {
 
     #[test]
     fn apply_all_on_valid_cube_succeeds() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let preview = compute_preview(&brep, &options);
         let result = preview.apply_all(&mut brep);
@@ -163,7 +164,7 @@ mod tests {
 
     #[test]
     fn apply_subset_on_valid_cube_succeeds() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let preview = compute_preview(&brep, &options);
         let result = preview.apply(&mut brep, &[0, 1]);
@@ -172,7 +173,7 @@ mod tests {
 
     #[test]
     fn preview_len_and_is_empty_consistent() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
         let preview = compute_preview(&brep, &options);
         assert_eq!(preview.is_empty(), preview.is_empty());

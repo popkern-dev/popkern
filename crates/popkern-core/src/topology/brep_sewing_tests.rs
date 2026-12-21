@@ -3,7 +3,6 @@ use crate::topology::RadialLinks;
 use popkern_math::hash::FastHashSet as HashSet;
 
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{
     BRep, BrepEdgePairPolicyContext, BrepEdgePairPolicyDeclineReason, BrepEdgePairPolicyOutcome,
     BrepTopologyRepairPolicy, Edge, Face, FaceHandle, FaceSides, HalfEdge, Loop, LoopHandle,
@@ -34,7 +33,7 @@ fn policy() -> BrepTopologyRepairPolicy {
 }
 
 fn two_square_sheet() -> (BRep, EdgeHandle, EdgeHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
 
     let left = add_square(

@@ -9,7 +9,7 @@ use crate::topology::{BRep, FaceHandle, LoopHandle, VertexHandle};
 /// face came out in. Returns the face, the inner loop and a diagonal
 /// vertex.
 fn two_discs_on_one_face() -> (BRep, FaceHandle, LoopHandle, VertexHandle) {
-    let mut c = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut c = BRep::unit_cube().expect("cube");
     let top = c
         .faces
         .keys()

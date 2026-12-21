@@ -51,7 +51,7 @@ fn operands() -> (BRep, BRep) {
         &BoolOptions::default(),
     )
     .expect("the stepped block");
-    let rod = BRep::cylinder(1.0, 8.0, tol)
+    let rod = BRep::cylinder(1.0, 8.0)
         .and_then(|r| r.transform(&Transform3::rotation_y(0.5 * PI)))
         .and_then(|r| r.transform(&Transform3::translation(-4.0, 0.0, 1.0)))
         .expect("the rod");
@@ -59,7 +59,7 @@ fn operands() -> (BRep, BRep) {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &body.tolerance).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 /// The union under the declining policy: `Ok` when it declines with

@@ -224,7 +224,7 @@ mod tests {
 
     #[test]
     fn draft_one_cube_face_valid_brep() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         let tilted = SurfaceGeometry::Plane {
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn drafted_face_has_new_surface() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         let new_normal = Vec3::new(0.0, 0.087, 0.996);
@@ -281,7 +281,7 @@ mod tests {
 
     #[test]
     fn empty_drafted_is_clone() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let drafted = HashMap::default();
 
         let (result, warnings) =

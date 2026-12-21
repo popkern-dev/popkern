@@ -399,7 +399,12 @@ fn oriented_fillet_end_boundary_curve(
         cylinder_arc_through_edge_endpoints(&surface, start, end)
     {
         let curve = geometry.to_nurbs_in_range((t_start, t_end));
-        if curve_matches_endpoints(&curve, start, end, brep.tolerance.linear_at_least(1.0e-6)) {
+        if curve_matches_endpoints(
+            &curve,
+            start,
+            end,
+            Tolerance::default().linear_at_least(1.0e-6),
+        ) {
             return Ok(curve);
         }
         if crate::direct_apex_trace::enabled() {
@@ -419,7 +424,7 @@ fn oriented_fillet_end_boundary_curve(
         planned_curve,
         start,
         end,
-        brep.tolerance.linear_at_least(1.0e-6),
+        Tolerance::default().linear_at_least(1.0e-6),
     ) {
         return Ok(curve);
     }

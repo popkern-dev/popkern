@@ -3,7 +3,6 @@
 use crate::constructors::builder::BRepBuilder;
 use crate::euler::CylinderMediatedSupportContinuationRequest;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,7 +104,7 @@ impl LongIntervalCylinderMediatedFixture {
 }
 
 pub(super) fn long_interval_cylinder_mediated_fixture() -> LongIntervalCylinderMediatedFixture {
-    let mut builder = BRepBuilder::new(Tolerance::default());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     let outside_face = builder.add_face(shell);

@@ -36,6 +36,7 @@ pub fn map_products(
     graph: &EntityGraph,
     brep_solids: &[(EntityId, BRep)],
     geo: &mut GeometryCache<'_>,
+    kernel_per_length: f64,
     log: &mut DiagnosticLog,
 ) -> (Vec<StepProductNode>, Vec<usize>) {
     // Index: PRODUCT_DEFINITION entity_id → product_index
@@ -124,7 +125,7 @@ pub fn map_products(
             own_reps.insert(sdr.used_representation, idx);
         }
     }
-    let reach = ShapeReach::build(graph);
+    let reach = ShapeReach::build(graph, kernel_per_length);
 
     for (_, sdr) in &sdr_list {
         // sdr.definition → PD_SHAPE → PD
@@ -328,7 +329,7 @@ mod tests {
         let graph = EntityGraph::build(entities, &mut log);
         let mut geo = GeometryCache::new(&graph);
 
-        let (products, roots) = map_products(&graph, &[], &mut geo, &mut log);
+        let (products, roots) = map_products(&graph, &[], &mut geo, 1.0, &mut log);
         assert_eq!(products.len(), 1);
         assert_eq!(products[0].name, "TestWidget");
         assert_eq!(products[0].id, "P001");

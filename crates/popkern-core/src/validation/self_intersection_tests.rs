@@ -24,7 +24,7 @@ fn bilinear_patch(p00: Point3, p01: Point3, p10: Point3, p11: Point3) -> Surface
 
 #[test]
 fn cube_passes_full_self_intersection() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(cube.validate_self_intersection().is_ok());
 }
 
@@ -35,26 +35,20 @@ fn prism_passes_full_self_intersection() {
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 1.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .unwrap();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).unwrap();
     assert!(prism.validate_self_intersection().is_ok());
 }
 
 #[test]
 fn empty_brep_passes() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     assert!(brep.validate_self_intersection().is_ok());
 }
 
 #[test]
 fn single_face_brep_passes() {
     // A brep with only one face cannot self-intersect.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -72,7 +66,7 @@ fn single_face_brep_passes() {
 /// Faces without surface geometry are skipped gracefully.
 #[test]
 fn face_without_surface_skips_gracefully() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_keys: Vec<_> = brep.faces.keys().collect();
 
     // Remove surface from one face.
@@ -86,21 +80,21 @@ fn face_without_surface_skips_gracefully() {
 #[test]
 fn adjacent_faces_not_reported() {
     // The cube has geometry on all faces; no non-adjacent faces share a plane.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(cube.validate_self_intersection().is_ok());
 }
 
 /// Test the adjacency walking with a valid cube.
 #[test]
 fn unit_cube_with_geometry_no_self_intersection() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(cube.validate_self_intersection().is_ok());
 }
 
 /// Faces whose surfaces have no geometry (all None) cannot yield any BVH pairs.
 #[test]
 fn all_faces_without_surfaces_pass() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Remove all surface geometry.
     for fk in brep.faces.keys().collect::<Vec<_>>() {
         brep.faces[fk].surface = None;
@@ -127,7 +121,7 @@ fn all_faces_without_surfaces_pass() {
 /// Two crossing quads (the fixture above), each an isolated shell:
 /// `(brep, face A, face B, [the shells' surfaceless outer faces])`.
 fn crossing_quads() -> (BRep, FaceHandle, FaceHandle, [FaceHandle; 2]) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     // Face A — isolated topology node; carries patch A geometry.
     let mvfs_a = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
@@ -219,7 +213,7 @@ fn touching_scan_keeps_only_pairs_with_a_focus_face() {
 
 #[test]
 fn surface_intersection_outside_trim_is_not_reported() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     let mvfs_a = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev_a1 = brep
@@ -289,7 +283,7 @@ fn tighter_tolerance_catches_near_intersection() {
     // Helper: build a two-disconnected-face BRep with patch A in the XY plane
     // (z=0) and patch B offset by `z_offset` in Z.
     let make_brep = |z_offset: f64| -> BRep {
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
 
         let mvfs_a = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev_a1 = brep
@@ -366,7 +360,7 @@ fn tighter_tolerance_catches_near_intersection() {
 /// as None — the check must pass.
 #[test]
 fn non_adjacent_pair_with_one_missing_surface_passes() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     // Face A — bilinear NURBS patch in XY plane.
     let mvfs_a = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
@@ -423,7 +417,7 @@ fn validate_all_catches_folded_gregory_face() {
     // hand-crafted self-intersecting Gregory patch (corner-swap
     // fold — same construction as the unit test in the
     // gregory::self_intersection module).
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let lin = |u: f64, v: f64| Point3::new(u, v, 0.0);
     let mut boundary_cps = [[Point3::new(0.0, 0.0, 0.0); 4]; 4];
     for (i, row) in boundary_cps.iter_mut().enumerate() {

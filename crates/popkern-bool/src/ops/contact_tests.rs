@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::translation(x, y, z))
         .expect("translates")
@@ -18,7 +18,7 @@ fn cube_at(x: f64, y: f64, z: f64) -> BRep {
 #[test]
 fn contact_report_names_point_curve_and_area_touches() {
     let a = cube_at(0.0, 0.0, 0.0);
-    let ball = BRep::sphere(0.4, tol())
+    let ball = BRep::sphere(0.4)
         .expect("sphere")
         .transform(&Transform3::translation(0.5, 0.5, 1.4))
         .expect("translates");

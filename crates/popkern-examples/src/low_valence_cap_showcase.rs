@@ -133,8 +133,7 @@ fn run() -> Result<(), String> {
 /// Fillet the apex of an n-gonal pyramid and measure the cap.
 fn build_apex(valence: usize, radii: &[f64]) -> Result<(BRep, CornerReport), String> {
     let tol = Tolerance::default();
-    let pyramid =
-        BRep::n_gonal_pyramid(valence, 1.0, 3.0, tol).map_err(|e| format!("pyramid: {e}"))?;
+    let pyramid = BRep::n_gonal_pyramid(valence, 1.0, 3.0).map_err(|e| format!("pyramid: {e}"))?;
     let apex = pyramid
         .vertices
         .iter()

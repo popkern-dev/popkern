@@ -75,10 +75,6 @@ pub fn volume(document: &mut Document) -> f64 {
         .to_parts_all()
         .expect("parts")
         .iter()
-        .map(|p| {
-            popkern_measure::body_volume(p.brep(), &popkern_core::tolerance::Tolerance::default())
-                .expect("volume")
-                / per_unit
-        })
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume") / per_unit)
         .sum()
 }

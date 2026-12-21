@@ -47,11 +47,11 @@ pub fn edge_tangent(brep: &BRep, edge: EdgeHandle) -> Result<Vec3, MeasureError>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     fn make_cube() -> BRep {
-        BRep::unit_cube(Tolerance::default()).expect("unit cube construction failed")
+        BRep::unit_cube().expect("unit cube construction failed")
     }
 
     #[test]

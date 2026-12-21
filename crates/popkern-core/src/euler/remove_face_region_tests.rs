@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn removing_one_face_matches_open_box() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = cube
         .remove_face_region_to_boundary(&BTreeSet::from([face]))
@@ -30,7 +30,7 @@ fn removing_one_face_matches_open_box() {
 
 #[test]
 fn removing_two_adjacent_faces_deletes_the_shared_edge() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     // Find two faces sharing an edge.
     let faces: Vec<_> = cube.faces.keys().collect();
     let mut pair = None;
@@ -70,7 +70,7 @@ fn removing_two_adjacent_faces_deletes_the_shared_edge() {
 
 #[test]
 fn removing_everything_is_a_precondition_failure() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let all: BTreeSet<_> = cube.faces.keys().collect();
     assert!(cube.remove_face_region_to_boundary(&all).is_err());
     // Model untouched.
@@ -80,7 +80,7 @@ fn removing_everything_is_a_precondition_failure() {
 
 #[test]
 fn weld_rejects_non_boundary_edges() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let edges: Vec<_> = cube.edges.keys().collect();
     let err = cube
         .weld_boundary_edge_pair(edges[0], edges[1], &tol())
@@ -95,7 +95,7 @@ fn weld_rejects_non_boundary_edges() {
 fn weld_rejects_non_coincident_boundary_pairs() {
     // Open two OPPOSITE faces: the two rims are far apart and must
     // not weld.
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let bottom = cube
         .faces
         .keys()

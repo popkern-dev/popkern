@@ -17,7 +17,6 @@ use popkern_core::naming::{EntityName, EntityRole, NamePool, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use serde::{Deserialize, Serialize};
 
@@ -60,7 +59,6 @@ pub(crate) fn materialize_snapshot(
     brep: &mut BRep,
     snapshot: &BRep,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let failed = |error: String| ReplayError::FeatureFailed {
         label: "raw_body".into(),
@@ -70,7 +68,6 @@ pub(crate) fn materialize_snapshot(
         return Err(failed("snapshot has no faces".into()));
     }
     let mut body = snapshot.clone();
-    body.tolerance = *tolerance;
     body.validate()
         .map_err(|e| failed(format!("snapshot failed validation: {e}")))?;
     own_all_entities(&mut body, tracking);

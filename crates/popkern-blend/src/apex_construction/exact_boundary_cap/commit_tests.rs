@@ -2,7 +2,6 @@ use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{NurbsSurface, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, Edge, EdgeHandle, Face, FaceHandle, HalfEdge, HalfEdgeHandle, Loop, LoopHandle,
@@ -20,7 +19,7 @@ use commit_tests_fixtures::*;
 
 #[test]
 fn commit_declines_when_sector_topology_is_not_split() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let aggregate_cap = insert_face(&mut brep, ShellHandle::default());
     let cap_half_edges = insert_half_edge_pair(&mut brep);
     let support_half_edges = insert_half_edge_pair(&mut brep);
@@ -55,7 +54,7 @@ fn commit_declines_when_sector_topology_is_not_split() {
 
 #[test]
 fn commit_writes_sector_surfaces_and_pcurves_for_split_topology() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let aggregate_cap = insert_face(&mut brep, ShellHandle::default());
     let sector_face = insert_face(&mut brep, ShellHandle::default());
     let support_face = insert_support_face(&mut brep, ShellHandle::default());
@@ -97,7 +96,7 @@ fn commit_writes_sector_surfaces_and_pcurves_for_split_topology() {
 
 #[test]
 fn commit_declines_when_pcurve_pairs_do_not_cover_each_sector_side() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let aggregate_cap = insert_face(&mut brep, ShellHandle::default());
     let sector_face = insert_face(&mut brep, ShellHandle::default());
     let cap_half_edges = insert_half_edge_pair(&mut brep);
@@ -135,7 +134,7 @@ fn commit_declines_when_pcurve_pairs_do_not_cover_each_sector_side() {
 
 #[test]
 fn commit_materializes_support_subdivision_for_unsurfaced_exact_seam() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let aggregate_cap = insert_face(&mut brep, ShellHandle::default());
     let sector_face = insert_face(&mut brep, ShellHandle::default());
     let support_face = insert_face(&mut brep, ShellHandle::default());
@@ -191,7 +190,7 @@ fn commit_materializes_support_subdivision_for_unsurfaced_exact_seam() {
 
 #[test]
 fn commit_assigns_prepared_support_surface_when_whole_loop_fits() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let aggregate_cap = insert_face(&mut brep, ShellHandle::default());
     let sector_face = insert_face(&mut brep, ShellHandle::default());
     let support_face = insert_face(&mut brep, ShellHandle::default());

@@ -22,13 +22,13 @@ use popkern_core::topology::BRep;
 #[test]
 fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
     let tol = Tolerance::default();
-    let volume = |b: &BRep| popkern_measure::body_volume(b, &tol).expect("volume");
+    let volume = |b: &BRep| popkern_measure::body_volume(b).expect("volume");
     for turn in [0.9, 0.0, 2.3] {
-        let cylinder = BRep::cylinder(1.0, 4.0, tol)
+        let cylinder = BRep::cylinder(1.0, 4.0)
             .and_then(|c| c.transform(&Transform3::rotation_z(1.0)))
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -2.0)))
             .expect("cylinder");
-        let ball = BRep::sphere(1.5, tol)
+        let ball = BRep::sphere(1.5)
             .and_then(|s| s.transform(&Transform3::rotation_z(turn)))
             .and_then(|s| s.transform(&Transform3::translation(-0.5, 0.0, 0.0)))
             .expect("ball");

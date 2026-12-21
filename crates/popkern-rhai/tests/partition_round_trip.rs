@@ -29,8 +29,7 @@ fn signature(m: &mut Model) -> (usize, Vec<String>, i64) {
         })
         .collect();
     names.sort();
-    let tol = popkern_core::tolerance::Tolerance::default();
-    let volume = popkern_measure::body_volume(brep, &tol).expect("volume");
+    let volume = popkern_measure::body_volume(brep).expect("volume");
     (brep.faces.len(), names, (volume * 1e9).round() as i64)
 }
 

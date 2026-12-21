@@ -33,7 +33,7 @@ fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
 /// The half ball `z >= 0` and the half ball `x >= 0` (its sphere turned
 /// a quarter about y, so its poles lie on x), radius 5.
 fn half_balls(tol: Tolerance) -> (BRep, BRep) {
-    let ball = || BRep::sphere(5.0, tol).expect("ball");
+    let ball = || BRep::sphere(5.0).expect("ball");
     let top = boolean(
         BoolOperation::Subtraction,
         ball(),
@@ -61,7 +61,7 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
 
 fn measures(body: &BRep, tol: &Tolerance) -> (f64, f64) {
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let volume = popkern_measure::body_volume(body, tol).expect("volume");
+    let volume = popkern_measure::body_volume(body).expect("volume");
     let area: f64 = body
         .faces
         .keys()

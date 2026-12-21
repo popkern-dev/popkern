@@ -191,14 +191,14 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
         }
         Kind::Y => {
             let (r, h) = (0.8 + 0.2 * k, 2.0 + 0.5 * k);
-            moved(BRep::cylinder(r, h, tol).expect("cylinder"), -h / 2.0)
+            moved(BRep::cylinder(r, h).expect("cylinder"), -h / 2.0)
         }
         Kind::C => {
             let (r, h) = (0.9 + 0.2 * k, 1.8 + 0.4 * k);
-            moved(BRep::cone(r, h, tol).expect("cone"), -h / 2.0)
+            moved(BRep::cone(r, h).expect("cone"), -h / 2.0)
         }
-        Kind::S => BRep::sphere(0.9 + 0.25 * k, tol).expect("sphere"),
-        Kind::T => BRep::torus(1.2 + 0.2 * k, 0.4 + 0.1 * k, tol).expect("torus"),
+        Kind::S => BRep::sphere(0.9 + 0.25 * k).expect("sphere"),
+        Kind::T => BRep::torus(1.2 + 0.2 * k, 0.4 + 0.1 * k).expect("torus"),
         Kind::F => {
             let (r1, r2, h) = (1.0 + 0.2 * k, 0.5 + 0.1 * k, 1.6 + 0.3 * k);
             let b = script(
@@ -345,7 +345,7 @@ fn assemble(kind: Kind, variant: u8) -> Operand {
             acc
         })
         .collect();
-    let volume = popkern_measure::body_volume(&brep, &tol).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     let area = popkern_measure::body_surface_area(&brep, &tol).expect("area");
     let mesh_volume = super::geometry::mesh_signed_volume(&mesh);
     Operand {

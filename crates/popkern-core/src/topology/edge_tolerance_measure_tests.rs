@@ -6,9 +6,9 @@ use crate::topology::BRep;
 #[test]
 fn exact_bodies_keep_their_default_tolerances() {
     for mut b in [
-        BRep::unit_cube(Tolerance::default()).unwrap(),
-        BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap(),
-        BRep::cone(1.0, 2.0, Tolerance::default()).unwrap(),
+        BRep::unit_cube().unwrap(),
+        BRep::cylinder(1.0, 2.0).unwrap(),
+        BRep::cone(1.0, 2.0).unwrap(),
     ] {
         assert!(b.record_measured_edge_tolerances().is_empty());
         assert!(b.edges.values().all(|e| e.tolerance.is_none()));
@@ -17,7 +17,7 @@ fn exact_bodies_keep_their_default_tolerances() {
 
 #[test]
 fn a_misfit_pcurve_raises_its_edge_to_the_measured_gap() {
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     // Nudge one rim use's pcurve 20 resolutions in v (under the
     // model's 100-resolution max_imprecision): its image leaves the rim by exactly that much
     // along the cylinder's axis.
@@ -43,7 +43,7 @@ fn a_misfit_past_the_ceiling_is_rebuilt_not_stamped() {
     // (PK-885), now a stale pcurve the tolerance policy rebuilds from the
     // edge's curve (contract item 7, shrink by rebuilding), leaving the
     // edge at its default.
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     let (he, edge) = b
         .half_edges
         .iter()

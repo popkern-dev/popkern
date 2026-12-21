@@ -146,7 +146,7 @@ fn thread_count_does_not_change_filleted_cube_thicken() {
 fn thread_count_does_not_change_wavy_plate_thicken() {
     // Free-form NURBS: fitted offsets, the parallel general-SSI edge
     // recompute (the banded fit), and the tier-3 fold scan.
-    let f = wavy_plate(tol()).expect("fixture builds");
+    let f = wavy_plate().expect("fixture builds");
     pin_body(&f.brep, "wavy_plate");
 }
 

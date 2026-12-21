@@ -26,7 +26,7 @@ fn run(a: &str, b: &str, op: &str) -> Result<BRep, String> {
 }
 
 fn volume(b: &BRep) -> f64 {
-    popkern_measure::body_volume(b, &b.tolerance).expect("volume")
+    popkern_measure::body_volume(b).expect("volume")
 }
 
 /// (body A, body B, A's volume, B's volume), each pair touching only.

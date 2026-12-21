@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_on_valid_cube() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
 
         let result = heal_progressive(&mut brep, &options).unwrap();
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_on_empty_brep() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let options = HealOptions::new(Tolerance::default());
 
         let result = heal_progressive(&mut brep, &options).unwrap();
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn progressive_checkpoints_non_increasing_defects() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
 
         let result = heal_progressive(&mut brep, &options).unwrap();
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn progressive_checkpoints_have_descriptions() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
 
         let result = heal_progressive(&mut brep, &options).unwrap();
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn progressive_final_result_has_iterations() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let options = HealOptions::new(Tolerance::default());
 
         let result = heal_progressive(&mut brep, &options).unwrap();
@@ -280,7 +280,7 @@ mod tests {
     fn progressive_heal_on_corrupted_cube_creates_checkpoints() {
         use crate::geometry::Point3;
 
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         // Perturb a vertex slightly to create a defect.
         let vh = brep.vertices.keys().next().unwrap();
         brep.vertices[vh].position = Point3::new(
@@ -299,7 +299,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_checkpoints_are_monotonic() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let opts = HealOptions::new(Tolerance::default());
         let result = heal_progressive(&mut brep, &opts).unwrap();
         // Each checkpoint should have <= defects than the previous.
@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_checkpoint_snapshots_are_valid() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let opts = HealOptions::new(Tolerance::default());
         let result = heal_progressive(&mut brep, &opts).unwrap();
         // Each checkpoint snapshot should be a structurally valid BRep.
@@ -337,7 +337,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_final_result_defects_after_matches_last_checkpoint() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let opts = HealOptions::new(Tolerance::default());
         let result = heal_progressive(&mut brep, &opts).unwrap();
         if let Some(last_cp) = result.checkpoints.last() {
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn progressive_heal_with_max_iterations_one() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let mut opts = HealOptions::new(Tolerance::default());
         opts.max_iterations = 1;
         let result = heal_progressive(&mut brep, &opts).unwrap();

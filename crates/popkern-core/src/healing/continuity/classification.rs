@@ -249,7 +249,7 @@ mod tests {
     /// On a unit cube, all edges should be G0 but not G1 (sharp 90-degree edges).
     #[test]
     fn cube_edges_are_g0_not_g1() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let classifications = classify_all_edges(&brep, &tol);
 
@@ -276,7 +276,7 @@ mod tests {
     /// No G1 smooth chains should exist on a cube.
     #[test]
     fn cube_has_no_g1_chains() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let chains = detect_smooth_chains(&brep, &tol, ContinuityLevel::G1);
         assert!(
@@ -289,7 +289,7 @@ mod tests {
     /// All cube edges form G0 smooth chains.
     #[test]
     fn cube_g0_chains_cover_all_edges() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let chains = detect_smooth_chains(&brep, &tol, ContinuityLevel::G0);
 
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn empty_brep_produces_no_classifications() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let tol = Tolerance::default();
         let classifications = classify_all_edges(&brep, &tol);
         assert!(classifications.is_empty());
@@ -311,7 +311,7 @@ mod tests {
 
     #[test]
     fn empty_brep_produces_no_chains() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let tol = Tolerance::default();
         let chains = detect_smooth_chains(&brep, &tol, ContinuityLevel::G0);
         assert!(chains.is_empty());

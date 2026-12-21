@@ -59,10 +59,10 @@ fn a_cone_wall_folded_through_its_apex_meshes_its_whole_region() {
     let slant = 5.0_f64.sqrt();
     let want = pi * slant * (1.0 - (0.36 - 0.01) / 4.0);
     for (name, r) in rotations() {
-        let cone = BRep::cone(1.0, 2.0, tol)
+        let cone = BRep::cone(1.0, 2.0)
             .and_then(|c| c.transform(&r))
             .expect("cone");
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .and_then(|c| c.transform(&r))
             .expect("box");
@@ -87,10 +87,10 @@ fn a_sphere_face_through_both_poles_meshes_its_whole_region() {
     let tol = Tolerance::default();
     let want = 7.0 / 8.0 * std::f64::consts::PI;
     for (name, r) in rotations() {
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&r))
             .expect("cube");
-        let ball = BRep::sphere(0.5, tol)
+        let ball = BRep::sphere(0.5)
             .and_then(|s| s.transform(&Transform3::translation(1.0, 1.0, 1.0)))
             .and_then(|s| s.transform(&r))
             .expect("ball");

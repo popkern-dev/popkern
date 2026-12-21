@@ -57,7 +57,7 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {
-                BRep::sphere(3.0, tol)
+                BRep::sphere(3.0)
                     .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                     .and_then(|b| b.transform(&place))
                     .expect("ball")
@@ -76,7 +76,7 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                         Err(format!("invalid: {:?}", body.validate_all()))
                     }
                     Ok(body) => {
-                        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                        let v = popkern_measure::body_volume(&body).expect("volume");
                         let bound = 1e-6 * want + g.abs() * area;
                         if (v - want).abs() <= bound {
                             Ok(())
@@ -134,7 +134,7 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {
-                BRep::sphere(3.0, tol)
+                BRep::sphere(3.0)
                     .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                     .and_then(|b| b.transform(&place))
                     .expect("ball")
@@ -144,7 +144,7 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
                 .and_then(|p| p.select(&SetExpr::Any, &BoolOptions::default()));
             match served {
                 Ok(body) if body.validate_all().is_empty() => {
-                    let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&body).expect("volume");
                     if (v - want).abs() > 1e-6 * want + g.abs() * area {
                         problems.push(format!("{name} g={g}: volume {v} for {want}"));
                     }

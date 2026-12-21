@@ -3,7 +3,6 @@
 use crate::geometry::Point3;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::pcurve::Pcurve;
-use crate::tolerance::Tolerance;
 use crate::topology::tolerance_measure::MeasureDensity;
 use crate::topology::{BRep, HalfEdgeHandle};
 
@@ -52,7 +51,7 @@ fn tented(pc: &Pcurve, s: (f64, f64), e: (f64, f64), h: f64) -> Pcurve {
 
 #[test]
 fn exact_fins_read_zero_without_projecting() {
-    let b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let b = BRep::unit_cube().unwrap();
     for h in b.half_edges.keys() {
         let m = b.fin_measure(h).expect("measurable");
         assert!(m.deviation <= 1e-12, "{m:?}");
@@ -67,7 +66,7 @@ fn a_peak_between_the_old_stations_is_measured() {
     // nothing (both stations either side sit on the line); the one
     // measure's stations land on the tent and refinement reaches its
     // top.
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, s, e) = cube_fin(&b);
     let pc = b.half_edges[h].pcurve.clone().unwrap();
     let height = 1.0e-4;
@@ -88,7 +87,7 @@ fn a_shift_along_the_curve_is_not_a_deviation() {
     // The image runs the same line at another pace: matched fractions
     // disagree, the point sets coincide. The screen passes the reach,
     // the projection reads zero.
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, s, e) = cube_fin(&b);
     let pc = b.half_edges[h].pcurve.clone().unwrap();
     let (t0, t1) = (pc.t_start, pc.t_end);
@@ -110,7 +109,7 @@ fn a_shift_along_the_curve_is_not_a_deviation() {
 
 #[test]
 fn the_reference_density_never_reads_below_production() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, s, e) = cube_fin(&b);
     let pc = b.half_edges[h].pcurve.clone().unwrap();
     b.half_edges[h].pcurve = Some(tented(&pc, s, e, 3.0e-5));
@@ -125,7 +124,7 @@ fn the_reference_density_never_reads_below_production() {
 
 #[test]
 fn an_end_off_its_vertex_is_an_end_gap() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, _, _) = cube_fin(&b);
     let v = b.half_edges[h].origin;
     b.vertices[v].position.x += 4.0e-6;
@@ -136,7 +135,7 @@ fn an_end_off_its_vertex_is_an_end_gap() {
 
 #[test]
 fn edge_inconsistency_is_the_worst_fin() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, s, e) = cube_fin(&b);
     let pc = b.half_edges[h].pcurve.clone().unwrap();
     b.half_edges[h].pcurve = Some(tented(&pc, s, e, 2.0e-5));
@@ -188,7 +187,7 @@ fn a_hook_inside_a_dense_fits_first_span_is_measured() {
     // spans) the screen read the hooked fin as exact and left it
     // unprojected; two stations a knot span find the tent and the
     // projection refines its top.
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let (h, s, e) = cube_fin(&b);
     let pc = b.half_edges[h].pcurve.clone().unwrap();
     let height = 1.0e-5;

@@ -14,15 +14,14 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn fixture() -> (BRep, BRep) {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let outline = [
         Point3::new(0.6, -0.25, 0.75),
         Point3::new(1.3, -0.25, 0.75),
         Point3::new(1.3, 0.25, 0.75),
         Point3::new(0.6, 0.25, 0.75),
     ];
-    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).unwrap();
+    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).unwrap();
     (cyl, boss)
 }
 

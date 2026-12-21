@@ -134,7 +134,7 @@ mod tests {
 
     fn capped_corner() -> BRep {
         let tol = Tolerance::default();
-        let brep = BRep::unit_cube(tol).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let corner = brep
             .vertices
             .iter()

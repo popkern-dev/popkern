@@ -2,7 +2,6 @@
 //! and plane have closed-form K and H everywhere.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::TessellationOptions;
 
@@ -13,9 +12,8 @@ fn field_stats(brep: &BRep, kind: CurvatureKind) -> CurvatureField {
 
 #[test]
 fn sphere_curvatures_are_uniform() {
-    let tol = Tolerance::default();
     let r = 0.75;
-    let sphere = BRep::sphere(r, tol).expect("sphere");
+    let sphere = BRep::sphere(r).expect("sphere");
     let k = field_stats(&sphere, CurvatureKind::Gaussian);
     let expected_k = 1.0 / (r * r);
     // Evaluated vertices must read K = 1/r² within analytic slack;
@@ -42,8 +40,7 @@ fn sphere_curvatures_are_uniform() {
 
 #[test]
 fn cube_faces_are_flat() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for kind in [
         CurvatureKind::Gaussian,
         CurvatureKind::Mean,
@@ -62,9 +59,8 @@ fn cube_faces_are_flat() {
 
 #[test]
 fn cylinder_principal_curvature_is_reciprocal_radius() {
-    let tol = Tolerance::default();
     let r = 0.4;
-    let cyl = BRep::cylinder(r, 1.2, tol).expect("cylinder");
+    let cyl = BRep::cylinder(r, 1.2).expect("cylinder");
     let f = field_stats(&cyl, CurvatureKind::MaxPrincipalAbs);
     let expected = 1.0 / r;
     // The caps are flat (0); the wall reads 1/r.

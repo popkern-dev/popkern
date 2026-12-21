@@ -9,6 +9,7 @@ use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::pcurve_trace::{TraceNearest, nearest_on_trace as pcurve_trace_nearest};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::brep_edge_surface_compatibility_helpers::unique_edge_half_edges;
 use crate::topology::{EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
@@ -201,7 +202,7 @@ impl BRep {
             .and_then(|he| self.vertices.get(he.origin))
             .map(|v| v.position);
         match origin {
-            Some(o) if a.distance_to(&b) > self.tolerance.linear() => {
+            Some(o) if a.distance_to(&b) > Tolerance::default().linear() => {
                 let (da, db) = (o.distance_to(&a), o.distance_to(&b));
                 if (da - db).abs() > 1.0e-3 * a.distance_to(&b) {
                     da < db

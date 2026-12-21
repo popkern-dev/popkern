@@ -7,7 +7,7 @@ use super::super::{BodySet, SetExpr, partition};
 
 /// An axis-aligned cube of side `side` with its low corner at `at`.
 fn cube(side: f64, at: f64) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(side)))
         .and_then(|c| c.transform(&Transform3::translation(at, at, at)))
         .expect("cube")

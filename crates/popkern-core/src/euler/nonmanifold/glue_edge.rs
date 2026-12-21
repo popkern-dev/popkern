@@ -11,6 +11,7 @@
 //! each ([`BRep::glue_vertices`]), and the curves coincide within the
 //! linear tolerance.
 
+use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::EulerError;
@@ -98,8 +99,7 @@ impl BRep {
                 return Err(EulerError::EdgeEndsDiffer { keep, gone });
             }
             let distance = self.curve_distance(gone, keep);
-            let tolerance = self
-                .tolerance
+            let tolerance = Tolerance::default()
                 .linear()
                 .max(self.edges[keep].tolerance.unwrap_or(0.0))
                 .max(self.edges[gone].tolerance.unwrap_or(0.0));
@@ -114,7 +114,7 @@ impl BRep {
             let mut fins = self.radial_fins(keep);
             fins.extend(self.radial_fins(gone));
             let order = self
-                .radial_order_with_sense(keep, fins, &self.tolerance)
+                .radial_order_with_sense(keep, fins, &Tolerance::default())
                 .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
             let joins = self.wedge_joins(keep, &order)?;
             // Every check passed: rewire.

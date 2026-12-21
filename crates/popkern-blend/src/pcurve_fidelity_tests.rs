@@ -6,10 +6,9 @@
 //! root cause during the PnS campaign.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube fixture")
+    BRep::unit_cube().expect("unit cube fixture")
 }
 
 fn all_faces(brep: &BRep) -> Vec<FaceHandle> {

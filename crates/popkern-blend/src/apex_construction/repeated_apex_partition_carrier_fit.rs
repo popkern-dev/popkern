@@ -3,6 +3,7 @@
 
 use super::*;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 
 fn point_plane_distance(carrier: &SurfaceGeometry, point: popkern_core::geometry::Point3) -> f64 {
     let Some((u, v)) = carrier.closest_point(&point) else {
@@ -25,7 +26,7 @@ pub(super) fn fragment_absorbability(
         .ok_or_else(|| "stale fragment".to_owned())?;
     let cycle = collect_loop_half_edges(brep, fragment_data.outer_loop)
         .map_err(|_| "fragment loop does not close".to_owned())?;
-    let fit_tolerance = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let fit_tolerance = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     for side in cycle {
         let data = brep
             .half_edges

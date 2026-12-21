@@ -3,7 +3,6 @@
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 fn ball() -> SurfaceGeometry {
@@ -25,7 +24,7 @@ fn ring(major_radius: f64) -> SurfaceGeometry {
 
 /// A body of one face with no edges, as an importer maps it.
 fn edgeless(geometry: SurfaceGeometry, orientation: bool) -> (BRep, FaceHandle) {
-    let mut b = BRep::new(Tolerance::default());
+    let mut b = BRep::new();
     let seed = b.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     b.loops.remove(seed.loop_);
     b.vertices.remove(seed.vertex);
@@ -91,7 +90,7 @@ fn a_whole_ball_gets_its_meridian_seam() {
         assert_valid_when(&b, !flag);
         // The primitive's own convention: its face is unflagged and
         // winds its chart the positive way.
-        let sphere = BRep::sphere(1.5, Tolerance::default()).unwrap();
+        let sphere = BRep::sphere(1.5).unwrap();
         let (f, d) = sphere.faces.iter().next().unwrap();
         let same = d.surface.as_ref().unwrap().orientation == flag;
         let expected = wound_area(&sphere, f) * if same { 1.0 } else { -1.0 };

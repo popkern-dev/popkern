@@ -10,7 +10,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube fixture")
+    BRep::unit_cube().expect("unit cube fixture")
 }
 
 /// A single cube fillet and its new-face delta.

@@ -1,12 +1,7 @@
 use super::*;
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, FaceHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -17,9 +12,9 @@ fn assert_valid(body: &BRep, what: &str) {
 /// corners where they meet glued. Returns the body and the two faces at
 /// z = 1.
 fn box_on_box() -> (BRep, [FaceHandle; 2]) {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
+    let mut body = BRep::unit_cube().expect("cube");
     body.append_body(
-        &BRep::unit_cube(tol())
+        &BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 1.0)))
             .expect("cube"),
     );

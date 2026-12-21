@@ -1,6 +1,7 @@
 //! Transactional BRep commit boundary for exact-boundary apex cap sectors.
 
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, FaceHandle, SharedTrimEdgeInput, TopologyRole, commit_shared_trim_edge_transactionally,
 };
@@ -161,8 +162,9 @@ fn commit_validated_inputs(
                 && brep.half_edges[cap_half_edge].mate() != Some(support_half_edge);
             if (requires_semantic_subdivision
                 || support_surface.is_none()
-                || support_residual
-                    .is_some_and(|residual| residual > brep.tolerance.linear_at_least(1.0e-6)))
+                || support_residual.is_some_and(|residual| {
+                    residual > Tolerance::default().linear_at_least(1.0e-6)
+                }))
                 && let Some(subdivision) = materialize_support_subdivision(
                     brep,
                     cap_half_edge,
@@ -177,7 +179,7 @@ fn commit_validated_inputs(
             }
             let support_surface = support_surface.ok_or_else(|| {
                 if let Some(residual) = support_residual
-                    && residual > brep.tolerance.linear_at_least(1.0e-6)
+                    && residual > Tolerance::default().linear_at_least(1.0e-6)
                 {
                     ExactBoundaryCommitDiagnostic::support_face_subdivision_required(
                         sector,
@@ -254,7 +256,7 @@ fn commit_validated_inputs(
             );
             brep.set_fin_pcurve(cap_half_edge, Some(cap_pcurve.clone()));
             brep.set_fin_pcurve(support_half_edge, Some(support_pcurve.clone()));
-            let live_pair_tolerance = brep.tolerance.linear().max(5.0e-2);
+            let live_pair_tolerance = Tolerance::default().linear().max(5.0e-2);
             let live_pair = live_pcurve_pair_residual(
                 &cap_pcurve,
                 &cap_surface,
@@ -341,7 +343,7 @@ fn commit_validated_inputs(
                 &support_pcurve,
                 &support_surface,
                 &curve,
-            ) > brep.tolerance.linear_at_least(1.0e-6)
+            ) > Tolerance::default().linear_at_least(1.0e-6)
             {
                 project_curve_to_half_edge_pcurve(brep, support_half_edge, &curve, &support_surface)
                     .map(|reprojected| {
@@ -357,7 +359,7 @@ fn commit_validated_inputs(
                 support_pcurve
             };
             brep.set_fin_pcurve(support_half_edge, Some(support_pcurve.clone()));
-            let shared_trim_tolerance = brep.tolerance.linear().max(5.0e-3);
+            let shared_trim_tolerance = Tolerance::default().linear().max(5.0e-3);
             if let Err(failure) = commit_shared_trim_edge_transactionally(
                 brep,
                 SharedTrimEdgeInput {

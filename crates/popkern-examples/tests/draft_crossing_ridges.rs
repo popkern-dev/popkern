@@ -123,7 +123,7 @@ fn a_cross_rib_drafted_until_its_ridges_cross_serves() {
             };
             match draft_faces(&body, &specs, &DraftOptions::default(), tol, None) {
                 Ok(r) => {
-                    let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&r.brep).expect("volume");
                     let ridge = r
                         .warnings
                         .iter()

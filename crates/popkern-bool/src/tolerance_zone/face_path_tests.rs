@@ -5,7 +5,6 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::candidates::{CandidateVertex, Incidence, SourceKind};
@@ -49,7 +48,7 @@ fn groups(brep: &BRep, cands: &[CandidateVertex]) -> super::resolve::Resolution 
 /// vertex.
 #[test]
 fn points_either_side_of_a_seam_are_one_vertex() {
-    let c = BRep::cylinder(2.0, 3.0, Tolerance::default()).expect("cylinder");
+    let c = BRep::cylinder(2.0, 3.0).expect("cylinder");
     let wall = face_with(&c, |g| matches!(g, SurfaceGeometry::Cylinder { .. }));
     let tau = 2.0 * std::f64::consts::PI;
     let cands = [
@@ -63,7 +62,7 @@ fn points_either_side_of_a_seam_are_one_vertex() {
 /// Beside a sphere's pole, half a turn apart in u: one vertex.
 #[test]
 fn points_beside_a_pole_are_one_vertex() {
-    let s = BRep::sphere(2.0, Tolerance::default()).expect("sphere");
+    let s = BRep::sphere(2.0).expect("sphere");
     let face = face_with(&s, |g| matches!(g, SurfaceGeometry::Sphere { .. }));
     let geom = &s.faces[face].surface.as_ref().expect("surface").geometry;
     let pi = std::f64::consts::PI;
@@ -131,7 +130,7 @@ fn points_of_a_face_folding_back_on_itself_stay_two() {
 /// record ends at a tangent crossing on a thousandfold cone, 1063).
 #[test]
 fn uvs_missing_their_candidates_do_not_stretch_the_face_path() {
-    let c = BRep::cylinder(2.0, 3.0, Tolerance::default()).expect("cylinder");
+    let c = BRep::cylinder(2.0, 3.0).expect("cylinder");
     let wall = face_with(&c, |g| matches!(g, SurfaceGeometry::Cylinder { .. }));
     let surface = &c.faces[wall].surface.as_ref().expect("surface").geometry;
     let (r, miss, apart) = (2e-6, 1.9e-6, 8.5e-7);

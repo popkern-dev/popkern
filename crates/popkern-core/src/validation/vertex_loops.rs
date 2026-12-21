@@ -7,6 +7,7 @@
 //! claims a contact that is not there.
 
 use crate::error::ValidationError;
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -35,8 +36,7 @@ impl BRep {
             if face.outer_loop == l || face.surface.is_none() {
                 continue;
             }
-            let tolerance = self
-                .tolerance
+            let tolerance = Tolerance::default()
                 .linear()
                 .max(face.tolerance.unwrap_or(0.0))
                 .max(vertex.tolerance.unwrap_or(0.0));

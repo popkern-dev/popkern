@@ -251,15 +251,14 @@ fn a_union_rim_fillet_adds_material_on_the_void_side() {
                 _ => {}
             }
         }
-        let tol = popkern_core::tolerance::Tolerance::default();
-        let before = popkern_measure::body_volume(&united, &tol).expect("volume");
+        let before = popkern_measure::body_volume(&united).expect("volume");
         m.label_edge("junction", &edges().circular().at_height(0.4))
             .expect("junction rim");
         let plate = plate
             .fillet_continuity(&mut m, edges().labeled("junction"), r, continuity, "round")
             .expect("fillet");
         let brep = m.brep_of(plate).expect("brep");
-        let after = popkern_measure::body_volume(&brep, &tol).expect("volume");
+        let after = popkern_measure::body_volume(&brep).expect("volume");
         let gain = after - before;
         // G1 is the circular section (volumes are tessellation-
         // measured, hence the band). A G2 blend with the same contact

@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 #[cfg(test)]
 #[path = "repeated_apex_partition_support_bridge_path_patch_tests.rs"]
@@ -175,7 +176,7 @@ fn bridge_path_patch_span_curve(
                 step.end
             ),
         })?;
-    CurveOnEdge::line_segment(start.position, end.position, brep.tolerance.linear())
+    CurveOnEdge::line_segment(start.position, end.position, Tolerance::default().linear())
         .map(Some)
         .ok_or_else(|| ApexBuildError::PlanMismatch {
             reason: format!(

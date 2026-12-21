@@ -1,4 +1,3 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BrepRepairFactId, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::{
@@ -202,7 +201,7 @@ fn multipatch_diagnostic_converts_to_existing_apex_diagnostic_surface() {
 }
 
 fn sector_input() -> ExactBoundaryCapSectorInput {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let half_edges: Vec<HalfEdgeHandle> = brep.half_edges.keys().collect();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();

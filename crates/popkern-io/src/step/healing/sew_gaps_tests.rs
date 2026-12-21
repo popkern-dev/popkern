@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn merge_removes_coincident_vertices() {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let _v0 = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -39,7 +39,7 @@ fn merge_removes_coincident_vertices() {
 
 #[test]
 fn merge_noop_when_no_duplicates() {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let _v0 = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -90,7 +90,7 @@ fn sew_gaps_does_not_apply_to_parse_phase() {
 
 #[test]
 fn reconcile_edge_curves_empty_brep() {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let count = reconcile_edge_curves(&mut brep);
     assert_eq!(count, 0);
 }
@@ -98,7 +98,7 @@ fn reconcile_edge_curves_empty_brep() {
 #[test]
 fn sew_gaps_attempt_repair_no_changes() {
     let pass = SewGapsPass;
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let _ = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -185,7 +185,7 @@ fn refit_line_curve_successful() {
 #[test]
 fn sew_gaps_attempt_repair_with_merges() {
     let pass = SewGapsPass;
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Insert two coincident vertices
     let _ = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
@@ -226,7 +226,7 @@ fn sew_gaps_applies_to_map_topology_phase() {
 #[test]
 fn merge_rewires_half_edge_origins() {
     use popkern_core::topology::{Edge, HalfEdge, HalfEdgeHandle};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let v0 = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),

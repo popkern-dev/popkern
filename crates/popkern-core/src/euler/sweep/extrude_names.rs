@@ -169,7 +169,7 @@ pub(super) fn assign_extrude_names(
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     /// Build a square face and return the face handle.
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn extrude_square_creates_cube_topology() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_square_face(&mut brep);
 
         let _result = brep
@@ -218,7 +218,7 @@ mod tests {
 
     #[test]
     fn extrude_triangle_creates_prism_topology() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_triangle_face(&mut brep);
 
         let _result = brep
@@ -233,7 +233,7 @@ mod tests {
 
     #[test]
     fn extrude_invalid_face_fails() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let result = brep.extrude(Default::default(), Vec3::new(0.0, 0.0, 1.0), 1.0, None);
         assert!(result.is_err());
@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn extrude_face_without_edges_fails() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         // mvfs face has no edges
         let result = brep.extrude(mvfs.face, Vec3::new(0.0, 0.0, 1.0), 1.0, None);
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn extruded_vertices_have_correct_positions() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_square_face(&mut brep);
 
         let result = brep

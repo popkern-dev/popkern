@@ -11,7 +11,7 @@ use super::{material_senses, probe_votes};
 
 /// A 10 × 10 prism `thickness` tall. `BRep::prism` folds its normals
 /// INTO the material.
-fn slab(thickness: f64, tol: Tolerance) -> BRep {
+fn slab(thickness: f64) -> BRep {
     BRep::prism(
         &[
             Point3::new(0.0, 0.0, 0.0),
@@ -21,7 +21,6 @@ fn slab(thickness: f64, tol: Tolerance) -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         thickness,
-        tol,
     )
     .expect("slab")
 }
@@ -41,11 +40,11 @@ fn is_cap(b: &BRep, f: FaceHandle) -> bool {
 #[test]
 fn a_plate_thinner_than_the_probe_offset_keeps_its_sense() {
     let tol = Tolerance::default();
-    let thick = slab(1.0, tol);
+    let thick = slab(1.0);
     let seed = thick.faces.keys().min().expect("faces");
     let want = thick.component_material_sense(seed) == Some(MaterialSense::FoldedOutward);
     assert!(want, "prisms fold outward");
-    let plate = slab(1.0e-4, tol);
+    let plate = slab(1.0e-4);
     let boxes = crate::intersect::compute_face_aabbs(&plate);
     let (caps, walls): (Vec<FaceHandle>, Vec<FaceHandle>) =
         plate.faces.keys().partition(|&f| is_cap(&plate, f));

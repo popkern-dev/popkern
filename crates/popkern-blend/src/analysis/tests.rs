@@ -3,11 +3,10 @@
 // #[cfg(test)] — marker for the no_unwrap linter; .unwrap() is allowed in tests.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 /// Find the first edge handle in the BRep.
@@ -81,10 +80,10 @@ fn concave_edge_from_subtraction() {
     use popkern_core::geometry::Transform3;
     use popkern_core::tolerance::Tolerance;
     let tol = Tolerance::default();
-    let big = BRep::unit_cube(tol).unwrap();
+    let big = BRep::unit_cube().unwrap();
     // Scale to half-size then translate so it overlaps one corner.
     let xf = Transform3::translation(0.25, 0.25, 0.5).compose(&Transform3::scale_uniform(0.5));
-    let small = BRep::unit_cube(tol).unwrap().transform(&xf).unwrap();
+    let small = BRep::unit_cube().unwrap().transform(&xf).unwrap();
 
     let result = popkern_bool::subtraction(big, small, tol, None);
     if let Ok(subtracted) = result {
@@ -213,9 +212,9 @@ fn convexity_classification_samples_multiple_points() {
     use popkern_core::geometry::Transform3;
     use popkern_core::tolerance::Tolerance;
     let tol = Tolerance::default();
-    let big = BRep::unit_cube(tol).unwrap();
+    let big = BRep::unit_cube().unwrap();
     let xf = Transform3::translation(0.25, 0.25, 0.5).compose(&Transform3::scale_uniform(0.5));
-    let small = BRep::unit_cube(tol).unwrap().transform(&xf).unwrap();
+    let small = BRep::unit_cube().unwrap().transform(&xf).unwrap();
 
     if let Ok(subtracted) = popkern_bool::subtraction(big, small, tol, None) {
         let edges: Vec<EdgeHandle> = subtracted.edges.keys().collect();

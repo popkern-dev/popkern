@@ -43,7 +43,7 @@ pub(crate) fn flatten_corners(
     // position.
     let corners = corner_clusters(before, body, lin);
     for (cluster, points) in corners {
-        let Some(tool) = corner_tool(&cluster, &points, lin, tolerance) else {
+        let Some(tool) = corner_tool(&cluster, &points, lin) else {
             kept.push(format!(
                 "corner at {:?}: its {} corner points are not one plane",
                 cluster.first(),
@@ -155,12 +155,7 @@ fn corner_clusters(before: &BRep, body: &BRep, lin: f64) -> Vec<(Vec<Point3>, Ve
 /// The prism that cuts a corner's tip: on the plane of `points`, over
 /// their polygon widened about its centroid, reaching past `cluster`.
 /// `None` when the points are not coplanar.
-fn corner_tool(
-    cluster: &[Point3],
-    points: &[Point3],
-    lin: f64,
-    tolerance: Tolerance,
-) -> Option<BRep> {
+fn corner_tool(cluster: &[Point3], points: &[Point3], lin: f64) -> Option<BRep> {
     let n = points.len() as f64;
     let centroid = points.iter().fold(Point3::new(0.0, 0.0, 0.0), |acc, p| {
         Point3::new(acc.x + p.x / n, acc.y + p.y / n, acc.z + p.z / n)
@@ -201,5 +196,5 @@ fn corner_tool(
         };
         angle(a).total_cmp(&angle(b))
     });
-    BRep::prism(&polygon, normal, height, tolerance).ok()
+    BRep::prism(&polygon, normal, height).ok()
 }

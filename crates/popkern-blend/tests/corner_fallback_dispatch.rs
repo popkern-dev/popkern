@@ -30,7 +30,7 @@ use popkern_core::topology::BRep;
 fn setback_disabled_corner_commits_direct_apex_coons_partition() {
     let _guard = popkern_blend::dispatch_overrides::SETBACK_DISABLE.set_guard(true);
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

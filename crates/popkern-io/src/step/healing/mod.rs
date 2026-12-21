@@ -112,10 +112,9 @@ mod tests {
 
     #[test]
     fn healing_basic_on_valid_brep_makes_no_changes() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
-        let mut solids = vec![BRep::unit_cube(Tolerance::default()).unwrap()];
+        let mut solids = vec![BRep::unit_cube().unwrap()];
         let face_count_before = solids[0].faces.len();
 
         // A warning-level diagnostic with Validate phase triggers SewGapsPass.
@@ -131,10 +130,9 @@ mod tests {
 
     #[test]
     fn healing_aggressive_on_valid_brep_same_as_basic() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
-        let mut solids = vec![BRep::unit_cube(Tolerance::default()).unwrap()];
+        let mut solids = vec![BRep::unit_cube().unwrap()];
         let face_count_before = solids[0].faces.len();
 
         let mut diagnostics = DiagnosticLog::new();
@@ -153,10 +151,9 @@ mod tests {
 
     #[test]
     fn healing_none_skips_all_levels() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
-        let mut solids = vec![BRep::unit_cube(Tolerance::default()).unwrap()];
+        let mut solids = vec![BRep::unit_cube().unwrap()];
         let mut diagnostics = DiagnosticLog::new();
         diagnostics.warn(crate::step::diagnostics::Phase::Validate, None, "gap");
 

@@ -250,13 +250,7 @@ fn bevel_flips_an_edge_it_sweeps_past() {
         p(4.0, 0.0, 1.8),
         p(0.0, 0.0, 1.0),
     ];
-    let body = BRep::prism(
-        &outline,
-        Vec3::new(0.0, 1.0, 0.0),
-        2.0,
-        Tolerance::default(),
-    )
-    .expect("sloping block");
+    let body = BRep::prism(&outline, Vec3::new(0.0, 1.0, 0.0), 2.0).expect("sloping block");
     let top_front = [(p(0.0, 0.0, 1.0), p(4.0, 0.0, 1.8))];
     for d in [1.2, 1.6] {
         let label = format!("sloping block d={d}");

@@ -5,7 +5,6 @@ use super::{correct_face_surfaces, max_fit_score};
 use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, PortableMath, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// A thread flank: a degree-3 helical ribbon running from radius 1.0 to
@@ -68,7 +67,7 @@ fn points_on_a_coiled_flank_fit_it() {
 /// The top face of a unit cube, its surface replaced by a plane `lift`
 /// above it.
 fn cube_with_lifted_top(lift: f64) -> (BRep, FaceHandle) {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let top = cube
         .faces
         .keys()

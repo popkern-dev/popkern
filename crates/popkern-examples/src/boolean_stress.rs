@@ -59,8 +59,8 @@ fn main() {
 
     // --- Test 1: Cube-cube union (offset) ---
     print!("Test 1: Cube-cube union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -82,8 +82,8 @@ fn main() {
 
     // --- Test 2: Cube with cylindrical hole ---
     print!("Test 2: Cube with hole... ");
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -105,8 +105,8 @@ fn main() {
 
     // --- Test 3: Overlapping cubes subtraction ---
     print!("Test 3: Overlapping cubes subtraction... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
@@ -128,8 +128,8 @@ fn main() {
 
     // --- Test 4: Sphere-cube intersection ---
     print!("Test 4: Sphere-cube intersection... ");
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let sphere = BRep::sphere(0.8, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let sphere = BRep::sphere(0.8)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
@@ -151,8 +151,8 @@ fn main() {
 
     // --- Test 5: Multiple holes in a plate ---
     print!("Test 5: Multiple holes in plate... ");
-    let plate = BRep::unit_cube(tol()).unwrap();
-    let hole_template = BRep::cylinder(0.1, 2.0, tol()).unwrap();
+    let plate = BRep::unit_cube().unwrap();
+    let hole_template = BRep::cylinder(0.1, 2.0).unwrap();
     let positions = [
         (0.25, 0.25),
         (0.25, 0.75),
@@ -189,8 +189,8 @@ fn main() {
 
     // --- Test 6: Identical cubes union (coincidence) ---
     print!("Test 6: Identical cubes union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
     match union(a, b, tol(), None) {
         Ok(result) => {
             println!();
@@ -208,8 +208,8 @@ fn main() {
 
     // --- Test 7: Touching cubes union (shared face) ---
     print!("Test 7: Touching cubes union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(1.0, 0.0, 0.0))
         .unwrap();

@@ -13,12 +13,7 @@ use super::*;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn find_edge(brep: &BRep, p_from: Point3, p_to: Point3) -> EdgeHandle {
     for (eh, edge) in &brep.edges {
@@ -91,7 +86,7 @@ fn rewrite_edge_as_quadratic_nurbs(brep: &mut BRep, edge: EdgeHandle, bulge: Poi
 /// `(0, 0, 0)` corner.
 #[test]
 fn fillet_corner_2d_with_both_edges_as_linear_nurbs() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -154,7 +149,7 @@ fn fillet_corner_2d_with_both_edges_as_linear_nurbs() {
 /// match the Line-Line closed form.
 #[test]
 fn fillet_corner_2d_with_one_edge_as_linear_nurbs() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -180,7 +175,7 @@ fn fillet_corner_2d_with_one_edge_as_linear_nurbs() {
 /// topologically valid result with the fillet radius preserved.
 #[test]
 fn fillet_corner_2d_with_quadratic_nurbs_support() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -275,7 +270,7 @@ fn rewrite_edge_as_s_curve_nurbs(
 /// and converges to the correct fillet centre.
 #[test]
 fn fillet_corner_2d_with_s_curve_nurbs_support() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),

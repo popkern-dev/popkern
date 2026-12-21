@@ -39,7 +39,7 @@ use popkern_core::topology::BRep;
 fn item4_pentagonal_hub_n5_dispatch() {
     let tol = Tolerance::default();
     let n = 5;
-    let brep = BRep::n_gonal_pyramid(n, 1.0, 0.8, tol)
+    let brep = BRep::n_gonal_pyramid(n, 1.0, 0.8)
         .expect("pentagonal pyramid must build via n_gonal_pyramid");
 
     // Verify Euler invariants on the constructed pyramid.

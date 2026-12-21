@@ -324,7 +324,7 @@ fn coons_eval_along_left_boundary_matches_curve() {
 
 #[test]
 fn fill_four_sided_hole_rejects_non_four_sided() {
-    let brep = BRep::new(crate::tolerance::Tolerance::default());
+    let brep = BRep::new();
     let hole = DetectedHole {
         boundary_edges: vec![],
         num_sides: 3,

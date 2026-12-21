@@ -12,7 +12,6 @@ use crate::types::{
 };
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 #[test]
@@ -206,8 +205,7 @@ impl OwnershipAdversary {
 
 fn n_sector_cap_fixture(case: CapFixtureCase) -> (BRep, FaceHandle, Vec<EdgeHandle>) {
     let edge_count = case.sector_count * 2;
-    let brep =
-        BRep::n_gonal_pyramid(edge_count, case.radius, case.height, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(edge_count, case.radius, case.height).unwrap();
     let cap_face = brep
         .faces
         .keys()

@@ -1,4 +1,3 @@
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle};
 
 fn open_box_ring(brep: &BRep) -> Vec<EdgeHandle> {
@@ -11,7 +10,7 @@ fn snapshot(brep: &BRep) -> String {
 
 #[test]
 fn open_box_cap_closes_and_validates_strictly() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     let result = brep.cap_boundary_ring(&ring).expect("cap commits");
 
@@ -30,7 +29,7 @@ fn open_box_cap_closes_and_validates_strictly() {
 
 #[test]
 fn cap_loop_is_cycle_ordered_and_twinned() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     let result = brep.cap_boundary_ring(&ring).expect("cap commits");
 
@@ -59,7 +58,7 @@ fn cap_loop_is_cycle_ordered_and_twinned() {
 
 #[test]
 fn cap_accepts_any_input_order() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let mut ring = open_box_ring(&brep);
     ring.reverse();
     brep.cap_boundary_ring(&ring).expect("cap commits");
@@ -69,7 +68,7 @@ fn cap_accepts_any_input_order() {
 
 #[test]
 fn cap_declines_short_ring_untouched() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring: Vec<_> = open_box_ring(&brep).into_iter().take(2).collect();
     let before = snapshot(&brep);
     let error = brep.cap_boundary_ring(&ring).expect_err("2 edges decline");
@@ -79,7 +78,7 @@ fn cap_declines_short_ring_untouched() {
 
 #[test]
 fn cap_declines_duplicate_edge_untouched() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let mut ring = open_box_ring(&brep);
     ring.push(ring[0]);
     let before = snapshot(&brep);
@@ -92,7 +91,7 @@ fn cap_declines_duplicate_edge_untouched() {
 
 #[test]
 fn cap_declines_non_boundary_edge_untouched() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let mut ring = open_box_ring(&brep);
     let interior = brep
         .edges
@@ -113,7 +112,7 @@ fn cap_declines_non_boundary_edge_untouched() {
 
 #[test]
 fn cap_declines_unclosed_ring_untouched() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring: Vec<_> = open_box_ring(&brep).into_iter().take(3).collect();
     let before = snapshot(&brep);
     let error = brep
@@ -125,7 +124,7 @@ fn cap_declines_unclosed_ring_untouched() {
 
 #[test]
 fn capped_body_is_watertight_by_manifold_checks() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let ring = open_box_ring(&brep);
     brep.cap_boundary_ring(&ring).expect("cap commits");
     brep.validate_half_edge_pairing().expect("pairing holds");

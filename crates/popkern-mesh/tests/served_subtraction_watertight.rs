@@ -12,7 +12,7 @@ use popkern_core::topology::BRep;
 use popkern_math::hash::FastHashMap as HashMap;
 
 fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mut rim = Vec::new();
     for (e, d) in brep.edges.iter() {
         let he = &brep.half_edges[d.half_edge];
@@ -36,8 +36,8 @@ fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
         .brep
 }
 
-fn cube_cutter(tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn cube_cutter() -> BRep {
+    BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scale")
@@ -82,7 +82,7 @@ fn open_mesh_edges(result: &BRep) -> usize {
 #[test]
 fn served_subtraction_watertightness() {
     let tol = Tolerance::default();
-    let result = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(tol), tol, None)
+    let result = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(), tol, None)
         .expect("difference");
     let open = open_mesh_edges(&result);
     assert_eq!(
@@ -117,7 +117,7 @@ fn a_band_bounded_on_its_v_seam_serves_whatever_side_roundoff_puts_it() {
             }
         }
         assert_eq!(nudged, 1, "the band's cylinder-side rim circle");
-        let result = popkern_bool::subtraction(part, cube_cutter(tol), tol, None)
+        let result = popkern_bool::subtraction(part, cube_cutter(), tol, None)
             .unwrap_or_else(|e| panic!("dz {dz:e}: {e:?}"));
         assert_eq!(open_mesh_edges(&result), 0, "dz {dz:e}: open mesh edges");
         faces.push(result.faces.len());
@@ -159,7 +159,7 @@ fn mesh_volume(result: &BRep) -> f64 {
 #[test]
 fn the_rigidly_rotated_scene_serves_the_same_body_at_every_angle() {
     let tol = Tolerance::default();
-    let base = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(tol), tol, None)
+    let base = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(), tol, None)
         .expect("0°");
     let (faces0, volume0) = (base.faces.len(), mesh_volume(&base));
     for deg in [7.0_f64, 13.0, 30.0, 41.0, 77.0] {
@@ -170,7 +170,7 @@ fn the_rigidly_rotated_scene_serves_the_same_body_at_every_angle() {
         )
         .expect("rotation");
         let part = rim_filleted_cylinder(tol).transform(&t).expect("part");
-        let cutter = cube_cutter(tol).transform(&t).expect("cutter");
+        let cutter = cube_cutter().transform(&t).expect("cutter");
         let result = popkern_bool::subtraction(part, cutter, tol, None)
             .unwrap_or_else(|e| panic!("{deg}°: {e:?}"));
         assert_eq!(open_mesh_edges(&result), 0, "{deg}°: open mesh edges");

@@ -1,12 +1,7 @@
 use super::*;
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, VertexHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -19,7 +14,7 @@ type Delta = [isize; 9];
 
 #[test]
 fn an_acorn_is_made_and_killed() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let before = NonManifoldCounts::of(&body);
     let acorn = body
         .make_acorn(body.outside, Point3::new(1.0, 2.0, 3.0))
@@ -35,7 +30,7 @@ fn an_acorn_is_made_and_killed() {
 
 #[test]
 fn killing_a_vertex_that_is_no_acorn_declines() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let before = NonManifoldCounts::of(&cube);
     let v = cube.vertices.keys().next().expect("vertex");
     assert_eq!(
@@ -63,7 +58,7 @@ fn acorns(body: &mut BRep, points: &[(f64, f64, f64)]) -> Vec<VertexHandle> {
 /// Killing it gives both acorns back.
 #[test]
 fn a_wire_edge_joins_two_acorns_and_its_kill_restores_them() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let v = acorns(&mut body, &[(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)]);
     let before = NonManifoldCounts::of(&body);
     let wire = body.make_wire_edge(body.outside, v[0], v[1]).expect("wire");
@@ -85,7 +80,7 @@ fn a_wire_edge_joins_two_acorns_and_its_kill_restores_them() {
 /// a general body.
 #[test]
 fn killing_a_wire_edge_splits_its_shell_or_leaves_an_acorn() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let v = acorns(
         &mut body,
         &[
@@ -127,7 +122,7 @@ fn killing_a_wire_edge_splits_its_shell_or_leaves_an_acorn() {
 /// acorn.
 #[test]
 fn a_wire_stands_on_a_solid_and_comes_off_again() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -158,8 +153,8 @@ fn a_wire_stands_on_a_solid_and_comes_off_again() {
 /// edge that is not a wire.
 #[test]
 fn wire_edges_decline_without_changing_the_body() {
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
-    let far = BRep::unit_cube(tol())
+    let mut pair = BRep::unit_cube().expect("cube");
+    let far = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("far cube");
     pair.append_body(&far);

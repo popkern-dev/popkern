@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -65,7 +65,7 @@ fn precheck_plane_plane_cube_edge_is_clean_for_small_radius() {
 
 #[test]
 fn precheck_unknown_edge_returns_invalid_topology() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let f = precheck_fillet(&brep, bogus, &FilletRadius::Constant(0.1), tol());
     assert!(!f.can_succeed);
@@ -136,7 +136,7 @@ fn feasible_radius_bounds_plane_plane_has_geometric_bound() {
 
 #[test]
 fn feasible_radius_bounds_rejects_unknown_edge() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let err = feasible_radius_bounds(&brep, bogus, tol()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
@@ -202,7 +202,7 @@ fn fillet_quality_after_successful_cube_fillet() {
 
 #[test]
 fn fillet_quality_with_no_new_faces_falls_back_to_requested_radius() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let pre_faces: popkern_math::hash::FastHashSet<_> = brep.faces.keys().collect();
     let quality = fillet_quality(&ComputeQualityInput {
         post_brep: &brep,

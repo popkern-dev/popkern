@@ -6,7 +6,6 @@
 # the resolution itself when bodies lose their tolerance (stage S4).
 crates/popkern-assembly/src/interference.rs 1 an interference clearance (a modelling length, renamed a clearance in S4) handed to the intersection as its reach
 crates/popkern-assembly/src/interference_contact.rs 1 an interference clearance (as interference.rs) for the contact reading
-crates/popkern-assembly/src/step_import.rs 1 transitional: the imported solids' coarsest body tolerance as the document's (removed with document tolerances, S3)
 crates/popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_inner.rs 1 the cap fit's own tolerance handed to the chart service's collapsed-row query
 crates/popkern-blend/src/types.rs 2 soft supports: the operation's relaxed support band (linear and angular times the soft-support factor), a declared option with its warning
 crates/popkern-bool/src/clip/clip_boundary_coincident.rs 1 operation linear (larger of two body tolerances)
@@ -29,8 +28,7 @@ crates/popkern-core/src/validation/self_intersection_pair_scan.rs 3 a conservati
 crates/popkern-core/src/validation/self_intersection_uv_polygon.rs 1 a chart query at the caller's linear (singular row)
 crates/popkern-io/src/step/import.rs 1 the resolution in the file's length units (geometry maps in them; scaled back by mapping/units.rs)
 crates/popkern-io/src/step/mapping/topology/mod.rs 1 the file's trim allowance where it rescues data (PK-639), a stamp rescue band
-crates/popkern-io/src/step/mapping/units.rs 1 the file-unit tolerance scaled back to kernel units with the geometry
-crates/popkern-script/src/model.rs 2 transitional: a document's build tolerance (Model::with_tolerance), removed at the flip (S3)
+crates/popkern-script/src/model.rs 1 transitional: a document's build tolerance (the tree's, set from the default), removed with document tolerances (FD3 S4)
 crates/popkern-shell/src/lib.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/midplane.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/offset.rs 1 a stage working at a quarter of the operation's linear

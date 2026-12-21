@@ -1,5 +1,6 @@
 //! Helper predicates and recovery utilities for STEP topology export.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashSet as HashSet;
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
@@ -31,7 +32,7 @@ pub(super) fn pcurve_endpoints_match_edge_segment(
     let point_start = surface.point_at(uv_start.x, uv_start.y);
     let point_end = surface.point_at(uv_end.x, uv_end.y);
     let limit = tolerance
-        .max(brep.tolerance.linear())
+        .max(Tolerance::default().linear())
         .max(1e-9 * popkern_core::tuned_scale());
     let forward = point_start
         .distance_to(&start)
@@ -54,8 +55,7 @@ pub(super) fn synthesize_missing_edge_curve_from_surface_trims(
     brep: &BRep,
     edge: EdgeHandle,
 ) -> Option<CurveOnEdge> {
-    let tolerance = brep
-        .tolerance
+    let tolerance = Tolerance::default()
         .linear()
         .max(STEP_EXPORT_SURFACE_TRIM_TOLERANCE);
     surface_trim_sources(brep, edge)
@@ -120,7 +120,7 @@ pub(super) fn collapsed_trim_missing_curve_edges(brep: &BRep) -> HashSet<EdgeHan
     classify_brep_degenerate_edges(
         brep,
         BrepDegenerateEdgeOptions {
-            tolerance: brep.tolerance.linear(),
+            tolerance: Tolerance::default().linear(),
             samples: 5,
         },
     )

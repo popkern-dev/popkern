@@ -5,6 +5,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::fitting::fit_curve;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
 pub(super) fn reauthor_from_samples(
@@ -48,8 +49,8 @@ fn fit_nurbs_curve(points: &[Point3]) -> Option<NurbsCurve> {
     fit_curve(points, &params, 3, points.len()).ok()
 }
 
-fn line_curve_from_endpoints(brep: &BRep, points: &[Point3]) -> Option<CurveOnEdge> {
+fn line_curve_from_endpoints(_brep: &BRep, points: &[Point3]) -> Option<CurveOnEdge> {
     let start = *points.first()?;
     let end = *points.last()?;
-    CurveOnEdge::line_segment(start, end, brep.tolerance.linear().max(1.0e-12))
+    CurveOnEdge::line_segment(start, end, Tolerance::default().linear().max(1.0e-12))
 }

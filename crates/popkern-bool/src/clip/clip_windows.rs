@@ -14,6 +14,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::clip_residue_reach::residue_ends_on_owner_boundary;
@@ -312,7 +313,10 @@ fn clip_curve_uv_space_tuned(
             .and_then(|f| f.surface.as_ref())
             .map(|s| &s.geometry),
     );
-    let pin_gate = brep_a.tolerance.linear().max(brep_b.tolerance.linear()) * 2000.0;
+    let pin_gate = Tolerance::default()
+        .linear()
+        .max(Tolerance::default().linear())
+        * 2000.0;
     let pin_junction_ends = |piece: &mut CurveOnSurface, t_enter: f64, t_exit: f64| {
         let (Some(sa), Some(sb)) = surfs else {
             return;
@@ -337,7 +341,7 @@ fn clip_curve_uv_space_tuned(
                             pj,
                             sa,
                             sb,
-                            &brep_a.tolerance,
+                            &Tolerance::default(),
                         );
                     }
                 }

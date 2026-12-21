@@ -234,7 +234,7 @@ fn single_edge_fast_path_has_no_batch_overhead() {
     use popkern_core::topology::BRep;
 
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
 
     // Single-edge fillet
     let one_spec = vec![FilletSpec {

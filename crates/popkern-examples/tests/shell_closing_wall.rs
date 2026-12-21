@@ -29,7 +29,7 @@ fn holed_box(place: &Transform3, tol: Tolerance) -> BRep {
         ]
     };
     let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
-    let rod = BRep::cylinder(3.0, 30.0, tol)
+    let rod = BRep::cylinder(3.0, 30.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -15.0)))
         .and_then(|c| c.transform(&Transform3::rotation_y(FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))
@@ -70,7 +70,7 @@ fn a_shell_whose_wall_closes_exactly_declines_with_the_contact() {
         let run = |t: f64| run_with(t, &ShellOptions::default());
         match run(0.9) {
             Ok(r) => {
-                let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r.brep).expect("volume");
                 if (v - shelled(0.9)).abs() > 1e-9 * shelled(0.9) {
                     problems.push(format!("{name} 0.9: volume {v} for {}", shelled(0.9)));
                 }
@@ -102,7 +102,7 @@ fn a_shell_whose_wall_closes_exactly_declines_with_the_contact() {
                 if r.brep.body_kind() != BodyKind::General {
                     problems.push(format!("{name} 1.0 general: {:?}", r.brep.body_kind()));
                 }
-                let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r.brep).expect("volume");
                 if (v - shelled(1.0)).abs() > 1e-9 * shelled(1.0) {
                     problems.push(format!(
                         "{name} 1.0 general: volume {v} for {}",

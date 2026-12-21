@@ -1,5 +1,6 @@
 //! Shared BRep repair knowledge graph builder and queries.
 
+use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::topology::brep_repair_knowledge_diagnostics::build_diagnostic_records;
@@ -21,7 +22,7 @@ impl BrepRepairKnowledgeGraph {
         Self::build_with_local_tolerance(
             brep,
             scope,
-            brep.tolerance.linear(),
+            Tolerance::default().linear(),
             LocalToleranceSource::Model,
             9,
         )

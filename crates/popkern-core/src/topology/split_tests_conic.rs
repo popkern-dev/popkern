@@ -15,7 +15,7 @@ fn conic_brep(
     geometry: CurveGeometry,
     (t0, t1): (f64, f64),
 ) -> (BRep, crate::topology::EdgeHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(geometry.point_at(t0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, geometry.point_at(t1))

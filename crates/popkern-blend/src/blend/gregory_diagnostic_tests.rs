@@ -22,7 +22,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn diagnostic_polar_nurbs_vs_rational_gregory_on_mixed_radius_cube() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

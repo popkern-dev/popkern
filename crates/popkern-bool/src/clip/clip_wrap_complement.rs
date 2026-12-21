@@ -26,6 +26,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// The wrapped complement `(t_exit, t_enter + period)` of the hull
@@ -53,7 +54,7 @@ pub(super) fn wrapped_complement(
     let inside = |t: f64| {
         let tt = if t > t_max { t - period } else { t };
         let q = curve_uv.point_at(tt);
-        crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
+        crate::split_inner_loop::point_inside_face_uv(brep, face, q, &Tolerance::default())
             || super::clip_boundary_riding::point_rides_boundary(brep, face, q, band)
     };
     let samples = |a: f64, b: f64| -> [f64; 3] {

@@ -46,7 +46,7 @@ fn cube_corner(
     radius_fn: impl Fn(usize) -> FilletRadius,
 ) -> popkern_blend::BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = incident_edges(&brep, vertex);
     let specs: Vec<FilletSpec> = edges

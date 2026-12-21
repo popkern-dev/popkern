@@ -4,6 +4,7 @@
 //! Uses vertex position averaging for gaps smaller than the repair tolerance.
 //! Reports gaps that are too large to repair.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Result of a repair pass.
@@ -64,7 +65,7 @@ pub fn repair_vertex_positions(brep: &mut BRep, repair_tolerance: f64) -> Repair
         // Check start vertex
         let v_start_pos = brep.vertices[vh_start].position;
         let start_dev = v_start_pos.distance_to(&curve_start);
-        if start_dev > brep.tolerance.numerical_floor() && start_dev < repair_tolerance {
+        if start_dev > Tolerance::default().numerical_floor() && start_dev < repair_tolerance {
             brep.set_vertex_position(vh_start, curve_start);
             report.vertices_adjusted += 1;
             report.max_gap_closed = report.max_gap_closed.max(start_dev);
@@ -75,7 +76,7 @@ pub fn repair_vertex_positions(brep: &mut BRep, repair_tolerance: f64) -> Repair
         // Check end vertex
         let v_end_pos = brep.vertices[vh_end].position;
         let end_dev = v_end_pos.distance_to(&curve_end);
-        if end_dev > brep.tolerance.numerical_floor() && end_dev < repair_tolerance {
+        if end_dev > Tolerance::default().numerical_floor() && end_dev < repair_tolerance {
             brep.set_vertex_position(vh_end, curve_end);
             report.vertices_adjusted += 1;
             report.max_gap_closed = report.max_gap_closed.max(end_dev);

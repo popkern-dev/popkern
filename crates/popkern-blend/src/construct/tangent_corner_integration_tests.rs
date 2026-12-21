@@ -30,7 +30,7 @@ use popkern_core::topology::{BRep, VertexHandle};
 #[test]
 fn item7_filleted_cube_trim_edges_are_tangent() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let edge = cube.edges.keys().next().expect("cube has edges");
     let specs = vec![FilletSpec {
         edge,
@@ -84,7 +84,7 @@ fn item7_filleted_cube_trim_edges_are_tangent() {
 #[test]
 fn item7_tangent_dispatch_fires_end_to_end() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube");
+    let cube = BRep::unit_cube().expect("unit cube");
     let first_edge = cube.edges.keys().next().expect("cube has edges");
     let first_specs = vec![FilletSpec {
         edge: first_edge,

@@ -1,15 +1,10 @@
 use super::*;
 use crate::error::BlendError;
 use crate::types::{ChamferKind, ChamferSpec, FilletRadius, FilletSpec, VertexMode};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -19,7 +14,7 @@ fn cube_edge_and_face() -> (
     popkern_core::topology::EdgeHandle,
     popkern_core::topology::FaceHandle,
 ) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let face = brep.faces.keys().next().unwrap();
     (brep, edge, face)
@@ -29,7 +24,7 @@ fn cube_edge_and_face() -> (
 
 #[test]
 fn validate_fillet_specs_rejects_empty() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let err = validate_fillet_specs(&brep, &[]).unwrap_err();
     match err {
         BlendError::InvalidParameter {
@@ -240,7 +235,7 @@ fn validate_fillet_specs_rejects_bypoints_negative_radius() {
 
 #[test]
 fn validate_fillet_specs_rejects_unknown_edge_handle() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let specs = vec![FilletSpec {
         edge: bogus,
@@ -257,7 +252,7 @@ fn validate_fillet_specs_rejects_unknown_edge_handle() {
 
 #[test]
 fn validate_chamfer_specs_rejects_empty() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert!(matches!(
         validate_chamfer_specs(&brep, &[]),
         Err(BlendError::InvalidParameter { .. })

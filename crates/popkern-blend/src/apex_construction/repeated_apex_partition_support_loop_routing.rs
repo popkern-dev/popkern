@@ -5,6 +5,7 @@
 //! sides out of their donor loops.
 
 use super::super::*;
+use popkern_core::tolerance::Tolerance;
 
 use super::{author_support_source_loop_replacement_span, support_loop_contains_half_edge};
 
@@ -222,7 +223,7 @@ pub(super) fn face_edge_endpoints_fit_face_plane(
     else {
         return false;
     };
-    let fit = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let fit = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     [data.origin, end].into_iter().all(|vertex| {
         brep.vertices.get(vertex).is_some_and(|v| {
             surface

@@ -43,7 +43,7 @@ fn countersunk_holes_serve_across_a_sloped_face() {
             let brep = holed(x, from_slope);
             let issues = brep.validate_all();
             assert!(issues.is_empty(), "{label}: {issues:?}");
-            let quadrature = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+            let quadrature = popkern_measure::body_volume(&brep).expect("volume");
             let mesh = popkern_mesh::tessellate(
                 &brep,
                 &popkern_mesh::TessellationOptions {

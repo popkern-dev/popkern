@@ -39,7 +39,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
     // rail collapsing into "sharp" trips it.
     for (n, gated, sharp) in [(3usize, 36usize, 5usize), (5, 60, 9)] {
         let tol = Tolerance::default();
-        let body = BRep::n_gonal_pyramid(n, 1.0, 0.25, tol).expect("pyramid");
+        let body = BRep::n_gonal_pyramid(n, 1.0, 0.25).expect("pyramid");
         let apex = body
             .vertices
             .iter()
@@ -86,7 +86,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
 /// strip face.
 fn filleted_cube_edge(continuity: ContinuityLevel) -> (BRep, BTreeSet<FaceHandle>, FaceHandle) {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edge = cube.edges.keys().next().expect("edge");
     let pre: BTreeSet<FaceHandle> = cube.faces.keys().collect();
     let specs = [FilletSpec {

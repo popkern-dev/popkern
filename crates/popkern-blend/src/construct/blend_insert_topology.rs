@@ -87,7 +87,7 @@ fn author_corner_split_edge_geometry(
 ) {
     let pos_a = brep.vertices[anchor_a].position;
     let pos_b = brep.vertices[anchor_b].position;
-    let tol = brep.tolerance.linear();
+    let tol = Tolerance::default().linear();
     let surface_geometry = brep
         .faces
         .get(face)

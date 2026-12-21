@@ -3,8 +3,6 @@
 //! the net's C1 knot rows, its poles torn by a near-zero chart normal),
 //! and its seam recomputed as the offset surface's own iso-curve.
 
-use popkern_core::tolerance::Tolerance;
-
 const BALL: &str = r#"fn ball_net(c, r, s) {
     let w = sqrt(0.5);
     let ci = [[1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [-1.0, 1.0], [-1.0, 0.0], [-1.0, -1.0], [0.0, -1.0], [1.0, -1.0], [1.0, 0.0]];
@@ -47,7 +45,7 @@ fn a_nurbs_ball_grows_and_shrinks_to_concentric_balls() {
             .clone();
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{d}: {errors:?}");
-        let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap();
+        let v = popkern_measure::body_volume(&body).unwrap();
         let want = 4.0 / 3.0 * std::f64::consts::PI * r.powi(3);
         assert!((v - want).abs() < 1e-6 * want, "{d}: {v} want {want}");
     }

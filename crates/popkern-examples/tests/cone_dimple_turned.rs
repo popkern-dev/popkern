@@ -49,7 +49,7 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
     };
     let plate = BRep::polygon_frustum(&rect(0.0), &rect(5.0), base).expect("plate");
     let pivot = Point3::new(16.0, 10.0, 5.0);
-    let cone = BRep::cone(4.0, 4.0, base)
+    let cone = BRep::cone(4.0, 4.0)
         .and_then(|c| c.transform(&Transform3::rotation_x(PI)))
         .and_then(|c| c.transform(&Transform3::translation(16.0, 10.0, 5.0)))
         .and_then(|c| {
@@ -69,7 +69,7 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
     )
     .expect("serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+    let v = popkern_measure::body_volume(&body).expect("volume");
     let want = (2000.0 - 64.0 * PI / 3.0) * scale.powi(3);
     assert!((v - want).abs() < 1e-6 * want, "volume {v} for {want}");
 }

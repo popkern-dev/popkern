@@ -353,12 +353,12 @@ pub fn write_png(path: &Path, width: u32, height: u32, pixels: &[u8]) -> Result<
 mod tests {
     use super::*;
     use crate::mesh_data::build_mesh_vertices;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     #[test]
     fn build_mesh_vertices_from_unit_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let options = popkern_mesh::TessellationOptions::default();
         let mesh = popkern_mesh::tessellate(&brep, &options).expect("tessellate succeeds");
 
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn build_mesh_vertices_empty_mesh() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let mesh = popkern_mesh::TriMesh::default();
 
         let (vertices, indices) = build_mesh_vertices(&brep, &mesh);

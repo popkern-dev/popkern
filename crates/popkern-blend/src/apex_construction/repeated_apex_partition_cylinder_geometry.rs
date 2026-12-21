@@ -1,5 +1,6 @@
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveOnEdge, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use crate::fillet_surface::FilletSurfaceResult;
@@ -54,7 +55,7 @@ pub(super) fn author_missing_on_cylinder_line_trim_for_endpoint(
             ),
         })?;
     let curve =
-        CurveOnEdge::line_segment(start, end, brep.tolerance.linear()).ok_or_else(|| {
+        CurveOnEdge::line_segment(start, end, Tolerance::default().linear()).ok_or_else(|| {
             ApexBuildError::PlanMismatch {
                 reason: format!(
                     "planned repeated-apex partition cannot author missing cylinder trim curve: \
@@ -82,7 +83,7 @@ fn containing_on_cylinder_line_chord_half_edge(
         let end_point = brep.vertices.get(end_vertex)?.position;
         if point_lies_on_cylinder_face(brep, face, start_point)
             && point_lies_on_cylinder_face(brep, face, end_point)
-            && point_lies_on_segment(point, start_point, end_point, brep.tolerance.linear())
+            && point_lies_on_segment(point, start_point, end_point, Tolerance::default().linear())
         {
             return Some(cursor);
         }
@@ -120,7 +121,7 @@ pub(super) fn point_is_not_edge_endpoint(brep: &BRep, edge: EdgeHandle, point: P
     };
     let start = brep.vertices[half_edge.origin].position;
     let end = brep.vertices[twin.origin].position;
-    let tol = brep.tolerance.linear();
+    let tol = Tolerance::default().linear();
     point.distance_to(&start) > tol && point.distance_to(&end) > tol
 }
 
@@ -148,7 +149,7 @@ pub(super) fn point_lies_on_cylinder_face(brep: &BRep, face: FaceHandle, point: 
     let axial = rel.dot(&axis) / axis_len2;
     let center = origin + axis * axial;
     let radial = point.distance_to(&center);
-    (radial - radius).abs() <= brep.tolerance.linear().max(radius.abs() * 1.0e-6)
+    (radial - radius).abs() <= Tolerance::default().linear().max(radius.abs() * 1.0e-6)
 }
 
 pub(super) fn cylinder_radial_vector(

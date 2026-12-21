@@ -55,7 +55,6 @@ fn wedge(slope: f64) -> Result<BRep, popkern_bool::BoolError> {
 
 #[test]
 fn a_shallow_wedge_serves_its_volume() {
-    let tol = Tolerance::default();
     for slope in [1e-3, 1e-4, 1e-5] {
         let body = wedge(slope).unwrap_or_else(|e| panic!("{slope}: {e:?}"));
         assert!(
@@ -64,7 +63,7 @@ fn a_shallow_wedge_serves_its_volume() {
             body.validate_all()
         );
         assert_eq!(body.faces.len(), 5, "{slope}");
-        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+        let v = popkern_measure::body_volume(&body).expect("volume");
         let want = 125.0 * slope;
         assert!(
             (v - want).abs() < 1e-9 * want,
@@ -78,7 +77,7 @@ fn a_shallow_wedge_serves_its_volume() {
 #[test]
 fn a_wedge_a_millionth_steep_never_serves_empty() {
     if let Ok(body) = wedge(1e-6) {
-        let v = popkern_measure::body_volume(&body, &Tolerance::default()).expect("volume");
+        let v = popkern_measure::body_volume(&body).expect("volume");
         assert!(
             body.faces.len() >= 5 && (v - 1.25e-4).abs() < 1e-9,
             "served {} faces, volume {v}",
@@ -106,7 +105,7 @@ fn a_cube_united_with_itself_turned_a_hair() {
     )
     .expect("serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+    let v = popkern_measure::body_volume(&body).expect("volume");
     let want = 1_000.008_726_493_952_7;
     assert!((v - want).abs() < 1e-9 * want, "volume {v} for {want}");
 }
@@ -157,7 +156,7 @@ fn a_shallow_crease_keeps_both_faces() {
                 body.validate_all()
             );
             assert_eq!(body.faces.len(), faces, "rise {rise}");
-            let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+            let v = popkern_measure::body_volume(&body).expect("volume");
             let want = 200.0 + 50.0 * rise;
             // Exact but for a merged top: within the tolerance times
             // its area.

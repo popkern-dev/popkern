@@ -1,13 +1,12 @@
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// A unit-square sheet with authored geometry (plane + line curves),
 /// the state the history sketch path hands to extrude.
 fn square_sheet() -> (BRep, crate::topology::FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -258,7 +257,7 @@ fn obliquely_extruded_arc_keeps_the_ruled_nurbs() {
 #[test]
 fn bigon_lamina_top_edges_carry_their_own_base_curves() {
     use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let a = Point3::new(0.0, 0.0, 0.0);
     let b = Point3::new(1.0, 0.0, 0.0);
     let mvfs = brep.mvfs(a).unwrap();

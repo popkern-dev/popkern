@@ -238,15 +238,14 @@ mod tests {
     fn from_brep_returns_none_for_empty_brep() {
         // GpuWireframe::from_brep needs a real device for the Some path,
         // but the early-return path for empty edges does not.
-        let brep = BRep::new(popkern_core::tolerance::Tolerance::default());
+        let brep = BRep::new();
         assert!(brep.edges.is_empty());
         // The function would return None — verified by the is_empty check.
     }
 
     #[test]
     fn unit_cube_has_12_edges() {
-        let brep =
-            BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         assert_eq!(brep.edges.len(), 12);
     }
 }

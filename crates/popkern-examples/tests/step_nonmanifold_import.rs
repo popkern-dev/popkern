@@ -52,7 +52,7 @@ fn touch(a: &BRep, b: &BRep) -> bool {
     a.vertices.values().any(|v| {
         b.vertices
             .values()
-            .any(|w| v.position.distance_to(&w.position) <= a.tolerance.linear())
+            .any(|w| v.position.distance_to(&w.position) <= Tolerance::default().linear())
     })
 }
 
@@ -100,7 +100,7 @@ fn non_manifold_shells_import_as_separate_touching_bodies() {
         }
         let mut volumes: Vec<f64> = bodies
             .iter()
-            .map(|p| popkern_measure::body_volume(p, &p.tolerance).expect("volume"))
+            .map(|p| popkern_measure::body_volume(p).expect("volume"))
             .collect();
         volumes.sort_by(f64::total_cmp);
         for (ours, occ) in volumes.iter().zip(row.occ_volumes) {
@@ -137,7 +137,7 @@ fn a_boolean_bridges_an_imported_contact() {
         Point3::new(1.5 * MM, 1.5 * MM, 0.2 * MM),
         Point3::new(0.5 * MM, 1.5 * MM, 0.2 * MM),
     ];
-    let bridge = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 0.6 * MM, tol).expect("bridge");
+    let bridge = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 0.6 * MM).expect("bridge");
     let operands = [&bodies[0], &bodies[1], &bridge];
     assert!(nary_boolean(&operands, &SetExpr::Any, tol, &BoolOptions::default()).is_err());
     let union = nary_boolean(
@@ -150,7 +150,7 @@ fn a_boolean_bridges_an_imported_contact() {
     )
     .expect("union");
     assert_eq!(union.solid_regions().len(), 1);
-    let volume = popkern_measure::body_volume(&union, &tol).expect("volume");
+    let volume = popkern_measure::body_volume(&union).expect("volume");
     assert!((volume - 2.3e-9).abs() < 1e-18, "{volume}");
     assert!(union.validate_all().is_empty());
 }

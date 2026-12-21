@@ -13,7 +13,7 @@ use popkern_part::dressup::Continuity;
 use popkern_part::prelude::*;
 
 fn blended(continuity: Continuity) -> Result<Part, PartError> {
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, Tolerance::default())
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2)
         .map_err(|e| PartError::NotApplicable(format!("pyramid constructor: {e}")))?;
     let part = Part::from_brep(
         pyramid,

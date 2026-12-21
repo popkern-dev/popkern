@@ -31,7 +31,7 @@ use popkern_core::topology::BRep;
 #[test]
 fn pentagon_flagship_g2_request_measures_g2_on_every_rim_quarter() {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()

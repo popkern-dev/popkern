@@ -20,7 +20,7 @@ fn axis_box(min: Point3, max: Point3) -> BRep {
         Point3::new(max.x, max.y, min.z),
         Point3::new(min.x, max.y, min.z),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z, tol()).expect("box")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z).expect("box")
 }
 
 /// Faces on the plane y = 0 with outward normal -y.
@@ -49,7 +49,7 @@ fn split_sided_block() -> BRep {
         Point3::new(4.0, 2.0, 0.0),
         Point3::new(0.0, 2.0, 0.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0, tol()).expect("block")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("block")
 }
 
 #[test]

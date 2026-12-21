@@ -1,11 +1,9 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn dissolve_same_loop_bridge_removes_a_spur() {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let n_he_before = brep.half_edges.len();
     let n_edges_before = brep.edges.len();
     let n_vertices_before = brep.vertices.len();
@@ -45,8 +43,7 @@ fn dissolve_same_loop_bridge_removes_a_spur() {
 
 #[test]
 fn dissolve_same_loop_bridge_rejects_cross_face() {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let primary = brep.edges[edge].half_edge;
     let result = brep.dissolve_same_loop_bridge(primary);
@@ -58,7 +55,7 @@ fn dissolve_same_loop_bridge_rejects_cross_face() {
 
 #[test]
 fn mev_at_vertex_creates_first_edge() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     let mev_r = brep
@@ -86,7 +83,7 @@ fn mev_at_vertex_creates_first_edge() {
 
 #[test]
 fn mev_extends_chain() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -106,7 +103,7 @@ fn mev_extends_chain() {
 
 #[test]
 fn mev_three_vertices_in_chain() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -125,7 +122,7 @@ fn mev_three_vertices_in_chain() {
 
 #[test]
 fn kev_removes_last_vertex() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev_r = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -140,7 +137,7 @@ fn kev_removes_last_vertex() {
 
 #[test]
 fn kev_from_chain_end() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -158,7 +155,7 @@ fn kev_from_chain_end() {
 
 #[test]
 fn mev_at_vertex_invalid_vertex() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.mev_at_vertex(Default::default(), mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0));
     assert!(result.is_err());
@@ -166,7 +163,7 @@ fn mev_at_vertex_invalid_vertex() {
 
 #[test]
 fn mev_at_vertex_invalid_loop() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.mev_at_vertex(
         mvfs_r.vertex,
@@ -178,7 +175,7 @@ fn mev_at_vertex_invalid_loop() {
 
 #[test]
 fn mev_at_vertex_loop_already_has_half_edges() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let _mev = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -189,7 +186,7 @@ fn mev_at_vertex_loop_already_has_half_edges() {
 
 #[test]
 fn mev_invalid_half_edge() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.mev(Default::default(), Point3::new(1.0, 0.0, 0.0));
     assert!(result.is_err());
@@ -197,7 +194,7 @@ fn mev_invalid_half_edge() {
 
 #[test]
 fn kev_invalid_half_edge() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let result = brep.kev(Default::default());
     assert!(result.is_err());
@@ -205,7 +202,7 @@ fn kev_invalid_half_edge() {
 
 #[test]
 fn kev_non_valence_1_vertex() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs_r = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs_r.vertex, mvfs_r.loop_, Point3::new(1.0, 0.0, 0.0))

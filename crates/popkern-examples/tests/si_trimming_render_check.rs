@@ -60,7 +60,7 @@ fn render_pk327_trimmed_grow_bodies() {
 
 #[test]
 fn render_pk327_torus_lens_apple() {
-    let fixture = torus_lens(tol()).unwrap().brep;
+    let fixture = torus_lens().unwrap().brep;
     render(
         &fixture,
         "torus_lens_source",

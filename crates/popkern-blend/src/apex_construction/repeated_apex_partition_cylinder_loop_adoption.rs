@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn adopt_fillet_end_endpoints_into_target_cylinders(
     brep: &mut BRep,
@@ -63,7 +64,7 @@ fn adopt_vertex_into_target_cylinder_loop(
         brep,
         target_cylinder_face,
         point,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     ) {
         if coincident != vertex {
             brep.weld_vertex_pair(vertex, coincident).map_err(|err| {
@@ -101,7 +102,7 @@ fn adopt_vertex_into_target_cylinder_loop(
             ),
         });
     };
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
     let split = brep
         .split_edge_at_point(edge, point, &tolerance)
         .map_err(|err| ApexBuildError::PlanMismatch {

@@ -9,6 +9,7 @@ use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::bounded_parameter_range;
 use crate::geometry::uv_projection::project_point_to_uv;
 use crate::healing::deviation::edge_surface_deviation;
+use crate::tolerance::Tolerance;
 use crate::topology::brep_edge_surface_compatibility_boundary::infer_surface_boundary_hint;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
@@ -18,7 +19,7 @@ pub(super) fn build_edge_triple(
     start: crate::geometry::Point3,
     end: crate::geometry::Point3,
     hint: Option<EdgeHint>,
-    brep: &BRep,
+    _brep: &BRep,
 ) -> Result<EdgeTriple, String> {
     let mut edge_options = EdgeTripleOptions {
         marching_timeout_ms: Some(100),
@@ -30,7 +31,7 @@ pub(super) fn build_edge_triple(
         surf_b,
         EdgeAnchors::Open { start, end },
         hint,
-        &brep.tolerance,
+        &Tolerance::default(),
         &edge_options,
     )
     .map_err(|err| format!("{err:?}"))
@@ -41,7 +42,7 @@ pub(super) fn build_reanchored_intersection_triple(
     surf_b: &SurfaceGeometry,
     start: crate::geometry::Point3,
     end: crate::geometry::Point3,
-    brep: &BRep,
+    _brep: &BRep,
     samples: usize,
 ) -> Result<(EdgeTriple, f64), String> {
     let mut edge_options = EdgeTripleOptions {
@@ -59,7 +60,7 @@ pub(super) fn build_reanchored_intersection_triple(
         surf_b,
         u2_range,
         v2_range,
-        &brep.tolerance,
+        &Tolerance::default(),
         &edge_options,
     )
     .map_err(|err| format!("{err:?}"))?;
@@ -98,7 +99,7 @@ pub(super) fn build_pcurve_scoped_reanchored_intersection_triple(
         surf_b,
         u2_range,
         v2_range,
-        &brep.tolerance,
+        &Tolerance::default(),
         &edge_options,
     )
     .map_err(|err| format!("{err:?}"))?;

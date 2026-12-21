@@ -176,7 +176,7 @@ fn build(fx: &Fixture) -> (BlendResult, BTreeSet<FaceHandle>) {
 /// [`build`] with the pyramid height overridden.
 fn build_at(fx: &Fixture, height: f64) -> (BlendResult, BTreeSet<FaceHandle>) {
     let tol = Tolerance::default();
-    let pyr = BRep::n_gonal_pyramid(fx.n, 1.0, height, tol).expect("pyramid");
+    let pyr = BRep::n_gonal_pyramid(fx.n, 1.0, height).expect("pyramid");
     let apex = pyr
         .vertices
         .iter()

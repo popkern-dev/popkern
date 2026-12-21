@@ -28,7 +28,7 @@ pub(super) fn more_cases() -> Vec<Case> {
             build: |tol| {
                 let rod = moved(
                     moved(
-                        BRep::cylinder(5.0, 20.0, tol).expect("cylinder"),
+                        BRep::cylinder(5.0, 20.0).expect("cylinder"),
                         &Transform3::rotation_y(FRAC_PI_2),
                     ),
                     &Transform3::translation(-10.0, 0.0, 0.0),
@@ -58,7 +58,7 @@ pub(super) fn more_cases() -> Vec<Case> {
             build: |tol| {
                 let cone = moved(
                     moved(
-                        BRep::cone(4.0, 4.0, tol).expect("cone"),
+                        BRep::cone(4.0, 4.0).expect("cone"),
                         &Transform3::rotation_x(PI),
                     ),
                     &Transform3::translation(16.0, 10.0, 5.0),
@@ -126,7 +126,7 @@ fn viviani_poles_on_the_curve() -> Vec<Case> {
     use BoolOperation::*;
     use Expect::*;
     let build: fn(popkern_core::tolerance::Tolerance) -> (BRep, BRep) =
-        |tol| (BRep::sphere(10.0, tol).expect("sphere"), viviani(tol).1);
+        |tol| (BRep::sphere(10.0).expect("sphere"), viviani(tol).1);
     let turns = || {
         vec![
             turn(0, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), FRAC_PI_2),
@@ -185,6 +185,6 @@ fn ball_on_edge_centre() -> (f64, f64, f64) {
 fn ball_on_edge(tol: popkern_core::tolerance::Tolerance) -> (BRep, BRep) {
     (
         box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol),
-        ball(3.0, ball_on_edge_centre(), tol),
+        ball(3.0, ball_on_edge_centre()),
     )
 }

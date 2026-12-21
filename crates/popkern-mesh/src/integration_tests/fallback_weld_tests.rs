@@ -12,16 +12,14 @@
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::TessellationOptions;
 
 #[test]
 fn pcurve_stripped_wall_face_welds_watertight() {
-    let tol = Tolerance::default();
     let brep = {
-        let mut b = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+        let mut b = BRep::cylinder(1.0, 2.0).expect("cylinder");
         // Strip the BOTTOM CAP's rim pcurve: the planar cap declines
         // boundary-first while the wall and top cap still serve, and
         // its rim is a CURVED shared edge — the class where private

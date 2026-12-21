@@ -32,7 +32,6 @@ fn slab(m: &mut Model, x: f64, width: f64) -> Body {
 
 fn measured(m: &mut Model) -> (usize, f64) {
     let part = m.to_part().expect("part");
-    let tol = popkern_core::tolerance::Tolerance::default();
     let brep = part.brep();
     assert!(brep.validate().is_ok(), "{:?}", brep.validate());
     assert!(
@@ -41,21 +40,20 @@ fn measured(m: &mut Model) -> (usize, f64) {
     );
     (
         brep.solid_regions().len(),
-        body_volume(brep, &tol).expect("volume"),
+        body_volume(brep).expect("volume"),
     )
 }
 
 /// Each of `bodies`: one solid, valid with nothing touching inside it,
 /// every face named; their count and total volume.
 fn measured_bodies(m: &mut Model, bodies: &[Body]) -> (usize, f64) {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let mut volume = 0.0;
     for &b in bodies {
         let brep = m.brep_of(b).expect("brep");
         assert!(brep.validate_all().is_empty(), "{:?}", brep.validate_all());
         assert_eq!(brep.solid_regions().len(), 1, "one piece per body");
         assert!(brep.faces.values().all(|f| f.name.is_some()));
-        volume += body_volume(&brep, &tol).expect("volume");
+        volume += body_volume(&brep).expect("volume");
     }
     (bodies.len(), volume)
 }
@@ -443,7 +441,6 @@ fn a_fillet_on_a_split_piece_follows_the_moving_tool() {
     right
         .fillet(&mut m, edges().straight().direction(Dir::Z), 0.05)
         .expect("fillet on the right piece");
-    let tol = popkern_core::tolerance::Tolerance::default();
     for x in [0.5, -0.3, 0.0] {
         m.set_param("x", x).expect("move the tool");
         let report = m.replay().expect("replay");
@@ -477,7 +474,7 @@ fn a_fillet_on_a_split_piece_follows_the_moving_tool() {
         );
         // The piece less its four filleted vertical edges.
         let block = (1.2 - (x + 0.2)) * 1.6 * 0.4;
-        let volume = body_volume(&brep, &tol).expect("volume");
+        let volume = body_volume(&brep).expect("volume");
         assert!(
             volume < block - 1e-4 && volume > block - 0.01,
             "x = {x}: {volume} vs {block}"

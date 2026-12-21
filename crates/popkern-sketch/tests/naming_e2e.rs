@@ -209,7 +209,7 @@ fn resolve_name_across_breps(
         return popkern_core::naming_resolve::resolve_with_criteria(
             criteria,
             target_brep,
-            &target_brep.tolerance,
+            &Tolerance::default(),
         );
     }
 
@@ -226,7 +226,7 @@ fn resolve_name_across_breps(
 #[test]
 fn graceful_degradation_no_tracking() {
     // Build a unit cube via the constructor (no tracking).
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
 
     // All faces, edges, and vertices should have name = None.
     for (_, face) in &cube.faces {
@@ -355,7 +355,7 @@ fn fillet_names_trace_to_edge() {
 #[test]
 fn zero_overhead_no_tracking() {
     // Build cube without tracking — name_pool must stay empty.
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     assert!(
         cube.name_pool.is_empty(),
         "name_pool should be empty when built without tracking"

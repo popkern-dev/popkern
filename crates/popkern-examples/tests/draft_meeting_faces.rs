@@ -95,7 +95,7 @@ fn drafted_faces_serve_apart_and_decline_where_they_meet() {
             };
             match served {
                 Ok(r) => {
-                    let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&r.brep).expect("volume");
                     let ridge = r
                         .warnings
                         .iter()

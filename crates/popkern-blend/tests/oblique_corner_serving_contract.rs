@@ -29,7 +29,7 @@ mod helpers;
 
 fn default_corner_serve(radii: &[f64; 3]) -> popkern_blend::BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8, tol).unwrap();
+    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8).unwrap();
     let vertex = helpers::pick_vertex_with_valence(&brep, 3).expect("valence-3 corner");
     let edges = helpers::incident_edges(&brep, vertex);
     let specs: Vec<FilletSpec> = edges

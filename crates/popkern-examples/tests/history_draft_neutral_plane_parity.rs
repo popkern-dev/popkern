@@ -122,9 +122,9 @@ fn assert_same_body(label: &str, a: &BRep, b: &BRep, tol: f64) {
             assert!((p[k] - q[k]).abs() < tol, "{label}: vertex {p:?} vs {q:?}");
         }
     }
-    let t = Tolerance::default();
-    let va = popkern_measure::body_volume(a, &t).expect("volume a");
-    let vb = popkern_measure::body_volume(b, &t).expect("volume b");
+    let _t = Tolerance::default();
+    let va = popkern_measure::body_volume(a).expect("volume a");
+    let vb = popkern_measure::body_volume(b).expect("volume b");
     assert!(
         (va - vb).abs() < tol * va.abs().max(1.0),
         "{label}: volume {va} vs {vb}"
@@ -185,8 +185,8 @@ fn literal_plane_draft_replays_to_part_parity() {
     );
     let part = part_draft(&cube, DRAFT_ANGLE);
     assert_eq!(replayed.faces.len(), 6, "drafted cube keeps six faces");
-    let base = popkern_measure::body_volume(&cube, &Tolerance::default()).expect("v");
-    let drafted = popkern_measure::body_volume(&replayed, &Tolerance::default()).expect("v");
+    let base = popkern_measure::body_volume(&cube).expect("v");
+    let drafted = popkern_measure::body_volume(&replayed).expect("v");
     assert!(
         (drafted - base).abs() > 1e-3,
         "the draft must change the body: {base} vs {drafted}"

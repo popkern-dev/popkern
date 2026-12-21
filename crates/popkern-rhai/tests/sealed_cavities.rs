@@ -29,7 +29,7 @@ m"#,
     assert!(brep.validate().is_ok());
     // Cup (r 10 × 20 less the r 8 pocket above z 2) plus the plug's
     // r 8 × 4 core: π(2000 − 1152 + 256) = 1104π.
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     let exact = 1104.0 * std::f64::consts::PI;
     assert!(
         ((volume - exact) / exact).abs() < 1e-3,

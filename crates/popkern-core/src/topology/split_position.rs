@@ -8,6 +8,7 @@
 use crate::geometry::Point3;
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::nurbs_curve::NurbsCurve;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, HalfEdgeHandle};
 
 use super::split_surface_derived::surface_derived_split_position;
@@ -321,7 +322,10 @@ pub(super) fn route_split_curves(
                 let old_range = old_half.parameter_range();
                 let old_geometry = CurveGeometry::Nurbs(old_half);
                 let old_geometry = old_geometry
-                    .canonical_line_in_range(old_range, brep.tolerance.linear_at_least(1.0e-9))
+                    .canonical_line_in_range(
+                        old_range,
+                        Tolerance::default().linear_at_least(1.0e-9),
+                    )
                     .unwrap_or(old_geometry);
                 brep.set_edge_curve(
                     edge,
@@ -335,7 +339,10 @@ pub(super) fn route_split_curves(
                 let new_range = new_half.parameter_range();
                 let new_geometry = CurveGeometry::Nurbs(new_half);
                 let new_geometry = new_geometry
-                    .canonical_line_in_range(new_range, brep.tolerance.linear_at_least(1.0e-9))
+                    .canonical_line_in_range(
+                        new_range,
+                        Tolerance::default().linear_at_least(1.0e-9),
+                    )
                     .unwrap_or(new_geometry);
                 brep.set_edge_curve(
                     edge_b,

@@ -86,7 +86,7 @@ fn ray_cast_triangle() {
 
 #[test]
 fn point_inside_cube_face() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     // The cube face UV coordinates should form a [0,1]^2 square.
     // Pick any face and test a point at (0.5, 0.5) in UV space.
     let face = cube.faces.keys().next().expect("has faces");
@@ -96,7 +96,7 @@ fn point_inside_cube_face() {
 
 #[test]
 fn point_outside_cube_face() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
     // Way outside the face UV boundary.
     let outside = Point3::new(10.0, 10.0, 0.0);
@@ -107,7 +107,7 @@ fn point_outside_cube_face() {
 
 #[test]
 fn closed_curve_inside_face_creates_inner_loop() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
 
     // Build a small circle in 3D space (z=0 plane for the bottom face).
@@ -128,7 +128,7 @@ fn closed_curve_inside_face_creates_inner_loop() {
 
 #[test]
 fn closed_curve_outside_face_is_skipped() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("has faces");
 
     // Circle centered far outside the face boundary.

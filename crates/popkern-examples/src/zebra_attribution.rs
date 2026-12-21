@@ -208,10 +208,9 @@ fn look(eye: [f32; 3], target: [f32; 3], up: glam::Vec3) -> Camera {
 /// pyramid_apex gallery geometry), pentagon5_blunt at the G2 request,
 /// and the cube-corner KP cap.
 pub fn attribution_fixtures() -> Vec<AttributionFixture> {
-    let tol = Tolerance::default();
     let mut out = Vec::new();
     // The pyramid_apex gallery geometry / PK-519 flagship.
-    let pyr = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyr = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let (brep, caps) = fillet_vertex(&pyr, apex(&pyr), 0.16);
     out.push(AttributionFixture {
         name: "pentagon_flagship",
@@ -220,7 +219,7 @@ pub fn attribution_fixtures() -> Vec<AttributionFixture> {
         camera: look([0.55, -0.45, 1.75], [0.0, 0.0, 1.0], glam::Vec3::Z),
     });
     // pentagon5_blunt at the G2 request.
-    let blunt = BRep::n_gonal_pyramid(5, 1.0, 3.0, tol).expect("blunt");
+    let blunt = BRep::n_gonal_pyramid(5, 1.0, 3.0).expect("blunt");
     let (brep, caps) = fillet_vertex(&blunt, apex(&blunt), 0.05);
     out.push(AttributionFixture {
         name: "pentagon5_blunt_g2",
@@ -231,7 +230,7 @@ pub fn attribution_fixtures() -> Vec<AttributionFixture> {
     // pentagon5_variable at the G2 request (1:3 radii): its rim's end
     // layer at the spoke junctions (PK-581) is the largest rim
     // residual in the setback family.
-    let variable = BRep::n_gonal_pyramid(5, 1.0, 0.8, tol).expect("variable");
+    let variable = BRep::n_gonal_pyramid(5, 1.0, 0.8).expect("variable");
     let (brep, caps) =
         fillet_vertex_radii(&variable, apex(&variable), &[0.02, 0.04, 0.06, 0.04, 0.02]);
     out.push(AttributionFixture {
@@ -241,7 +240,7 @@ pub fn attribution_fixtures() -> Vec<AttributionFixture> {
         camera: look([0.16, -0.13, 0.98], [0.0, 0.0, 0.74], glam::Vec3::Z),
     });
     // Cube corner KP cap.
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()

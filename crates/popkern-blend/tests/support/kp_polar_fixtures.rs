@@ -36,7 +36,7 @@ pub fn fillet_n_gonal_pyramid_result_with_continuity(
     continuity: popkern_blend::ContinuityLevel,
 ) -> popkern_blend::BlendResult {
     assert_eq!(radii.len(), n);
-    let pyr = BRep::n_gonal_pyramid(n, base_radius, height, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, base_radius, height).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).expect("n_gonal_pyramid apex");
     let edges = incident_edges(&pyr, vertex);
     let specs = edges

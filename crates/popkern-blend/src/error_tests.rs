@@ -28,7 +28,7 @@ fn blend_error_remediation_hint_is_total() {
         BlendError::PartialFailure {
             failed: 1,
             total: 2,
-            partial_result: Box::new(popkern_core::topology::BRep::new(Tolerance::default())),
+            partial_result: Box::new(popkern_core::topology::BRep::new()),
             failures: vec![],
         },
     ];
@@ -67,7 +67,7 @@ fn partial_failure_routes_to_precheck_with_counts_in_rationale() {
     let err = BlendError::PartialFailure {
         failed: 3,
         total: 7,
-        partial_result: Box::new(popkern_core::topology::BRep::new(Tolerance::default())),
+        partial_result: Box::new(popkern_core::topology::BRep::new()),
         failures: vec![],
     };
     let hint = err.remediation_hint();

@@ -42,7 +42,7 @@ fn check(brep: &BRep, what: &str) -> usize {
                     brep,
                     fh,
                     q,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 ) {
                     continue;
                 }
@@ -88,14 +88,14 @@ fn posed(brep: BRep) -> BRep {
 
 #[test]
 fn sphere_and_torus_face_boxes_contain_their_faces() {
-    let sphere = BRep::sphere(1.0, tol()).expect("sphere");
-    let torus = BRep::torus(1.0, 0.3, tol()).expect("torus");
+    let sphere = BRep::sphere(1.0).expect("sphere");
+    let torus = BRep::torus(1.0, 0.3).expect("torus");
     check(&sphere, "sphere");
     check(&torus, "torus");
     check(&posed(sphere.clone()), "posed sphere");
     check(&posed(torus.clone()), "posed torus");
     // Caps: the sphere cut by a slab keeps a cap at each pole.
-    let slab = BRep::unit_cube(tol())
+    let slab = BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(-0.5, -0.5, -0.2))
         .expect("slab");

@@ -19,7 +19,7 @@ fn served_volume(source: &str) -> Result<f64, String> {
     let parts = model.to_parts_all().map_err(|e| e.to_string())?;
     Ok(parts
         .iter()
-        .map(|p| popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume"))
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume"))
         .sum())
 }
 

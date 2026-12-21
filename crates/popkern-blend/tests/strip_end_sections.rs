@@ -22,7 +22,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 fn pyramid(n: usize) -> BRep {
-    BRep::n_gonal_pyramid(n, 1.0, 1.2, Tolerance::default()).expect("pyramid")
+    BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid")
 }
 
 /// A base edge (both ends at z = 0) or a slant edge (to the apex).
@@ -120,7 +120,7 @@ fn single_edge_g2_strips_end_on_marched_sections() {
 #[test]
 fn blend_on_blend_vertical_ends_settle_against_the_top_strips() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let top: Vec<FilletSpec> = cube
         .edges
         .iter()

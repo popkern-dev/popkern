@@ -16,10 +16,10 @@ use popkern_core::topology::BRep;
 fn two_close_crossing_circles_both_survive() {
     let tol = Tolerance::default();
     let (rc, delta) = (0.8, 1e-5);
-    let cylinder = BRep::cylinder(rc, 3.0, tol)
+    let cylinder = BRep::cylinder(rc, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.5)))
         .expect("cylinder");
-    let ball = BRep::sphere(rc + delta, tol).expect("ball");
+    let ball = BRep::sphere(rc + delta).expect("ball");
     let ix = crate::intersect::find_intersections(&cylinder, &ball, &tol).expect("intersect");
     let circles = ix.records.iter().filter(|r| r.curve.is_closed).count();
     assert_eq!(circles, 2, "{} records", ix.records.len());

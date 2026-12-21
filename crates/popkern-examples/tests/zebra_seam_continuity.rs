@@ -36,7 +36,7 @@ fn top_edge(b: &BRep) -> popkern_core::topology::EdgeHandle {
 
 fn body(continuity: Option<ContinuityLevel>) -> BRep {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let Some(continuity) = continuity else {
         return cube;
     };

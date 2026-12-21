@@ -70,8 +70,8 @@ mod tests {
         use popkern_core::topology::BRep;
 
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
-        let b = BRep::unit_cube(tol)
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
@@ -89,8 +89,8 @@ mod tests {
         use popkern_core::topology::BRep;
 
         let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
-        let b = BRep::unit_cube(tol)
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(5.0, 0.0, 0.0))
             .unwrap();

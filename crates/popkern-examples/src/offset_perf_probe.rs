@@ -32,7 +32,7 @@ fn main() {
 
     // Plane-only reference: unit-cube shell (top face removed), the
     // "milliseconds on the cube battery" baseline from design §8.
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let top = cube
         .faces
         .keys()
@@ -74,7 +74,7 @@ fn main() {
             })
             .fold(f64::MAX, f64::min)
     };
-    let cube2 = BRep::unit_cube(tol()).expect("cube");
+    let cube2 = BRep::unit_cube().expect("cube");
     let cube_ms = best_of(
         5,
         Box::new(move || {

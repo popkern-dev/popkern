@@ -12,7 +12,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 /// Find a new fillet face — one that wasn't present in `pre` and
@@ -152,7 +152,7 @@ fn modify_fillet_radius_changes_closed_hole_rim_fillet() {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
     let cube_brep = cube();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();

@@ -2,11 +2,10 @@
 //! neighbourhood they are given.
 
 use crate::error::ValidationError;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("{e}"))
+    BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]

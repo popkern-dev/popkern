@@ -12,11 +12,10 @@
 
 use super::{SupportLoopIntervalRewritePlan, SupportLoopIntervalRewriteResult};
 use crate::error::CoreError;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, TopologyRole, VertexHandle};
 
 fn cube_with_retired_side() -> (BRep, FaceHandle) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let side = brep
         .faces
         .keys()

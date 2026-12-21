@@ -1,5 +1,6 @@
 //! Final construction audit for bounded-surface boundary evidence.
 
+use popkern_core::tolerance::Tolerance;
 #[path = "surface_boundary_audit_events.rs"]
 mod surface_boundary_audit_events;
 
@@ -105,7 +106,7 @@ fn audit_half_edge(brep: &mut BRep, half_edge: HalfEdgeHandle) {
                 half_edge,
                 outcome: SurfaceBoundaryAuditOutcome::ClassifiedHint,
                 boundary: Some(boundary),
-                tolerance: Some(brep.tolerance.linear_at_least(1.0e-7)),
+                tolerance: Some(Tolerance::default().linear_at_least(1.0e-7)),
                 ..BoundaryAuditRecordInput::default()
             },
         );
@@ -126,7 +127,7 @@ fn audit_half_edge(brep: &mut BRep, half_edge: HalfEdgeHandle) {
                 outcome: SurfaceBoundaryAuditOutcome::ClassifiedDecline,
                 boundary: classification.boundary,
                 decline_reason: Some(SurfaceBoundaryHintDeclineReason::NotOnCanonicalBoundary),
-                tolerance: Some(brep.tolerance.linear_at_least(1.0e-7)),
+                tolerance: Some(Tolerance::default().linear_at_least(1.0e-7)),
                 ..BoundaryAuditRecordInput::default()
             },
         );
@@ -163,11 +164,11 @@ fn authored_boundary_hint_is_fresh(
     if best_boundary != boundary {
         return false;
     }
-    if classification.best_deviation > brep.tolerance.linear_at_least(1.0e-7) {
+    if classification.best_deviation > Tolerance::default().linear_at_least(1.0e-7) {
         return false;
     }
     boundary_pcurve_endpoint_gap(brep, half_edge, surface, pcurve)
-        <= brep.tolerance.linear_at_least(1.0e-7)
+        <= Tolerance::default().linear_at_least(1.0e-7)
 }
 
 fn try_author_exact_boundary_owned_triple(brep: &mut BRep, half_edge: HalfEdgeHandle) -> bool {
@@ -226,7 +227,7 @@ fn try_author_exact_boundary_owned_triple(brep: &mut BRep, half_edge: HalfEdgeHa
             &other_surface,
             EdgeAnchors::Open { start, end },
             Some(hint),
-            &brep.tolerance,
+            &Tolerance::default(),
             &EdgeTripleOptions::default(),
         ) else {
             continue;
@@ -251,7 +252,7 @@ fn try_author_exact_boundary_owned_triple(brep: &mut BRep, half_edge: HalfEdgeHa
                 curve,
                 pcurve_a,
                 pcurve_b,
-                tolerance: brep.tolerance.linear_at_least(1.0e-7),
+                tolerance: Tolerance::default().linear_at_least(1.0e-7),
                 validate_brep: false,
                 provenance: "gregory_analytic_boundary_audit",
             },
@@ -263,7 +264,7 @@ fn try_author_exact_boundary_owned_triple(brep: &mut BRep, half_edge: HalfEdgeHa
                     half_edge,
                     outcome: SurfaceBoundaryAuditOutcome::SharedTrimAccepted,
                     boundary: Some(boundary),
-                    tolerance: Some(brep.tolerance.linear_at_least(1.0e-7)),
+                    tolerance: Some(Tolerance::default().linear_at_least(1.0e-7)),
                     ..BoundaryAuditRecordInput::default()
                 },
             );
@@ -282,7 +283,7 @@ fn try_author_exact_boundary_owned_triple(brep: &mut BRep, half_edge: HalfEdgeHa
                     shared_trim_validation: Some(surface_boundary_shared_trim_validation(
                         failure.validation,
                     )),
-                    tolerance: Some(brep.tolerance.linear_at_least(1.0e-7)),
+                    tolerance: Some(Tolerance::default().linear_at_least(1.0e-7)),
                     ..BoundaryAuditRecordInput::default()
                 },
             );

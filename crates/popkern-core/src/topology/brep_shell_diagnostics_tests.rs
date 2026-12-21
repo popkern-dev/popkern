@@ -1,6 +1,5 @@
 use super::*;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{
     BRep, Edge, EdgeHandle, Face, FaceHandle, FaceSides, HalfEdge, HalfEdgeHandle, Loop,
@@ -9,7 +8,7 @@ use crate::topology::{
 
 #[test]
 fn diagnostics_accept_closed_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = analyze_brep_loop_shell_validity(&brep);
 
     assert!(report.has_no_errors());
@@ -26,7 +25,7 @@ fn diagnostics_accept_closed_cube() {
 
 #[test]
 fn diagnostics_reports_open_box_boundary_cycle() {
-    let brep = BRep::open_box(Tolerance::default()).unwrap();
+    let brep = BRep::open_box().unwrap();
     let report = analyze_brep_loop_shell_validity(&brep);
 
     assert!(report.has_no_errors());
@@ -42,7 +41,7 @@ fn diagnostics_reports_open_box_boundary_cycle() {
 
 #[test]
 fn migration_matrix_loop_shell_report_contract() {
-    let brep = BRep::open_box(Tolerance::default()).unwrap();
+    let brep = BRep::open_box().unwrap();
     let report = analyze_brep_loop_shell_validity(&brep);
 
     assert!(report.has_no_errors());
@@ -76,7 +75,7 @@ fn diagnostics_reports_fragmented_shell_components() {
 
 #[test]
 fn diagnostics_reports_corrupted_loop_and_radial_entry() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let loop_handle = brep.loops.keys().next().unwrap();
     brep.loops[loop_handle].half_edge = HalfEdgeHandle::default();
     // A ring link to a fin that does not exist.
@@ -101,7 +100,7 @@ fn diagnostics_reports_corrupted_loop_and_radial_entry() {
 }
 
 fn two_square_fragmented_shell() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
 
     let first = add_square(

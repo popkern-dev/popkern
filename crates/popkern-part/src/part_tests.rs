@@ -245,7 +245,7 @@ fn shell_serves_a_validated_open_cup() {
     // exactly, so the cup validates and Part::shell serves it — the
     // Part invariant (every Ok(Part) wraps a validated body) holds on
     // the success path.
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("unit cube");
     let part = Part::from_brep(cube, Tolerance::default(), "unit cube").expect("wrap");
     let cup = part
         .shell(0.08, |f| f.facing(Dir::Z))
@@ -268,7 +268,7 @@ fn translate_moves_the_features_log_along() {
 fn torus_passes_genus_aware_validation() {
     // validate() rejected the kernel's own torus constructor until
     // the Euler check became genus-aware; pin both forms.
-    let torus = popkern_core::topology::BRep::torus(2.0, 0.5, Tolerance::default()).expect("torus");
+    let torus = popkern_core::topology::BRep::torus(2.0, 0.5).expect("torus");
     assert!(
         torus.validate().is_ok(),
         "genus-aware validate must accept a torus"
@@ -376,9 +376,9 @@ fn pocketed_and_chamfered_plate_is_watertight() {
 #[test]
 fn through_hole_tessellation_gap_is_pinned() {
     use popkern_core::topology::BRep;
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let t = popkern_core::geometry::transform::Transform3::translation(0.5, 0.5, -0.5);
-    let drill = BRep::cylinder(0.2, 2.0, Tolerance::default())
+    let drill = BRep::cylinder(0.2, 2.0)
         .expect("cyl")
         .transform(&t)
         .expect("move");

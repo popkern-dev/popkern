@@ -37,13 +37,13 @@ fn d_area(r: f64) -> f64 {
 #[test]
 fn a_tube_flush_in_a_d_bore_serves_every_operation() {
     let tol = Tolerance::default();
-    let outer = BRep::cylinder(1.0, 1.0, tol).expect("outer");
-    let bore = BRep::cylinder(0.9, 1.6, tol)
+    let outer = BRep::cylinder(1.0, 1.0).expect("outer");
+    let bore = BRep::cylinder(0.9, 1.6)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("placed");
     let tube = boolean(BoolOperation::Subtraction, outer, bore, tol, None).expect("tube");
-    let disc = BRep::cylinder(1.0, 1.0, tol)
+    let disc = BRep::cylinder(1.0, 1.0)
         .expect("disc")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
         .expect("placed");
@@ -53,7 +53,7 @@ fn a_tube_flush_in_a_d_bore_serves_every_operation() {
         Point3::new(2.0, 2.0, -1.0),
         Point3::new(-2.0, 2.0, -1.0),
     ];
-    let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("slab");
+    let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("slab");
     slab.reverse_body_orientation();
     let d = boolean(BoolOperation::Intersection, disc, slab, tol, None).expect("D");
 

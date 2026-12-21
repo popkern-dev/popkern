@@ -27,7 +27,7 @@ fn classify(p: Point3, body: &BRep) -> PointClassification {
 
 #[test]
 fn points_inside_a_long_cylinder_classify_inside() {
-    let rod = BRep::cylinder(1.4, 300.0, tol()).expect("rod");
+    let rod = BRep::cylinder(1.4, 300.0).expect("rod");
     for z in [5.0, 99.0, 150.0, 250.0, 299.0] {
         for (x, y) in [(0.0, -0.885), (0.3, 0.2), (-1.0, 0.5)] {
             assert_eq!(

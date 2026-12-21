@@ -32,11 +32,10 @@ mod tests {
 
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
 
     #[test]
     fn set_face_surface_attaches_surface() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let solid = b.add_solid();
         let shell = b.add_shell(solid);
         let face = b.add_face(shell);
@@ -57,7 +56,7 @@ mod tests {
 
     #[test]
     fn set_half_edge_pcurve_attaches_pcurve() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let v1 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
         let v2 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
         let (_, he1, _) = b.add_edge(v1, v2);

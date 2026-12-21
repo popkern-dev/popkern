@@ -195,7 +195,7 @@ fn run_pyramid_fillet_reference(out: &Path, n: usize, height: f64, label: &str) 
     // Use the same geometry as `kp_polar_commercial_gates.rs::polar_
     // passes_commercial_gates_on_pentagon5_uniform`: base radius 1.0,
     // height 0.8 (sharp apex), fillet radius 0.05.
-    let pyramid = match popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, height, tol) {
+    let pyramid = match popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, height) {
         Ok(p) => p,
         Err(e) => {
             println!("  {label} build failed: {e}");
@@ -674,7 +674,7 @@ fn sector_rhs_from_q_rows(q: [[Point3; 7]; 3]) -> CirculantSectorRhs {
 /// CPs. Topology is per-sector (not shared across sectors); the result
 /// is an open shell suitable for STEP export and PNG rendering.
 fn build_cap_brep(bi9_grids: &[[[Point3; 10]; 10]]) -> Result<BRep, String> {
-    let mut builder = BRepBuilder::new(Tolerance::default());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 

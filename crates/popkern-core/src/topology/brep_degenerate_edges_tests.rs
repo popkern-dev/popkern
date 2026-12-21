@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::{Point3, SurfaceGeometry, SurfaceOnFace, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, Vertex};
 
@@ -65,7 +64,7 @@ fn classifies_ambiguous_trim_when_surface_span_is_not_collapsed() {
 }
 
 fn single_edge_sheet(with_surface: bool, with_pcurve: bool, collapsed_surface: bool) -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let vertex = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),

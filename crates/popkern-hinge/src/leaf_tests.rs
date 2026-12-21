@@ -21,7 +21,7 @@ fn tol() -> Tolerance {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &tol()).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 fn open_edges(body: &BRep) -> usize {

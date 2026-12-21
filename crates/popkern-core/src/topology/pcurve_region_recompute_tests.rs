@@ -2,15 +2,13 @@
 //! (PK-274).
 
 use crate::geometry::pcurve::Pcurve;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// PK-274: the scoped recompute over the full face set matches the
 /// whole-model form (parity), and dead/duplicate handles are ignored.
 #[test]
 fn scoped_recompute_full_face_set_matches_whole_model() {
-    let tol = Tolerance::default();
-    let mut whole = BRep::unit_cube(tol).unwrap();
+    let mut whole = BRep::unit_cube().unwrap();
     let mut scoped = whole.clone();
     for he in whole.half_edges.values_mut() {
         he.pcurve = None;
@@ -38,8 +36,7 @@ fn scoped_recompute_full_face_set_matches_whole_model() {
 /// with a gap and leaves complete faces' pcurves untouched.
 #[test]
 fn where_missing_fills_only_gapped_faces() {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let gap_face = brep.faces.keys().next().unwrap();
     let loop_h = brep.faces[gap_face].outer_loop;
     let he0 = brep.loops[loop_h].half_edge;
@@ -76,8 +73,7 @@ fn where_missing_fills_only_gapped_faces() {
 /// the scoped repair clears an injected stale pcurve.
 #[test]
 fn stale_detection_and_scoped_repair_agree() {
-    let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     assert_eq!(brep.stale_pcurve_handles(), vec![]);
     let face = brep.faces.keys().next().unwrap();
     let loop_h = brep.faces[face].outer_loop;

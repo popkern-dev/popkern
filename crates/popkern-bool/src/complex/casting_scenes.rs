@@ -195,8 +195,7 @@ fn sketched_prism(
 /// A solid cylinder of `radius` and `height` along z, its seam turned
 /// `seam_turn` about the axis from +x, then `placed`.
 fn cylinder(radius: f64, height: f64, seam_turn: f64, placed: [Transform3; 2]) -> BRep {
-    let tol = Tolerance::default();
-    BRep::cylinder(radius, height, tol)
+    BRep::cylinder(radius, height)
         .and_then(|c| c.transform(&Transform3::rotation_z(seam_turn)))
         .and_then(|c| c.transform(&placed[0]))
         .and_then(|c| c.transform(&placed[1]))

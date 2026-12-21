@@ -49,7 +49,7 @@ mod tests {
         use crate::geometry::Point3;
         use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
         let tol = Tolerance::default();
-        let mut brep = BRep::unit_cube(tol).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let h = brep.edges[edge].half_edge;
         let twin = brep.half_edges[h].mate().unwrap();
@@ -99,7 +99,7 @@ mod tests {
 
     #[test]
     fn run_all_checks_on_valid_cube_returns_empty_report() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let options = AnalysisOptions::new(Tolerance::default());
         let report = run_all_checks(&brep, &options);
         assert!(
@@ -113,7 +113,7 @@ mod tests {
     fn run_all_checks_respects_disabled_categories() {
         use crate::healing::options::CheckSet;
 
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let options = AnalysisOptions {
             checks: CheckSet {
                 topological: false,
@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn run_all_checks_on_empty_brep() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let options = AnalysisOptions::new(Tolerance::default());
         let report = run_all_checks(&brep, &options);
         // An empty BRep has no entities, so no defects.

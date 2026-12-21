@@ -39,7 +39,7 @@ impl HealingPass for SewGapsPass {
         _entry: &DiagnosticEntry,
         log: &mut DiagnosticLog,
     ) -> Result<bool, IoError> {
-        let tol = brep.tolerance;
+        let tol = Tolerance::default();
         let merged = merge_coincident_vertices(brep, &tol);
         let reconciled = reconcile_edge_curves(brep);
 
@@ -192,7 +192,7 @@ fn vertex_pieces(brep: &BRep) -> HashMap<VertexHandle, VertexHandle> {
 /// points match the vertex positions. If not, attempts to swap or refit
 /// the curve parameters. Returns the number of edges reconciled.
 pub fn reconcile_edge_curves(brep: &mut BRep) -> usize {
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
     let edge_handles: Vec<EdgeHandle> = brep.edges.keys().collect();
     let mut reconciled = 0usize;
 

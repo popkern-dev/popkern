@@ -160,7 +160,7 @@ fn signed_area_circle_positive() {
 #[test]
 fn face_profile_from_cube() {
     use popkern_core::topology::BRep;
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let profile = SweepProfile::Face {
         brep: Box::new(brep.clone()),

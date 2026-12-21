@@ -426,7 +426,7 @@ mod tests {
 
     fn mixed_radius_direct_apex_cube() -> crate::types::BlendResult {
         let tol = Tolerance::default();
-        let cube = BRep::unit_cube(tol).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let apex = cube.vertices.keys().next().unwrap();
         let incident_edges = incident_edges(&cube, apex);
         let specs = incident_edges

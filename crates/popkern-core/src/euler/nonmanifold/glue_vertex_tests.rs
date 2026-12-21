@@ -25,8 +25,8 @@ fn at(body: &BRep, p: Point3) -> Vec<VertexHandle> {
 /// general body); ungluing gives the second fan its own vertex again.
 #[test]
 fn two_cubes_glue_at_a_corner_and_come_apart() {
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
-    let other = BRep::unit_cube(tol())
+    let mut pair = BRep::unit_cube().expect("cube");
+    let other = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 1.0)))
         .expect("cube");
     pair.append_body(&other);
@@ -53,7 +53,7 @@ fn two_cubes_glue_at_a_corner_and_come_apart() {
 /// come apart into two shells again.
 #[test]
 fn wire_ends_glue_into_one_shell() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let out = body.outside;
     let p = [(0.0, 0.0), (1.0, 0.0), (1.0, 0.0), (2.0, 0.0)];
     let v: Vec<_> = p
@@ -86,7 +86,7 @@ fn wire_ends_glue_into_one_shell() {
 /// leaving the body unchanged.
 #[test]
 fn acorns_absorb_and_bad_glues_decline() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let corner = at(&cube, Point3::new(1.0, 1.0, 1.0))[0];
     let solid = cube.solid_regions()[0];
     let inside = cube
@@ -139,8 +139,8 @@ fn acorns_absorb_and_bad_glues_decline() {
 /// it; a kept vertex's own larger tolerance stays (PK-1183).
 #[test]
 fn a_glued_vertex_keeps_the_tolerance_of_the_one_glued_away() {
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
-    let other = BRep::unit_cube(tol())
+    let mut pair = BRep::unit_cube().expect("cube");
+    let other = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 1.0)))
         .expect("cube");
     pair.append_body(&other);
@@ -150,9 +150,9 @@ fn a_glued_vertex_keeps_the_tolerance_of_the_one_glued_away() {
     pair.glue_vertices(corner[0], corner[1]).expect("glue");
     assert_eq!(pair.vertices[corner[0]].tolerance, Some(3.0 * linear));
 
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
+    let mut pair = BRep::unit_cube().expect("cube");
     pair.append_body(
-        &BRep::unit_cube(tol())
+        &BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 1.0)))
             .expect("cube"),
     );

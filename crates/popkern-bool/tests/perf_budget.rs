@@ -105,7 +105,7 @@ fn axis_box(min: Point3, max: Point3) -> BRep {
         Point3::new(max.x, max.y, min.z),
         Point3::new(min.x, max.y, min.z),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z, tol()).expect("axis box builds")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z).expect("axis box builds")
 }
 
 /// Minimal all-planar boolean: two overlapping unit cubes. The
@@ -116,7 +116,7 @@ fn box_box_union_within_budget() {
     if debug_skip("box-box union") {
         return;
     }
-    let a = BRep::unit_cube(tol()).expect("unit cube builds");
+    let a = BRep::unit_cube().expect("unit cube builds");
     let b = axis_box(Point3::new(0.5, 0.5, 0.5), Point3::new(1.5, 1.5, 1.5));
     let measured = best_of(5, || {
         let r = popkern_bool::union_ref(&a, &b, tol(), None).expect("box-box union succeeds");
@@ -141,8 +141,7 @@ fn many_face_prism_union_within_budget() {
             Point3::new(theta.cos(), theta.sin(), 0.0)
         })
         .collect();
-    let prism =
-        BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0, tol()).expect("48-gon prism builds");
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("48-gon prism builds");
     let boss = axis_box(Point3::new(0.5, -0.25, 0.25), Point3::new(1.5, 0.25, 0.75));
     let measured = best_of(5, || {
         let r =
@@ -167,7 +166,7 @@ fn filleted_cube_pocket_subtraction_within_budget() {
     if debug_skip("filleted-cube pocket subtraction") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -206,7 +205,7 @@ fn torus_carrying_cylinder_union_within_budget() {
     if debug_skip("torus-carrying cylinder union") {
         return;
     }
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let base_edge = cyl
         .edges
         .keys()
@@ -313,12 +312,12 @@ fn slotted_disc_late_cut_stays_near_the_first() {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot prism")
+        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
     };
     let cut = |body: &BRep, k: usize| {
         boolean(BoolOperation::Subtraction, body.clone(), slot(k), tol, None).expect("slot cut")
     };
-    let disc = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let disc = BRep::cylinder(30.0, 1.5).expect("disc");
     let mut body = disc.clone();
     for k in 0..63 {
         body = cut(&body, k);
@@ -365,9 +364,9 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot prism")
+        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
     };
-    let mut body = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
         body = boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot cut");
     }
@@ -377,7 +376,7 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
         Point3::new(2.0, 2.0, 1.4),
         Point3::new(-2.0, 2.0, 1.4),
     ];
-    let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("boss");
+    let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
     let union = |a: &BRep, b: &BRep| {
         boolean(BoolOperation::Union, a.clone(), b.clone(), tol, None).expect("union")
     };
@@ -437,7 +436,7 @@ fn four_rod_partition_within_budget() {
     let tol = tol();
     let rods: Vec<BRep> = (0..4)
         .map(|k| {
-            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0, tol)
+            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.017 * k as f64, -1.5)))
                 .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
                 .and_then(|c| c.transform(&Transform3::rotation_z(0.3 * k as f64 + 0.05)))

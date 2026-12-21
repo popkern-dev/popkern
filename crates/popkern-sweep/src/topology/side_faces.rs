@@ -89,7 +89,7 @@ pub fn build_sweep_topology_with(
                 tolerance,
             )?
         } else {
-            build_open_profile_topology(surfaces, tolerance)?
+            build_open_profile_topology(surfaces)?
         };
 
         if let Some(ctx) = tracking {
@@ -109,7 +109,7 @@ fn build_closed_profile_topology(
     tolerance: Tolerance,
 ) -> Result<BRep, SweepError> {
     let n_spans = surfaces.len();
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 
@@ -305,11 +305,8 @@ fn build_closed_profile_topology(
 }
 
 /// Build topology for an open profile (sheet body, no caps).
-fn build_open_profile_topology(
-    surfaces: &[NurbsSurface],
-    tolerance: Tolerance,
-) -> Result<BRep, SweepError> {
-    let mut builder = BRepBuilder::new(tolerance);
+fn build_open_profile_topology(surfaces: &[NurbsSurface]) -> Result<BRep, SweepError> {
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 

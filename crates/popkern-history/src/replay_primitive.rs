@@ -321,10 +321,9 @@ fn wire(
         PrimitiveShape::WireArc { start, via, end } => {
             replay_primitive_wire::three_point_arc(shape, [*start, *via, *end], tolerance)
         }
-        PrimitiveShape::WireCircle { radius } => Ok(replay_primitive_wire::circle(
-            positive("radius", *radius)?,
-            tolerance,
-        )),
+        PrimitiveShape::WireCircle { radius } => {
+            Ok(replay_primitive_wire::circle(positive("radius", *radius)?))
+        }
         PrimitiveShape::WireHelix {
             radius,
             pitch,

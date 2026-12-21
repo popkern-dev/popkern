@@ -24,7 +24,7 @@ fn assert_euler_poincare(brep: &BRep, label: &str) {
 
 #[test]
 fn fillet_single_cube_edge() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert_euler_poincare(&brep, "input cube");
     let edge = brep.edges.keys().next().unwrap();
     let result = popkern_blend::fillet_edge(&brep, edge, 0.1, default_tol(), None);
@@ -44,7 +44,7 @@ fn fillet_single_cube_edge() {
 
 #[test]
 fn fillet_single_cube_edge_produces_valid_brep() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = popkern_blend::fillet_edge(&brep, edge, 0.1, default_tol(), None).unwrap();
 
@@ -78,7 +78,7 @@ fn fillet_single_cube_edge_produces_valid_brep() {
 
 #[test]
 fn chamfer_single_cube_edge() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = popkern_blend::chamfer_edge(&brep, edge, 0.2, default_tol(), None);
     assert!(
@@ -96,7 +96,7 @@ fn chamfer_single_cube_edge() {
 
 #[test]
 fn chamfer_single_cube_edge_produces_valid_brep() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = popkern_blend::chamfer_edge(&brep, edge, 0.2, default_tol(), None).unwrap();
 
@@ -128,7 +128,7 @@ fn chamfer_single_cube_edge_produces_valid_brep() {
 #[test]
 fn fillet_all_cube_edges() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let specs: Vec<_> = brep
         .edges
         .keys()
@@ -159,7 +159,7 @@ fn fillet_all_cube_edges() {
 #[test]
 fn chamfer_all_cube_edges() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let specs: Vec<_> = brep
         .edges
         .keys()
@@ -185,7 +185,7 @@ fn chamfer_all_cube_edges() {
 
 #[test]
 fn fillet_empty_specs_returns_error() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result =
         popkern_blend::fillet_edges(&brep, &[], &FilletOptions::default(), default_tol(), None);
     assert!(result.is_err(), "empty specs should return an error");
@@ -193,7 +193,7 @@ fn fillet_empty_specs_returns_error() {
 
 #[test]
 fn chamfer_empty_specs_returns_error() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result =
         popkern_blend::chamfer_edges(&brep, &[], &ChamferOptions::default(), default_tol(), None);
     assert!(result.is_err(), "empty specs should return an error");
@@ -201,7 +201,7 @@ fn chamfer_empty_specs_returns_error() {
 
 #[test]
 fn fillet_invalid_edge_handle() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let result = popkern_blend::fillet_edge(&brep, bogus, 0.1, default_tol(), None);
     assert!(result.is_err(), "invalid edge should return an error");
@@ -209,7 +209,7 @@ fn fillet_invalid_edge_handle() {
 
 #[test]
 fn chamfer_invalid_edge_handle() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let result = popkern_blend::chamfer_edge(&brep, bogus, 0.1, default_tol(), None);
     assert!(result.is_err(), "invalid edge should return an error");
@@ -217,7 +217,7 @@ fn chamfer_invalid_edge_handle() {
 
 #[test]
 fn fillet_variable_radius_single_edge() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let spec = FilletSpec {
         edge,
@@ -242,7 +242,7 @@ fn fillet_variable_radius_single_edge() {
 
 #[test]
 fn fillet_by_points_single_edge() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let spec = FilletSpec {
         edge,
@@ -263,7 +263,7 @@ fn fillet_by_points_single_edge() {
 
 #[test]
 fn blend_result_has_warnings_field() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = popkern_blend::fillet_edge(&brep, edge, 0.1, default_tol(), None);
     if let Ok(blend) = result {
@@ -316,7 +316,7 @@ fn assert_structurally_valid(brep: &BRep, label: &str) {
 #[test]
 fn fillet_three_edges_at_cube_corner() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Find a vertex and its 3 incident edges.
     let vertex = brep.vertices.keys().next().unwrap();
@@ -363,7 +363,7 @@ fn fillet_three_edges_at_cube_corner() {
 #[test]
 fn fillet_three_edges_at_cube_corner_mitred() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     let vertex = brep.vertices.keys().next().unwrap();
     let incident = edges_incident_to_vertex(&brep, vertex);
@@ -397,7 +397,7 @@ fn fillet_three_edges_at_cube_corner_mitred() {
 #[test]
 fn fillet_two_adjacent_edges() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Find two edges sharing a vertex.
     let vertex = brep.vertices.keys().next().unwrap();
@@ -428,7 +428,7 @@ fn fillet_two_adjacent_edges() {
 #[test]
 fn large_radius_detects_overlap_or_fails() {
     let tol = default_tol();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Fillet two adjacent edges with a very large radius (0.4 on a unit cube).
     // The fillets should overlap. We accept either:

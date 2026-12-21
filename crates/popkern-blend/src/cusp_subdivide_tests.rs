@@ -19,7 +19,7 @@ fn tol() -> Tolerance {
 fn find_interior_cusp_returns_none_on_straight_cube_edge() {
     // Every cube edge is a straight line with constant non-zero
     // derivative. The detector must not fire anywhere.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     for edge in brep.edges.keys() {
         let result = find_interior_cusp(&brep, edge, &tol());
         assert!(
@@ -73,7 +73,7 @@ fn find_interior_cusp_detects_cubic_bezier_midpoint_cusp() {
     // with the cuspidal cubic Bezier, then run the detector on
     // that edge. The cusp at t = 0.5 should be reported as the
     // returned normalized parameter.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     brep.edges[edge].curve = Some(CurveOnEdge {
         geometry: CurveGeometry::Nurbs(cusp_cubic_bezier()),
@@ -103,7 +103,7 @@ fn subdivide_cusp_edges_is_noop_on_healthy_cube() {
     //   1. A BRep with the same edge count as the input.
     //   2. A spec list identical to the input (same length, same
     //      edge handles, same radii).
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = brep
         .edges
         .keys()
@@ -141,7 +141,7 @@ fn subdivide_cusp_edges_splits_cuspidal_bezier_edge_into_two() {
     // should clone the BRep, split the edge at t = 0.5, and
     // return a spec list with TWO entries instead of one — one
     // for each sub-edge created by the split.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     brep.edges[edge].curve = Some(CurveOnEdge {
         geometry: CurveGeometry::Nurbs(cusp_cubic_bezier()),

@@ -16,7 +16,7 @@ use popkern_core::topology::BRep;
 /// Fillet the mixed-radius cube corner with the given flag then
 /// subtract a small probe cube from it.
 fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
-    let cube = BRep::unit_cube(Tolerance::default()).map_err(|e| format!("{e:?}"))?;
+    let cube = BRep::unit_cube().map_err(|e| format!("{e:?}"))?;
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -46,7 +46,7 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
     // the filleted corner at V=(0,0,0). Translating by
     // (-0.5, -0.5, -0.5) places the probe cube's "far" corner at
     // V, so the overlap region straddles the Gregory blend.
-    let probe = BRep::unit_cube(Tolerance::default())
+    let probe = BRep::unit_cube()
         .map_err(|e| format!("probe cube build failed: {e:?}"))?
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .map_err(|e| format!("probe cube transform failed: {e:?}"))?;

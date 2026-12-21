@@ -19,7 +19,7 @@ pub fn try_fillet_cube_result(
     use_kp_binonic: bool,
 ) -> Result<popkern_blend::BlendResult, popkern_blend::BlendError> {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    let cube = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     assert_eq!(edges.len(), radii.len());

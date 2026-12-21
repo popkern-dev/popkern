@@ -167,7 +167,7 @@ fn too_few_vertices_is_sliver() {
 fn unit_cube_is_watertight() {
     use super::shared_geometry::validate_watertightness;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = validate_watertightness(&cube, 1e-4, 5);
     assert!(
         report.is_watertight(),
@@ -182,7 +182,7 @@ fn unit_cube_is_watertight() {
 fn cylinder_is_watertight() {
     use super::shared_geometry::validate_watertightness;
 
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let report = validate_watertightness(&cyl, 1e-3, 5);
     assert!(
         report.is_watertight(),
@@ -198,8 +198,8 @@ fn boolean_result_watertightness() {
     use popkern_core::geometry::Transform3;
 
     let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();

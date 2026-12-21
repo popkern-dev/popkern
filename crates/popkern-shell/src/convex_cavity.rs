@@ -115,7 +115,7 @@ impl Region {
     }
 
     /// The region as a solid reaching `reach` past `centre` every way.
-    pub(crate) fn solid(&self, centre: Point3, reach: f64, tol: Tolerance) -> Option<BRep> {
+    pub(crate) fn solid(&self, centre: Point3, reach: f64) -> Option<BRep> {
         let placed = |origin: Point3, z: Vec3| -> Option<Transform3> {
             let seed = if z.x.abs() < 0.9 {
                 Vec3::new(1.0, 0.0, 0.0)
@@ -137,12 +137,12 @@ impl Region {
                     Point3::new(l, l, 0.0),
                     Point3::new(-l, l, 0.0),
                 ];
-                BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0 * l, tol)
+                BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0 * l)
                     .ok()?
                     .transform(&placed(foot, -out)?)
                     .ok()
             }
-            Region::Ball { centre: c, radius } => BRep::sphere(radius, tol)
+            Region::Ball { centre: c, radius } => BRep::sphere(radius)
                 .ok()?
                 .transform(&Transform3::translation(c.x, c.y, c.z))
                 .ok(),
@@ -152,7 +152,7 @@ impl Region {
                 radius,
             } => {
                 let mid = origin + axis * (centre - origin).dot(&axis);
-                BRep::cylinder(radius, 2.0 * reach, tol)
+                BRep::cylinder(radius, 2.0 * reach)
                     .ok()?
                     .transform(&placed(mid - axis * reach, axis)?)
                     .ok()
@@ -163,7 +163,7 @@ impl Region {
                 // against the nappe's opening.
                 let height = apex.distance_to(&centre) + 2.0 * reach;
                 let radius = height * angle.psin() / angle.pcos();
-                BRep::cone(radius, height, tol)
+                BRep::cone(radius, height)
                     .ok()?
                     .transform(&placed(apex + dir * height, -dir)?)
                     .ok()
@@ -397,7 +397,7 @@ pub(crate) fn convex_cavity_shell(
         let Some(moved) = region.offset(thickness, lin) else {
             continue;
         };
-        let solid = moved.solid(centre, reach, tolerance)?;
+        let solid = moved.solid(centre, reach)?;
         cavity = Some(match cavity {
             None => solid,
             Some(c) => {

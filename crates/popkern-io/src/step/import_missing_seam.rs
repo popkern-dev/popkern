@@ -35,6 +35,7 @@ use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::tolerance_policy::{PastCeiling, Touched};
 use popkern_core::topology::{
     BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle,
@@ -292,8 +293,8 @@ fn seam_face(brep: &mut BRep, face: FaceHandle, band: &Band, mirrored: bool) -> 
 }
 
 /// How far a point may lie from the seam iso-curve and be on it.
-fn seam_gate(brep: &BRep) -> f64 {
-    10.0 * brep.tolerance.linear()
+fn seam_gate(_brep: &BRep) -> f64 {
+    10.0 * Tolerance::default().linear()
 }
 
 /// The seam edge's curve, running from the edge's own half-edge's
@@ -310,7 +311,7 @@ fn seam_geometry(
     (va, ta): (VertexHandle, f64),
     (vb, tb): (VertexHandle, f64),
 ) -> CurveOnEdge {
-    let tol = brep.tolerance.linear();
+    let tol = Tolerance::default().linear();
     let first = brep.edges[edge].half_edge;
     let from_a = brep.half_edges.get(first).is_none_or(|h| h.origin == va);
     let ((vp, tp), (vq, tq)) = if from_a {
@@ -354,7 +355,7 @@ fn seam_geometry(
     ];
     // The seam's ends sit off its vertices by the file's miss: the
     // vertices' balls hold them and the seam's tube (tolerance policy).
-    if gaps.iter().any(|&g| g > brep.tolerance.linear()) {
+    if gaps.iter().any(|&g| g > Tolerance::default().linear()) {
         for (v, gap) in [(vp, gaps[0]), (vq, gaps[1])] {
             brep.settle_vertex(v, gap);
         }

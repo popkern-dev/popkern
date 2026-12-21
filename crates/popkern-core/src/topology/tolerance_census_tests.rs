@@ -5,7 +5,7 @@ use crate::topology::BRep;
 
 #[test]
 fn an_exact_body_holds_the_contract() {
-    let b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let b = BRep::cylinder(1.0, 2.0).unwrap();
     let c = b.tolerance_census_audited();
     assert!(c.holds_contract(), "{c:?}");
     assert_eq!(
@@ -17,7 +17,7 @@ fn an_exact_body_holds_the_contract() {
 
 #[test]
 fn an_edge_stamped_under_its_deviation_is_counted() {
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     let he = b
         .half_edges
         .iter()
@@ -36,7 +36,7 @@ fn a_vertex_inside_its_edges_tube_breaks_the_ordering() {
     // Under the old ordering (vertex <= edge) a body may stamp an edge
     // past its vertices; the contract reads it as the tube leaving the
     // ball.
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let e = b.edges.keys().next().unwrap();
     b.edges[e].tolerance = Some(1.0e-5);
     let c = b.tolerance_census();
@@ -47,7 +47,7 @@ fn a_vertex_inside_its_edges_tube_breaks_the_ordering() {
 
 #[test]
 fn an_end_past_its_ball_is_a_closure_violation() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let v = b.vertices.keys().next().unwrap();
     b.vertices[v].position.z += 5.0e-6;
     let c = b.tolerance_census();

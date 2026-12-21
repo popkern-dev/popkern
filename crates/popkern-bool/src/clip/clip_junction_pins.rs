@@ -23,6 +23,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::clip_pierce_cache::PierceInventoryCache;
@@ -31,7 +32,7 @@ use super::clip_pierce_windows::pierce_crossing_params;
 /// The unit tangent of the boundary edge of `face` passing through
 /// `p` (within 10 × linear), if any.
 fn boundary_tangent_at(brep: &BRep, face: FaceHandle, p: &Point3) -> Option<[f64; 3]> {
-    let band = 10.0 * brep.tolerance.linear();
+    let band = 10.0 * Tolerance::default().linear();
     let mut best: Option<(f64, [f64; 3])> = None;
     for eh in crate::clip_endpoint_refine::trim_boundary_edges(brep, face) {
         let Some(c) = brep.edges.get(eh).and_then(|e| e.curve.as_ref()) else {
@@ -91,7 +92,9 @@ pub(super) fn pin_shallow_crossing_ends(
     let (Some(surface_a), Some(surface_b)) = surfaces else {
         return;
     };
-    let linear = brep_a.tolerance.linear().max(brep_b.tolerance.linear());
+    let linear = Tolerance::default()
+        .linear()
+        .max(Tolerance::default().linear());
     let gate = 2000.0 * linear;
     let mut junctions: Vec<(Point3, FaceHandle, bool)> = Vec::new();
     for (bx, fx, ob, of, x_is_a) in [
@@ -154,7 +157,7 @@ pub(super) fn pin_shallow_crossing_ends(
                 pj,
                 surface_a,
                 surface_b,
-                &brep_a.tolerance,
+                &Tolerance::default(),
             );
         }
     }

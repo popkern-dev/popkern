@@ -89,7 +89,7 @@ fn wrong_sense(
         .iter()
         .map(|p| (*p - neutral.origin).dot(&pull))
         .fold(0.0_f64, |m, h| if h.abs() > m.abs() { h } else { m });
-    if reach.abs() <= brep.tolerance.linear() * 100.0 {
+    if reach.abs() <= Tolerance::default().linear() * 100.0 {
         return None;
     }
     let probe = neutral.origin + pull * reach;
@@ -99,7 +99,7 @@ fn wrong_sense(
     let (du, dv) = project_point_to_uv(drafted, &on_face)?;
     let moved = drafted.point_at(du, dv) - on_face;
     let along = moved.dot(&outward) * reach.signum();
-    (along.abs() > brep.tolerance.linear()).then_some((along > 0.0) == (angle > 0.0))
+    (along.abs() > Tolerance::default().linear()).then_some((along > 0.0) == (angle > 0.0))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -152,7 +152,7 @@ mod tests {
 
     #[test]
     fn dispatch_planar_face() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         // Pick a side face (non-Z-normal) so we can find a valid neutral line.
         use popkern_core::geometry::surface::SurfaceEval;
         let face = brep
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn dispatch_cylindrical_face() {
-        let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+        let brep = BRep::cylinder(1.0, 2.0).unwrap();
 
         // Find the lateral (cylindrical) face.
         let cyl_face = brep
@@ -298,7 +298,7 @@ mod tests {
         // Use a unit cube and strip the surface from the first face.
         use popkern_core::geometry::{NurbsCurve, Point3};
 
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         // Remove the surface from this face so the dispatch hits the error path.

@@ -30,7 +30,7 @@ fn body_fingerprint(brep: &BRep) -> u64 {
 
 #[test]
 fn pre_signalled_token_cancels_every_shell_entry_point() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let token = CancellationToken::new();
     token.cancel();
     let opts = ShellOptions::default();
@@ -86,7 +86,7 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
 /// plain call and the progress stream has the promised shape.
 #[test]
 fn never_fired_token_matches_plain_shell_and_reports_stages() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let opts = ShellOptions::default();
     let plain = shell(
         &cube,

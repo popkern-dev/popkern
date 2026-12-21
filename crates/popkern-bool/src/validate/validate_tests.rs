@@ -12,8 +12,8 @@ fn tol() -> Tolerance {
 
 #[test]
 fn pre_check_valid_cubes() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
     let report = super::pre_check::pre_check(&a, &b, false);
     assert!(
         report.is_ok(),
@@ -24,16 +24,16 @@ fn pre_check_valid_cubes() {
 
 #[test]
 fn pre_check_valid_cylinder() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::cylinder(0.5, 2.0).unwrap();
     let report = super::pre_check::pre_check(&a, &b, false);
     assert!(report.is_ok());
 }
 
 #[test]
 fn pre_check_empty_body_fails() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::new(tol());
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::new();
     let report = super::pre_check::pre_check(&a, &b, false);
     assert!(!report.is_ok(), "empty body B should fail pre-check");
     assert!(report.error_count() > 0);
@@ -41,8 +41,8 @@ fn pre_check_empty_body_fails() {
 
 #[test]
 fn pre_check_report_counts() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
     let report = super::pre_check::pre_check(&a, &b, false);
     assert_eq!(report.error_count(), 0);
     assert_eq!(report.warning_count(), 0);
@@ -50,8 +50,8 @@ fn pre_check_report_counts() {
 
 #[test]
 fn pre_check_clean_cubes_have_high_likelihood() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -73,8 +73,8 @@ fn pre_check_touching_cubes_flag_problematic_pairs() {
     // anti-parallel normals — a textbook near-coincident pair that
     // boolean engines must handle as a coincident face merge or
     // cancellation. Pre-check should flag the pair.
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(1.0, 0.0, 0.0))
         .unwrap();
@@ -88,8 +88,8 @@ fn pre_check_touching_cubes_flag_problematic_pairs() {
 
 #[test]
 fn pre_check_clean_cube_has_no_g0_violations() {
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let other = BRep::unit_cube(tol())
+    let cube = BRep::unit_cube().unwrap();
+    let other = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -112,8 +112,8 @@ fn pre_check_clean_cube_has_no_g1_violations() {
     // should NOT fire on sharp edges — only on near-tangent
     // (smooth) edges with subtle misalignment. Cube is the
     // canonical "no false positive" fixture.
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let other = BRep::unit_cube(tol())
+    let cube = BRep::unit_cube().unwrap();
+    let other = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -133,8 +133,8 @@ fn pre_check_clean_cube_has_no_g1_violations() {
 #[test]
 fn pre_check_torus_warns() {
     use popkern_core::geometry::Point3;
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let torus = BRep::torus(1.0, 0.3, tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let torus = BRep::torus(1.0, 0.3).unwrap();
     let _ = Point3::new(0.0, 0.0, 0.0); // exercise import path
     let report = super::pre_check::pre_check(&cube, &torus, false);
     let torus_warning = report
@@ -152,12 +152,12 @@ fn pre_check_torus_warns() {
 fn pre_check_likelihood_decreases_with_problematic_pairs() {
     // Two overlapping cubes (lots of parallel faces) should score
     // lower than two disjoint cubes (no parallel pairs).
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b_disjoint = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b_disjoint = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
-    let b_overlap = BRep::unit_cube(tol())
+    let b_overlap = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -175,7 +175,7 @@ fn pre_check_likelihood_decreases_with_problematic_pairs() {
 
 #[test]
 fn post_check_valid_cube() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = super::post_check::post_check(&cube, &tol(), false);
     assert!(
         report.is_ok(),
@@ -190,7 +190,7 @@ fn post_check_valid_cube() {
 
 #[test]
 fn post_check_valid_cylinder() {
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let report = super::post_check::post_check(&cyl, &tol(), false);
     // Cylinder may have minor geometric warnings but no structural errors
     let structural_errors = report
@@ -210,8 +210,8 @@ fn post_check_valid_cylinder() {
 
 #[test]
 fn post_check_boolean_result() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -231,7 +231,7 @@ fn post_check_boolean_result() {
 
 #[test]
 fn post_check_report_metadata() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = super::post_check::post_check(&cube, &tol(), false);
     assert!(report.face_count > 0);
     assert!(report.edge_count > 0);
@@ -241,7 +241,7 @@ fn post_check_report_metadata() {
 
 #[test]
 fn post_check_self_intersection_clean_cube() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = super::post_check::post_check(&cube, &tol(), true);
     assert!(
         report.is_ok(),
@@ -252,8 +252,8 @@ fn post_check_self_intersection_clean_cube() {
 
 #[test]
 fn boolean_strict_disjoint_cubes_succeeds() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -330,8 +330,8 @@ fn bool_error_categories_cover_interference_and_system() {
 #[test]
 fn boolean_with_progress_emits_phase_events() {
     use crate::progress::{CaptureReporter, ProgressReporter};
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -361,8 +361,8 @@ fn boolean_with_progress_emits_phase_events() {
 fn boolean_with_diagnostics_records_phase_metrics() {
     use crate::error::Stage;
 
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -401,7 +401,7 @@ fn boolean_with_diagnostics_records_phase_metrics() {
 
 #[test]
 fn repair_on_valid_cube_changes_nothing() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let report = super::repair::repair_vertex_positions(&mut cube, 1e-4);
     assert!(report.fully_repaired());
     assert_eq!(report.vertices_adjusted, 0);
@@ -418,7 +418,7 @@ fn repair_report_default() {
 #[test]
 fn repair_closes_small_gap() {
     // Create a cube and intentionally perturb a vertex position
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
 
     // Perturb the first vertex slightly
     let vh = cube.vertices.keys().next().unwrap();
@@ -442,8 +442,8 @@ fn post_check_gates_report_exactly_the_gating_findings() {
     // The serve path reads only the gates (PK-731): same Error/Critical
     // findings as the full post-check, no warning-only diagnostics.
     for body in [
-        BRep::unit_cube(tol()).unwrap(),
-        BRep::cylinder(1.0, 2.0, tol()).unwrap(),
+        BRep::unit_cube().unwrap(),
+        BRep::cylinder(1.0, 2.0).unwrap(),
     ] {
         let full = super::post_check::post_check(&body, &tol(), false);
         let gates = super::post_check::post_check_gates(&body, &tol(), &Default::default(), false);

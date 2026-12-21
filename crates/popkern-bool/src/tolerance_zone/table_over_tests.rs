@@ -19,7 +19,7 @@ fn block() -> BRep {
 }
 
 fn rod(x: f64) -> BRep {
-    BRep::cylinder(1.0, 2.0, Tolerance::default())
+    BRep::cylinder(1.0, 2.0)
         .and_then(|r| r.transform(&Transform3::translation(x, 0.0, -1.0)))
         .expect("rod")
 }

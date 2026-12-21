@@ -197,13 +197,7 @@ fn slanted_ramp_top_edges_non_concurrent() {
         p(1.6, 0.0, 1.0),
         p(0.4, 0.0, 1.0),
     ];
-    let ramp = BRep::prism(
-        &section,
-        Vec3::new(0.0, -1.0, 0.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("ramp");
+    let ramp = BRep::prism(&section, Vec3::new(0.0, -1.0, 0.0), 1.0).expect("ramp");
     for edges in [
         [
             (p(0.4, 0.0, 1.0), p(1.6, 0.0, 1.0)),

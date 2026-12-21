@@ -200,7 +200,7 @@ fn build_brep_from_faces(
     let mut edge_map: HashMap<(EntityId, usize), (EdgeHandle, HalfEdgeHandle, HalfEdgeHandle)> =
         HashMap::default();
 
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
 
     // Create vertices
     let piece_vertices = (0..pieces.count()).flat_map(|p| {

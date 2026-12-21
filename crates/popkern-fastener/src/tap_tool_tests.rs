@@ -16,7 +16,7 @@ fn block(d: f64, t: f64) -> BRep {
         Point3::new(4.0 * h, h, 0.0),
         Point3::new(-h, h, 0.0),
     ];
-    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), t, Tolerance::default()).expect("block")
+    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), t).expect("block")
 }
 
 fn tap(body: &BRep, spec: &ThreadSpec, x: f64, t: f64, depth: HoleDepth) -> BRep {

@@ -28,9 +28,8 @@ use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
 
 fn heavy_operands() -> (BRep, BRep) {
-    let tol = Tolerance::default();
-    let a = BRep::torus(3.0, 1.0, tol).expect("torus builds");
-    let b = BRep::torus(3.0, 1.0, tol)
+    let a = BRep::torus(3.0, 1.0).expect("torus builds");
+    let b = BRep::torus(3.0, 1.0)
         .expect("torus builds")
         .transform(&Transform3::rotation_x(0.7))
         .and_then(|b| b.transform(&Transform3::rotation_z(0.3)))

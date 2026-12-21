@@ -7,7 +7,6 @@
 
 use popkern_math::hash::FastHashMap as HashMap;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::artifact::complex_artifact_json;
@@ -70,7 +69,7 @@ pub(crate) fn complex_of_brep(brep: &BRep) -> CellComplex {
 }
 
 fn cube_complex() -> CellComplex {
-    complex_of_brep(&BRep::unit_cube(Tolerance::default()).expect("cube builds"))
+    complex_of_brep(&BRep::unit_cube().expect("cube builds"))
 }
 
 #[test]
@@ -86,7 +85,7 @@ fn lifted_cube_is_well_formed() {
 
 #[test]
 fn lifted_cylinder_seam_carries_two_fins_of_one_face() {
-    let c = complex_of_brep(&BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder"));
+    let c = complex_of_brep(&BRep::cylinder(1.0, 2.0).expect("cylinder"));
     assert_eq!(validate_complex(&c), Vec::new());
     let seam_like = c.edges.iter().any(|e| {
         e.radial.len() == 2 && c.fins[e.radial[0].index()].face == c.fins[e.radial[1].index()].face
@@ -247,12 +246,12 @@ fn assert_inside_outside(brep: &BRep) {
 
 #[test]
 fn lifted_cube_has_an_inside_and_an_outside() {
-    assert_inside_outside(&BRep::unit_cube(Tolerance::default()).expect("cube"));
+    assert_inside_outside(&BRep::unit_cube().expect("cube"));
 }
 
 #[test]
 fn lifted_cylinder_has_an_inside_and_an_outside() {
-    assert_inside_outside(&BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder"));
+    assert_inside_outside(&BRep::cylinder(1.0, 2.0).expect("cylinder"));
 }
 
 /// Negative control: one face declared with the wrong material sense
@@ -260,7 +259,7 @@ fn lifted_cylinder_has_an_inside_and_an_outside() {
 /// report the conflict rather than pick a side.
 #[test]
 fn one_wrong_face_sense_is_a_membership_conflict() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let mut c = complex_of_brep(&brep);
     let outward = matches!(
         brep.component_material_sense(brep.faces.keys().next().expect("face")),

@@ -26,7 +26,7 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
     let tol = Tolerance::default();
     let n = Vec3::new(alpha.sin(), 0.0, -alpha.cos());
     let p = R * alpha.cos() - eps;
-    let ball = BRep::sphere(R, tol)
+    let ball = BRep::sphere(R)
         .and_then(|b| b.transform(&Transform3::rotation_z(turn)))
         .expect("ball");
     let square = [
@@ -39,7 +39,7 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
     let tilt =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), z.cross(&n), z.dot(&n).acos())
             .expect("axis");
-    let slab = BRep::prism(&square, z, 20.0, tol)
+    let slab = BRep::prism(&square, z, 20.0)
         .and_then(|b| b.transform(&tilt))
         .and_then(|b| b.transform(&Transform3::translation(n.x * p, n.y * p, n.z * p)))
         .expect("slab");
@@ -88,7 +88,7 @@ fn a_ball_cut_beside_its_pole_keeps_the_ball() {
                         if plane { "flat" } else { "sphere" }
                     );
                 }
-                let volume = popkern_measure::body_volume(&body, &tol).expect("volume");
+                let volume = popkern_measure::body_volume(&body).expect("volume");
                 let want = 4.0 / 3.0 * pi * R.powi(3) - pi * h * h * (3.0 * R - h) / 3.0;
                 assert!(
                     ((volume - want) / want).abs() < 1e-6,

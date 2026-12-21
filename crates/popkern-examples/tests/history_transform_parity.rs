@@ -132,9 +132,9 @@ fn assert_same_body(label: &str, a: &BRep, b: &BRep, tol: f64) {
             assert!((p[k] - q[k]).abs() < tol, "{label}: vertex {p:?} vs {q:?}");
         }
     }
-    let t = Tolerance::default();
-    let va = popkern_measure::body_volume(a, &t).expect("volume a");
-    let vb = popkern_measure::body_volume(b, &t).expect("volume b");
+    let _t = Tolerance::default();
+    let va = popkern_measure::body_volume(a).expect("volume a");
+    let vb = popkern_measure::body_volume(b).expect("volume b");
     assert!(
         (va - vb).abs() < tol * va.abs().max(1.0),
         "{label}: volume {va} vs {vb}"

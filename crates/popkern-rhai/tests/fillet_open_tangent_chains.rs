@@ -25,7 +25,7 @@ fn served_volume(source: &str) -> f64 {
     let mut model = outcome.model.expect("model");
     let part = model.to_part().expect("part");
     let brep = part.brep();
-    popkern_measure::body_volume(brep, &brep.tolerance).expect("volume")
+    popkern_measure::body_volume(brep).expect("volume")
 }
 
 /// Section area and its centroid offset from the sharp corner.

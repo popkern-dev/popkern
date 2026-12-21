@@ -17,6 +17,7 @@
 //! rather than falling back to separate bodies, whose answer would be a
 //! different physical model from the one asked for.
 
+use popkern_core::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use popkern_bool::{BoolOptions, NonManifoldPolicy, SetExpr, partition};
@@ -139,7 +140,7 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
     // The loosest body tolerance: what every body's geometry is good to.
     let tolerance = solids
         .iter()
-        .map(|s| s.brep.tolerance)
+        .map(|_s| Tolerance::default())
         .max_by(|a, b| a.linear().total_cmp(&b.linear()))
         .unwrap_or_default();
     let refs: Vec<&BRep> = solids.iter().map(|s| &s.brep).collect();

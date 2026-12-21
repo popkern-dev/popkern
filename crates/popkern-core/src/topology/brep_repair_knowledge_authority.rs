@@ -1,5 +1,6 @@
 //! Authority facts for shared BRep repair knowledge.
 
+use crate::tolerance::Tolerance;
 use crate::topology::brep_curve_trim_reconstruction::{
     BrepCurveTrimReconstructionOptions, ExistingTrimStatus, existing_trim_status,
 };
@@ -412,7 +413,7 @@ fn stale_pcurve_authority(
 ) -> Option<BrepRepairAuthorityFact> {
     let half_edge_data = brep.half_edges.get(half_edge)?;
     half_edge_data.pcurve.as_ref()?;
-    let tolerance = tolerance.map_or_else(|| brep.tolerance.linear(), |e| e.tolerance);
+    let tolerance = tolerance.map_or_else(|| Tolerance::default().linear(), |e| e.tolerance);
     let status = existing_trim_status(
         brep,
         half_edge,

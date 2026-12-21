@@ -102,7 +102,7 @@ fn split(cube: &BRep, residue: IntersectionRecord) -> Vec<IntersectionRecord> {
 
 #[test]
 fn a_residue_through_the_other_operand_is_cut_on_its_walls() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     // In the cube's mid-plane, entering at x = 0 and leaving at x = 1.
     let pieces = split(&cube, residue_along(&cube, -1.0, 2.0));
     assert_eq!(pieces.len(), 3, "outside / inside / outside pieces");
@@ -125,7 +125,7 @@ fn a_residue_through_the_other_operand_is_cut_on_its_walls() {
 
 #[test]
 fn a_residue_on_one_side_of_the_other_operand_is_left_whole() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let outside = split(&cube, residue_along(&cube, 2.0, 3.0));
     assert_eq!(outside.len(), 1);
     let inside = split(&cube, residue_along(&cube, 0.2, 0.8));
@@ -147,13 +147,13 @@ fn m6_nut_workpiece(tol: Tolerance) -> BRep {
             Point3::new(circumradius * a.cos(), circumradius * a.sin(), 0.0)
         })
         .collect();
-    let blank = BRep::prism(&hexagon, Vec3::new(0.0, 0.0, 1.0), m, tol).expect("hex prism");
+    let blank = BRep::prism(&hexagon, Vec3::new(0.0, 0.0, 1.0), m).expect("hex prism");
     // Chamfer cone: 30° to the face, through r = 0.95·s/2 on it; its
     // apex sits r·tan30° beyond the face, its base past the far one.
     let r_face = 0.95 * s / 2.0;
     let rise = r_face / 3.0_f64.sqrt();
     let height = m + rise + 1.0;
-    let cone = || BRep::cone(height * 3.0_f64.sqrt(), height, tol).expect("cone");
+    let cone = || BRep::cone(height * 3.0_f64.sqrt(), height).expect("cone");
     let top = cone()
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("place");
@@ -167,7 +167,7 @@ fn m6_nut_workpiece(tol: Tolerance) -> BRep {
             ],
         })
         .expect("place");
-    let bore = BRep::cylinder(2.608_734, 2.0 * m, tol)
+    let bore = BRep::cylinder(2.608_734, 2.0 * m)
         .expect("cylinder")
         .transform(&Transform3::translation(0.0, 0.0, -0.5 * m))
         .expect("place");

@@ -1,5 +1,6 @@
 //! Public API entry points for shared BRep repair knowledge.
 
+use crate::tolerance::Tolerance;
 use crate::topology::{
     BRep, BrepRepairKnowledgeGraph, BrepRepairKnowledgeOptions, BrepRepairKnowledgeScope,
     LocalToleranceSource,
@@ -15,7 +16,7 @@ pub fn analyze_brep_repair_knowledge(
     BrepRepairKnowledgeGraph::build_with_local_tolerance(
         brep,
         scope,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
         LocalToleranceSource::Model,
         samples,
     )
@@ -24,12 +25,12 @@ pub fn analyze_brep_repair_knowledge(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BrepRepairScopeSeed;
 
     #[test]
     fn public_api_builds_non_mutating_scoped_graph() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let before = crate::topology::BrepKnowledgeFingerprint::from_brep(&brep);
         let graph = analyze_brep_repair_knowledge(

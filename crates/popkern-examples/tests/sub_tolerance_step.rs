@@ -105,7 +105,7 @@ fn a_step_at_or_under_the_tolerance_is_flattened_and_one_over_it_stays() {
                 }
                 // The volume, to the tolerance times the area (1200).
                 let want = 2000.0 - (10.0 - x0) * 100.0 + 100.0 * h;
-                let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&body).expect("volume");
                 if (v - want).abs() > 1200.0 * linear {
                     problems.push(format!("{name}: volume {v}, want {want}"));
                 }

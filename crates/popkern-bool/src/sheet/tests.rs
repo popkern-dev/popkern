@@ -8,21 +8,21 @@ fn tol() -> Tolerance {
 
 #[test]
 fn unit_cube_is_closed() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(is_closed_solid(&cube));
     assert!(!is_sheet_body(&cube));
 }
 
 #[test]
 fn cylinder_is_closed() {
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     assert!(is_closed_solid(&cyl));
     assert!(!is_sheet_body(&cyl));
 }
 
 #[test]
 fn empty_brep_is_not_a_sheet() {
-    let empty = BRep::new(tol());
+    let empty = BRep::new();
     assert!(!is_sheet_body(&empty));
     assert!(is_closed_solid(&empty));
 }
@@ -35,7 +35,7 @@ fn dangling_edge_brep_is_not_a_sheet() {
     // solid leaves in the solid's face). Nothing is open: V - E + F =
     // 2 - 1 + 1 = 2, a closed (degenerate) surface, not a sheet.
     use popkern_core::geometry::Point3;
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let _mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -54,7 +54,7 @@ fn side_of_sheet_outside_cube_is_front_of_closest_face() {
     // face, whose outward normal points away from the interior. A side
     // wall's unbounded plane is nearer a point above the cube than the
     // top face is, but its foot lies past the wall's edges.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     use popkern_core::geometry::Point3;
     for p in [
         Point3::new(0.5, 0.5, 5.0),
@@ -75,7 +75,7 @@ fn side_of_sheet_outside_cube_is_front_of_closest_face() {
 fn side_of_sheet_classifies_consistently() {
     // Inside the cube is behind its nearest face, a point on a face is
     // on it, and the answer is deterministic.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     use popkern_core::geometry::Point3;
     let inside = Point3::new(0.5, 0.5, 0.4);
     assert_eq!(side_of_sheet(&cube, &inside, &tol()), SideOfSheet::Back);
@@ -89,7 +89,7 @@ fn side_of_sheet_classifies_consistently() {
 
 #[test]
 fn side_of_sheet_returns_on_for_point_on_surface() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     use popkern_core::geometry::Point3;
     let on_face = Point3::new(0.5, 0.5, 1.0);
     let side = side_of_sheet(&cube, &on_face, &tol());
@@ -132,7 +132,7 @@ fn split_solid_by_plane_bisects_cube() {
     use popkern_core::geometry::{Point3, Vec3};
     // A unit cube cut by the z=0.5 plane should yield 2 closed
     // sub-solids — the top half and the bottom half.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pieces = split_solid_by_plane(
         &cube,
         Point3::new(0.5, 0.5, 0.5),
@@ -155,7 +155,7 @@ fn split_solid_by_plane_bisects_cube() {
 fn split_solid_by_plane_off_axis_still_bisects() {
     use popkern_core::geometry::{Point3, Vec3};
     // Diagonal cut: x=0.5 + y=0.5 + z=0.5 plane through cube center.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pieces = split_solid_by_plane(
         &cube,
         Point3::new(0.5, 0.5, 0.5),
@@ -170,7 +170,7 @@ fn split_solid_by_plane_off_axis_still_bisects() {
 fn is_planar_sheet_rejects_non_planar_surface() {
     // A cylinder is not planar — is_planar_sheet should return None
     // even though it's a closed solid with multiple faces.
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     assert!(
         is_planar_sheet(&cyl).is_none(),
         "cylinder should NOT be detected as planar"
@@ -182,7 +182,7 @@ fn is_planar_sheet_rejects_mixed_normals() {
     // A unit cube has 6 faces on 3 pairs of parallel planes, but the
     // faces don't all share a normal. is_planar_sheet should return
     // None.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(
         is_planar_sheet(&cube).is_none(),
         "cube should NOT be detected as planar (mixed normals)"
@@ -191,7 +191,7 @@ fn is_planar_sheet_rejects_mixed_normals() {
 
 #[test]
 fn is_planar_sheet_rejects_empty_brep() {
-    let empty = BRep::new(tol());
+    let empty = BRep::new();
     assert!(
         is_planar_sheet(&empty).is_none(),
         "empty BRep should NOT be detected as planar"
@@ -210,7 +210,7 @@ fn is_planar_sheet_accepts_multi_face_coplanar() {
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use popkern_core::topology::Face;
 
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let plane_a = SurfaceOnFace {
         geometry: SurfaceGeometry::Plane {
             origin: Point3::new(0.0, 0.0, 0.5),
@@ -267,7 +267,7 @@ fn is_approximately_planar_sheet_accepts_nearly_flat_vertices() {
     use popkern_core::constructors::builder::BRepBuilder;
     use popkern_core::geometry::Point3;
 
-    let mut b = BRepBuilder::new(tol());
+    let mut b = BRepBuilder::new();
     let solid = b.add_solid();
     let shell = b.add_shell(solid);
     let face = b.add_face(shell);
@@ -301,7 +301,7 @@ fn is_approximately_planar_sheet_rejects_curved_vertices() {
     use popkern_core::constructors::builder::BRepBuilder;
     use popkern_core::geometry::Point3;
 
-    let mut b = BRepBuilder::new(tol());
+    let mut b = BRepBuilder::new();
     let solid = b.add_solid();
     let shell = b.add_shell(solid);
     let face = b.add_face(shell);
@@ -324,7 +324,7 @@ fn is_approximately_planar_sheet_rejects_curved_vertices() {
 #[test]
 fn is_approximately_planar_sheet_requires_three_vertices() {
     // Fewer than 3 vertices can't define a plane.
-    let empty = BRep::new(tol());
+    let empty = BRep::new();
     assert!(is_approximately_planar_sheet(&empty, 1.0).is_none());
 }
 
@@ -338,7 +338,7 @@ fn is_planar_sheet_rejects_offset_coplanar_faces() {
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use popkern_core::topology::Face;
 
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     for z in [0.5, 1.5] {
         brep.faces.insert(Face {
             outer_loop: Default::default(),

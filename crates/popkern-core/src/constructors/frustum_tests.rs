@@ -40,13 +40,7 @@ fn signed_volume(brep: &BRep) -> f64 {
 /// is a no-op.
 #[test]
 fn an_inward_prism_is_turned_outward() {
-    let mut prism = BRep::prism(
-        &square(1.0, 0.0),
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("prism");
+    let mut prism = BRep::prism(&square(1.0, 0.0), Vec3::new(0.0, 0.0, 1.0), 1.0).expect("prism");
     assert!((signed_volume(&prism) - 4.0).abs() < 1e-12);
     prism.reverse_body_orientation();
     assert!((signed_volume(&prism) + 4.0).abs() < 1e-12);

@@ -91,13 +91,12 @@ mod tests {
     use super::*;
     use popkern_core::geometry::Vec3;
     use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     /// Helper: build a minimal BRep with one vertex that has explicit tolerance.
     fn brep_with_tolerant_vertex() -> BRep {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
 
         let result = brep
             .mvfs(Point3::new(1.0, 2.0, 3.0))
@@ -111,8 +110,7 @@ mod tests {
 
     /// Helper: build a BRep with an edge that has explicit tolerance and a line curve.
     fn brep_with_tolerant_edge() -> BRep {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
 
         let r = brep
             .mvfs(Point3::new(0.0, 0.0, 0.0))
@@ -139,7 +137,7 @@ mod tests {
 
     #[test]
     fn from_brep_empty() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let overlay = ImprecisionOverlay::from_brep(&brep);
         assert!(overlay.spheres.is_empty());
         assert!(overlay.tubes.is_empty());
@@ -147,8 +145,7 @@ mod tests {
 
     #[test]
     fn from_brep_vertex_no_tolerance() {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
         let _r = brep
             .mvfs(Point3::new(0.0, 0.0, 0.0))
             .expect("mvfs should succeed in test");
@@ -184,8 +181,7 @@ mod tests {
 
     #[test]
     fn above_budget_fraction_filters() {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
         // max_imprecision defaults to tolerance.linear() * 100.0
         let ceiling = brep.max_imprecision;
 
@@ -213,8 +209,7 @@ mod tests {
 
     #[test]
     fn edge_without_curve_skipped() {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
 
         let r = brep
             .mvfs(Point3::new(0.0, 0.0, 0.0))

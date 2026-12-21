@@ -29,7 +29,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 fn g2_rim() -> BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let specs: Vec<FilletSpec> = brep
         .edges
         .iter()

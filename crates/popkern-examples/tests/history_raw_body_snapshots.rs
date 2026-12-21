@@ -121,7 +121,7 @@ fn polyhedron_records_as_snapshot_and_serves_a_downstream_fillet() {
 
 #[test]
 fn imported_body_records_as_snapshot() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let part = Part::from_brep(cube, Tolerance::default(), "unit cube").expect("import");
     let (_, replayed) = record_snapshot(
         &part,

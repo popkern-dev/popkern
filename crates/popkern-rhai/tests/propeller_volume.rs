@@ -40,7 +40,7 @@ fn the_propeller_volume_matches_opencascade() {
         .to_parts_all()
         .expect("parts");
     let brep = parts[0].brep();
-    let volume = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(brep).expect("volume");
     // OCC's volume of the same part, measured in mm³ (the script is in
     // millimetres; the kernel holds metres).
     let occ = 0.030047407143187158 * 1e-9;

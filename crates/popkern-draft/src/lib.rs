@@ -267,14 +267,14 @@ mod tests {
 
     #[test]
     fn draft_empty_specs_returns_error() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let result = draft_faces(&brep, &[], &DraftOptions::default(), tol(), None);
         assert!(matches!(result, Err(DraftError::EmptySpecs)));
     }
 
     #[test]
     fn draft_angle_too_large_returns_error() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let specs = vec![DraftSpec {
             face,
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn draft_invalid_face_returns_error() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let specs = vec![DraftSpec {
             face: Default::default(),
             angle: 0.1,
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn draft_cube_face_produces_result() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let specs = vec![DraftSpec {
             face,
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn draft_face_convenience_matches_draft_faces() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let pull = Vec3::new(0.0, 0.0, 1.0);
         let angle = 0.087;

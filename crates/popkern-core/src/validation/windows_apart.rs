@@ -5,6 +5,7 @@
 use super::self_intersection_pair_gate::{pair_clearly_separated, sample_aabb};
 use crate::geometry::intersection::surface_subdivision::Aabb;
 use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 
 /// A window of a surface's parameters.
 type Window = ((f64, f64), (f64, f64));
@@ -35,7 +36,7 @@ impl crate::topology::BRep {
             (lo - pad, hi + pad)
         };
         let (wf, wg) = ((padded(wf.0), padded(wf.1)), (padded(wg.0), padded(wg.1)));
-        let clearance = CONTACT_CLEARANCE * self.tolerance.linear_reach();
+        let clearance = CONTACT_CLEARANCE * Tolerance::default().linear_reach();
         pair_clearly_separated(sf, wf.0, wf.1, sg, wg.0, wg.1, clearance)
     }
 }

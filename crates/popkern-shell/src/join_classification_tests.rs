@@ -18,7 +18,7 @@ fn plan_for(brep: &BRep, direction: ShellDirection, thickness: f64, style: JoinS
 
 #[test]
 fn cube_outward_classifies_all_twelve_edges_as_gap() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let plan = plan_for(&brep, ShellDirection::Outward, 0.1, JoinStyle::Arc);
     assert_eq!(plan.gap_edges.len(), 12, "convex cube edges under outward");
     assert_eq!(plan.effective, JoinStyle::Arc);
@@ -31,7 +31,7 @@ fn cube_outward_classifies_all_twelve_edges_as_gap() {
 
 #[test]
 fn cube_inward_has_no_gap_edges() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let plan = plan_for(&brep, ShellDirection::Inward, 0.1, JoinStyle::Arc);
     assert!(
         plan.gap_edges.is_empty(),
@@ -60,7 +60,6 @@ fn l_bracket_outward_plans_mixed_two_sector_corners() {
         &profile,
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        tol(),
     )
     .unwrap();
     let plan = plan_for(&brep, ShellDirection::Outward, 0.1, JoinStyle::Arc);
@@ -102,7 +101,6 @@ fn l_bracket_inward_gap_sits_on_the_reflex_edge() {
         &profile,
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        tol(),
     )
     .unwrap();
     let plan = plan_for(&brep, ShellDirection::Inward, 0.1, JoinStyle::Arc);
@@ -124,7 +122,7 @@ fn l_bracket_inward_gap_sits_on_the_reflex_edge() {
 
 #[test]
 fn intersection_style_skips_corner_planning_but_keeps_gap_edges() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let plan = plan_for(&brep, ShellDirection::Outward, 0.1, JoinStyle::Intersection);
     assert_eq!(plan.gap_edges.len(), 12);
     assert_eq!(plan.effective, JoinStyle::Intersection);
@@ -134,7 +132,7 @@ fn intersection_style_skips_corner_planning_but_keeps_gap_edges() {
 
 #[test]
 fn cone_outward_classifies_base_rim_as_gap() {
-    let brep = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cone(1.0, 2.0).unwrap();
     let plan = plan_for(&brep, ShellDirection::Outward, 0.15, JoinStyle::Arc);
     assert_eq!(
         plan.gap_edges.len(),
@@ -146,7 +144,7 @@ fn cone_outward_classifies_base_rim_as_gap() {
 
 #[test]
 fn cone_outward_warns_sharp_apex_under_arc() {
-    let brep = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cone(1.0, 2.0).unwrap();
     let plan = plan_for(&brep, ShellDirection::Outward, 0.15, JoinStyle::Arc);
     assert!(
         plan.warnings

@@ -68,7 +68,7 @@ fn an_axis_at_origin_is_in_the_model_unit() {
         m.profile(xz()).path(11.0, 0.0).line_to(12.0, 0.0).line_to(12.0, 1.0).line_to(11.0, 1.0).close()\
         .sketch(\"a\").revolve(axis_at([10.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\nm";
     let brep = body(source);
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     // The section is 1..2 mm from the axis: pi (2^2 - 1^2) * 1 mm^3,
     // in m^3. About an axis 10 m out it sweeps a ring ~10^4 larger.
     let expected = std::f64::consts::PI * (4.0 - 1.0) * 1e-9;
@@ -100,9 +100,7 @@ fn hinged_box_volumes(unit: &str) -> Vec<f64> {
         .to_parts_all()
         .expect("parts")
         .iter()
-        .map(|p| {
-            popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume") / per_unit3
-        })
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume") / per_unit3)
         .collect()
 }
 

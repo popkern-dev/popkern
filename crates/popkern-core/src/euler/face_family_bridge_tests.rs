@@ -1,6 +1,5 @@
 use crate::euler::FaceFamilyBridgeCycleRequest;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, HalfEdgeHandle, Loop, Vertex};
 
@@ -128,7 +127,7 @@ fn direct_face_family_bridge_api_remains_candidate_gate_independent() {
 }
 
 fn boundary_bridge_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     add_boundary_polygon(
         &mut brep,

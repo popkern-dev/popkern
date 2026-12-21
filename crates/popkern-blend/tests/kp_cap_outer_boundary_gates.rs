@@ -54,7 +54,7 @@ const MIXED_G0_BAR: f64 = 1.0e-9;
 const MIXED_G1_BAR: f64 = 1.0e-3;
 
 fn run_cube(radii: &[f64]) -> helpers::CapOuterMetrics {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let (brep, faces) = fillet_corner(&cube, &edges, radii, true);
@@ -62,7 +62,7 @@ fn run_cube(radii: &[f64]) -> helpers::CapOuterMetrics {
 }
 
 fn run_n_pyramid(n: usize, h: f64, radii: &[f64]) -> helpers::CapOuterMetrics {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, h, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, h).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).unwrap();
     let edges = incident_edges(&pyr, vertex);
     let (brep, faces) = fillet_corner(&pyr, &edges, radii, true);
@@ -150,7 +150,7 @@ fn run_n_pyramid_cap_outer_result(
     h: f64,
     radii: &[f64],
 ) -> (popkern_blend::BlendResult, helpers::CapOuterMetrics) {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, h, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, h).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).unwrap();
     let edges = incident_edges(&pyr, vertex);
     let specs = edges

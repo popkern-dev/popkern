@@ -13,10 +13,10 @@ use popkern_core::topology::BRep;
 #[test]
 fn a_tangent_crossing_is_one_vertex_at_the_contact() {
     let tol = Tolerance::default();
-    let cylinder = BRep::cylinder(1.0, 4.0, tol)
+    let cylinder = BRep::cylinder(1.0, 4.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -2.0)))
         .expect("cylinder");
-    let ball = BRep::sphere(1.5, tol)
+    let ball = BRep::sphere(1.5)
         .and_then(|s| s.transform(&Transform3::rotation_z(0.9)))
         .and_then(|s| s.transform(&Transform3::translation(-0.5, 0.0, 0.0)))
         .expect("ball");

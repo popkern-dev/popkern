@@ -18,7 +18,7 @@ fn holed_top() -> (BRep, popkern_core::topology::FaceHandle) {
         ]
     };
     let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol).expect("box");
-    let ball = BRep::sphere(3.0, tol).expect("ball");
+    let ball = BRep::sphere(3.0).expect("ball");
     let body = crate::boolean(crate::BoolOperation::Union, bx, ball, tol, None).expect("union");
     let face = body
         .faces

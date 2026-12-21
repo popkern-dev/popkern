@@ -184,12 +184,12 @@ impl MergeSplitCounts {
 #[cfg(test)]
 mod tests {
     use crate::euler::FaceMergeSplitRequest;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
     #[test]
     fn merge_faces_across_edge_then_split_commits_transactionally() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         for face in brep.faces.values_mut() {
             face.surface = None;
         }
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn merge_faces_across_edge_then_split_rolls_back_for_missing_vertex() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         for face in brep.faces.values_mut() {
             face.surface = None;
         }

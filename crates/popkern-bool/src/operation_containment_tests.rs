@@ -21,7 +21,7 @@ fn a_cone_and_itself_turned_about_its_axis_unite_and_meet_in_the_cone() {
 /// size met in no record, and the no-records path declined).
 fn cone_and_turned_copy(size: f64) {
     let tol = Tolerance::default();
-    let a = BRep::cone(0.8 * size, 1.6 * size, tol).expect("cone");
+    let a = BRep::cone(0.8 * size, 1.6 * size).expect("cone");
     let turn = Transform3::rotation_around_axis(
         Point3::new(0.0, 0.0, 0.0),
         Vec3::new(0.0, 0.0, 1.0),

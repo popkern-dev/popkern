@@ -13,13 +13,12 @@
 
 use super::{poke_hex_face_into_three_quads, poke_n_gon_face_into_n_quads};
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Build a flat hexagonal face with 6 vertices on a unit circle
 /// at z=0. Returns the BRep plus the face handle for the hex.
 fn build_flat_hex() -> (BRep, popkern_core::topology::FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     // Six hex vertex positions on a unit circle in z=0 plane.
     let hex_points: [Point3; 6] = [
         Point3::new(1.0, 0.0, 0.0),
@@ -120,7 +119,7 @@ fn poke_hex_produces_three_quadrilateral_subfaces() {
 #[test]
 fn poke_hex_rejects_non_hexagonal_faces() {
     // Build a quadrilateral face (4 vertices, not 6).
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let m1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -143,7 +142,7 @@ fn poke_hex_rejects_non_hexagonal_faces() {
 
 /// Build a flat octagonal face (N=4 case → 8 outer half-edges).
 fn build_flat_octagon() -> (BRep, popkern_core::topology::FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let s = std::f64::consts::FRAC_1_SQRT_2;
     let pts: [Point3; 8] = [
         Point3::new(1.0, 0.0, 0.0),
@@ -228,7 +227,7 @@ fn poke_octagon_produces_four_quadrilateral_subfaces() {
 /// the standard algorithm, producing 5 quadrilateral sub-faces.
 #[test]
 fn poke_pentagon_n_he_produces_five_quadrilateral_subfaces() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     // Build a 5-sided pentagon (N=5 half-edges on outer loop).
     let n: usize = 5;
     let pts: Vec<Point3> = (0..n)
@@ -301,7 +300,7 @@ fn poke_pentagon_n_he_produces_five_quadrilateral_subfaces() {
 /// §5.3 item #4 — N=5 poke (decagon → 5 quads).
 #[test]
 fn poke_decagon_produces_five_quadrilateral_subfaces() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let n: usize = 5;
     let pts: Vec<Point3> = (0..2 * n)
         .map(|k| {

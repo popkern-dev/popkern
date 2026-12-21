@@ -74,23 +74,16 @@ pub(super) fn pyramid(
             tolerance,
         )
         .map_err(fail),
-        (true, false) => BRep::n_gonal_pyramid(
-            sides as usize,
-            polygon_corner(sides, r1, flats),
-            height,
-            tolerance,
-        )
-        .map_err(fail),
+        (true, false) => {
+            BRep::n_gonal_pyramid(sides as usize, polygon_corner(sides, r1, flats), height)
+                .map_err(fail)
+        }
         (false, true) => {
             // Apex down: the upright pyramid turned over about x (its
             // corner 0 stays on +x) and lifted by the height.
-            let upright = BRep::n_gonal_pyramid(
-                sides as usize,
-                polygon_corner(sides, r2, flats),
-                height,
-                tolerance,
-            )
-            .map_err(fail)?;
+            let upright =
+                BRep::n_gonal_pyramid(sides as usize, polygon_corner(sides, r2, flats), height)
+                    .map_err(fail)?;
             let over = Transform3::translation(0.0, 0.0, height)
                 .compose(&Transform3::rotation_x(std::f64::consts::PI));
             upright

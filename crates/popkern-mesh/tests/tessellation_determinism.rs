@@ -18,7 +18,7 @@ use popkern_mesh::{TessellationOptions, TriMesh};
 
 fn served_subtraction() -> BRep {
     let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let rim: Vec<_> = cyl
         .edges
         .iter()
@@ -38,7 +38,7 @@ fn served_subtraction() -> BRep {
     let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol, None)
         .expect("rim fillet completes")
         .brep;
-    let cutter = BRep::unit_cube(tol)
+    let cutter = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scales")

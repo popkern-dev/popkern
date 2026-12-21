@@ -7,6 +7,7 @@
 //! no tolerance (docs/decisions/2026-12-09-tolerance-ordering.md).
 
 use crate::step::diagnostics::{DiagnosticLog, Phase};
+use popkern_core::tolerance::Tolerance;
 
 /// Settle an imported body's tolerances from its measured geometry.
 ///
@@ -58,5 +59,5 @@ fn widen_import_precision_envelope(
         return;
     }
     brep.max_imprecision = (max_tracked_deviation * 1.01)
-        .max(max_tracked_deviation + brep.tolerance.numerical_floor());
+        .max(max_tracked_deviation + Tolerance::default().numerical_floor());
 }

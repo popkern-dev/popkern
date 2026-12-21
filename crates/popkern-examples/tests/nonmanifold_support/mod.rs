@@ -33,21 +33,21 @@ pub enum Shape {
     Ball(f64, (f64, f64, f64)),
 }
 
-pub fn build(shape: Shape, place: &Transform3, tol: Tolerance) -> BRep {
+pub fn build(shape: Shape, place: &Transform3) -> BRep {
     let local = match shape {
-        Shape::Cube(lo, s) => BRep::unit_cube(tol)
+        Shape::Cube(lo, s) => BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::scale_uniform(s))
             .expect("scale")
             .transform(&Transform3::translation(lo.0, lo.1, lo.2))
             .expect("translate"),
-        Shape::RodX(r, len, c) => BRep::cylinder(r, len, tol)
+        Shape::RodX(r, len, c) => BRep::cylinder(r, len)
             .expect("cylinder")
             .transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
             .expect("rotate")
             .transform(&Transform3::translation(c.0, c.1, c.2))
             .expect("translate"),
-        Shape::EdgeDownX(y, z) => BRep::unit_cube(tol)
+        Shape::EdgeDownX(y, z) => BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::translation(0.0, -0.5, -0.5))
             .expect("centre")
@@ -59,7 +59,7 @@ pub fn build(shape: Shape, place: &Transform3, tol: Tolerance) -> BRep {
                 z + std::f64::consts::FRAC_1_SQRT_2,
             ))
             .expect("translate"),
-        Shape::Ball(r, c) => BRep::sphere(r, tol)
+        Shape::Ball(r, c) => BRep::sphere(r)
             .expect("sphere")
             .transform(&Transform3::translation(c.0, c.1, c.2))
             .expect("translate"),
@@ -298,15 +298,15 @@ pub fn cases() -> Vec<Case> {
 pub fn two_cut_nm_edge(place: &Transform3, tol: Tolerance) -> Result<BRep, BoolError> {
     let s1 = boolean(
         BoolOperation::Subtraction,
-        build(Shape::Cube((0.0, 0.0, 0.0), 2.0), place, tol),
-        build(Shape::Cube((1.0, -0.5, -0.5), 1.5), place, tol),
+        build(Shape::Cube((0.0, 0.0, 0.0), 2.0), place),
+        build(Shape::Cube((1.0, -0.5, -0.5), 1.5), place),
         tol,
         None,
     )?;
     boolean(
         BoolOperation::Subtraction,
         s1,
-        build(Shape::Cube((-0.5, 1.0, -0.5), 1.5), place, tol),
+        build(Shape::Cube((-0.5, 1.0, -0.5), 1.5), place),
         tol,
         None,
     )

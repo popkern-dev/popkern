@@ -50,7 +50,7 @@ fn native_cap_faces(result: &BlendResult) -> Vec<popkern_core::topology::FaceHan
 /// given flag, then tessellate. Returns (BRep face count, total
 /// triangle count, logical/concrete corner patch count).
 fn fillet_and_mesh(use_rational_gregory: bool) -> MeshRun {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -166,7 +166,7 @@ fn r8_c8_mesh_produces_output_on_both_flag_states() {
 fn gregory_tessellation_chord_height_within_tolerance() {
     use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -256,7 +256,7 @@ fn gregory_tessellation_chord_height_within_tolerance() {
 /// NURBS sample-fit degenerated on that sub-face.
 #[test]
 fn r8_c8_mesh_covers_every_gregory_subpatch() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

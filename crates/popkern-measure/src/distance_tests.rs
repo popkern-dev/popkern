@@ -4,7 +4,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 /// Build a unit cube translated by (dx, dy, dz) using the prism constructor.
@@ -15,13 +15,7 @@ fn make_translated_cube(dx: f64, dy: f64, dz: f64) -> BRep {
         Point3::new(dx + 1.0, dy + 1.0, dz),
         Point3::new(dx, dy + 1.0, dz),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("translated cube")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("translated cube")
 }
 
 #[test]
@@ -240,7 +234,7 @@ fn face_face_sphere_to_cube_distance() {
     // Closest point on sphere is at (1,0.5,0.5) approx,
     // closest point on cube is at (3,0.5,0.5) approx.
     // Min distance across all face pairs should be ~2.0.
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     let cube_b = make_translated_cube(3.0, 0.0, 0.0);
     let tol = Tolerance::default();
 
@@ -364,7 +358,7 @@ fn edge_face_cylinder_edge_to_cube() {
     // Cylinder at origin (r=1, h=2), cube at [5,6]x[0,1]x[0,1].
     // Min distance from any cylinder edge to any cube face should be ~4.0
     // (closest point on cylinder circle at x=1, closest cube face at x=5).
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let cube_b = make_translated_cube(5.0, 0.0, 0.0);
     let tol = Tolerance::default();
 

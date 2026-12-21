@@ -20,6 +20,7 @@ use popkern_core::geometry::chart::atlas::{CAP_TURNS, CapRow, cap_row_at};
 use popkern_core::geometry::chart::{Axis, ChartDescriptor, SingularKind};
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use super::*;
@@ -179,7 +180,7 @@ pub(super) fn tessellate_on_atlas(
     // seam, and every rung declined (generated corpus PK-1400).
     let periodic = popkern_core::geometry::chart::periods::periodic_evaluation(
         surface,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     );
     let surface: &SurfaceGeometry = &periodic;
     let cut_at = |cap: CapRow| cut_at(descriptor, cap);
@@ -248,7 +249,7 @@ pub(super) fn tessellate_on_atlas(
     // ring crossings puts the row in the face. Not the trim classifier,
     // which answers Outside on a row inside a dome holding both poles
     // (PK-1273, until W2c moves it onto the chart service).
-    let reach = brep.tolerance.linear();
+    let reach = Tolerance::default().linear();
     let row_in_face =
         |cut: &Cut| row_in_face_by_parity(cut, surface, (built, descriptor, reach), orientation);
     let reached: Vec<bool> = cuts

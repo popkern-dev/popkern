@@ -21,8 +21,8 @@ fn round_5c4_closed_fillet_round_trip() {
     use popkern_core::geometry::Transform3;
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let cube_brep = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cube_brep = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();

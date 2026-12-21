@@ -89,7 +89,7 @@ pub(super) fn window_crossings(
     // One place in space within the reach is one crossing (two lifts read
     // a crossing 1.15e-6 apart in the record's parameter, over a
     // parameter test of a millionth).
-    let reach = brep.tolerance.linear_reach();
+    let reach = Tolerance::default().linear_reach();
     let place = |c: &UvCrossing| {
         use popkern_core::geometry::surface::SurfaceEval as _;
         let q = query.point_at(c.t_curve);
@@ -211,7 +211,7 @@ fn drop_touch_excursions(
     let Some(surface) = surface.filter(|_| crossings.len() == 2) else {
         return;
     };
-    let reach = brep.tolerance.linear_reach();
+    let reach = Tolerance::default().linear_reach();
     let within = |a: &UvCrossing, b: &UvCrossing| -> bool {
         if a.boundary_he != b.boundary_he || b.t_curve <= a.t_curve {
             return false;
@@ -284,7 +284,7 @@ fn merge_one_pass(
     let Some(surface) = surface else {
         return;
     };
-    let reach = brep.tolerance.linear_reach();
+    let reach = Tolerance::default().linear_reach();
     let at = |t: f64| {
         let q = query.point_at(t);
         surface.point_at(q.x, q.y)

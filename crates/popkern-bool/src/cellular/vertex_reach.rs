@@ -19,6 +19,7 @@
 //! ends and tubes; the tolerance policy stamps it).
 
 use popkern_core::geometry::Point3;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_core::topology::tolerance_policy::Touched;
 
@@ -27,7 +28,7 @@ use popkern_core::topology::tolerance_policy::Touched;
 /// no farther than the anchor's grown tolerance (the resolution's
 /// decision, not a repair): the tolerance policy measures and stamps.
 pub(super) fn record_vertex_reaches(body: &mut BRep, reaches: &[(Point3, f64)]) {
-    let linear = body.tolerance.linear();
+    let linear = Tolerance::default().linear();
     if reaches.iter().all(|&(_, t)| t <= linear) {
         return;
     }

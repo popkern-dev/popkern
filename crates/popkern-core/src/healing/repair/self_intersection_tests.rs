@@ -8,7 +8,7 @@ use crate::topology::BRep;
 
 #[test]
 fn valid_cube_has_no_self_intersections() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let pairs = detect_self_intersecting_faces(&brep);
     assert!(
         pairs.is_empty(),
@@ -18,7 +18,7 @@ fn valid_cube_has_no_self_intersections() {
 
 #[test]
 fn repair_on_valid_cube_face_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = repair_self_intersection(&mut brep, face);
     assert!(!result.repaired);
@@ -27,7 +27,7 @@ fn repair_on_valid_cube_face_is_noop() {
 
 #[test]
 fn repair_on_missing_face_returns_not_found() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let bogus = FaceHandle::default();
     let result = repair_self_intersection(&mut brep, bogus);
     assert!(!result.repaired);
@@ -36,14 +36,14 @@ fn repair_on_missing_face_returns_not_found() {
 
 #[test]
 fn detect_on_empty_brep_returns_empty() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let pairs = detect_self_intersecting_faces(&brep);
     assert!(pairs.is_empty());
 }
 
 #[test]
 fn repair_by_splitting_on_valid_cube_face_no_self_intersection() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let face = brep.faces.keys().next().unwrap();
     let result = repair_by_splitting(&mut brep, face, &tol);
@@ -96,7 +96,7 @@ fn make_folded_nurbs() -> NurbsSurface {
 
 /// Build a single-face BRep with a folded NURBS surface.
 fn make_folded_nurbs_brep() -> (BRep, FaceHandle) {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -125,7 +125,7 @@ fn make_folded_nurbs_brep() -> (BRep, FaceHandle) {
 
 /// Build a BRep with a tiny (2x2) NURBS grid.
 fn make_small_nurbs_brep() -> (BRep, FaceHandle) {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -209,7 +209,7 @@ fn repair_smoothing_rejects_small_grid() {
 
 #[test]
 fn repair_on_face_without_surface() {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -231,7 +231,7 @@ fn repair_on_face_without_surface() {
 
 #[test]
 fn repair_by_splitting_on_face_without_surface() {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));

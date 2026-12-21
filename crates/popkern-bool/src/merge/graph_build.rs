@@ -284,11 +284,10 @@ fn walk_loop_and_assign(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn insert_cube_topology() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mut graph = IntersectionGraph::new();
 
         let (vertex_map, he_map) = insert_operand_topology(&mut graph, &cube, Operand::A, 1e-6);
@@ -321,7 +320,7 @@ mod tests {
     #[test]
     fn insert_cube_vertex_dedup() {
         // Insert the same cube twice as A and B — vertices should be deduplicated.
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mut graph = IntersectionGraph::new();
 
         let (vm_a, _) = insert_operand_topology(&mut graph, &cube, Operand::A, 1e-6);
@@ -335,7 +334,7 @@ mod tests {
 
     #[test]
     fn inserted_edges_have_curves() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let mut graph = IntersectionGraph::new();
         let (_, he_map) = insert_operand_topology(&mut graph, &cube, Operand::A, 1e-6);
 

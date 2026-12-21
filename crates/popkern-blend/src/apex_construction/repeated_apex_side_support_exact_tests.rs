@@ -1,6 +1,5 @@
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, Edge, Face, FaceHandle, HalfEdge, HalfEdgeHandle, Loop, Vertex, VertexHandle,
@@ -61,7 +60,7 @@ fn exact_authorable_merge_continuation_applies_curves_and_pcurves() {
 }
 
 fn exact_authorable_shared_edge_merge_fixture() -> (BRep, TrimRewriteSubcomplexPlan) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     for face in brep.faces.values_mut() {
         face.surface = None;
     }

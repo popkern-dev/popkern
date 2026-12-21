@@ -56,7 +56,7 @@ fn defect_no_entity(severity: Severity) -> DefectRecord {
 
 #[test]
 fn valid_cube_gets_grade_a() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("unit cube creation failed");
+    let brep = BRep::unit_cube().expect("unit cube creation failed");
     let report = crate::healing::analyze(&brep, &Tolerance::default());
     let profile = ScoringProfile::manufacturing();
     let score = score_model(&report, &profile);

@@ -42,7 +42,7 @@ fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
 }
 
 fn pinched(tol: Tolerance) -> BRep {
-    let ball = BRep::sphere(4.0, tol)
+    let ball = BRep::sphere(4.0)
         .and_then(|b| b.transform(&Transform3::translation(16.0, 10.0, 5.0)))
         .expect("ball");
     boolean(
@@ -64,7 +64,7 @@ fn area() -> f64 {
 }
 
 fn assert_measures(body: &BRep, tol: &Tolerance, what: &str) {
-    let v = popkern_measure::body_volume(body, tol).expect("volume");
+    let v = popkern_measure::body_volume(body).expect("volume");
     let a = popkern_measure::body_surface_area(body, tol).expect("area");
     assert!((v - volume()).abs() < 1e-6 * volume(), "{what}: volume {v}");
     assert!((a - area()).abs() < 1e-6 * area(), "{what}: area {a}");
@@ -162,7 +162,7 @@ fn a_boolean_takes_the_pinched_body_as_an_operand() {
     let errors = united.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     // The block's half outside the plate adds 5 × 10 × 3.
-    let v = popkern_measure::body_volume(&united, &tol).expect("volume");
+    let v = popkern_measure::body_volume(&united).expect("volume");
     assert!((v - (volume() + 150.0)).abs() < 1e-6 * v, "{v}");
 }
 

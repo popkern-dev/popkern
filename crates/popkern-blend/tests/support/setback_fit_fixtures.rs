@@ -59,7 +59,7 @@ pub fn try_fillet(
 }
 
 pub fn cube_corner(radii: &[f64]) -> BlendResult {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -236,7 +236,7 @@ pub fn pyramid_apex(
     radii: &[f64],
     continuity: ContinuityLevel,
 ) -> BlendResult {
-    let body = BRep::n_gonal_pyramid(n, 1.0, height, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, height).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -272,11 +272,11 @@ pub fn notched_saddle() -> (BRep, VertexHandle) {
     use popkern_core::geometry::transform::Transform3;
     let tol = Tolerance::default();
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
-    let tool = BRep::unit_cube(tol)
+    let tool = BRep::unit_cube()
         .expect("cube")
         .transform(&notch)
         .expect("notch");
-    let body = popkern_bool::subtraction(BRep::unit_cube(tol).expect("cube"), tool, tol, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, tol, None)
         .expect("notched cube");
     let saddle = body
         .vertices

@@ -20,7 +20,7 @@ use popkern_core::topology::BRep;
 /// unit base) with mixed radii.
 fn steep_apex(options: &FilletOptions) -> Result<BlendResult, BlendError> {
     let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(3, 1.0, 3.0, tol).expect("pyramid fixture builds");
+    let pyramid = BRep::n_gonal_pyramid(3, 1.0, 3.0).expect("pyramid fixture builds");
     let apex = pyramid
         .vertices
         .iter()

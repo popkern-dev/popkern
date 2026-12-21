@@ -21,8 +21,8 @@ fn medium_tol() -> Tolerance {
 }
 
 fn make_cube_with_hole(tol: Tolerance) -> Result<BRep, crate::error::BoolError> {
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -48,8 +48,8 @@ fn hole_at_coarse_tol_passes_strict_post_check() {
     // (V-E+F-(L-F)=0). This test uses boolean_strict to enforce
     // post-check validation; if the merge regresses, this fires.
     let tol = coarse_tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
@@ -221,8 +221,8 @@ fn hole_at_default_tol() {
 
             // Check intersection curve count
             let tol = default_tol();
-            let cube = BRep::unit_cube(tol).unwrap();
-            let cyl = BRep::cylinder(0.2, 2.0, tol)
+            let cube = BRep::unit_cube().unwrap();
+            let cyl = BRep::cylinder(0.2, 2.0)
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.5))
                 .unwrap();
@@ -266,8 +266,8 @@ fn hole_at_default_tol() {
 #[test]
 fn overlap_cubes_sub_debug() {
     let tol = default_tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();

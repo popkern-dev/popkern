@@ -2,7 +2,6 @@
 
 use crate::error::CoreError;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -15,12 +14,7 @@ impl BRep {
     ///
     /// Returns [`CoreError`] if the profile has fewer than 3 points,
     /// or if any Euler operation or validation fails.
-    pub fn prism(
-        profile: &[Point3],
-        direction: Vec3,
-        distance: f64,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn prism(profile: &[Point3], direction: Vec3, distance: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if profile.len() < 3 {
                 return Err(CoreError::PreconditionFailed(
@@ -28,7 +22,7 @@ impl BRep {
                 ));
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // 1. mvfs at profile[0]
             let mvfs = brep.mvfs(profile[0])?;

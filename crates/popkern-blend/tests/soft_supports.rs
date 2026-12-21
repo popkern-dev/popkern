@@ -26,7 +26,7 @@ fn soft_supports_flag_emits_tolerance_warning() {
     // exactly one SoftSupportTolerancesApplied warning, carrying
     // the configured factor. The fillet itself proceeds normally
     // because the cube is tight enough to fit both tolerances.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let opts = FilletOptions {
         soft_supports: true,
@@ -67,7 +67,7 @@ fn soft_supports_flag_emits_tolerance_warning() {
 fn soft_supports_disabled_emits_no_tolerance_warning() {
     // The default `soft_supports = false` must not emit the
     // soft-support warning — it's an opt-in mode, not a default.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -97,7 +97,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
     // `soft_supports = true`, because no relaxation actually
     // happened. This keeps the warning meaningful: it only fires
     // when the tolerance was genuinely loosened.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let opts = FilletOptions {
         soft_supports: true,
@@ -144,7 +144,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
 
 #[test]
 fn soft_supports_reclassifies_near_collapsed_edge() {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target_edge = brep.edges.keys().next().unwrap();
 
     // Strict linear tolerance is 1e-6 by default; the soft

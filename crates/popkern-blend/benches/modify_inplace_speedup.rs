@@ -29,7 +29,7 @@ fn tol() -> Tolerance {
 /// post-fillet brep (which is what `modify_*` takes as input).
 fn open_setup() -> (BRep, FaceHandle) {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let opts = FilletOptions {
         propagate_tangent: false,
@@ -66,8 +66,8 @@ fn closed_setup() -> Option<(BRep, FaceHandle)> {
     use popkern_bool::{BoolOperation, boolean};
     use popkern_core::geometry::Transform3;
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .ok()?;

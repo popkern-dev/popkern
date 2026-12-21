@@ -188,15 +188,10 @@ fn collect_loop(brep: &BRep, loop_h: LoopHandle, out: &mut SecondaryMap<HalfEdge
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
-
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
 
     #[test]
     fn clean_cube_has_no_stranded_half_edges() {
-        let mut cube = BRep::unit_cube(tol()).unwrap();
+        let mut cube = BRep::unit_cube().unwrap();
         let report = repair_stranded_loops(&mut cube);
         assert_eq!(report.stranded_half_edges, 0);
         assert_eq!(report.half_edges_removed, 0);

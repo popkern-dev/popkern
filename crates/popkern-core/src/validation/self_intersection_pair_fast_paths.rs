@@ -6,6 +6,7 @@
 use super::self_intersection_helpers::{
     analytic_free_form_near_samples, cylinder_cylinder_near_samples,
 };
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -85,7 +86,7 @@ impl BRep {
                 &crossings,
                 (surface_a, (u_range_a, v_range_a)),
                 (surface_b, (u_range_b, v_range_b)),
-                (linear_tol, self.tolerance.linear_reach(), {
+                (linear_tol, Tolerance::default().linear_reach(), {
                     use crate::geometry::intersection::touch_ring::window_extent;
                     window_extent(surface_a, (u_range_a, v_range_a))
                         .max(window_extent(surface_b, (u_range_b, v_range_b)))

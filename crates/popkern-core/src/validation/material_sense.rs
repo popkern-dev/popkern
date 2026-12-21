@@ -14,6 +14,7 @@
 //! INTO the material for lack of it).
 
 use crate::geometry::surface::SurfaceEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 /// Which way a component's flag-folded surface normals face relative
@@ -130,7 +131,7 @@ impl BRep {
         if unsampled > 0 {
             return None;
         }
-        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
+        Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
     }
 
     /// [`BRep::enclosed_folded_volume`] of face sides: each face counted
@@ -143,7 +144,7 @@ impl BRep {
         let (wedge, magnitude, _) = self
             .settled_wedge_parts(sides, 1.0e-12)
             .or_else(|| self.wedge_parts(sides, 12, 1.0e-12))?;
-        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
+        Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
     }
 
     /// [`Self::wedge_parts`] on grids doubling from 6 × 6 per face until
@@ -195,9 +196,9 @@ impl BRep {
     /// The trim classifier's parametric boundary band
     /// (`face_trim_classify_uv`).
     fn sense_parametric_band(&self) -> f64 {
-        self.tolerance
+        Tolerance::default()
             .parametric_base()
-            .max(self.tolerance.linear())
+            .max(Tolerance::default().linear())
             .max(1.0e-9)
             * 10.0
     }
@@ -220,7 +221,7 @@ impl BRep {
         // The volume is a third of the wedge integral (the divergence
         // of p is 3): read whole, every magnitude was three times the
         // volume (a unit cube 3.0), which the sign checks never saw.
-        Self::volume_to_call(wedge, magnitude, self.tolerance.linear())
+        Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
     }
 
     /// The wedge integral's sum, the sum of its terms' magnitudes, and

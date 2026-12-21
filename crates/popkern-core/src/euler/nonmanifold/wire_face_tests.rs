@@ -1,12 +1,7 @@
 use super::*;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, HalfEdgeHandle, RegionHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_valid(body: &BRep, what: &str) {
     let errors = body.validate_all();
@@ -50,7 +45,7 @@ fn plane_at(z: f64) -> SurfaceOnFace {
 /// free edges; turning it back gives the wire square again.
 #[test]
 fn a_wire_square_spans_a_sheet_and_back() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let out = body.outside;
     let cycle = square(&mut body, out, 0.0, 1.0, 0.0);
     assert_eq!(body.body_kind(), BodyKind::Wire);
@@ -78,7 +73,7 @@ fn a_wire_square_spans_a_sheet_and_back() {
 /// region, a general body.
 #[test]
 fn a_lamina_inside_a_solid_is_a_general_body() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let solid = cube.solid_regions()[0];
     let cycle = square(&mut cube, solid, 0.25, 0.5, 0.5);
     let made = cube
@@ -96,7 +91,7 @@ fn a_lamina_inside_a_solid_is_a_general_body() {
 /// fin listed twice, a cube's face (not a lamina on free edges).
 #[test]
 fn wire_faces_decline_without_changing_the_body() {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let out = body.outside;
     let cycle = square(&mut body, out, 0.0, 1.0, 0.0);
     let before = NonManifoldCounts::of(&body);
@@ -109,7 +104,7 @@ fn wire_faces_decline_without_changing_the_body() {
         Err(EulerError::NotAWireCycle { .. })
     ));
     assert_eq!(NonManifoldCounts::of(&body), before);
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("face");
     assert_eq!(
         cube.kill_face_to_wire_cycle(face),

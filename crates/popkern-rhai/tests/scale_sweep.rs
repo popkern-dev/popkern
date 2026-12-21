@@ -36,7 +36,7 @@ fn sweep(name: &str, script: &str) {
         let b = served(&script.replace("K", &format!("{k:.1e}")));
         let errors = b.validate_all();
         assert!(errors.is_empty(), "{name} k={k:e}: {errors:?}");
-        let v = popkern_measure::body_volume(&b, &b.tolerance).expect("volume") / (k * k * k);
+        let v = popkern_measure::body_volume(&b).expect("volume") / (k * k * k);
         let (v0, k0) = base.get_or_insert_with(|| (v, kinds(&b)));
         assert_eq!(&kinds(&b), k0, "{name} k={k:e}: face kinds");
         assert!(

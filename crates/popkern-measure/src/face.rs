@@ -48,7 +48,7 @@ fn tessellate_area(
     // Each triangle on the exact surface (its flat facet where its
     // (u, v) triangle is not its patch): summed facets fall short of a
     // curved face by their sagitta's share.
-    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
+    let gate = 100.0 * Tolerance::default().linear_at_least(1e-9);
     Ok(crate::body_quadrature::quadrature_face_area(
         brep, &face_mesh, gate,
     ))

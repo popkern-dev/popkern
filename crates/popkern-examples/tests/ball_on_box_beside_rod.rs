@@ -35,14 +35,13 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .expect("box");
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_x(std::f64::consts::FRAC_PI_2)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
     let fused =
@@ -120,14 +119,13 @@ fn united_poles_on_z(delta: f64, seam: f64) -> Result<BRep, BoolError> {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .expect("box");
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(seam)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
     let fused =

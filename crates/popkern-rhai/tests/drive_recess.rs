@@ -19,7 +19,7 @@ fn error(script: &str) -> String {
 
 fn volume(outcome: popkern_rhai::RunOutcome) -> f64 {
     let part = outcome.model.expect("model").to_part().expect("part");
-    popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume")
+    popkern_measure::body_volume(part.brep()).expect("volume")
 }
 
 /// What `recess` takes out of the body `b` that `body` makes, in mm³
@@ -117,7 +117,7 @@ m"#
     for (side, across) in [(20.0, 4.0), (30.0, 6.0)] {
         let mut model = run(&script(side, across)).model.expect("model");
         let part = model.to_part().expect("part");
-        let volume = popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume");
+        let volume = popkern_measure::body_volume(part.brep()).expect("volume");
         let hex = 3.0_f64.sqrt() / 2.0 * across * across;
         assert!((volume - (side * side * 10.0 - 2.0 * hex)).abs() < 1e-6);
         let floor: Vec<_> = part
@@ -157,7 +157,7 @@ m"#);
     }
     assert!(!emitted.contains("clearance: 0.0"), "{emitted}");
     let part = model.to_part().expect("part");
-    let first = popkern_measure::body_volume(part.brep(), &part.tolerance()).expect("volume");
+    let first = popkern_measure::body_volume(part.brep()).expect("volume");
     assert!((volume(run(&emitted)) - first).abs() <= 1e-12 * first);
 }
 

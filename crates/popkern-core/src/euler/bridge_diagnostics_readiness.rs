@@ -119,7 +119,7 @@ mod tests {
         DiagnosticOperatorFamily, OperatorReadinessStatus,
     };
     use crate::geometry::Point3;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{BRep, Edge, Face, HalfEdge, HalfEdgeHandle, Loop, RadialLinks, Vertex};
 
     #[test]
@@ -211,7 +211,7 @@ mod tests {
     }
 
     fn two_boundary_loop_fixture() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let (_solid, shell) = brep.add_solid_region(Default::default());
         let first = add_boundary_polygon(
             &mut brep,
@@ -238,7 +238,7 @@ mod tests {
     }
 
     fn same_loop_boundary_fixture() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let (_solid, shell) = brep.add_solid_region(Default::default());
         let face = add_boundary_polygon(
             &mut brep,

@@ -2,6 +2,7 @@
 
 use crate::geometry::Point3;
 use crate::geometry::surface::SurfaceEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, BrepLoopAdjacencyFacts, HalfEdgeHandle};
 
 /// Shared facts describing geometric endpoint agreement across adjacent trims.
@@ -60,7 +61,11 @@ pub fn collect_brep_trim_endpoint_agreements(
     brep: &BRep,
     adjacencies: &[BrepLoopAdjacencyFacts],
 ) -> Vec<BrepTrimEndpointAgreementFacts> {
-    collect_brep_trim_endpoint_agreements_with_tolerance(brep, adjacencies, brep.tolerance.linear())
+    collect_brep_trim_endpoint_agreements_with_tolerance(
+        brep,
+        adjacencies,
+        Tolerance::default().linear(),
+    )
 }
 
 /// Collect trim endpoint agreement facts using an explicit local tolerance.
@@ -183,17 +188,16 @@ fn unavailable(status: BrepTrimEndpointAgreementStatus) -> TrimEndpointAgreement
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
 
     #[test]
     fn empty_adjacency_list_collects_no_trim_endpoint_facts() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         assert!(collect_brep_trim_endpoint_agreements(&brep, &[]).is_empty());
     }
 
     #[test]
     fn trim_endpoint_label_contains_compact_fields() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let half_edge = brep.half_edges.keys().next().expect("cube has half-edge");
         let adjacent_half_edge = brep.half_edges[half_edge].mate().unwrap_or_default();
         let facts = BrepTrimEndpointAgreementFacts {
@@ -213,7 +217,7 @@ mod tests {
 
     #[test]
     fn migration_matrix_non_apex_trim_endpoint_fixture_reads_shared_fact() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let half_edge = brep.half_edges.keys().next().expect("cube has half-edge");
         let half_edge_data = &brep.half_edges[half_edge];
         let adjacent_half_edge = half_edge_data.mate().unwrap_or_default();

@@ -1,5 +1,6 @@
 //! Face-local STEP edge export for incoherent shared face uses.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::CurveEval;
@@ -212,7 +213,7 @@ fn export_local_face_use_edge(
         crate::step::export_pcurve::export_pcurve_nurbs(
             &pcurve,
             &surface.surface.geometry,
-            brep.tolerance.linear(),
+            Tolerance::default().linear(),
         ),
     );
     let pcurve_id = export.export_pcurve(&step_nurbs, surface.id);

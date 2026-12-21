@@ -19,6 +19,7 @@
 //! A vertex with more than one use is non-manifold (two cones touching
 //! at their apexes, a wire standing on a face).
 
+use crate::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -228,7 +229,7 @@ impl BRep {
         c.geometry
             .point_at(0.5 * (c.t_start + c.t_end))
             .distance_to(&v.position)
-            > self.tolerance.linear()
+            > Tolerance::default().linear()
     }
 
     /// The face uses `fins` leaving `vertex`, grouped into fans: two

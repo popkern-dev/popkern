@@ -119,7 +119,7 @@ mod tests {
     fn from_brep_mesh_returns_none_for_empty_mesh() {
         // We cannot create a real wgpu device in unit tests without a GPU,
         // so we test the early-return path that does not need a device.
-        let brep = BRep::new(popkern_core::tolerance::Tolerance::default());
+        let brep = BRep::new();
         let mesh = TriMesh::default();
         // Cannot call from_brep_mesh without a real device for the Some path,
         // but the None path returns before device use.

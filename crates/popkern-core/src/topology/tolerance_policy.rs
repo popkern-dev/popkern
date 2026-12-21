@@ -33,6 +33,7 @@
 //! would silently tighten: [`BRep::keep_effective_tolerances_at`] makes
 //! its effective tolerance explicit first.
 
+use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::brep::BRep;
@@ -159,7 +160,7 @@ impl BRep {
     pub fn settle_tolerances(&mut self, touched: &Touched) -> SettleReport {
         // Within the rounding allowance of the linear tolerance a value is
         // the default, not a stamp.
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         let mut report = SettleReport::default();
         let mut edge_floor: BTreeMap<EdgeHandle, f64> = BTreeMap::new();
         for &(e, t) in &touched.edge_floors {
@@ -312,7 +313,7 @@ impl BRep {
                 };
                 // An edge at its default is precise data: its tube adds
                 // nothing (the coincidence reading's own tolerance).
-                let t_e = self.tolerance.own_tolerance(self.edges[e].tolerance);
+                let t_e = Tolerance::default().own_tolerance(self.edges[e].tolerance);
                 // The ball always holds the tube (the ordering); a gap past
                 // the allowance is a defect for the closure checks, not
                 // absorbed.
@@ -324,7 +325,7 @@ impl BRep {
             // A vertex end gap past the bare linear tolerance is stamped
             // with the rounding allowance a later evaluation reads past
             // it by (PK-1183); within it the default holds.
-            let stamp = (need > self.tolerance.linear()).then_some(need.max(reach));
+            let stamp = (need > Tolerance::default().linear()).then_some(need.max(reach));
             if self.vertices[v].tolerance != stamp {
                 self.vertices[v].tolerance = stamp;
                 report.vertices_stamped += 1;
@@ -369,7 +370,7 @@ impl BRep {
     /// as 2% of its size.
     fn body_diagonal(&self) -> f64 {
         self.vertex_box_diagonal()
-            .max(self.tolerance.linear() * MODEL_SCALE_PER_LINEAR)
+            .max(Tolerance::default().linear() * MODEL_SCALE_PER_LINEAR)
     }
 
     /// The diagonal of the box holding the body's vertices.

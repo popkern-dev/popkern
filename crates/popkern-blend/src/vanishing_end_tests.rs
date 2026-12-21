@@ -14,8 +14,8 @@ use popkern_core::topology::BRep;
 /// The axis tee: an r 40 main cylinder about z, an r 40 branch along
 /// +x from the main axis at z = 60.
 fn axis_tee(tol: Tolerance) -> BRep {
-    let main = BRep::cylinder(40.0, 120.0, tol).expect("main");
-    let branch = BRep::cylinder(40.0, 100.0, tol)
+    let main = BRep::cylinder(40.0, 120.0).expect("main");
+    let branch = BRep::cylinder(40.0, 100.0)
         .expect("branch")
         .transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .expect("turn")

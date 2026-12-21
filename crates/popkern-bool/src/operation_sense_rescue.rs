@@ -155,7 +155,7 @@ pub(crate) fn answer_contacts(
             faces: parted,
         });
     }
-    crate::postprocess::zero_thickness::repair_identity_copies(&mut served, tolerance);
+    crate::postprocess::zero_thickness::repair_identity_copies(&mut served);
     if popkern_core::trace::trace_enabled("contacts") {
         crate::postprocess::zero_thickness::trace_findings(&served, tolerance);
     }

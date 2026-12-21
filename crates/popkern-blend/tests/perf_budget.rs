@@ -96,7 +96,7 @@ fn single_edge_cube_fillet_within_budget() {
     if debug_skip("single-edge cube fillet") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 1);
     let measured = best_of(5, || {
         fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
@@ -114,7 +114,7 @@ fn twelve_edge_cube_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G1)") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 12);
     let measured = best_of(5, || {
         fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
@@ -142,7 +142,7 @@ fn twelve_edge_cube_g2_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G2 ladder)") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 12);
     let options = FilletOptions {
         continuity: ContinuityLevel::G2,
@@ -169,7 +169,7 @@ fn cylinder_base_fillet_within_budget() {
     if debug_skip("cylinder base fillet (curved support)") {
         return;
     }
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let edge = cyl
         .edges
         .keys()
@@ -204,7 +204,7 @@ fn cone_base_fillet_within_budget() {
     if debug_skip("cone base fillet (walker)") {
         return;
     }
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = cone
         .edges
         .keys()

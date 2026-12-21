@@ -40,6 +40,7 @@ use crate::geometry::curve_nearest_param::nearest_param_on_curve;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::pcurve_trace::nearest_on_trace;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{EdgeHandle, HalfEdgeHandle};
 
 #[path = "tolerance_measure_search.rs"]
@@ -154,12 +155,12 @@ impl BRep {
         let refine_above = if density.always_project {
             0.0
         } else {
-            0.25 * self.tolerance.linear_reach()
+            0.25 * Tolerance::default().linear_reach()
         };
         let stations = density.stations.max(span_stations(fin.curve, fin.pcurve));
         let screen = fin.matched_fraction_max(stations, refine_above);
         let (origin_gap, destination_gap) = fin.end_gaps(origin, destination);
-        let project = density.always_project || screen > self.tolerance.linear_reach();
+        let project = density.always_project || screen > Tolerance::default().linear_reach();
         let deviation = if project {
             fin.point_set_deviation(
                 projection_stations(density, stations),
@@ -193,7 +194,7 @@ impl BRep {
     pub fn fin_screen(&self, heh: HalfEdgeHandle) -> Option<f64> {
         let (fin, _, _) = self.fin_parts(heh)?;
         let stations = FIN_STATIONS.max(span_stations(fin.curve, fin.pcurve));
-        Some(fin.matched_fraction_max(stations, 0.25 * self.tolerance.linear_reach()))
+        Some(fin.matched_fraction_max(stations, 0.25 * Tolerance::default().linear_reach()))
     }
 
     /// Edge `eh`'s inconsistency where it may pass `known`: a fin whose

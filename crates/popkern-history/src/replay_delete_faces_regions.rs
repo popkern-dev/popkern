@@ -300,7 +300,7 @@ pub(super) fn corner_ball(
         PathSegment::Line { to: [0.0, 0.0] },
     ];
     let cube = extrude_section([0.0, 0.0], square, (0.0, radius), &frame, tolerance)?;
-    let ball = BRep::sphere(radius, tolerance)
+    let ball = BRep::sphere(radius)
         .and_then(|b| b.transform(&Transform3::translation(centre.x, centre.y, centre.z)))
         .map_err(|er| failed(er.to_string()))?;
     let region = popkern_bool::subtraction(cube, ball, tolerance, None)
@@ -436,7 +436,7 @@ pub(super) fn face_sweep(
             let base = *origin + a * h0;
             let (_, _, frame) = frame_of(base, a).ok_or_else(|| failed("degenerate axis"))?;
             let solid = |r: f64| {
-                BRep::cylinder(r, h1 - h0, tolerance)
+                BRep::cylinder(r, h1 - h0)
                     .and_then(|c| c.transform(&frame))
                     .map_err(|e| failed(e.to_string()))
             };

@@ -39,6 +39,7 @@ use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::uv_projection::project_point_to_uv;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use crate::blend::boundary::{BlendBoundary, BoundarySegment};
@@ -76,8 +77,8 @@ struct ReanchorJob {
     target_dest: Point3,
 }
 
-fn authoring_tolerance(brep: &BRep) -> f64 {
-    brep.tolerance.linear().max(2.0e-4)
+fn authoring_tolerance(_brep: &BRep) -> f64 {
+    Tolerance::default().linear().max(2.0e-4)
 }
 
 fn segment_curve(segment: &BoundarySegment) -> &NurbsCurve {

@@ -16,8 +16,8 @@ fn tol() -> Tolerance {
 
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let mut sheet = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let mut sheet = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cube");
     let face = sheet.faces.keys().next().expect("a face");

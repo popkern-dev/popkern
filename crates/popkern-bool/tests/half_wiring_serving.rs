@@ -19,7 +19,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mut rim = Vec::new();
     for (e, d) in brep.edges.iter() {
         let he = &brep.half_edges[d.half_edge];
@@ -43,8 +43,8 @@ fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
         .brep
 }
 
-fn strip_crossing_cutter(tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn strip_crossing_cutter() -> BRep {
+    BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scale")
@@ -88,7 +88,7 @@ fn subtraction_has_no_self_twinned_half_edges() {
         "the closed-fillet strip seam must be an exact Arc (PK-295)"
     );
 
-    let cutter = strip_crossing_cutter(tol);
+    let cutter = strip_crossing_cutter();
     let result = popkern_bool::subtraction(part, cutter, tol, None).expect("subtraction");
 
     let self_twins = result

@@ -17,6 +17,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::clip_crossing_side::EdgeSides;
@@ -43,7 +44,8 @@ pub(super) fn short_side_window(
         (Some(false), None) => (c.t_curve, t1),
         _ => return None,
     };
-    let sides = EdgeSides::at_crossing(brep, face, curve_uv, c, &brep.tolerance)?;
+    let kernel = Tolerance::default();
+    let sides = EdgeSides::at_crossing(brep, face, curve_uv, c, &kernel)?;
     if !sides.crosses(c, (t0, t1))? {
         return None;
     }

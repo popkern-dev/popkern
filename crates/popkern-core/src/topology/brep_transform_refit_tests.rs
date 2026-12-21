@@ -4,7 +4,7 @@ use crate::topology::BRep;
 
 /// A cube whose one vertex sits `miss` off its edges' curve ends.
 fn cube_with_vertex_off(miss: f64) -> (BRep, crate::topology::VertexHandle) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let v = brep.vertices.keys().next().unwrap();
     let p = brep.vertices[v].position;
     brep.vertices[v].position = crate::geometry::Point3::new(p.x, p.y, p.z + miss);
@@ -62,11 +62,10 @@ fn the_scaled_miss_is_past_the_bare_tolerance() {
 /// the directional trace.
 #[test]
 fn a_scaled_cone_and_cylinder_validate() {
-    let tol = Tolerance::default();
     let turn = Transform3::rotation_x(1.1).compose(&Transform3::rotation_z(-0.7));
     for body in [
-        BRep::cone(0.9, 1.8, tol).unwrap(),
-        BRep::cylinder(0.8, 2.0, tol).unwrap(),
+        BRep::cone(0.9, 1.8).unwrap(),
+        BRep::cylinder(0.8, 2.0).unwrap(),
     ] {
         for scale in [100.0, 144.75, 1000.0] {
             let placed = body

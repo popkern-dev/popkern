@@ -19,7 +19,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 use popkern_measure::{TopoHandle, body_volume, face_area, min_distance};
 
 fn mixed_radius_cube_with_flag(use_rational_gregory: bool) -> BRep {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -125,11 +125,10 @@ fn total_area_gregory_matches_polar_nurbs_within_two_percent() {
 /// (unit cube with three fillets removed from one corner).
 #[test]
 fn body_volume_gregory_matches_polar_nurbs_within_one_percent() {
-    let tol = Tolerance::default();
-    let baseline = body_volume(&mixed_radius_cube_with_flag(false), &tol)
+    let baseline = body_volume(&mixed_radius_cube_with_flag(false))
         .expect("baseline body_volume must succeed");
-    let gregory = body_volume(&mixed_radius_cube_with_flag(true), &tol)
-        .expect("Gregory body_volume must succeed");
+    let gregory =
+        body_volume(&mixed_radius_cube_with_flag(true)).expect("Gregory body_volume must succeed");
     // Filleted unit cube: volume close to 1.0 (fillet removes
     // negligible corner material; tessellation adds small bias).
     assert!(

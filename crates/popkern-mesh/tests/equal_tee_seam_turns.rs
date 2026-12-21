@@ -26,13 +26,13 @@ const LEN: f64 = 100.0;
 
 /// The main cylinder: radius R along +z, z in [0, H].
 fn main_body() -> BRep {
-    BRep::cylinder(R, H, Tolerance::default()).expect("main")
+    BRep::cylinder(R, H).expect("main")
 }
 
 /// The branch: radius R along +x from x = x0, axis at z = 60, turned
 /// `k` quarters about its own axis (its seam through S+ for k = 1).
 fn branch(x0: f64, k: usize) -> BRep {
-    let rod = BRep::cylinder(R, LEN, Tolerance::default()).expect("branch");
+    let rod = BRep::cylinder(R, LEN).expect("branch");
     let t = Transform3::translation(x0, 0.0, 60.0)
         .compose(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .compose(&Transform3::rotation_z(

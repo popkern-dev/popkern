@@ -95,11 +95,9 @@ impl PartPartition {
             .iter()
             .map(|s| {
                 let volume =
-                    popkern_measure::body_volume(&s.body, &self.tolerance).map_err(|source| {
-                        PartError::Measure {
-                            what: "region volume",
-                            source,
-                        }
+                    popkern_measure::body_volume(&s.body).map_err(|source| PartError::Measure {
+                        what: "region volume",
+                        source,
                     })?;
                 Ok(PartRegion {
                     parts: s.bodies,

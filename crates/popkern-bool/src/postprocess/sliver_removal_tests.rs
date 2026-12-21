@@ -7,7 +7,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn clean_cube_has_no_slivers_to_remove() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let report = remove_slivers(&mut cube, &tol());
     assert_eq!(report.detected, 0);
     assert_eq!(report.removed, 0);
@@ -26,11 +26,11 @@ fn clean_cube_has_no_slivers_to_remove() {
 fn a_cap_with_its_vertices_on_one_line_is_no_sliver() {
     use popkern_core::geometry::Transform3;
     // Turned half a turn, its seam lies in the part cut away.
-    let rod = BRep::cylinder(0.4, 0.5, tol())
+    let rod = BRep::cylinder(0.4, 0.5)
         .unwrap()
         .transform(&Transform3::rotation_z(std::f64::consts::PI))
         .unwrap();
-    let cut = BRep::unit_cube(tol())
+    let cut = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(-1.0, -0.5, -0.25))
         .unwrap();
@@ -74,7 +74,7 @@ fn remove_slivers_with_artificial_sliver_threshold_strips_faces() {
     // With a deliberately huge sliver tolerance, every face of a
     // unit cube qualifies as a "sliver" relative to that scale.
     // Confirm the pass enters its merge loop and does not panic.
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     // Build a tolerance whose linear value × 5 is larger than 1.0
     // (the cube's edge length) so analyze_face_polygon's
     // min_edge_length check (`< thresholds.min_edge_length`) flags
@@ -101,8 +101,8 @@ fn remove_slivers_on_boolean_result_does_not_corrupt() {
     // no slivers (or when the existing slivers can't be safely
     // removed). This guards against accidental damage.
     use popkern_core::geometry::Transform3;
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();

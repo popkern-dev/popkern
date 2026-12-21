@@ -29,7 +29,7 @@ fn all_edge_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
 #[test]
 fn oversized_cube_fillet_reports_radius_too_large_once_per_edge() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let specs = all_edge_specs(&cube, 0.9);
     let Err(err) = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None) else {
         panic!("r=0.9 on every edge of a unit cube cannot construct");
@@ -81,8 +81,7 @@ fn oversized_cube_fillet_reports_radius_too_large_once_per_edge() {
 
 #[test]
 fn partial_failure_constructor_enforces_count_invariant() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edge = cube.edges.keys().next().expect("edge");
     let dup = |reason: &str| {
         (
@@ -116,7 +115,7 @@ fn partial_failure_constructor_enforces_count_invariant() {
 #[test]
 fn ridge_completed_pair_still_serves() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     // Two parallel top edges: y = 0 and y = 1 at z = 1.
     let specs: Vec<FilletSpec> = cube
         .edges

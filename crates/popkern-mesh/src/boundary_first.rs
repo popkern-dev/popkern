@@ -18,6 +18,7 @@
 //! off-surface residual, uncovered ring segment, unchartable wrap).
 
 use popkern_core::geometry::chart::ChartDescriptor;
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::Point3;
@@ -143,7 +144,7 @@ pub(crate) fn tessellate_face_boundary_first(
     // 1.5e-5 high, PK-1140).
     let periods = ChartDescriptor::evaluation_periods_of(surface);
     // The face's chart artifacts, from the chart service.
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     let seam_square = matches!(periods, (Some(_), Some(_))) && !face.inner_loops.is_empty();
     let bare_spine =
         !seam_square && face.inner_loops.is_empty() && outer_loop_is_spine(brep, face.outer_loop)?;

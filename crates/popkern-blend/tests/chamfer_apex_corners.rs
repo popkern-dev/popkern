@@ -67,7 +67,7 @@ fn assert_apex_exact(label: &str, body: &BRep, selection: &[usize], d: f64) {
 #[test]
 fn regular_pyramid_apexes() {
     for n in 4..=6usize {
-        let body = BRep::n_gonal_pyramid(n, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+        let body = BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid");
         for (name, selection) in partial_selections(n) {
             assert_apex_exact(&format!("{n}-gonal pyramid, {name}"), &body, &selection, D);
         }

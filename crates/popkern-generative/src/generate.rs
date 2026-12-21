@@ -279,7 +279,6 @@ pub(crate) fn solve(
         &triangles,
         &owners,
         &FacetOptions::for_tolerance(&tolerance),
-        tolerance,
     )?;
     let faces = model.faces.len() as u32;
     let sources = faceted
@@ -365,7 +364,12 @@ pub fn generate(
 ) -> Result<(GenerativeResult, Design), GenerativeError> {
     let prepared = prepare(space, request)?;
     let id = crate::cache::design_id(crate::cache::key(&prepared, request, space));
-    let (solved, design) = solve(&prepared, request.mm_per_unit, space.tolerance, observer)?;
+    let (solved, design) = solve(
+        &prepared,
+        request.mm_per_unit,
+        Tolerance::default(),
+        observer,
+    )?;
     Ok((
         GenerativeResult {
             sources: prepared.handles(&solved.sources),

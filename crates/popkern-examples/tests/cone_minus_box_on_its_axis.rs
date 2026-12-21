@@ -60,10 +60,10 @@ fn a_cone_minus_a_box_on_its_axis_serves_its_volume_under_rotation() {
         ),
     ];
     for (name, r) in rotations {
-        let cone = BRep::cone(1.0, 2.0, tol)
+        let cone = BRep::cone(1.0, 2.0)
             .and_then(|c| c.transform(&r))
             .expect("cone");
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .and_then(|c| c.transform(&r))
             .expect("box");
@@ -77,7 +77,7 @@ fn a_cone_minus_a_box_on_its_axis_serves_its_volume_under_rotation() {
         // follows the faces' winding (measured at z 0.7: 4.1e-10 of the
         // volume with the box facing into itself, 1.37e-9 facing out;
         // 1e-16 on the axis-aligned rotations).
-        let exact = body_volume(&body, &tol).expect("volume");
+        let exact = body_volume(&body).expect("volume");
         assert!(
             (exact - want).abs() < 1e-8 * want,
             "{name}: volume {exact} vs {want}"

@@ -34,7 +34,7 @@ impl Part {
                 .into_iter()
                 .map(crate::poly::PolyFace::simple)
                 .collect();
-            let brep = crate::poly::build_polyhedron_brep(points, &specs, tolerance)?;
+            let brep = crate::poly::build_polyhedron_brep(points, &specs)?;
             Part::from_validated(
                 brep,
                 tolerance,
@@ -71,7 +71,7 @@ impl Part {
             let (tp, tf) = crate::poly::truncate_vertices(&points, &outers, fraction);
             let specs: Vec<crate::poly::PolyFace> =
                 tf.into_iter().map(crate::poly::PolyFace::simple).collect();
-            let brep = crate::poly::build_polyhedron_brep(&tp, &specs, self.tolerance())?;
+            let brep = crate::poly::build_polyhedron_brep(&tp, &specs)?;
             let mut part = Part::from_validated(
                 brep,
                 self.tolerance(),
@@ -104,7 +104,7 @@ impl Part {
         crate::part_decisions::recorded_part(move || {
             let (mut points, mut faces) = crate::poly::extract_polyhedron(self.brep())?;
             edit(&mut points, &mut faces)?;
-            let brep = crate::poly::build_polyhedron_brep(&points, &faces, self.tolerance())?;
+            let brep = crate::poly::build_polyhedron_brep(&points, &faces)?;
             let mut part =
                 Part::from_validated(brep, self.tolerance(), "edit_polyhedron", summary.into())?;
             part.merge_history_from(self);

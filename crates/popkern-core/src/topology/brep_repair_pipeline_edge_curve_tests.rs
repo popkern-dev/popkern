@@ -1,5 +1,4 @@
 use super::*;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, BrepRepairActionOutcome, BrepRepairTopologyHandle, BrepSewingOptions};
 
 fn edge_curve_options() -> BrepRepairPipelineOptions {
@@ -72,7 +71,7 @@ fn edge_curve_options() -> BrepRepairPipelineOptions {
 
 #[test]
 fn pipeline_reports_edge_curve_completion_with_affected_edges() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     brep.edges[edge].curve = None;
 

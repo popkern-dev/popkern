@@ -2,8 +2,6 @@
 //! body: its chart normal vanishes only at the point on the axis, which
 //! the orientation check sampled alone at the chart's middle.
 
-use popkern_core::tolerance::Tolerance;
-
 #[test]
 fn a_horn_torus_validates_and_reads_its_volume() {
     let source = "let m = model(#{ unit: `m` });\n\
@@ -16,7 +14,7 @@ fn a_horn_torus_validates_and_reads_its_volume() {
         .clone();
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
-    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap();
+    let v = popkern_measure::body_volume(&body).unwrap();
     let want = 250.0 * std::f64::consts::PI.powi(2);
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

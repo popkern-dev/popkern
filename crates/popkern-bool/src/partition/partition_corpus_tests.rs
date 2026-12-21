@@ -20,7 +20,6 @@ fn block(lo: [f64; 3], hi: [f64; 3]) -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         hi[2] - lo[2],
-        Tolerance::default(),
     )
     .expect("block")
 }

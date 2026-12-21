@@ -21,10 +21,9 @@ fn bored_block(tol: Tolerance) -> BRep {
         ],
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         0.5,
-        tol,
     )
     .expect("block");
-    let bore = BRep::cylinder(0.2, 0.7, tol)
+    let bore = BRep::cylinder(0.2, 0.7)
         .expect("bore")
         .transform(&Transform3::translation(0.5, 0.5, -0.1))
         .expect("place bore");

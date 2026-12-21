@@ -41,7 +41,7 @@ fn block(x: [f64; 2], y: [f64; 2], z: [f64; 2]) -> BRep {
 }
 
 fn volume(b: &BRep) -> f64 {
-    popkern_measure::body_volume(b, &tol()).expect("volume")
+    popkern_measure::body_volume(b).expect("volume")
 }
 
 fn watertight(b: &BRep) -> bool {

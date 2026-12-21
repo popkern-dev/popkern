@@ -1,5 +1,4 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn square_wire() -> (
@@ -9,7 +8,7 @@ fn square_wire() -> (
     crate::euler::MevResult,
     crate::euler::MevResult,
 ) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -50,7 +49,7 @@ fn kef_merges_two_faces() {
 
 #[test]
 fn mef_precondition_same_loop() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs1 = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs1.vertex, mvfs1.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -65,7 +64,7 @@ fn mef_precondition_same_loop() {
 
 #[test]
 fn mef_same_half_edge_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -76,7 +75,7 @@ fn mef_same_half_edge_fails() {
 
 #[test]
 fn mef_invalid_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -88,7 +87,7 @@ fn mef_invalid_handle_fails() {
 
 #[test]
 fn kef_same_loop_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -99,7 +98,7 @@ fn kef_same_loop_fails() {
 
 #[test]
 fn kef_invalid_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     assert!(brep.kef(Default::default()).is_err());
@@ -148,7 +147,7 @@ fn kef_repairs_stale_outgoing_on_both_endpoints() {
 fn a_miswired_ring_is_caught_in_mef_naming_it() {
     use crate::error::{CoreError, PostconditionDefect, TopologyOperation, ValidationError};
     use crate::mechanism::{Mechanism, with_disabled};
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let he1 = cube.loops[cube.faces[face].outer_loop].half_edge;
     let he2 = cube.half_edges[cube.half_edges[he1].next].next;

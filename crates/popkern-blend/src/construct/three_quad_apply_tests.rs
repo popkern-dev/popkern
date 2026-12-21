@@ -30,7 +30,7 @@ use test_helpers::{
 /// typed rather than serve that body.
 #[test]
 fn r8_c6_forced_pre_three_quad_hex_declines_off_face_boundaries() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let specs: Vec<FilletSpec> = cube
         .half_edges
@@ -75,7 +75,7 @@ fn r8_c6_forced_pre_three_quad_hex_declines_off_face_boundaries() {
 fn r8_c8_fillet_quality_gregory_not_worse_than_polar_nurbs() {
     use crate::fillet_edges_with_quality;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -208,7 +208,7 @@ fn r8_c8c_central_vertex_g1_shared_tangent_plane() {
     use popkern_core::geometry::gregory::GregoryPatch;
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges

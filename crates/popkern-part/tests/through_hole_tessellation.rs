@@ -72,8 +72,8 @@ fn assert_watertight_and_volume(part: &Part, expected: f64, rel_tol: f64, label:
 /// with the volume oracle the pin never had.
 #[test]
 fn centered_through_hole_is_watertight_and_exact() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let drill = BRep::cylinder(0.2, 2.0, Tolerance::default())
+    let cube = BRep::unit_cube().expect("cube");
+    let drill = BRep::cylinder(0.2, 2.0)
         .expect("cyl")
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("move");
@@ -86,8 +86,8 @@ fn centered_through_hole_is_watertight_and_exact() {
 /// near-wall class where trim charts get asymmetric.
 #[test]
 fn off_center_through_hole_is_watertight_and_exact() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let drill = BRep::cylinder(0.18, 2.0, Tolerance::default())
+    let cube = BRep::unit_cube().expect("cube");
+    let drill = BRep::cylinder(0.18, 2.0)
         .expect("cyl")
         .transform(&Transform3::translation(0.3, 0.7, -0.5))
         .expect("move");
@@ -103,8 +103,8 @@ fn off_center_through_hole_is_watertight_and_exact() {
 #[test]
 fn tilted_through_hole_is_watertight_and_exact() {
     let theta = 15.0_f64.to_radians();
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let drill = BRep::cylinder(0.15, 3.0, Tolerance::default())
+    let cube = BRep::unit_cube().expect("cube");
+    let drill = BRep::cylinder(0.15, 3.0)
         .expect("cyl")
         .transform(&Transform3::translation(0.0, 0.0, -1.5))
         .expect("center")
@@ -125,8 +125,8 @@ fn tilted_through_hole_is_watertight_and_exact() {
 /// rings each).
 #[test]
 fn coaxial_tube_is_watertight_and_exact() {
-    let outer = BRep::cylinder(0.5, 1.0, Tolerance::default()).expect("outer");
-    let drill = BRep::cylinder(0.2, 2.0, Tolerance::default())
+    let outer = BRep::cylinder(0.5, 1.0).expect("outer");
+    let drill = BRep::cylinder(0.2, 2.0)
         .expect("cyl")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
         .expect("move");
@@ -140,8 +140,8 @@ fn coaxial_tube_is_watertight_and_exact() {
 /// quality budget; gates are watertightness and genus-1 topology.
 #[test]
 fn cross_drilled_cylinder_is_watertight() {
-    let body = BRep::cylinder(0.4, 1.0, Tolerance::default()).expect("body");
-    let drill = BRep::cylinder(0.15, 2.0, Tolerance::default())
+    let body = BRep::cylinder(0.4, 1.0).expect("body");
+    let drill = BRep::cylinder(0.15, 2.0)
         .expect("drill")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("center")

@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {

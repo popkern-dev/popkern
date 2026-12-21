@@ -106,7 +106,7 @@ impl BRep {
                 )?;
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
             let mvfs = brep.mvfs(bottom[0])?;
             let mev1 = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, bottom[1])?;
             let mut last_twin = mev1.half_edge_twin;

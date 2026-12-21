@@ -331,7 +331,7 @@ fn domed(
     let cylinder = extrude_shape(ProfileShape::Circle { radius }, -k, k, stage, tolerance)?;
     let place = Transform3::translation(0.0, 0.0, dome - k)
         .compose(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2));
-    let sphere = BRep::sphere(dome, tolerance)
+    let sphere = BRep::sphere(dome)
         .map_err(construction)?
         .transform(&place)
         .map_err(construction)?;

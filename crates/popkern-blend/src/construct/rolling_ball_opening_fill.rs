@@ -204,7 +204,7 @@ fn match_feet(
     region: FaceHandle,
     opening: &CornerOpening,
 ) -> Result<BTreeMap<Foot, VertexHandle>, String> {
-    let band = (1e-5 * opening.radius).max(100.0 * brep.tolerance.linear());
+    let band = (1e-5 * opening.radius).max(100.0 * Tolerance::default().linear());
     let mut feet = BTreeMap::new();
     for he in loop_half_edges(brep, region) {
         let v = brep.half_edges[he].origin;
@@ -330,7 +330,7 @@ fn exact_edge(
     let curve = if a == b {
         arc_at(opening, a, [s, t], ends[0], ends[1])?
     } else {
-        CurveOnEdge::line_segment(ends[0], ends[1], brep.tolerance.linear())
+        CurveOnEdge::line_segment(ends[0], ends[1], Tolerance::default().linear())
             .ok_or("a rail of no length")?
     };
     brep.set_edge_curve(edge, Some(curve));

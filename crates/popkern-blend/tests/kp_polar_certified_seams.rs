@@ -25,7 +25,6 @@
 
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::edge_seam_certificate::{certify_edge_seam, seam_certify_options};
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -79,7 +78,7 @@ fn side_of(brep: &BRep, face: FaceHandle) -> Side {
 
 #[test]
 fn pentagon5_fan_seams_certify_over_the_whole_edge() {
-    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8, Tolerance::default()).expect("pyramid");
+    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8).expect("pyramid");
     let vertex = pick_vertex_with_valence(&pyr, 5).expect("apex");
     let edges = incident_edges(&pyr, vertex);
     let (brep, faces) = fillet_corner_full(&pyr, &edges, &[0.05; 5], true, true);

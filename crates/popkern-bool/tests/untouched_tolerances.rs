@@ -8,9 +8,15 @@ use popkern_core::topology::BRep;
 
 /// A cube with a small box cut from one corner: the far faces and the
 /// edges between them are carried untouched.
-fn notched(tol: Tolerance, operand: Tolerance) -> BRep {
-    let a = BRep::unit_cube(operand).unwrap();
-    let b = BRep::unit_cube(operand)
+/// `stamps`, when given, is the cube's entities' own tolerance: an
+/// operand coarser than the resolution (a body read back from before
+/// FD3, or an imported one) carries it as stamps.
+fn notched(tol: Tolerance, stamps: Option<f64>) -> BRep {
+    let mut a = BRep::unit_cube().unwrap();
+    if let Some(own) = stamps {
+        a.stamp_defaults_at(own);
+    }
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::scale(0.25, 0.25, 0.25))
         .unwrap()
@@ -44,7 +50,7 @@ fn carried_entities_keep_their_default_tolerance() {
     // Failing state: every served result stamped every untouched vertex,
     // edge and face with the linear tolerance.
     let tol = Tolerance::default();
-    let body = notched(tol, tol);
+    let body = notched(tol, None);
     let far = far_edges(&body);
     assert!(far.len() >= 6, "far edges found: {}", far.len());
     for e in far {
@@ -56,7 +62,7 @@ fn carried_entities_keep_their_default_tolerance() {
 
 #[test]
 fn a_coarser_operand_keeps_its_effective_tolerance() {
-    let body = notched(Tolerance::default(), Tolerance::default().with_linear(1e-4));
+    let body = notched(Tolerance::default(), Some(1e-4));
     for e in far_edges(&body) {
         assert_eq!(body.edges[e].tolerance, Some(1e-4), "edge {e:?}");
     }

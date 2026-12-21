@@ -51,7 +51,7 @@ fn check(
     name: &str,
     result: Result<BRep, popkern_bool::BoolError>,
     want: &Want,
-    tol: &Tolerance,
+    _tol: &Tolerance,
 ) -> Option<String> {
     let body = match result {
         Ok(body) => body,
@@ -63,7 +63,7 @@ fn check(
     if let Some(first) = body.validate_all().first() {
         return Some(format!("{name}: {first}"));
     }
-    let v = popkern_measure::body_volume(&body, tol).expect("volume");
+    let v = popkern_measure::body_volume(&body).expect("volume");
     if body.faces.len() != want.faces || (v - want.volume).abs() > want.slack + 1e-9 {
         return Some(format!(
             "{name}: {} faces, volume {v} (want {} faces, {} within {})",

@@ -25,7 +25,7 @@ fn a_saw_under_the_tolerance_cuts_nothing_and_says_so() {
         .collect();
     assert_eq!(warned.len(), 1, "{warned:?}");
     let part = model.to_part().expect("part");
-    let v = popkern_measure::body_volume(part.brep(), &part.brep().tolerance).expect("volume");
+    let v = popkern_measure::body_volume(part.brep()).expect("volume");
     // The script is in millimetres (a 1e-9 m saw, a tenth of the
     // resolution); the kernel holds metres.
     assert!((v * 1e9 - 1000.0).abs() < 1e-9 * 1000.0, "{v}");

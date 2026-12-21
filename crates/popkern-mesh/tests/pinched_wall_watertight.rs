@@ -28,9 +28,9 @@ fn the_equal_radius_tee_with_pinched_holes_meshes_watertight() {
     // singular point S+ = (0, 40, 60): there a lobe of the branch wall
     // straddles the seam.
     for seam_turn in [0.0, std::f64::consts::FRAC_PI_2] {
-        let main = BRep::cylinder(40.0, 120.0, tol).expect("main");
+        let main = BRep::cylinder(40.0, 120.0).expect("main");
         // The branch along +x from x = −20, its axis at z = 60.
-        let branch = BRep::cylinder(40.0, 120.0, tol)
+        let branch = BRep::cylinder(40.0, 120.0)
             .expect("branch")
             .transform(&Transform3::rotation_z(seam_turn))
             .expect("seam")

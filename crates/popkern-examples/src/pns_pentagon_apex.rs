@@ -16,7 +16,7 @@ fn main() {
     println!("=== PnS Pentagonal Pyramid Apex ===");
     let tol = Tolerance::default();
 
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pentagonal pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pentagonal pyramid");
     println!(
         "  Pyramid: {} faces, {} edges, {} vertices",
         pyramid.faces.len(),

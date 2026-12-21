@@ -44,7 +44,7 @@ enum Variant {
 }
 
 fn fillet_pyramid4_apex(variant: Variant) -> BlendResult {
-    let brep = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let incident_edges = |vertex: popkern_core::topology::VertexHandle| {
         brep.half_edges
             .values()

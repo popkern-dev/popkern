@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn half_edge_is_degenerate(brep: &BRep, half_edge: HalfEdgeHandle) -> bool {
     let Some(start) = brep.half_edges.get(half_edge).map(|data| data.origin) else {
@@ -13,7 +14,7 @@ pub(super) fn half_edge_is_degenerate(brep: &BRep, half_edge: HalfEdgeHandle) ->
     let Some(end_point) = brep.vertices.get(end).map(|vertex| vertex.position) else {
         return true;
     };
-    start_point.distance_to(&end_point) <= brep.tolerance.linear_at_least(1.0e-9)
+    start_point.distance_to(&end_point) <= Tolerance::default().linear_at_least(1.0e-9)
 }
 
 pub(super) fn vertices_are_coincident(brep: &BRep, start: VertexHandle, end: VertexHandle) -> bool {
@@ -23,7 +24,7 @@ pub(super) fn vertices_are_coincident(brep: &BRep, start: VertexHandle, end: Ver
     let Some(end_point) = brep.vertices.get(end).map(|vertex| vertex.position) else {
         return false;
     };
-    start_point.distance_to(&end_point) <= brep.tolerance.linear_at_least(1.0e-9)
+    start_point.distance_to(&end_point) <= Tolerance::default().linear_at_least(1.0e-9)
 }
 
 pub(super) fn support_cycle_open_chain_diagnostic(
@@ -88,7 +89,7 @@ fn boundary_curve_end_vertex(brep: &BRep, half_edge: HalfEdgeHandle) -> Option<V
     } else {
         p0
     };
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     brep.vertices
         .iter()
         .filter_map(|(vertex, data)| {

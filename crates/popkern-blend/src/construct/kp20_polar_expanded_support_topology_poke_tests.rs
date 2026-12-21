@@ -1,7 +1,6 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::gregory::{GregoryPatch, RectangularGregoryBiNonic};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::poke_kp20_expanded_support_patchwork;
@@ -12,7 +11,7 @@ use crate::construct::kp20_polar_expanded_support_binding::{
 };
 
 fn build_flat_2ngon(n: usize) -> (BRep, FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let count = 2 * n;
     let pts = (0..count)
         .map(|k| {

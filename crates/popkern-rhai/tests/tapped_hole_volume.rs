@@ -48,7 +48,7 @@ fn a_tapped_holes_volume_is_smooth_in_its_fit_clearance() {
     let mut volumes = Vec::new();
     for clearance in [0.05, 0.08, 0.1, 0.12, 0.15] {
         let body = tapped_block(clearance);
-        let measured = popkern_measure::body_volume(&body, &body.tolerance).expect("volume");
+        let measured = popkern_measure::body_volume(&body).expect("volume");
         let meshed = mesh_volume(&body);
         // The quadrature is the exact surface; the mesh sits a chord's
         // sagitta off it.

@@ -34,8 +34,8 @@ fn volume(brep: &BRep) -> f64 {
 
 #[test]
 fn cone_through_cube_union_serves_the_apex_whole() {
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cone = BRep::cone(0.4, 2.0, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let cone = BRep::cone(0.4, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();

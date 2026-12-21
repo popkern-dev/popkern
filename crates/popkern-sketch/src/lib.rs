@@ -158,7 +158,7 @@ impl SketchOnPlane {
 
         // 5. Build BRep.
         let (mut brep, built_regions) =
-            brep_builder::build_brep(&roots, &loops, &self.sketch, &self.plane, &tolerance)?;
+            brep_builder::build_brep(&roots, &loops, &self.sketch, &self.plane)?;
 
         // 6. Assign stable names when tracking is active.
         if let Some(ctx) = tracking {

@@ -209,11 +209,11 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     fn make_cube() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn mvfs_only_skips_vertex_valence() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         // mvfs vertex has no outgoing half-edge, so it's skipped
         assert!(brep.validate_vertex_valence().is_ok());
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn single_seam_edge_passes_vertex_valence() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let _mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn corrupted_edge_he_fails_manifold() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn corrupted_twin_edge_fails_manifold() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

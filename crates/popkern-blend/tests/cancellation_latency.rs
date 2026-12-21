@@ -38,7 +38,7 @@ fn tol() -> Tolerance {
 /// caps). Long enough in release (~seconds) that a `T/3` cancel is
 /// guaranteed to land mid-pipeline.
 fn heavy_workload() -> (BRep, Vec<FilletSpec>, FilletOptions) {
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

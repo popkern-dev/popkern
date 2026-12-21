@@ -12,7 +12,7 @@ fn copts() -> ChamferOptions {
     ChamferOptions::default()
 }
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -89,7 +89,7 @@ fn chamfer_distance_angle_via_api() {
 
 #[test]
 fn empty_specs_returns_error() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert!(fillet_edges(&brep, &[], &fopts(), tol(), None).is_err());
     assert!(chamfer_edges(&brep, &[], &copts(), tol(), None).is_err());
 }
@@ -245,7 +245,7 @@ fn fillet_edges_with_quality_propagates_validation_error() {
 /// `CornerMethod` and achieved continuity populated.
 #[test]
 fn full_cube_fillet_populates_corner_patches() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -283,7 +283,7 @@ fn full_cube_fillet_populates_corner_patches() {
 /// current default route accepts exact-boundary sector caps for this fixture.
 #[test]
 fn mixed_radius_cube_corner_accepts_exact_boundary_cap() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Pick a specific vertex and build a per-edge radius list
     // where the 3 incident edges get distinct radii.
     let vertex = cube.vertices.keys().next().unwrap();
@@ -340,7 +340,7 @@ fn mixed_radius_cube_corner_accepts_exact_boundary_cap() {
 /// patches (no vertex has multiple filleted incident edges).
 #[test]
 fn single_edge_fillet_produces_no_corner_patches() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -471,7 +471,7 @@ fn fillet_with_null_reporter_produces_same_result_as_plain_call() {
 
 #[test]
 fn fillet_result_has_pcurves() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = fillet_edge(&brep, edge, 0.1, Tolerance::default(), None).unwrap();
 

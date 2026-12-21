@@ -59,7 +59,7 @@ fn a_wedge_a_millionth_steep_serves_its_volume() {
             None,
         ) {
             Ok(r) => {
-                let v = popkern_measure::body_volume(&r, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r).expect("volume");
                 if let Some(first) = r.validate_all().first() {
                     problems.push(format!("{name}: {first}"));
                 } else if (v - want).abs() > 1e-9 + 1e-6 * want {

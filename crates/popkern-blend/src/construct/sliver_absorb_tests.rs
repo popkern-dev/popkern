@@ -32,7 +32,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn absorb_slivers_is_noop_on_pristine_cube() {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let original_faces = brep.faces.len();
     let warnings = absorb_slivers(&mut brep, &tol());
     assert_eq!(
@@ -69,7 +69,7 @@ fn find_zero_area_target_detects_collapsed_cube_face() {
     // retains its 4-edge topology but its polygonal area drops
     // to (nearly) zero. The Class A classifier should return
     // that face.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target = brep.faces.keys().next().unwrap();
     let face_data = &brep.faces[target];
     let start_he = brep.loops[face_data.outer_loop].half_edge;
@@ -108,7 +108,7 @@ fn find_zero_area_target_detects_collapsed_cube_face() {
 
 #[test]
 fn zero_area_not_detected_on_pristine_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let retained = popkern_math::hash::FastHashSet::default();
     let result = find_zero_area_target(&brep, &tol(), &retained);
     assert!(
@@ -126,7 +126,7 @@ fn find_short_edge_target_detects_collapsed_edge() {
     // Collapse one edge of a cube face by moving one vertex to
     // coincide with its successor. The Class B classifier should
     // flag the face as having a short edge.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target = brep.faces.keys().next().unwrap();
     let face_data = &brep.faces[target];
     let start_he = brep.loops[face_data.outer_loop].half_edge;
@@ -148,7 +148,7 @@ fn find_short_edge_target_detects_collapsed_edge() {
 
 #[test]
 fn short_edge_not_detected_on_pristine_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let retained = popkern_math::hash::FastHashSet::default();
     let result = find_short_edge_target(&brep, &tol(), &retained);
     assert!(
@@ -167,7 +167,7 @@ fn short_edge_not_detected_on_pristine_cube() {
 /// SliverRetained warnings per operation.
 #[test]
 fn classifiers_do_not_flag_closed_circle_loops() {
-    let brep = BRep::cylinder(0.35, 1.0, tol()).unwrap();
+    let brep = BRep::cylinder(0.35, 1.0).unwrap();
     let retained = popkern_math::hash::FastHashSet::default();
     assert!(
         find_zero_area_target(&brep, &tol(), &retained).is_none(),
@@ -304,7 +304,7 @@ fn surfaces_equal_rejects_mismatched_surface_types() {
 /// A unit cube whose top face is split along a diagonal into two
 /// triangles on one plane: a redundant edge in the input.
 fn cube_with_split_top() -> BRep {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let top = brep
         .faces
         .keys()

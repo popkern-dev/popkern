@@ -22,6 +22,7 @@ use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 use super::self_intersection_uv_containment::TrimContainment;
@@ -269,7 +270,7 @@ impl BRep {
         linear_tol: f64,
     ) -> bool {
         use crate::geometry::intersection::touch_ring::{points_in_touch_band, window_extent};
-        let reach = self.tolerance.linear_reach().max(linear_tol);
+        let reach = Tolerance::default().linear_reach().max(linear_tol);
         let band = 10.0 * linear_tol;
         let Some(face_data) = self.faces.get(face) else {
             return false;

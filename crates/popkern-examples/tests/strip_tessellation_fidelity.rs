@@ -38,8 +38,7 @@ fn plate_rim_strip_mesh_volume_matches_analytic() {
     assert_eq!(opens, 0, "structured strip mesh must stay watertight");
 
     let expected = 80.0 * 50.0 * 5.0 - 2.0 * (1.0 - std::f64::consts::PI / 4.0) * 1.5 * 1.5 * 80.0;
-    let volume = popkern_measure::body_volume(brep, &popkern_core::tolerance::Tolerance::default())
-        .expect("volume");
+    let volume = popkern_measure::body_volume(brep).expect("volume");
     assert!(
         (volume - expected).abs() < 0.2,
         "plate rim-strip volume {volume} != analytic {expected} within the arc-chord budget"

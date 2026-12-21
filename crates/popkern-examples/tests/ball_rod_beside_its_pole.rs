@@ -64,11 +64,11 @@ fn united(delta: f64, turn: f64) -> Result<BRep, popkern_bool::BoolError> {
         turn,
     )
     .expect("axis");
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .and_then(|b| b.transform(&spin))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .and_then(|b| b.transform(&spin))
         .expect("rod");
@@ -76,10 +76,9 @@ fn united(delta: f64, turn: f64) -> Result<BRep, popkern_bool::BoolError> {
 }
 
 fn assert_right(body: &BRep, delta: f64, turn: f64) {
-    let tol = Tolerance::default();
     let issues = body.validate_all();
     assert!(issues.is_empty(), "delta {delta} turn {turn}: {issues:?}");
-    let v = popkern_measure::body_volume(body, &tol).expect("volume");
+    let v = popkern_measure::body_volume(body).expect("volume");
     let want = union_volume(delta);
     assert!(
         (v - want).abs() < 1e-6 * want,
@@ -136,11 +135,11 @@ fn a_rod_round_a_turned_balls_pole_unites_with_it() {
 /// and −2.0 from the rod.
 fn united_at_seam(delta: f64, seam: f64) -> Result<BRep, popkern_bool::BoolError> {
     let tol = Tolerance::default();
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(seam)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
     boolean(BoolOperation::Union, ball, rod, tol, None)

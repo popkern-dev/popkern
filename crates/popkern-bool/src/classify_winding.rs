@@ -166,11 +166,10 @@ fn triangle_solid_angle(point: &Point3, v0: &Point3, v1: &Point3, v2: &Point3) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn point_inside_cube() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let inside = Point3::new(0.5, 0.5, 0.5);
         let result = point_in_solid_winding(&inside, &cube);
         assert_eq!(result, PointClassification::Inside);
@@ -178,7 +177,7 @@ mod tests {
 
     #[test]
     fn point_outside_cube() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let outside = Point3::new(5.0, 5.0, 5.0);
         let result = point_in_solid_winding(&outside, &cube);
         assert_eq!(result, PointClassification::Outside);
@@ -186,7 +185,7 @@ mod tests {
 
     #[test]
     fn winding_number_unit_cube_center() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let center = Point3::new(0.5, 0.5, 0.5);
         let w = compute_winding_number(&center, &cube);
         // Should be approximately 1.0 for inside a closed solid
@@ -198,7 +197,7 @@ mod tests {
 
     #[test]
     fn winding_number_outside_cube() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let outside = Point3::new(5.0, 0.0, 0.0);
         let w = compute_winding_number(&outside, &cube);
         assert!(w.abs() < 0.1, "winding outside should be ~0, got {w}");
@@ -206,7 +205,7 @@ mod tests {
 
     #[test]
     fn point_near_face_classified() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         // Point very close to a face but inside
         let near = Point3::new(0.5, 0.5, 0.999);
         let result = point_in_solid_winding(&near, &cube);
@@ -219,7 +218,7 @@ mod tests {
 
     #[test]
     fn point_just_outside_classified() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let near = Point3::new(0.5, 0.5, 1.01);
         let result = point_in_solid_winding(&near, &cube);
         assert_eq!(
@@ -231,7 +230,7 @@ mod tests {
 
     #[test]
     fn winding_on_cylinder() {
-        let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+        let cyl = BRep::cylinder(1.0, 2.0).unwrap();
         let inside = Point3::new(0.0, 0.0, 1.0);
         let w = compute_winding_number(&inside, &cyl);
         // Cylinder with only 3 faces (lateral + 2 caps) may not give
@@ -250,7 +249,7 @@ mod tests {
     /// on either side.
     #[test]
     fn curved_solids_are_not_given_fabricated_verdicts() {
-        let cylinder = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+        let cylinder = BRep::cylinder(1.0, 2.0).unwrap();
         for p in [Point3::new(0.0, 0.0, 1.0), Point3::new(5.0, 0.0, 1.0)] {
             assert_eq!(
                 point_in_solid_winding(&p, &cylinder),
@@ -259,7 +258,7 @@ mod tests {
             );
         }
         assert!(!is_straight_edged_polyhedron(&cylinder));
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         assert!(is_straight_edged_polyhedron(&cube));
     }
 }

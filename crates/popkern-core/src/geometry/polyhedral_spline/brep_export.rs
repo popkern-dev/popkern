@@ -62,7 +62,7 @@ pub fn build_polyhedral_spline_brep(
     options: PolyhedralBrepExportOptions,
 ) -> Result<PolyhedralBrepExport, PolyhedralSplineError> {
     let readiness = validate_brep_readiness(spline, options.samples, options.c0_tolerance)?;
-    let mut brep = BRep::new(options.tolerance);
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
 
     let mut vertices = HashMap::default();

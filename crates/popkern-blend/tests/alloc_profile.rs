@@ -227,7 +227,7 @@ impl ProgressReporter for PhaseAllocProfiler {
 fn per_phase_allocation_breakdown_12_edge_cube() {
     let _guard = PROFILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // Warmup the pipeline outside the measurement window.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -256,7 +256,7 @@ fn per_phase_allocation_breakdown_12_edge_cube() {
 #[test]
 fn per_phase_allocation_breakdown_cone_walker() {
     let _guard = PROFILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone BRep should build");
+    let cone = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let chosen = cone
         .edges
         .keys()
@@ -295,7 +295,7 @@ fn baseline_12_edge_cube_fillet_allocation_profile() {
     // Setup: build the cube and specs outside the profiled block
     // so setup costs don't distort the pipeline's own allocation
     // numbers. We only profile the fillet call itself.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -359,7 +359,7 @@ fn baseline_12_edge_cube_fillet_allocation_profile() {
 #[test]
 fn baseline_single_edge_cube_fillet_allocation_profile() {
     let _guard = PROFILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -394,7 +394,7 @@ fn baseline_cone_base_fillet_allocation_profile() {
     // path because of per-sample contact solutions. This baseline
     // captures the current state so future walker optimisations
     // (arena pooling, Vec reuse) can be measured against it.
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone BRep should build");
+    let cone = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let chosen = cone
         .edges
         .keys()

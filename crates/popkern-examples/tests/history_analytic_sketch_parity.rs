@@ -46,7 +46,7 @@ fn sorted_vertices(brep: &BRep) -> Vec<[f64; 3]> {
 }
 
 fn volume(brep: &BRep) -> f64 {
-    popkern_measure::body_volume(brep, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(brep).expect("volume")
 }
 
 /// Full census + vertex + volume parity.

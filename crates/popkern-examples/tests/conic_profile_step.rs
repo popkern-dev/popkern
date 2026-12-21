@@ -36,8 +36,7 @@ fn conic_profile_plate_serves_exports_and_survives_occ() {
     // The conic (rho = 0.35, flatter than circular √2−1) removes
     // MORE material than the circular fillet; sanity-pin the volume
     // between the circular-fillet value and the full chamfer wedge.
-    let volume = popkern_measure::body_volume(brep, &popkern_core::tolerance::Tolerance::default())
-        .expect("volume");
+    let volume = popkern_measure::body_volume(brep).expect("volume");
     let base = 60.0 * 40.0 * 8.0;
     let circular_removal = 2.0 * (1.0 - std::f64::consts::PI / 4.0) * 3.0 * 3.0 * 60.0;
     let chamfer_removal = 2.0 * 0.5 * 3.0 * 3.0 * 60.0;

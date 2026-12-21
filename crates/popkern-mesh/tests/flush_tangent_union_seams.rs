@@ -35,7 +35,7 @@ const R: f64 = 4.5;
 const H: f64 = 16.0;
 
 fn seamed_rod(seam_deg: f64) -> BRep {
-    let rod = BRep::cylinder(R, H, Tolerance::default()).expect("rod");
+    let rod = BRep::cylinder(R, H).expect("rod");
     let t = Transform3::translation(-6.0, 0.0, 0.0)
         .compose(&Transform3::rotation_z(seam_deg.to_radians()));
     let seam = t.apply_point(&Point3::new(R, 0.0, 0.0));
@@ -53,7 +53,7 @@ fn slab() -> BRep {
         Point3::new(6.0, R, 0.0),
         Point3::new(-6.0, R, 0.0),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), H, Tolerance::default()).expect("slab")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), H).expect("slab")
 }
 
 fn mesh_volume_and_open_edges(body: &BRep) -> (f64, usize) {

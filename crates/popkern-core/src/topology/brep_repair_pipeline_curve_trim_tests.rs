@@ -1,6 +1,5 @@
 use super::*;
 use crate::geometry::SurfaceGeometry;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, BrepSewingOptions, build_brep_repair_action_artifact};
 
 fn options() -> BrepRepairPipelineOptions {
@@ -73,7 +72,7 @@ fn options() -> BrepRepairPipelineOptions {
 
 #[test]
 fn pipeline_runs_curve_backed_trim_reconstruction_before_edge_surface_repair() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     bound_owning_face_to_existing_uv_box(&mut brep, half_edge);
     brep.half_edges[half_edge].pcurve = None;
@@ -99,7 +98,7 @@ fn pipeline_runs_curve_backed_trim_reconstruction_before_edge_surface_repair() {
 fn pipeline_runs_final_curve_trim_reconstruction_after_edge_surface_repair() {
     let mut opts = options();
     opts.repair_edge_surfaces = true;
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     let result = repair_brep_boundary_edges_transactionally(&brep, &[], opts).unwrap();
 

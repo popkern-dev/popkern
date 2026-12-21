@@ -1,11 +1,10 @@
 use super::*;
 use crate::euler::DiagnosticHandle;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[test]
 fn live_selection_intent_is_separate_from_topology() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
 
@@ -40,7 +39,7 @@ fn live_selection_intent_is_separate_from_topology() {
 
 #[test]
 fn live_selection_intent_records_requested_options_and_law_count() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     let mut request = request(vertex, &edges[..2], "explicit-setback-cap");

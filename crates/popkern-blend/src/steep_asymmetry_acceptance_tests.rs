@@ -35,7 +35,7 @@ fn cube_corner_result_with_retry(
     retry: bool,
 ) -> BlendResult {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
         .iter()

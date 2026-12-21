@@ -1,14 +1,9 @@
 use super::*;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, FaceHandle};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -82,7 +77,7 @@ fn two_cells_share_an_internal_face() {
 #[test]
 fn a_cavity_nests_inside_its_solid() {
     let mut host = cube_at(0.0, 0.0, 0.0);
-    let mut tool = BRep::unit_cube(tol())
+    let mut tool = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(0.5)))
         .and_then(|c| c.transform(&Transform3::translation(0.25, 0.25, 0.25)))
         .expect("tool");

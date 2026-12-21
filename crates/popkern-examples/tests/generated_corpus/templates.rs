@@ -29,7 +29,7 @@ fn judge(
             if let Some(first) = body.validate_all().first() {
                 return Err(format!("validate_all: {first}"));
             }
-            let v = popkern_measure::body_volume(body, tol).map_err(|e| format!("volume: {e}"))?;
+            let v = popkern_measure::body_volume(body).map_err(|e| format!("volume: {e}"))?;
             let a =
                 popkern_measure::body_surface_area(body, tol).map_err(|e| format!("area: {e}"))?;
             let (wv, wa) = (volume * scale.powi(3), area * scale * scale);

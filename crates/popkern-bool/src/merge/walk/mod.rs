@@ -89,7 +89,7 @@ pub(crate) fn walk_all_fragments_ext(
 
     // Opposite-operand face AABBs (PK-438 exterior-disjoint promotion);
     // a single body (a one-body partition) has nothing opposite.
-    let nothing = popkern_core::topology::BRep::new(*tolerance);
+    let nothing = popkern_core::topology::BRep::new();
     let opposite_aabbs = hole_nesting::OppositeAabbs::new(
         operands[0],
         operands.get(1).copied().unwrap_or(&nothing),

@@ -14,6 +14,7 @@ use crate::error::ValidationError;
 use crate::precision::{
     DiagnosticSeverity, EntityHandle, PrecisionDiagnostic, PrecisionDiagnosticKind, Remediation,
 };
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -25,7 +26,7 @@ impl BRep {
     ///
     /// This is a no-op on models where all entity tolerances are `None`.
     pub fn validate_precision_fast(&self) -> Result<(), ValidationError> {
-        let floor = self.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
         let max = self.max_imprecision;
 
         // --- Bounds checks on vertices ---
@@ -64,7 +65,7 @@ impl BRep {
     /// every violation into the returned `Vec` instead of short-circuiting.
     pub fn validate_precision_thorough(&self) -> Vec<ValidationError> {
         let mut errors = Vec::new();
-        let floor = self.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
         let max = self.max_imprecision;
 
         // --- Bounds checks on vertices ---
@@ -184,7 +185,7 @@ mod tests {
 
     /// Helper: build a minimal BRep with one edge (two vertices, two half-edges).
     fn brep_with_one_edge() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let _mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -210,7 +211,7 @@ mod tests {
 
     #[test]
     fn unit_cube_passes_precision() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         assert!(cube.validate_precision_fast().is_ok());
         assert!(cube.validate_precision_thorough().is_empty());
     }
@@ -278,7 +279,7 @@ mod tests {
     fn vertex_below_floor_fast() {
         let mut brep = brep_with_one_edge();
         let vh = brep.vertices.keys().next().unwrap();
-        let floor = brep.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
         brep.vertices[vh].tolerance = Some(floor * 0.1);
 
         let err = brep.validate_precision_fast().unwrap_err();
@@ -296,7 +297,7 @@ mod tests {
     fn edge_below_floor_thorough() {
         let mut brep = brep_with_one_edge();
         let eh = brep.edges.keys().next().unwrap();
-        let floor = brep.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
         brep.edges[eh].tolerance = Some(floor * 0.01);
 
         let errors = brep.validate_precision_thorough();
@@ -317,7 +318,7 @@ mod tests {
         // Failing state: the relaxed check (T1) passed it.
         let mut brep = brep_with_one_edge();
         let eh = brep.edges.keys().next().unwrap();
-        brep.edges[eh].tolerance = Some(brep.tolerance.linear() * 3.0);
+        brep.edges[eh].tolerance = Some(Tolerance::default().linear() * 3.0);
         let err = brep.validate_precision_fast().unwrap_err();
         assert!(matches!(
             err,
@@ -335,8 +336,8 @@ mod tests {
         // contract a vertex's ball holds its edges' tubes.
         let mut brep = brep_with_one_edge();
         let eh = brep.edges.keys().next().unwrap();
-        brep.edges[eh].tolerance = Some(brep.tolerance.linear() * 2.0);
-        let wide = brep.tolerance.linear() * 3.0;
+        brep.edges[eh].tolerance = Some(Tolerance::default().linear() * 2.0);
+        let wide = Tolerance::default().linear() * 3.0;
         for (_, v) in brep.vertices.iter_mut() {
             v.tolerance = Some(wide);
         }
@@ -351,7 +352,7 @@ mod tests {
     #[test]
     fn valid_explicit_tolerances_pass() {
         let mut brep = brep_with_one_edge();
-        let floor = brep.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
         let max = brep.max_imprecision;
         let safe = (floor + max) / 2.0;
 
@@ -378,7 +379,7 @@ mod tests {
     #[test]
     fn thorough_collects_multiple_error_types() {
         let mut brep = brep_with_one_edge();
-        let floor = brep.tolerance.numerical_floor();
+        let floor = Tolerance::default().numerical_floor();
 
         // One vertex below floor, one face above max.
         let vh = brep.vertices.keys().next().unwrap();

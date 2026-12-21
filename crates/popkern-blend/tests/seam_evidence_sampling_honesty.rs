@@ -23,7 +23,7 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 fn apex_g2_radii(n: usize, height: f64, radii: &[f64]) -> (BRep, Vec<FaceHandle>) {
     let tol = Tolerance::default();
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, height, tol).expect("pyramid");
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, height).expect("pyramid");
     let apex = pyr
         .vertices
         .iter()

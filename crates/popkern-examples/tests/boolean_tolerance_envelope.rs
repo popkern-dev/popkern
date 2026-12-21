@@ -74,8 +74,8 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
         // Through-cylinder subtraction: must serve clean at EVERY
         // tolerance in the envelope (the 1e-4 resonance served a
         // hole-less body with 0.2-deviated edges).
-        let cube = BRep::unit_cube(t).unwrap();
-        let cyl = BRep::cylinder(0.3, 1.4, t)
+        let cube = BRep::unit_cube().unwrap();
+        let cyl = BRep::cylinder(0.3, 1.4)
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.5, -0.2))
             .unwrap();
@@ -101,8 +101,8 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
         // tolerance (PK-418); the volume below the cut is
         // 4πR ∫_{-r}^{0.1} √(r² − z²) dz, and the chordal mesh of a
         // tube under-reads it by well under 2%.
-        let torus = BRep::torus(1.0, 0.3, t).unwrap();
-        let box_ = BRep::unit_cube(t)
+        let torus = BRep::torus(1.0, 0.3).unwrap();
+        let box_ = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::scale_uniform(3.0))
             .unwrap()
@@ -151,8 +151,8 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
         // the served body was two torus faces with curveless edges,
         // validator-clean, 4% of the volume). Serves through 1e-3
         // with the half-torus volume π²Rr².
-        let torus = BRep::torus(1.0, 0.3, t).unwrap();
-        let box_ = BRep::unit_cube(t)
+        let torus = BRep::torus(1.0, 0.3).unwrap();
+        let box_ = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::scale_uniform(3.0))
             .unwrap()
@@ -199,8 +199,8 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
         // vertex the body has anyway (`tolerance_zone::closure`), not
         // at its tracer's start; a decline there is still allowed, a
         // torn body never.
-        let cube = BRep::unit_cube(t).unwrap();
-        let sphere = BRep::sphere(0.6, t)
+        let cube = BRep::unit_cube().unwrap();
+        let sphere = BRep::sphere(0.6)
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.5, 0.5))
             .unwrap();

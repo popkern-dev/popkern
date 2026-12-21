@@ -321,7 +321,7 @@ fn fold(
 ) -> Option<Result<Pieces, BoolError>> {
     let n = bodies.len();
     let all = |op| {
-        let mut acc = Pieces::whole(BRep::new(tolerance));
+        let mut acc = Pieces::whole(BRep::new());
         for k in 0..n {
             acc = if k == 0 {
                 operand(bodies, held, k)
@@ -366,7 +366,7 @@ fn disjunctive(
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
     let n = bodies.len();
-    let mut acc = Pieces::whole(BRep::new(tolerance));
+    let mut acc = Pieces::whole(BRep::new());
     for mask in 1u64..(1u64 << n) {
         let inside: Vec<usize> = (0..n).filter(|&i| mask & (1 << i) != 0).collect();
         if !keep(&BodySet::of(&inside)) {

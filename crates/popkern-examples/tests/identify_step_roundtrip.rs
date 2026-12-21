@@ -74,7 +74,7 @@ fn cylinder_faces(brep: &BRep) -> Vec<FaceHandle> {
 
 #[test]
 fn cylinder_fillet_identity_survives_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let edge = cube.edges.keys().next().expect("cube edge");
     let filleted = fillet_edges(
         &cube,
@@ -117,7 +117,7 @@ fn cylinder_fillet_identity_survives_step_roundtrip() {
 
 #[test]
 fn chamfer_identity_survives_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let edge = cube.edges.keys().next().expect("cube edge");
     let chamfered = popkern_blend::chamfer_edges(
         &cube,

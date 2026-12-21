@@ -244,7 +244,7 @@ fn sweep_with_scaling() {
 
 #[test]
 fn sweep_cut_through_cube() {
-    let cube = BRep::unit_cube(default_tol());
+    let cube = BRep::unit_cube();
     let cube = match cube {
         Ok(c) => c,
         Err(_) => return, // skip if cube construction fails
@@ -278,7 +278,7 @@ fn sweep_cut_through_cube() {
 
 #[test]
 fn sweep_add_to_cube() {
-    let cube = BRep::unit_cube(default_tol());
+    let cube = BRep::unit_cube();
     let cube = match cube {
         Ok(c) => c,
         Err(_) => return,
@@ -305,7 +305,7 @@ fn sweep_add_to_cube() {
 
 #[test]
 fn pipe_add_to_cube() {
-    let cube = BRep::unit_cube(default_tol());
+    let cube = BRep::unit_cube();
     let cube = match cube {
         Ok(c) => c,
         Err(_) => return,

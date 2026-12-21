@@ -43,7 +43,7 @@ fn conic_options(rho: f64) -> FilletOptions {
 #[test]
 fn conic_at_circular_rho_reproduces_the_circular_blend() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let r = 0.2;
 
@@ -111,7 +111,7 @@ fn conic_at_circular_rho_reproduces_the_circular_blend() {
 #[test]
 fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let r = 0.2;
     let specs = [FilletSpec {
@@ -186,7 +186,7 @@ fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
 #[test]
 fn conic_parameter_validation_declines_structured() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let specs = [FilletSpec {
         edge,
@@ -229,7 +229,7 @@ fn conic_parameter_validation_declines_structured() {
 #[test]
 fn conic_composes_with_variable_radius_and_corner_caps() {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Variable radius on one edge.
     let edge = cube_top_edge(&brep);

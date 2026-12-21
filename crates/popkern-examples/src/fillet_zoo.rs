@@ -32,7 +32,7 @@ fn showcase_pyramid(n: usize, tol: Tolerance) {
     let name = format!("pyramid_n{n:02}");
     println!("\n--- {} ---", name);
 
-    let pyramid = match BRep::n_gonal_pyramid(n, 1.0, 1.2, tol) {
+    let pyramid = match BRep::n_gonal_pyramid(n, 1.0, 1.2) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");
@@ -128,7 +128,7 @@ fn showcase_hex_prism(tol: Tolerance) {
             Point3::new(r * theta.cos(), r * theta.sin(), 0.0)
         })
         .collect();
-    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h, tol) {
+    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");
@@ -191,7 +191,7 @@ fn showcase_oct_prism(tol: Tolerance) {
             Point3::new(r * theta.cos(), r * theta.sin(), 0.0)
         })
         .collect();
-    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h, tol) {
+    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");

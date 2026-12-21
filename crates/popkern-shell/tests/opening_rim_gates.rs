@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn outward_shell_with_opening_serves_rounded_rim_corners() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = shell(
         &cube,
@@ -73,7 +73,7 @@ fn midplane_shell_with_opening_serves_rounded_rim_corners() {
     // The midplane outer skin moves outward with the removed face
     // RETAINED (rim discovery): its wedge acts as the boundary cut and
     // the connector lands in the removed face's original surface.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = shell(
         &cube,

@@ -28,7 +28,7 @@ fn top() -> Point3 {
 
 fn ball(r: f64) -> Part {
     let tol = Tolerance::default();
-    Part::from_brep(BRep::sphere(r, tol).expect("ball"), tol, "ball").expect("ball")
+    Part::from_brep(BRep::sphere(r).expect("ball"), tol, "ball").expect("ball")
 }
 
 fn deep(depth: f64, clearance: f64) -> DriveRecessOptions {

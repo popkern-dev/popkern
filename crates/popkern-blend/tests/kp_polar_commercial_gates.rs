@@ -7,7 +7,6 @@
 //! gate thresholds (G0 ≤ 1e-10, G1 ≤ 5e-2, G2 ≤ 5e-2) come from
 //! `kp_gate_helpers.rs`.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 mod kp_gate_helpers;
@@ -36,7 +35,7 @@ fn run_n_gonal_pyramid_polar(
     fixture: &str,
 ) -> helpers::LiveSeamMetrics {
     assert_eq!(radii.len(), n);
-    let pyr = BRep::n_gonal_pyramid(n, base_radius, height, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, base_radius, height).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).expect("n_gonal_pyramid apex");
     let edges = incident_edges(&pyr, vertex);
     let (brep, faces) = fillet_corner_full(&pyr, &edges, radii, true, true);
@@ -318,7 +317,7 @@ fn polar_passes_commercial_gates_on_octagon8_mixed() {
 
 #[test]
 fn polar_flag_flip_does_not_crash_pipeline_at_n5() {
-    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8).unwrap();
     let Some(vertex) = pick_vertex_with_valence(&pyr, 5) else {
         return;
     };
@@ -395,7 +394,7 @@ fn blunt_g2_fans_are_zebra_continuous_across_seams() {
 /// The pentagon5_uniform setback fan, with its cap faces: the positive
 /// fixture the negative controls perturb.
 fn pentagon5_uniform_fan() -> (BRep, Vec<popkern_core::topology::FaceHandle>) {
-    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(5, 1.0, 0.8).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, 5).expect("apex");
     let edges = incident_edges(&pyr, vertex);
     fillet_corner_full(&pyr, &edges, &[0.05; 5], true, true)

@@ -102,7 +102,7 @@ fn short(s: &str) -> String {
 /// width — the fillet bands collide mid-face.
 #[test]
 fn mid_face_collision_declines_or_completes() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Opposite vertical edges of the x=… face: pick two edges that
     // share a face but no vertex, with parallel directions.
     let mut pair: Option<(
@@ -160,7 +160,7 @@ fn mid_face_collision_declines_or_completes() {
 /// Radius nearly consuming the adjacent faces (overflow/cliff class).
 #[test]
 fn large_radius_overflow_declines_or_completes() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     run_class(
         "overflow r=0.95 on unit cube",
@@ -176,7 +176,7 @@ fn large_radius_overflow_declines_or_completes() {
 /// the overflow class.
 #[test]
 fn full_face_radius_declines_or_completes() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     run_class(
         "exact-extent r=1.0 on unit cube",
@@ -203,7 +203,6 @@ fn thin_wall_radius_declines_or_completes() {
         &outline,
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         0.05,
-        default_tol(),
     )
     .expect("thin plate");
     let edge = brep.edges.keys().next().unwrap();

@@ -16,6 +16,7 @@
 
 use crate::geometry::pcurve::{Pcurve, PcurveGeometry};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 /// Translate a pcurve by `(du, dv)` in chart space.
@@ -179,7 +180,7 @@ impl BRep {
                             // sides meet the pole a period apart).
                             if !on_one_singular_row(
                                 &surface.geometry,
-                                &self.tolerance,
+                                &Tolerance::default(),
                                 pe,
                                 (s.x, s.y),
                             ) {

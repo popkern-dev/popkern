@@ -10,7 +10,7 @@ use crate::part::Part;
 
 fn cube_part(dx: f64) -> Part {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol)
+    let brep = BRep::unit_cube()
         .and_then(|b| b.transform(&Transform3::translation(dx, dx, dx)))
         .unwrap_or_else(|e| panic!("{e}"));
     Part::from_brep(brep, tol, "cube").unwrap_or_else(|e| panic!("{e}"))

@@ -8,7 +8,7 @@ fn tol() -> Tolerance {
 }
 
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -157,7 +157,7 @@ fn chamfer_recorded_re_execute_is_deterministic() {
 #[test]
 fn history_list_navigation_simulation() {
     // Simulate a small history list: fillet → chamfer → fillet.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edges: Vec<_> = brep.edges.keys().take(3).collect();
 
     // Step 1: fillet the first edge.

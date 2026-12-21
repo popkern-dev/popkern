@@ -306,7 +306,7 @@ fn cube_extreme_claims_its_measured_g1_without_downgrade() {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
     use popkern_core::tolerance::Tolerance;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let radii = [0.02_f64, 0.10, 0.20];

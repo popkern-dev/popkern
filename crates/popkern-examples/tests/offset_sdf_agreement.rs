@@ -62,7 +62,7 @@ fn assert_clean(report: &popkern_mesh::offset_oracle::OffsetOracleReport, label:
 
 #[test]
 fn thickened_cube_wall_agrees_everywhere() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let t = 0.1;
     let result = thicken(&cube, t, &ShellOptions::default(), tol()).expect("thicken cube");
     assert!(result.brep.validate_all().is_empty());
@@ -91,7 +91,7 @@ fn thickened_cube_wall_agrees_everywhere() {
 /// corpus distances only by band arithmetic). Zero exclusions.
 #[test]
 fn rounded_cube_offset_is_minkowski_exact_at_large_distance() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let d = 0.15;
     let result = popkern_shell::offset::offset_solid(&cube, d, &ShellOptions::default(), tol())
         .expect("arc offset cube");
@@ -115,7 +115,7 @@ fn rounded_cube_offset_is_minkowski_exact_at_large_distance() {
 
 #[test]
 fn shelled_cube_wall_agrees_outside_the_opening() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let t = 0.1;
     let top = top_plane_face(&cube, 1.0);
     let result = shell(
@@ -158,7 +158,7 @@ fn shelled_cube_wall_agrees_outside_the_opening() {
 #[test]
 fn shelled_cylinder_wall_agrees_outside_the_opening() {
     let (r, h, t) = (1.0, 2.0, 0.1);
-    let cyl = BRep::cylinder(r, h, tol()).unwrap();
+    let cyl = BRep::cylinder(r, h).unwrap();
     let top = top_plane_face(&cyl, h);
     let result = shell(
         &cyl,
@@ -201,7 +201,7 @@ fn offset_cone_grow_agrees_outside_the_sharp_wedges() {
     // wedge ring at the base rim and the extended sharp apex — both
     // excluded by explicit geometry, both counted.
     let (r, h, d) = (1.0_f64, 2.0_f64, 0.15_f64);
-    let cone = BRep::cone(r, h, tol()).unwrap();
+    let cone = BRep::cone(r, h).unwrap();
     let result = offset_solid(&cone, d, &ShellOptions::default(), tol()).expect("offset cone");
     assert!(result.brep.validate_all().is_empty());
     let slant = (r * r + h * h).sqrt();
@@ -301,10 +301,10 @@ fn filleted_cube_thicken_serves_oracle_clean_or_declines_structured() {
 fn hollow_curved_shells_serve_oracle_clean() {
     let t = 0.04;
     let bodies: Vec<(&str, BRep)> = vec![
-        ("cylinder", BRep::cylinder(0.5, 1.0, tol()).unwrap()),
-        ("cone", BRep::cone(0.5, 1.0, tol()).unwrap()),
-        ("sphere", BRep::sphere(0.5, tol()).unwrap()),
-        ("torus", BRep::torus(0.6, 0.25, tol()).unwrap()),
+        ("cylinder", BRep::cylinder(0.5, 1.0).unwrap()),
+        ("cone", BRep::cone(0.5, 1.0).unwrap()),
+        ("sphere", BRep::sphere(0.5).unwrap()),
+        ("torus", BRep::torus(0.6, 0.25).unwrap()),
     ];
     for (name, brep) in &bodies {
         let result = shell(
@@ -365,8 +365,8 @@ fn hollow_curved_shell_volumes_in_analytic_band() {
     let sphere_wall = (4.0 / 3.0) * PI * (0.5_f64.powi(3) - (0.5_f64 - t).powi(3));
     let torus_wall = 2.0 * PI * PI * 0.6 * (0.25_f64.powi(2) - (0.25_f64 - t).powi(2));
     let cases: Vec<(&str, BRep, f64)> = vec![
-        ("sphere", BRep::sphere(0.5, tol()).unwrap(), sphere_wall),
-        ("torus", BRep::torus(0.6, 0.25, tol()).unwrap(), torus_wall),
+        ("sphere", BRep::sphere(0.5).unwrap(), sphere_wall),
+        ("torus", BRep::torus(0.6, 0.25).unwrap(), torus_wall),
     ];
     for (name, brep, expected) in cases {
         let result = shell(

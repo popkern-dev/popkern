@@ -18,6 +18,7 @@ use popkern_core::geometry::NurbsCurve;
 use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 use popkern_core::geometry::pcurve::{Pcurve, PcurveGeometry};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 use popkern_math::PortableMath;
 
@@ -48,7 +49,7 @@ pub(super) fn export_pcurve_on_edge_curve(
             let mut nurbs = super::export_pcurve::export_pcurve_nurbs(
                 pcurve,
                 &surface.geometry,
-                brep.tolerance.linear(),
+                Tolerance::default().linear(),
             );
             if opposes {
                 super::export_periodic_branches::reverse_pcurve_nurbs(&mut nurbs);
@@ -126,7 +127,7 @@ fn rebuilt_on_curve(
 ) -> Option<NurbsCurve> {
     let edge = brep.half_edges.get(half_edge)?.edge;
     let curve = brep.edges.get(edge)?.curve.as_ref()?;
-    let linear = brep.tolerance.linear();
+    let linear = Tolerance::default().linear();
     if co_parameter_gap(pcurve, surface, curve, opposes) <= linear {
         return None;
     }

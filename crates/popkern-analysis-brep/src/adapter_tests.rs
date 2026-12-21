@@ -46,7 +46,7 @@ fn mesh_volume(model: &AnalysisModel, solid: usize) -> f64 {
 
 #[test]
 fn a_unit_cube_has_six_outward_unit_planes() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let m = model(&[cube]);
     assert_eq!(m.solids.len(), 1);
     assert_eq!(m.faces.len(), 6);
@@ -74,14 +74,13 @@ fn a_unit_cube_has_six_outward_unit_planes() {
 
 #[test]
 fn curved_primitives_mesh_close_to_their_exact_volumes() {
-    let tol = Tolerance::default();
     // Turned off the world axes, so a chart or seam assumption tied to
     // +Z shows here.
     let turn = Transform3::rotation_x(0.7).compose(&Transform3::rotation_z(1.9));
-    let cylinder = BRep::cylinder(0.5, 2.0, tol)
+    let cylinder = BRep::cylinder(0.5, 2.0)
         .and_then(|c| c.transform(&turn))
         .expect("cylinder");
-    let sphere = BRep::sphere(0.5, tol)
+    let sphere = BRep::sphere(0.5)
         .and_then(|s| s.transform(&turn))
         .expect("sphere");
     for (name, brep, kinds) in [
@@ -109,7 +108,7 @@ fn curved_primitives_mesh_close_to_their_exact_volumes() {
 #[test]
 fn a_bored_block_is_watertight_and_keeps_its_volume() {
     let tol = Tolerance::default();
-    let block = BRep::unit_cube(tol).expect("cube");
+    let block = BRep::unit_cube().expect("cube");
     let n = block.vertices.len() as f64;
     let c = block.vertices.values().fold([0.0; 3], |c, v| {
         [
@@ -118,7 +117,7 @@ fn a_bored_block_is_watertight_and_keeps_its_volume() {
             c[2] + v.position.z / n,
         ]
     });
-    let bore = BRep::cylinder(0.2, 2.0, tol)
+    let bore = BRep::cylinder(0.2, 2.0)
         .and_then(|b| b.transform(&Transform3::translation(c[0], c[1], c[2] - 1.0)))
         .expect("bore");
     let bored = boolean(BoolOperation::Subtraction, block, bore, tol, None).expect("bore");
@@ -132,9 +131,8 @@ fn a_bored_block_is_watertight_and_keeps_its_volume() {
 
 #[test]
 fn named_faces_carry_the_namer_and_map_back_to_their_source() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let cylinder = BRep::cylinder(0.25, 1.0, tol)
+    let cube = BRep::unit_cube().expect("cube");
+    let cylinder = BRep::cylinder(0.25, 1.0)
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cylinder");
     let breps = [cube, cylinder];

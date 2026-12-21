@@ -1,6 +1,5 @@
 use super::*;
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::tolerance::Tolerance;
 
 fn line(a: Point3, b: Point3) -> NurbsCurve {
     NurbsCurve {
@@ -13,7 +12,7 @@ fn line(a: Point3, b: Point3) -> NurbsCurve {
 
 /// A planar cap of a radius-`r` cylinder and its height.
 fn cap(r: f64) -> (BRep, FaceHandle, f64) {
-    let brep = BRep::cylinder(r, 2.0, Tolerance::default()).expect("cylinder");
+    let brep = BRep::cylinder(r, 2.0).expect("cylinder");
     let (face, z) = brep
         .faces
         .iter()

@@ -9,7 +9,7 @@ fn tol() -> Tolerance {
 }
 
 fn make_cube_and_analysis() -> (BRep, analysis::EdgeAnalysis) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let mut analyses = analysis::analyze_edges(&brep, &[edge], false).unwrap();
     (brep, analyses.remove(0))
@@ -61,7 +61,7 @@ fn rebuild_analysis_preserves_handles() {
 
 #[test]
 fn face_handle_to_index_returns_valid_index() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     for (expected_i, &face) in faces.iter().enumerate() {
         let idx = face_handle_to_index(&brep, face);
@@ -78,7 +78,7 @@ fn face_handle_to_index_returns_valid_index() {
 
 #[test]
 fn face_handle_to_index_unknown_face_returns_zero() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::FaceHandle::default();
     let idx = face_handle_to_index(&brep, bogus);
     assert_eq!(idx, 0, "unknown face should map to index 0");
@@ -96,7 +96,7 @@ fn get_edge_midpoint_with_curve() {
 
 #[test]
 fn build_overlap_inputs_empty_geometries() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let (overlap_trims, face_trim_map) = build_overlap_inputs(&[], &brep);
     assert!(overlap_trims.is_empty());
     assert!(face_trim_map.is_empty());

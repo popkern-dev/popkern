@@ -8,7 +8,6 @@ use crate::geometry::Point3;
 use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, Edge, Face, HalfEdge, Loop, Vertex};
 
 impl BRep {
@@ -40,7 +39,7 @@ impl BRep {
     ///
     /// Returns [`CoreError`] if `radius` is not positive,
     /// or if validation fails.
-    pub fn sphere(radius: f64, tolerance: Tolerance) -> Result<Self, CoreError> {
+    pub fn sphere(radius: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
@@ -48,7 +47,7 @@ impl BRep {
                 ));
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // -- Vertices --
             let v_south = brep.vertices.insert(Vertex {

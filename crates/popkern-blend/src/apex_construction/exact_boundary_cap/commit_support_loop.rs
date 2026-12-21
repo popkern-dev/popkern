@@ -2,6 +2,7 @@
 
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::healing::deviation::edge_surface_deviation;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
 pub(super) fn assign_loop_valid_support_surface(
@@ -9,7 +10,7 @@ pub(super) fn assign_loop_valid_support_surface(
     support_face: FaceHandle,
     support_surface: SurfaceGeometry,
 ) -> Option<SurfaceGeometry> {
-    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-6);
     let residual = support_loop_surface_residual(brep, support_face, &support_surface)?;
     if residual > tolerance {
         return None;

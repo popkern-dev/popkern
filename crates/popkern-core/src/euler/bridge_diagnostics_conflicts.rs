@@ -75,12 +75,12 @@ mod tests {
         BridgeDiagnosticOperationRequest, BridgeDiagnosticRequest, DiagnosticOperationPurpose,
         ResourceConflictKind,
     };
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn duplicate_consumption_detects_reused_half_edge_side() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let loop_ = brep.loops.keys().next().expect("cube has a loop");
         let first = brep.loops[loop_].half_edge;
         let second = brep.half_edges[first].next;
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn duplicate_consumption_detects_reused_edge_identity() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let edge = brep.edges.keys().next().expect("cube has edges");
         let first = brep.edges[edge].half_edge;
         let second = brep.half_edges[first].mate().unwrap_or_default();

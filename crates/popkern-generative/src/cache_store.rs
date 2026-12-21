@@ -97,7 +97,6 @@ pub fn import_cache(text: &str) -> Result<usize, String> {
             &s.triangles,
             &s.owners,
             &FacetOptions::for_tolerance(&e.tolerance),
-            e.tolerance,
         )
         .map_err(|x| x.to_string())?;
         added.push((

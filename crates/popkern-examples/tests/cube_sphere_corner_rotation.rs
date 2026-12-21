@@ -62,10 +62,10 @@ fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
         (BoolOperation::Intersection, octant, 4),
     ];
     for (name, r) in rotations {
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&r))
             .expect("box");
-        let sphere = BRep::sphere(0.5, tol)
+        let sphere = BRep::sphere(0.5)
             .and_then(|s| s.transform(&Transform3::translation(1.0, 1.0, 1.0)))
             .and_then(|s| s.transform(&r))
             .expect("sphere");
@@ -76,7 +76,7 @@ fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
             let errors = body.validate_all();
             assert!(errors.is_empty(), "{tag}: {errors:?}");
             assert_eq!(body.faces.len(), faces, "{tag}: face count");
-            let exact = body_volume(&body, &tol).expect("volume");
+            let exact = body_volume(&body).expect("volume");
             assert!(
                 (exact - want).abs() < 1e-9 * want,
                 "{tag}: volume {exact} vs {want}"

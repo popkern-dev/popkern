@@ -20,7 +20,7 @@ use popkern_core::topology::BRep;
 
 fn served_g2_cube() -> BRep {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()

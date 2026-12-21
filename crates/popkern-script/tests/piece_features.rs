@@ -50,7 +50,6 @@ fn measured(m: &mut Model, body: Body) -> (usize, f64, f64) {
         brep.faces.values().all(|f| f.name.is_some()),
         "every face is named"
     );
-    let tol = popkern_core::tolerance::Tolerance::default();
     let lo = brep
         .vertices
         .values()
@@ -58,7 +57,7 @@ fn measured(m: &mut Model, body: Body) -> (usize, f64, f64) {
         .fold(f64::MAX, f64::min);
     (
         brep.solid_regions().len(),
-        body_volume(&brep, &tol).expect("volume"),
+        body_volume(&brep).expect("volume"),
         lo,
     )
 }

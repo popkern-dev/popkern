@@ -124,8 +124,8 @@ fn fillet_edge_between_plane_and_cylinder() {
     let tol = default_tol();
 
     // Create a cube and a cylinder that overlaps it.
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
 
     // Translate the cylinder so it partially overlaps the cube.
     let translated_cyl = cyl
@@ -179,8 +179,8 @@ fn fillet_edge_on_boolean_cube_result() {
     let tol = default_tol();
 
     // Create two overlapping cubes.
-    let cube_a = BRep::unit_cube(tol).unwrap();
-    let cube_b = BRep::unit_cube(tol).unwrap();
+    let cube_a = BRep::unit_cube().unwrap();
+    let cube_b = BRep::unit_cube().unwrap();
     let cube_b = cube_b
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
@@ -226,7 +226,7 @@ fn fillet_edge_on_boolean_cube_result() {
 #[test]
 fn fillet_cube_edge_has_torus_or_nurbs_surface() {
     let tol = default_tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let original_face_count = cube.faces.len();
     let edge = cube.edges.keys().next().unwrap();
 
@@ -293,8 +293,8 @@ fn fillet_edge_between_two_cylinders() {
     let tol = default_tol();
 
     // Create two cylinders that intersect.
-    let cyl_a = BRep::cylinder(0.5, 2.0, tol).unwrap();
-    let cyl_b = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cyl_a = BRep::cylinder(0.5, 2.0).unwrap();
+    let cyl_b = BRep::cylinder(0.3, 2.0).unwrap();
     let cyl_b = cyl_b
         .transform(&Transform3::translation(0.3, 0.0, 0.0))
         .unwrap();

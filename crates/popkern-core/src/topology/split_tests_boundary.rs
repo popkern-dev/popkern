@@ -1,6 +1,5 @@
 //! Splitting a free (boundary) edge.
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// PK-530: a sheet-boundary edge whose curve stores a DESCENDING
@@ -12,7 +11,7 @@ use crate::topology::BRep;
 #[test]
 fn split_boundary_edge_with_descending_curve_range_keeps_both_curves() {
     use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
-    let mut brep = BRep::open_box(Tolerance::default()).unwrap();
+    let mut brep = BRep::open_box().unwrap();
     let edge = brep.free_edges().into_iter().next().unwrap();
     let he = brep.edges[edge].half_edge;
     let a = brep.vertices[brep.half_edges[he].origin].position;
