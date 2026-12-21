@@ -92,7 +92,9 @@ fn revolute(
     y: ScriptMateRef,
     map: &Dynamic,
 ) -> Result<Dynamic, Box<EvalAltResult>> {
-    let options = options(map)?;
+    let mut options = options(map)?;
+    // The axial offset is a length in the assembly's unit.
+    options.offset = a.length_unit().to_si(options.offset);
     let report = a
         .borrow_mut()
         .assembly

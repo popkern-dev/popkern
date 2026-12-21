@@ -56,9 +56,12 @@ impl ScriptAssembly {
     /// A new, empty assembly whose part models certify under
     /// `certification`.
     pub fn new(name: &str, certification: ContinuityCertification) -> ScriptAssembly {
+        // Scripts with no unit are in millimetres, as a model is.
+        let mut assembly = Assembly::new(name);
+        assembly.set_length_unit(popkern_history::unit::Unit::Millimeters);
         ScriptAssembly {
             state: Rc::new(RefCell::new(State {
-                assembly: Assembly::new(name),
+                assembly,
                 certification,
                 families: Vec::new(),
             })),
@@ -83,6 +86,16 @@ impl ScriptAssembly {
 
     pub(crate) fn borrow_mut(&self) -> RefMut<'_, State> {
         self.state.borrow_mut()
+    }
+
+    /// The unit the assembly's own literals are read in: its recorded
+    /// one, millimetres for a document saved before it was recorded.
+    pub(crate) fn length_unit(&self) -> popkern_history::unit::Unit {
+        self.state
+            .borrow()
+            .assembly
+            .length_unit()
+            .unwrap_or(popkern_history::unit::Unit::Millimeters)
     }
 
     /// Take the document out (the handle keeps an empty one).
@@ -178,7 +191,8 @@ pub(crate) fn record_part(
     params: Option<Map>,
 ) -> Result<Model, Box<EvalAltResult>> {
     let certification = owner.borrow_mut().certification;
-    let mut model = Model::new();
+    // A part's literals are written in its assembly's unit.
+    let mut model = Model::new().unit(owner.length_unit());
     model.set_continuity_certification(certification);
     let handle = ScriptModel::new(model);
     let result: Result<Dynamic, _> = match params {
@@ -270,10 +284,11 @@ fn translate(
     y: Dynamic,
     z: Dynamic,
 ) -> Result<ScriptInstance, Box<EvalAltResult>> {
+    let unit = i.owner.length_unit();
     i.moved(Placement::translation(
-        args::float("dx", &x)?,
-        args::float("dy", &y)?,
-        args::float("dz", &z)?,
+        unit.to_si(args::float("dx", &x)?),
+        unit.to_si(args::float("dy", &y)?),
+        unit.to_si(args::float("dz", &z)?),
     ))
 }
 
@@ -288,8 +303,13 @@ fn rotate(
             "an instance turns about a literal axis_at(point, direction): an edge selection names an edge of a body, not of the assembly",
         ));
     };
+    let unit = i.owner.length_unit();
     let turn = Placement::rotation(
-        Point3::new(origin[0], origin[1], origin[2]),
+        Point3::new(
+            unit.to_si(origin[0]),
+            unit.to_si(origin[1]),
+            unit.to_si(origin[2]),
+        ),
         Vec3::new(direction[0], direction[1], direction[2]),
         args::float("angle", &degrees)?,
     )
@@ -313,8 +333,9 @@ fn frame(
         args::vec3("z", &z)?,
         args::vec3("x", &x)?,
     );
+    let unit = i.owner.length_unit();
     let frame = Placement::frame(
-        Point3::new(o[0], o[1], o[2]),
+        Point3::new(unit.to_si(o[0]), unit.to_si(o[1]), unit.to_si(o[2])),
         Vec3::new(z[0], z[1], z[2]),
         Vec3::new(x[0], x[1], x[2]),
     )
@@ -337,8 +358,13 @@ fn seat(
         ));
     };
     let z = Vec3::new(direction[0], direction[1], direction[2]);
+    let unit = i.owner.length_unit();
     let frame = Placement::frame(
-        Point3::new(origin[0], origin[1], origin[2]),
+        Point3::new(
+            unit.to_si(origin[0]),
+            unit.to_si(origin[1]),
+            unit.to_si(origin[2]),
+        ),
         z,
         popkern_fastener::holes::insertion_x_seed(z),
     )
@@ -363,11 +389,15 @@ fn interference(a: &mut ScriptAssembly, options: Dynamic) -> Result<Dynamic, Box
         &options,
         &["clearance", "tolerance", "among"],
     )?;
+    // Lengths in and out in the assembly's unit; the kernel works SI.
+    let unit = a.length_unit();
     let mut check = popkern_assembly::InterferenceOptions::default();
     if let Some(c) = options.with("clearance", args::float)? {
-        check.clearance = c;
+        check.clearance = unit.to_si(c);
     }
-    check.tolerance = options.with("tolerance", args::float)?;
+    check.tolerance = options
+        .with("tolerance", args::float)?
+        .map(|t| unit.to_si(t));
     if let Some(paths) = options.with("among", |_, v: &Dynamic| {
         v.clone()
             .into_typed_array::<rhai::ImmutableString>()
@@ -376,7 +406,12 @@ fn interference(a: &mut ScriptAssembly, options: Dynamic) -> Result<Dynamic, Box
     })? {
         check.among = paths;
     }
-    let report = a.borrow_mut().assembly.interference(&check).assembly()?;
+    let report = a
+        .borrow_mut()
+        .assembly
+        .interference(&check)
+        .assembly()?
+        .in_unit(unit.to_si(1.0));
     rhai::serde::to_dynamic(&report).map_err(|e| argument_error("interference", e.to_string()))
 }
 
@@ -388,6 +423,14 @@ pub fn register_constructors(engine: &mut Engine, certification: ContinuityCerti
         })
         .register_fn("assembly", move |name: &str| {
             ScriptAssembly::new(name, certification)
+        })
+        .register_fn("assembly", move |name: &str, options: Dynamic| {
+            let options = crate::args::Options::parse("assembly", &options, &["unit"])?;
+            let a = ScriptAssembly::new(name, certification);
+            if let Some(unit) = options.with("unit", args::unit)? {
+                a.borrow_mut().assembly.set_length_unit(unit);
+            }
+            Ok::<_, Box<EvalAltResult>>(a)
         });
 }
 

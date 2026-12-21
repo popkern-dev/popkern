@@ -278,6 +278,7 @@ impl FeatureTree {
             cached.features.append(&mut out.report.features);
             out.report = cached;
         }
+        out.report.length_migration = self.last_report.length_migration;
         let chain = self.timeline[..end].iter().copied().zip(keys).collect();
         self.cache.set_chain(chain);
         Ok(ReplayResult {

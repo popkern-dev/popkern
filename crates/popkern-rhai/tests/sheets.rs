@@ -29,7 +29,7 @@ fn sheet_area(model: &mut popkern_script::Model) -> f64 {
 }
 
 fn assert_area(body: &str, area: f64) {
-    let source = format!("let m = model();\n{body}\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\n{body}\nm\n");
     let mut model = run(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
     let a = sheet_area(&mut model);
     assert!(
@@ -69,12 +69,12 @@ fn fills_of_closed_wires() {
         4.0 * PI,
     );
     // An interpolated spline closed by nothing does not bound a face.
-    let open = "let m = model();\nlet w = m.wire_line([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]);\nlet s = m.sheet_fill(w);\nm\n";
+    let open = "let m = model(#{ unit: `m` });\nlet w = m.wire_line([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]);\nlet s = m.sheet_fill(w);\nm\n";
     match run(open) {
         Ok(_) => panic!("an open wire filled"),
         Err(e) => assert!(e.contains("do not close"), "{e}"),
     }
-    let skew = "let m = model();\nlet w = m.wire_polyline([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 1.0]], #{ closed: true });\nlet s = m.sheet_fill(w);\nm\n";
+    let skew = "let m = model(#{ unit: `m` });\nlet w = m.wire_polyline([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 1.0]], #{ closed: true });\nlet s = m.sheet_fill(w);\nm\n";
     match run(skew) {
         Ok(_) => panic!("a skew wire filled"),
         Err(e) => assert!(e.contains("one plane"), "{e}"),
@@ -91,7 +91,7 @@ fn a_sheet_thickens() {
         ("both", (-1.0, 1.0)),
     ] {
         let source = format!(
-            "let m = model();\nlet s = m.sheet_rect(10.0, 8.0);\ns = s.thicken(2.0, #{{ side: \"{side}\" }});\nm\n"
+            "let m = model(#{{ unit: `m` }});\nlet s = m.sheet_rect(10.0, 8.0);\ns = s.thicken(2.0, #{{ side: \"{side}\" }});\nm\n"
         );
         let mut model = run(&source).unwrap_or_else(|e| panic!("{side}: {e}"));
         let parts = model.to_parts_all().expect("parts");

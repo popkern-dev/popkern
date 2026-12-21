@@ -128,6 +128,10 @@ pub struct Assembly {
     pub(crate) meshes: crate::mesh_cache::MeshCache,
     /// Built part bodies for the interference check, by definition.
     pub(crate) parts_cache: crate::parts_cache::PartsCache,
+    /// The length unit the assembly's own literals (placements, mate
+    /// offsets) are authored in; every stored length is SI whatever it
+    /// is. `None`: unrecorded (a document saved before it was).
+    pub(crate) length_unit: Option<popkern_history::unit::Unit>,
 }
 
 impl Assembly {
@@ -146,6 +150,7 @@ impl Assembly {
             released: std::collections::BTreeSet::new(),
             meshes: crate::mesh_cache::MeshCache::default(),
             parts_cache: crate::parts_cache::PartsCache::default(),
+            length_unit: None,
         }
     }
 

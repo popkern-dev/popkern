@@ -94,7 +94,7 @@ fn smallest_default_nuts_serve_cellular_with_occ_volume() {
 fn assert_nuts_serve(cases: &[(&str, f64)]) {
     let mut failures = Vec::new();
     for &(size, occ_volume) in cases {
-        let spec = ThreadSpec::parse(size).expect("spec");
+        let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let decisions = popkern_core::decision::Recording::start();
         let nut = match HexNut::new(spec).build(Tolerance::default()) {
             Ok(n) => n,

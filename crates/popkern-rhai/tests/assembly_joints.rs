@@ -16,7 +16,7 @@ fn run(source: &str) -> Assembly {
     }
 }
 
-const ARM: &str = r#"let a = assembly("arm");
+const ARM: &str = r#"let a = assembly("arm", #{ unit: "m" });
 let block = a.part("block", |m| { m.profile(xy()).rect(4.0, 1.0).sketch("s").extrude(blind(1.0)); });
 let base = a.place(block, "base");
 let link = a.place(block, "link").translate(1.0, 2.0, 0.0);

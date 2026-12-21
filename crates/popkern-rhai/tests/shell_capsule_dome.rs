@@ -9,7 +9,7 @@ use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn a_capsule_shelled_open_at_its_dome_reads_its_closed_form() {
-    let source = "let m = model();\n\
+    let source = "let m = model(#{ unit: `m` });\n\
         let c = m.profile(xz()).path(0.0, 0.0).line_to(5.0, 0.0).line_to(5.0, 10.0)\n\
             .arc_to([5.0 * cos(PI() / 4.0), 10.0 + 5.0 * sin(PI() / 4.0)], [0.0, 15.0]).close()\n\
             .sketch(\"capsule\").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\n\

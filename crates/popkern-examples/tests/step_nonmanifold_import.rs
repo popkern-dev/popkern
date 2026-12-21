@@ -104,6 +104,9 @@ fn non_manifold_shells_import_as_separate_touching_bodies() {
             .collect();
         volumes.sort_by(f64::total_cmp);
         for (ours, occ) in volumes.iter().zip(row.occ_volumes) {
+            // The fixtures (and OCC's volumes of them) are in mm³; the
+            // kernel holds metres.
+            let occ = occ * 1e-9;
             let gap = (ours - occ).abs() / occ;
             assert!(
                 gap < 1e-6,
@@ -126,13 +129,15 @@ fn non_manifold_shells_import_as_separate_touching_bodies() {
 fn a_boolean_bridges_an_imported_contact() {
     let (bodies, _) = import("nm_cubes_on_an_edge");
     let tol = Tolerance::default();
+    // The fixture is in millimetres, held in metres.
+    const MM: f64 = 1e-3;
     let square = [
-        Point3::new(0.5, 0.5, 0.2),
-        Point3::new(1.5, 0.5, 0.2),
-        Point3::new(1.5, 1.5, 0.2),
-        Point3::new(0.5, 1.5, 0.2),
+        Point3::new(0.5 * MM, 0.5 * MM, 0.2 * MM),
+        Point3::new(1.5 * MM, 0.5 * MM, 0.2 * MM),
+        Point3::new(1.5 * MM, 1.5 * MM, 0.2 * MM),
+        Point3::new(0.5 * MM, 1.5 * MM, 0.2 * MM),
     ];
-    let bridge = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 0.6, tol).expect("bridge");
+    let bridge = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 0.6 * MM, tol).expect("bridge");
     let operands = [&bodies[0], &bodies[1], &bridge];
     assert!(nary_boolean(&operands, &SetExpr::Any, tol, &BoolOptions::default()).is_err());
     let union = nary_boolean(
@@ -146,6 +151,6 @@ fn a_boolean_bridges_an_imported_contact() {
     .expect("union");
     assert_eq!(union.solid_regions().len(), 1);
     let volume = popkern_measure::body_volume(&union, &tol).expect("volume");
-    assert!((volume - 2.3).abs() < 1e-9, "{volume}");
+    assert!((volume - 2.3e-9).abs() < 1e-18, "{volume}");
     assert!(union.validate_all().is_empty());
 }

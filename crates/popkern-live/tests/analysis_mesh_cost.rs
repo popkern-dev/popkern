@@ -75,7 +75,7 @@ fn analysis_mesh_is_finer_on_representative_parts() {
 /// in about 7 s native.)
 #[test]
 fn an_over_budget_analysis_mesh_declines_typed() {
-    let source = r#"let m = model();
+    let source = r#"let m = model(#{ unit: `m` });
 for i in 0..4 {
     m.profile(xy()).circle(0.04).sketch(`wire_${i}`)
         .helical_sweep(axis_at([i.to_float(), 0.0, 0.0], [0.0, 0.0, 1.0]),

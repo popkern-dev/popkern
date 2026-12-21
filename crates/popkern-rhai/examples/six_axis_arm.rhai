@@ -981,8 +981,8 @@ for s in sizes {
 let zc = arm.d[0];
 let ua = -arm.a[1];
 let fa = -arm.a[2];
-a.param("upper_arm", ua, "m");
-a.param("forearm", fa, "m");
+a.param("upper_arm", ua, "mm");
+a.param("forearm", fa, "mm");
 
 let base = a.part("base", |m| base_body(m, mods[0], pi));
 let shoulder = a.part("shoulder", |m| shoulder_body(m, mods[0], mods[1], pi));
@@ -991,9 +991,9 @@ let upper_root = a.part("upper_arm_root", |m| arm_root_body(m, mods[1], arm.uppe
 // The tubes take their length from the arm parameters (the end
 // castings stay fixed; the mates carry the far end).
 let upper_tube = a.part("upper_arm_tube", |m| {
-    m.param("upper_arm", ua, "m");
-    m.param("tube_ends", arm.upper_root + arm.upper_end, "m");
-    m.param("bore_ends", arm.upper_root + arm.upper_end - 2.0, "m");
+    m.param("upper_arm", ua, "mm");
+    m.param("tube_ends", arm.upper_root + arm.upper_end, "mm");
+    m.param("bore_ends", arm.upper_root + arm.upper_end - 2.0, "mm");
     tube_body(m, -arm.upper_root, arm.upper_y, zc, arm.upper_r, arm.upper_ri,
         "upper_arm - tube_ends", "upper_arm - bore_ends");
 });
@@ -1002,9 +1002,9 @@ let upper_end = a.part("upper_arm_end", |m| arm_end_body(m, mods[2], arm.upper_y
 let fore_root = a.part("forearm_root", |m| arm_root_body(m, mods[2], arm.fore_y, arm.fore_r,
     52.0, -ua - arm.fore_root, -ua - 40.5, pi));
 let fore_tube = a.part("forearm_tube", |m| {
-    m.param("forearm", fa, "m");
-    m.param("tube_ends", arm.fore_root + arm.fore_end, "m");
-    m.param("bore_ends", arm.fore_root + arm.fore_end - 2.0, "m");
+    m.param("forearm", fa, "mm");
+    m.param("tube_ends", arm.fore_root + arm.fore_end, "mm");
+    m.param("bore_ends", arm.fore_root + arm.fore_end - 2.0, "mm");
     tube_body(m, -ua - arm.fore_root, arm.fore_y, zc, arm.fore_r, arm.fore_ri,
         "forearm - tube_ends", "forearm - bore_ends");
 });
@@ -1018,7 +1018,7 @@ let gripper = a.part("gripper_body", |m| gripper_body(m, mods[5], gl, pi));
 let finger = a.part("finger", |m| finger_body(m, gl));
 let dowel = a.part("dowel_pin", |m| rod_at(m, m_point(mods[5].M, [25.0 * cos(3.0 * pi / 8.0),
     25.0 * sin(3.0 * pi / 8.0), gl.face - 6.0]), m_dir(mods[5].M, [0.0, 0.0, 1.0]), 2.98, 12.0, "pin"));
-a.param("grip", gl.grip0, "m");
+a.param("grip", gl.grip0, "mm");
 a.limits("grip", 0.0, gl.travel);
 a.drive("upper_arm", [upper_tube]);
 a.drive("forearm", [fore_tube]);
@@ -1136,7 +1136,7 @@ if target_posing {
     let normals = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     let names = ["tx", "ty", "tz"];
     for k in 0..3 {
-        a.param(names[k], 0.0, "m");
+        a.param(names[k], 0.0, "mm");
         a.limits(names[k], -900.0, 900.0);
         a.distance(roots[0].plane([0.0, 0.0, 0.0], normals[k]), t.plane([0.0, 0.0, 0.0], normals[k]),
             p(names[k]), #{ aligned: true });

@@ -69,6 +69,8 @@ pub fn volume(document: &mut Document) -> f64 {
     let Document::Part(model) = document else {
         panic!("part document expected");
     };
+    // Read out in the model's own unit, cubed: the kernel holds metres.
+    let per_unit = model.length_unit().to_si(1.0).powi(3);
     model
         .to_parts_all()
         .expect("parts")
@@ -76,6 +78,7 @@ pub fn volume(document: &mut Document) -> f64 {
         .map(|p| {
             popkern_measure::body_volume(p.brep(), &popkern_core::tolerance::Tolerance::default())
                 .expect("volume")
+                / per_unit
         })
         .sum()
 }

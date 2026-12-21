@@ -272,31 +272,31 @@ fn item5_saddle_fillet_serves_three_gregory_sub_patches() {
     );
 
     for patch in &saddle_corners {
-        let face = result
-            .brep
-            .faces
-            .get(patch.face)
-            .expect("sub-patch face must exist in result");
-        let sof = face
-            .surface
-            .as_ref()
+        assert!(
+            result.brep.faces.get(patch.face).is_some(),
+            "sub-patch face must exist in result"
+        );
+        // The construction's patch (refitted onto its edges it serves its
+        // NURBS form, FD3 S3).
+        let constructed = result
+            .constructed_surface(patch.face)
             .expect("sub-patch face must have a surface assigned");
         assert!(
             matches!(
-                sof.geometry,
+                constructed,
                 popkern_core::geometry::surface::SurfaceGeometry::Gregory(_)
             ),
             "sub-patch face must carry a Gregory surface; got {:?}",
-            std::mem::discriminant(&sof.geometry)
+            std::mem::discriminant(constructed)
         );
         // Positive-area proxy: sample at the 4 UV corners
         // and require max pairwise distance > 1e-6 (the
         // patch isn't degenerate to a point).
         let pts = [
-            sof.geometry.point_at(0.0, 0.0),
-            sof.geometry.point_at(1.0, 0.0),
-            sof.geometry.point_at(0.0, 1.0),
-            sof.geometry.point_at(1.0, 1.0),
+            constructed.point_at(0.0, 0.0),
+            constructed.point_at(1.0, 0.0),
+            constructed.point_at(0.0, 1.0),
+            constructed.point_at(1.0, 1.0),
         ];
         let max_dist = (0..4)
             .flat_map(|i| (i + 1..4).map(move |j| pts[i].distance_to(&pts[j])))

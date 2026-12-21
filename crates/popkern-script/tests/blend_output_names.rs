@@ -30,7 +30,7 @@ fn box_body(m: &mut Model, height: f64) -> Body {
 
 #[test]
 fn every_edge_and_vertex_after_a_fillet_is_named() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = box_body(&mut m, 0.75);
     body.fillet(&mut m, edges().straight().direction(Dir::Z), 0.1)
         .expect("fillet");
@@ -43,7 +43,7 @@ fn every_edge_and_vertex_after_a_fillet_is_named() {
 
 #[test]
 fn shortened_edges_keep_their_ancestor_and_new_edges_are_lateral() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = box_body(&mut m, 0.75);
     body.fillet(&mut m, edges().straight().direction(Dir::Z), 0.1)
         .expect("fillet");
@@ -77,7 +77,7 @@ fn shortened_edges_keep_their_ancestor_and_new_edges_are_lateral() {
 
 #[test]
 fn a_query_after_a_fillet_resolves_and_spells_its_names() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = box_body(&mut m, 0.75);
     body.fillet(&mut m, edges().straight().direction(Dir::Z), 0.1)
         .expect("fillet");
@@ -116,7 +116,7 @@ fn a_query_after_a_fillet_resolves_and_spells_its_names() {
 
 #[test]
 fn a_shell_leaves_every_edge_and_vertex_named() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = box_body(&mut m, 1.0);
     body.shell(
         &mut m,

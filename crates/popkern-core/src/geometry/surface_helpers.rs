@@ -47,6 +47,11 @@ pub fn closest_point_gauss_newton_bounded(
     closest_point_gauss_newton_impl(surface, point, periodic)
 }
 
+/// How many ulps of a point's largest coordinate a distance read there
+/// is uncertain by: a projection step that changes the distance less
+/// than this is no worse.
+const DISTANCE_ROUNDING: f64 = 8.0;
+
 /// Gauss-Newton closest-point refinement from CALLER-SUPPLIED seed
 /// parameters, clamping per `periodic` exactly like
 /// [`closest_point_gauss_newton_bounded`]. Seeds are coarse-selected
@@ -205,6 +210,9 @@ fn gauss_newton_over_starts(
 
     let max_iter = 20;
     let step_tol = 1e-12;
+    // The rounding of a distance read at `point`'s coordinates.
+    let rounding =
+        DISTANCE_ROUNDING * f64::EPSILON * point.x.abs().max(point.y.abs()).max(point.z.abs());
     let max_dist = 1e6;
 
     let mut best: Option<(f64, f64, f64)> = None; // (u, v, dist)
@@ -276,11 +284,16 @@ fn gauss_newton_over_starts(
             // oscillation). Halve the step until the residual stops
             // worsening; the undamped walk only ever found far-point
             // minima by sampling luck.
+            // Worse means worse past the coordinates' rounding: a foot a
+            // resolution off along the surface changes the distance far
+            // under the last bit of a point a metre out, the comparison
+            // was a coin flip, and the halved step stalled the walk short
+            // of its foot (every warm contact projection fell back cold).
             let mut scale = 1.0_f64;
             let mut stepped = clamp_uv(u + du, v + dv);
             for _ in 0..8 {
                 let stepped_dist = at(stepped.0, stepped.1).distance_to(point);
-                if stepped_dist <= dist {
+                if stepped_dist <= dist + rounding {
                     break;
                 }
                 scale *= 0.5;

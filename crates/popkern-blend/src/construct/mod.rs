@@ -30,6 +30,7 @@ pub(crate) mod blend_topo;
 pub(crate) mod blend_topo_curved;
 mod boundary_support_frames;
 mod bridge_warnings;
+pub(crate) mod cap_boundary_conformance;
 pub(crate) mod cap_insert;
 mod cap_insert_boundary;
 pub(crate) mod cap_outer_acceptance;

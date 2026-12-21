@@ -1,6 +1,7 @@
 //! Assembly parameters that drive mates (PK-701): a hinge's open angle
 //! as a slider. A mate bound to a parameter takes
-//! `offset + scale × value` as its angle (degrees) or distance; setting
+//! `offset + scale × value` as its angle (degrees, the parameter's
+//! display value) or distance (metres, its SI value); setting
 //! the parameter re-solves the mates and moves occurrences — no part
 //! replays, no history step (a slider is not authoring).
 
@@ -169,12 +170,15 @@ impl Assembly {
                 .params
                 .iter()
                 .find(|p| p.name == param)
-                .map(|p| p.display_value())
+                .map(|p| (p.display_value(), p.value))
             else {
                 return Err(param_error(param, "no assembly parameter with this name"));
             };
             values.push((param, value));
         }
+        // An angle reads the parameter in degrees, a distance in metres
+        // (a millimetre parameter's display value is not a length the
+        // solve can take).
         let value_of = |name: &str| values.iter().find(|(p, _)| *p == name).map(|&(_, v)| v);
         let mates = self.mates.clone();
         // Released joints read their angles back into parameters
@@ -190,10 +194,10 @@ impl Assembly {
             .iter()
             .map(|mate| {
                 let drive = mate.drive.as_ref()?;
-                let value = value_of(&drive.param)?;
-                let from = match mate.kind {
-                    MateKind::Angle { degrees, .. } => degrees,
-                    MateKind::Distance { distance, .. } => distance,
+                let (display, si) = value_of(&drive.param)?;
+                let (from, value) = match mate.kind {
+                    MateKind::Angle { degrees, .. } => (degrees, display),
+                    MateKind::Distance { distance, .. } => (distance, si),
                     _ => return None,
                 };
                 Some((from, drive.value(value)))

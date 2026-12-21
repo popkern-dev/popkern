@@ -24,6 +24,7 @@ mod sketch_pattern_geo;
 mod sketch_pattern_update;
 mod sketch_query;
 mod sketch_rigid;
+pub mod sketch_scale;
 mod sketch_spline;
 mod solver;
 pub(crate) mod spline_interp;

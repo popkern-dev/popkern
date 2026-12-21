@@ -109,6 +109,17 @@ impl TessellationOptions {
         }
     }
 
+    /// These options with the chord height read in a model's length unit
+    /// (`metres_per_unit` metres to the unit): the presets' chord of
+    /// 0.005 is 0.005 of the unit, as a script's numbers are. A
+    /// millimetre part meshed at the raw 0.005 m chord leans facets
+    /// across its thread flanks.
+    #[must_use]
+    pub fn in_length_unit(mut self, metres_per_unit: f64) -> Self {
+        self.chord_height *= metres_per_unit;
+        self
+    }
+
     /// Whether the angular facet bound constrains anything (finite,
     /// positive, below π).
     pub(crate) fn angular_bound(&self) -> Option<f64> {

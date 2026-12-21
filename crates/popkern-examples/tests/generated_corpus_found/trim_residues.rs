@@ -58,3 +58,23 @@ fn a_residue_crossing_another_pairs_record_is_a_vertex() {
         r#"{"cell":{"a":"C","b":"T","config":"X3"},"seed":1,"index":10103118,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[0.656796504623116,0.6743880114419647,0.3373709553862187,-2.0574418119063824],[-0.3112480703571735,-0.16505880752020252,0.9358847304871177,-0.06497825871589646],[0.686835489920107,-0.7196918785726024,0.10149191939679428,-0.2706021168895215],[0.0,0.0,0.0,1.0]],"scene":[[0.0007229930935901192,-0.00011705144773246407,0.0006808670539868437,0.0026794870372009293],[0.0002899537168904941,0.0009459510847293091,-0.00014527004977224627,-0.0014941790978937628],[-0.0006270628586372952,0.00030244917570259293,0.0007178556034708134,0.001314251446384783],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9631879073634053,0.1989856648825979,0.18075884564837885,-0.3816477415840205],[-0.24042979478847026,0.9384244777211005,0.24809879764290246,0.01960668188428018],[-0.12026042111550288,-0.2824255738864847,0.9517211914883538,-0.716437872870331],[0.0,0.0,0.0,1.0]]}}"#,
     );
 }
+
+/// Failed at b7de5049 for parts under about half a metre (generated
+/// corpus PR-X3 1556, the 1 m tier scene at 1/4 and 1/128 size): a box
+/// face's plane crossed a revolved face, continued past the box edge
+/// across it and reached its rim once the plane's solver window did; the
+/// span off the box face was emitted as a residue though it lies on the
+/// plane's extension past the face, not in an opening of it, carving the
+/// revolved face along a phantom, and the three-body union served 26
+/// faces with a duplicated sheet, 1e-4..1e-3 off its pairwise fold
+/// (`clip_residue_reach::off_span_in_opening`, PK-1456).
+#[test]
+fn a_residue_on_the_other_surfaces_extension_is_not_emitted() {
+    let json = r#"{"cell":{"a":"P","b":"R","config":"X3"},"seed":1,"index":10103117,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[0.9661216799743203,0.13136840064155964,0.2221513961164226,-1.9053433607031605],[-0.21941926859771615,0.8712760044506385,0.43901401872443013,0.47530101154818105],[-0.1358826112923957,-0.4728852581561511,0.870583395526787,0.3034493049209901],[0.0,0.0,0.0,1.0]],"scene":[[0.6090378533168255,0.37947989102877105,0.6964681654835524,0.8620007989796292],[-0.15788779594581476,-0.802532157256968,0.5753377968288281,2.44588951282549],[0.7772672237516552,-0.4603663203072844,-0.42885721867321425,-0.7267352958912703],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9128468134606599,-0.3703876931398471,-0.1718244799941559,-0.9912053988022673],[-0.4060556006717443,-0.8676096669460975,-0.28700577517672105,0.40198203099435603],[-0.04277317287539674,0.3317625997490134,-0.9423927170187317,-0.5547437137019919],[0.0,0.0,0.0,1.0]]}}"#;
+    let scene: super::generated_corpus::scene::Scene =
+        serde_json::from_str(json).expect("a scene descriptor");
+    for exponent in [-2, -7] {
+        let scaled = scene.scaled_by_power_of_two(exponent);
+        passes(&serde_json::to_string(&scaled).expect("a descriptor"));
+    }
+}

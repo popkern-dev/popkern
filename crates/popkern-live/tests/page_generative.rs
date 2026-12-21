@@ -215,7 +215,8 @@ fn faces_at_x(envelope: &popkern_live::Envelope, x: f64) -> Vec<String> {
         count[face as usize] += 1;
         for k in 0..3 {
             let v = body.indices[3 * t + k] as usize;
-            if (f64::from(body.positions[3 * v]) - x).abs() > 0.01 {
+            // `x` in mm; the viewer's positions are metres.
+            if (f64::from(body.positions[3 * v]) - x * 1e-3).abs() > 0.01e-3 {
                 off[face as usize] = true;
             }
         }

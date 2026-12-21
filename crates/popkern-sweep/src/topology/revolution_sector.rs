@@ -22,7 +22,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
 use crate::error::SweepError;
-use crate::surface::canonical::canonical_normal_agreement;
+use crate::surface::canonical_normal::canonical_normal_agreement;
 use crate::topology::caps::create_cap_face;
 use crate::topology::revolution_canonical::{RevolvedSurface, recognize_revolved_span};
 use crate::topology::revolution_faces::{canonical_pcurves, sweep_sense, vertex_arc};

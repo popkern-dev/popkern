@@ -186,9 +186,9 @@ impl SetbackRung<'_> {
                 }
                 (Some(Err(e)), _) => {
                     reasons.push(format!("{mode:?} fit ({border:?}): {}", e.reason));
-                    match e.fit_certified {
+                    match &e.fit_certified {
                         Some(certified) => SetbackFitOutcome::Rejected {
-                            certified,
+                            certified: **certified,
                             reason: e.reason.clone(),
                         },
                         None => SetbackFitOutcome::Declined(e.reason.clone()),

@@ -37,7 +37,7 @@ fn signature(m: &mut Model) -> (usize, Vec<String>, i64) {
 const SCRIPTS: &[(&str, &str)] = &[
     (
         "split",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let a = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.4, 3.0).at(-0.5, 0.0).sketch("a").extrude(blind(2.0)));
 let b = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.4, 3.0).at(0.5, 0.0).sketch("b").extrude(blind(2.0)));
@@ -46,7 +46,7 @@ m"#,
     ),
     (
         "split_largest",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let a = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.4, 3.0).at(-0.5, 0.0).sketch("a").extrude(blind(2.0)));
 plate.split([a], largest(1), #{ label: "keep_big" });
@@ -54,7 +54,7 @@ m"#,
     ),
     (
         "nary",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let a = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.8, 3.0).at(-0.3, 0.0).sketch("a").extrude(blind(2.0)));
 let b = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.8, 3.0).at(0.3, 0.0).sketch("b").extrude(blind(2.0)));
@@ -63,7 +63,7 @@ m"#,
     ),
     (
         "xor",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let s = m.tool(|m| m.profile(xy_at(-0.5)).circle(0.3).sketch("s").extrude(blind(2.0)));
 plate.symmetric_difference(s);
@@ -71,7 +71,7 @@ m"#,
     ),
     (
         "imprint",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let s = m.tool(|m| m.profile(xy_at(-0.5)).circle(0.3).sketch("s").extrude(blind(2.0)));
 plate.imprint(s);
@@ -79,7 +79,7 @@ m"#,
     ),
     (
         "union_edge_contact",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let a = m.profile(xy()).rect(1.0, 1.0).sketch("a").extrude(blind(1.0));
 let b = m.tool(|m| m.profile(xy()).rect(1.0, 1.0).at(1.0, 1.0).sketch("b").extrude(blind(1.0)));
 a.union(b, #{ non_manifold: "split_to_manifold" });
@@ -87,7 +87,7 @@ m"#,
     ),
     (
         "pieces",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let s = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.1, 3.0).at(-0.25, 0.0).sketch("s").extrude(blind(2.0)));
 let t = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.1, 3.0).at(0.25, 0.0).sketch("t").extrude(blind(2.0)));
@@ -100,7 +100,7 @@ m"#,
     ),
     (
         "split_pieces",
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate").extrude(blind(0.4));
 let s = m.tool(|m| m.profile(xy_at(-0.5)).rect(0.4, 3.0).sketch("s").extrude(blind(2.0)));
 let pieces = plate.split([s]);

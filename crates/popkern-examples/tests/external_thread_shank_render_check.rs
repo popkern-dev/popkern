@@ -13,7 +13,9 @@ use popkern_viz::camera::Camera;
 
 #[test]
 fn render_pk475_external_thread_on_shank() {
-    let spec = ThreadSpec::parse("M8x1").expect("M8 fine");
+    let spec = ThreadSpec::parse("M8x1")
+        .expect("M8 fine")
+        .in_length_unit(1.0);
     let shank = Profile::on(Plane::XY)
         .circle(4.0)
         .extrude(10.0)

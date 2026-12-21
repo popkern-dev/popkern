@@ -31,7 +31,7 @@ use popkern_math::PortableMath;
 use std::f64::consts::TAU;
 
 use crate::error::SweepError;
-use crate::surface::canonical::canonical_normal_agreement;
+use crate::surface::canonical_normal::canonical_normal_agreement;
 use crate::topology::revolution_canonical::{
     RevolutionChart, RevolvedSurface, recognize_revolved_span,
 };

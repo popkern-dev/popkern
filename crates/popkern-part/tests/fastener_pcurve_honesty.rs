@@ -91,7 +91,7 @@ fn assert_pcurves_honest(brep: &popkern_core::topology::BRep, label: &str) {
 
 #[test]
 fn m5_countersunk_pcurve_uses_are_image_honest() {
-    let spec = ThreadSpec::parse("M5").expect("M5");
+    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let screw = CountersunkScrew::new(spec, 10.0)
         .thread_length(3.0)
         .build(Tolerance::default())
@@ -101,7 +101,7 @@ fn m5_countersunk_pcurve_uses_are_image_honest() {
 
 #[test]
 fn m4_socket_cap_pcurve_uses_are_image_honest() {
-    let spec = ThreadSpec::parse("M4").expect("M4");
+    let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
     let screw = SocketCapScrew::new(spec, 8.0)
         .thread_length(3.0)
         .build(Tolerance::default())
@@ -111,7 +111,7 @@ fn m4_socket_cap_pcurve_uses_are_image_honest() {
 
 #[test]
 fn m6_bolt_and_nut_pcurve_uses_are_image_honest() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec.clone(), 12.0)
         .thread_length(6.0)
         .build(Tolerance::default())

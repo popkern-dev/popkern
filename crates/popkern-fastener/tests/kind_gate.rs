@@ -46,7 +46,7 @@ fn assert_refused(result: Result<BRep, FastenerError>, operation: &str) {
 #[test]
 fn holes_and_threads_refuse_a_general_body() {
     let body = general_body();
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let origin = Point3::new(0.5, 0.5, 1.0);
     let down = Vec3::new(0.0, 0.0, -1.0);
     assert_refused(

@@ -48,7 +48,7 @@ fn faces_at(brep: &BRep, z: f64) -> Vec<(Vec<f64>, usize)> {
 /// from radius `outer` in to `inner`.
 fn stepped(outer: f64, inner: f64) -> String {
     format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let body = m.profile(xy()).circle(40.0).sketch("solid").extrude(blind(50.0));
 let cavity = m.tool(|t| {{
     let p = t.profile(xz()).path(0.0, 5.0).line_to({outer}, 5.0).line_to({outer}, 30.0);

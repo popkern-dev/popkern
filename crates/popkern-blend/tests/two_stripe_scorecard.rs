@@ -88,10 +88,11 @@ fn corner_patches(result: &BlendResult) -> Vec<GregoryPatch> {
     result
         .corner_patches
         .iter()
-        .filter_map(|p| result.brep.faces.get(p.face))
-        .filter_map(|f| f.surface.as_ref())
-        .filter_map(|sof| {
-            if let SurfaceGeometry::Gregory(gp) = &sof.geometry {
+        // The construction's patch (a cap refitted onto its edges at the
+        // resolution serves its NURBS form, FD3 S3).
+        .filter_map(|p| result.constructed_surface(p.face))
+        .filter_map(|surface| {
+            if let SurfaceGeometry::Gregory(gp) = surface {
                 Some(gp.clone())
             } else {
                 None

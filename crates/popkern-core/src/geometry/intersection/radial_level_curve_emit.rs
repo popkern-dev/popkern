@@ -271,9 +271,9 @@ pub(super) fn record_on_surfaces(
     ok
 }
 
-/// Refit both pcurves through EVERY exact sample (full
-/// interpolation, the same chord-length parameterization the shared
-/// fitter used). The default least-squares control ratio leaves a
+/// Refit the 3D curve and both pcurves through EVERY exact sample
+/// (full interpolation at one chord-length parameterization, so the
+/// three are co-parameterised). The default least-squares control ratio leaves a
 /// ~1e-6 parametric truncation that a multi-turn wall chart
 /// amplifies through its v-derivative into visible same-parameter
 /// drift; interpolation removes the truncation while the exact
@@ -307,10 +307,18 @@ pub(super) fn interpolate_pcurves(
         .iter()
         .map(|s| crate::geometry::Point3::new(s.u2, s.v2, 0.0))
         .collect();
-    if let Ok(c) = fit_curve(&uv1, &params, degree, m) {
-        record.curve_uv1 = c;
-    }
-    if let Ok(c) = fit_curve(&uv2, &params, degree, m) {
-        record.curve_uv2 = c;
+    // The 3D curve interpolates the same samples at the same
+    // parameters: a least-squares curve beside interpolated pcurves
+    // drifts along itself, an error a denser trace halves but never
+    // removes (a coil wall's pcurve 1e-6 from its curve at any density).
+    let xyz: Vec<crate::geometry::Point3> = samples.iter().map(|s| s.point).collect();
+    if let (Ok(c3), Ok(c1), Ok(c2)) = (
+        fit_curve(&xyz, &params, degree, m),
+        fit_curve(&uv1, &params, degree, m),
+        fit_curve(&uv2, &params, degree, m),
+    ) {
+        record.curve_3d = c3;
+        record.curve_uv1 = c1;
+        record.curve_uv2 = c2;
     }
 }

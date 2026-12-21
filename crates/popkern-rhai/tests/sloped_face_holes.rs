@@ -47,7 +47,8 @@ fn countersunk_holes_serve_across_a_sloped_face() {
             let mesh = popkern_mesh::tessellate(
                 &brep,
                 &popkern_mesh::TessellationOptions {
-                    chord_height: 0.002,
+                    // 0.002 mm: the script is in millimetres.
+                    chord_height: 2e-6,
                     ..Default::default()
                 },
             )

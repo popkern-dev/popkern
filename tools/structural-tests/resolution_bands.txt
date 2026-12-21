@@ -31,7 +31,6 @@ crates/popkern-io/src/step/import.rs 1 the resolution in the file's length units
 crates/popkern-io/src/step/mapping/topology/mod.rs 1 the file's trim allowance where it rescues data (PK-639), a stamp rescue band
 crates/popkern-io/src/step/mapping/units.rs 1 the file-unit tolerance scaled back to kernel units with the geometry
 crates/popkern-script/src/model.rs 2 transitional: a document's build tolerance (Model::with_tolerance), removed at the flip (S3)
-crates/popkern-script/src/model_units.rs 2 transitional: PK-462's unit scaling of the document tolerance, removed at the flip (S3)
 crates/popkern-shell/src/lib.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/midplane.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/offset.rs 1 a stage working at a quarter of the operation's linear

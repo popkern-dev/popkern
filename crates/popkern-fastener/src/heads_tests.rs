@@ -7,7 +7,7 @@ fn tol() -> Tolerance {
 
 fn params(d: &str, head: HeadStyle, drive: HeadDrive) -> ScrewParams {
     ScrewParams {
-        spec: ThreadSpec::parse(d).expect("thread"),
+        spec: ThreadSpec::parse(d).expect("thread").in_length_unit(1.0),
         length: 12.0,
         thread_length: None,
         head,
@@ -36,7 +36,7 @@ const HEADS: [HeadStyle; 5] = [
 #[test]
 fn every_head_takes_every_drive() {
     let torx = HeadDrive::Recess {
-        drive: DriveSpec::parse("T20").expect("T20"),
+        drive: DriveSpec::parse("T20").expect("T20").in_length_unit(1.0),
         depth: None,
     };
     for head in HEADS {
@@ -97,7 +97,7 @@ fn the_socket_heads_standard_drive_is_its_own_socket() {
 #[test]
 fn a_recess_through_the_head_declines() {
     let deep = HeadDrive::Recess {
-        drive: DriveSpec::parse("T20").expect("T20"),
+        drive: DriveSpec::parse("T20").expect("T20").in_length_unit(1.0),
         depth: Some(4.0),
     };
     let e = screw(&params("M5", HeadStyle::Pan, deep), tol()).expect_err("too deep");

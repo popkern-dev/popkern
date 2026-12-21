@@ -83,9 +83,9 @@ fn path_and_polygon_spellings_extrude_to_the_same_planar_body_on_every_plane() {
         ("yz_at", Plane::yz_at(0.5)),
     ];
     for (name, plane) in planes {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         let by_path = l_bracket_path(&mut m, plane.clone(), "l_path");
-        let mut m2 = Model::new();
+        let mut m2 = Model::new().unit(popkern_history::unit::Unit::Meters);
         let by_polygon = l_bracket_polygon(&mut m2, plane, "l_polygon");
         assert_eq!(by_path.faces.len(), 8, "[{name}] an L prism has 8 faces");
         assert_eq!(by_polygon.faces.len(), 8, "[{name}]");
@@ -118,7 +118,7 @@ fn path_and_polygon_spellings_extrude_to_the_same_planar_body_on_every_plane() {
 
 #[test]
 fn a_rectangle_on_yz_is_a_box_with_its_vertices_on_the_plane() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = m
         .profile(Plane::YZ)
         .path(0.0, 0.0)

@@ -107,7 +107,14 @@ pub(crate) fn resolve_file_units(graph: &EntityGraph, log: &mut DiagnosticLog) -
             ),
         );
     }
-    if chosen != FileUnits::default() {
+    // Converted is a fact worth a warning only where the file is not in
+    // the kernel's own metres and radians: our own export (metres) read
+    // back reported a conversion it never made.
+    let native = FileUnits {
+        mm_per_length: 1.0 / KERNEL_PER_MM,
+        radians_per_angle: 1.0,
+    };
+    if chosen != native {
         log.warn(
             Phase::MapGeometry,
             None,
@@ -237,12 +244,16 @@ fn si_prefix(prefix: &str) -> Option<f64> {
     })
 }
 
-/// Convert a mapped document from the file's length unit to
-/// millimetres: every solid scaled by `mm_per_length` (radii, pcurve
+/// Kernel length units (metres) per millimetre: the reader resolves file
+/// units to millimetres, the kernel holds metres.
+pub(crate) const KERNEL_PER_MM: f64 = 1e-3;
+
+/// Convert a mapped document from the file's length unit to the kernel's
+/// (metres): every solid scaled by `kernel_per_length` (radii, pcurve
 /// lengths and tolerances with it) and every occurrence placement's
 /// translation scaled the same way (`S ∘ T ∘ S⁻¹`), so shared
 /// representations stay shared.
-pub(crate) fn convert_lengths_to_mm(
+pub(crate) fn convert_lengths_to_kernel(
     products: &mut [crate::step::document::StepProductNode],
     mm_per_length: f64,
     log: &mut DiagnosticLog,
@@ -251,11 +262,12 @@ pub(crate) fn convert_lengths_to_mm(
     use popkern_math::hash::FastHashMap as HashMap;
     use std::sync::Arc;
 
-    if mm_per_length == 1.0 {
+    let kernel_per_length = mm_per_length * KERNEL_PER_MM;
+    if kernel_per_length == 1.0 {
         return;
     }
-    let scale = Transform3::scale_uniform(mm_per_length);
-    let unscale = Transform3::scale_uniform(1.0 / mm_per_length);
+    let scale = Transform3::scale_uniform(kernel_per_length);
+    let unscale = Transform3::scale_uniform(1.0 / kernel_per_length);
     let mut converted: HashMap<
         *const crate::step::document::ShapeRep,
         Arc<crate::step::document::ShapeRep>,
@@ -269,7 +281,7 @@ pub(crate) fn convert_lengths_to_mm(
             }
             let mut rep = (**shape).clone();
             for solid in rep.solids.iter_mut() {
-                match scale_solid(solid, &scale, mm_per_length) {
+                match scale_solid(solid, &scale, kernel_per_length) {
                     Ok(scaled) => *solid = scaled,
                     Err(e) => log.error(
                         Phase::MapGeometry,
@@ -296,8 +308,12 @@ fn scale_solid(
     // The transform scales the body's stamps and ceiling with it
     // (tolerance policy, contract item 8); the model tolerance is the
     // file's, scaled here.
-    let mut out = solid.transform(scale)?;
-    out.tolerance = solid.tolerance.scale(k);
+    // The converted tolerance first: the transform keeps the stamps past
+    // the reach of the body's own tolerance, and the file's (a mm file's
+    // 1e-5) dropped every scaled stamp under it (a rim's 4.5e-6, FD3 S3).
+    let mut converted = solid.clone();
+    converted.tolerance = solid.tolerance.scale(k);
+    let mut out = converted.transform(scale)?;
     out.max_imprecision = out.max_imprecision.max(solid.max_imprecision * k);
     out.drop_default_stamps();
     Ok(out)

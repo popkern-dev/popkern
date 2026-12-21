@@ -2,7 +2,7 @@
 // blank, then seven spiral flow channels carved out between the
 // blades. The channel walls are logarithmic spirals sampled by this
 // script — the blade shape IS the leftover metal.
-let m = model();
+let m = model(#{ unit: "m" });
 m.param("bore_r", 0.1, "m");
 
 let pi = 3.141592653589793;

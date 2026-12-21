@@ -26,7 +26,7 @@ fn volume(model: &mut popkern_script::Model) -> f64 {
 /// to survive emission.
 fn shelled_box(opening: &str) -> f64 {
     let source = format!(
-        "let m = model();\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\nb = b.shell({opening}, 1.0);\nm\n"
+        "let m = model(#{{ unit: `m` }});\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\nb = b.shell({opening}, 1.0);\nm\n"
     );
     let mut model = run(&source);
     let v = volume(&mut model);
@@ -63,7 +63,7 @@ fn a_query_spells_and_parses_back() {
 /// each): `facing` reads their normal from the circle.
 #[test]
 fn a_circular_end_face_faces_its_axis() {
-    let source = "let m = model();\nlet c = m.profile(xy()).circle(5.0).sketch(\"cylinder\").extrude(blind(10.0));\nc = c.shell(faces().facing(\"z\"), 1.0);\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet c = m.profile(xy()).circle(5.0).sketch(\"cylinder\").extrude(blind(10.0));\nc = c.shell(faces().facing(\"z\"), 1.0);\nm\n";
     let mut model = run(source);
     let v = volume(&mut model);
     let exact = 106.0 * std::f64::consts::PI;

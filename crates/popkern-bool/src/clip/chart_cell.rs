@@ -251,6 +251,7 @@ pub(crate) fn cell_windows(
         0.5 * (lo + hi)
     };
     let mut windows: Vec<(f64, f64)> = Vec::new();
+    let rounding = 64.0 * f64::EPSILON * t0.abs().max(t1.abs()).max(t1 - t0);
     let mut prev_in = at(ts[0], nudges[0]);
     let mut inside_since = prev_in.then_some(t0);
     for i in 1..=n {
@@ -276,7 +277,16 @@ pub(crate) fn cell_windows(
                 cross = cell.polish_crossing(curve_uv, cross, (lo, hi));
             }
             if prev_in {
-                if let Some(start) = inside_since.take() {
+                // An entry and exit polished onto one root are a touch,
+                // not a piece: the record meets the cell at a point (a
+                // Villarceau circle at the torus's pinch, its window
+                // 1.1e-15 long round 0.5), and a window within rounding
+                // of no length is no span a curve can be split to
+                // (FD3 S3). The floor is the parameter's representable
+                // resolution, not a geometric tolerance.
+                if let Some(start) = inside_since.take()
+                    && cross - start > rounding
+                {
                     windows.push((start, cross));
                 }
             } else {

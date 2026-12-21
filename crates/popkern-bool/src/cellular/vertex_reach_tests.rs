@@ -1,5 +1,6 @@
 use super::*;
 use popkern_core::geometry::Vec3;
+use popkern_core::resolution::LINEAR as L;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::VertexHandle;
 
@@ -32,17 +33,20 @@ fn cube_with_corner_off(d: f64) -> (BRep, VertexHandle, Point3) {
 /// no anchor, nothing changes.
 #[test]
 fn a_vertex_at_an_anchor_records_its_edges_ends() {
-    let (mut cube, v, p) = cube_with_corner_off(1.5e-6);
+    let (mut cube, v, p) = cube_with_corner_off(1.5 * L);
     assert!(cube.validate().is_err());
-    record_vertex_reaches(&mut cube, &[(p, 3e-6)]);
+    record_vertex_reaches(&mut cube, &[(p, 3.0 * L)]);
     let t = cube.vertex_tolerance(v);
-    assert!((1.49e-6..1.6e-6).contains(&t), "vertex tolerance {t}");
+    assert!((1.49 * L..1.6 * L).contains(&t), "vertex tolerance {t}");
     assert!(cube.edges.values().all(|e| e.tolerance.is_none()));
     assert!(cube.tolerance_census().holds_contract());
     assert!(cube.validate().is_ok(), "{:?}", cube.validate());
-    for reaches in [vec![(p, 1.2e-6)], vec![(Point3::new(9.0, 9.0, 9.0), 3e-6)]] {
-        let (mut cube, v, _) = cube_with_corner_off(1.5e-6);
+    for reaches in [
+        vec![(p, 1.2 * L)],
+        vec![(Point3::new(9.0, 9.0, 9.0), 3.0 * L)],
+    ] {
+        let (mut cube, v, _) = cube_with_corner_off(1.5 * L);
         record_vertex_reaches(&mut cube, &reaches);
-        assert!(cube.vertex_tolerance(v) <= 1e-6);
+        assert!(cube.vertex_tolerance(v) <= L);
     }
 }

@@ -21,6 +21,8 @@ const PI: f64 = std::f64::consts::PI;
 const RI: f64 = 31.45;
 const RO: f64 = 33.14;
 const H: f64 = 4.6;
+/// Cubic metres in a cubic millimetre.
+const MM3: f64 = 1e-9;
 
 /// The funnel's revolved body and, per `collar`, its three segments
 /// (`"slot"` profiles with round ends, `"caps"` flat-ended sectors with
@@ -28,7 +30,7 @@ const H: f64 = 4.6;
 /// are filleted to a full round), then `finish` (`"tops"`, `"chamfer"`).
 fn funnel(collar: &str, finish: &[&str]) -> String {
     let mut s = String::from(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `mm` });
 let pi = 3.141592653589793;
 let body = m.profile(xz())
     .path(34.5, -11.6).line_to(36.3, -11.6).line_to(36.5, -11.1).line_to(36.43, -10.7)
@@ -103,17 +105,22 @@ fn serve(source: &str) -> BRep {
 }
 
 /// The body validated (self-intersection included) and watertight at
-/// the display chord; its volume.
+/// the display chord; its volume in cubic millimetres (the funnel is
+/// built at its real size, in millimetres).
 fn volume(b: &BRep) -> f64 {
     let errors = b.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
-    let mesh = popkern_mesh::tessellate(b, &popkern_mesh::TessellationOptions::display()).unwrap();
+    let mesh = popkern_mesh::tessellate(
+        b,
+        &popkern_mesh::TessellationOptions::display().in_length_unit(1e-3),
+    )
+    .unwrap();
     assert_eq!(
         popkern_mesh::welded_open_edges(&mesh),
         0,
         "display mesh open"
     );
-    popkern_measure::body_volume(b, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(b, &Tolerance::default()).unwrap() / MM3
 }
 
 /// The revolved body alone.
@@ -174,7 +181,7 @@ fn the_inner_chamfer_removes_its_exact_ring() {
     // revolved: Pappus, 2 pi times its centroid radius times its area.
     let ring = |chamfer: bool| {
         let mut s = String::from(
-            r#"let m = model();
+            r#"let m = model(#{ unit: `mm` });
 let body = m.profile(xz())
     .path(27.98, 5.8).line_to(33.0, 5.8).line_to(33.0, 7.0).line_to(27.95, 7.0).close()
     .sketch("ring").revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());

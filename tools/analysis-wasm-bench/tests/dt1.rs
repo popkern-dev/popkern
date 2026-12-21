@@ -101,10 +101,16 @@ const DT1_CELLS: usize = 4000;
 /// frame (z and x, where the old file's carried 1e-16 off z and started
 /// at y: its pcurve starts 3π/2 earlier) and the import tessellates the
 /// old file a hair differently (3,333 cells, 12,132 dofs, 8 iterations).
+/// All three re-pinned 2026-12-20 when the kernel moved to metres (FD3):
+/// the fixtures are built at their real size and written in metres,
+/// read back into the solver's millimetres (OCC reads the same volumes,
+/// areas, faces and solids), with the same cells, dofs and iterations
+/// (3,165 / 11,808 / 11, 3,333 / 12,132 / 8; l_bracket 1,155 / 5,040 /
+/// 15).
 const PINNED: [(&str, u64); 3] = [
-    ("block_two_bores", 0x2e4d_9956_b624_1f85),
-    ("block_dimple", 0xc35a_b48b_c199_02c2),
-    ("l_bracket", 0xb952_afcf_f3d8_f6a5),
+    ("block_two_bores", 0xde82_9df0_2fca_9375),
+    ("block_dimple", 0xbf91_e789_489d_3f92),
+    ("l_bracket", 0xe447_353f_9b29_1b27),
 ];
 
 #[test]

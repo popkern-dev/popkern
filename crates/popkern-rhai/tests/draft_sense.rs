@@ -26,7 +26,7 @@ fn volume(source: &str) -> f64 {
 #[test]
 fn a_drafted_hole_widens_toward_the_pull() {
     let v = volume(
-        "let m = model();\nlet b = m.profile(xy()).rect(30.0, 30.0).sketch(\"block\").extrude(blind(20.0));\nlet bore = m.tool(|m| m.profile(xy_at(-1.0)).circle(6.0).sketch(\"bore\").extrude(blind(22.0)));\nb = b.subtract(bore);\nb = b.draft(faces().kind(\"cylinder\"), 3.0, xy());\nm\n",
+        "let m = model(#{ unit: `m` });\nlet b = m.profile(xy()).rect(30.0, 30.0).sketch(\"block\").extrude(blind(20.0));\nlet bore = m.tool(|m| m.profile(xy_at(-1.0)).circle(6.0).sketch(\"bore\").extrude(blind(22.0)));\nb = b.subtract(bore);\nb = b.draft(faces().kind(\"cylinder\"), 3.0, xy());\nm\n",
     );
     let (r0, c) = (6.0f64, 20.0f64);
     let r1 = r0 + c * (3.0f64.to_radians()).tan();
@@ -39,7 +39,7 @@ fn a_drafted_hole_widens_toward_the_pull() {
 #[test]
 fn a_drafted_pocket_widens_toward_its_opening() {
     let v = volume(
-        "let m = model();\nlet b = m.profile(xy()).rect(40.0, 30.0).at(20.0, 15.0).sketch(\"block\").extrude(blind(15.0));\nlet pocket = m.tool(|m| m.profile(xy_at(5.0)).rect(24.0, 14.0).at(20.0, 15.0).sketch(\"pocket\").extrude(blind(11.0)));\nb = b.subtract(pocket);\nb = b.draft(faces().at_height(10.0), 5.0, xy_at(5.0));\nm\n",
+        "let m = model(#{ unit: `m` });\nlet b = m.profile(xy()).rect(40.0, 30.0).at(20.0, 15.0).sketch(\"block\").extrude(blind(15.0));\nlet pocket = m.tool(|m| m.profile(xy_at(5.0)).rect(24.0, 14.0).at(20.0, 15.0).sketch(\"pocket\").extrude(blind(11.0)));\nb = b.subtract(pocket);\nb = b.draft(faces().at_height(10.0), 5.0, xy_at(5.0));\nm\n",
     );
     let t = (5.0f64.to_radians()).tan();
     let h = 10.0;
@@ -59,7 +59,7 @@ fn a_drafted_pocket_widens_toward_its_opening() {
 fn a_draft_consuming_a_face_serves_the_ridge() {
     let box_drafted = |deg: f64| {
         format!(
-            "let m = model();\nlet b = m.profile(xy()).rect(30.0, 10.0).at(15.0, 5.0).sketch(\"box\").extrude(blind(10.0));\nb = b.draft(faces().except(faces().facing(\"z\").or(faces().facing_neg(\"z\"))), {deg:?}, xy());\nm\n"
+            "let m = model(#{{ unit: `m` }});\nlet b = m.profile(xy()).rect(30.0, 10.0).at(15.0, 5.0).sketch(\"box\").extrude(blind(10.0));\nb = b.draft(faces().except(faces().facing(\"z\").or(faces().facing_neg(\"z\"))), {deg:?}, xy());\nm\n"
         )
     };
     let (a, b) = (30.0, 10.0);

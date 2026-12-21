@@ -66,6 +66,7 @@ def check_file(path, self_interference=False):
     report = {"file": path}
 
     reader = STEPControl_Reader()
+    read_in_millimetres()
     status = reader.ReadFile(path)
     report["reader_status"] = str(status)
     if status != IFSelect_RetDone:
@@ -137,7 +138,7 @@ def check_file(path, self_interference=False):
                 {
                     "face_index": n_faces - 1,
                     "surface": kind,
-                    "area": props.Mass(),
+                    "area": square_metres(props.Mass()),
                     "failures": sorted(failures),
                 }
             )
@@ -208,6 +209,38 @@ def check_file(path, self_interference=False):
     )
     report["passed"] = passed
     return report, passed
+
+
+# OCC's tolerances (Precision::Confusion, 1e-7, and the fuzzy values its
+# booleans, checks and meshes derive from it) are absolute lengths sized
+# for millimetres. Read in metres, a 50 mm part ran at a thousand times
+# OCC's usual relative tolerance and a fuse's volume moved 2.8e-9
+# relative (the tee casting, 1.4e-11 read in millimetres). OCC models in
+# millimetres, its default; the oracles report metres, the kernel's unit.
+METRES_PER_OCC_LENGTH = 1e-3
+
+
+def read_in_millimetres():
+    """Read STEP lengths into millimetres, OCC's own scale (see above).
+    Call it after the first reader exists: creating one resets the unit."""
+    from OCP.Interface import Interface_Static
+
+    Interface_Static.SetCVal_s("xstep.cascade.unit", "MM")
+
+
+def metres(length):
+    """An OCC length in metres."""
+    return length * METRES_PER_OCC_LENGTH
+
+
+def square_metres(area):
+    """An OCC area in square metres."""
+    return area * METRES_PER_OCC_LENGTH**2
+
+
+def cubic_metres(volume):
+    """An OCC volume in cubic metres."""
+    return volume * METRES_PER_OCC_LENGTH**3
 
 
 def cache_key(path, self_interference):

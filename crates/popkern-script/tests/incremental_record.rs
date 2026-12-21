@@ -43,7 +43,7 @@ fn signature(m: &mut Model) -> Vec<(usize, usize, i64)> {
 /// body identically, two bodies and a boolean in the mix.
 #[test]
 fn incremental_record_equals_full_replay() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("wall", 0.06, Unit::Meters).expect("param");
     let base = m
         .profile(Plane::XY)
@@ -86,7 +86,7 @@ fn incremental_record_equals_full_replay() {
 /// the moved rim — and the end state must equal a full replay.
 #[test]
 fn a_parameter_edit_between_records_is_seen_by_the_next_record() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("depth", 0.4, Unit::Meters).expect("param");
     let block = m
         .profile(Plane::XY)

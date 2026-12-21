@@ -24,9 +24,9 @@
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{NurbsCurve, Point3, SurfaceGeometry, Vec3};
 
-/// Node counts tried, coarse to fine (2^k + 1 so every refinement
-/// keeps the previous nodes).
-const NODE_COUNTS: [usize; 4] = [33, 65, 129, 257];
+/// The coarsest node count tried; the fit doubles from it on the shared
+/// sample ladder (2^k + 1, so every refinement keeps the previous nodes).
+const FIRST_NODES: usize = 33;
 
 /// Exact strip ∩ end-plane crossings between two anchors, as a
 /// function of the station fraction `f ∈ [0, 1]`.
@@ -124,7 +124,7 @@ pub(super) fn build_runoff_curve(
     target: f64,
 ) -> Result<(NurbsCurve, f64), String> {
     let mut best: Option<(NurbsCurve, f64)> = None;
-    for &count in &NODE_COUNTS {
+    for count in popkern_core::geometry::fitting::sample_ladder::sample_ladder(FIRST_NODES) {
         let params: Vec<f64> = (0..count).map(|i| i as f64 / (count - 1) as f64).collect();
         let mut points: Vec<Point3> = params.iter().map(|&f| crossing.at(f)).collect();
         points[0] = p_prev;

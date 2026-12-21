@@ -89,7 +89,7 @@ fn failures_partition_exactly_as_the_cli_does() {
     assert_eq!(syntax.outcome.exit_code(), 2);
     assert!(syntax.bodies.is_empty());
     let decline = session.run(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let cube = m.profile(xy()).rect(1.0, 1.0).sketch("cube").extrude(blind(1.0));
 cube.fillet(edges(), 0.9);
 m"#,
@@ -143,7 +143,7 @@ fn budgets_stop_runaway_scripts_with_the_budget_named() {
     .host();
     let mut session = Session::new(ops);
     let envelope = session.run(
-        "let m = model();\nlet i = 0;\nloop { i += 1; }\n",
+        "let m = model(#{ unit: `m` });\nlet i = 0;\nloop { i += 1; }\n",
         "spin.rhai",
     );
     match &envelope.outcome {
@@ -163,7 +163,7 @@ fn budgets_stop_runaway_scripts_with_the_budget_named() {
     assert_eq!(wall.timeout, Some(Duration::from_millis(300)));
     let mut session = Session::new(wall);
     let envelope = session.run(
-        r#"let m = model();
+        r#"let m = model(#{ unit: `m` });
 let i = 0;
 loop { m.profile(xy_at(i * 1.0)).rect(1.0, 1.0).sketch("s" + i).extrude(blind(0.5)); i += 1; }
 "#,
@@ -212,9 +212,10 @@ fn set_param_replays_and_reports_bounds_and_unknown_names() {
         .vertices
         .values()
         .map(|v| v.position.z)
-        .filter(|z| (*z - 0.5).abs() < 1e-9)
+        // The script is in millimetres; the kernel holds metres.
+        .filter(|z| (*z - 0.5e-3).abs() < 1e-12)
         .count();
-    assert!(top_of_plate >= 4, "plate top moved to z=0.5");
+    assert!(top_of_plate >= 4, "plate top moved to z=0.5 mm");
     let row = edited
         .params
         .iter()

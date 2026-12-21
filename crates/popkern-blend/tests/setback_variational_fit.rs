@@ -248,9 +248,11 @@ fn row_876_all_edge_pyramids_serve_every_corner_with_kp20_forced_off() {
 fn the_fit_serves_the_extreme_cube_corner_ahead_of_the_exact_ring() {
     // Row 877, second C1 fixture: the 1:10 cube corner. KP20's cap folds;
     // before PK-574 the corner fell through to the exact-boundary ring
-    // (G1 by measurement). A tangent fit now serves it, certified G1
-    // (the curvature-weighted attempt is declined on its own rim
-    // witness, a curvature jump ~80 against the 5e-2 gate). Measured on
+    // (G1 by measurement). A tangent fit now serves it, certified G1.
+    // The curvature-weighted attempt on the corners border was declined
+    // on its own rim witness (a curvature jump ~80 against the absolute
+    // 5e-2 gate); under the relative bar (2% of the bending, FD3 S3) it
+    // passes its witness and is declined as less fair. Measured on
     // the graded reading (PK-621): on the corners border the plain
     // tangent fit reads 46.5 / r_min and the corner-cell fit 4.37; the
     // bridged border's tangent fit reads 1.19 and serves.
@@ -262,7 +264,7 @@ fn the_fit_serves_the_extreme_cube_corner_ahead_of_the_exact_ring() {
         record.kp20_decline
     );
     assert!(
-        matches!(&record.attempts[0].outcome, SetbackFitOutcome::Declined(r) if r.contains("G2 cannot certify")),
+        matches!(&record.attempts[0].outcome, SetbackFitOutcome::Declined(r) if r.contains("fairer and serves")),
         "{record:#?}"
     );
     assert_fit_serves(

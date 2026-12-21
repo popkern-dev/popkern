@@ -100,7 +100,7 @@ fn a_face_is_entered_square_at_its_middle_or_a_point() {
     else {
         panic!("a point off the face is refused");
     };
-    let spec = DriveSpec::parse("T10").expect("T10");
+    let spec = DriveSpec::parse("T10").expect("T10").in_length_unit(1.0);
     let at = Some(Point3::new(20.0, 5.0, 30.0));
     let cut = host
         .drive_recess_on_face(&spec, face, at, &DriveRecessOptions::default())
@@ -173,7 +173,7 @@ fn a_wrapped_face_asks_for_a_point() {
 #[test]
 fn impossible_recesses_are_refused() {
     let host = plate();
-    let hex = DriveSpec::parse("H5").expect("H5");
+    let hex = DriveSpec::parse("H5").expect("H5").in_length_unit(1.0);
     let reason =
         |origin: Point3, direction: Vec3, options: DriveRecessOptions, spec: DriveSpec| match host
             .drive_recess(&spec, origin, direction, &options)
@@ -197,7 +197,7 @@ fn impossible_recesses_are_refused() {
         let e = reason(top(), DOWN, options, hex);
         assert!(matches!(e, FastenerError::InvalidSpec { .. }), "{e}");
     }
-    let cross = DriveSpec::parse("PH4").expect("PH4");
+    let cross = DriveSpec::parse("PH4").expect("PH4").in_length_unit(1.0);
     let e = reason(top(), DOWN, deep(0.5, 0.0), cross);
     assert!(
         matches!(e, FastenerError::InvalidSpec { field: "depth", .. }),

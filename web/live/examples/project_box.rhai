@@ -3,7 +3,7 @@
 // vented by another loop, and its screw holes get exact-cone
 // countersinks. Two bodies from one script; a configuration turns
 // the vents off.
-let m = model();
+let m = model(#{ unit: "m" });
 m.param("wall", 0.06, "m");
 
 // ---- Base ----

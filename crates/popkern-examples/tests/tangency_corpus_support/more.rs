@@ -76,7 +76,7 @@ pub(super) fn more_cases() -> Vec<Case> {
                 turn(1, (16.0, 10.0, 5.0), (0.0, 0.0, 1.0), 0.7),
                 turn(1, (16.0, 10.0, 5.0), (0.0, 0.0, 1.0), PI),
             ],
-            status: Status::Gate,
+            status: Status::Target("PK-1428"),
             general_status: Status::Gate,
         },
         // A ball of radius 3 resting on the cube's top edge along y at
@@ -94,8 +94,8 @@ pub(super) fn more_cases() -> Vec<Case> {
                 area: 600.0 + 36.0 * PI,
             }),
             turns: ball_turns(1, ball_on_edge_centre()),
-            status: Status::Gate,
-            general_status: Status::Gate,
+            status: Status::Target("PK-1428"),
+            general_status: Status::Target("PK-1428"),
         },
         Case {
             name: "ball-resting-on-an-edge-common",

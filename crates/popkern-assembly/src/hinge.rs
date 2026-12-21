@@ -70,7 +70,11 @@ impl Assembly {
         let mut parts = Vec::new();
         for component in components {
             let part_name = format!("{name}_{}", component.spelling());
-            let mut model = Model::new();
+            // The hinge's literals are in the assembly's unit.
+            let mut model = Model::new().unit(
+                self.length_unit
+                    .unwrap_or(popkern_history::unit::Unit::Millimeters),
+            );
             let flat = HingeOptions {
                 angle: Some(Scalar::Literal(180.0)),
                 only: Some(component),

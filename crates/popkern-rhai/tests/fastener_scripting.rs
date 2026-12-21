@@ -25,8 +25,8 @@ m
 "#);
     let mut model = outcome.model.expect("model");
     let part = model.to_part().expect("part");
-    // Designations bind millimetre-magnitude numbers in model units:
-    // an M6 rod's crest edges sit at radius 3.0, its tip at z = 4.0
+    // A designation is millimetres; a model with no unit is too, held
+    // in metres: an M6 rod's crest edges sit at radius 3 mm, its tip at 4 mm
     // (vertex hulls in x/y under-read the crest — vertices sit at
     // scattered azimuths on the helical edges, so measure radius).
     let (max_r, max_z) = part
@@ -37,13 +37,13 @@ m
             let p = v.position;
             (acc.0.max((p.x * p.x + p.y * p.y).sqrt()), acc.1.max(p.z))
         });
-    assert!((max_r - 3.0).abs() < 1e-3, "major radius 3 units: {max_r}");
-    assert!((max_z - 4.0).abs() < 1e-6, "length 4 units: {max_z}");
+    assert!((max_r - 3e-3).abs() < 1e-6, "major radius 3 mm: {max_r}");
+    assert!((max_z - 4e-3).abs() < 1e-9, "length 4 mm: {max_z}");
 }
 
 #[test]
 fn spec_map_form_binds_model_units() {
-    // Dimensionless model: #{ major, pitch } are raw model units.
+    // #{ major, pitch } are model units (millimetres here).
     let outcome = run(r#"
 let m = model();
 let rod = m.threaded_rod(#{ major: 8.0, pitch: 1.25 }, 5.0, #{ label: "rod", tip_chamfer: false });
@@ -58,7 +58,7 @@ m
         .iter()
         .map(|(_, v)| (v.position.x * v.position.x + v.position.y * v.position.y).sqrt())
         .fold(0.0_f64, f64::max);
-    assert!((max_r - 4.0).abs() < 1e-3, "major radius 4 units: {max_r}");
+    assert!((max_r - 4e-3).abs() < 1e-6, "major radius 4 mm: {max_r}");
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn cosmetic_threads_serve_at_the_root_diameter_and_emit() {
         assert!(!helical, "a cosmetic thread cut a helix");
         let root = brep.faces.values().any(|f| {
             matches!(f.surface.as_ref().map(|s| &s.geometry),
-                Some(SurfaceGeometry::Cylinder { radius, .. }) if (radius - d3 / 2.0).abs() < 1e-9)
+                Some(SurfaceGeometry::Cylinder { radius, .. }) if (radius - d3 / 2.0 * 1e-3).abs() < 1e-12)
         });
         assert!(root, "no root-diameter cylinder");
         popkern_measure::body_volume(brep, &brep.tolerance).expect("volume")
@@ -163,7 +163,7 @@ m
     .model
     .expect("model");
     let v = volume(&mut rod);
-    let exact = std::f64::consts::PI * (d3 / 2.0).powi(2) * 10.0;
+    let exact = std::f64::consts::PI * (d3 / 2.0).powi(2) * 10.0 * 1e-9;
     assert!(((v - exact) / exact).abs() < 1e-9, "rod {v} vs {exact}");
     // A socket screw: head, plain shank, root-diameter thread; it emits
     // the toggle and the emitted script rebuilds the same body.

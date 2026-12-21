@@ -49,7 +49,7 @@ impl SetbackDecline {
         SetbackDecline {
             stage: SetbackStage::Cap,
             reason: error.reason,
-            fit_certified: error.fit_certified.map(Box::new),
+            fit_certified: error.fit_certified,
             border: crate::types::SetbackFitBorder::Corners,
             interior: error.interior,
         }
@@ -61,7 +61,7 @@ impl SetbackDecline {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct CapCommitError {
     pub reason: String,
-    pub fit_certified: Option<crate::types::SetbackFitCertified>,
+    pub fit_certified: Option<Box<crate::types::SetbackFitCertified>>,
     /// The fit's interior reading when it was declined uncertified (see
     /// [`SetbackDecline::interior`]).
     pub interior: Option<f64>,

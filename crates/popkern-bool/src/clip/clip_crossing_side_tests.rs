@@ -72,10 +72,13 @@ fn spread_reports_of_shallow_crossings_collapse_to_one_each() {
         t_boundary: 0.0,
     };
     let mut crossings: Vec<UvCrossing> = Vec::new();
-    crossings.extend([0.3, 0.300_004, 0.300_008].map(report));
-    crossings.extend([0.5, 0.500_003, 0.500_006, 0.500_009].map(report));
-    crossings.extend((0..12).map(|k| report(0.6 + k as f64 * 7.5e-7)));
-    crossings.extend([0.600_010_5, 0.600_012].map(report));
+    // Spreads in the resolution's terms (k = 1e-2 of the 1e-6 they were
+    // written at): each group within the tolerance in space.
+    let k = tol.linear() / 1e-6;
+    crossings.extend([0.0, 4e-6, 8e-6].map(|d| report(0.3 + d * k)));
+    crossings.extend([0.0, 3e-6, 6e-6, 9e-6].map(|d| report(0.5 + d * k)));
+    crossings.extend((0..12).map(|j| report(0.6 + j as f64 * 7.5e-7 * k)));
+    crossings.extend([10.5e-6, 12e-6].map(|d| report(0.6 + d * k)));
     let out = collapse_crossing_reports(&brep, cap, &curve, crossings, &tol);
     let ts: Vec<f64> = out.iter().map(|c| c.t_curve).collect();
     assert_eq!(ts.len(), 3, "one crossing per group: {ts:?}");

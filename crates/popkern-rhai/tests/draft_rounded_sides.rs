@@ -11,7 +11,7 @@ fn a_rounded_box_drafted_reads_its_closed_form() {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host
         .run(
-            r#"let m = model();
+            r#"let m = model(#{ unit: `m` });
 let b = m.profile(xy()).rect(30.0, 20.0).at(15.0, 10.0).sketch("box").extrude(blind(10.0));
 b = b.fillet(edges().direction("z"), 4.0, #{ label: "rounds" });
 b = b.draft(faces().except(faces().facing("z").or(faces().facing_neg("z"))), 5.0, xy(), #{ label: "sides" });
@@ -44,7 +44,7 @@ fn a_cross_drilled_box_with_drafted_ends_reads_its_closed_form() {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host
         .run(
-            r#"let m = model();
+            r#"let m = model(#{ unit: `m` });
 let b = m.profile(xy()).rect(30.0, 20.0).at(15.0, 10.0).sketch("box").extrude(blind(20.0));
 let drill = m.tool(|m| m.profile(yz_at(-1.0)).circle(4.0).at(10.0, 10.0).sketch("drill").extrude(blind(32.0)));
 b = b.subtract(drill, #{ label: "hole" });

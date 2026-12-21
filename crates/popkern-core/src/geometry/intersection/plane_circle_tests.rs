@@ -158,7 +158,7 @@ fn a_circle_dipping_within_tolerance_past_a_plane_touches_it_once() {
         .expect("circular");
         points(&hits)
     };
-    for depth in [0.0, 1e-7, 9e-7] {
+    for depth in [0.0, 0.1 * tol.linear(), 0.9 * tol.linear()] {
         let pts = hits_at(r - depth);
         assert_eq!(pts.len(), 1, "depth {depth:e}: {pts:?}");
         let foot = Point3::new(-6.0, -r, 0.0);

@@ -133,11 +133,13 @@ pub(super) fn try_plane_torus_oblique(
         let v_axis = dp.dot(&torus_axis);
         let perp_vec = dp - torus_axis * v_axis;
         let tube_r = perp_vec.length();
-        let off_torus = ((tube_r - big_r).powi(2) + v_axis.powi(2) - r * r).abs();
-        if off_torus.sqrt() > tol.linear() {
+        // The distance to the tube, |rho - r|: the root of |rho^2 - r^2|
+        // read sqrt(2 r d), a roundoff 2e-16 off as 2e-8.
+        let off_torus = ((tube_r - big_r).phypot(v_axis) - r).abs();
+        if off_torus > tol.linear() {
             return Err(EdgeTripleError::AnchorOffSurface {
                 which: side,
-                distance: off_torus.sqrt(),
+                distance: off_torus,
             });
         }
         Ok(())

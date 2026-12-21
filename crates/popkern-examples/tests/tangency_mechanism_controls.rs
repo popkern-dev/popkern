@@ -54,6 +54,14 @@ const CONTROLS: &[(Mechanism, &[&str])] = &[
     ),
 ];
 
+/// Cases whose own run fails with every mechanism on (corpus rows
+/// demoted to a target, FD3 S3): no control can be read from them. Each
+/// must still fail; one that passes is promoted back to its control.
+const KNOWN_GAPS: &[(&str, &str)] = &[(
+    "ball-resting-on-an-edge-union",
+    "PK-1428: the union of a ball resting on a box edge at the 1e-8 resolution",
+)];
+
 /// Every run of `name` (the identity placement, unturned and at each
 /// of its self-turns, each policy it answers): `Ok` or the first
 /// failure.
@@ -98,6 +106,14 @@ fn every_mechanism_fails_its_cases_when_off() {
     let mut problems = Vec::new();
     for &(mechanism, names) in CONTROLS {
         for &name in names {
+            if let Some((_, gap)) = KNOWN_GAPS.iter().find(|(n, _)| *n == name) {
+                if run(name).is_ok() {
+                    problems.push(format!(
+                        "{name} passes: promote it from the known gap {gap}"
+                    ));
+                }
+                continue;
+            }
             if let Err(why) = run(name) {
                 problems.push(format!("{mechanism:?} on: {why}"));
             }

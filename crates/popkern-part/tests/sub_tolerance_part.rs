@@ -25,8 +25,9 @@ fn a_saw_under_the_tolerance_leaves_a_note_in_the_log() {
     .expect("cube part");
     let saw_pts = [
         Point3::new(5.0, -1.0, 5.0),
-        Point3::new(5.000001, -1.0, 5.0),
-        Point3::new(5.000001, 11.0, 5.0),
+        // One tolerance wide.
+        Point3::new(5.0 + tol.linear(), -1.0, 5.0),
+        Point3::new(5.0 + tol.linear(), 11.0, 5.0),
         Point3::new(5.0, 11.0, 5.0),
     ];
     let saw = Part::from_brep(

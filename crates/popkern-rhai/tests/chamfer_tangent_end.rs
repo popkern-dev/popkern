@@ -10,7 +10,7 @@
 
 #[test]
 fn chamfering_only_the_corner_arcs_serves_the_exact_volume() {
-    let src = r#"let m = model();
+    let src = r#"let m = model(#{ unit: `m` });
 let p = m.profile(xy()).rect(1.6, 1.0).sketch("s").extrude(blind(0.08));
 p = p.fillet(edges().straight().direction("z"), 0.15);
 p = p.chamfer(edges().circular().at_height(0.08), 0.03);
@@ -38,7 +38,7 @@ m"#;
 /// both strips (the cone and the plane), authored as an arc before.
 #[test]
 fn chamfering_the_whole_tangent_top_loop_serves_the_exact_volume() {
-    let src = r#"let m = model();
+    let src = r#"let m = model(#{ unit: `m` });
 let p = m.profile(xy()).rect(1.6, 1.0).sketch("s").extrude(blind(0.08));
 p = p.fillet(edges().straight().direction("z"), 0.15);
 p = p.chamfer(edges().at_height(0.08), 0.03);

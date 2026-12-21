@@ -73,12 +73,16 @@ fn drive_train(m: &Module) -> Vec<String> {
 /// A flagged pair: both occurrence paths and the status.
 type Flagged = Vec<(String, String, String)>;
 
+/// Metres per millimetre: the modules' sizes are the script's millimetres.
+const MM: f64 = 1e-3;
+
 fn sample(asm: &mut Assembly, m: &Module, deg: f64) -> (Flagged, f64) {
     asm.set_assembly_param(&format!("j_{}", m.size), deg)
         .expect("slider");
     let report = asm
         .interference(&InterferenceOptions {
-            clearance: 4.0 * m.backlash,
+            // The script is in millimetres; reports are SI.
+            clearance: 4.0 * m.backlash * MM,
             among: drive_train(m),
             ..InterferenceOptions::default()
         })
@@ -117,7 +121,7 @@ fn sweep_all(step: f64) {
                     worst = worst.min(gap);
                 }
                 assert!(
-                    worst >= m.backlash / 2.0 && worst <= 2.0 * m.backlash,
+                    worst >= m.backlash * MM / 2.0 && worst <= 2.0 * m.backlash * MM,
                     "module {}: closest disc-pin gap {worst} outside [b/2, 2b]",
                     m.size
                 );

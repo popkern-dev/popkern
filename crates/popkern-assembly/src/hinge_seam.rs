@@ -229,7 +229,11 @@ impl Assembly {
         let mut pin = None;
         if kind == HingeKindDesc::Butt {
             let pin_name = format!("{name}_pin");
-            let mut model = Model::new();
+            // The hinge's literals are in the assembly's unit.
+            let mut model = Model::new().unit(
+                self.length_unit
+                    .unwrap_or(popkern_history::unit::Unit::Millimeters),
+            );
             let seam = local(&Placement::identity());
             model
                 .seam_hinge_owned(

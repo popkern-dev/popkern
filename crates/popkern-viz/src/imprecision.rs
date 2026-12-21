@@ -187,13 +187,13 @@ mod tests {
         let tol = Tolerance::default();
         let mut brep = BRep::new(tol);
         // max_imprecision defaults to tolerance.linear() * 100.0
-        // With default tolerance (1e-6), max_imprecision = 1e-4
+        let ceiling = brep.max_imprecision;
 
         let r1 = brep
             .mvfs(Point3::new(0.0, 0.0, 0.0))
             .expect("mvfs should succeed in test");
         if let Some(v) = brep.vertices.get_mut(r1.vertex) {
-            v.tolerance = Some(0.00008); // 80% of 1e-4
+            v.tolerance = Some(0.8 * ceiling);
         }
 
         // Add another vertex with lower tolerance
@@ -201,14 +201,14 @@ mod tests {
             .mev_at_vertex(r1.vertex, r1.loop_, Point3::new(1.0, 0.0, 0.0))
             .expect("mev_at_vertex should succeed in test");
         if let Some(v) = brep.vertices.get_mut(r2.vertex) {
-            v.tolerance = Some(0.00002); // 20% of 1e-4
+            v.tolerance = Some(0.2 * ceiling);
         }
 
-        // budget_fraction = 0.5 => threshold = 0.00005
+        // budget_fraction = 0.5: only the first vertex (0.8 of the
+        // ceiling) should remain
         let overlay = ImprecisionOverlay::above_budget_fraction(&brep, 0.5);
-        // Only the first vertex (0.00008 > 0.00005) should remain
         assert_eq!(overlay.spheres.len(), 1);
-        assert!((overlay.spheres[0].1 - 0.00008).abs() < 1e-10);
+        assert!((overlay.spheres[0].1 - 0.8 * ceiling).abs() < 1e-6 * ceiling);
     }
 
     #[test]

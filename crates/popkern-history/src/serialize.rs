@@ -34,6 +34,12 @@ use crate::error::HistoryError;
 ///
 /// Version history (the compatibility policy is
 /// `docs/decisions/2026-08-30-pkn-format-compatibility-policy.md`):
+/// - **6** (2026-12-18, PK-1423): the kernel holds metres at a 1e-8 m
+///   resolution and a part records its length unit (`length_unit`).
+///   A version-5 document holding the numbers its author wrote (the
+///   default unit, read as millimetres) opens with every length scaled
+///   by 1e-3, and every older document drops its build tolerance for
+///   the kernel's (`document_migration`); the report names the change.
 /// - **5** (2026-10-03, PK-629): the envelope carries EITHER `tree`
 ///   (a part document, unchanged) OR `assembly` (part definitions and
 ///   placed instances, `popkern-assembly`). Bumped so a version-4
@@ -44,7 +50,7 @@ use crate::error::HistoryError;
 ///   `Transform`, analytic sketches, draft literal planes, full fillet
 ///   recipes. Every field defaults, so version-3 documents load.
 /// - **3**: the format before the scripted-modeling campaign.
-pub const CURRENT_VERSION: u32 = 5;
+pub const CURRENT_VERSION: u32 = 6;
 
 /// Oldest document format version [`FeatureTree::load`] reads.
 pub const MIN_SUPPORTED_VERSION: u32 = 3;
@@ -169,6 +175,7 @@ impl FeatureTree {
         // The envelope speaks for a tree written before the tree held
         // its own scheme.
         tree.naming_scheme = tree.naming_scheme.min(doc.naming_scheme);
+        tree.migrate_to_metres(doc.version)?;
         tree.rebuild_indices();
         tree.enforce_unique_feature_labels();
         // The body manager is not serialized: every feature node records

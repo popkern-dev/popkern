@@ -29,7 +29,6 @@ use popkern_analysis_setup::{parse_setup, parse_thermal_setup};
 use popkern_assembly::Document;
 use popkern_core::geometry::Transform3;
 use popkern_core::topology::BRep;
-use popkern_history::unit::Unit;
 use popkern_mesh::TessellationOptions;
 use popkern_rhai::Outcome;
 use serde_json::{Value, json};
@@ -114,14 +113,8 @@ impl Session {
                 ),
             ));
         };
-        // The solver works in millimetres. A mm, cm or inch document
-        // stores true SI lengths (metres); a default-unit document keeps
-        // the millimetre-magnitude convention (PK-462, the rule the STEP
-        // export's units follow).
-        let mm_per_unit = match model.length_unit() {
-            Unit::Millimeters | Unit::Centimeters | Unit::Inches => 1000.0,
-            _ => 1.0,
-        };
+        // The solver works in millimetres; the kernel holds metres.
+        let mm_per_unit = 1000.0;
         let to_mm = Transform3::scale_uniform(mm_per_unit);
         let mut breps: Vec<BRep> = Vec::new();
         let mut body_ids = Vec::new();

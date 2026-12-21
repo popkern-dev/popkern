@@ -40,7 +40,8 @@ fn a_misfit_edge_grows_and_its_vertices_cover_its_tube() {
         .map(|(he, _)| he)
         .unwrap();
     let pc = b.half_edges[he].pcurve.clone().unwrap();
-    b.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 2.0e-5));
+    let l = Tolerance::default().linear();
+    b.half_edges[he].pcurve = Some(pc.translated_uv(0.0, 20.0 * l));
     assert!(!b.tolerance_census().holds_contract());
     let edge = b.half_edges[he].edge;
     let mut touched = super::Touched::default();
@@ -50,8 +51,8 @@ fn a_misfit_edge_grows_and_its_vertices_cover_its_tube() {
     assert!(r.vertices_stamped >= 1, "{r:?}");
     let t_e = b.edges[edge].tolerance.unwrap();
     assert!(
-        (3.0e-5..3.1e-5).contains(&t_e),
-        "margin 1.5 over 2e-5: {t_e}"
+        (30.0 * l..31.0 * l).contains(&t_e),
+        "margin 1.5 over 20 resolutions: {t_e}"
     );
     let c = b.tolerance_census();
     assert!(c.holds_contract(), "{c:?}");

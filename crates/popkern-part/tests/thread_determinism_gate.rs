@@ -19,7 +19,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_part::fastener::{ThreadSpec, ThreadedRod};
 
 fn build_counts(len: f64) -> (usize, usize, usize, usize, f64) {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec, len)
         .tip_chamfer(false)
         .build(Tolerance::default())

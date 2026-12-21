@@ -37,8 +37,9 @@ use super::blend_seam_corner_swept::{project_seeded, refine_onto_both, surface_d
 /// no common point.
 const MAX_ITERATIONS: usize = 60;
 
-/// Sample counts tried per curve, coarsest first.
-const SEAM_SAMPLES: [usize; 3] = [17, 33, 65];
+/// The coarsest sample count tried per curve; the fit doubles from it
+/// (`sample_ladder`) until the cubic holds both surfaces between samples.
+const SEAM_SAMPLES: usize = 17;
 
 /// The point near `start` on every surface, or `None`.
 pub(super) fn solve_common_point(
@@ -131,7 +132,7 @@ pub(super) fn march_intersection(
     } else {
         return Err(SeamReason::AnchorsOffSeam);
     };
-    for count in SEAM_SAMPLES {
+    for count in popkern_core::geometry::fitting::sample_ladder::sample_ladder(SEAM_SAMPLES) {
         let samples = intersection_samples(geom_a, geom_b, from, to, count, pos_tol)?;
         let params = chord_params(&samples);
         let curve =

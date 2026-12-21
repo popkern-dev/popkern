@@ -12,7 +12,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn plate(w: f64, h: f64, t: f64) -> Model {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .rect(w, h)
         .sketch("plate_sketch")
@@ -163,7 +163,10 @@ fn names_definitions_and_cycles_are_checked() {
         Err(AssemblyError::DuplicateDefinitionName { .. })
     ));
     assert!(matches!(
-        asm.add_part("nothing", Model::new()),
+        asm.add_part(
+            "nothing",
+            Model::new().unit(popkern_history::unit::Unit::Meters)
+        ),
         Err(AssemblyError::EmptyDefinition { .. })
     ));
     // stack inside stack, and stack inside outer inside stack.
@@ -220,7 +223,7 @@ fn the_document_round_trips_through_pkn_version_5() {
     let bytes = asm.to_pkn_bytes().expect("save");
     assert!(
         String::from_utf8_lossy(&bytes)
-            .starts_with("{\"version\":5,\"naming_scheme\":7,\"assembly\"")
+            .starts_with("{\"version\":6,\"naming_scheme\":7,\"assembly\"")
     );
     assert!(matches!(
         popkern_history::FeatureTree::load(&bytes),

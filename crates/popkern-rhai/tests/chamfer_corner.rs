@@ -8,7 +8,7 @@ use popkern_core::tolerance::Tolerance;
 
 fn cube(options: &str) -> f64 {
     let source = format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let c = m.profile(xy()).rect(10.0, 10.0).at(5.0, 5.0).sketch(\"cube\").extrude(blind(10.0));\n\
          c = c.chamfer(edges(), 2.0{options});\nm"
     );
@@ -43,7 +43,7 @@ fn apex_corners_run_the_bevel_planes_on_until_they_meet() {
 fn an_unknown_corner_is_refused() {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let Err(e) = host.run(
-        "let m = model();\nlet c = m.box(10.0, 10.0, 10.0);\nc = c.chamfer(edges(), 1.0, #{ corner: \"round\" });\nm",
+        "let m = model(#{ unit: `m` });\nlet c = m.box(10.0, 10.0, 10.0);\nc = c.chamfer(edges(), 1.0, #{ corner: \"round\" });\nm",
         "cube",
     ) else {
         panic!("an unknown corner must be refused");

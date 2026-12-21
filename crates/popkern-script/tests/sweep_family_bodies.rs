@@ -18,7 +18,7 @@ fn z_axis() -> AxisSpec {
 /// A cylindrical coil spring: circular wire section, 6.5 turns.
 #[test]
 fn helical_spring_serves_watertight() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .circle(0.04)
         .sketch("wire_section")
@@ -33,7 +33,7 @@ fn helical_spring_serves_watertight() {
 /// Taper, phase, and handedness all reach the kernel.
 #[test]
 fn tapered_left_hand_phased_spring_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let helix = HelixParams {
         taper_to: Some(Scalar::from(0.15)),
         start_angle: Scalar::from(90.0),
@@ -72,7 +72,7 @@ fn tapered_left_hand_phased_spring_serves() {
 #[test]
 fn phase_places_the_helix_start() {
     let radial_extents = |phase: f64| -> (f64, f64) {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         m.profile(Plane::XY)
             .circle(0.04)
             .sketch("wire_section")
@@ -103,7 +103,7 @@ fn phase_places_the_helix_start() {
     // The start cap sits at +x for phase 0 and -x for phase 180: check
     // via the y extents of the two bodies' first-quarter region.
     let y_signs = |phase: f64| -> f64 {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         m.profile(Plane::XY)
             .circle(0.04)
             .sketch("wire_section")
@@ -136,7 +136,7 @@ fn phase_places_the_helix_start() {
 /// to sweep).
 #[test]
 fn swept_circle_keeps_exact_curvature() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.profile(Plane::XY)
         .circle(0.04)
         .sketch("wire_section")
@@ -157,7 +157,7 @@ fn swept_circle_keeps_exact_curvature() {
 /// of a cylinder.
 #[test]
 fn pipe_along_model_edge_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let disc = m
         .profile(Plane::XY)
         .circle(0.5)
@@ -183,7 +183,7 @@ fn pipe_along_model_edge_serves() {
 /// stacked planes; the section sketch bodies are consumed.
 #[test]
 fn loft_through_three_polygon_sections_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let rotated_square = |m: &mut Model, z: f64, angle: f64, half: f64, label: &str| {
         let pts: Vec<(f64, f64)> = (0..4)
             .map(|i| {
@@ -213,7 +213,7 @@ fn loft_through_three_polygon_sections_serves() {
 /// faceted barrel.
 #[test]
 fn loft_circle_sections_stay_exact() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let s0 = m
         .profile(Plane::XY)
         .circle(0.30)
@@ -243,7 +243,7 @@ fn loft_circle_sections_stay_exact() {
 /// declined (the document is unchanged).
 #[test]
 fn loft_with_one_section_is_declined() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let s0 = m
         .profile(Plane::XY)
         .circle(0.3)
@@ -262,7 +262,7 @@ fn loft_with_one_section_is_declined() {
 #[test]
 fn sweep_along_arc_edge_with_twist_serves() {
     let build = |twist: f64| -> Result<usize, ScriptError> {
-        let mut m = Model::new();
+        let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
         let guide = m
             .profile(Plane::XZ)
             .rect(0.2, 0.1)

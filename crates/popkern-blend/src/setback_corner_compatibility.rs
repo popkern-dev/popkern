@@ -125,6 +125,10 @@ pub fn setback_corner_compatibility(
         };
         rims.push((neighbour, [he.origin, tw.origin]));
     }
+    // The G2 bar is relative to the cap's own bending (a curvature jump
+    // is 1/length): `ContinuityGates::g2_curvature`'s reading.
+    let g2_gate = gates.g2_curvature
+        * crate::blend_continuity_evidence::scale::faces_bending(brep, cap_faces);
     let mut out = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, a) in rims.iter().enumerate() {
@@ -165,7 +169,7 @@ pub fn setback_corner_compatibility(
             );
             let compatible_order = if normal_sine > gates.g1_normal {
                 0
-            } else if form_jump > gates.g2_curvature {
+            } else if form_jump > g2_gate {
                 1
             } else {
                 2

@@ -36,7 +36,7 @@ fn signature(part: &Part) -> (usize, usize, usize, Vec<[i64; 3]>) {
 
 #[test]
 fn on_face_boss_merges_into_the_plate_and_returns_the_host() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let _plate = m
         .profile(Plane::XY)
         .rect(2.4, 1.6)

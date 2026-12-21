@@ -76,7 +76,7 @@ fn rim_at(points: &[[f64; 3]]) -> String {
 fn rounded_box(selection: &str, r: f64) -> String {
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(60.0, 40.0).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z"), 8.0, #{{ label: "corners" }});
 b = b.fillet({selection}, {r:?}, #{{ label: "partial_rim" }});
@@ -91,7 +91,7 @@ m
 fn rounded_pocket(selection: &str, r: f64) -> String {
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(80.0, 60.0).sketch("block").extrude(blind(20.0));
 let pocket = m.tool(|t| {{
     let p = t.profile(xy_at(8.0)).rect(50.0, 30.0).sketch("pocket").extrude(blind(20.0));
@@ -155,7 +155,7 @@ fn one_corner_block(r: f64) -> String {
     let three = rim_at(&[[22.0, 20.0, 20.0], [30.0, 12.0, 20.0]]);
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(60.0, 40.0).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z").at_vertex([30.0, 20.0, 0.0]), 8.0, #{{ label: "corner" }});
 b = b.fillet({three}, {r:?}, #{{ label: "rim" }});
@@ -172,7 +172,7 @@ fn one_corner_block_mitre(r: f64) -> String {
     let three = rim_at(&[[22.0, 20.0, 20.0], [30.0, 12.0, 20.0]]);
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(60.0, 40.0).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z").at_vertex([30.0, 20.0, 0.0]), 8.0, #{{ label: "corner" }});
 b = b.fillet({three}.or(edges().straight().direction("z").at_vertex([30.0, -20.0, 0.0])), {r:?}, #{{ label: "rim" }});
@@ -189,7 +189,7 @@ fn one_corner_block_vertex_blend(r: f64) -> String {
     let three = rim_at(&[[22.0, 20.0, 20.0], [30.0, 12.0, 20.0]]);
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(60.0, 40.0).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z").at_vertex([30.0, 20.0, 0.0]), 8.0, #{{ label: "corner" }});
 b = b.fillet({three}.or(edges().straight().direction("z").at_vertex([30.0, -20.0, 0.0])).or(edges().at_height(20.0).straight().direction("x").at_vertex([30.0, -20.0, 20.0])), {r:?}, #{{ label: "rim" }});
@@ -207,7 +207,7 @@ fn one_corner_pocket_mitre(r: f64) -> String {
     let rim = rim_at(&[[19.0, 15.0, 8.0], [25.0, 9.0, 8.0]]);
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).rect(80.0, 60.0).sketch("block").extrude(blind(20.0));
 let pocket = m.tool(|t| {{
     let p = t.profile(xy_at(8.0)).rect(50.0, 30.0).sketch("pocket").extrude(blind(20.0));
@@ -227,7 +227,7 @@ fn trapezoid_block(r: f64) -> String {
     let rim = rim_at(&[[22.0, 20.0, 20.0], [30.0, 12.0, 20.0]]);
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).polygon([[-30.0, -20.0], [30.0, -20.0], [30.0, 20.0], [-20.0, 20.0]]).sketch("block").extrude(blind(20.0));
 b = b.fillet(edges().straight().direction("z").at_vertex([30.0, 20.0, 0.0]), 8.0, #{{ label: "corner" }});
 b = b.fillet({rim}, {r:?}, #{{ label: "rim" }});
@@ -245,7 +245,7 @@ m
 fn hook_block(r: f64) -> String {
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).path(-20.0, 0.0).line_to(0.0, 0.0).arc_to([14.142135623730951, 5.857864376269049], [20.0, 20.0]).line_to(-20.0, 20.0).close().sketch("hook").extrude(blind(10.0));
 b = b.fillet(edges().at_height(10.0).at_vertex([0.0, 0.0, 10.0]), {r:?}, #{{ label: "rim" }});
 m.assert_watertight();

@@ -85,7 +85,8 @@ fn r2_the_biarc_disc_holds_the_cycloid_to_a_quarter_backlash() {
             matches!(
                 f.surface.as_ref().map(|s| &s.geometry),
                 Some(popkern_core::geometry::surface::SurfaceGeometry::Cylinder { radius, .. })
-                    if (radius - 11.05).abs() < 1e-9 || (radius - 3.95).abs() < 1e-9
+                    // The kernel's metres, read in the script's mm.
+                    if (radius * 1e3 - 11.05).abs() < 1e-9 || (radius * 1e3 - 3.95).abs() < 1e-9
             )
         })
         .count();
@@ -108,6 +109,7 @@ fn r2_the_biarc_disc_holds_the_cycloid_to_a_quarter_backlash() {
         let (a, b) = (curve.t_start, curve.t_end);
         for k in 0..=8 {
             let p = curve.geometry.point_at(a + (b - a) * k as f64 / 8.0);
+            let p = popkern_core::geometry::Point3::new(p.x * 1e3, p.y * 1e3, p.z * 1e3);
             // The flank's cap edges (the bores lie inside r = 30).
             if p.z.abs() > 1e-9 || p.x.hypot(p.y) < 33.0 {
                 continue;
@@ -158,7 +160,8 @@ fn r4_the_encoder_wheel_is_watertight_with_its_analytic_volume() {
         / 2.0;
     let bore = std::f64::consts::PI * (8.0_f64 + 0.05).powi(2);
     let want = (area - bore) * 1.5;
-    let got = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+    // The script is in millimetres; the kernel holds metres.
+    let got = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume") * 1e9;
     assert!(
         (got - want).abs() / want < 1e-4,
         "encoder volume {got} vs {want}"

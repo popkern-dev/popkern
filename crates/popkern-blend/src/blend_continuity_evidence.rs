@@ -54,12 +54,16 @@ use serde::{Deserialize, Serialize};
 use popkern_core::geometry::certify::SeamCertificate;
 
 pub use crate::blend_continuity_certification::ContinuityCertification;
-use crate::blend_continuity_certification::{certify_gated_seams, evidence_certify_options};
+use crate::blend_continuity_certification::certify_gated_seams;
 use crate::cap_seam_measure::{edge_seam_faces, measure_edge_seam, resolve_edge_seam};
 use crate::types::ContinuityLevel;
 
 #[path = "blend_continuity_intent.rs"]
 mod intent;
+
+#[path = "blend_continuity_scale.rs"]
+pub(crate) mod scale;
+pub use scale::blend_curvature_scale;
 
 /// Explicit residual gates for classifying measured continuity.
 ///
@@ -73,7 +77,10 @@ pub struct ContinuityGates {
     pub g0_gap: f64,
     /// Tangent gate: worst `|n_a × n_b|` across seam samples.
     pub g1_normal: f64,
-    /// Curvature gate: worst normal-curvature jump along the seam.
+    /// Curvature gate, relative: the worst normal-curvature jump along
+    /// the seam over the blend's own bending beside it
+    /// ([`SeamContinuityRecord::curvature_scale`]; a jump is 1/length,
+    /// so an absolute bar would gate a part by its size).
     pub g2_curvature: f64,
     /// Intent bound (degrees): a seam whose worst normal angle stays
     /// within this is treated as intended-smooth and gated for G1/G2;
@@ -85,8 +92,14 @@ pub struct ContinuityGates {
 }
 
 impl ContinuityGates {
-    /// The commercial blend-seam bars: `g0 = 1e-5`, `g1 = 5e-2`,
-    /// `g2 = 5e-2` — the same bounds the setback-fan commit
+    /// The commercial blend-seam bars: `g0` ten times the kernel's
+    /// resolution ([`popkern_core::resolution::LINEAR`], 1e-7 m: the
+    /// ratio the millimetre-era 1e-5 kept to its 1e-6 tolerance; FD3 S3),
+    /// `g1 = 5e-2`, and `g2 = 2e-2` of the blend's own bending (the
+    /// curvature-ratio convention of CAD continuity checks, which read
+    /// G2 as the two sides' curvatures agreeing to about 2%; FD3 S3:
+    /// the absolute 5e-2 per unit it replaces meant 7.5% on a 1.5 mm
+    /// round and 0.1% on a 0.02 one) — the G0 and G1 bounds the setback-fan commit
     /// postcondition and the kp-polar commercial gates enforce on
     /// apex fixtures, applied corpus-wide — with a 30° smooth-intent
     /// bound: measured blend rails sit at ≤ 4° while designed creases
@@ -96,9 +109,9 @@ impl ContinuityGates {
     /// 0.70 G1 failure).
     pub fn commercial() -> Self {
         ContinuityGates {
-            g0_gap: 1.0e-5,
+            g0_gap: 10.0 * popkern_core::resolution::LINEAR,
             g1_normal: 5.0e-2,
-            g2_curvature: 5.0e-2,
+            g2_curvature: 2.0e-2,
             smooth_intent_max_angle_deg: 30.0,
         }
     }
@@ -175,58 +188,12 @@ pub struct SeamContinuityRecord {
     /// other sample; a nonzero count says where it is blind (PK-579).
     #[serde(default)]
     pub skipped_curvature_samples: usize,
-}
-
-impl SeamContinuityRecord {
-    /// The certificate, when its upper bounds hold over the whole seam
-    /// ([`SeamCertificate::bounds_cover_seam`]).
-    pub fn certified(&self) -> Option<&SeamCertificate> {
-        self.certificate.as_ref().filter(|c| c.bounds_cover_seam())
-    }
-
-    /// Per quantity (gap, sine, curvature): the certified decision
-    /// against its gate, `Some(value)` when decided — the upper bound
-    /// when it passes (`upper ≤ gate`), the certified lower bound when
-    /// it fails (`lower > gate`) — and `None` when the certificate
-    /// does not cover the seam or its bounds straddle the gate.
-    fn certified_decisions(&self, gates: &ContinuityGates) -> [Option<f64>; 3] {
-        let Some(c) = self.certified() else {
-            return [None; 3];
-        };
-        let g0_gate = gates.g0_gap.max(self.recorded_tolerance.unwrap_or(0.0));
-        let decide = |upper: f64, lower: f64, gate: f64| {
-            if upper <= gate {
-                Some(upper)
-            } else if lower > gate {
-                Some(lower)
-            } else {
-                None
-            }
-        };
-        [
-            decide(c.g0_upper, c.lower[0], g0_gate),
-            decide(c.g1_upper, c.lower[1], gates.g1_normal),
-            decide(c.g2_upper, c.lower[2], gates.g2_curvature),
-        ]
-    }
-
-    /// Whether the certificate decides every gate for this seam.
-    pub fn certificate_decides(&self, gates: &ContinuityGates) -> bool {
-        self.certified_decisions(gates).iter().all(Option::is_some)
-    }
-
-    /// `(g0, g1, g2)` the classification uses: each certified decision
-    /// where the certificate makes one, the sampled maximum otherwise
-    /// (the recorded fallback). The gap always keeps the sampled
-    /// distance to the edge curve too (the trim contract).
-    pub fn classified_residuals(&self, gates: &ContinuityGates) -> (f64, f64, f64) {
-        let [g0, g1, g2] = self.certified_decisions(gates);
-        (
-            self.worst_g0_gap.max(g0.unwrap_or(0.0)),
-            g1.unwrap_or(self.worst_g1_normal),
-            g2.unwrap_or(self.worst_g2_residual),
-        )
-    }
+    /// The bending beside the seam (1/length): the median largest
+    /// principal curvature over each of its two faces, the more bent,
+    /// which scales the G2 gate ([`ContinuityGates::g2_curvature`] is
+    /// relative). Zero only between two flat faces.
+    #[serde(default)]
+    pub curvature_scale: f64,
 }
 
 /// The measured continuity record for one blend operation.
@@ -347,10 +314,10 @@ pub fn measure_blend_continuity_evidence_with(
     let jets = crate::cap_seam_side::SurfaceJetCache::default();
     let set: std::collections::BTreeSet<FaceHandle> = blend_faces.iter().copied().collect();
     let seam_intent = intent::SeamIntent::new(brep, &set, gates);
-    let certify = evidence_certify_options(brep, gates);
     let inline = certification == ContinuityCertification::Inline;
     let mut seams = Vec::new();
     let mut unmeasured = 0usize;
+    let mut curvature_scales = std::collections::HashMap::new();
     for (edge_handle, edge) in brep.edges.iter() {
         let Some(adjacency) = edge_seam_faces(brep, edge) else {
             continue;
@@ -372,6 +339,15 @@ pub fn measure_blend_continuity_evidence_with(
         let worst = measure_edge_seam(&seam, samples_per_seam, EVIDENCE_END_MARGIN);
         let blend_face = [adjacency.face_b, adjacency.face_a][usize::from(a_in)];
         let gated = seam_intent.gated(kind, &worst, &adjacency, blend_face);
+        let mut scale_of = |face: FaceHandle| {
+            *curvature_scales
+                .entry(face)
+                .or_insert_with(|| scale::blend_curvature_scale(brep, face))
+        };
+        // G2 compares the two sides' curvatures: the bar reads the more
+        // bent (a flat blend piece, or a chart reading none, beside a
+        // curved support must not zero it).
+        let curvature_scale = scale_of(adjacency.face_a).max(scale_of(adjacency.face_b));
         seams.push(SeamContinuityRecord {
             edge: edge_handle,
             kind,
@@ -386,9 +362,10 @@ pub fn measure_blend_continuity_evidence_with(
             certificate: None,
             certification_deferred: gated && !inline,
             skipped_curvature_samples: worst.skipped_curvature,
+            curvature_scale,
         });
     }
-    certify_gated_seams(brep, &mut seams, &certify, inline);
+    certify_gated_seams(brep, &mut seams, gates, inline);
     let mut evidence = BlendContinuityEvidence {
         requested,
         achieved: ContinuityLevel::G0,
@@ -480,7 +457,7 @@ fn classify(
         .all(|s| s.classified_residuals(gates).1 <= gates.g1_normal);
     let g2_ok = gated
         .iter()
-        .all(|s| s.classified_residuals(gates).2 <= gates.g2_curvature);
+        .all(|s| s.classified_residuals(gates).2 <= s.g2_gate(gates));
     if g1_ok && g2_ok {
         ContinuityLevel::G2
     } else if g1_ok {

@@ -20,7 +20,7 @@ fn volume(source: &str) -> f64 {
 #[test]
 fn a_square_to_round_transition_is_its_hull() {
     let v = volume(
-        "let m = model();\n\
+        "let m = model(#{ unit: `m` });\n\
          let square = m.profile(xy()).rect(40.0, 40.0).sketch(\"square\");\n\
          let round = m.profile(xy_at(30.0)).circle(15.0).sketch(\"round\");\n\
          m.loft([square, round]);\nm",
@@ -32,7 +32,7 @@ fn a_square_to_round_transition_is_its_hull() {
 #[test]
 fn a_square_to_octagon_hood_is_its_hull() {
     let v = volume(
-        "let m = model();\n\
+        "let m = model(#{ unit: `m` });\n\
          let square = m.profile(xy()).rect(40.0, 40.0).sketch(\"square\");\n\
          let octagon = m.profile(xy_at(30.0)).polygon([[6.0, -14.0], [14.0, -6.0], [14.0, 6.0], \
          [6.0, 14.0], [-6.0, 14.0], [-14.0, 6.0], [-14.0, -6.0], [-6.0, -14.0]]).sketch(\"octagon\");\n\

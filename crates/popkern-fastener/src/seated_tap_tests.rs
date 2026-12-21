@@ -67,7 +67,9 @@ fn a_flush_socket_screw_clears_its_tapped_hole() {
         ("M8", &[0.2]),
         ("M12", &[0.1, 0.2]),
     ] {
-        let spec = ThreadSpec::parse(designation).expect("spec");
+        let spec = ThreadSpec::parse(designation)
+            .expect("spec")
+            .in_length_unit(1.0);
         let screw = socket_cap_screw(
             &SocketCapParams {
                 spec: spec.clone(),
@@ -91,7 +93,9 @@ fn a_flush_socket_screw_clears_its_tapped_hole() {
 fn a_flush_hex_bolt_clears_its_tapped_hole() {
     use crate::builders::{HexBoltParams, hex_bolt};
     for designation in ["M6", "M8"] {
-        let spec = ThreadSpec::parse(designation).expect("spec");
+        let spec = ThreadSpec::parse(designation)
+            .expect("spec")
+            .in_length_unit(1.0);
         let bolt = hex_bolt(
             &HexBoltParams {
                 spec: spec.clone(),
@@ -151,7 +155,9 @@ fn assert_seated_clear(spec: &ThreadSpec, clearance: f64, screw: &BRep, label: &
 #[test]
 fn blind_taps_serve_at_every_depth_phase() {
     for designation in ["M3", "M4", "M5"] {
-        let spec = ThreadSpec::parse(designation).expect("spec");
+        let spec = ThreadSpec::parse(designation)
+            .expect("spec")
+            .in_length_unit(1.0);
         let d = spec.major_diameter();
         let half = 2.0 * d;
         let pts = [
@@ -199,7 +205,7 @@ fn blind_taps_serve_at_every_depth_phase() {
 /// precision bound at every depth phase.
 #[test]
 fn an_m12_blind_tap_serves_at_tight_clearances() {
-    let spec = ThreadSpec::parse("M12").expect("spec");
+    let spec = ThreadSpec::parse("M12").expect("spec").in_length_unit(1.0);
     for clearance in [0.0, 0.1] {
         for k in 0..4 {
             let depth = 1.7 * spec.major_diameter() + spec.pitch() * k as f64 / 4.0;

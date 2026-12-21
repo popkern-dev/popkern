@@ -114,6 +114,14 @@ fn measure_deviation(
     max_dev
 }
 
+/// The largest control net per direction an offset fit refines to. A
+/// cubic fit's error falls as the fourth power of its spacing: 64 met
+/// a 1e-6 resolution, and the 1e-8 one asks 100^(1/4), about 3.2 times
+/// as many (a wavy plate a metre across offset outward stopped at 64
+/// past the tolerance, its face was dropped and the result served
+/// open). The fit is separable, so the net costs rows, not its square.
+const MAX_CONTROL_NET: usize = 256;
+
 /// Compute an offset of an arbitrary surface by degree-3 least-squares
 /// fitting, reporting the measured deviation of the final fit.
 ///
@@ -122,7 +130,7 @@ fn measure_deviation(
 /// deviation from the exact offset is measured on an independent dense
 /// grid. The control net is refined (doubled — bounded knot refinement
 /// on uniform clamped knots) until the measured deviation is within
-/// `tolerance.linear() / 4`, up to a 64×64 control-net ceiling.
+/// `tolerance.linear() / 4`, up to a [`MAX_CONTROL_NET`]-square ceiling.
 ///
 /// Returns the surface together with the measured maximum deviation on
 /// the final grid. At the ceiling the deviation may exceed the stage
@@ -160,7 +168,7 @@ pub fn offset_nurbs_measured(
         let fitted = fit_degree3_surface(&u_params, &v_params, &samples, n, n, u_range, v_range)?;
         let max_dev = measure_deviation(surface, distance, sign, u_range, v_range, &fitted, m);
 
-        if max_dev <= stage_tol || n >= 64 {
+        if max_dev <= stage_tol || n >= MAX_CONTROL_NET {
             return Ok((SurfaceGeometry::Nurbs(fitted), max_dev));
         }
         n *= 2;

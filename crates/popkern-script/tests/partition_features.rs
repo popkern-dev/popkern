@@ -61,7 +61,7 @@ fn measured_bodies(m: &mut Model, bodies: &[Body]) -> (usize, f64) {
 }
 
 fn split_with(keep: PieceRule) -> Result<(usize, f64), ScriptError> {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = plate(&mut m);
     let s = slab(&mut m, 0.0, 0.4);
     let bodies = p.split(&mut m, &[s], keep)?;
@@ -110,7 +110,7 @@ fn a_split_keeps_the_pieces_its_rule_selects() {
 #[test]
 fn the_symmetric_difference_and_nary_boolean_record_and_replay() {
     let full = 2.4 * 1.6 * 0.4;
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = plate(&mut m);
     // Two slabs overlapping the plate and each other.
     let a = slab(&mut m, -0.3, 0.8);
@@ -133,7 +133,7 @@ fn the_symmetric_difference_and_nary_boolean_record_and_replay() {
     let want = 1.4 * 1.6 * 0.4 + 0.2 * 3.0 * 2.0 - 0.2 * 1.6 * 0.4;
     assert!((v - want).abs() < 1e-9, "{v} vs {want}");
 
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = plate(&mut m);
     let s = slab(&mut m, 0.0, 0.4);
     let xor = p.symmetric_difference(&mut m, s).expect("xor");
@@ -166,7 +166,7 @@ fn the_symmetric_difference_and_nary_boolean_record_and_replay() {
 /// a piece's body acts on that piece alone.
 #[test]
 fn split_pieces_are_bodies_that_keep_their_pieces() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("x", 0.0, Unit::Meters).expect("param");
     let p = plate(&mut m);
     let s = m
@@ -252,7 +252,7 @@ fn split_pieces_are_bodies_that_keep_their_pieces() {
 
 #[test]
 fn an_imprint_splits_faces_and_keeps_the_volume() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = plate(&mut m);
     let faces = m.to_part().expect("part").face_count();
     let s = slab(&mut m, 0.0, 0.4);
@@ -266,7 +266,7 @@ fn an_imprint_splits_faces_and_keeps_the_volume() {
 
 #[test]
 fn partition_features_reject_bad_tools() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = plate(&mut m);
     let s = slab(&mut m, 0.0, 0.4);
     assert!(matches!(
@@ -293,7 +293,7 @@ fn partition_features_reject_bad_tools() {
 /// (design 8, 10: moved-tool replay).
 #[test]
 fn a_moved_tool_replays_the_split_and_the_fillet_after_it() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("x", 0.0, Unit::Meters).expect("param");
     let p = plate(&mut m);
     let s = m
@@ -337,7 +337,7 @@ fn a_moved_tool_replays_the_split_and_the_fillet_after_it() {
 /// document and follows the tool when it moves.
 #[test]
 fn imprint_classes_are_queried_by_stable_name() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("x", 0.0, Unit::Meters).expect("param");
     let p = plate(&mut m);
     let s = m
@@ -426,7 +426,7 @@ fn imprint_classes_are_queried_by_stable_name() {
 /// with no rebind and no body matched by order.
 #[test]
 fn a_fillet_on_a_split_piece_follows_the_moving_tool() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("x", 0.0, Unit::Meters).expect("param");
     let p = plate(&mut m);
     let s = m

@@ -22,7 +22,7 @@ const R: f64 = 0.4;
 const RT: f64 = 0.1;
 const RD: f64 = 0.02;
 
-const TORUS: &str = r#"let m = model();
+const TORUS: &str = r#"let m = model(#{ unit: `m` });
 let b = m.profile(xz()).circle(0.1).at(0.4, 0.0).sketch("ring")
     .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());
 "#;

@@ -138,7 +138,7 @@ pub(super) fn commit_fit_fan(
         tilted_face(&mut cap.faces[0], &cap.sectors[0]);
     }
     if mode == SetbackFitMode::CurvatureWeighted {
-        curvature_witness_gate(&cap, gates.g2_curvature)?;
+        curvature_witness_gate(&cap, gates.g2_curvature * bending_of(stakes.r_min))?;
     }
     let cap_faces = build_sector_faces(brep, blend_face, &cap, &sides)?;
     author_cap_pcurves(brep, &cap_faces, &cap)?;
@@ -256,6 +256,14 @@ fn fairness_cut(
     })
 }
 
+/// The share of the G2 gate the curvature-weighted fit aims for: the
+/// solver lands near its target, so a target at the gate certifies on
+/// a knife's edge and buys bending it need not. A quarter of the 2%
+/// bar (0.5% of the corner's bending) kept every corner of the
+/// fairness table at or under the pins its absolute target set; at
+/// the gate itself the hexagon bent to 3.55 / r_min (pin 3.10).
+const FIT_G2_TARGET_SHARE: f64 = 0.25;
+
 /// The fit's targets and options for `mode`, with the fairness and
 /// thin-sector limits for a corner of smallest radius `r_min` and the
 /// rival fan's reading.
@@ -269,7 +277,9 @@ fn fit_settings(
             VariationalCapTargets::g2(
                 tolerance.linear(),
                 1e-4,
-                ContinuityGates::commercial().g2_curvature,
+                ContinuityGates::commercial().g2_curvature
+                    * bending_of(r_min)
+                    * FIT_G2_TARGET_SHARE,
             ),
             VariationalCapOptions {
                 max_refinement_levels: 0,
@@ -391,6 +401,16 @@ fn curvature_witness_gate(cap: &VariationalCap, g2_gate: f64) -> Result<(), CapC
             r.g2, r.side, r.half, r.parameter
         ))),
         None => Ok(()),
+    }
+}
+
+/// The corner's bending, `1 / r_min`, which scales the relative G2 bar
+/// (a curvature jump is 1/length); zero without a radius to read.
+fn bending_of(r_min: f64) -> f64 {
+    if r_min.is_finite() && r_min > 0.0 {
+        1.0 / r_min
+    } else {
+        0.0
     }
 }
 

@@ -69,7 +69,7 @@ fn puck_step(big: f64, small: f64, h: f64) -> String {
     text += &face(130, "#58", &[(35, ".F."), (45, ".T.")], ".T.");
     text += &face(140, "#60", &[(45, ".F.")], ".T.");
     text += "#150=CLOSED_SHELL('',(#100,#110,#120,#130,#140));\n#151=MANIFOLD_SOLID_BREP('',#150);\n\
-#152=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n#153=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
+#152=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.));\n#153=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
 #154=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#152,#153)) REPRESENTATION_CONTEXT('',''));\n\
 #155=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#151),#154);\nENDSEC;\nEND-ISO-10303-21;\n";
     text
@@ -134,7 +134,7 @@ fn cup_step(outer: f64, h: f64, t: f64, a: f64, r: f64) -> String {
     text += &face(140, "#68", &[(45, ".T."), (55, ".F.")], ".F.");
     text += &face(150, "#69", &[(55, ".T.")], ".T.");
     text += "#160=CLOSED_SHELL('',(#100,#110,#120,#130,#140,#150));\n#161=MANIFOLD_SOLID_BREP('',#160);\n\
-#162=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n#163=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
+#162=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.));\n#163=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
 #164=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#162,#163)) REPRESENTATION_CONTEXT('',''));\n\
 #165=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#161),#164);\nENDSEC;\nEND-ISO-10303-21;\n";
     text
@@ -202,7 +202,7 @@ fn washer_step(a: f64, w: f64, r: f64, h: f64) -> String {
     text += &face(140, "#78", &[(35, ".T."), (45, ".F.")], ".F.");
     text += &face(150, "#81", &[(45, ".T."), (55, ".F.")], ".T.");
     text += "#160=CLOSED_SHELL('',(#100,#110,#120,#130,#140,#150));\n#161=MANIFOLD_SOLID_BREP('',#160);\n\
-#162=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n#163=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
+#162=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.));\n#163=(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.));\n\
 #164=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#162,#163)) REPRESENTATION_CONTEXT('',''));\n\
 #165=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#161),#164);\nENDSEC;\nEND-ISO-10303-21;\n";
     text

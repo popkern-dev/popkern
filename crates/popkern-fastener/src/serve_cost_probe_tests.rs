@@ -23,7 +23,7 @@ fn probe_thread_serve_cost() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(20.0);
     let tolerance = Tolerance::default();
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let groove = external_groove(&spec).expect("groove");
     let shank = extrude_shape(
         ProfileShape::Circle {

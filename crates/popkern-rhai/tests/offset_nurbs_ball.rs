@@ -35,7 +35,7 @@ fn ball(m, c, r, s) {
 fn a_nurbs_ball_grows_and_shrinks_to_concentric_balls() {
     for (d, r) in [(2.0_f64, 7.0_f64), (-1.5, 3.5)] {
         let source = format!(
-            "{BALL}\nlet m = model();\nlet b = ball(m, [1.0, -2.0, 0.5], 5.0, [1.0, 1.0, 1.0]);\n\
+            "{BALL}\nlet m = model(#{{ unit: `m` }});\nlet b = ball(m, [1.0, -2.0, 0.5], 5.0, [1.0, 1.0, 1.0]);\n\
              b = b.offset_solid({d});\nm"
         );
         let mut host = popkern_rhai::ScriptHost::with_options(Default::default());

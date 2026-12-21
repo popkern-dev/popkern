@@ -48,7 +48,7 @@ fn sampled_face_aabbs(brep: &BRep) -> Vec<(FaceHandle, Aabb)> {
 #[test]
 fn threaded_bore_void_and_wall_points_classify_correctly() {
     let tol = Tolerance::default();
-    let blank = HexNut::new(ThreadSpec::parse("M6").expect("M6"))
+    let blank = HexNut::new(ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0))
         .clearance(0.15)
         .mouth_chamfer(false)
         .build(tol)

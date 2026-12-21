@@ -5,7 +5,8 @@
 // patch faces, dual cross-jet corners) in place of the sharp point.
 // Try `sides = 3` or `4`: the triangular and square apexes serve the
 // same g2 setback cap.
-let m = model();
+// In centimetres (apex rounds of sub-millimetre radius are filed work).
+let m = model(#{ unit: "cm" });
 
 let pi = 3.141592653589793;
 let sides = 5;

@@ -61,5 +61,4 @@ crates/popkern-mesh/src/integration_tests/mod.rs 509
 crates/popkern-mesh/src/tessellate.rs 920
 crates/popkern-mesh/src/trim_clip.rs 537
 crates/popkern-part/src/part_tests.rs 3216
-crates/popkern-sweep/src/surface/canonical.rs 519
 crates/popkern-sweep/src/topology/side_faces.rs 555

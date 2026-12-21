@@ -53,6 +53,15 @@ pub enum PartitionOp {
     },
 }
 
+/// `rule` with its point converted from the document's `unit` to the
+/// kernel's metres.
+fn in_kernel_units(rule: PieceRule, unit: popkern_history::unit::Unit) -> PieceRule {
+    match rule {
+        PieceRule::Containing(p) => PieceRule::Containing(p.map(|c| unit.to_si(c))),
+        rule => rule,
+    }
+}
+
 /// A piece rule a body's own pieces can answer: tool membership exists
 /// only on the split that made them.
 fn geometric(rule: PieceRule) -> Result<PieceRule, ScriptError> {
@@ -111,10 +120,11 @@ impl Body {
         op: PartitionOp,
         label: &str,
     ) -> Result<Body, ScriptError> {
+        let unit = model.unit;
         let feature = match op {
             PartitionOp::Split { tools, keep } => Feature::Split {
                 tools: self.tool_ids(model, &tools)?,
-                keep,
+                keep: in_kernel_units(keep, unit),
             },
             PartitionOp::Nary {
                 tools,
@@ -145,14 +155,14 @@ impl Body {
             PartitionOp::KeepPieces { rule } => {
                 self.require_alive(model)?;
                 Feature::KeepPieces {
-                    rule: geometric(rule)?,
+                    rule: geometric(in_kernel_units(rule, unit))?,
                 }
             }
             PartitionOp::SeparatePieces { rule } => {
                 self.require_alive(model)?;
                 Feature::SeparatePieces {
                     source: self.id,
-                    rule: geometric(rule)?,
+                    rule: geometric(in_kernel_units(rule, unit))?,
                 }
             }
         };

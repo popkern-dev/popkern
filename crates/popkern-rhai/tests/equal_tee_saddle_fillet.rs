@@ -114,7 +114,8 @@ fn the_equal_radius_saddle_fillets_with_strips_that_run_out_at_the_singular_poin
                 v > v0,
                 "r {r}: a concave fillet adds material ({v} vs {v0})"
             );
-            added.push((v - v0) / (r * r));
+            // OCC reads metres; the tee and r are drawn in mm.
+            added.push((v - v0) * 1e9 / (r * r));
         }
     }
     if let (Some(lo), Some(hi)) = (
@@ -169,7 +170,8 @@ fn the_offset_tee_saddle_fillets_onto_the_branch_cap() {
         let achieved = &saddle["blend"]["continuity"]["achieved"];
         assert_eq!(achieved, "G1", "r {r}: {saddle}");
         if let (Some(v0), Some(v)) = (v0, occ_volume(&source, &format!("offset_fillet_{r}"))) {
-            added.push((v - v0) / (r * r));
+            // OCC reads metres; the tee and r are drawn in mm.
+            added.push((v - v0) * 1e9 / (r * r));
         }
     }
     if let (Some(lo), Some(hi)) = (

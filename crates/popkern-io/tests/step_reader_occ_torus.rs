@@ -102,8 +102,12 @@ fn an_occ_torus_meshes_whole_and_says_what_was_lifted() {
         "the lift is recorded"
     );
     let brep = torus();
-    let mesh = popkern_mesh::tessellate(&brep, &popkern_mesh::TessellationOptions::default())
-        .expect("mesh");
+    // A 0.005 mm chord: the fixture is a millimetre part.
+    let options = popkern_mesh::TessellationOptions {
+        chord_height: 5e-6,
+        ..Default::default()
+    };
+    let mesh = popkern_mesh::tessellate(&brep, &options).expect("mesh");
     assert_eq!(popkern_mesh::welded_open_edges(&mesh), 0, "watertight");
     let volume: f64 = mesh
         .triangles
@@ -116,7 +120,8 @@ fn an_occ_torus_meshes_whole_and_says_what_was_lifted() {
         })
         .sum();
     let pi = std::f64::consts::PI;
-    let want = 2.0 * pi * pi * 10.0 * 9.0;
+    // The fixture is in millimetres; the kernel holds metres.
+    let want = 2.0 * pi * pi * 10.0 * 9.0 * 1e-9;
     assert!(
         (volume.abs() - want).abs() < 5e-3 * want,
         "mesh volume {volume}, exact {want}"

@@ -442,7 +442,7 @@ pub(crate) fn fillet_edges_attempt(
             &mut apply_result.brep,
         );
     let (_, ms) = construct::pipeline_timing::timed_ms(|| {
-        construct::final_declared_accuracy::record_final_declared_accuracy(&mut apply_result.brep)
+        construct::cap_boundary_conformance::meet_edges_then_settle(brep, &mut apply_result)
     });
     tail_timing.declared_accuracy_ms = ms;
     apply_result

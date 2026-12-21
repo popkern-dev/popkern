@@ -52,9 +52,9 @@ pub(super) fn commit_cap_fan(
     if popkern_core::trace::trace_enabled("setback") {
         eprintln!("  [seam-postcondition] g0={seam_g0:.3e} g1={seam_g1:.3e}");
     }
-    if seam_g0 > 1.0e-5 || seam_g1 > 5.0e-2 {
+    if seam_g0 > crate::ContinuityGates::commercial().g0_gap || seam_g1 > 5.0e-2 {
         return Err(format!(
-            "fan seam postcondition failed: g0={seam_g0:.3e} (gate 1e-5) \
+            "fan seam postcondition failed: g0={seam_g0:.3e} (gate 1e-7) \
              g1={seam_g1:.3e} (gate 5e-2)"
         ));
     }
@@ -198,18 +198,23 @@ fn worst_cap_boundary_g1(brep: &BRep, cap_faces: &[FaceHandle]) -> f64 {
 /// certified here (the fan's 40 seams certify in ~2.3 s against ~1 s
 /// for the whole corner); the served body's evidence certifies them.
 pub(crate) fn fan_seam_g2_failure(brep: &BRep, cap_faces: &[FaceHandle]) -> Option<String> {
+    use crate::blend_continuity_evidence::ContinuityGates;
     let (_, _, seam_g2) = setback_fan_seam_refresh::worst_fan_seam_quality(brep, cap_faces);
-    if seam_g2 > 5.0e-2 {
-        return Some(format!("fan seam sampling g2={seam_g2:.3e} (gate 5e-2)"));
+    // The G2 bar is relative to the cap's own bending (a curvature jump
+    // is 1/length): `ContinuityGates::g2_curvature`'s reading.
+    let bending = crate::blend_continuity_evidence::scale::faces_bending(brep, cap_faces);
+    let sampled_gate = ContinuityGates::commercial().g2_curvature * bending;
+    if seam_g2 > sampled_gate {
+        return Some(format!(
+            "fan seam sampling g2={seam_g2:.3e} (gate {sampled_gate:.3e})"
+        ));
     }
 
     use crate::ContinuityLevel;
     use crate::blend_continuity_certification::{
         ContinuityCertification, certify_seam_for_evidence, evidence_certify_options,
     };
-    use crate::blend_continuity_evidence::{
-        ContinuityGates, measure_blend_continuity_evidence_with,
-    };
+    use crate::blend_continuity_evidence::measure_blend_continuity_evidence_with;
     let gates = ContinuityGates::commercial();
     let mut evidence = measure_blend_continuity_evidence_with(
         brep,
@@ -222,10 +227,10 @@ pub(crate) fn fan_seam_g2_failure(brep: &BRep, cap_faces: &[FaceHandle]) -> Opti
     if evidence.achieved >= ContinuityLevel::G2 {
         return None;
     }
-    let options = evidence_certify_options(brep, &gates);
     for seam in evidence.seams.iter_mut().filter(|s| s.gated) {
         let (g0, g1, g2) = seam.classified_residuals(&gates);
-        if g0 > gates.g0_gap || g1 > gates.g1_normal || g2 > gates.g2_curvature {
+        if g0 > gates.g0_gap || g1 > gates.g1_normal || g2 > seam.g2_gate(&gates) {
+            let options = evidence_certify_options(brep, &seam.seam_gates(&gates));
             seam.certificate = Some(certify_seam_for_evidence(brep, seam.edge, &options));
             seam.certification_deferred = false;
         }
@@ -241,7 +246,7 @@ pub(crate) fn fan_seam_g2_failure(brep: &BRep, cap_faces: &[FaceHandle]) -> Opti
         .map(|s| (s, s.classified_residuals(&gates)))
         .max_by(|a, b| a.1.2.total_cmp(&b.1.2))?;
     Some(format!(
-        "{} {:?} (seam {:?} {:?}: g0={g0:.3e} g1={g1:.3e} g2={g2:.3e}, gate 5e-2)",
+        "{} {:?} (seam {:?} {:?}: g0={g0:.3e} g1={g1:.3e} g2={g2:.3e}, gate {:.3e})",
         if seam.certificate_decides(&gates) {
             "certified"
         } else {
@@ -249,6 +254,7 @@ pub(crate) fn fan_seam_g2_failure(brep: &BRep, cap_faces: &[FaceHandle]) -> Opti
         },
         evidence.achieved,
         seam.edge,
-        seam.kind
+        seam.kind,
+        seam.g2_gate(&gates)
     ))
 }

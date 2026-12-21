@@ -18,7 +18,7 @@ fn volumes(op: &str, with_peg: bool) -> Vec<f64> {
         ""
     };
     let src = format!(
-        "let m = model();\n\
+        "let m = model(#{{ unit: `m` }});\n\
          let a = m.profile(xy()).rect(10.0, 10.0).sketch(\"a\").extrude(blind(10.0));\n\
          let b = m.tool(|t| t.profile(xy_at(10.0)).rect(10.0, 10.0).sketch(\"b\").extrude(blind(10.0)));\n\
          {peg}\n\

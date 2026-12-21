@@ -81,9 +81,11 @@ fn sketch_laminae_and_solids_draw_only_their_model_edges() {
     let Some(rows) = boundary_rows(&boss_plate_steps(&[1, 2])) else {
         return;
     };
-    // The plate: rect(2.4, 1.6) centred on the origin, extruded 0.4.
-    let on = |v: f64, target: f64| (v.abs() - target).abs() < 1e-5;
-    let tol = 1e-5;
+    // The plate: rect(2.4, 1.6) centred on the origin, extruded 0.4 (mm;
+    // the viewer's positions are metres).
+    const MM: f64 = 1e-3;
+    let on = |v: f64, target: f64| (v.abs() - target * MM).abs() < 1e-8;
+    let tol = 1e-8;
     // Step 1, the plate sketch: one front/back face pair, drawn only
     // around the rectangle.
     let sketch = points(&rows[0]);
@@ -105,7 +107,7 @@ fn sketch_laminae_and_solids_draw_only_their_model_edges() {
         let on_count = [
             on(p[0], 1.2),
             on(p[1], 0.8),
-            p[2].abs() < tol || (p[2] - 0.4).abs() < tol,
+            p[2].abs() < tol || (p[2] - 0.4 * MM).abs() < tol,
         ]
         .iter()
         .filter(|b| **b)

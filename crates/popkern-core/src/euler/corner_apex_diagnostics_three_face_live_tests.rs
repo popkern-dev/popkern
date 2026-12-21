@@ -149,17 +149,27 @@ fn live_three_face_tangency_accepts_analytic_cylinder_support() {
 
 #[test]
 fn live_three_face_tangency_accepts_analytic_cone_support() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
-    let face = incident_face(&cube, vertex);
-    let normal = match &cube.faces[face].surface.as_ref().expect("surface").geometry {
-        SurfaceGeometry::Plane { normal, .. } => normal.normalized().expect("normal"),
-        _ => panic!("fixture face is planar"),
-    };
-    let position = cube.vertices[vertex].position;
-    cube.faces[face].surface.as_mut().expect("surface").geometry =
-        cone_through_vertex_with_normal(position, normal);
-    assert_three_face_ready(&cube, vertex, 1_000_000);
+    use cone_fixture::cone_support_cube;
+    // The cone through the vertex leaves no exact common tangent ball:
+    // the best stands 3.5e-7 off a support, a floor that scales with the
+    // part. Read at 2^-7 the size (the resolution scaled by 2^7, scale
+    // covariance) it is a tangency; a unit cube at 1e-8 is not.
+    crate::resolution::with_scale(7, || {
+        let (cube, vertex) = cone_support_cube();
+        assert_three_face_ready(&cube, vertex, 1_000_000);
+    });
+    let (cube, vertex) = cone_support_cube();
+    let edges = incident_edges(&cube, vertex);
+    let report = cube.diagnose_corner_apex(request(
+        vertex,
+        &edges,
+        BlendKind::FilletConstantRadius,
+        1_000_000,
+    ));
+    assert_eq!(
+        report.strategy.readiness,
+        CornerApexStrategyReadiness::RequiresMissingPrimitive("three-face-tangency-no-solution")
+    );
 }
 
 #[test]
@@ -434,23 +444,6 @@ fn perpendicular(normal: Vec3) -> Vec3 {
         .expect("perpendicular")
 }
 
-fn cone_through_vertex_with_normal(vertex: Point3, normal: Vec3) -> SurfaceGeometry {
-    let half_angle = std::f64::consts::FRAC_PI_4;
-    let tangent = perpendicular(normal);
-    let axis = (tangent * half_angle.cos() - normal * half_angle.sin())
-        .normalized()
-        .expect("cone axis");
-    let radial_direction = (normal + axis * half_angle.sin())
-        .normalized()
-        .expect("cone radial direction");
-    let apex = vertex - radial_direction * half_angle.tan() - axis;
-    SurfaceGeometry::Cone {
-        apex,
-        axis,
-        half_angle,
-    }
-}
-
 fn planar_nurbs_support() -> NurbsSurface {
     NurbsSurface {
         degree_u: 1,
@@ -481,3 +474,7 @@ fn flat_gregory_support() -> RectangularGregory {
         inner_cps: [(Point3::new(0.5, 0.5, 0.0), Point3::new(0.5, 0.5, 0.0)); 4],
     }
 }
+
+#[path = "corner_apex_diagnostics_three_face_cone_fixture_tests.rs"]
+mod cone_fixture;
+use cone_fixture::cone_through_vertex_with_normal;

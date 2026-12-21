@@ -25,7 +25,7 @@ fn run(source: &str, name: &str) -> popkern_script::Model {
 /// The volume `body` (a Rhai expression on `m`) serves, checked
 /// against `exact` and against its emitted script.
 fn assert_volume(name: &str, body: &str, exact: f64) {
-    let source = format!("let m = model();\nlet b = {body};\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\nlet b = {body};\nm\n");
     let mut model = run(&source, name);
     let v = volume(&mut model);
     assert!(
@@ -119,7 +119,7 @@ fn a_cubic_closes_a_slot() {
 #[test]
 fn a_bad_spline_is_named() {
     let mut host = ScriptHost::with_options(Default::default());
-    let source = "let m = model();\nlet b = m.profile(xy()).path(0.0, 0.0).spline_to([[1.0, 1.0], [2.0, 0.0]], #{ degree: 5 }).close().sketch(\"bad\").extrude(blind(1.0));\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet b = m.profile(xy()).path(0.0, 0.0).spline_to([[1.0, 1.0], [2.0, 0.0]], #{ degree: 5 }).close().sketch(\"bad\").extrude(blind(1.0));\nm\n";
     let err = match host.run(source, "bad") {
         Ok(_) => panic!("degree 5 over three control points"),
         Err(e) => e.to_string(),
@@ -128,7 +128,7 @@ fn a_bad_spline_is_named() {
 }
 
 fn area(body: &str) -> f64 {
-    let source = format!("let m = model();\nlet b = {body};\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\nlet b = {body};\nm\n");
     run(&source, "area")
         .to_parts_all()
         .expect("parts")

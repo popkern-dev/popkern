@@ -15,7 +15,9 @@ fn check(script: &str, body: usize) -> Vec<String> {
     let mut model = host.run(&src, script).expect("runs").model.expect("model");
     let parts = model.to_parts_all().expect("parts");
     let brep = parts[body].brep();
-    let options = popkern_mesh::TessellationOptions::default();
+    // The chord in the script's own unit, as its numbers are.
+    let options =
+        popkern_mesh::TessellationOptions::default().in_length_unit(model.length_unit().to_si(1.0));
     let mesh = popkern_mesh::tessellate(brep, &options).expect("mesh");
     let angle = |a: popkern_core::geometry::Vec3, b: popkern_core::geometry::Vec3| {
         (a.dot(&b) / (a.length() * b.length()))

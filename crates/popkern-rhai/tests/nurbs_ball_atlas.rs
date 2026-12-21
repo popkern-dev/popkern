@@ -44,7 +44,7 @@ const RADIUS: f64 = 1.1;
 const SCALE: [f64; 3] = [1.0, 1.15, 0.95];
 
 fn body(script: &str) -> BRep {
-    let source = format!("{BALL}\nlet m = model();\n{script}\nm");
+    let source = format!("{BALL}\nlet m = model(#{{ unit: `m` }});\n{script}\nm");
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host.run(&source, "nurbs_ball_atlas").expect("runs");
     run.model.expect("model").to_parts_all().expect("parts")[0]

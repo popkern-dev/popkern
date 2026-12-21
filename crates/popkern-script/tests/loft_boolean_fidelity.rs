@@ -53,7 +53,7 @@ fn blade(m: &mut Model, tag: &str) -> Body {
 /// station parameterization both fail it from birth.
 #[test]
 fn stadium_loft_carries_no_curve_surface_lies() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let blade = blade(&mut m, "blade");
     assert!(blade.is_alive(&m));
     let brep = m.brep_of(blade).expect("brep");
@@ -71,7 +71,7 @@ fn stadium_loft_carries_no_curve_surface_lies() {
 /// positive).
 #[test]
 fn blade_hub_union_serves_with_full_outward_mesh() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let hub = m
         .profile(Plane::XZ)
         .path(0.0, -0.22)
@@ -149,7 +149,7 @@ fn polygon_section_blade_union_hub_serves_watertight() {
         }
         path.close().sketch(label).expect("section")
     }
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let hub = m
         .profile(Plane::XZ)
         .path(0.0, -0.22)
@@ -287,7 +287,7 @@ fn coil_analytic_volume(cuts: usize) -> f64 {
 /// as one segment whose protecting disk evacuated half the lattice).
 #[test]
 fn spring_end_grind_subtraction_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let z_axis = AxisSpec::Literal {
         origin: [0.0, 0.0, 0.0],
         direction: [0.0, 0.0, 1.0],
@@ -342,7 +342,7 @@ fn spring_end_grind_subtraction_serves() {
 /// the single-grind pin's note.)
 #[test]
 fn spring_double_end_grind_serves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let z_axis = AxisSpec::Literal {
         origin: [0.0, 0.0, 0.0],
         direction: [0.0, 0.0, 1.0],
@@ -436,7 +436,7 @@ fn coil_deep_cut_volume(plane_z: f64) -> f64 {
 /// boundary behind it.
 #[test]
 fn station_aligned_deep_grind_serves_census_clean() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let z_axis = AxisSpec::Literal {
         origin: [0.0, 0.0, 0.0],
         direction: [0.0, 0.0, 1.0],

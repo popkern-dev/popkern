@@ -29,8 +29,13 @@ use popkern_core::topology::{BRep, FaceHandle};
 /// `(corner record, served method, whole-blend evidence)` for the
 /// pyramid-4 apex of height `h` at r = 0.05 under a G2 request.
 fn serve(h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
+    serve_n(4, h)
+}
+
+/// [`serve`] on the `n`-gonal pyramid's apex.
+fn serve_n(n: usize, h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
     let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(4, 1.0, h, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -103,19 +108,20 @@ fn serve(h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
 }
 
 #[test]
-fn a_fan_certified_below_g2_hands_h3_to_the_corner_cell_fit() {
+fn h3s_fan_certifies_within_the_relative_bar() {
     // Measured 2026-10-01: h 3's spokes certify a g2 lower bound
-    // 8.7e-2. Before PK-595 the curvature-weighted fit declined and the
-    // fan served as a recorded G1 downgrade; the corner-cell fit now
-    // certifies G2 on every seam (rim g2 2.8e-2, spoke 4.2e-2). The
-    // downgrade path itself is pinned on the octagonal steep variable
-    // row (wide_apex_census). Pinned with the fairness ladder off so
-    // only the G2 gate routes the corner.
+    // 8.7e-2, past the absolute 5e-2 bar the corner-cell fit then took
+    // the corner on. The bar is relative since FD3 S3: 2% of the
+    // bending, 0.4 at r = 0.05, and the fan certifies G2 and keeps the
+    // corner. Pinned with the fairness ladder off so only the G2 gate
+    // routes the corner; the hand-off is pinned below on a fan that
+    // misses the relative bar, the downgrade path on the octagonal
+    // steep variable row (wide_apex_census).
     assert_eq!(
         with_cap_fairness_ladder_disabled(|| serve(3.0)),
         (
             ContinuityLevel::G2,
-            CornerMethod::PlateMin,
+            CornerMethod::Gregory,
             ContinuityLevel::G2
         )
     );
@@ -152,10 +158,15 @@ fn the_faired_fan_certifies_g2_at_h_0_8() {
 
 #[test]
 fn a_fan_below_g2_hands_the_corner_to_a_g2_fit() {
-    // Measured 2026-09-30: the fan reads g2 2.9e-1; the
-    // curvature-weighted fit certifies G2 (whole-blend g2 2.8e-2).
+    // The square pyramid's h 0.25 fan read g2 2.9e-1 (2026-09-30), past
+    // the absolute 5e-2 bar; within 2% of the bending (0.4 at r = 0.05)
+    // it now certifies. Of the triangular, square and pentagonal apexes
+    // at h 0.15..6 and r 0.05, 0.1, only the flat triangular one's fan
+    // misses the relative bar (FD3 S3): the corner goes to the fit,
+    // which certifies G2. The fairness ladder is off so only the G2
+    // gate routes the corner.
     assert_eq!(
-        serve(0.25),
+        with_cap_fairness_ladder_disabled(|| serve_n(3, 0.15)),
         (
             ContinuityLevel::G2,
             CornerMethod::PlateMin,

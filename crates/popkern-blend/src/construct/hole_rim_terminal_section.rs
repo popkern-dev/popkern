@@ -29,8 +29,9 @@ use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
 
-/// Densification ladder (sample counts) for the section fit.
-const SAMPLE_LADDER: [usize; 5] = [9, 17, 33, 65, 129];
+/// The coarsest sample count of the section fit; it doubles from here on
+/// the shared sample ladder.
+const FIRST_SAMPLES: usize = 9;
 
 /// The section `surface ∩ plane(origin, normal)` from `q1` to `q2`, as
 /// a cubic NURBS within `0.1 × linear` of both.
@@ -98,7 +99,7 @@ pub(super) fn strip_plane_section(
         None
     };
     let mut last_err = String::new();
-    for &m in &SAMPLE_LADDER {
+    for m in popkern_core::geometry::fitting::sample_ladder::sample_ladder(FIRST_SAMPLES) {
         let pts: Option<Vec<Point3>> = (0..m)
             .map(|k| on_plane(k as f64 / (m - 1) as f64))
             .collect();

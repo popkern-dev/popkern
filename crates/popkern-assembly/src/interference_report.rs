@@ -66,7 +66,7 @@ pub enum PairStatus {
         /// How far the touch extends, when asked (`contact_area`) and
         /// the kernel finds the contact at its tolerance.
         contact: Option<crate::interference_contact::ContactExtent>,
-        /// The shared face area of an area contact, mm².
+        /// The shared face area of an area contact (m²).
         area: Option<f64>,
         /// Why the kernel could not describe the contact.
         decline: Option<String>,
@@ -110,4 +110,46 @@ pub struct InterferenceReport {
     pub tolerance: f64,
     /// The clearance asked for.
     pub clearance: f64,
+}
+
+impl InterferenceReport {
+    /// The report read in a unit `metres_per_unit` metres long: lengths
+    /// divided by it, areas by its square, volumes by its cube. The
+    /// kernel reports SI; a script reads its own unit.
+    pub fn in_unit(mut self, metres_per_unit: f64) -> InterferenceReport {
+        let k = metres_per_unit;
+        for pair in &mut self.pairs {
+            match &mut pair.status {
+                PairStatus::Clear {
+                    distance,
+                    lower_bound,
+                    ..
+                } => {
+                    *distance /= k;
+                    *lower_bound /= k;
+                }
+                PairStatus::Touching { distance, area, .. } => {
+                    *distance /= k;
+                    if let Some(a) = area {
+                        *a /= k * k;
+                    }
+                }
+                PairStatus::Interfering { volume, .. } => {
+                    if let Some(v) = volume {
+                        *v /= k * k * k;
+                    }
+                }
+            }
+            if let Some(points) = &mut pair.closest {
+                for p in points.iter_mut() {
+                    for c in p.iter_mut() {
+                        *c /= k;
+                    }
+                }
+            }
+        }
+        self.tolerance /= k;
+        self.clearance /= k;
+        self
+    }
 }

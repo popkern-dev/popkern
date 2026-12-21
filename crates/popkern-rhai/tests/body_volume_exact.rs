@@ -25,7 +25,7 @@ fn a_bored_through_tube_reads_its_analytic_volume() {
     // plane faces -x at x = -ua - 80 (ua = 425).
     let v = volume_of(
         r#"
-let m = model();
+let m = model(#{ unit: `m` });
 m.param("forearm", 392.0, "m");
 m.param("tube_ends", 157.0, "m");
 m.param("bore_ends", 155.0, "m");
@@ -51,7 +51,7 @@ fn a_bored_tube_cap_winds_its_hole_opposite_its_rim() {
     let mut model = host
         .run(
             r#"
-let m = model();
+let m = model(#{ unit: `m` });
 let x1 = -505.0;
 let body = m.profile(plane_at([x1, -50.0, 0.0], [-1.0, 0.0, 0.0])).circle(33.0).sketch("tube")
     .extrude(blind(235.0));

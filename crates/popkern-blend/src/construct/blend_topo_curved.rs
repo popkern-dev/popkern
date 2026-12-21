@@ -227,8 +227,6 @@ pub(crate) fn collect_radii_for_face(
     // one completing junction builds through exactly that claim).
     let face_owner_surface = format!("{:?}", sof.geometry);
 
-    let tol_plane = (tolerance.linear() * 100.0).max(1e-4);
-
     let mut radii = Vec::with_capacity(edge_geometries.len());
     for eg in edge_geometries {
         if plane.is_none()
@@ -256,6 +254,12 @@ pub(crate) fn collect_radii_for_face(
                 }
             };
 
+            // A trim lies on `face` within a thousandth of its fillet's
+            // radius (at least a hundred tolerances): an absolute 1e-4
+            // was a thousandth of the unit-scale radii it was tuned on,
+            // and on a centimetre part as wide as the round itself
+            // (PK-1450).
+            let tol_plane = (tolerance.linear() * 100.0).max(1e-3 * eg.effective_radius);
             if mean_dist < tol_plane {
                 // §5.3 item #8 — for variable-radius fillets the
                 // trim-endpoint distance from V equals the per-vertex

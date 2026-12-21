@@ -63,7 +63,7 @@ fn saved_boss_plate(name: &str) -> std::path::PathBuf {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("migration_verbs");
     std::fs::create_dir_all(&dir).expect("dir");
     let path = dir.join(format!("{name}.pkn"));
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     boss_plate(&mut m, 0.08, ContinuityKind::G1);
     m.save(&path).expect("save");
     path
@@ -90,7 +90,7 @@ fn modify_fillet_radius_and_continuity_matches_a_direct_recording() {
             .starts_with("rounds — fillet 0.1 on 9 edges:")
     );
 
-    let mut direct = Model::new();
+    let mut direct = Model::new().unit(popkern_history::unit::Unit::Meters);
     boss_plate(&mut direct, 0.1, ContinuityKind::G1);
     assert_eq!(
         signature(&m.to_part().expect("part")),
@@ -157,7 +157,7 @@ fn insert_reorder_suppress_delete_are_replay_equivalent() {
     let labels: Vec<String> = m.features().iter().map(|f| f.label.clone()).collect();
     assert_eq!(labels[labels.len() - 2], chamfer.label);
     assert_eq!(labels[labels.len() - 1], "rounds");
-    let mut direct = Model::new();
+    let mut direct = Model::new().unit(popkern_history::unit::Unit::Meters);
     {
         let plate = direct
             .profile(Plane::XY)
@@ -255,7 +255,7 @@ fn undo_redo_and_rollback_round_trip() {
 
 #[test]
 fn parameters_and_configurations_surface() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("wall", 0.4, Unit::Meters).expect("param");
     let plate = m
         .profile(Plane::XY)
@@ -306,7 +306,7 @@ fn modify_continuity_matches_a_direct_recording() {
             )
             .expect("fillet")
     };
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     cube(&mut m, ContinuityKind::G1);
     let posts = m.feature("posts").expect("label");
     m.modify(&posts, Edit::new().continuity(ContinuityKind::G2))
@@ -315,7 +315,7 @@ fn modify_continuity_matches_a_direct_recording() {
     let evidence = m.evidence(&posts).expect("evidence");
     let blend = evidence.blend.as_ref().expect("blend evidence");
     assert!(!blend.downgraded(), "G2 served, not downgraded");
-    let mut direct = Model::new();
+    let mut direct = Model::new().unit(popkern_history::unit::Unit::Meters);
     cube(&mut direct, ContinuityKind::G2);
     assert_eq!(
         signature(&m.to_part().expect("part")),
@@ -325,7 +325,7 @@ fn modify_continuity_matches_a_direct_recording() {
 
 #[test]
 fn configurations_override_parameters_and_suppress_features() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     m.param("size", 1.0, Unit::Meters).expect("param");
     m.param_expr("height", "size * 0.75", Unit::Meters)
         .expect("expr");

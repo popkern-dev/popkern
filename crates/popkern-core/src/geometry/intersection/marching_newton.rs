@@ -57,6 +57,14 @@ fn newton_project(
     let mut v1 = v1;
     let mut u2 = u2;
     let mut v2 = v2;
+    // The trust region's reach in residuals, and the last residual of a
+    // step it capped: grown four-fold after each capped step that made
+    // progress, so a shallow crossing (a correction of the residual over
+    // the sine of the angle, twenty residuals at a sine of 0.05) still
+    // converges quadratically instead of halving the gap per step (18
+    // steps to reach 1e-8 from 5e-4, past the iteration budget).
+    let mut reach: f64 = 8.0;
+    let mut capped_at: Option<f64> = None;
 
     for iter in 0..max_iter {
         let p1 = surface1.point_at(u1, v1);
@@ -130,8 +138,18 @@ fn newton_project(
         let w2 = (s2u * delta[2] + s2v * delta[3]).length();
         let motion = w1.max(w2);
         let residual = (f.x * f.x + f.y * f.y + f.z * f.z).sqrt() + f4.abs();
-        let cap = 8.0 * residual + tolerance.linear();
-        let scale = if motion > cap { cap / motion } else { 1.0 };
+        if let Some(previous) = capped_at.take()
+            && residual < previous
+        {
+            reach = (reach * 4.0).min(1e6);
+        }
+        let cap = reach * residual + tolerance.linear();
+        let scale = if motion > cap {
+            capped_at = Some(residual);
+            cap / motion
+        } else {
+            1.0
+        };
 
         u1 -= delta[0] * scale;
         v1 -= delta[1] * scale;

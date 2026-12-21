@@ -22,7 +22,7 @@ fn rounded(normals: &str, corner_cap: &str) -> BRep {
         r#"fn dot(a, b) {{ a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }}
 fn scale(a, s) {{ [a[0] * s, a[1] * s, a[2] * s] }}
 fn norm(v) {{ scale(v, 1.0 / sqrt(dot(v, v))) }}
-let m = model();
+let m = model(#{{ unit: `m` }});
 let big = 12.0;
 let die = m.profile(xy_at(-big)).rect(2.0 * big, 2.0 * big).sketch("block").extrude(blind(2.0 * big));
 let i = 0;

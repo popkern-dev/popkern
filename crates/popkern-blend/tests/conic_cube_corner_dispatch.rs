@@ -223,3 +223,38 @@ fn circular_uniform_cube_corner_keeps_sphere_serve() {
         "uniform circular corner must validate clean, got {errors:?}"
     );
 }
+
+/// Negative control (FD3 S3): without the cap boundary conformance the
+/// conic corner's Gregory cap misses its strips' boundary arcs by
+/// 2.9e-5 (a quintic against a rational conic) and the blend declines on
+/// curve-surface consistency.
+#[test]
+fn without_cap_conformance_the_conic_corner_misses_its_edges() {
+    use popkern_core::mechanism::{Mechanism, with_disabled};
+    let declined = with_disabled(&[Mechanism::CapBoundaryConformance], || {
+        popkern_blend::dispatch_overrides::with_setback_forced_to_decline(|| {
+            let tol = Tolerance::default();
+            let brep = BRep::unit_cube(tol).unwrap();
+            let vertex = brep.vertices.keys().next().unwrap();
+            let specs: Vec<FilletSpec> = incident_edges(&brep, vertex)
+                .into_iter()
+                .map(|edge| FilletSpec {
+                    edge,
+                    radius: FilletRadius::Constant(0.1),
+                })
+                .collect();
+            let options = FilletOptions {
+                profile: BlendProfile::Conic { rho: 0.35 },
+                ..FilletOptions::default()
+            };
+            fillet_edges(&brep, &specs, &options, tol, None)
+        })
+    });
+    let reason = format!(
+        "{:?}",
+        declined
+            .map(|_| ())
+            .expect_err("declines without the mechanism")
+    );
+    assert!(reason.contains("off their faces"), "{reason}");
+}

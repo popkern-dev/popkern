@@ -75,9 +75,10 @@ fn count_variant(result: &BlendResult, want: fn(&GregoryPatch) -> bool) -> usize
     result
         .corner_patches
         .iter()
-        .filter_map(|p| result.brep.faces.get(p.face))
-        .filter_map(|f| f.surface.as_ref())
-        .filter(|sof| matches!(&sof.geometry, SurfaceGeometry::Gregory(gp) if want(gp)))
+        // The construction's patch: a cap refitted onto its edges at the
+        // resolution serves its NURBS form (FD3 S3).
+        .filter_map(|p| result.constructed_surface(p.face))
+        .filter(|surface| matches!(surface, SurfaceGeometry::Gregory(gp) if want(gp)))
         .count()
 }
 

@@ -65,7 +65,7 @@ fn measured(m: &mut Model, body: Body) -> (usize, f64, f64) {
 
 #[test]
 fn keep_pieces_keeps_the_largest_and_a_fillet_after_it_resolves() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = three_pieces(&mut m);
     let p = p.keep_pieces(&mut m, PieceRule::Largest(2)).expect("keep");
     let (solids, volume, _) = measured(&mut m, p);
@@ -91,7 +91,7 @@ fn keep_pieces_keeps_the_largest_and_a_fillet_after_it_resolves() {
 
 #[test]
 fn separate_pieces_moves_the_selected_pieces_into_a_new_body() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = three_pieces(&mut m);
     let right = p
         .separate_pieces(&mut m, PieceRule::Containing([1.0, 0.0, 0.2]))
@@ -127,7 +127,7 @@ fn separate_pieces_moves_the_selected_pieces_into_a_new_body() {
 
 #[test]
 fn piece_rules_that_cannot_answer_fail_with_their_reason() {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let p = three_pieces(&mut m);
     assert!(matches!(
         p.keep_pieces(&mut m, PieceRule::InsideTools(SetExpr::Body(0))),

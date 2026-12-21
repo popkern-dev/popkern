@@ -7,7 +7,8 @@ use super::*;
 #[test]
 fn default_tolerance_values() {
     let tol = Tolerance::default();
-    assert_eq!(tol.linear(), 1e-6);
+    // The kernel's resolution: 1e-8 m (Parasolid's session precision).
+    assert_eq!(tol.linear(), 1e-8);
     assert_eq!(tol.angular(), 1e-4);
     assert_eq!(tol.parametric_base(), 1e-8);
 }
@@ -24,7 +25,7 @@ fn builder_pattern() {
 fn points_coincident_within_tolerance() {
     let tol = Tolerance::default();
     let a = Point3::new(0.0, 0.0, 0.0);
-    let b = Point3::new(1e-7, 0.0, 0.0);
+    let b = Point3::new(0.1 * tol.linear(), 0.0, 0.0);
     assert!(tol.points_coincident(&a, &b));
 }
 
@@ -32,7 +33,7 @@ fn points_coincident_within_tolerance() {
 fn points_not_coincident_outside_tolerance() {
     let tol = Tolerance::default();
     let a = Point3::new(0.0, 0.0, 0.0);
-    let b = Point3::new(1e-5, 0.0, 0.0);
+    let b = Point3::new(10.0 * tol.linear(), 0.0, 0.0);
     assert!(!tol.points_coincident(&a, &b));
 }
 
@@ -58,14 +59,14 @@ fn params_equal_within_tolerance() {
 #[test]
 fn distances_equal_within_tolerance() {
     let tol = Tolerance::default();
-    assert!(tol.distances_equal(5.0, 5.0 + 1e-7));
+    assert!(tol.distances_equal(5.0, 5.0 + 0.1 * tol.linear()));
 }
 
 #[test]
 fn with_parametric_builder() {
     let tol = Tolerance::default().with_parametric(1e-3);
     assert_eq!(tol.parametric_base(), 1e-3);
-    assert_eq!(tol.linear(), 1e-6);
+    assert_eq!(tol.linear(), Tolerance::default().linear());
     assert_eq!(tol.angular(), 1e-4);
 }
 
@@ -73,7 +74,7 @@ fn with_parametric_builder() {
 fn with_angular_builder() {
     let tol = Tolerance::default().with_angular(1e-1);
     assert_eq!(tol.angular(), 1e-1);
-    assert_eq!(tol.linear(), 1e-6);
+    assert_eq!(tol.linear(), Tolerance::default().linear());
     assert_eq!(tol.parametric_base(), 1e-8);
 }
 
@@ -96,7 +97,7 @@ fn chained_builders() {
 fn default_new_fields() {
     let tol = Tolerance::default();
     assert_eq!(tol.numerical_floor(), 1e-14);
-    assert_eq!(tol.solver(), 1e-10);
+    assert_eq!(tol.solver(), tol.linear() * 1e-4);
     assert_eq!(tol.approximation(), 1e-5);
 }
 
@@ -104,7 +105,7 @@ fn default_new_fields() {
 fn with_solver_builder() {
     let tol = Tolerance::default().with_solver(1e-8);
     assert_eq!(tol.solver(), 1e-8);
-    assert_eq!(tol.linear(), 1e-6);
+    assert_eq!(tol.linear(), Tolerance::default().linear());
 }
 
 #[test]
@@ -126,9 +127,9 @@ fn with_approximation_builder() {
 #[test]
 fn parametric_at_normal_derivative() {
     let tol = Tolerance::default();
-    // derivative_mag = 1.0 -> linear / 1.0 = 1e-6, max(1e-8) = 1e-6
+    // derivative_mag = 1.0 -> linear / 1.0, at least the parametric base
     let p = tol.parametric_at(1.0);
-    assert!((p - 1e-6).abs() < 1e-15);
+    assert_eq!(p, tol.linear().max(tol.parametric_base()));
 }
 
 #[test]
@@ -160,8 +161,8 @@ fn scale_preserves_invariants() {
     assert_eq!(scaled.parametric_base(), 1e-8);
     assert_eq!(scaled.numerical_floor(), 1e-14);
     // Scaled fields
-    assert!((scaled.linear() - 1e-3).abs() < 1e-15);
-    assert!((scaled.solver() - 1e-7).abs() < 1e-15);
+    assert!((scaled.linear() - tol.linear() * 1000.0).abs() < 1e-18);
+    assert!((scaled.solver() - tol.solver() * 1000.0).abs() < 1e-20);
     assert!((scaled.approximation() - 1e-2).abs() < 1e-15);
 }
 
@@ -179,16 +180,17 @@ fn nearly_zero() {
 #[test]
 fn solver_converged() {
     let tol = Tolerance::default();
-    assert!(tol.solver_converged(1e-11));
-    assert!(!tol.solver_converged(1e-9));
+    assert!(tol.solver_converged(0.1 * tol.solver()));
+    assert!(!tol.solver_converged(10.0 * tol.solver()));
 }
 
 #[test]
 fn params_equal_at_method() {
     let tol = Tolerance::default();
-    // derivative_mag = 1.0 -> threshold = 1e-6
-    assert!(tol.params_equal_at(0.5, 0.5 + 1e-7, 1.0));
-    assert!(!tol.params_equal_at(0.5, 0.5 + 1e-5, 1.0));
+    // derivative_mag = 1.0 -> threshold = the parametric reach of linear
+    let t = tol.parametric_at(1.0);
+    assert!(tol.params_equal_at(0.5, 0.5 + 0.1 * t, 1.0));
+    assert!(!tol.params_equal_at(0.5, 0.5 + 10.0 * t, 1.0));
 }
 
 #[test]
@@ -218,22 +220,23 @@ fn serde_old_format_compat() {
     assert_eq!(tol.parametric_base(), 1e-8);
     // New fields should get defaults
     assert_eq!(tol.numerical_floor(), 1e-14);
-    assert_eq!(tol.solver(), 1e-10);
+    assert_eq!(tol.solver(), Tolerance::default().solver());
     assert_eq!(tol.approximation(), 1e-5);
 }
 
 /// PK-1131: "within the tolerance" is inclusive and allows rounding: a
 /// width measured some ulps of its coordinates over the tolerance is
-/// within it (to coordinates of 10^4), one ten parts in a million over
-/// is not.
+/// within it (to the size box's edge, 500 m), one part in a thousand
+/// over is not.
 #[test]
 fn within_linear_is_inclusive_with_rounding() {
     let tol = Tolerance::default();
     let linear = tol.linear();
     assert!(tol.within_linear(linear));
-    assert!(tol.within_linear(5.000001 - 5.0));
-    assert!(tol.within_linear(10_000.000001 - 10_000.0));
-    assert!(tol.within_linear(1.000_000_001_767e-6));
+    assert!(tol.within_linear((5.0 + linear) - 5.0));
+    assert!(tol.within_linear((500.0 + linear) - 500.0));
+    assert!(tol.within_linear((-499.9 - linear) + 499.9));
+    assert!(tol.within_linear(linear * (1.0 + 1.767e-9)));
     assert!(tol.within_linear(0.0));
-    assert!(!tol.within_linear(linear * (1.0 + 1e-5)));
+    assert!(!tol.within_linear(linear * (1.0 + 1e-3)));
 }

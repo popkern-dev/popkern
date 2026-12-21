@@ -224,15 +224,17 @@ fn tilted_plane(at: Point3, tilt: f64, away: f64) -> SurfaceGeometry {
 #[test]
 fn a_touch_a_hair_off_square_is_no_circle() {
     let tol = Tolerance::default();
-    let (r, tilt) = (0.33_f64, 1e-6_f64);
+    // Tilted a hundredth of the resolution per unit: 3.3e-3 resolutions
+    // over the ball.
+    let (r, tilt) = (0.33_f64, 1e-2 * tol.linear());
     let b = nurbs_ball(r);
     let contact = Point3::new(r * tilt.sin(), 0.0, r * tilt.cos());
-    // Within the tolerance over the ball, the origin 20 away: 2e-5 off.
+    // Within the tolerance over the ball, the origin 20 away: 0.2 of it.
     let p = tilted_plane(contact, tilt, 20.0);
     let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
     assert!(found.is_empty(), "{} curve(s) at a touch", found.len());
     // Control: the same plane a hundred tolerances into the ball cuts it.
-    let p = tilted_plane(contact - Vec3::Z * 1e-4, tilt, 20.0);
+    let p = tilted_plane(contact - Vec3::Z * (100.0 * tol.linear()), tilt, 20.0);
     let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
     assert_eq!(found.len(), 1, "the section a hundred tolerances deep");
     // Leaning past the tolerance across the ball: not this arm's.
@@ -246,7 +248,7 @@ fn a_touch_a_hair_off_square_is_no_circle() {
 fn a_cap_thinner_than_the_tolerance_is_a_touch() {
     let tol = Tolerance::default();
     let b = nurbs_ball(0.33);
-    for (depth, circles) in [(5e-7, 0), (3e-6, 1)] {
+    for (depth, circles) in [(0.5 * tol.linear(), 0), (3.0 * tol.linear(), 1)] {
         for side in [1.0, -1.0] {
             let p = plane(side * (0.33 - depth));
             let found = try_revolved_nurbs(&b, CHART, &p, WIDE, &tol).expect("coaxial");
@@ -266,6 +268,6 @@ fn a_rod_leaning_past_the_tolerance_is_not_coaxial() {
         axis: Vec3::new(sine, 0.0, (1.0 - sine * sine).sqrt()),
         radius: 0.1,
     };
-    assert!(try_revolved_nurbs(&b, CHART, &rod(1e-6), WIDE, &tol).is_some());
+    assert!(try_revolved_nurbs(&b, CHART, &rod(tol.linear()), WIDE, &tol).is_some());
     assert!(try_revolved_nurbs(&b, CHART, &rod(5e-5), WIDE, &tol).is_none());
 }

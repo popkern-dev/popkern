@@ -104,7 +104,11 @@ impl Emitter {
                     popkern_history::format_expression(expression, table),
                     unit,
                 )),
-                None => literals.push((name, param.unit.from_si(param.value), unit)),
+                None => literals.push((
+                    name,
+                    crate::emit_spelling::display_value(param.unit, param.value),
+                    unit,
+                )),
             }
         }
         literals.sort_by(|a, b| a.0.cmp(&b.0));
@@ -344,7 +348,8 @@ impl Emitter {
                 let unit = table.get(*pid).map(|p| p.unit).unwrap_or_default_unit();
                 match value {
                     ParamOverride::Literal(si) => {
-                        overrides.push((name, float(unit.from_si(*si))));
+                        overrides
+                            .push((name, float(crate::emit_spelling::display_value(unit, *si))));
                     }
                     ParamOverride::Expression(_) => {
                         return Err(EmitError::not_applicable(

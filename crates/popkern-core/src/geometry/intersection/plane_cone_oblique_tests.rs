@@ -124,8 +124,16 @@ fn the_cone_pcurve_is_co_parameterized_with_the_section() {
         u_axis: e1,
         v_axis: e2,
     };
+    // The corpus scene's near-parabolic section was 9 km of cone at the
+    // old 1e-6: scaled by 2^-7 (exact) it is the same section inside the
+    // size box, at the metre kernel's resolution (scale covariance).
+    let k = 1.0 / 128.0;
     let frustum = SurfaceGeometry::Cone {
-        apex: Point3::new(1361.850193720257, -108.59607800301, 129.04687950558895),
+        apex: Point3::new(
+            1361.850193720257 * k,
+            -108.59607800301 * k,
+            129.04687950558895 * k,
+        ),
         axis: Vec3::new(
             -0.7185688548503939,
             0.6900844510627112,
@@ -134,7 +142,11 @@ fn the_cone_pcurve_is_co_parameterized_with_the_section() {
         half_angle: 0.30805278102377637,
     };
     let near_parabolic = SurfaceGeometry::Plane {
-        origin: Point3::new(-3142.871087794154, 3292.286877229266, -40.88422173924586),
+        origin: Point3::new(
+            -3142.871087794154 * k,
+            3292.286877229266 * k,
+            -40.88422173924586 * k,
+        ),
         normal: Vec3::new(-0.8184363057636568, -0.3447470139290311, 0.4596863167367009),
         u_axis: Vec3::new(0.270826265541727, -0.9370232870111803, -0.22054589883170625),
         v_axis: Vec3::new(0.5067693235592112, -0.05600764220871479, 0.8602604237750102),
@@ -143,7 +155,12 @@ fn the_cone_pcurve_is_co_parameterized_with_the_section() {
     let cases = [
         (&oblique, &cone, (-10.0, 10.0), 20.0),
         (&square, &cone, (-10.0, 10.0), 20.0),
-        (&near_parabolic, &frustum, (-1500.0, 9000.0), 20000.0),
+        (
+            &near_parabolic,
+            &frustum,
+            (-1500.0 * k, 9000.0 * k),
+            20000.0 * k,
+        ),
     ];
     for (plane, cone, heights, reach) in cases {
         let result = super::super::try_plane_cone(
@@ -155,7 +172,7 @@ fn the_cone_pcurve_is_co_parameterized_with_the_section() {
             heights,
             &tol,
         )
-        .expect("an exact section");
+        .unwrap_or_else(|| panic!("an exact section at reach {reach}"));
         let SurfaceSurfaceIntersection::Curve(c) = &result[0] else {
             panic!("a curve");
         };

@@ -90,15 +90,12 @@ pub(super) fn dropped_side_residues(
     res: &mut Vec<crate::clip::TrimResidue>,
 ) {
     let outside_is_in_hole = |outside_a: bool| -> bool {
-        let ((brep, face), uv) = if outside_a {
+        let (other, uv) = if outside_a {
             (a, &curve.curve_uv1)
         } else {
             (b, &curve.curve_uv2)
         };
-        let (t0, t1) = uv.parameter_range();
-        let q = uv.point_at(0.5 * (t0 + t1));
-        crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
-            && !crate::split_inner_loop::point_inside_face_region_uv(brep, face, q, &brep.tolerance)
+        off_span_in_opening(other, uv, uv.parameter_range())
     };
     let (ws, owner_is_a) = match clips {
         (UvClipResult::Windows(wa), UvClipResult::Outside) => (wa, true),
@@ -138,6 +135,28 @@ pub(super) fn dropped_side_residues(
             (false, false),
         ));
     }
+}
+
+/// Whether the span `span` of a record, off `other`'s trim, lies in an
+/// opening of `other` (inside its outer trim, in an inner loop): there
+/// the other operand's surface keeps crossing the owner face across a
+/// hole, and the span partitions the owner (the angled tap's flank
+/// across the drilled mouth, PK-465). A span outside the outer trim lies
+/// on the other surface's extension past its face, which bounds nothing
+/// of the other operand: it partitions nothing real, and emitted as a
+/// residue it carved the owner face along a phantom (generated corpus
+/// PR-X3 1556: a box face's plane continued past the box edge across a
+/// revolved face to that face's rim once the solver window reached it,
+/// and the three-body union served a duplicated sheet; PK-1456). Both
+/// residue paths read it. `uv` is the record's pcurve on `other`.
+pub(super) fn off_span_in_opening(
+    (brep, face): (&BRep, FaceHandle),
+    uv: &NurbsCurve,
+    span: (f64, f64),
+) -> bool {
+    let q = uv.point_at(0.5 * (span.0 + span.1));
+    crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
+        && !crate::split_inner_loop::point_inside_face_region_uv(brep, face, q, &brep.tolerance)
 }
 
 #[cfg(test)]

@@ -285,6 +285,7 @@ fn report_is_clean_only_without_findings() {
     let ids = feature_ids(3);
     let mut report = ReplayReport {
         features: vec![served(ids[0], "A"), served(ids[1], "B")],
+        length_migration: None,
     };
     assert!(report.is_clean());
 
@@ -304,6 +305,7 @@ fn report_is_clean_only_without_findings() {
                 reason: SuppressionReason::Conditional,
             },
         )],
+        length_migration: None,
     };
     assert!(report.is_clean(), "suppression is not a finding");
     report.features[0].outcome = ReplayOutcome::Failed {
@@ -317,6 +319,7 @@ fn report_is_clean_only_without_findings() {
             served(ids[0], "A")
                 .with_evidence(FeatureEvidence::sweep(&[SweepWarning::HelixApproximated])),
         ],
+        length_migration: None,
     };
     assert!(!report.is_clean());
     assert_eq!(report.fallbacks().count(), 1);
@@ -339,6 +342,7 @@ fn absorb_replaces_covered_features_and_orders_by_timeline() {
             served(ids[1], "B"),
             served(ids[2], "C"),
         ],
+        length_migration: None,
     };
     let mut newer_b = served(ids[1], "B'");
     newer_b.warnings.push(KernelWarning {
@@ -347,6 +351,7 @@ fn absorb_replaces_covered_features_and_orders_by_timeline() {
     });
     let newer = ReplayReport {
         features: vec![newer_b, served(ids[3], "D")],
+        length_migration: None,
     };
     // Timeline: C was deleted, D inserted before A.
     older.absorb(newer, &[ids[3], ids[0], ids[1]]);

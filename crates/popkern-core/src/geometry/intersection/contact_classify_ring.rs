@@ -145,6 +145,11 @@ pub(super) fn ring_pattern(
 ) -> Option<RingPattern> {
     let mut signs = Vec::with_capacity(RING_SAMPLES);
     let axes = (n, e1, e2);
+    // Within the tolerance as `Tolerance::within_linear` reads it, its
+    // rounding allowance included: a gap of exactly one tolerance between
+    // turned planes flickered across a bare `<= linear` (rounding 1e-14
+    // on coordinates of 10) and the ring read five zero arcs (FD3 S3).
+    let reach = linear * (1.0 + crate::tolerance::LINEAR_ROUNDING);
     // The way from one sample to the next: a height past it is another sheet.
     let step = rho * std::f64::consts::TAU / RING_SAMPLES as f64;
     let mut walk1 = RingWalk::new(s1, uv1, step);
@@ -154,7 +159,7 @@ pub(super) fn ring_pattern(
         let q = p + (e1 * a.pcos() + e2 * a.psin()) * rho;
         let (h1, h2) = (walk1.height(q, axes)?, walk2.height(q, axes)?);
         let g = h1 - h2;
-        signs.push(if g.abs() <= linear {
+        signs.push(if g.abs() <= reach {
             0
         } else if g > 0.0 {
             1

@@ -81,10 +81,11 @@ pub fn fit_records(result: &BlendResult) -> Vec<&SetbackFitDiagnostic> {
         .collect()
 }
 
-/// Commercial gates (`ContinuityGates::commercial`).
-pub const G0_GATE: f64 = 1e-5;
+/// Commercial gates (`ContinuityGates::commercial`): G0 ten
+/// resolutions, G1 a normal sine. The G2 bar is relative to the cap's
+/// bending, so each fit carries its own (`SetbackFitCertified::g2_gate`).
+pub const G0_GATE: f64 = 1e-7;
 pub const G1_GATE: f64 = 5e-2;
-pub const G2_GATE: f64 = 5e-2;
 
 /// The single fit record of a one-corner fillet.
 pub fn only_record(name: &str, result: &BlendResult) -> SetbackFitDiagnostic {
@@ -209,17 +210,23 @@ pub fn assert_record_serves(
     // coarse fold guard missed, 0.066 once the guard shares the served
     // grid; lower witness 0 either way, rim g2 bound 1948 -> 624).
     let spoke_g2_bound = if level == ContinuityLevel::G2 {
-        G2_GATE
+        c.g2_gate
     } else {
-        0.1
+        5.0 * c.g2_gate
     };
     assert!(
         c.spoke[0] <= G0_GATE && c.spoke[1] <= 1e-5 && c.spoke[2] <= spoke_g2_bound,
-        "{name}: spoke {:?}",
-        c.spoke
+        "{name}: spoke {:?} (G2 gate {:.3e})",
+        c.spoke,
+        c.g2_gate
     );
     if level == ContinuityLevel::G2 {
-        assert!(c.rim[2] <= G2_GATE, "{name}: rim {:?}", c.rim);
+        assert!(
+            c.rim[2] <= c.g2_gate,
+            "{name}: rim {:?} (gate {:.3e})",
+            c.rim,
+            c.g2_gate
+        );
     }
 }
 

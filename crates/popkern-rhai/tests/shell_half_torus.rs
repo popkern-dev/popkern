@@ -8,7 +8,7 @@ use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn a_half_torus_shelled_open_at_its_ends_reads_its_closed_form() {
-    let source = "let m = model();\n\
+    let source = "let m = model(#{ unit: `m` });\n\
         let t = m.profile(xz()).circle(2.0).at(6.0, 0.0).sketch(\"tube\")\n\
             .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\n\
         let half = m.tool(|m| m.profile(xy_at(-5.0)).rect(30.0, 15.0).at(0.0, -7.5)\n\

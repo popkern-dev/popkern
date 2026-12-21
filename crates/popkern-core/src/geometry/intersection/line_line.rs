@@ -209,7 +209,7 @@ mod tests {
             &Point3::new(0.0, 0.0, 0.0),
             &Vec3::new(1.0, 0.0, 0.0),
             (0.0, 1.0),
-            &Point3::new(0.5, 0.0, 1e-8),
+            &Point3::new(0.5, 0.0, 0.5 * Tolerance::default().linear()),
             &Vec3::new(0.0, 1.0, 0.0),
             (0.0, 1.0),
             &Tolerance::default(),

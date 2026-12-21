@@ -160,10 +160,15 @@ fn every_stable_op_runs_in_the_exercise_script() {
     std::fs::create_dir_all(&dir).expect("dir");
     let pkn = dir.join("exercise.pkn");
     let step = dir.join("exercise.step");
+    // Centimetres: the exercise's parts at the size-to-resolution ratio
+    // they were written for. In metres a 0.4 m spring and the booleans
+    // over its resolution-fitted wall took past half an hour (the cost of
+    // a hundredfold finer relative fit, PK-1452), and the checklist is
+    // about every operation running, not that cost.
     let script = format!(
-        r#"let m = model(#{{ unit: "m" }});
-m.param("wall", 0.4, "m");
-m.param_expr("lip", "wall * 0.5", "m");
+        r#"let m = model(#{{ unit: "cm" }});
+m.param("wall", 0.4, "cm");
+m.param_expr("lip", "wall * 0.5", "cm");
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate_sketch").extrude(blind(p("wall")));
 let boss = m.tool(|m| m.profile(xy_at(0.2)).circle(0.35).at(0.0, 0.0).sketch("boss_sketch").extrude(blind(0.8)));
 plate = plate.union(boss);

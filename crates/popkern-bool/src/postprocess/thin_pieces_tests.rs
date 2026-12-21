@@ -35,7 +35,7 @@ fn cube_and_slab_at_a_corner(thickness: f64) -> BRep {
 fn a_shell_under_the_tolerance_touching_at_a_vertex_is_dropped() {
     let tol = Tolerance::default();
     let decisions = popkern_core::decision::Recording::start();
-    let served = drop_thin_shells(cube_and_slab_at_a_corner(0.5e-6), &tol);
+    let served = drop_thin_shells(cube_and_slab_at_a_corner(0.5 * tol.linear()), &tol);
     assert_eq!(served.faces.len(), 6);
     assert_eq!(served.body_kind(), BodyKind::Solid);
     let errors = served.validate_all();
@@ -46,7 +46,7 @@ fn a_shell_under_the_tolerance_touching_at_a_vertex_is_dropped() {
         .filter(|e| e.kind == SubToleranceKind::PieceVanished)
         .collect();
     assert_eq!(vanished.len(), 1);
-    assert!(vanished[0].location.x >= 1.0 - 1e-9 && vanished[0].measured_width <= 1e-6);
+    assert!(vanished[0].location.x >= 1.0 - 1e-9 && vanished[0].measured_width <= tol.linear());
 }
 
 /// A slab with an inside stays (control): the body comes back as it was.

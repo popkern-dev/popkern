@@ -66,17 +66,18 @@ fn at(t: f64) -> UvCrossing {
     }
 }
 
-/// A closed record passing 4e-7 inside the rim in space (2e-7 rad), its
-/// stretch within the reach reported as its only two crossings, grazes
-/// it: both reports go. Rising 2e-7 rad past the rim between two true crossings it is
-/// still one place with it there (a sub-tolerance excursion), and goes
-/// too.
+/// A closed record passing 0.4 tolerances inside the rim in space (0.2
+/// tolerances in radians), its stretch within the reach reported as its
+/// only two crossings, grazes it: both reports go. Rising as far past
+/// the rim between two true crossings it is still one place with it
+/// there (a sub-tolerance excursion), and goes too.
 #[test]
 fn a_pass_within_the_reach_is_no_crossing() {
     let tol = Tolerance::default();
+    let l = tol.linear();
     let s = sphere();
-    for delta in [2e-7f64, -2e-7] {
-        let half = 0.5 * ((5e-7 - delta) / 1e-3).sqrt();
+    for delta in [0.2 * l, -0.2 * l] {
+        let half = 0.5 * ((0.5 * l - delta) / 1e-3).sqrt();
         let crossings = vec![on_arc(0.5 - half), on_arc(0.5 + half)];
         let kept = drop_grazes((Some(&s), &rim()), &arc(delta, 1e-3), crossings, &tol);
         assert!(kept.is_empty(), "delta {delta}: {} kept", kept.len());
@@ -124,4 +125,31 @@ fn a_crossing_or_a_parting_keeps_its_reports() {
         drop_grazes((None, &rim()), &arc(2e-7, 1e-3), crossings, &tol).len(),
         2
     );
+}
+
+/// A closed record's lone report where it grazes the rim (the two ends
+/// of its stretch within the reach collapsed to one) is no crossing: the
+/// record lies inside the rim beyond it both ways round its closure. A
+/// lone report where the record crosses the rim (its partner missed)
+/// keeps it: beyond it the record lies on both sides.
+#[test]
+fn a_lone_report_of_a_graze_is_no_crossing() {
+    let tol = Tolerance::default();
+    let l = tol.linear();
+    let s = sphere();
+    let kept = drop_grazes(
+        (Some(&s), &rim()),
+        &arc(0.2 * l, 1e-3),
+        vec![on_arc(0.5)],
+        &tol,
+    );
+    assert!(kept.is_empty(), "{} kept", kept.len());
+    let half = 0.5 * (1e-4f64 / 1e-3).sqrt();
+    let kept = drop_grazes(
+        (Some(&s), &rim()),
+        &arc(-1e-4, 1e-3),
+        vec![on_arc(0.5 - half)],
+        &tol,
+    );
+    assert_eq!(kept.len(), 1);
 }

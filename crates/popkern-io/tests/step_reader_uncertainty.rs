@@ -10,7 +10,7 @@ use popkern_io::{StepImportOptions, import_step};
 
 const CUBE: &str = include_str!("fixtures/cube.step");
 
-/// The mapping allowance the import reported (mm), or `None` when it
+/// The mapping allowance the import reported (metres), or `None` when it
 /// kept the default; the body tolerance is always the default.
 fn linear_tolerance(text: &str) -> Option<f64> {
     let imported = import_step(text.as_bytes(), &StepImportOptions::default()).expect("import");
@@ -31,7 +31,7 @@ fn linear_tolerance(text: &str) -> Option<f64> {
     imported.diagnostics.entries().iter().find_map(|e| {
         e.message
             .strip_prefix("trim allowance widened to the file's uncertainty ")?
-            .trim_end_matches(" mm")
+            .trim_end_matches(" m")
             .parse::<f64>()
             .ok()
     })
@@ -48,7 +48,8 @@ fn a_looser_file_uncertainty_is_the_import_tolerance() {
     let text = with_uncertainty(
         "#402 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-03), #401, 'tolerance');",
     );
-    assert!((linear_tolerance(&text).expect("loosened") - 1e-3).abs() < 1e-15);
+    // 1e-3 mm.
+    assert!((linear_tolerance(&text).expect("loosened") - 1e-6).abs() < 1e-18);
 }
 
 #[test]
@@ -74,23 +75,24 @@ fn an_angular_uncertainty_is_not_a_length() {
              #402 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(2.0E-03), #401, 'tolerance');",
             1,
         );
-    assert!((linear_tolerance(&text).expect("loosened") - 2e-3).abs() < 1e-15);
+    // 2e-3 mm.
+    assert!((linear_tolerance(&text).expect("loosened") - 2e-6).abs() < 1e-18);
 }
 
 #[test]
 fn an_uncertainty_in_another_length_unit_is_converted() {
-    // 1e-6 metre = 1e-3 mm.
+    // 1e-6 metre, declared against a millimetre file.
     let text = with_uncertainty(
         "#406 = (LENGTH_UNIT() NAMED_UNIT(#400) SI_UNIT($, .METRE.));\n\
          #402 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-06), #406, 'tolerance');",
     );
-    assert!((linear_tolerance(&text).expect("loosened") - 1e-3).abs() < 1e-12);
+    assert!((linear_tolerance(&text).expect("loosened") - 1e-6).abs() < 1e-18);
 }
 
-/// The cube with edge E0's line moved 1e-5 off both its vertices (and
-/// off one of its faces by as much).
+/// The cube with edge E0's line moved 1e-4 mm (ten resolutions) off both
+/// its vertices (and off one of its faces by as much).
 fn cube_with_an_edge_off_its_vertices(uncertainty: &str) -> String {
-    cube_with_an_edge_moved(uncertainty, "1.0E-05")
+    cube_with_an_edge_moved(uncertainty, "1.0E-04")
 }
 
 /// The cube with edge E0's line moved `offset` off its vertices and
@@ -156,15 +158,33 @@ fn a_face_off_its_edges_within_the_file_precision_meshes_watertight() {
         // Faces carry no tolerance (docs/decisions/2026-12-09-tolerance-
         // ordering.md): the miss is on the rim edges and their vertices.
         assert!(solid.faces.values().all(|f| f.tolerance.is_none()));
+        // The miss is absorbed: recorded on the rims, or (at the 1e-8
+        // resolution) the rims rebuilt on the cylinder, every edge then
+        // within the resolution of its faces.
+        let recorded = solid
+            .edges
+            .values()
+            .any(|e| e.tolerance.is_some_and(|t| t >= miss * 1e-3 * 0.99));
+        let held = solid
+            .edges
+            .keys()
+            .all(|e| solid.measure_edge_deviation(e) <= solid.tolerance.linear());
         assert!(
+            recorded || held,
+            "miss {miss}: the miss is absorbed on the rims ({:?}; deviations {:?})",
+            imported.diagnostics.entries(),
             solid
                 .edges
-                .values()
-                .any(|e| e.tolerance.is_some_and(|t| t >= miss * 0.99)),
-            "miss {miss}: the miss is recorded on the rims"
+                .keys()
+                .map(|e| solid.measure_edge_deviation(e))
+                .collect::<Vec<_>>()
         );
-        let mesh = popkern_mesh::tessellate(solid, &popkern_mesh::TessellationOptions::default())
-            .expect("mesh");
+        // A 0.005 mm chord: the file is a millimetre part.
+        let options = popkern_mesh::TessellationOptions {
+            chord_height: 5e-6,
+            ..Default::default()
+        };
+        let mesh = popkern_mesh::tessellate(solid, &options).expect("mesh");
         assert_eq!(
             popkern_mesh::welded_open_edges(&mesh),
             0,
@@ -184,7 +204,8 @@ fn a_face_off_its_edges_within_the_file_precision_meshes_watertight() {
                     / 6.0
             })
             .sum();
-        let exact = 2.0 * std::f64::consts::PI;
+        // The file is in millimetres; the kernel holds metres.
+        let exact = 2.0 * std::f64::consts::PI * 1e-9;
         assert!(
             (volume.abs() - exact).abs() < 1e-2 * exact,
             "miss {miss}: volume {volume}"
@@ -214,7 +235,7 @@ fn a_face_off_its_edges_beyond_the_file_precision_records_nothing() {
 
 #[test]
 fn the_same_gap_beyond_the_file_precision_is_not_absorbed() {
-    // Written to 1e-6, a 1e-5 gap is a defect: nothing records it.
+    // Written to 1e-6 mm, a 1e-4 mm gap is a defect: nothing records it.
     let text = cube_with_an_edge_off_its_vertices("1.0E-06");
     let imported = import_step(text.as_bytes(), &StepImportOptions::default()).expect("import");
     let solid = imported
@@ -239,14 +260,15 @@ fn the_imported_document_keeps_the_files_uncertainty() {
         "#402 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(2.5E-04), #401, 'tolerance');",
     );
     let imported = import_step(text.as_bytes(), &StepImportOptions::default()).expect("import");
-    assert!((imported.document.units.context.uncertainty - 2.5e-4).abs() < 1e-15);
+    // 2.5e-4 mm, held in metres.
+    assert!((imported.document.units.context.uncertainty - 2.5e-7).abs() < 1e-18);
     for shape in imported
         .document
         .products
         .iter()
         .flat_map(|p| p.shapes.iter())
     {
-        assert!((shape.context.uncertainty - 2.5e-4).abs() < 1e-15);
+        assert!((shape.context.uncertainty - 2.5e-7).abs() < 1e-18);
     }
     // And an export of it declares what the file did.
     let out = popkern_io::export_step(
@@ -256,7 +278,7 @@ fn the_imported_document_keeps_the_files_uncertainty() {
     .expect("export");
     let out = String::from_utf8(out).expect("text");
     assert!(
-        out.contains("LENGTH_MEASURE(2.5E-4)") || out.contains("LENGTH_MEASURE(0.00025)"),
+        out.contains("LENGTH_MEASURE(2.5E-7)") || out.contains("LENGTH_MEASURE(0.00000025)"),
         "{}",
         out.lines()
             .find(|l| l.contains("UNCERTAINTY"))

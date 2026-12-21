@@ -140,7 +140,7 @@ fn tube_source(radii: &[f64], height: f64) -> String {
     vknots.extend([1.0, 1.0, 1.0]);
     let vk: Vec<String> = vknots.iter().map(|k| format!("{k:.6}")).collect();
     format!(
-        r#"let m = model();
+        r#"let m = model(#{{ unit: `m` }});
 let w = sqrt(0.5);
 let ci = [[1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [-1.0, 1.0], [-1.0, 0.0], [-1.0, -1.0], [0.0, -1.0], [1.0, -1.0], [1.0, 0.0]];
 let cw = [1.0, w, 1.0, w, 1.0, w, 1.0, w, 1.0];
@@ -203,7 +203,7 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
             let (r1, r2, h) = (1.0 + 0.2 * k, 0.5 + 0.1 * k, 1.6 + 0.3 * k);
             let b = script(
                 &format!(
-                    "let m = model();\nm.profile(xz()).path(0.0, 0.0).line_to({r1}, 0.0).line_to({r2}, {h})\
+                    "let m = model(#{{ unit: `m` }});\nm.profile(xz()).path(0.0, 0.0).line_to({r1}, 0.0).line_to({r2}, {h})\
                      .line_to(0.0, {h}).close().sketch(\"frustum\")\
                      .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\nm"
                 ),
@@ -215,7 +215,7 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
             let h = 2.0 + 0.4 * k;
             let b = script(
                 &format!(
-                    "let m = model();\nm.profile(xz()).path(0.0, 0.0).line_to(0.9, 0.0)\
+                    "let m = model(#{{ unit: `m` }});\nm.profile(xz()).path(0.0, 0.0).line_to(0.9, 0.0)\
                      .spline_to([[{a}, {h1}], [{b}, {h2}], [0.6, {h}]], #{{}})\
                      .line_to(0.0, {h}).close().sketch(\"vase\")\
                      .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle());\nm",
@@ -238,7 +238,7 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
             let s = [1.0, 1.0 + 0.15 * k, 0.85 + 0.1 * k];
             script(
                 &format!(
-                    "{BALL_NET}\nlet m = model();\nlet b = ball_net({r}, [{}, {}, {}]);\n\
+                    "{BALL_NET}\nlet m = model(#{{ unit: `m` }});\nlet b = ball_net({r}, [{}, {}, {}]);\n\
                      m.sheet_nurbs(b.net, #{{ degree: [2, 2], weights: b.weights,\n\
                      knots: [[0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 1.0, 1.0]] }});\nm",
                     s[0], s[1], s[2]
@@ -250,7 +250,7 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
             let a = 2.0 + 0.3 * k;
             let b = script(
                 &format!(
-                    r#"let m = model();
+                    r#"let m = model(#{{ unit: `m` }});
 let z = [[1.2, 1.5, 1.6, 1.3], [1.4, 2.2, 2.0, 1.5], [1.3, 2.1, 2.4, 1.6], [1.1, 1.4, 1.6, 1.4]];
 let net = [];
 for i in 0..4 {{ let row = []; for j in 0..4 {{ row.push([{a} * i / 3.0 - {a} / 2.0, {a} * j / 3.0 - {a} / 2.0, z[i][j] * {s}]); }} net.push(row); }}
@@ -272,7 +272,7 @@ m"#,
             };
             script(
                 &format!(
-                    "let m = model();\nlet b = m.box({x}, {y}, {z}, #{{ at: [-{x} / 2.0, -{y} / 2.0, -{z} / 2.0] }});\n\
+                    "let m = model(#{{ unit: `m` }});\nlet b = m.box({x}, {y}, {z}, #{{ at: [-{x} / 2.0, -{y} / 2.0, -{z} / 2.0] }});\n\
                      b.fillet(edges(), {r}{g2});\nm"
                 ),
                 if kind == Kind::G {

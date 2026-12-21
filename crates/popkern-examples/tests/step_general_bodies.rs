@@ -63,9 +63,12 @@ fn region_volumes(body: &BRep) -> Vec<f64> {
     v
 }
 
+/// `want` is in the fixtures' mm³; `ours` (the kernel's, and OCC's read
+/// in metres) in m³.
 fn assert_volumes(name: &str, ours: &[f64], want: &[f64]) {
     assert_eq!(ours.len(), want.len(), "{name}: {ours:?} vs {want:?}");
     for (o, w) in ours.iter().zip(want) {
+        let w = w * 1e-9;
         let gap = (o - w).abs() / w;
         assert!(gap < 1e-6, "{name}: {o} vs {w} ({gap:.2e})");
     }

@@ -270,6 +270,7 @@ impl Body {
             reason: "no group selected an edge".into(),
         })?;
         check_end_setbacks(&recipe, &edges)?;
+        setbacks_to_si(&mut recipe, unit);
         let feature = Feature::Fillet {
             edges,
             radius,
@@ -421,6 +422,17 @@ impl Body {
             angle: Body::bind(model, "angle", &angle.into(), Unit::Degrees)?,
         };
         self.record(model, Feature::Transform { motion }, label, records)
+    }
+}
+
+/// A recipe's literal setbacks, written in the model's unit, in the
+/// kernel's metres (the radius binds through the parameter table).
+pub(crate) fn setbacks_to_si(recipe: &mut FilletRecipeDesc, unit: Unit) {
+    if let Some(s) = recipe.setback.as_mut() {
+        *s = unit.to_si(*s);
+    }
+    for group in &mut recipe.end_setbacks {
+        group.distance = unit.to_si(group.distance);
     }
 }
 

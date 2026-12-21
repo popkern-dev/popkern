@@ -7,7 +7,7 @@
 
 use popkern_rhai::ScriptHost;
 
-const BOX: &str = "let m = model();\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\n";
+const BOX: &str = "let m = model(#{ unit: `m` });\nlet b = m.profile(xy()).rect(10.0, 8.0).sketch(\"box\").extrude(blind(6.0));\n";
 
 fn served_volume(source: &str) -> Result<f64, String> {
     let mut host = ScriptHost::with_options(Default::default());

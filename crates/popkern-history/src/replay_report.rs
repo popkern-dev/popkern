@@ -99,6 +99,10 @@ pub(crate) struct ReplayRangeOutput {
 pub struct ReplayReport {
     /// One report per executed (or suppressed) feature, timeline order.
     pub features: Vec<FeatureReport>,
+    /// The document's stored lengths were rescaled when it was opened
+    /// (a document saved before the kernel held metres), and how.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub length_migration: Option<crate::document_migration::LengthMigration>,
 }
 
 impl ReplayReport {

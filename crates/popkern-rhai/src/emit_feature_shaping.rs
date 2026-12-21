@@ -94,7 +94,7 @@ fn spelling(
                     let unit = model.length_unit();
                     format!(
                         "plane_at({}, {})",
-                        vec3(origin.map(|c| unit.from_si(c))),
+                        vec3(origin.map(|c| crate::emit_spelling::display_value(unit, c))),
                         vec3(*normal)
                     )
                 }

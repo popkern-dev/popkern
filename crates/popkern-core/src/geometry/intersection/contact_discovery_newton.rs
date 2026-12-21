@@ -7,6 +7,10 @@ use crate::geometry::Point3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_math::PortableMath;
 
+/// A warm foot within this fraction of the resolution of converged is
+/// kept (see `Walk::warm`).
+const WARM_FOOT_SLACK: f64 = 1e-3;
+
 /// Damped Newton on `∇g = 0` from `seed`, derivatives by central
 /// differences of step `h` (parameter units), kept inside `w`; the point
 /// reached is polished with the gradient's fourth-order stencil.
@@ -252,8 +256,15 @@ impl Walk<'_> {
         let r = p - s2.point_at(near.0, near.1);
         let n = s2.normal_at(near.0, near.1).normalized()?;
         let tangential = (r - n * r.dot(&n)).length();
-        let converged = r.length() <= bound * (1.0 + 1e-9) + 1e-300
-            && (tangential <= 1e-9 * bound + 1e-300 || edge_foot_stationary(s2, near, r, bound));
+        // Both tests allow a thousandth of the resolution: at a contact
+        // the bound falls to the stencil's step, a billionth of which is
+        // under the last bit of a point a metre out, no foot passed and
+        // every reading fell to the cold projection (0.1 s a contact
+        // search, a pyramid's apex scan hours). A foot that far off along
+        // the surface misreads the gap only to second order.
+        let slack = WARM_FOOT_SLACK * crate::resolution::LINEAR;
+        let converged = r.length() <= bound * (1.0 + 1e-9) + slack
+            && (tangential <= 1e-9 * bound + slack || edge_foot_stationary(s2, near, r, bound));
         if !converged {
             return None;
         }

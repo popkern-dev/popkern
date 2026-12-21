@@ -111,7 +111,8 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         // tolerance it accepted OCC's 2e-3 pcurves over exact rebuilt ones
         // (offset_bracket: seven seams G0 -> open). A file never sets the
         // resolution (docs/architecture/fixed-resolution.md).
-        let default_linear = Tolerance::default().linear() / units.mm_per_length;
+        let kernel_per_length = units.mm_per_length * crate::step::mapping::units::KERNEL_PER_MM;
+        let default_linear = Tolerance::default().linear() / kernel_per_length;
         // The file's declared uncertainty (file units), kept for the
         // document's context (tolerant-modeling-foundations T5).
         let file_uncertainty =
@@ -122,8 +123,8 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
                 Phase::MapTopology,
                 None,
                 format!(
-                    "trim allowance widened to the file's uncertainty {:.2e} mm",
-                    allowance * units.mm_per_length
+                    "trim allowance widened to the file's uncertainty {:.2e} m",
+                    allowance * kernel_per_length
                 ),
             );
         }
@@ -294,7 +295,7 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
             roots = vec![products.len() - 1];
         }
 
-        crate::step::mapping::units::convert_lengths_to_mm(
+        crate::step::mapping::units::convert_lengths_to_kernel(
             &mut products,
             units.mm_per_length,
             &mut log,
@@ -313,11 +314,11 @@ pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImpor
         }
 
         // The file's representation context survives import: its declared
-        // uncertainty (in millimetres, as the document's lengths) on every
+        // uncertainty (in kernel units, as the document's lengths) on every
         // shape and the document, so an export of the document declares what
         // the file did (tolerant-modeling-foundations T5).
         let mut units_context = UnitContext::default();
-        if let Some(u) = file_uncertainty.map(|u| u * units.mm_per_length) {
+        if let Some(u) = file_uncertainty.map(|u| u * kernel_per_length) {
             units_context.context.uncertainty = u;
             for product in &mut products {
                 for shape in &mut product.shapes {

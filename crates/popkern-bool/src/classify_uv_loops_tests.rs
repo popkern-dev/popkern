@@ -46,10 +46,14 @@ fn a_hole_rim_tells_inside_beyond_the_tolerance_from_on_the_rim() {
     };
     // Two tolerances inside the rim: in the hole, though the rim's
     // polygon chords (sagitta 3.6e-3 at 64 stations) pass outside it.
-    assert_eq!(side_at(3.0 - 2e-6), (Some(LoopSide::Inside), Some(true)));
-    assert_eq!(side_at(3.0 - 0.5e-6), (Some(LoopSide::OnRim), Some(true)));
-    assert_eq!(side_at(3.0 + 0.5e-6), (Some(LoopSide::OnRim), Some(true)));
-    assert_eq!(side_at(3.0 + 2e-6), (Some(LoopSide::Outside), Some(false)));
+    let l = popkern_core::resolution::LINEAR;
+    assert_eq!(side_at(3.0 - 2.0 * l), (Some(LoopSide::Inside), Some(true)));
+    assert_eq!(side_at(3.0 - 0.5 * l), (Some(LoopSide::OnRim), Some(true)));
+    assert_eq!(side_at(3.0 + 0.5 * l), (Some(LoopSide::OnRim), Some(true)));
+    assert_eq!(
+        side_at(3.0 + 2.0 * l),
+        (Some(LoopSide::Outside), Some(false))
+    );
     assert_eq!(side_at(1.0), (Some(LoopSide::Inside), Some(true)));
     assert_eq!(side_at(5.0), (Some(LoopSide::Outside), Some(false)));
 }
@@ -94,8 +98,9 @@ fn a_straight_hole_rim_is_on_the_rim_within_the_tolerance() {
     for (x, y) in [(0.5, 1.0), (1.0, 0.5), (1.5, 1.2), (0.7, 1.5), (0.5, 0.5)] {
         assert_eq!(side_at(x, y), Some(LoopSide::OnRim), "({x}, {y})");
     }
-    assert_eq!(side_at(0.5 + 0.5e-6, 1.0), Some(LoopSide::OnRim));
-    assert_eq!(side_at(0.5 + 2e-6, 1.0), Some(LoopSide::Inside));
-    assert_eq!(side_at(0.5 - 2e-6, 1.0), Some(LoopSide::Outside));
+    let l = popkern_core::resolution::LINEAR;
+    assert_eq!(side_at(0.5 + 0.5 * l, 1.0), Some(LoopSide::OnRim));
+    assert_eq!(side_at(0.5 + 2.0 * l, 1.0), Some(LoopSide::Inside));
+    assert_eq!(side_at(0.5 - 2.0 * l, 1.0), Some(LoopSide::Outside));
     assert_eq!(side_at(1.0, 1.0), Some(LoopSide::Inside));
 }

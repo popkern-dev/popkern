@@ -201,7 +201,7 @@ pub fn cases() -> Vec<Case> {
                 area: 600.0 + 100.0 * PI,
             }),
             turns: ball_turns(1, (5.0, 5.0, 5.0)),
-            status: Status::Gate,
+            status: Status::Target("PK-1428"),
             general_status: Status::Gate,
         },
         // A ball resting on the cube's top face from outside.

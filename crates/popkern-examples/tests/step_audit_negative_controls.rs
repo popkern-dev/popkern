@@ -24,23 +24,27 @@ use popkern_part::prelude::*;
 
 /// Native samples must lie on the re-imported surface to this
 /// distance: the export writes coordinates at full `f64` precision, so
-/// only the importer's linear tolerance separates the two.
-const GEOMETRY_TOL: f64 = 1.0e-6;
+/// only the importer's linear tolerance separates the two (the kernel's
+/// 1e-8 m resolution, with room for the fit).
+const GEOMETRY_TOL: f64 = 1.0e-7;
+
+/// A millimetre: the plate is drawn in millimetres, the kernel holds metres.
+const MM: f64 = 1e-3;
 /// Samples per trim-box side for the geometry gate.
 const GRID: usize = 9;
 
 fn native_plate() -> Part {
     Profile::on(Plane::XY)
-        .rect(60.0, 40.0)
-        .extrude(8.0)
+        .rect(60.0 * MM, 40.0 * MM)
+        .extrude(8.0 * MM)
         .unwrap_or_else(|e| panic!("plate: {e:?}"))
         .fillet_with(
-            |recipe| recipe.radius(3.0).conic(0.35),
+            |recipe| recipe.radius(3.0 * MM).conic(0.35),
             |e| {
                 e.straight()
                     .direction(Dir::X)
-                    .chord_length_between(55.0, 65.0)
-                    .at_height(8.0)
+                    .chord_length_between(55.0 * MM, 65.0 * MM)
+                    .at_height(8.0 * MM)
             },
         )
         .unwrap_or_else(|e| panic!("fillet: {e:?}"))
@@ -149,7 +153,8 @@ fn splice(text: &str, (start, end): (usize, usize), body: &str) -> String {
     format!("{}{}{}", &text[..start], body, &text[end..])
 }
 
-/// One vertex's `CARTESIAN_POINT` x coordinate shifted by 0.5.
+/// One vertex's `CARTESIAN_POINT` x coordinate shifted by half a
+/// millimetre (the file is in metres).
 fn corrupt_coordinate(text: &str) -> Option<String> {
     let vp = text.find("=VERTEX_POINT('',#")? + "=VERTEX_POINT('',#".len();
     let id: String = text[vp..]
@@ -158,7 +163,7 @@ fn corrupt_coordinate(text: &str) -> Option<String> {
         .collect();
     let (start, end) = span_after(text, &format!("#{id}=CARTESIAN_POINT"), "('',(", ",")?;
     let x: f64 = text[start..end].trim().parse().ok()?;
-    Some(splice(text, (start, end), &format!("{:?}", x + 0.5)))
+    Some(splice(text, (start, end), &format!("{:?}", x + 0.5 * MM)))
 }
 
 /// The first rational surface's middle-row interior weight doubled.

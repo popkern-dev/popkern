@@ -355,22 +355,26 @@ fn march_tangent_during_march_robust_handler_recovers() {
 /// at -inf rather than the start this loop ends open).
 #[test]
 fn a_long_loop_closes_rather_than_reading_its_departure_as_an_orbit() {
+    // The scene at 2^-7 (exact): at the old 1e-6 its kilometre loop took
+    // 1e5 samples, at the metre kernel's 1e-8 1e6 (past the march's cap);
+    // scaled, it is the same march (scale covariance).
+    let k = 1.0 / 128.0;
     let cylinder = SurfaceGeometry::Cylinder {
         origin: Point3::new(0.0, 0.0, 0.0),
         axis: Vec3::new(0.0, 0.0, 1.0),
-        radius: 200.0,
+        radius: 200.0 * k,
     };
     let plane = SurfaceGeometry::Plane {
-        origin: Point3::new(0.0, 0.0, 50.0),
+        origin: Point3::new(0.0, 0.0, 50.0 * k),
         normal: Vec3::new(0.3, 0.0, 1.0).normalized().expect("unit"),
         u_axis: Vec3::new(1.0, 0.0, -0.3).normalized().expect("unit"),
         v_axis: Vec3::new(0.0, 1.0, 0.0),
     };
-    let p = Point3::new(0.0, 200.0, 50.0);
+    let p = Point3::new(0.0, 200.0 * k, 50.0 * k);
     let (u2, v2) = plane.closest_point(&p).expect("plane foot");
     let start = MarchSample {
         u1: std::f64::consts::FRAC_PI_2,
-        v1: 50.0,
+        v1: 50.0 * k,
         u2,
         v2,
         point: p,
@@ -378,10 +382,10 @@ fn a_long_loop_closes_rather_than_reading_its_departure_as_an_orbit() {
     let (samples, is_closed) = march(
         &cylinder,
         (0.0, std::f64::consts::TAU),
-        (-1000.0, 1000.0),
+        (-1000.0 * k, 1000.0 * k),
         &plane,
-        (-1000.0, 1000.0),
-        (-1000.0, 1000.0),
+        (-1000.0 * k, 1000.0 * k),
+        (-1000.0 * k, 1000.0 * k),
         &start,
         &Tolerance::default(),
         &DefaultDegeneracyHandler,

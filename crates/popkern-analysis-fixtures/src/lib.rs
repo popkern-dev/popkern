@@ -20,6 +20,11 @@ use popkern_io::{
 use popkern_part::Part;
 use std::sync::Arc;
 
+/// Metres per millimetre. Fixtures are millimetre parts: their
+/// dimensions are stated in millimetres and built at their real size in
+/// the kernel's metres.
+pub const MM: f64 = 1e-3;
+
 /// Why a fixture could not be built.
 #[derive(Debug, thiserror::Error)]
 pub enum FixtureError {
@@ -98,7 +103,7 @@ pub const FIXTURES: [Fixture; 10] = [
 pub fn hinge_print_in_place_60() -> Result<Vec<u8>, FixtureError> {
     use popkern_hinge::{HingeComponent, HingeKind, HingeParams, hinge_component};
     const NAME: &str = "hinge_print_in_place_60";
-    let params = HingeParams::print_in_place(60.0);
+    let params = HingeParams::print_in_place(60.0 * MM);
     let leaf = |c| {
         hinge_component(HingeKind::PrintInPlace, c, &params, Tolerance::default()).map_err(|e| {
             FixtureError::Kernel {
@@ -151,7 +156,7 @@ fn product(name: &str, children: Vec<AssemblyChild>, solids: Vec<BRep>) -> StepP
 pub fn assembly_two_dimples() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "assembly_two_dimples";
     let part = block_dimple()?;
-    let turned = Transform3::translation(30.0, 5.0, 0.0)
+    let turned = Transform3::translation(30.0 * MM, 5.0 * MM, 0.0)
         .compose(&Transform3::rotation_z(std::f64::consts::FRAC_PI_2));
     let child = |transform, name: &str| AssemblyChild {
         product_index: 1,
@@ -186,14 +191,15 @@ pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "two_boxes_one_body";
     let a = cube_10(NAME)?;
     let b = kernel(NAME, BRep::unit_cube(Tolerance::default()))?;
-    let b = kernel(NAME, b.transform(&Transform3::scale_uniform(2.0)))?;
+    let b = kernel(NAME, b.transform(&Transform3::scale_uniform(2.0 * MM)))?;
     let b = Part::from_brep(b, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
         detail: e.to_string(),
     })?;
     let b = kernel(
         NAME,
-        b.brep().transform(&Transform3::translation(15.0, 0.0, 0.0)),
+        b.brep()
+            .transform(&Transform3::translation(15.0 * MM, 0.0, 0.0)),
     )?;
     let body = kernel(NAME, popkern_bool::concatenate_solids(a, b))?;
     let part =
@@ -217,7 +223,10 @@ fn kernel<T, E: std::fmt::Display>(
 /// A 10 mm cube at the origin.
 fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
     let cube = kernel(fixture, BRep::unit_cube(Tolerance::default()))?;
-    kernel(fixture, cube.transform(&Transform3::scale_uniform(10.0)))
+    kernel(
+        fixture,
+        cube.transform(&Transform3::scale_uniform(10.0 * MM)),
+    )
 }
 
 fn subtract(fixture: &'static str, a: BRep, b: BRep) -> Result<Part, FixtureError> {
@@ -244,10 +253,13 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
     const NAME: &str = "block_two_bores";
     let mut body = cube_10(NAME)?;
     for x in [2.5, 7.5] {
-        let drill = kernel(NAME, BRep::cylinder(1.5, 20.0, Tolerance::default()))?;
         let drill = kernel(
             NAME,
-            drill.transform(&Transform3::translation(x, 5.0, -5.0)),
+            BRep::cylinder(1.5 * MM, 20.0 * MM, Tolerance::default()),
+        )?;
+        let drill = kernel(
+            NAME,
+            drill.transform(&Transform3::translation(x * MM, 5.0 * MM, -5.0 * MM)),
         )?;
         body = subtract(NAME, body, drill)?.brep().clone();
     }
@@ -262,20 +274,22 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
 /// spherical face.
 pub fn block_dimple() -> Result<Part, FixtureError> {
     const NAME: &str = "block_dimple";
-    let sphere = kernel(NAME, BRep::sphere(3.0, Tolerance::default()))?;
+    let sphere = kernel(NAME, BRep::sphere(3.0 * MM, Tolerance::default()))?;
     let sphere = kernel(
         NAME,
-        sphere.transform(&Transform3::translation(5.0, 5.0, 11.0)),
+        sphere.transform(&Transform3::translation(5.0 * MM, 5.0 * MM, 11.0 * MM)),
     )?;
     subtract(NAME, cube_10(NAME)?, sphere)
 }
 
-/// The polygon `outline` on the XY plane extruded by `depth` along +z.
+/// The polygon `outline` on the XY plane extruded by `depth` along +z
+/// (millimetres).
 fn prism(fixture: &'static str, outline: &[(f64, f64)], depth: f64) -> Result<Part, FixtureError> {
     use popkern_part::{Plane, Profile};
+    let outline: Vec<(f64, f64)> = outline.iter().map(|&(x, y)| (x * MM, y * MM)).collect();
     part_op(
         fixture,
-        Profile::on(Plane::XY).polygon(outline).extrude(depth),
+        Profile::on(Plane::XY).polygon(&outline).extrude(depth * MM),
     )
 }
 
@@ -365,11 +379,12 @@ pub fn stepped_bar_with(fixture: &'static str, bar: &SteppedBar) -> Result<Part,
     let part = prism(fixture, &outline, bar.thickness)?;
     part_op(
         fixture,
-        part.fillet(bar.radius, |e| {
+        part.fillet(bar.radius * MM, |e| {
             e.straight()
                 .direction(popkern_part::Dir::Z)
                 .filter(move |i| {
-                    (i.midpoint.x - x0).abs() < 1e-6 && (i.midpoint.y.abs() - n).abs() < 1e-6
+                    (i.midpoint.x - x0 * MM).abs() < 1e-6 * MM
+                        && (i.midpoint.y.abs() - n * MM).abs() < 1e-6 * MM
                 })
         }),
     )
@@ -389,6 +404,7 @@ pub fn u_notch_bar(
     thickness: f64,
 ) -> Result<Part, FixtureError> {
     use popkern_part::{Plane, Profile};
+    let (big_d, radius, length, thickness) = (big_d * MM, radius * MM, length * MM, thickness * MM);
     let (w, c) = (0.5 * big_d, 0.5 * length);
     // Sketched with an arc (an exact cylinder after extrusion): a
     // boolean cut leaves the cylinder's seam on the bar face, which the
@@ -397,8 +413,8 @@ pub fn u_notch_bar(
         .path(0.0, -w)
         .line_to(length, -w)
         .line_to(length, 0.0)
-        .line_to(length + 1.0, 0.0)
-        .line_to(length + 1.0, w)
+        .line_to(length + MM, 0.0)
+        .line_to(length + MM, w)
         .line_to(c + radius, w)
         .arc_to((c, w - radius), (c - radius, w))
         .line_to(0.0, w)

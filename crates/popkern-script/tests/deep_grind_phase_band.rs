@@ -105,7 +105,7 @@ fn coil_band_cut_volume(plane_z: f64) -> f64 {
 }
 
 fn grind_serves_watertight(z: f64) {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let z_axis = AxisSpec::Literal {
         origin: [0.0, 0.0, 0.0],
         direction: [0.0, 0.0, 1.0],

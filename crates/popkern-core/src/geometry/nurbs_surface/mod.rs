@@ -5,6 +5,7 @@ use crate::geometry::surface::SurfaceEval;
 use crate::geometry::{Point3, Vec3};
 use serde::{Deserialize, Serialize};
 
+pub mod boundary_conform;
 mod degree_and_split;
 mod eval_derivs;
 mod iso_curve;

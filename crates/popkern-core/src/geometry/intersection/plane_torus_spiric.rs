@@ -44,7 +44,11 @@ use super::plane_torus_spiric_frame::SpiricFrame;
 /// (always failing the half-tolerance gate) while 513 reaches ~1e-8,
 /// so a 129 rung only wasted a fit per loop. 2049 is the last resort
 /// for small-feature pcurve accuracy (fit control points cap at 200).
-const BRANCH_SAMPLES: [usize; 3] = [513, 1025, 2049];
+// A waist a few resolutions from a saddle narrows with the root of
+// the offset: at the metre kernel's 1e-8 ten times narrower than at
+// 1e-6, so the doubling runs on to 32769 (rare: only a section the
+// coarser samples cannot fit gets there).
+const BRANCH_SAMPLES: [usize; 7] = [513, 1025, 2049, 4097, 8193, 16385, 32769];
 
 /// Solve the general-position plane×torus intersection. `swapped` =
 /// the torus is operand 1. Returns `None` only when fitting or

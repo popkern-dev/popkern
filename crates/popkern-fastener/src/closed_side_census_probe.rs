@@ -11,7 +11,9 @@ mod tests {
     use popkern_core::validation::MaterialSense;
 
     fn extruded_shank(tol: Tolerance) -> BRep {
-        let spec = crate::spec::ThreadSpec::parse("M6").expect("M6");
+        let spec = crate::spec::ThreadSpec::parse("M6")
+            .expect("M6")
+            .in_length_unit(1.0);
         crate::engine::extrude_shape(
             popkern_sketch::ProfileShape::Circle {
                 radius: spec.major_diameter() / 2.0,
@@ -72,7 +74,9 @@ mod tests {
     #[ignore = "PK-478 E1 exploration dump — run by hand when revising the sense-aware-merge design"]
     fn e1_census_dump() {
         let tol = Tolerance::default();
-        let spec = crate::spec::ThreadSpec::parse("M6").expect("M6");
+        let spec = crate::spec::ThreadSpec::parse("M6")
+            .expect("M6")
+            .in_length_unit(1.0);
         let shank = extruded_shank(tol);
         let mut reversed = shank.clone();
         reversed.reverse_body_orientation();
@@ -103,7 +107,9 @@ mod tests {
     #[ignore = "PK-478 stage-1 lie census — run by hand"]
     fn canonical_forward_lie_census() {
         let tol = Tolerance::default();
-        let spec = crate::spec::ThreadSpec::parse("M6").expect("M6");
+        let spec = crate::spec::ThreadSpec::parse("M6")
+            .expect("M6")
+            .in_length_unit(1.0);
         let shank = extruded_shank(tol);
         let mut reversed = shank.clone();
         reversed.reverse_body_orientation();
@@ -149,7 +155,9 @@ mod tests {
     fn blend_tip_rim_audits_canonical_clean() {
         use popkern_core::validation::CanonicalForwardState;
         let tol = Tolerance::default();
-        let spec = crate::spec::ThreadSpec::parse("M6").expect("M6");
+        let spec = crate::spec::ThreadSpec::parse("M6")
+            .expect("M6")
+            .in_length_unit(1.0);
         let shank = extruded_shank(tol);
         let chamfered = crate::builders::tip_chamfer(&shank, &spec, 4.0, tol).expect("chamfer");
         let violations = chamfered

@@ -3,10 +3,9 @@ use super::*;
 use crate::geometry::Point3;
 use crate::tolerance::Tolerance;
 
-#[test]
-fn parabola_crosses_horizontal_line() {
-    // Quadratic Bezier (parabola) and horizontal line at y=0.5
-    let c1 = NurbsCurve {
+/// The parabola y = 2t(1 - t) of a quadratic Bézier arch.
+fn arch() -> NurbsCurve {
+    NurbsCurve {
         degree: 2,
         knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0],
         control_points: vec![
@@ -15,30 +14,51 @@ fn parabola_crosses_horizontal_line() {
             Point3::new(1.0, 0.0, 0.0),
         ],
         weights: vec![1.0, 1.0, 1.0],
-    };
-    let c2 = NurbsCurve {
+    }
+}
+
+fn level_line(y: f64) -> NurbsCurve {
+    NurbsCurve {
         degree: 1,
         knots: vec![0.0, 0.0, 1.0, 1.0],
-        control_points: vec![Point3::new(0.0, 0.5, 0.0), Point3::new(1.0, 0.5, 0.0)],
+        control_points: vec![Point3::new(0.0, y, 0.0), Point3::new(1.0, y, 0.0)],
         weights: vec![1.0, 1.0],
-    };
-    let result = intersect_nurbs_nurbs(&c1, (0.0, 1.0), &c2, (0.0, 1.0), &Tolerance::default());
-    // Parabola y = 2t(1-t) crosses y=0.5 at 2 points
-    assert!(
-        result.len() >= 2,
-        "Expected at least 2 intersections, got {}",
-        result.len()
-    );
-
-    // Verify invariant: points lie on both curves
-    for r in &result {
-        if let CurveIntersection::Point { point, t1, t2 } = r {
-            let p1 = c1.point_at(*t1);
-            let p2 = c2.point_at(*t2);
-            assert!(p1.distance_to(&p2) < 1e-6, "Invariant: points don't match");
-            assert!(p1.distance_to(point) < 1e-6);
-        }
     }
+}
+
+#[test]
+fn parabola_crosses_horizontal_line() {
+    // y = 2t(1 - t) = 0.25 at t = (1 ± √0.5) / 2.
+    let (c1, c2) = (arch(), level_line(0.25));
+    let result = intersect_nurbs_nurbs(&c1, (0.0, 1.0), &c2, (0.0, 1.0), &Tolerance::default());
+    let roots = [(1.0 - 0.5f64.sqrt()) / 2.0, (1.0 + 0.5f64.sqrt()) / 2.0];
+    assert_eq!(result.len(), 2, "two crossings: {result:?}");
+    for (r, want) in result.iter().zip(roots) {
+        let CurveIntersection::Point { point, t1, t2 } = r else {
+            panic!("a crossing is a point: {r:?}");
+        };
+        assert!((t1 - want).abs() < 1e-8, "t1 {t1} vs {want}");
+        let (p1, p2) = (c1.point_at(*t1), c2.point_at(*t2));
+        assert!(p1.distance_to(&p2) < 1e-8, "Invariant: points don't match");
+        assert!(p1.distance_to(point) < 1e-8);
+    }
+}
+
+/// The line y = 0.5 touches the arch at its apex: one hit, at the touch.
+/// Hits stopped anywhere along the touch's in-tolerance stretch are
+/// polished onto it, never read as two crossings.
+#[test]
+fn parabola_touches_horizontal_line_at_its_apex() {
+    let (c1, c2) = (arch(), level_line(0.5));
+    let result = intersect_nurbs_nurbs(&c1, (0.0, 1.0), &c2, (0.0, 1.0), &Tolerance::default());
+    assert_eq!(result.len(), 1, "one touch: {result:?}");
+    let CurveIntersection::Point { point, .. } = &result[0] else {
+        panic!("a touch is a point: {:?}", result[0]);
+    };
+    assert!(
+        point.distance_to(&Point3::new(0.5, 0.5, 0.0)) < 1e-6,
+        "{point:?}"
+    );
 }
 
 #[test]

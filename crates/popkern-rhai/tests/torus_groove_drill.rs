@@ -32,7 +32,7 @@ fn groove_script(drill_z: Option<f64>) -> String {
     };
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).circle(0.3).sketch("cyl").extrude(blind(0.6));
 let groove = m.tool(|t| t.profile(xz()).circle(0.05).at(0.32, 0.3).sketch("ring")
     .revolve(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), full_circle()));

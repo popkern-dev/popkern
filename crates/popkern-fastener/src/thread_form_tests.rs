@@ -6,7 +6,7 @@ use super::spec::ThreadSpec;
 use super::thread_form::{external_groove, internal_bore_radius, internal_ridge};
 
 fn m6() -> ThreadSpec {
-    ThreadSpec::parse("M6").expect("M6")
+    ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0)
 }
 
 #[test]
@@ -112,7 +112,9 @@ fn multi_start_widens_the_self_adjacency_budget() {
     // A two-start thread doubles the lead: a profile that would
     // overlap itself at starts=1 with a coarse custom form fits at
     // starts=2 (the per-start spacing doubles).
-    let tight = ThreadSpec::custom(6.0, 1.0).with_flank_angle(0.9);
+    let tight = ThreadSpec::custom(6.0, 1.0)
+        .with_millimetre(1.0)
+        .with_flank_angle(0.9);
     // Narrow flank angle deepens the thread; groove stays valid.
     external_groove(&tight).expect("single start still fits");
     let two = tight.with_starts(2);

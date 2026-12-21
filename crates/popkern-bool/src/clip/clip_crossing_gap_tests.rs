@@ -40,35 +40,39 @@ fn rim_and_arc(delta: f64, lift: f64) -> (NurbsCurve, NurbsCurve) {
     )
 }
 
-/// A near miss under the tolerance in the chart (7.7e-7 rad) is 1.54e-6
-/// apart on a sphere of radius 2, past the tolerance in space, however
-/// near its apex the intersector reported it, and on a lift by a period;
-/// a shallow crossing refines to no gap.
+/// A near miss under the tolerance in the chart (0.77 tolerances, in
+/// radians) is 1.54 tolerances apart on a sphere of radius 2, past the
+/// tolerance in space, however near its apex the intersector reported
+/// it, and on a lift by a period; a shallow crossing refines to no gap.
 #[test]
 fn a_near_miss_on_a_stretched_chart_is_no_crossing() {
     let tol = Tolerance::default();
+    let l = tol.linear();
     let s = sphere(2.0);
     let tau = std::f64::consts::TAU;
     for lift in [0.0, tau] {
-        let (rim, arc) = rim_and_arc(7.7e-7, lift);
-        for t in [0.5, 0.5 - 1e-4, 0.5 + 1e-4] {
+        let (rim, arc) = rim_and_arc(0.77 * l, lift);
+        for t in [0.5, 0.5 - 1e-5, 0.5 + 1e-5] {
             let gap = crossing_gap(&s, (&rim, &arc), (0.5, t), 0.0);
             // Never under the least distance; near a tangency the
             // refinement creeps along the curves.
             assert!(
-                gap > 1.54e-6 - 2e-8 && gap < 1.6e-6,
+                gap > 1.54 * l - 0.02 * l && gap < 1.6 * l,
                 "lift {lift} t {t}: gap {gap}"
             );
             assert!(afar(Some(&s), (&rim, &arc), (0.5, t), 0.0, &tol));
         }
-        // Rising 2e-7 past the rim, the arc crosses it at t = 1/2 -
-        // sqrt(5e-5), u = -sqrt(5e-5) / 5 (the rim's t = 1/2 + u): a
-        // report near there refines onto it; at the apex the curves run
-        // parallel and the refinement stops 4e-7 apart, within reach.
-        let (rim, arc) = rim_and_arc(-2e-7, lift);
-        let (t, u) = (0.5 - 5e-5f64.sqrt(), -(5e-5f64.sqrt()) / 5.0);
-        let gap = crossing_gap(&s, (&rim, &arc), (0.5 + u + 1e-5, t + 1e-4), 0.0);
-        assert!(gap < 1e-9, "lift {lift}: crossing gap {gap}");
+        // Rising 0.2 tolerances past the rim (delta), the arc crosses it
+        // at t = 1/2 - w, u = -w / 5 with w = sqrt(delta / 4a) (the rim's
+        // t = 1/2 + u): a report near there refines onto it; at the apex
+        // the curves run parallel and the refinement stops 0.4
+        // tolerances apart, within reach.
+        let delta = 0.2 * l;
+        let w = (delta / 4e-3).sqrt();
+        let (rim, arc) = rim_and_arc(-delta, lift);
+        let (t, u) = (0.5 - w, -w / 5.0);
+        let gap = crossing_gap(&s, (&rim, &arc), (0.5 + u + w / 700.0, t + w / 70.0), 0.0);
+        assert!(gap < 0.1 * l, "lift {lift}: crossing gap {gap}");
         assert!(!afar(Some(&s), (&rim, &arc), (0.5, 0.5), 0.0, &tol));
     }
 }

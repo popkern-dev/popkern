@@ -39,7 +39,7 @@ p = p.fillet(a.or(b), {r:?}, #{{ label: "root" }});"#
     };
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let p = m.profile(xy()).rect(100.0, 60.0).sketch("plate").extrude(blind(10.0));
 let rib = m.tool(|t| t.profile(xy_at(10.0)).rect(40.0, 4.0).sketch("rib").extrude(blind(20.0)));
 p = p.union(rib, #{{ label: "rib" }});

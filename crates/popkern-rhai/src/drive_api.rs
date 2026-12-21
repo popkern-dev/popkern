@@ -16,7 +16,7 @@ use rhai::{Dynamic, Engine, EvalAltResult};
 use crate::args::{self, Options};
 use crate::body_api::ScriptBody;
 use crate::error::{IntoScriptResult, argument_error};
-use crate::fastener_api::per_millimetre;
+use crate::fastener_api::per_metre;
 use crate::profile_api::ScriptAxis;
 
 const OPTIONS: &[&str] = &["label", "at", "depth", "clearance", "angle"];
@@ -25,7 +25,7 @@ const OPTIONS: &[&str] = &["label", "at", "depth", "clearance", "angle"];
 pub(crate) fn drive(value: &Dynamic, unit: Unit) -> Result<DriveArg, Box<EvalAltResult>> {
     if let Ok(text) = value.clone().into_string() {
         let spec = DriveSpec::parse(&text).map_err(|e| argument_error("drive", e.to_string()))?;
-        let scale = per_millimetre(unit);
+        let scale = per_metre(unit);
         return Ok(DriveArg {
             style: spec.style,
             size: Scalar::Literal(spec.size * scale),

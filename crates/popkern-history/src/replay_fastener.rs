@@ -43,12 +43,9 @@ pub(super) fn thread_spec(
 /// that fastener sizes are millimetre MAGNITUDES (an "M6" records 6.0),
 /// so a millimetre is 1.0. The ISO size tables are looked up in
 /// millimetres through this scale.
-pub(super) fn millimetre_of(param_table: &ParameterTable, id: ParameterId) -> f64 {
-    use crate::unit::Unit;
-    match param_table.get(id).map(|p| p.unit) {
-        Some(Unit::Millimeters | Unit::Centimeters | Unit::Inches) => 1.0e-3,
-        _ => 1.0,
-    }
+pub(super) fn millimetre_of(_param_table: &ParameterTable, _id: ParameterId) -> f64 {
+    // Stored lengths are SI, the kernel's metres, whatever the unit.
+    1.0e-3
 }
 
 fn fastener_failed(label: &'static str, e: &popkern_fastener::FastenerError) -> ReplayError {

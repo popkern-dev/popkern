@@ -188,7 +188,7 @@ fn windowed_tube((big, small, h): (f64, f64, f64), (a, zc, b): (f64, f64, f64)) 
     let refs: Vec<String> = faces.iter().map(|f| format!("#{f}")).collect();
     let shell = s.add(format!("CLOSED_SHELL('',({}))", refs.join(",")));
     let solid = s.add(format!("MANIFOLD_SOLID_BREP('',#{shell})"));
-    let mm = s.add("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))".into());
+    let mm = s.add("(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.))".into());
     let rad = s.add("(NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.))".into());
     let ctx = s.add(format!(
         "(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{mm},#{rad})) REPRESENTATION_CONTEXT('',''))"

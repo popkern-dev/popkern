@@ -11,14 +11,16 @@ FILE.step holds the UNFILLETED body. With --angled-hole the body is
 built natively in OCC instead (a FILE.step before the flag is ignored), independent of any popkern export: a
 40 x 40 x 20 block centred on the z axis with an r 5 cylinder through
 (0, 0, 30) along (AX, AY, AZ) subtracted (the PK-888 fixture). Every edge whose curve is not a
-line and whose samples all lie within 1e-6 of z = Z is filleted with
+line and whose samples all lie within 1e-6 (OCC's millimetres) of z = Z is filleted with
 RADIUS (an angled hole's top rim: a plane x oblique cylinder ellipse).
 The volume is BRepGProp's adaptive integral (1e-9 relative).
 
 Output: one JSON object on stdout:
     edges   how many edges were filleted
     valid   BRepCheck_Analyzer's verdict on the filleted solid
-    volume  its volume (mm^3), null when the fillet failed
+    volume  its volume (m^3 read from FILE.step, Z and RADIUS in metres;
+            the native block's own units with --angled-hole), null when
+            the fillet failed
     ball_worst, fillet_area  (--angled-hole only) how far OCC's fillet
             faces stray from the ideal rolling ball (the worst of
             |d - r| from the ball centre one radius along the normal to
@@ -110,6 +112,11 @@ def main(path, z, radius, native=None):
         shape = angled_hole_block(*native)
     else:
         reader = STEPControl_Reader()
+        from occ_check import METRES_PER_OCC_LENGTH, read_in_millimetres
+
+        read_in_millimetres()
+        # Z and RADIUS are the kernel's metres; OCC models in millimetres.
+        z, radius = z / METRES_PER_OCC_LENGTH, radius / METRES_PER_OCC_LENGTH
         if reader.ReadFile(path) != 1:
             print(json.dumps({"edges": 0, "valid": False, "volume": None}))
             return 1
@@ -145,6 +152,10 @@ def main(path, z, radius, native=None):
         BRepGProp.VolumeProperties_s(shape, props, 1e-9)
         result["valid"] = BRepCheck_Analyzer(shape).IsValid()
         result["volume"] = abs(props.Mass())
+        if native is None:
+            from occ_check import cubic_metres
+
+            result["volume"] = cubic_metres(result["volume"])
         if native is not None:
             result["ball_worst"], result["fillet_area"] = ball_deviation(
                 shape, native, z, radius

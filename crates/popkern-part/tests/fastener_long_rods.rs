@@ -34,7 +34,7 @@ fn mesh_volume(part: &Part) -> f64 {
 
 /// The rod and the decisions its build made.
 fn rod(length: f64) -> (Part, DecisionLog) {
-    let spec = ThreadSpec::parse("M2.5").expect("M2.5");
+    let spec = ThreadSpec::parse("M2.5").expect("M2.5").in_length_unit(1.0);
     decision::record(|| {
         ThreadedRod::new(spec, length)
             .build(Tolerance::default())
@@ -129,7 +129,7 @@ fn m2p5_fifty_mm_rod_cut_at_mid_length_serves_cellular() {
 /// next-deepest member.
 #[test]
 fn m6_eighty_mm_rod_wall_propagates_one_verdict() {
-    let spec = ThreadSpec::parse("M6").expect("M6");
+    let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let (part, decisions) = decision::record(|| {
         ThreadedRod::new(spec, 80.0)
             .tip_chamfer(false)

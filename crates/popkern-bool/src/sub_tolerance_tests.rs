@@ -31,11 +31,12 @@ fn places() -> [Transform3; 2] {
 fn a_slab_a_tolerance_thick_has_no_inside() {
     let tol = Tolerance::default();
     for place in places() {
-        let thin = thin_operand(&slab(1e-6, &place), &tol).expect("thin");
+        let l = tol.linear();
+        let thin = thin_operand(&slab(l, &place), &tol).expect("thin");
         assert!(tol.within_linear(thin.width), "{thin:?}");
-        assert!(thin_operand(&slab(0.5e-6, &place), &tol).is_some());
+        assert!(thin_operand(&slab(0.5 * l, &place), &tol).is_some());
         // Ten tolerances thick, and a unit cube, have an inside.
-        assert!(thin_operand(&slab(1e-5, &place), &tol).is_none());
+        assert!(thin_operand(&slab(10.0 * l, &place), &tol).is_none());
         assert!(thin_operand(&slab(1.0, &place), &tol).is_none());
     }
 }
@@ -45,7 +46,7 @@ fn a_thin_operand_resolves_to_the_other_or_empty() {
     let tol = Tolerance::default();
     let (body, thin) = (
         slab(1.0, &Transform3::identity()),
-        slab(1e-6, &Transform3::identity()),
+        slab(tol.linear(), &Transform3::identity()),
     );
     let faces = |b: &BRep| b.faces.len();
     assert_eq!(

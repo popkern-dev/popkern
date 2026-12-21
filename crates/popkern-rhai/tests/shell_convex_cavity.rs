@@ -8,7 +8,7 @@ use popkern_core::tolerance::Tolerance;
 use std::f64::consts::PI;
 
 fn volume(name: &str, body: &str) -> f64 {
-    let source = format!("let m = model();\n{body}\nm");
+    let source = format!("let m = model(#{{ unit: `m` }});\n{body}\nm");
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host
         .run(&source, name)

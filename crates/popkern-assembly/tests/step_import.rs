@@ -54,7 +54,9 @@ fn an_opencascade_assembly_imports_with_its_tree_names_and_placements() {
     );
     assert_eq!(report.parts, 2, "the leg is ONE part, placed four times");
     // World positions as OpenCASCADE reads them (occ_assembly.py), to
-    // its bounding-box precision.
+    // its bounding-box precision, in the file's millimetres (the kernel
+    // holds metres).
+    const MM: f64 = 1e-3;
     let want = [
         ("top", [-100.0, -40.0, 60.0]),
         ("leg_front", [77.0, 22.0, 0.0]),
@@ -72,11 +74,12 @@ fn an_opencascade_assembly_imports_with_its_tree_names_and_placements() {
         for k in 0..3 {
             // Vertex bounds of a cylinder sit inside its true box by
             // at most the radius on the seam-less sides.
+            let lo_k = lo[k] * MM;
             assert!(
-                b[0][k] >= lo[k] - 1e-6 && b[0][k] <= lo[k] + 16.0 + 1e-6,
+                b[0][k] >= lo_k - 1e-9 && b[0][k] <= lo_k + 16.0 * MM + 1e-9,
                 "{path} {k}: {} vs {}",
                 b[0][k],
-                lo[k]
+                lo_k
             );
         }
     }
@@ -84,10 +87,14 @@ fn an_opencascade_assembly_imports_with_its_tree_names_and_placements() {
         .iter()
         .find(|b| b.path.to_string() == "top")
         .expect("top");
-    assert_eq!(
-        bounds(&top.brep),
-        [[-100.0, -40.0, 60.0], [100.0, 40.0, 70.0]]
-    );
+    let want_top = [[-100.0, -40.0, 60.0], [100.0, 40.0, 70.0]].map(|c| c.map(|v: f64| v * MM));
+    let got_top = bounds(&top.brep);
+    for (got, want) in got_top.iter().flatten().zip(want_top.iter().flatten()) {
+        assert!(
+            (got - want).abs() < 1e-15,
+            "top: {got_top:?} vs {want_top:?}"
+        );
+    }
 }
 
 #[test]

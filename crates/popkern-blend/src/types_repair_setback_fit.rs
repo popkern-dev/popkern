@@ -94,6 +94,9 @@ pub struct SetbackFitCertified {
     /// Worst certified upper bounds `(g0, g1, g2)` over the cap↔cap
     /// (spoke) seams.
     pub spoke: [f64; 3],
+    /// The G2 bar the bounds were decided against (1/length): the
+    /// relative `ContinuityGates::g2_curvature` times the cap's bending.
+    pub g2_gate: f64,
     /// Knot-insertion rounds the fit used.
     pub refinement_levels: usize,
     /// Free coefficients in the fit's last solve.

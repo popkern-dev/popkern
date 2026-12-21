@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use popkern_history::deferred_certification::ContinuityCertification;
 use popkern_history::feature::FaceClass;
-use popkern_history::unit::Unit;
 use popkern_script::{EdgeSelector, FaceSelector, Model, Plane};
 use rhai::{Dynamic, Engine, EvalAltResult, FnPtr, NativeCallContext};
 
@@ -117,8 +116,9 @@ fn param(
     value: Dynamic,
     unit: Dynamic,
 ) -> Result<(), Box<EvalAltResult>> {
+    // A length with no unit is in the document's unit, as literals are.
     let unit = if unit.is_unit() {
-        Unit::Meters
+        m.borrow_mut().length_unit()
     } else {
         args::unit("unit", &unit)?
     };
@@ -132,8 +132,9 @@ fn param_expr(
     text: &str,
     unit: Dynamic,
 ) -> Result<(), Box<EvalAltResult>> {
+    // A length with no unit is in the document's unit, as literals are.
     let unit = if unit.is_unit() {
-        Unit::Meters
+        m.borrow_mut().length_unit()
     } else {
         args::unit("unit", &unit)?
     };

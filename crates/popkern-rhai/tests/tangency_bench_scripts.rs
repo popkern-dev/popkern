@@ -168,9 +168,9 @@ const CASES: &[(&str, Expect, Status)] = &[
         Gate,
     ),
     (
-        // A lens a tolerance deep at its middle: no inside at the
-        // tolerance's resolution, empty with a warning (PK-1131; the
-        // lens itself, 7.85e-12, served before).
+        // A lens a tolerance deep at its middle (1e-5 mm, the 1e-8 m
+        // resolution): no inside at the tolerance's resolution, empty
+        // with a warning (PK-1131; the lens itself served before).
         "thin_lens",
         Vanished,
         Gate,
@@ -198,8 +198,11 @@ const CASES: &[(&str, Expect, Status)] = &[
         Gate,
     ),
     (
-        "wedge_a_millionth_steep",
-        Body(0.000_125, 100.000_075_000_025),
+        // Volume 125 s and area 50 + 50 √(1 + s²) + 75 s for the slope
+        // s = 1e-5 (ten resolutions deep at its end; a millionth was one
+        // at the 1e-8 m resolution, under which it vanishes).
+        "wedge_a_hundred_thousandth_steep",
+        Body(0.001_25, 100.000_750_002_5),
         Gate,
     ),
 ];
@@ -255,16 +258,20 @@ fn run(name: &str, expect: Expect) -> Result<f64, String> {
         Valid | Vanished => return Ok(0.0),
         Body(v, a) => (v, a),
     };
-    let v = popkern_measure::body_volume(brep, &brep.tolerance).map_err(|e| format!("{e}"))?;
-    let a =
-        popkern_measure::body_surface_area(brep, &brep.tolerance).map_err(|e| format!("{e}"))?;
+    // The scripts and their closed forms are in millimetres; the kernel
+    // measures metres.
+    let v = popkern_measure::body_volume(brep, &brep.tolerance).map_err(|e| format!("{e}"))? * 1e9;
+    let a = popkern_measure::body_surface_area(brep, &brep.tolerance)
+        .map_err(|e| format!("{e}"))?
+        * 1e6;
+    let linear_mm = brep.tolerance.linear() * 1e3;
     let (ev, ea) = ((v - want_v).abs() / want_v, (a - want_a).abs() / want_a);
     // The boundary is known to the tolerance, so the volume is known to
     // about tolerance × area beyond the measure's own precision.
-    let bound_v = MEASURE_REL * want_v + brep.tolerance.linear() * want_a;
+    let bound_v = MEASURE_REL * want_v + linear_mm * want_a;
     // And the area to about tolerance × perimeter (a square's for that
     // area).
-    let bound_a = MEASURE_REL * want_a + 4.0 * brep.tolerance.linear() * want_a.sqrt();
+    let bound_a = MEASURE_REL * want_a + 4.0 * linear_mm * want_a.sqrt();
     if (v - want_v).abs() > bound_v || (a - want_a).abs() > bound_a {
         return Err(format!(
             "volume {v} (want {want_v}, rel {ev:.1e}), area {a} (want {want_a}, rel {ea:.1e})"

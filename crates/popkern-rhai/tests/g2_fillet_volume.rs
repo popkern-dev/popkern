@@ -9,7 +9,7 @@ use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn the_g2_boss_plate_measures_its_mesh_volume() {
-    let source = r#"let m = model();
+    let source = r#"let m = model(#{ unit: `m` });
 let plate = m.profile(xy()).rect(2.4, 1.6).sketch("plate_sketch").extrude(blind(0.4));
 let boss = m.tool(|m| m.profile(xy_at(0.2)).circle(0.35).sketch("boss_sketch").extrude(blind(0.8)));
 plate = plate.union(boss);

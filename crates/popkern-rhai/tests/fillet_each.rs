@@ -7,7 +7,7 @@
 use popkern_rhai::{ScriptHost, to_rhai};
 
 /// A unit block and its (+x, +y, top) corner filleted with three radii.
-const MIXED_CORNER: &str = r#"let m = model();
+const MIXED_CORNER: &str = r#"let m = model(#{ unit: `m` });
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 let corner = [0.5, 0.5, 1.0];
 block.fillet_each([
@@ -50,7 +50,7 @@ fn a_mixed_radius_corner_serves_as_one_feature_and_round_trips() {
 
 #[test]
 fn at_vertex_picks_exactly_the_three_corner_edges() {
-    let one = r#"let m = model();
+    let one = r#"let m = model(#{ unit: `m` });
 let block = m.profile(xy()).rect(1.0, 1.0).sketch("block").extrude(blind(1.0));
 block.fillet(edges().at_vertex([0.5, 0.5, 1.0]), 0.1, #{ label: "corner" });
 m

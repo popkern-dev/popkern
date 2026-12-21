@@ -10,7 +10,7 @@ use popkern_rhai::ScriptHost;
 fn d_block(r: f64) -> String {
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let b = m.profile(xy()).path(-20.0, 0.0).line_to(20.0, 0.0).arc_to([0.0, 20.0], [-20.0, 0.0]).close().sketch("d").extrude(blind(10.0));
 b = b.fillet(edges().at_height(10.0).nurbs(), {r:?}, #{{ label: "rim" }});
 m.assert_watertight();

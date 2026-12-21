@@ -58,7 +58,7 @@ fn dimple_script(axis: &str, fillet: bool) -> String {
     };
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let g = {G};
 let b = m.profile(xy_at(-{h})).rect({BLOCK}, {BLOCK}).sketch("block").extrude(blind({BLOCK}));
 {fillet_line}

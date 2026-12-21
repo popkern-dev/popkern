@@ -32,6 +32,7 @@ mod analytic_trig_cyl_sphere;
 mod analytic_trig_cyl_torus_axial;
 mod analytic_trig_helpers;
 mod analytic_trig_sphere_frame;
+mod refit;
 pub(crate) use analytic_trig_helpers::decompose_2x2;
 mod analytic_trig_plane_cone_hyperbola;
 mod analytic_trig_plane_cone_oblique;

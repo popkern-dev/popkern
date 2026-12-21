@@ -37,7 +37,7 @@ fn tee(rb: f64, x0: f64, len: f64) -> String {
 fn tee_op(op: &str, rb: f64, x0: f64, len: f64) -> String {
     format!(
         r#"
-let m = model();
+let m = model(#{{ unit: `m` }});
 let main = m.profile(xy()).circle({R:?}).sketch("main").extrude(blind({H:?}));
 let branch = m.tool(|t| t.profile(yz_at({x0:?})).circle({rb:?}).at(0.0, 60.0).sketch("branch").extrude(blind({len:?})));
 let b = main.{op}(branch, #{{ label: "tee" }});

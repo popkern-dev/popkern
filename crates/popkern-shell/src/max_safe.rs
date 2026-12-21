@@ -422,12 +422,22 @@ fn free_form_fold_bound(
             }
             let su = surface.partial_u(u, v);
             let sv = surface.partial_v(u, v);
-            let n = surface.normal_at(u, v);
-            if n.length() < 1e-12 {
+            // The fold form needs the unit normal: a free-form chart's
+            // `normal_at` is scaled by the chart's speed, and read raw a
+            // part k times the size reported its fold at 1/k of the
+            // distance (a 1 cm wavy plate folded at 99 m; FD3 S3).
+            let unit = |u: f64, v: f64| surface.normal_at(u, v).normalized();
+            let (Some(n), Some(nu0), Some(nu1), Some(nv0), Some(nv1)) = (
+                unit(u, v),
+                unit(u - hu, v),
+                unit(u + hu, v),
+                unit(u, v - hv),
+                unit(u, v + hv),
+            ) else {
                 continue;
-            }
-            let nu = (surface.normal_at(u + hu, v) - surface.normal_at(u - hu, v)) * (0.5 / hu);
-            let nv = (surface.normal_at(u, v + hv) - surface.normal_at(u, v - hv)) * (0.5 / hv);
+            };
+            let nu = (nu1 - nu0) * (0.5 / hu);
+            let nv = (nv1 - nv0) * (0.5 / hv);
             let c0 = su.cross(&sv).dot(&n);
             let c1 = m * (su.cross(&nv).dot(&n) + nu.cross(&sv).dot(&n));
             let c2 = m * m * nu.cross(&nv).dot(&n);

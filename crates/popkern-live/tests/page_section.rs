@@ -65,12 +65,13 @@ fn a_kernel_display_mesh_cuts_to_a_closed_outline() {
     let steps = session.timeline().expect("timeline")[0].steps.len();
     let rows = session.step_bodies(None, steps, &[]).expect("final rows");
     let mesh = rows[0].mesh.as_ref().expect("mesh");
+    // Offsets in the viewer's metres (the part is in millimetres).
     let planes = json!([
-        { "normal": [0.0, 0.0, 1.0], "offset": 0.2 },
-        { "normal": [0.0, 0.0, 1.0], "offset": 0.55 },
+        { "normal": [0.0, 0.0, 1.0], "offset": 0.2e-3 },
+        { "normal": [0.0, 0.0, 1.0], "offset": 0.55e-3 },
         { "normal": [1.0, 0.0, 0.0], "offset": 0.0 },
-        { "normal": [0.6, 0.0, 0.8], "offset": 0.3 },
-        { "normal": [0.48, 0.6, 0.64], "offset": 0.1 },
+        { "normal": [0.6, 0.0, 0.8], "offset": 0.3e-3 },
+        { "normal": [0.48, 0.6, 0.64], "offset": 0.1e-3 },
     ]);
     let input = json!({
         "meshes": [{ "positions": mesh.positions, "indices": mesh.indices }],

@@ -62,11 +62,21 @@ pub enum Mechanism {
     /// neighbourhood (`euler/contract.rs` `verify_links`). Off, a fault
     /// injected into an operator is found only by a later validation.
     TopologyPostconditions,
+    /// A blend's fitted corner caps are refitted onto their edges' curves
+    /// (`BRep::conform_face_boundaries`). Off, a cap whose boundary
+    /// approximates a rational arc leaves its edges off its face past
+    /// the resolution and the blend declines.
+    CapBoundaryConformance,
+    /// An edge straying from faces that hold it on an exact iso-line (a
+    /// strip's circle on a cylinder) takes that line as its curve
+    /// (`BRep::adopt_exact_iso_curves`). Off, a sampled cubic 4e-4 off
+    /// both faces stays and the blend declines.
+    ExactIsoEdges,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 11] = [
+    pub const ALL: [Mechanism; 13] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -78,6 +88,8 @@ impl Mechanism {
         Mechanism::AnalyticTorusIntersection,
         Mechanism::EditJournalShadow,
         Mechanism::TopologyPostconditions,
+        Mechanism::CapBoundaryConformance,
+        Mechanism::ExactIsoEdges,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -95,6 +107,8 @@ impl Mechanism {
             Mechanism::AnalyticTorusIntersection => "AnalyticTorusIntersection",
             Mechanism::EditJournalShadow => "EditJournalShadow",
             Mechanism::TopologyPostconditions => "TopologyPostconditions",
+            Mechanism::CapBoundaryConformance => "CapBoundaryConformance",
+            Mechanism::ExactIsoEdges => "ExactIsoEdges",
         }
     }
 

@@ -29,7 +29,7 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
 /// `body` serves `volume` (and `area` when given) to 1e-9, and so does
 /// its emitted script.
 fn assert_serves(body: &str, volume: f64, area: Option<f64>) {
-    let source = format!("let m = model();\nlet b = {body};\nm\n");
+    let source = format!("let m = model(#{{ unit: `m` }});\nlet b = {body};\nm\n");
     let mut model = run(&source).unwrap_or_else(|e| panic!("{e}\n{source}"));
     let (v, a) = measure(&mut model);
     assert!(
@@ -158,7 +158,7 @@ fn every_primitive_faces_out_of_its_material() {
         ("m.wedge(4.0, 3.0, 2.0, 0.0)", [0.5, 1.5, 0.5], 12.0),
     ] {
         let source = format!(
-            "let m = model();\nlet b = {body};\nlet t = m.tool(|m| m.box(0.2, 0.2, 0.2, #{{ centred: true, at: [{}, {}, {}] }}));\nb = b.subtract(t);\nm\n",
+            "let m = model(#{{ unit: `m` }});\nlet b = {body};\nlet t = m.tool(|m| m.box(0.2, 0.2, 0.2, #{{ centred: true, at: [{}, {}, {}] }}));\nb = b.subtract(t);\nm\n",
             inside[0], inside[1], inside[2]
         );
         let mut model = run(&source).unwrap_or_else(|e| panic!("{body}: {e}"));
@@ -173,7 +173,8 @@ fn every_primitive_faces_out_of_its_material() {
 #[test]
 fn a_sector_keeps_exact_surfaces() {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let source = "let m = model();\nlet b = m.cylinder(2.0, 5.0, #{ angle: 90.0 });\nm\n";
+    let source =
+        "let m = model(#{ unit: `m` });\nlet b = m.cylinder(2.0, 5.0, #{ angle: 90.0 });\nm\n";
     let mut model = run(source).expect("serves");
     let parts = model.to_parts_all().expect("parts");
     let kinds: Vec<&str> = parts[0]
@@ -206,8 +207,7 @@ fn a_sector_keeps_exact_surfaces() {
 fn a_sector_names_its_cut_faces() {
     use popkern_core::geometry::surface::SurfaceGeometry;
     use popkern_core::naming::RoleCategory;
-    let source =
-        "let m = model();\nlet b = m.cylinder(2.0, 5.0, #{ angle: 90.0, label: \"q\" });\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet b = m.cylinder(2.0, 5.0, #{ angle: 90.0, label: \"q\" });\nm\n";
     let mut model = run(source).expect("serves");
     let parts = model.to_parts_all().expect("parts");
     let brep = parts[0].brep();
@@ -253,7 +253,7 @@ fn a_sector_names_its_cut_faces() {
 /// +z: local x (2) runs up z, local y (3) along +x, local z (4) along y.
 #[test]
 fn a_placed_box_stands_in_its_frame() {
-    let source = "let m = model();\nlet b = m.box(2.0, 3.0, 4.0, #{ at: [10.0, 0.0, 0.0], axis: [0.0, 1.0, 0.0], ref: [0.0, 0.0, 1.0] });\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet b = m.box(2.0, 3.0, 4.0, #{ at: [10.0, 0.0, 0.0], axis: [0.0, 1.0, 0.0], ref: [0.0, 0.0, 1.0] });\nm\n";
     let mut model = run(source).expect("serves");
     let parts = model.to_parts_all().expect("parts");
     let brep = parts[0].brep();
@@ -277,7 +277,7 @@ fn a_placed_box_stands_in_its_frame() {
 /// The top of a cylinder is its `Cap 1`, by name, whatever it is fed to.
 #[test]
 fn faces_are_named_by_role() {
-    let source = "let m = model();\nlet b = m.cylinder(2.0, 5.0, #{ label: \"post\" });\nb = b.shell(faces().named(\"post/Cap/1\"), 0.5);\nm\n";
+    let source = "let m = model(#{ unit: `m` });\nlet b = m.cylinder(2.0, 5.0, #{ label: \"post\" });\nb = b.shell(faces().named(\"post/Cap/1\"), 0.5);\nm\n";
     let mut model = run(source).unwrap_or_else(|e| panic!("{e}"));
     let (v, _) = measure(&mut model);
     // Open at the top, 0.5 thick: the cup is the cylinder less the bore
@@ -302,7 +302,7 @@ fn bad_dimensions_are_named() {
         ("m.pyramid(4, 0.0, 0.0, 1.0)", "both be 0"),
         ("m.wedge(1.0, 1.0, 1.0, -1.0)", "negative"),
     ] {
-        let source = format!("let m = model();\nlet b = {body};\nm\n");
+        let source = format!("let m = model(#{{ unit: `m` }});\nlet b = {body};\nm\n");
         match run(&source) {
             Ok(_) => panic!("{body} served"),
             Err(e) => assert!(e.contains(needle), "{body}: {e}"),

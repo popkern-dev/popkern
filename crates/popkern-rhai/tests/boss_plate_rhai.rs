@@ -166,8 +166,9 @@ fn saved_document_reopens_and_replays_identically() {
         .values()
         .map(|v| v.position.z)
         .fold(f64::MIN, f64::max);
+    // The example is in millimetres; the kernel holds metres.
     assert!(
-        (z_max - 1.0).abs() < 1e-9,
-        "boss tops out at 1.0, got {z_max}"
+        (z_max - 1e-3).abs() < 1e-12,
+        "boss tops out at 1 mm, got {z_max} m"
     );
 }

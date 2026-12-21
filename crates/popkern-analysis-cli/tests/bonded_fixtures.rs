@@ -22,18 +22,23 @@ use popkern_io::{
 };
 use serde_json::Value;
 
-/// The block `[x0, x0 + 20] × [y0, y0 + 10] × [0, 10]`, or `length` long.
+/// Metres per millimetre: the kernel holds metres, the setups read mm.
+const MM: f64 = 1e-3;
+
+/// The block `[x0, x0 + 20] × [y0, y0 + 10] × [0, 10]` (millimetres),
+/// or `length` long.
 fn block(x0: f64, y0: f64, length: f64) -> BRep {
+    let at = |x: f64, y: f64| Point3::new(x * MM, y * MM, 0.0);
     let square = [
-        Point3::new(x0, y0, 0.0),
-        Point3::new(x0 + length, y0, 0.0),
-        Point3::new(x0 + length, y0 + 10.0, 0.0),
-        Point3::new(x0, y0 + 10.0, 0.0),
+        at(x0, y0),
+        at(x0 + length, y0),
+        at(x0 + length, y0 + 10.0),
+        at(x0, y0 + 10.0),
     ];
     BRep::prism(
         &square,
         Vec3::new(0.0, 0.0, 1.0),
-        10.0,
+        10.0 * MM,
         Tolerance::default(),
     )
     .expect("block")

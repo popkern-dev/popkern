@@ -241,7 +241,7 @@ fn an_insert_upstream_of_the_boolean_keeps_the_rim_reference() {
     // The same part recorded with the chamfer in place from the start.
     let fresh = popkern_rhai::ScriptHost::new()
         .run(
-            "let m = model();\nlet block = m.profile(xy()).rect(2.0, 2.0).sketch(\"block_sketch\").extrude(blind(1.0));\nblock.chamfer(edges().at_height(1.0), 0.05);\nlet bore = m.tool(|m| m.profile(xy()).circle(0.4).sketch(\"bore_sketch\").extrude(blind(1.0)));\nm.active().subtract(bore);\nm.active().fillet(edges().circular().at_height(1.0), 0.05);\nm\n",
+            "let m = model(#{ unit: `m` });\nlet block = m.profile(xy()).rect(2.0, 2.0).sketch(\"block_sketch\").extrude(blind(1.0));\nblock.chamfer(edges().at_height(1.0), 0.05);\nlet bore = m.tool(|m| m.profile(xy()).circle(0.4).sketch(\"bore_sketch\").extrude(blind(1.0)));\nm.active().subtract(bore);\nm.active().fillet(edges().circular().at_height(1.0), 0.05);\nm\n",
             "fresh.rhai",
         )
         .map(|mut out| out.take_document())

@@ -1,4 +1,5 @@
-//! Document-level attributes: the build tolerance and the naming scheme.
+//! Document-level attributes: the build tolerance, the length unit and
+//! the naming scheme.
 //!
 //! Geometric tolerance is always an explicit parameter (design invariant
 //! 5). A document records the tolerance it was built with so that
@@ -41,6 +42,19 @@ impl FeatureTree {
             old,
             new: tolerance,
         });
+    }
+
+    /// The length unit the document's literals were authored in, if
+    /// recorded. Every stored length is SI (metres) whatever it is; the
+    /// unit says how a skin reads and writes them.
+    pub fn length_unit(&self) -> Option<crate::unit::Unit> {
+        self.length_unit
+    }
+
+    /// Record the length unit the document's literals are authored in.
+    /// Geometry is untouched, so nothing replays.
+    pub fn set_length_unit(&mut self, unit: crate::unit::Unit) {
+        self.length_unit = Some(unit);
     }
 
     /// Replay the whole tree under the document's own build tolerance

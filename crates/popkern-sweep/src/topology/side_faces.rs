@@ -222,7 +222,7 @@ fn build_closed_profile_topology(
         // the orientation flag must record whether the canonical
         // normal agrees with the authored frame.
         let orientation =
-            crate::surface::canonical::canonical_normal_agreement(&surfaces[i], &geometry);
+            crate::surface::canonical_normal::canonical_normal_agreement(&surfaces[i], &geometry);
         builder.set_face_surface(
             face,
             SurfaceOnFace {

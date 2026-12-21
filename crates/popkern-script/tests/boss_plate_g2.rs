@@ -17,7 +17,7 @@ use popkern_script::Plane;
 use popkern_script::prelude::*;
 
 fn boss_plate_g2(radius: f64) -> (Model, FeatureHandle) {
-    let mut m = Model::new();
+    let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let plate = m
         .profile(Plane::XY)
         .rect(2.4, 1.6)

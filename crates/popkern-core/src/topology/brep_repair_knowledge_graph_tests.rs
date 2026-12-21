@@ -121,8 +121,8 @@ fn explicit_local_tolerance_controls_trim_agreement_state() {
     let start = pcurve.point_at(t_start);
     let end = pcurve.point_at(t_end);
     brep.half_edges[half_edge].pcurve = Some(crate::geometry::pcurve::Pcurve::linear(
-        (start.x + 1e-7, start.y),
-        (end.x + 1e-7, end.y),
+        (start.x + 0.1 * Tolerance::default().linear(), start.y),
+        (end.x + 0.1 * Tolerance::default().linear(), end.y),
         t_start,
         t_end,
     ));
@@ -131,7 +131,7 @@ fn explicit_local_tolerance_controls_trim_agreement_state() {
     let strict_graph = BrepRepairKnowledgeGraph::build_with_local_tolerance(
         &brep,
         scope,
-        1e-9,
+        0.001 * Tolerance::default().linear(),
         LocalToleranceSource::RepairPolicy,
         9,
     );

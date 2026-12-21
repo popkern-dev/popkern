@@ -220,15 +220,29 @@ impl BRep {
                     .and_then(|c| match &c.geometry {
                         crate::geometry::curve::CurveGeometry::Line { .. } => None,
                         crate::geometry::curve::CurveGeometry::Nurbs(n) if n.degree <= 1 => None,
-                        // Closed rims (full circles/ellipses) keep the
-                        // uniform-grid path — their chord is degenerate and
-                        // they are handled by dedicated constructors.
-                        crate::geometry::curve::CurveGeometry::Circle { .. } => None,
-                        other => Some(other.to_nurbs_in_range({
-                            let e = self.edges.get(self.half_edges[heh].edge);
-                            let c = e.and_then(|e| e.curve.as_ref());
-                            c.map(|c| (c.t_start, c.t_end)).unwrap_or((0.0, 1.0))
-                        })),
+                        // Circles too: a closed rim's chord is one point,
+                        // and a transform regenerates planar pcurves here
+                        // (every millimetre STEP file is scaled to metres:
+                        // its cap rims' pcurves collapsed to their vertex,
+                        // 2e-3 off a 1 mm cylinder, FD3 S3).
+                        // A circle runs from its edge's own start angle:
+                        // a full turn converted whole starts at angle 0,
+                        // away from the rim's vertex.
+                        crate::geometry::curve::CurveGeometry::Circle {
+                            center,
+                            normal,
+                            radius,
+                        } => Some(
+                            crate::geometry::curve::CurveGeometry::Arc {
+                                center: *center,
+                                normal: *normal,
+                                radius: *radius,
+                                start_angle: c.t_start,
+                                end_angle: c.t_end,
+                            }
+                            .to_nurbs_in_range((c.t_start, c.t_end)),
+                        ),
+                        other => Some(other.to_nurbs_in_range((c.t_start, c.t_end))),
                     });
                 if let Some(n3d) = curved_nurbs {
                     use crate::geometry::curve::CurveEval;
