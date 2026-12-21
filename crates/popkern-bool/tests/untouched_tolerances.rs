@@ -11,7 +11,7 @@ use popkern_core::topology::BRep;
 /// `stamps`, when given, is the cube's entities' own tolerance: an
 /// operand coarser than the resolution (a body read back from before
 /// FD3, or an imported one) carries it as stamps.
-fn notched(tol: Tolerance, stamps: Option<f64>) -> BRep {
+fn notched(_tol: Tolerance, stamps: Option<f64>) -> BRep {
     let mut a = BRep::unit_cube().unwrap();
     if let Some(own) = stamps {
         a.stamp_defaults_at(own);
@@ -22,7 +22,7 @@ fn notched(tol: Tolerance, stamps: Option<f64>) -> BRep {
         .unwrap()
         .transform(&Transform3::translation(0.875, 0.875, 0.875))
         .unwrap();
-    boolean(BoolOperation::Subtraction, a, b, tol, None).unwrap()
+    boolean(BoolOperation::Subtraction, a, b, None).unwrap()
 }
 
 /// The result's edges lying on the cube's own far edges (both ends at

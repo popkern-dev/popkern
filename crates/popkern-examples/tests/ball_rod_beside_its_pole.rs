@@ -57,7 +57,7 @@ fn union_volume(delta: f64) -> f64 {
 }
 
 fn united(delta: f64, turn: f64) -> Result<BRep, popkern_bool::BoolError> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let spin = Transform3::rotation_around_axis(
         popkern_core::geometry::Point3::new(5.0, 5.0, 0.0),
         Vec3::new(0.0, 0.0, 1.0),
@@ -72,7 +72,7 @@ fn united(delta: f64, turn: f64) -> Result<BRep, popkern_bool::BoolError> {
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .and_then(|b| b.transform(&spin))
         .expect("rod");
-    boolean(BoolOperation::Union, ball, rod, tol, None)
+    boolean(BoolOperation::Union, ball, rod, None)
 }
 
 fn assert_right(body: &BRep, delta: f64, turn: f64) {
@@ -134,7 +134,7 @@ fn a_rod_round_a_turned_balls_pole_unites_with_it() {
 /// above move ball and rod together and so leave the seam at 0, −0.4
 /// and −2.0 from the rod.
 fn united_at_seam(delta: f64, seam: f64) -> Result<BRep, popkern_bool::BoolError> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(seam)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
@@ -142,7 +142,7 @@ fn united_at_seam(delta: f64, seam: f64) -> Result<BRep, popkern_bool::BoolError
     let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
-    boolean(BoolOperation::Union, ball, rod, tol, None)
+    boolean(BoolOperation::Union, ball, rod, None)
 }
 
 /// Sixteen seam turns, none on a symmetry of the scene.

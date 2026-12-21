@@ -114,7 +114,6 @@ fn plane_only_cube_shell_within_budget() {
             &[top],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .expect("cube shell serves");
@@ -149,13 +148,13 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
         median_pair_ratio(
             21,
             || {
-                let r = thicken(&cube, 0.02, &ShellOptions::default(), tol()).expect("serves");
+                let r = thicken(&cube, 0.02, &ShellOptions::default()).expect("serves");
                 // Minkowski-rounded outer skin: 6 planes each side, 12 arc
                 // strips, 8 octant corners.
                 assert_eq!(r.brep.faces.len(), 32, "wall body");
             },
             || {
-                let r = thicken(&lb.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+                let r = thicken(&lb.brep, 0.02, &ShellOptions::default()).expect("serves");
                 assert!(r.brep.validate().is_ok());
             },
         )
@@ -178,7 +177,7 @@ fn filleted_cube_thicken_within_budget() {
     }
     let f = filleted_cube(tol()).expect("fixture builds");
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert_eq!(r.brep.faces.len(), 2 * f.expected_faces, "wall body");
     });
     // Measured 57 ms best-of-3 release (2026-08-27) × 5 ≈ 285 ms.
@@ -192,7 +191,7 @@ fn wavy_plate_thicken_within_budget() {
     }
     let f = wavy_plate().expect("fixture builds");
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
         assert!(
             r.warnings.iter().any(|w| matches!(
@@ -218,7 +217,7 @@ fn sphere_capped_rod_thicken_within_budget() {
     }
     let f = sphere_capped_rod(tol()).expect("fixture builds");
     let measured = best_of(5, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
     });
     // Measured 7 ms best-of-5 release (2026-08-27; was 256 ms — the

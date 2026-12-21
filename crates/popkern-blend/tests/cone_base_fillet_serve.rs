@@ -17,12 +17,7 @@ use popkern_blend::{
     BlendError, BlendFailure, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The base circle: the only edge whose two adjacent faces differ.
 fn base_edge(brep: &BRep) -> EdgeHandle {
@@ -51,7 +46,7 @@ fn cone_base_fillet_serves_with_inscribed_torus() {
             edge,
             radius: FilletRadius::Constant(radius),
         }];
-        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None)
+        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), None)
             .unwrap_or_else(|e| panic!("cone base fillet r={radius} must serve: {e}"));
         assert!(
             result.brep.validate().is_ok(),
@@ -106,7 +101,6 @@ fn cone_base_fillet_declines_honestly_above_max_radius() {
                 radius: FilletRadius::Constant(r),
             }],
             &FilletOptions::default(),
-            tol(),
             None,
         )
     };

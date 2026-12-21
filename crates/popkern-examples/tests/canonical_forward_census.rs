@@ -31,7 +31,7 @@ fn audit(label: &str, brep: &BRep) -> (usize, usize, usize) {
 #[test]
 #[ignore = "PK-478 stage-2 sizing census — run by hand"]
 fn canonical_forward_producer_census() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let mut total_violated = 0usize;
 
     // Constructors.
@@ -115,7 +115,6 @@ fn canonical_forward_producer_census() {
         &popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
         &popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         std::f64::consts::TAU,
-        tol,
         None,
     )
     .expect("revolved ring");

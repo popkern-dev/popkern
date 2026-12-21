@@ -21,7 +21,6 @@ mod mesh_gauges;
 use chamfer_fixtures::*;
 use popkern_blend::BlendError;
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const TOP_FRONT: (Point3, Point3) = (
@@ -41,13 +40,8 @@ const TOP_FRONT: (Point3, Point3) = (
 /// `back` (0.5: a hole in the top face; 2.0: a notch in its boundary).
 fn plate_with_boss(back: f64) -> BRep {
     let boss = prism(&rect(1.5, 0.05, 2.5, back), 0.3, 0.5);
-    popkern_bool::union(
-        prism(&rect(0.0, 0.0, 4.0, 2.0), 0.0, 0.3),
-        boss,
-        Tolerance::default(),
-        None,
-    )
-    .expect("plate with boss")
+    popkern_bool::union(prism(&rect(0.0, 0.0, 4.0, 2.0), 0.0, 0.3), boss, None)
+        .expect("plate with boss")
 }
 
 fn assert_declines_whole(label: &str, body: &BRep, edges: &[(Point3, Point3)], d: f64) {

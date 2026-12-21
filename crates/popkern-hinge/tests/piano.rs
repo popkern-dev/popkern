@@ -5,7 +5,6 @@
 
 use std::time::Instant;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_hinge::{HingeComponent, HingeKind, HingeParams, hinge_component};
 
 fn piano(knuckles: u32) -> HingeParams {
@@ -32,7 +31,7 @@ fn build_seconds(knuckles: u32) -> f64 {
         HingeComponent::Pin,
     ] {
         let start = Instant::now();
-        let body = hinge_component(HingeKind::Butt, c, &p, Tolerance::default())
+        let body = hinge_component(HingeKind::Butt, c, &p)
             .unwrap_or_else(|e| panic!("{knuckles} knuckles {c:?}: {e}"));
         build += start.elapsed().as_secs_f64();
         let start = Instant::now();
@@ -82,7 +81,7 @@ fn piano_hinges_build_watertight_within_budget_and_linearly() {
 fn a_long_piano_leaf_bores_without_fallback() {
     let decisions = popkern_core::decision::Recording::start();
     for c in [HingeComponent::LeafA, HingeComponent::LeafB] {
-        hinge_component(HingeKind::Butt, c, &piano(10), Tolerance::default()).expect("leaf");
+        hinge_component(HingeKind::Butt, c, &piano(10)).expect("leaf");
     }
     let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(events.is_empty(), "{events:?}");

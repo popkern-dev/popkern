@@ -3,12 +3,7 @@
 //! production module exceeds the 500-line structural cap.
 
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube() -> BRep {
     BRep::unit_cube().unwrap()
@@ -32,7 +27,7 @@ fn modify_open_in_place_variable_assigns_nurbs_sweep_surface() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, tol(), None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
     let blend = r1
         .brep
         .faces
@@ -80,13 +75,7 @@ fn modify_closed_variable_takes_in_place_fast_path() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    ) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -108,7 +97,7 @@ fn modify_closed_variable_takes_in_place_fast_path() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, tol(), None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -140,7 +129,6 @@ fn modify_closed_variable_takes_in_place_fast_path() {
             start: 0.04,
             end: 0.10,
         },
-        tol(),
     )
     .unwrap();
     let elapsed = t0.elapsed();
@@ -205,7 +193,7 @@ fn modify_open_in_place_bypoints_assigns_nurbs_sweep() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, tol(), None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
     let blend = r1
         .brep
         .faces
@@ -284,7 +272,7 @@ fn modify_open_in_place_variable_uses_per_end_radii() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, tol(), None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
     let blend = r1
         .brep
         .faces
@@ -359,13 +347,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    ) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -387,7 +369,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, tol(), None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -415,7 +397,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
     let pts = vec![(0.0, 0.04), (0.5, 0.10), (1.0, 0.04)];
     let t0 = Instant::now();
     let modified =
-        crate::modify_fillet_radius(&r1.brep, annulus, FilletRadius::ByPoints(pts), tol()).unwrap();
+        crate::modify_fillet_radius(&r1.brep, annulus, FilletRadius::ByPoints(pts)).unwrap();
     let elapsed = t0.elapsed();
 
     assert!(

@@ -9,7 +9,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 #[path = "support/kp_gate_live_seam.rs"]
@@ -152,7 +151,7 @@ fn run_fillet(
         use_kp_binonic_gregory: kpbn,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&prep.brep, &specs, &opts, Tolerance::default(), None)
+    let result = fillet_edges(&prep.brep, &specs, &opts, None)
         .map_err(|e| format!("fillet_edges failed: {e:?}"))?;
     let corner_faces: Vec<FaceHandle> = result.corner_patches.iter().map(|p| p.face).collect();
     Ok((result.brep, corner_faces))

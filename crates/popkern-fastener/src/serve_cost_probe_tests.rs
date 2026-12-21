@@ -48,7 +48,6 @@ fn probe_thread_serve_cost() {
         popkern_bool::BoolOperation::Subtraction,
         &shank,
         &tool,
-        tolerance,
     )
     .expect("subtract");
     println!(

@@ -9,12 +9,7 @@ use popkern_blend::{
     CaptureReporter, FilletOptions, FilletPhase, FilletRadius, FilletSpec,
     fillet_edges_with_progress,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------------------
 // Per-edge event emission
@@ -39,7 +34,6 @@ fn capture_reporter_records_one_edge_event_per_spec() {
         &cube,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut reporter,
     );
@@ -88,7 +82,6 @@ fn capture_reporter_records_one_corner_event_per_vertex_blend() {
         &cube,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut reporter,
     );
@@ -138,7 +131,6 @@ fn capture_reporter_records_all_pipeline_phases() {
         &cube,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut reporter,
     );
@@ -199,7 +191,6 @@ fn walker_path_populates_newton_iterations() {
         &cone,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut reporter,
     );
@@ -266,7 +257,6 @@ fn offset_intersect_path_leaves_newton_iterations_none() {
         &cube,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut reporter,
     );

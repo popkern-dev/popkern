@@ -9,7 +9,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_sweep::{SweepOptions, SweepProfile, sweep};
 
 /// Exact rational 45° arc about the z axis, starting at angle 0.
@@ -50,7 +49,6 @@ fn arc_path_sweep_walls_stay_curved_and_edges_lie_on_their_faces() {
         &SweepProfile::Wire(square_wire(0.05)),
         &arc_45(0.8, 0.1),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("arc-path sweep serves");
@@ -94,7 +92,6 @@ fn straight_path_sweep_still_promotes_planes() {
         &SweepProfile::Wire(square_wire(0.05)),
         &line,
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("straight sweep serves");

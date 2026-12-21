@@ -105,11 +105,9 @@ pub fn hinge_print_in_place_60() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "hinge_print_in_place_60";
     let params = HingeParams::print_in_place(60.0 * MM);
     let leaf = |c| {
-        hinge_component(HingeKind::PrintInPlace, c, &params, Tolerance::default()).map_err(|e| {
-            FixtureError::Kernel {
-                fixture: NAME,
-                detail: e.to_string(),
-            }
+        hinge_component(HingeKind::PrintInPlace, c, &params).map_err(|e| FixtureError::Kernel {
+            fixture: NAME,
+            detail: e.to_string(),
         })
     };
     let leaves = vec![leaf(HingeComponent::LeafA)?, leaf(HingeComponent::LeafB)?];
@@ -232,13 +230,7 @@ fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
 fn subtract(fixture: &'static str, a: BRep, b: BRep) -> Result<Part, FixtureError> {
     let out = kernel(
         fixture,
-        popkern_bool::boolean(
-            popkern_bool::BoolOperation::Subtraction,
-            a,
-            b,
-            Tolerance::default(),
-            None,
-        ),
+        popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, a, b, None),
     )?;
     Part::from_brep(out, Tolerance::default(), fixture).map_err(|e| FixtureError::Part {
         fixture,

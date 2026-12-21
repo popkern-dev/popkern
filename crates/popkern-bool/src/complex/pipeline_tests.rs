@@ -14,7 +14,7 @@ use crate::BoolOperation;
 /// gap, so the bodies share no material. The pin's wall crosses the
 /// plate's top and bottom planes inside the bore (records that split
 /// only the pin).
-fn plate_and_pin(tol: Tolerance) -> (BRep, BRep) {
+fn plate_and_pin() -> (BRep, BRep) {
     let plate = BRep::prism(
         &[
             Point3::new(-50.0, -50.0, 0.0),
@@ -30,8 +30,7 @@ fn plate_and_pin(tol: Tolerance) -> (BRep, BRep) {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("placed bore");
-    let plate =
-        crate::boolean(BoolOperation::Subtraction, plate, bore, tol, None).expect("bored plate");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, None).expect("bored plate");
     let pin = BRep::cylinder(9.998, 30.0)
         .expect("pin")
         .transform(&Transform3::translation(0.0, 0.0, -10.0))
@@ -42,7 +41,7 @@ fn plate_and_pin(tol: Tolerance) -> (BRep, BRep) {
 #[test]
 fn a_pin_clear_of_its_bore_intersects_to_nothing() {
     let tol = Tolerance::default();
-    let (plate, pin) = plate_and_pin(tol);
+    let (plate, pin) = plate_and_pin();
     let ix = crate::intersect::find_intersections(&plate, &pin, &tol).expect("intersections");
     let served =
         crate::complex::serve::rescue(&plate, &pin, &ix, BoolOperation::Intersection, &tol)
@@ -127,12 +126,7 @@ fn a_rod_resting_on_a_box_with_flush_ends_takes_the_complex() {
 /// notch `depth` proud of its wall at x = 5: their intersection is a
 /// lens `depth` deep. The notch is part of the plate faces' outer
 /// loops, as a cycloid disc's window flank is.
-fn pin_proud_of_notch(
-    depth: f64,
-    pin_z: (f64, f64),
-    place: &Transform3,
-    tol: Tolerance,
-) -> (BRep, BRep) {
+fn pin_proud_of_notch(depth: f64, pin_z: (f64, f64), place: &Transform3) -> (BRep, BRep) {
     let plate = BRep::prism(
         &[
             Point3::new(-10.0, -10.0, 0.0),
@@ -150,7 +144,7 @@ fn pin_proud_of_notch(
         .expect("seam at the lens")
         .transform(&Transform3::translation(10.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, notch, tol, None)
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, notch, None)
         .expect("notched plate")
         .transform(place)
         .expect("placed plate");
@@ -192,7 +186,7 @@ fn a_pin_proud_of_its_notch_wall_intersects_to_the_lens() {
         (Transform3::identity(), (0.0, 4.0)),
         (turned, (0.0, 4.0)),
     ] {
-        let (plate, pin) = pin_proud_of_notch(depth, pin_z, &place, tol);
+        let (plate, pin) = pin_proud_of_notch(depth, pin_z, &place);
         let ix = crate::intersect::find_intersections(&plate, &pin, &tol).expect("intersections");
         let (mut body, _) = crate::cellular::boolean::cellular_graph_merge(
             &plate,
@@ -254,7 +248,6 @@ fn a_flush_block_across_a_slot_mouth_intersects_to_nothing() {
         BoolOperation::Subtraction,
         block((-2.0, 0.0, 0.0), (0.0, 1.0, 4.0)),
         block((-1.0, -0.5, 1.0), (0.5, 1.5, 3.0)),
-        tol,
         None,
     )
     .expect("slotted block");
@@ -277,7 +270,7 @@ fn a_flush_block_across_a_slot_mouth_intersects_to_nothing() {
 /// one cap, and a block whose walls cut that cap's rim circle. `top`
 /// picks the cap: the cylinder's two caps walk their rims in opposite
 /// senses against the rim curve.
-fn socket_head_and_block(top: bool, tol: Tolerance) -> (BRep, BRep) {
+fn socket_head_and_block(top: bool) -> (BRep, BRep) {
     use popkern_core::geometry::PortableMath;
     let head = BRep::cylinder(6.5, 8.0)
         .expect("head")
@@ -298,7 +291,7 @@ fn socket_head_and_block(top: bool, tol: Tolerance) -> (BRep, BRep) {
         .collect();
     let socket = BRep::prism(&hex, Vec3::new(0.0, 0.0, 1.0), 5.4).expect("socket");
     let head =
-        crate::boolean(BoolOperation::Subtraction, head, socket, tol, None).expect("socketed head");
+        crate::boolean(BoolOperation::Subtraction, head, socket, None).expect("socketed head");
     let block_z0 = if top { cap - 1.0 } else { cap - 2.0 };
     let block = BRep::prism(
         &[
@@ -327,7 +320,7 @@ fn a_socket_head_cut_across_its_rim_keeps_the_socket_as_a_hole() {
         .into_iter()
         .flat_map(|t| [BoolOperation::Subtraction, BoolOperation::Intersection].map(|op| (t, op)))
     {
-        let (head, block) = socket_head_and_block(top, tol);
+        let (head, block) = socket_head_and_block(top);
         let ix = crate::intersect::find_intersections(&head, &block, &tol).expect("intersections");
         let (body, _) = crate::cellular::boolean::cellular_graph_merge(
             &head,
@@ -380,7 +373,7 @@ fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
     // faced outward), the disc outward.
     let mut far = block((100.0, 0.0, 0.0), (104.0, 4.0, 4.0));
     far.reverse_body_orientation();
-    let two = crate::boolean(BoolOperation::Union, disc, far, tol, None).expect("two solids");
+    let two = crate::boolean(BoolOperation::Union, disc, far, None).expect("two solids");
     assert_eq!(two.solid_regions().len(), 2);
     let senses: std::collections::BTreeSet<_> = two
         .faces

@@ -1,6 +1,5 @@
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Transform3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::*;
@@ -54,7 +53,6 @@ fn inscribed_ball_common_is_the_ball_at_every_placement() {
             BoolOperation::Intersection,
             cube10(),
             inscribed_ball(turn),
-            Tolerance::default(),
             None,
         )
         .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
@@ -74,14 +72,8 @@ fn inscribed_ball_common_is_the_ball_at_every_placement() {
 #[test]
 fn inscribed_ball_union_is_the_cube_at_every_placement() {
     for turn in TURNS {
-        let r = crate::boolean(
-            BoolOperation::Union,
-            cube10(),
-            inscribed_ball(turn),
-            Tolerance::default(),
-            None,
-        )
-        .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
+        let r = crate::boolean(BoolOperation::Union, cube10(), inscribed_ball(turn), None)
+            .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
         let s = surfaces(&r);
         assert_eq!(s.len(), 6, "{turn:?}");
         assert!(s.iter().all(|g| matches!(g, SurfaceGeometry::Plane { .. })));
@@ -98,7 +90,6 @@ fn inscribed_ball_cut_declines_at_the_six_face_centres() {
         BoolOperation::Subtraction,
         cube10(),
         inscribed_ball(None),
-        Tolerance::default(),
         None,
     )
     .expect_err("non-manifold");
@@ -132,14 +123,8 @@ fn a_ball_resting_on_the_cube_is_apart() {
         .expect("sphere builds")
         .transform(&Transform3::translation(5.0, 5.0, 15.0))
         .expect("translates");
-    let r = crate::boolean(
-        BoolOperation::Intersection,
-        cube10(),
-        ball,
-        Tolerance::default(),
-        None,
-    )
-    .expect("common serves");
+    let r =
+        crate::boolean(BoolOperation::Intersection, cube10(), ball, None).expect("common serves");
     assert!(r.faces.is_empty());
 }
 

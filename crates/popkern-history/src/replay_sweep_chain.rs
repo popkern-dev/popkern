@@ -61,13 +61,13 @@ fn sweep_one(
     profile: &SweepProfile,
     path: &NurbsCurve,
     frame: FrameMethod,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let options = SweepOptions {
         frame,
         ..SweepOptions::default()
     };
-    popkern_sweep::sweep(profile, path, &options, tolerance, None)
+    popkern_sweep::sweep(profile, path, &options, None)
         .map(|r| r.brep)
         .map_err(|e| fail(format!("sweeping a run of the path: {e}")))
 }
@@ -93,7 +93,7 @@ fn end_normal(path: &NurbsCurve, frame: &FrameMethod) -> Result<Vec3, ReplayErro
 }
 
 /// The half-space `(p - c) · n >= 0` as a box reaching `reach` from `c`.
-fn half_space(c: Point3, n: Vec3, reach: f64, tolerance: Tolerance) -> Result<BRep, ReplayError> {
+fn half_space(c: Point3, n: Vec3, reach: f64, _tolerance: Tolerance) -> Result<BRep, ReplayError> {
     let n = n.normalized().ok_or_else(|| fail("a degenerate mitre"))?;
     let seed = if n.x.abs() < 0.9 {
         Vec3::new(1.0, 0.0, 0.0)
@@ -110,7 +110,7 @@ fn half_space(c: Point3, n: Vec3, reach: f64, tolerance: Tolerance) -> Result<BR
             .map(|(a, b)| base + u * (a * reach) + v * (b * reach))
             .collect::<Vec<_>>()
     };
-    BRep::polygon_frustum(&square(c), &square(c + n * reach), tolerance)
+    BRep::polygon_frustum(&square(c), &square(c + n * reach))
         .map_err(|e| fail(format!("the mitre's cutter: {e}")))
 }
 
@@ -118,10 +118,10 @@ fn boolean(
     op: popkern_bool::BoolOperation,
     a: BRep,
     b: BRep,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
     what: &str,
 ) -> Result<BRep, ReplayError> {
-    popkern_bool::boolean(op, a, b, tolerance, None).map_err(|e| fail(format!("{what}: {e}")))
+    popkern_bool::boolean(op, a, b, None).map_err(|e| fail(format!("{what}: {e}")))
 }
 
 /// The profile's farthest reach from its centroid (bounds the mitre's

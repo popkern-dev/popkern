@@ -2,7 +2,6 @@ use popkern_blend::{
     ApexConstructionRoute, ExactBoundaryCandidateOutcome, ExactBoundaryReportTransactionStatus,
     FilletOptions, FilletRadius, FilletSpec, build_blend_repair_action_artifact, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, BrepEdgeSurfaceCompatibilityOptions, BrepTopologyOutputPolicy, BrepTrimRepairOptions,
     analyze_brep_edge_surface_compatibility, analyze_brep_export_quality,
@@ -278,8 +277,7 @@ fn mixed_radius_gregory_cube(options: FilletOptions) -> popkern_blend::BlendResu
         serving_self_intersection_retry: false,
         ..options
     };
-    fillet_edges(&cube, &specs, &options, Tolerance::default(), None)
-        .expect("mixed-radius Gregory cube must build")
+    fillet_edges(&cube, &specs, &options, None).expect("mixed-radius Gregory cube must build")
 }
 
 #[derive(Debug)]

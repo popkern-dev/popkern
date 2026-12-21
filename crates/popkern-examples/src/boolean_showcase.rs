@@ -11,7 +11,7 @@ use popkern_core::topology::BRep;
 
 fn main() {
     println!("=== Boolean Showcase ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
     // 1. Build a unit cube at origin [0,1]^3.
     let cube = BRep::unit_cube().expect("cube");
@@ -31,7 +31,7 @@ fn main() {
     println!("  Hole cylinder: {} faces", hole1.faces.len());
 
     // 3. Subtract the cylinder from the cube.
-    let with_hole = match boolean(BoolOperation::Subtraction, cube, hole1, tol, None) {
+    let with_hole = match boolean(BoolOperation::Subtraction, cube, hole1, None) {
         Ok(brep) => {
             println!(
                 "  After hole subtraction: {} faces, {} edges",

@@ -29,9 +29,9 @@ pub fn apply_draft_topology(
     brep: &BRep,
     drafted_surfaces: &HashMap<FaceHandle, SurfaceGeometry>,
     options: &DraftOptions,
-    tolerance: &Tolerance,
 ) -> Result<(BRep, Vec<DraftWarning>), DraftError> {
     popkern_core::kept_report!({
+        let tolerance = &popkern_core::tolerance::Tolerance::default();
         let mut result = brep.clone();
         let mut warnings = Vec::new();
 
@@ -215,12 +215,8 @@ fn collect_vertex_faces(brep: &BRep, vertex: VertexHandle) -> Vec<FaceHandle> {
 mod tests {
     use super::*;
     use popkern_core::geometry::{Point3, Vec3};
-    use popkern_core::tolerance::Tolerance;
-    use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
+    use popkern_core::topology::BRep;
 
     #[test]
     fn draft_one_cube_face_valid_brep() {
@@ -238,7 +234,7 @@ mod tests {
         drafted.insert(face, tilted);
 
         let (result, warnings) =
-            apply_draft_topology(&brep, &drafted, &DraftOptions::default(), &tol()).unwrap();
+            apply_draft_topology(&brep, &drafted, &DraftOptions::default()).unwrap();
 
         // Euler: V - E + F = 2 for a closed solid.
         let v = result.vertices.len() as i64;
@@ -264,8 +260,7 @@ mod tests {
         let mut drafted = HashMap::default();
         drafted.insert(face, tilted);
 
-        let (result, _) =
-            apply_draft_topology(&brep, &drafted, &DraftOptions::default(), &tol()).unwrap();
+        let (result, _) = apply_draft_topology(&brep, &drafted, &DraftOptions::default()).unwrap();
 
         // Verify the face now has the drafted surface.
         let result_face = &result.faces[face];
@@ -285,7 +280,7 @@ mod tests {
         let drafted = HashMap::default();
 
         let (result, warnings) =
-            apply_draft_topology(&brep, &drafted, &DraftOptions::default(), &tol()).unwrap();
+            apply_draft_topology(&brep, &drafted, &DraftOptions::default()).unwrap();
 
         assert_eq!(result.vertices.len(), brep.vertices.len());
         assert_eq!(result.edges.len(), brep.edges.len());

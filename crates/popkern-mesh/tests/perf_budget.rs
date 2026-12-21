@@ -16,13 +16,8 @@
 use std::time::{Duration, Instant};
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::TessellationOptions;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Skip guard: budgets only bind in release builds.
 fn debug_skip(name: &str) -> bool {
@@ -88,7 +83,7 @@ fn many_face_union_tessellation_within_budget() {
     }
     let prism = regular_prism(48, 1.0, 1.0);
     let boss = axis_box(Point3::new(0.5, -0.25, 0.25), Point3::new(1.5, 0.25, 0.75));
-    let solid = popkern_bool::union_ref(&prism, &boss, tol(), None).expect("union succeeds");
+    let solid = popkern_bool::union_ref(&prism, &boss, None).expect("union succeeds");
     let options = TessellationOptions {
         chord_height: 0.001,
         ..Default::default()
@@ -133,7 +128,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol(), None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
         .expect("rim fillet completes")
         .brep;
     let cutter = BRep::unit_cube()
@@ -144,7 +139,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
             -0.9, -0.9, 0.6,
         ))
         .expect("translates");
-    let solid = popkern_bool::subtraction(part, cutter, tol(), None).expect("subtraction succeeds");
+    let solid = popkern_bool::subtraction(part, cutter, None).expect("subtraction succeeds");
     let options = TessellationOptions::default();
     let measured = best_of(5, || {
         let mesh = popkern_mesh::tessellate(&solid, &options).expect("tessellation succeeds");

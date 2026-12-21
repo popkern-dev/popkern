@@ -52,8 +52,7 @@ fn an_inward_prism_is_turned_outward() {
 
 #[test]
 fn a_square_frustum_is_a_prism_topology_facing_out() {
-    let brep = BRep::polygon_frustum(&square(2.0, 0.0), &square(1.0, 3.0), Tolerance::default())
-        .expect("frustum");
+    let brep = BRep::polygon_frustum(&square(2.0, 0.0), &square(1.0, 3.0)).expect("frustum");
     assert_eq!(
         (brep.vertices.len(), brep.edges.len(), brep.faces.len()),
         (8, 12, 6)
@@ -67,7 +66,7 @@ fn a_square_frustum_is_a_prism_topology_facing_out() {
 fn either_winding_faces_out() {
     let bottom: Vec<Point3> = square(2.0, 0.0).into_iter().rev().collect();
     let top: Vec<Point3> = square(1.0, 3.0).into_iter().rev().collect();
-    let brep = BRep::polygon_frustum(&bottom, &top, Tolerance::default()).expect("frustum");
+    let brep = BRep::polygon_frustum(&bottom, &top).expect("frustum");
     let v = signed_volume(&brep);
     assert!((v - 28.0).abs() < 1e-12, "{v}");
 }
@@ -78,21 +77,15 @@ fn either_winding_faces_out() {
 fn a_twisted_side_declines() {
     let mut top = square(1.0, 3.0);
     top.rotate_left(1);
-    let err =
-        BRep::polygon_frustum(&square(2.0, 0.0), &top, Tolerance::default()).expect_err("twisted");
+    let err = BRep::polygon_frustum(&square(2.0, 0.0), &top).expect_err("twisted");
     assert!(err.to_string().contains("not planar"), "{err}");
 }
 
 #[test]
 fn a_flat_or_mismatched_pair_declines() {
-    let flat = BRep::polygon_frustum(&square(2.0, 0.0), &square(1.0, 0.0), Tolerance::default())
-        .expect_err("flat");
+    let flat = BRep::polygon_frustum(&square(2.0, 0.0), &square(1.0, 0.0)).expect_err("flat");
     assert!(flat.to_string().contains("stand off"), "{flat}");
-    let short = BRep::polygon_frustum(
-        &square(2.0, 0.0),
-        &square(1.0, 3.0)[..3],
-        Tolerance::default(),
-    )
-    .expect_err("mismatched");
+    let short =
+        BRep::polygon_frustum(&square(2.0, 0.0), &square(1.0, 3.0)[..3]).expect_err("mismatched");
     assert!(short.to_string().contains("same corner count"), "{short}");
 }

@@ -88,9 +88,8 @@ fn record_modify_capped_corner_re_dispatches() {
     // PK-174: the local (recordless) path now COMPLETES on the
     // trihedral capped corner through the corner-group restore —
     // hold it to the same pinned frontier as the record path.
-    let local =
-        popkern_blend::modify_fillet_radius(&record.result, strip, 0.15, Tolerance::default())
-            .expect("recordless corner-group modify completes on the trihedral class");
+    let local = popkern_blend::modify_fillet_radius(&record.result, strip, 0.15)
+        .expect("recordless corner-group modify completes on the trihedral class");
     let local_errors = local.validate_all();
     assert!(
         local_errors.len() <= 1,

@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::fit_cap_region_self_intersection;
@@ -13,7 +12,6 @@ use crate::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edg
 /// served by the tangent fit (the curvature-weighted fit declines) with the KP20 cap forced off: the served body and its
 /// cap sectors.
 fn fitted_octagon_apex() -> (BRep, Vec<FaceHandle>) {
-    let tol = Tolerance::default();
     let body = BRep::n_gonal_pyramid(8, 1.0, 0.8).expect("pyramid");
     let apex = body
         .vertices
@@ -42,7 +40,7 @@ fn fitted_octagon_apex() -> (BRep, Vec<FaceHandle>) {
         ..Default::default()
     };
     let result = crate::dispatch_overrides::with_kp20_cap_forced_to_decline(|| {
-        fillet_edges(&body, &specs, &options, tol, None)
+        fillet_edges(&body, &specs, &options, None)
     })
     .expect("fillet");
     let caps: Vec<FaceHandle> = result

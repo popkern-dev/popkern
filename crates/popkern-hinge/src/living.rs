@@ -16,7 +16,6 @@
 //!   extrusion through the thickness.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{PathSegment, ProfileShape};
 
@@ -200,8 +199,9 @@ pub fn check_living_hinge(p: &LivingHingeParams) -> Result<(), HingeError> {
 ///
 /// [`check_living_hinge`]'s declines; construction variants when the
 /// kernel declines the extrusion.
-pub fn living_hinge(p: &LivingHingeParams, tolerance: Tolerance) -> Result<BRep, HingeError> {
+pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         check_living_hinge(p)?;
         match p.style {
             LivingHingeStyle::Straight => extrude(

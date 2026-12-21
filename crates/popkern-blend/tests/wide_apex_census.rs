@@ -32,14 +32,12 @@ use popkern_blend::{
     FilletOptions, FilletRadius, FilletSpec, SetbackFitBorder, SetbackFitMode, SetbackFitOutcome,
     fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 const VARIABLE: [f64; 8] = [0.02, 0.04, 0.06, 0.04, 0.02, 0.05, 0.03, 0.06];
 const WIDE: [f64; 8] = [0.05, 0.15, 0.08, 0.2, 0.06, 0.12, 0.1, 0.18];
 
 fn apex_fillet(n: usize, h: f64, radii: &[f64]) -> (BRep, Result<BlendResult, BlendError>) {
-    let tol = Tolerance::default();
     let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
@@ -67,7 +65,7 @@ fn apex_fillet(n: usize, h: f64, radii: &[f64]) -> (BRep, Result<BlendResult, Bl
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, tol, None);
+    let result = fillet_edges(&body, &specs, &options, None);
     (body, result)
 }
 

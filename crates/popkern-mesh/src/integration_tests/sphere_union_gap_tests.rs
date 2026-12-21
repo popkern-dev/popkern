@@ -17,7 +17,6 @@
 //! model tolerance.
 
 use popkern_core::geometry::{Point3, Transform3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::tessellate;
@@ -26,13 +25,12 @@ const MODEL_LINEAR: f64 = 1.0e-2;
 const ORACLE_VOLUME: f64 = 2.14679;
 
 fn cube_union_sphere() -> BRep {
-    let t = Tolerance::default().with_linear(MODEL_LINEAR);
     let cube = BRep::unit_cube().expect("cube");
     let sphere = BRep::sphere(0.8)
         .expect("sphere")
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .expect("translate");
-    popkern_bool::union(cube, sphere, t, None).expect("union (kernel-exact per OCC)")
+    popkern_bool::union(cube, sphere, None).expect("union (kernel-exact per OCC)")
 }
 
 #[test]

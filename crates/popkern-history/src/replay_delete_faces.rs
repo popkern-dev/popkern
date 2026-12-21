@@ -41,7 +41,7 @@ pub(super) fn delete_faces(
 ) -> Result<BRep, ReplayError> {
     // A convex body's blends deleted all together: its other faces run
     // on until they meet, their regions' intersection (PK-1220).
-    if let Some(healed) = popkern_shell::extend_convex_faces(brep, faces, tolerance) {
+    if let Some(healed) = popkern_shell::extend_convex_faces(brep, faces) {
         return Ok(healed);
     }
     let mut fills = Vec::with_capacity(faces.len());
@@ -62,9 +62,9 @@ pub(super) fn delete_faces(
     let mut out = brep.clone();
     for Fill { region, adds } in fills {
         out = if adds {
-            popkern_bool::union(out, region, tolerance, None)
+            popkern_bool::union(out, region, None)
         } else {
-            popkern_bool::subtraction(out, region, tolerance, None)
+            popkern_bool::subtraction(out, region, None)
         }
         .map_err(|e| failed(format!("closing the gap: {e}")))?;
     }
@@ -103,9 +103,9 @@ pub(super) fn offset_faces(
     let mut out = brep.clone();
     for region in regions {
         out = if distance > 0.0 {
-            popkern_bool::union(out, region, tolerance, None)
+            popkern_bool::union(out, region, None)
         } else {
-            popkern_bool::subtraction(out, region, tolerance, None)
+            popkern_bool::subtraction(out, region, None)
         }
         .map_err(|e| failed(format!("closing the face's sweep: {e}")))?;
     }

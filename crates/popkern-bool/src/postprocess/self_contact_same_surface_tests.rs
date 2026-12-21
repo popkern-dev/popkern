@@ -120,7 +120,6 @@ fn the_reach_is_known_only_where_it_is_positive() {
 /// across it from x = 0.2 (clear of its meridian edges at x = 0), with the pair of its torus faces sharing no
 /// vertex whose edges come nearest (sampled), and that distance.
 fn halved_torus(gap: f64) -> (BRep, FaceHandle, FaceHandle, f64) {
-    let tol = Tolerance::default();
     let ring = BRep::torus(5.0, 1.5).expect("torus");
     let (x0, x1) = (0.2, 0.2 + gap);
     let slab = BRep::prism(
@@ -134,7 +133,7 @@ fn halved_torus(gap: f64) -> (BRep, FaceHandle, FaceHandle, f64) {
         10.0,
     )
     .expect("slab");
-    let body = crate::boolean(crate::BoolOperation::Subtraction, ring, slab, tol, None)
+    let body = crate::boolean(crate::BoolOperation::Subtraction, ring, slab, None)
         .expect("torus less slab");
     let tori: Vec<FaceHandle> = body
         .faces

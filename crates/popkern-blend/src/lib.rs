@@ -181,10 +181,10 @@ pub fn fillet_edges(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         fillet_edges_internal(brep, specs, options, tolerance, tracking, None, None)
     })
 }

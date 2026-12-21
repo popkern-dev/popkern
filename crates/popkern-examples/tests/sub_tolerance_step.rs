@@ -25,7 +25,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn block(x0: f64, top: f64, tol: Tolerance, place: &Transform3) -> BRep {
+fn block(x0: f64, top: f64, _tol: Tolerance, place: &Transform3) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(x0, 0.0, z),
@@ -34,7 +34,7 @@ fn block(x0: f64, top: f64, tol: Tolerance, place: &Transform3) -> BRep {
             Point3::new(x0, 10.0, z),
         ]
     };
-    BRep::polygon_frustum(&rect(0.0), &rect(top), tol)
+    BRep::polygon_frustum(&rect(0.0), &rect(top))
         .and_then(|b| b.transform(place))
         .expect("block")
 }
@@ -73,7 +73,6 @@ fn a_step_at_or_under_the_tolerance_is_flattened_and_one_over_it_stays() {
                     BoolOperation::Union,
                     block(0.0, 10.0, tol, &place),
                     block(x0, 10.0 + h, tol, &place),
-                    tol,
                     None,
                 );
                 let steps: Vec<f64> =

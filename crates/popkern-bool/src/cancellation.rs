@@ -66,10 +66,9 @@ mod tests {
     fn boolean_cancellable_returns_cancelled_when_pre_signaled() {
         use crate::{BoolOperation, boolean_cancellable};
         use popkern_core::geometry::Transform3;
-        use popkern_core::tolerance::Tolerance;
+
         use popkern_core::topology::BRep;
 
-        let tol = Tolerance::default();
         let a = BRep::unit_cube().unwrap();
         let b = BRep::unit_cube()
             .unwrap()
@@ -77,7 +76,7 @@ mod tests {
             .unwrap();
         let token = CancellationToken::new();
         token.cancel(); // Cancel before starting.
-        let result = boolean_cancellable(BoolOperation::Union, &a, &b, tol, &token);
+        let result = boolean_cancellable(BoolOperation::Union, &a, &b, &token);
         assert!(matches!(result, Err(crate::BoolError::Cancelled)));
     }
 
@@ -85,17 +84,16 @@ mod tests {
     fn boolean_cancellable_succeeds_when_token_not_signaled() {
         use crate::{BoolOperation, boolean_cancellable};
         use popkern_core::geometry::Transform3;
-        use popkern_core::tolerance::Tolerance;
+
         use popkern_core::topology::BRep;
 
-        let tol = Tolerance::default();
         let a = BRep::unit_cube().unwrap();
         let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(5.0, 0.0, 0.0))
             .unwrap();
         let token = CancellationToken::new();
-        let result = boolean_cancellable(BoolOperation::Union, &a, &b, tol, &token);
+        let result = boolean_cancellable(BoolOperation::Union, &a, &b, &token);
         assert!(result.is_ok(), "non-cancelled call should succeed");
     }
 }

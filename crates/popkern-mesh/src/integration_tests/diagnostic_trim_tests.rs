@@ -209,7 +209,7 @@ fn diagnose_model(name: &str, brep: &BRep) {
 // ── Build each showcase model and diagnose ──────────────────────────
 
 fn build_shelled_box() -> Option<BRep> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().ok()?;
     let face_to_remove = cube.faces.keys().next()?;
     match popkern_shell::shell(
@@ -219,7 +219,6 @@ fn build_shelled_box() -> Option<BRep> {
         &[face_to_remove],
         &[],
         &popkern_shell::ShellOptions::default(),
-        tol,
         None,
     ) {
         Ok(result) => Some(result.brep),
@@ -231,7 +230,7 @@ fn build_shelled_box() -> Option<BRep> {
 }
 
 fn build_fillet_showcase() -> Option<BRep> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().ok()?;
     let edge_handles: Vec<_> = cube.edges.keys().collect();
     let specs: Vec<popkern_blend::FilletSpec> = edge_handles
@@ -245,7 +244,6 @@ fn build_fillet_showcase() -> Option<BRep> {
         &cube,
         &specs,
         &popkern_blend::FilletOptions::default(),
-        tol,
         None,
     ) {
         Ok(result) => Some(result.brep),
@@ -259,7 +257,6 @@ fn build_fillet_showcase() -> Option<BRep> {
                 &cube,
                 &single,
                 &popkern_blend::FilletOptions::default(),
-                tol,
                 None,
             ) {
                 Ok(r) => Some(r.brep),
@@ -273,7 +270,7 @@ fn build_fillet_showcase() -> Option<BRep> {
 }
 
 fn build_boolean_showcase() -> Option<BRep> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().ok()?;
     let hole = BRep::cylinder(0.2, 2.0).ok()?;
     let hole = hole
@@ -283,7 +280,6 @@ fn build_boolean_showcase() -> Option<BRep> {
         popkern_bool::BoolOperation::Subtraction,
         cube.clone(),
         hole,
-        tol,
         None,
     ) {
         Ok(brep) => Some(brep),
@@ -356,10 +352,9 @@ fn diagnostic_trim_regression() {
 
 #[test]
 fn print_single_fillet_vertices() {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
-    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None).unwrap();
+    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, None).unwrap();
     eprintln!(
         "Single-edge fillet: {} vertices",
         result.brep.vertices.len()
@@ -377,7 +372,6 @@ fn print_single_fillet_vertices() {
 
 #[test]
 fn print_fillet_footprint_positions() {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
 
@@ -391,7 +385,7 @@ fn print_fillet_footprint_positions() {
         v_start.x, v_start.y, v_start.z, v_end.x, v_end.y, v_end.z
     );
 
-    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None).unwrap();
+    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, None).unwrap();
     // Print all non-corner vertices
     for (_, v) in result.brep.vertices.iter() {
         let p = v.position;

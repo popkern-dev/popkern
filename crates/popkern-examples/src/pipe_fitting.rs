@@ -10,7 +10,7 @@ use popkern_sweep::{PipeRadius, SweepOptions, pipe};
 
 fn main() {
     println!("=== Pipe Fitting ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
     // Build a quarter-circle path in the XZ plane (90-degree bend).
     // Using a degree-2 rational NURBS arc: (0,0,0) -> (1,0,0) via (0,0,1).
@@ -34,7 +34,7 @@ fn main() {
     let radius = &PipeRadius::Constant(0.3);
     let options = SweepOptions::default();
 
-    match pipe(&path, radius, &options, tol, None) {
+    match pipe(&path, radius, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

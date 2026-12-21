@@ -105,7 +105,7 @@ pub fn surface_census(brep: &BRep) -> Vec<(&'static str, usize)> {
 /// edge strips and corner caps promoted to exact sphere octants
 /// (corner-sphere promotion), so the body IS the rounded cube and its
 /// closed forms are exact up to tessellation error.
-pub fn filleted_cube(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn filleted_cube(_tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
     let rf = 0.1;
     let base = BRep::unit_cube()?;
     let specs: Vec<FilletSpec> = base
@@ -116,7 +116,7 @@ pub fn filleted_cube(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
             radius: FilletRadius::Constant(rf),
         })
         .collect();
-    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default(), tol, None)
+    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default(), None)
         .map_err(|e| CorpusError::Fillet(format!("{e:?}")))?;
     // Rounded-cube closed forms with core side c = 1 − 2·rf:
     // V = c³ + 6c²·rf + 3πc·rf² + (4π/3)rf³, A = 6c² + 6πc·rf + 4πrf²,

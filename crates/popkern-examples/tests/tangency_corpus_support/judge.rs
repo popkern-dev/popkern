@@ -114,7 +114,7 @@ pub fn run_with_watchdog(
 ) -> Result<f64, String> {
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let outcome = boolean_with_options(op, a, b, tol, None, &options);
+        let outcome = boolean_with_options(op, a, b, None, &options);
         let _ = send.send(judge(&outcome, &expect, &glued, &place, scale, &tol));
     });
     receive

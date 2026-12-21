@@ -70,10 +70,10 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 fn cylinder_through_cube_union_produces_result() {
     // Cylinder centered at (0.5, 0.5, -0.5), radius 0.3, height 2.0 — passes
     // through the full height of the unit cube.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cyl = translate(BRep::cylinder(0.3, 2.0).unwrap(), Vec3::new(0.5, 0.5, -0.5));
-    let result = crate::union(cube, cyl, t, None).expect("cylinder-cube union should succeed");
+    let result = crate::union(cube, cyl, None).expect("cylinder-cube union should succeed");
     assert!(
         result.faces.len() > 6,
         "Union should have more faces than cube alone, got {}",
@@ -84,11 +84,11 @@ fn cylinder_through_cube_union_produces_result() {
 #[test]
 fn cylinder_through_cube_subtraction_produces_result() {
     // cube - cylinder: the cylinder punches through the unit cube.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cyl = translate(BRep::cylinder(0.3, 2.0).unwrap(), Vec3::new(0.5, 0.5, -0.5));
     let result =
-        crate::subtraction(cube, cyl, t, None).expect("cylinder-cube subtraction should succeed");
+        crate::subtraction(cube, cyl, None).expect("cylinder-cube subtraction should succeed");
     // Subtraction: cube faces with inner loops (cylinder holes).
     // The cylinder lateral face may or may not be included depending on
     // sample point selection.
@@ -113,10 +113,10 @@ fn disjoint_cylinder_and_cube_union_has_9_faces() {
     // Cylinder at x=5 (well away from unit cube at origin).
     // A cylinder built with BRep::cylinder has 3 faces (1 lateral + 2 caps).
     // Expected union face count: 6 (cube) + 3 (cylinder) = 9.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cyl = translate(BRep::cylinder(0.3, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(cube, cyl, t, None).unwrap();
+    let result = crate::union(cube, cyl, None).unwrap();
     assert_eq!(
         result.faces.len(),
         9,
@@ -127,10 +127,10 @@ fn disjoint_cylinder_and_cube_union_has_9_faces() {
 
 #[test]
 fn disjoint_cylinder_and_cube_intersection_is_empty() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cyl = translate(BRep::cylinder(0.3, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::intersection(cube, cyl, t, None).unwrap();
+    let result = crate::intersection(cube, cyl, None).unwrap();
     assert_eq!(
         result.faces.len(),
         0,
@@ -140,10 +140,10 @@ fn disjoint_cylinder_and_cube_intersection_is_empty() {
 
 #[test]
 fn disjoint_cylinder_and_cube_subtraction_has_6_faces() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cyl = translate(BRep::cylinder(0.3, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::subtraction(cube, cyl, t, None).unwrap();
+    let result = crate::subtraction(cube, cyl, None).unwrap();
     assert_eq!(
         result.faces.len(),
         6,
@@ -163,15 +163,15 @@ fn disjoint_cylinder_and_cube_subtraction_has_6_faces() {
 fn cube_minus_contained_cylinder_returns_ok() {
     // A small cylinder fully inside the unit cube. The containment shortcut
     // returns the original cube (hollow subtraction not yet implemented).
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     // radius 0.1, height 0.3, base at (0.45, 0.45, 0.35) — well inside [0,1]^3
     let cyl = translate(
         BRep::cylinder(0.1, 0.3).unwrap(),
         Vec3::new(0.45, 0.45, 0.35),
     );
-    let result = crate::subtraction(cube, cyl, t, None)
-        .expect("contained cylinder subtraction should succeed");
+    let result =
+        crate::subtraction(cube, cyl, None).expect("contained cylinder subtraction should succeed");
     assert!(
         result.faces.len() >= 6,
         "result should have at least cube faces, got {}",
@@ -193,10 +193,10 @@ fn cone_through_cube_union_produces_result() {
     // PK-342 closure gate; now serves whole: 6 cube faces (top and
     // bottom carrying the cone holes) + frustum lateral + base cap +
     // apex piece.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cone = translate(BRep::cone(0.4, 2.0).unwrap(), Vec3::new(0.5, 0.5, -0.5));
-    let result = crate::union(cube, cone, t, None).expect("cone-cube union serves");
+    let result = crate::union(cube, cone, None).expect("cone-cube union serves");
     assert_eq!(
         result.faces.len(),
         9,
@@ -214,11 +214,11 @@ fn cone_through_cube_union_produces_result() {
 
 #[test]
 fn cone_through_cube_subtraction_produces_result() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cone = translate(BRep::cone(0.4, 2.0).unwrap(), Vec3::new(0.5, 0.5, -0.5));
     let result =
-        crate::subtraction(cube, cone, t, None).expect("cone-cube subtraction should succeed");
+        crate::subtraction(cube, cone, None).expect("cone-cube subtraction should succeed");
     assert!(
         result.faces.len() >= 6,
         "Subtraction should have at least cube faces, got {}",
@@ -268,10 +268,10 @@ fn disjoint_cone_and_cube_union_succeeds() {
     // Cone at x=5 (well away from unit cube).
     // A cone built with BRep::cone has 2 faces.
     // Expected union face count: 6 (cube) + 2 (cone) = 8.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cone = translate(BRep::cone(0.5, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(cube, cone, t, None).unwrap();
+    let result = crate::union(cube, cone, None).unwrap();
     assert_eq!(
         result.faces.len(),
         8,
@@ -282,10 +282,10 @@ fn disjoint_cone_and_cube_union_succeeds() {
 
 #[test]
 fn disjoint_cone_and_cube_intersection_is_empty() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cone = translate(BRep::cone(0.5, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::intersection(cube, cone, t, None).unwrap();
+    let result = crate::intersection(cube, cone, None).unwrap();
     assert_eq!(
         result.faces.len(),
         0,
@@ -295,10 +295,10 @@ fn disjoint_cone_and_cube_intersection_is_empty() {
 
 #[test]
 fn disjoint_cone_and_cube_subtraction_has_6_faces() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let cone = translate(BRep::cone(0.5, 1.0).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::subtraction(cube, cone, t, None).unwrap();
+    let result = crate::subtraction(cube, cone, None).unwrap();
     assert_eq!(
         result.faces.len(),
         6,
@@ -317,12 +317,12 @@ fn disjoint_cone_and_cube_subtraction_has_6_faces() {
 #[test]
 fn cube_minus_contained_cone_returns_ok() {
     // A small cone fully inside the unit cube.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     // radius 0.1, height 0.2, base at (0.45, 0.45, 0.4) — inside [0,1]^3
     let cone = translate(BRep::cone(0.1, 0.2).unwrap(), Vec3::new(0.45, 0.45, 0.4));
     let result =
-        crate::subtraction(cube, cone, t, None).expect("contained cone subtraction should succeed");
+        crate::subtraction(cube, cone, None).expect("contained cone subtraction should succeed");
     assert!(
         result.faces.len() >= 6,
         "result should have at least cube faces, got {}",
@@ -337,10 +337,10 @@ fn disjoint_sphere_and_cube_union_has_7_faces() {
     // Sphere at x=5 (well away from unit cube at origin).
     // A sphere built with BRep::sphere has 1 face.
     // Expected union face count: 6 (cube) + 1 (sphere) = 7.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.4).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(cube, sphere, t, None).unwrap();
+    let result = crate::union(cube, sphere, None).unwrap();
     assert_eq!(
         result.faces.len(),
         7,
@@ -357,10 +357,10 @@ fn disjoint_sphere_and_cube_union_has_7_faces() {
 
 #[test]
 fn disjoint_sphere_and_cube_intersection_is_empty() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.4).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::intersection(cube, sphere, t, None).unwrap();
+    let result = crate::intersection(cube, sphere, None).unwrap();
     assert_eq!(
         result.faces.len(),
         0,
@@ -370,10 +370,10 @@ fn disjoint_sphere_and_cube_intersection_is_empty() {
 
 #[test]
 fn disjoint_sphere_and_cube_subtraction_has_6_faces() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.4).unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::subtraction(cube, sphere, t, None).unwrap();
+    let result = crate::subtraction(cube, sphere, None).unwrap();
     assert_eq!(
         result.faces.len(),
         6,
@@ -393,10 +393,10 @@ fn disjoint_sphere_and_cube_subtraction_has_6_faces() {
 fn sphere_through_cube_union_produces_result() {
     // Sphere centered at (0.5, 0.5, 0.5) with radius 0.8 — protrudes from
     // all faces of the unit cube (sphere encloses cube center).
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::union(cube, sphere, t, None).expect("sphere-cube union should succeed");
+    let result = crate::union(cube, sphere, None).expect("sphere-cube union should succeed");
     // For r=0.8 sphere enclosing cube, the union is the sphere.
     // The empty-selection fallback detects all-A-inside and returns B (sphere).
     assert!(
@@ -409,11 +409,11 @@ fn sphere_through_cube_union_produces_result() {
 #[test]
 fn sphere_through_cube_subtraction_produces_result() {
     // r=0.8 sphere encloses cube — subtraction leaves sphere shell only.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
     let result =
-        crate::subtraction(cube, sphere, t, None).expect("sphere-cube subtraction should succeed");
+        crate::subtraction(cube, sphere, None).expect("sphere-cube subtraction should succeed");
     assert!(
         !result.faces.is_empty(),
         "Subtraction should produce faces, got {}",
@@ -434,10 +434,10 @@ fn sphere_medium_cube_subtraction_has_inner_loops() {
     // debris. At the default tolerance the result is the true shape
     // (volume 0.212 vs 0.202 closed form, validate_all clean) and is
     // identical before/after the PK-341 walker fixes.
-    let t = Tolerance::default();
+    let _t = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.6).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::subtraction(cube, sphere, t, None).expect("medium sphere-cube subtraction");
+    let result = crate::subtraction(cube, sphere, None).expect("medium sphere-cube subtraction");
     assert!(
         result.faces.len() >= 7,
         "Should have 6 cube faces + sphere face, got {}",
@@ -457,11 +457,11 @@ fn sphere_medium_cube_subtraction_has_inner_loops() {
 
 #[test]
 fn sphere_through_cube_intersection_produces_result() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let _result = crate::intersection(cube, sphere, t, None)
-        .expect("sphere-cube intersection should succeed");
+    let _result =
+        crate::intersection(cube, sphere, None).expect("sphere-cube intersection should succeed");
 }
 
 // ── Sphere × cube: containment ──────────────────────────────────────────────
@@ -469,10 +469,10 @@ fn sphere_through_cube_intersection_produces_result() {
 #[test]
 fn cube_minus_contained_sphere_returns_ok() {
     // Small sphere fully inside the unit cube.
-    let t = coarse_tol();
+    let _t = coarse_tol();
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.2).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::subtraction(cube, sphere, t, None)
+    let result = crate::subtraction(cube, sphere, None)
         .expect("contained sphere subtraction should succeed");
     assert!(
         result.faces.len() >= 6,

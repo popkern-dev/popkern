@@ -18,7 +18,7 @@ use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
+fn rim_filleted_cylinder(_tol: Tolerance) -> BRep {
     let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mut rim = Vec::new();
     for (e, d) in brep.edges.iter() {
@@ -38,7 +38,7 @@ fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("rim fillet must complete")
         .brep
 }
@@ -89,7 +89,7 @@ fn subtraction_has_no_self_twinned_half_edges() {
     );
 
     let cutter = strip_crossing_cutter();
-    let result = popkern_bool::subtraction(part, cutter, tol, None).expect("subtraction");
+    let result = popkern_bool::subtraction(part, cutter, None).expect("subtraction");
 
     let self_twins = result
         .half_edges

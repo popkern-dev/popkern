@@ -14,12 +14,7 @@ use popkern_blend::{
     unfillet_face,
 };
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cylinder_faces(brep: &BRep) -> Vec<FaceHandle> {
     brep.faces
@@ -48,7 +43,6 @@ fn cylinder_family_round_trips() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     )
     .expect("baseline fillet");
@@ -62,8 +56,7 @@ fn cylinder_family_round_trips() {
     assert!((r - 0.1).abs() < 1e-9, "identified radius {r} != 0.1");
 
     // Modify in place.
-    let modified =
-        modify_fillet_radius(&result.brep, cyl, 0.15, default_tol()).expect("modify radius");
+    let modified = modify_fillet_radius(&result.brep, cyl, 0.15).expect("modify radius");
     let cyl2 = *cylinder_faces(&modified)
         .first()
         .expect("modified cylinder");
@@ -129,14 +122,8 @@ fn sphere_cap_family_cycle_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    )
-    .expect("corner fillet");
+    let result =
+        fillet_edges(&brep, &specs, &FilletOptions::default(), None).expect("corner fillet");
     // Find the sphere cap.
     let sphere = result.brep.faces.iter().find(|(_, f)| {
         f.surface
@@ -195,7 +182,6 @@ fn outward_cube_single_edge_fillet_weld_measured() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     ) {
         Ok(result) => {
@@ -242,14 +228,8 @@ fn sphere_cap_modify_and_unfillet_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    )
-    .expect("corner fillet");
+    let result =
+        fillet_edges(&brep, &specs, &FilletOptions::default(), None).expect("corner fillet");
     let sphere = result
         .brep
         .faces
@@ -266,7 +246,7 @@ fn sphere_cap_modify_and_unfillet_measured() {
     // VertexBlend reason — never panic, never ship a mutated body.
     // Flip these to completion gates when vertex-blend modify /
     // unfillet land.
-    let modify_err = modify_fillet_radius(&result.brep, sphere, 0.15, default_tol())
+    let modify_err = modify_fillet_radius(&result.brep, sphere, 0.15)
         .expect_err("vertex-blend modify is unimplemented and must decline");
     assert!(
         format!("{modify_err:?}").contains("VertexBlend"),
@@ -313,13 +293,7 @@ fn pyramid4_apex_family_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = match fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    ) {
+    let result = match fillet_edges(&brep, &specs, &FilletOptions::default(), None) {
         Ok(r) => r,
         Err(e) => {
             let msg = format!("{e:?}");

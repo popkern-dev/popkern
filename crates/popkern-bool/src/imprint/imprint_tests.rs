@@ -1,7 +1,6 @@
 //! Tests for imprint utilities: snap, sliver detection, watertightness.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 // ── Snap tests ─────────────────────────────────────────────────────────
@@ -197,14 +196,13 @@ fn boolean_result_watertightness() {
     use super::shared_geometry::validate_watertightness;
     use popkern_core::geometry::Transform3;
 
-    let tol = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
 
-    if let Ok(result) = crate::union(a, b, tol, None) {
+    if let Ok(result) = crate::union(a, b, None) {
         let report = validate_watertightness(&result, 1e-3, 5);
         // Report gaps if any — this is informational, not a hard assert,
         // since the current graph-merge doesn't enforce shared geometry yet.

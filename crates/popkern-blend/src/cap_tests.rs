@@ -225,7 +225,7 @@ fn resample_clamps_tiny_n_samples() {
 #[test]
 fn open_cap_leaves_edge_geometry_caps_none() {
     use crate::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     let cube = BRep::unit_cube().unwrap();
@@ -236,8 +236,7 @@ fn open_cap_leaves_edge_geometry_caps_none() {
     }];
 
     let opts = FilletOptions::default(); // cap_kind = Open
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("open fillet should succeed");
+    let result = fillet_edges(&cube, &specs, &opts, None).expect("open fillet should succeed");
 
     // We can't inspect EdgeGeometry directly from outside the
     // crate (it's pub(crate)), so we sanity-check via the result

@@ -16,7 +16,6 @@
 //!     natively for the baseline mixed cube. Broader variable-radius
 //!     fixtures still have containment coverage in the direct-apex matrix.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 use popkern_blend::error::BlendWarning;
@@ -24,7 +23,6 @@ use popkern_blend::types::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_blend::{BlendResult, fillet_edges};
 
 fn cube_with_corner_fillets(use_direct_apex: bool, radii: [f64; 3]) -> BlendResult {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let apex = cube.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = {
@@ -50,7 +48,7 @@ fn cube_with_corner_fillets(use_direct_apex: bool, radii: [f64; 3]) -> BlendResu
         use_direct_apex_construction: use_direct_apex,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, tol, None).expect("fillet_edges succeeds")
+    fillet_edges(&cube, &specs, &options, None).expect("fillet_edges succeeds")
 }
 
 fn cube_with_three_corner_fillets(use_direct_apex: bool) -> BlendResult {

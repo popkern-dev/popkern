@@ -87,7 +87,6 @@ fn extrude(profile: NurbsCurve, z0: f64, z1: f64) -> BRep {
         &SweepProfile::Wire(profile),
         &path,
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("extrusion")
@@ -98,7 +97,7 @@ fn extrude(profile: NurbsCurve, z0: f64, z1: f64) -> BRep {
 /// (z 0.2..1.0), then 0.08 G1 rounds on the boss seam, the top
 /// perimeter and the four vertical edges.
 fn boss_plate() -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let (hw, hd) = (1.2, 0.8);
     let plate = extrude(
         closed_polyline(&[
@@ -111,7 +110,7 @@ fn boss_plate() -> BRep {
         0.4,
     );
     let boss = extrude(circle(0.35, 0.0), 0.2, 1.0);
-    let body = popkern_bool::union(plate, boss, tol, None).expect("union");
+    let body = popkern_bool::union(plate, boss, None).expect("union");
     let mut edges = Vec::new();
     for (eh, edge) in body.edges.iter() {
         let he = &body.half_edges[edge.half_edge];
@@ -144,7 +143,7 @@ fn boss_plate() -> BRep {
         continuity: ContinuityLevel::G1,
         ..Default::default()
     };
-    fillet_edges(&body, &specs, &options, tol, None)
+    fillet_edges(&body, &specs, &options, None)
         .expect("rounds serve")
         .brep
 }

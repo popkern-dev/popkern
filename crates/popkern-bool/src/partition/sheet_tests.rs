@@ -12,8 +12,7 @@ fn sheet(x1: f64, z: f64) -> BRep {
 }
 
 fn pieces(target: &BRep, sheets: &[&BRep]) -> Vec<usize> {
-    let tol = Tolerance::default();
-    let cut = crate::split(target, sheets, tol).expect("split");
+    let cut = crate::split(target, sheets).expect("split");
     let mut faces: Vec<usize> = cut
         .pieces
         .iter()

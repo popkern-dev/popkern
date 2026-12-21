@@ -21,7 +21,6 @@ use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// One shared-spoke sample pair: the two 3-D normals on either
@@ -60,7 +59,7 @@ fn fillet_mixed_corner(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let mut corner_faces: Vec<_> = result.corner_patches.iter().map(|p| p.face).collect();
     if corner_faces.is_empty() {
         corner_faces = result

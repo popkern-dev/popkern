@@ -205,9 +205,9 @@ fn half_ball(turn: &popkern_core::geometry::Transform3) -> BRep {
             Point3::new(-10.0, 10.0, z),
         ]
     };
-    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol()).unwrap();
+    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
     let ball = BRep::sphere(5.0).unwrap();
-    crate::boolean(crate::BoolOperation::Intersection, ball, slab, tol(), None)
+    crate::boolean(crate::BoolOperation::Intersection, ball, slab, None)
         .unwrap()
         .transform(turn)
         .unwrap()
@@ -274,9 +274,9 @@ fn a_half_ball_and_its_hollow_are_opposite_on_the_sphere() {
         ]
     };
     let a = half_ball(&Transform3::identity());
-    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol()).unwrap();
+    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
     let ball = BRep::sphere(5.0).unwrap();
-    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball, tol(), None).unwrap();
+    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball, None).unwrap();
     let bt = BoolTolerance::from(tol());
     let (aabbs_a, aabbs_b) = (compute_face_aabbs(&a), compute_face_aabbs(&b));
     let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);

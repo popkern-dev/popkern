@@ -16,7 +16,6 @@
 
 use popkern_core::cancellation::CancellationToken;
 use popkern_core::progress::OperationControl;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellError, ShellOptions, shell_with_control};
 use std::time::{Duration, Instant};
@@ -38,7 +37,6 @@ fn shell_cancel_returns_within_one_second_either_way() {
             &[],
             &[],
             &ShellOptions::default(),
-            Tolerance::default(),
             None,
             OperationControl::with_cancel(&worker_token),
         )

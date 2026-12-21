@@ -96,7 +96,7 @@ fn no_clone_curve_survives_curved_recompute() {
 fn valence_gt3_vertex_recompute_is_bit_identical_across_runs() {
     let build = || {
         let pyramid = BRep::n_gonal_pyramid(6, 1.0, 1.2).unwrap();
-        let result = thicken(&pyramid, 0.04, &ShellOptions::default(), tol()).unwrap();
+        let result = thicken(&pyramid, 0.04, &ShellOptions::default()).unwrap();
         let mut keys: Vec<_> = result.brep.vertices.keys().collect();
         keys.sort();
         keys.iter()

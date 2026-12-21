@@ -10,16 +10,11 @@
 //! record for the author behind them.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges, vertex_blend_3d};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
 mod helpers;
 use helpers::{fillet_corner_full, incident_edges, pick_vertex_with_valence};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Format every dishonest face with its surface class for the
 /// assertion message; empty = the fixture's authors are honest.
@@ -101,7 +96,7 @@ fn single_edge_open_strip_is_winding_honest() {
         edge,
         radius: FilletRadius::Constant(0.2),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "single_edge_open_strip");
 }
 
@@ -132,7 +127,7 @@ fn cylinder_rim_closed_annulus_is_winding_honest() {
         edge: rim,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "cylinder_rim_closed_annulus");
 }
 
@@ -143,7 +138,7 @@ fn cylinder_rim_closed_annulus_is_winding_honest() {
 fn blend_on_blend_chain_is_winding_honest() {
     let cube = BRep::unit_cube().unwrap();
     let vertex = pick_vertex_with_valence(&cube, 3).unwrap();
-    let blended = vertex_blend_3d(&cube, vertex, 0.3, &FilletOptions::default(), tol(), None)
+    let blended = vertex_blend_3d(&cube, vertex, 0.3, &FilletOptions::default(), None)
         .unwrap()
         .brep;
     assert_honest(&blended, "vertex_blend_3d");
@@ -178,6 +173,6 @@ fn blend_on_blend_chain_is_winding_honest() {
         edge,
         radius: FilletRadius::Constant(0.02),
     }];
-    let result = fillet_edges(&blended, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&blended, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "blend_on_blend_chain");
 }

@@ -12,7 +12,7 @@ use popkern_draft::{NeutralReference, draft_face};
 
 fn main() {
     println!("=== Drafted Mold ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
     let cube = BRep::unit_cube().expect("cube");
     println!(
@@ -41,15 +41,7 @@ fn main() {
 
     println!("  Drafting one face at {:.1} degrees", angle.to_degrees());
 
-    match draft_face(
-        &cube,
-        face,
-        angle,
-        pull_dir,
-        NeutralReference::Auto,
-        tol,
-        None,
-    ) {
+    match draft_face(&cube, face, angle, pull_dir, NeutralReference::Auto, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

@@ -132,7 +132,7 @@ fn run() -> Result<(), String> {
 
 /// Fillet the apex of an n-gonal pyramid and measure the cap.
 fn build_apex(valence: usize, radii: &[f64]) -> Result<(BRep, CornerReport), String> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(valence, 1.0, 3.0).map_err(|e| format!("pyramid: {e}"))?;
     let apex = pyramid
         .vertices
@@ -181,7 +181,7 @@ fn build_apex(valence: usize, radii: &[f64]) -> Result<(BRep, CornerReport), Str
         ..FilletOptions::default()
     };
     let result =
-        fillet_edges(&pyramid, &specs, &opts, tol, None).map_err(|e| format!("fillet: {e:?}"))?;
+        fillet_edges(&pyramid, &specs, &opts, None).map_err(|e| format!("fillet: {e:?}"))?;
 
     let mut methods: Vec<String> = Vec::new();
     let mut achieved: Vec<String> = Vec::new();

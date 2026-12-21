@@ -40,7 +40,7 @@ fn rectangle_sketch_json() -> String {
 /// post-fillet state to the new radius and match a fresh fillet.
 #[test]
 fn fillet_radius_tweak_refreshes_cached_state() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let mut state_before = BRep::unit_cube().expect("cube");
     let edge = state_before.edges.keys().next().expect("cube edge");
     let edge_name = entity_name(7, RoleCategory::Generated, 0);
@@ -55,7 +55,6 @@ fn fillet_radius_tweak_refreshes_cached_state() {
                 radius: popkern_blend::FilletRadius::Constant(radius),
             }],
             &popkern_blend::FilletOptions::default(),
-            tol,
             None,
         )
         .expect("fillet serves")
@@ -317,7 +316,7 @@ fn replay_extrude_validates_and_fillet_routes_in_place() {
 /// replay with the new options honoured (PK-361).
 #[test]
 fn fillet_recipe_change_declines_in_place_route() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let mut state_before = BRep::unit_cube().expect("cube");
     let edge = state_before.edges.keys().next().expect("cube edge");
     let edge_name = entity_name(7, RoleCategory::Generated, 0);
@@ -330,7 +329,6 @@ fn fillet_recipe_change_declines_in_place_route() {
             radius: popkern_blend::FilletRadius::Constant(0.1),
         }],
         &popkern_blend::FilletOptions::default(),
-        tol,
         None,
     )
     .expect("fillet serves")

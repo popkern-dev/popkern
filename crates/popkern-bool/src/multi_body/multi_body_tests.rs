@@ -1,14 +1,9 @@
 //! Tests for multi-body boolean operations.
 
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::multi_boolean::multi_body_boolean;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
     BRep::unit_cube()
@@ -19,7 +14,7 @@ fn cube_at(x: f64, y: f64, z: f64) -> BRep {
 #[test]
 fn multi_body_two_disjoint_bodies_union() {
     let bodies = vec![cube_at(0.0, 0.0, 0.0), cube_at(5.0, 0.0, 0.0)];
-    let body = multi_body_boolean(&bodies, |m| !m.is_empty(), &tol()).expect("union");
+    let body = multi_body_boolean(&bodies, |m| !m.is_empty()).expect("union");
     assert_eq!(body.faces.len(), 12);
     assert!(body.validate_all().is_empty());
 }
@@ -28,7 +23,7 @@ fn multi_body_two_disjoint_bodies_union() {
 fn multi_body_requires_two_bodies() {
     let bodies = vec![cube_at(0.0, 0.0, 0.0)];
     assert!(matches!(
-        multi_body_boolean(&bodies, |_| true, &tol()),
+        multi_body_boolean(&bodies, |_| true),
         Err(crate::BoolError::DegenerateInput(_))
     ));
 }
@@ -36,7 +31,7 @@ fn multi_body_requires_two_bodies() {
 #[test]
 fn multi_body_overlapping_cubes_union() {
     let bodies = vec![cube_at(0.0, 0.0, 0.0), cube_at(0.5, 0.3, 0.2)];
-    let body = multi_body_boolean(&bodies, |m| !m.is_empty(), &tol()).expect("union");
+    let body = multi_body_boolean(&bodies, |m| !m.is_empty()).expect("union");
     assert!(body.faces.len() > 6, "{} faces", body.faces.len());
     assert!(body.validate_all().is_empty());
 }
@@ -50,8 +45,8 @@ fn multi_body_at_least_two_of_three() {
         cube_at(0.5, 0.3, 0.2),
         cube_at(0.25, 0.6, 0.45),
     ];
-    let at_least_two = multi_body_boolean(&bodies, |m| m.len() >= 2, &tol()).expect("select");
-    let union = multi_body_boolean(&bodies, |m| !m.is_empty(), &tol()).expect("union");
+    let at_least_two = multi_body_boolean(&bodies, |m| m.len() >= 2).expect("select");
+    let union = multi_body_boolean(&bodies, |m| !m.is_empty()).expect("union");
     assert!(at_least_two.validate_all().is_empty());
     assert_ne!(at_least_two.faces.len(), union.faces.len());
 }
@@ -65,7 +60,7 @@ fn coincident_bodies_union_on_the_partition() {
         cube_at(0.0, 0.0, 0.0),
         cube_at(5.0, 0.0, 0.0),
     ];
-    let body = multi_body_boolean(&bodies, |m| !m.is_empty(), &tol()).expect("union");
+    let body = multi_body_boolean(&bodies, |m| !m.is_empty()).expect("union");
     assert_eq!(body.faces.len(), 12);
     assert!(body.validate_all().is_empty());
 }

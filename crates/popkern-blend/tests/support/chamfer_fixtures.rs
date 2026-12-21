@@ -3,7 +3,6 @@
 
 use popkern_blend::{BlendError, ChamferKind, ChamferOptions, ChamferSpec, chamfer_edges};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 pub(crate) const D: f64 = 0.1;
@@ -23,7 +22,7 @@ pub(crate) fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<(f64, f64)> {
 }
 
 pub(crate) fn subtract(body: BRep, tool: BRep) -> BRep {
-    popkern_bool::subtraction(body, tool, Tolerance::default(), None).expect("fixture subtract")
+    popkern_bool::subtraction(body, tool, None).expect("fixture subtract")
 }
 
 /// The 2 × 2 × 1 block with a 1 × 1 × 0.5 pocket in its top.
@@ -60,14 +59,7 @@ pub(crate) fn chamfer(brep: &BRep, edges: &[(Point3, Point3)], d: f64) -> Result
             kind: ChamferKind::Equal(d),
         })
         .collect();
-    chamfer_edges(
-        brep,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .map(|r| r.brep)
+    chamfer_edges(brep, &specs, &ChamferOptions::default(), None).map(|r| r.brep)
 }
 
 /// Valid by every validator and exactly `expected` in volume.

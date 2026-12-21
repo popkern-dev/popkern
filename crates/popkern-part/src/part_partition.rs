@@ -188,8 +188,7 @@ impl Part {
             });
             let breps: Vec<&popkern_core::topology::BRep> =
                 tools.iter().map(|p| p.brep()).collect();
-            let cut = popkern_bool::split(self.brep(), &breps, tolerance)
-                .map_err(boolean_error("split"))?;
+            let cut = popkern_bool::split(self.brep(), &breps).map_err(boolean_error("split"))?;
             let mut inputs = vec![self];
             inputs.extend_from_slice(tools);
             cut.pieces
@@ -213,7 +212,7 @@ impl Part {
     pub fn imprint(&self, tool: &Part) -> Result<ImprintedPart, PartError> {
         crate::part_decisions::recorded_part(move || {
             let tolerance = crate::part::finer(self.tolerance(), tool.tolerance());
-            let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep(), &tolerance)
+            let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep())
                 .map_err(boolean_error("imprint"))?;
             Ok(ImprintedPart {
                 part: Part::derived(r.imprinted_target, tolerance, "imprint", &[self, tool])?,

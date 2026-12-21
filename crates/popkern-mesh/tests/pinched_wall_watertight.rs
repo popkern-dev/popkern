@@ -23,7 +23,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn the_equal_radius_tee_with_pinched_holes_meshes_watertight() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     // The branch cylinder's seam along its bottom, then through the
     // singular point S+ = (0, 40, 60): there a lobe of the branch wall
     // straddles the seam.
@@ -38,7 +38,7 @@ fn the_equal_radius_tee_with_pinched_holes_meshes_watertight() {
             .expect("turn")
             .transform(&Transform3::translation(-20.0, 0.0, 60.0))
             .expect("place");
-        let tee = popkern_bool::union(main, branch, tol, None).expect("union");
+        let tee = popkern_bool::union(main, branch, None).expect("union");
         let mesh = popkern_mesh::tessellate(&tee, &popkern_mesh::TessellationOptions::default())
             .expect("tessellation");
         let open = popkern_mesh::welded_open_edges(&mesh);

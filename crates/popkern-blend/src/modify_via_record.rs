@@ -115,12 +115,6 @@ pub fn modify_fillet_radius_via_record(
         }
         let mut specs = record.specs.clone();
         specs[idx].radius = new_radius;
-        crate::fillet_edges(
-            &record.input,
-            &specs,
-            &record.options,
-            record.tolerance,
-            None,
-        )
+        crate::fillet_edges(&record.input, &specs, &record.options, None)
     })
 }

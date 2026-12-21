@@ -16,7 +16,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn one_token_cancels_both_a_fillet_and_a_boolean() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("unit cube builds");
 
     // A single token — the same *instance* — handed to both crates.
@@ -36,7 +36,6 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         &cube,
         &specs,
         &popkern_blend::FilletOptions::default(),
-        tol,
         None,
         &token,
     );
@@ -53,7 +52,6 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         popkern_bool::BoolOperation::Union,
         &cube,
         &other,
-        tol,
         &token,
     );
     assert!(

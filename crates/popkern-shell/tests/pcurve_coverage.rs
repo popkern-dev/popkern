@@ -1,12 +1,7 @@
 //! Tests that shell operations produce pcurves on all face half-edges.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::*;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn shelled_box_has_pcurves_on_all_half_edges() {
@@ -19,7 +14,6 @@ fn shelled_box_has_pcurves_on_all_half_edges() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -59,7 +53,6 @@ fn shell_no_removal_has_pcurves() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

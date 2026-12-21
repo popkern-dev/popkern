@@ -27,7 +27,6 @@ use popkern_math::hash::FastHashMap as HashMap;
 use std::sync::Arc;
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 
 use crate::assembly::{Assembly, DefinitionId};
 use crate::error::AssemblyError;
@@ -319,12 +318,9 @@ impl Assembly {
                 let (Some(world_a), Some(world_b)) = (brep_a.get(), brep_b.get()) else {
                     continue;
                 };
-                let status = match popkern_bool::intersection_ref(
-                    world_a,
-                    world_b,
-                    Tolerance::default().with_linear(tolerance),
-                    None,
-                ) {
+                // The overlap is built at the kernel's resolution; the
+                // contact band decides contact below (volume, distance).
+                let status = match popkern_bool::intersection_ref(world_a, world_b, None) {
                     // No overlap volume: the bodies are apart or in
                     // contact — the distance branch below measures which
                     // (a 0.02 mm fit reported "touching at 0" while its

@@ -45,7 +45,7 @@ fn imprint_cylinder_onto_cube() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = super::imprint::imprint(&cube, &cyl, &tol()).unwrap();
+    let result = super::imprint::imprint(&cube, &cyl).unwrap();
     // Cylinder intersects cube faces — should produce imprint curves
     assert!(
         !result.curves.is_empty(),
@@ -61,7 +61,7 @@ fn imprint_disjoint_produces_no_curves() {
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
-    let result = super::imprint::imprint(&cube, &cyl, &tol()).unwrap();
+    let result = super::imprint::imprint(&cube, &cyl).unwrap();
     assert!(result.curves.is_empty());
     // Disjoint inputs leave the target unchanged, but the API still
     // returns the (cloned) target body for the caller to consume.
@@ -82,7 +82,7 @@ fn imprint_actually_splits_target_faces() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    let result = super::imprint::imprint(&cube, &tool, &tol()).unwrap();
+    let result = super::imprint::imprint(&cube, &tool).unwrap();
     assert!(
         !result.curves.is_empty(),
         "overlapping cubes should produce imprint curves"
@@ -111,7 +111,7 @@ fn split_plane_api_does_not_panic() {
         origin: Point3::new(0.5, 0.5, 0.5),
         normal: Vec3::new(1.0, 0.0, 0.0),
     };
-    let result = split_by_plane(&cube, &plane, &tol());
+    let result = split_by_plane(&cube, &plane);
     assert!(result.is_ok());
     // With a plane at x=0.5, both halves should exist (plane cuts through cube)
     // The result depends on the boolean intersection working correctly.
@@ -131,7 +131,7 @@ fn split_empty_body_returns_none() {
         origin: Point3::new(0.0, 0.0, 0.0),
         normal: Vec3::new(0.0, 0.0, 1.0),
     };
-    let result = split_by_plane(&empty, &plane, &tol()).unwrap();
+    let result = split_by_plane(&empty, &plane).unwrap();
     assert!(result.positive.is_none());
     assert!(result.negative.is_none());
 }
@@ -157,7 +157,7 @@ fn face_level_boolean_with_overlapping_cubes() {
         face_b: fb,
     }];
 
-    let result = face_level_boolean(&a, &b, BoolOperation::Union, &pairs, &tol()).unwrap();
+    let result = face_level_boolean(&a, &b, BoolOperation::Union, &pairs).unwrap();
     assert_eq!(result.pairs_processed, 1);
     // curves_found depends on which specific faces were picked
 }
@@ -170,7 +170,7 @@ fn face_level_boolean_empty_pairs() {
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
 
-    let result = face_level_boolean(&a, &b, BoolOperation::Union, &[], &tol()).unwrap();
+    let result = face_level_boolean(&a, &b, BoolOperation::Union, &[]).unwrap();
     assert_eq!(result.pairs_processed, 0);
     assert_eq!(result.curves_found, 0);
     assert!(result.body.is_none());

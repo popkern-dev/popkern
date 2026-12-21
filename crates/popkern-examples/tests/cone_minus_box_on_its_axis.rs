@@ -41,7 +41,7 @@ fn mesh_volume(brep: &BRep) -> f64 {
 
 #[test]
 fn a_cone_minus_a_box_on_its_axis_serves_its_volume_under_rotation() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     // The cone (radius 1, height 2) less the quarter frustum the box
     // [0,1]^2 x [0.8, 1.8] removes (radii 0.6 to 0.1 over height 1).
@@ -67,7 +67,7 @@ fn a_cone_minus_a_box_on_its_axis_serves_its_volume_under_rotation() {
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .and_then(|c| c.transform(&r))
             .expect("box");
-        let body = boolean(BoolOperation::Subtraction, cone, cube, tol, None)
+        let body = boolean(BoolOperation::Subtraction, cone, cube, None)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{name}: {errors:?}");

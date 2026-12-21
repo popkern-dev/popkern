@@ -25,12 +25,10 @@ use popkern_blend::blend_continuity_evidence::{
     ContinuityGates, measure_blend_continuity_evidence,
 };
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
 fn pentagon_flagship_g2_request_measures_g2_on_every_rim_quarter() {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -66,7 +64,7 @@ fn pentagon_flagship_g2_request_measures_g2_on_every_rim_quarter() {
         ..Default::default()
     };
     let pre_faces: std::collections::BTreeSet<_> = pyramid.faces.keys().collect();
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("valid");
     let blend_faces: Vec<_> = brep

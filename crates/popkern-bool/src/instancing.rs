@@ -6,7 +6,6 @@
 
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::{BoolError, BoolOperation};
@@ -58,14 +57,13 @@ pub fn boolean_pattern(
     tool: &ToolInstance,
     transforms: &[Transform3],
     op: BoolOperation,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         let mut result = target.clone();
 
         for transform in transforms {
             let instance = tool.at_transform(transform)?;
-            result = crate::boolean(op, result, instance.tool, *tolerance, None)?;
+            result = crate::boolean(op, result, instance.tool, None)?;
         }
 
         Ok(result)
@@ -75,10 +73,6 @@ pub fn boolean_pattern(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
 
     #[test]
     fn tool_instance_creation() {
@@ -106,12 +100,6 @@ mod tests {
             Transform3::translation(0.7, 0.7, -0.5),
         ];
         // This may fail (cylinder through cube boolean), but should not panic
-        let _result = boolean_pattern(
-            &target,
-            &tool,
-            &transforms,
-            BoolOperation::Subtraction,
-            &tol(),
-        );
+        let _result = boolean_pattern(&target, &tool, &transforms, BoolOperation::Subtraction);
     }
 }

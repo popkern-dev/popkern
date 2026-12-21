@@ -10,7 +10,6 @@
 use crate::kp_gate_helpers as helpers;
 use helpers::{incident_edges, pick_vertex_with_valence};
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 pub fn fillet_n_gonal_pyramid_result(
@@ -58,5 +57,5 @@ pub fn fillet_n_gonal_pyramid_result_with_continuity(
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&pyr, &specs, &opts, Tolerance::default(), None).unwrap()
+    fillet_edges(&pyr, &specs, &opts, None).unwrap()
 }

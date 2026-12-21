@@ -55,7 +55,7 @@ fn flush_cylinder_subtraction_serves_the_crescent_prism() {
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
         let (a, b) = operands();
-        match subtraction(a, b, tol, None) {
+        match subtraction(a, b, None) {
             Ok(r) => assert_volume(
                 "subtraction",
                 served_volume(&r, &tol),
@@ -71,7 +71,7 @@ fn flush_cylinder_intersection_serves_the_lens_prism() {
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
         let (a, b) = operands();
-        match intersection(a, b, tol, None) {
+        match intersection(a, b, None) {
             Ok(r) => assert_volume("intersection", served_volume(&r, &tol), lens_area() * H),
             Err(e) => panic!("intersection declined at {linear:e}: {e}"),
         }
@@ -84,7 +84,7 @@ fn flush_cylinder_union_serves_both_disks_minus_one_lens() {
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
         let (a, b) = operands();
-        match union(a, b, tol, None) {
+        match union(a, b, None) {
             Ok(r) => assert_volume(
                 "union",
                 served_volume(&r, &tol),

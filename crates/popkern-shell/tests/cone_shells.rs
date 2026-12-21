@@ -1,12 +1,7 @@
 //! Shells of the cone primitive (PK-881).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::*;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn outward_cone_shell_serves_clean_with_honest_pcurves() {
@@ -34,7 +29,6 @@ fn outward_cone_shell_serves_clean_with_honest_pcurves() {
         &[base_cap],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

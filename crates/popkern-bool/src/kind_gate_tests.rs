@@ -59,12 +59,12 @@ fn booleans_refuse_a_general_body() {
         BoolOperation::Subtraction,
     ] {
         assert_refused(
-            crate::boolean(op, cube(), general_body(), tol(), None),
+            crate::boolean(op, cube(), general_body(), None),
             "boolean",
             1,
         );
         assert_refused(
-            crate::boolean(op, general_body(), cube(), tol(), None),
+            crate::boolean(op, general_body(), cube(), None),
             "boolean",
             0,
         );
@@ -74,7 +74,7 @@ fn booleans_refuse_a_general_body() {
             0,
         );
     }
-    let message = crate::union(cube(), general_body(), tol(), None)
+    let message = crate::union(cube(), general_body(), None)
         .expect_err("refused")
         .to_string();
     assert_eq!(message, "boolean needs solids; operand 1 is a general body");
@@ -88,7 +88,7 @@ fn partition_operations_refuse_a_general_body() {
         1,
     );
     assert_refused(
-        crate::ops::imprint::imprint(&general_body(), &cube(), &tol()).map(|_| ()),
+        crate::ops::imprint::imprint(&general_body(), &cube()).map(|_| ()),
         "imprint",
         0,
     );
@@ -103,14 +103,13 @@ fn plane_operations_refuse_a_general_body() {
         crate::ops::split_slice::split_by_plane(
             &body,
             &crate::ops::split_slice::SplitPlane { origin, normal },
-            &tol(),
         )
         .map(|_| ()),
         "split by plane",
         0,
     );
     assert_refused(
-        crate::sheet::split::split_solid_by_plane(&body, origin, normal, tol()),
+        crate::sheet::split::split_solid_by_plane(&body, origin, normal),
         "split by plane",
         0,
     );
@@ -139,7 +138,6 @@ fn plane_operations_refuse_a_general_body() {
                 face_a: face,
                 face_b: face,
             }],
-            &tol(),
         )
         .map(|_| ()),
         "face-level boolean",

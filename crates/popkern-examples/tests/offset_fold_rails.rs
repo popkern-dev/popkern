@@ -54,7 +54,7 @@ fn the_wavy_plate_offsets_honestly_up_to_its_max_safe_distance() {
         .max_distance;
     for fraction in [0.2, 0.5, 0.8, 0.9, 1.0] {
         let d = max * fraction;
-        let body = offset_solid(&fixture, d, &ShellOptions::default(), tol)
+        let body = offset_solid(&fixture, d, &ShellOptions::default())
             .unwrap_or_else(|e| panic!("offset {d}: {e}"))
             .brep;
         let worst = body

@@ -76,14 +76,8 @@ fn mesh_volume(body: &BRep) -> f64 {
 /// S±, served by the split policy with both recorded and the analytic
 /// volume.
 fn pinched_difference(x0: f64, k: usize, want: f64) -> Result<(), String> {
-    let tol = Tolerance::default();
-    match boolean(
-        BoolOperation::Subtraction,
-        main_body(),
-        branch(x0, k),
-        tol,
-        None,
-    ) {
+    let _tol = Tolerance::default();
+    match boolean(BoolOperation::Subtraction, main_body(), branch(x0, k), None) {
         Err(BoolError::NonManifoldResult { contacts }) => {
             let at_singular = |c: &popkern_bool::NonManifoldContact| {
                 c.kind == ContactKind::Vertex
@@ -101,7 +95,6 @@ fn pinched_difference(x0: f64, k: usize, want: f64) -> Result<(), String> {
         BoolOperation::Subtraction,
         main_body(),
         branch(x0, k),
-        tol,
         None,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
@@ -150,8 +143,7 @@ fn equal_tees_serve_every_seam_turn_and_operation() {
                     }
                     continue;
                 }
-                let body = match boolean(op, main_body(), branch(x0, k), Tolerance::default(), None)
-                {
+                let body = match boolean(op, main_body(), branch(x0, k), None) {
                     Ok(b) => b,
                     Err(e) => {
                         failures.push(format!("{name}: {e}"));

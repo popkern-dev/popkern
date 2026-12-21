@@ -27,7 +27,6 @@ fn tap(body: &BRep, spec: &ThreadSpec, x: f64, t: f64, depth: HoleDepth) -> BRep
         Vec3::new(0.0, 0.0, -1.0),
         depth,
         &TapOptions::default(),
-        Tolerance::default(),
     )
     .expect("tapped hole")
 }
@@ -157,7 +156,6 @@ fn every_size_and_fit_serves_or_declines_with_the_profile_reason() {
                     clearance,
                     entry_chamfer: true,
                 },
-                Tolerance::default(),
             );
             match result {
                 Ok(body) => {

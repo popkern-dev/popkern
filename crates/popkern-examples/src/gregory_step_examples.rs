@@ -6,7 +6,6 @@ use std::sync::Arc;
 use popkern_blend::{
     FilletOptions, FilletRadius, FilletSpec, build_blend_repair_action_artifact, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, BrepCurveTrimReconstructionOptions, BrepDegenerateEdgeOptions,
     BrepEdgeCurveCompletionOptions, BrepEdgeSurfaceCompatibilityOptions, BrepExportQualityOptions,
@@ -323,7 +322,6 @@ fn mixed_radius_gregory_cube() -> Result<popkern_blend::BlendResult, String> {
             use_rational_gregory: true,
             ..FilletOptions::default()
         },
-        Tolerance::default(),
         None,
     )
     .map_err(|err| err.to_string())

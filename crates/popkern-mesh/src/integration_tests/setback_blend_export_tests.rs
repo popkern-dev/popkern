@@ -17,7 +17,7 @@ fn setback_blend_tessellates_closed() {
 }
 
 fn run_setback_closure_gate(continuity: popkern_blend::ContinuityLevel) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -52,7 +52,7 @@ fn run_setback_closure_gate(continuity: popkern_blend::ContinuityLevel) {
         continuity,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("blend must validate");
 

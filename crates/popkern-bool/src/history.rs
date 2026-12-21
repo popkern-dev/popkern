@@ -110,13 +110,7 @@ impl BoolOperationRecord {
     /// drifted out of sync with the rest of the model.
     pub fn re_execute(&self) -> Result<BRep, BoolError> {
         popkern_core::kept_report!({
-            crate::boolean(
-                self.op,
-                self.input_a.clone(),
-                self.input_b.clone(),
-                self.tolerance,
-                None,
-            )
+            crate::boolean(self.op, self.input_a.clone(), self.input_b.clone(), None)
         })
     }
 }

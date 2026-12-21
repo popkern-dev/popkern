@@ -1,7 +1,6 @@
 use super::*;
 use crate::{BoolOperation, BoolOptions, NonManifoldPolicy};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
     BRep::unit_cube()
@@ -65,7 +64,6 @@ fn keeping_every_piece_or_none() {
 fn touching_split_bodies_are_each_valid_alone() {
     // Two cubes touching along one edge, served split: two bodies,
     // each a valid cube with its own copy of the contact edge.
-    let tol = Tolerance::default();
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
     };
@@ -73,7 +71,6 @@ fn touching_split_bodies_are_each_valid_alone() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        tol,
         None,
         &options,
     )

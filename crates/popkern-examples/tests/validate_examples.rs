@@ -85,14 +85,14 @@ fn build_boolean_showcase() -> BRep {
     use popkern_bool::{BoolOperation, boolean};
     use popkern_core::geometry::Transform3;
 
-    let tol = tol();
+    let _tol = tol();
     let cube = BRep::unit_cube().expect("cube");
     let hole = BRep::cylinder(0.2, 2.0).expect("cylinder");
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("translate");
 
-    match boolean(BoolOperation::Subtraction, cube.clone(), hole, tol, None) {
+    match boolean(BoolOperation::Subtraction, cube.clone(), hole, None) {
         Ok(brep) => brep,
         Err(_) => cube,
     }
@@ -144,7 +144,7 @@ fn build_pipe_fitting() -> BRep {
     use popkern_core::geometry::{NurbsCurve, Point3};
     use popkern_sweep::{PipeRadius, SweepOptions, pipe};
 
-    let tol = tol();
+    let _tol = tol();
     let w = std::f64::consts::FRAC_1_SQRT_2;
     let path = NurbsCurve {
         degree: 2,
@@ -161,7 +161,6 @@ fn build_pipe_fitting() -> BRep {
         &path,
         &PipeRadius::Constant(0.3),
         &SweepOptions::default(),
-        tol,
         None,
     )
     .expect("pipe")
@@ -217,7 +216,7 @@ fn pipe_fitting_geometry() {
 fn build_fillet_showcase() -> BRep {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 
-    let tol = tol();
+    let _tol = tol();
     let cube = BRep::unit_cube().expect("cube");
     let edges: Vec<_> = cube.edges.keys().collect();
     let specs: Vec<FilletSpec> = edges
@@ -228,7 +227,7 @@ fn build_fillet_showcase() -> BRep {
         })
         .collect();
 
-    match fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None) {
+    match fillet_edges(&cube, &specs, &FilletOptions::default(), None) {
         Ok(result) => result.brep,
         Err(_) => {
             // Try single edge as fallback
@@ -236,7 +235,7 @@ fn build_fillet_showcase() -> BRep {
                 edge: edges[0],
                 radius: FilletRadius::Constant(0.1),
             }];
-            fillet_edges(&cube, &single, &FilletOptions::default(), tol, None)
+            fillet_edges(&cube, &single, &FilletOptions::default(), None)
                 .map(|r| r.brep)
                 .unwrap_or(cube)
         }
@@ -307,7 +306,7 @@ fn build_drafted_mold() -> BRep {
     use popkern_core::geometry::Vec3;
     use popkern_draft::{NeutralReference, draft_face};
 
-    let tol = tol();
+    let _tol = tol();
     let cube = BRep::unit_cube().expect("cube");
 
     let pull_dir = Vec3::new(0.0, 0.0, 1.0);
@@ -323,15 +322,7 @@ fn build_drafted_mold() -> BRep {
         .map(|(fh, _)| fh)
         .expect("cube should have a side face");
 
-    match draft_face(
-        &cube,
-        face,
-        0.087,
-        pull_dir,
-        NeutralReference::Auto,
-        tol,
-        None,
-    ) {
+    match draft_face(&cube, face, 0.087, pull_dir, NeutralReference::Auto, None) {
         Ok(result) => result.brep,
         Err(_) => cube,
     }
@@ -390,7 +381,7 @@ fn drafted_mold_geometry() {
 fn build_shelled_box() -> BRep {
     use popkern_shell::{ShellDirection, ShellOptions, shell};
 
-    let tol = tol();
+    let _tol = tol();
     let cube = BRep::unit_cube().expect("cube");
     let face_to_remove = cube.faces.keys().next().expect("cube has faces");
 
@@ -401,7 +392,6 @@ fn build_shelled_box() -> BRep {
         &[face_to_remove],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     )
     .expect("shell")

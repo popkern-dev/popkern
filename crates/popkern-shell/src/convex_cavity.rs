@@ -401,8 +401,7 @@ pub(crate) fn convex_cavity_shell(
         cavity = Some(match cavity {
             None => solid,
             Some(c) => {
-                match popkern_bool::boolean(BoolOperation::Intersection, c, solid, tolerance, None)
-                {
+                match popkern_bool::boolean(BoolOperation::Intersection, c, solid, None) {
                     Ok(b) if b.faces.is_empty() => return empty_cavity(body, removed),
                     Ok(b) => b,
                     // Convex regions meet in a convex set: touching
@@ -417,16 +416,11 @@ pub(crate) fn convex_cavity_shell(
     }
     // Every face removed or consumed: nothing bounds the cavity.
     let cavity = cavity?;
-    let shelled = match popkern_bool::boolean(
-        BoolOperation::Subtraction,
-        body.clone(),
-        cavity,
-        tolerance,
-        None,
-    ) {
-        Ok(b) => b,
-        Err(_) => return None,
-    };
+    let shelled =
+        match popkern_bool::boolean(BoolOperation::Subtraction, body.clone(), cavity, None) {
+            Ok(b) => b,
+            Err(_) => return None,
+        };
     shelled
         .validate_collect_structural()
         .is_empty()

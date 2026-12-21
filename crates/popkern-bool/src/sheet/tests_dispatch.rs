@@ -104,13 +104,8 @@ fn boolean_with_sheets_solid_minus_off_axis_planar_sheet_produces_one_piece() {
 fn split_solid_by_plane_outside_returns_one_piece() {
     use popkern_core::geometry::{Point3, Vec3};
     let cube = BRep::unit_cube().unwrap();
-    let pieces = split_solid_by_plane(
-        &cube,
-        Point3::new(0.5, 0.5, 10.0),
-        Vec3::new(0.0, 0.0, 1.0),
-        tol(),
-    )
-    .unwrap();
+    let pieces =
+        split_solid_by_plane(&cube, Point3::new(0.5, 0.5, 10.0), Vec3::new(0.0, 0.0, 1.0)).unwrap();
     assert_eq!(
         pieces.len(),
         1,
@@ -381,7 +376,7 @@ fn boolean_with_sheets_sheet_minus_solid_declines_a_surfaceless_face() {
 fn boolean_on_sheet_body_returns_open_shell_error() {
     let sheet = build_planar_sheet(-0.5, 1.5, -0.5, 1.5, 0.5);
     let cube = BRep::unit_cube().unwrap();
-    let result = crate::union(sheet, cube, tol(), None);
+    let result = crate::union(sheet, cube, None);
     assert!(
         matches!(
             result,

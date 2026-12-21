@@ -1,12 +1,10 @@
 //! PK-097 KP20-commit gate: G1 fillets with the KP20 (watertight-class)
 //! setback cap.
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
 fn g1_kp20_commit_produces_valid_blend() {
     popkern_blend::construct_test_hooks::enable_setback_topology_commit();
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -35,8 +33,7 @@ fn g1_kp20_commit_produces_valid_blend() {
         continuity: popkern_blend::ContinuityLevel::G1,
         ..Default::default()
     };
-    let result =
-        popkern_blend::fillet_edges(&pyramid, &specs, &options, tol, None).expect("pipeline");
+    let result = popkern_blend::fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
     if let Some(reason) = popkern_blend::construct_test_hooks::take_setback_topology_checkpoint() {
         eprintln!("decline: {reason}");
     }

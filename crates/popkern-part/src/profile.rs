@@ -222,7 +222,6 @@ impl Profile {
                 &SweepProfile::Wire(wire),
                 &path,
                 &SweepOptions::default(),
-                self.tolerance,
                 None,
             )
             .map_err(|source| PartError::Sweep {

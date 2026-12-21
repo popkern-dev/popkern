@@ -17,7 +17,6 @@ use popkern_blend::blend_continuity_evidence::{
     ContinuityGates, measure_blend_continuity_evidence,
 };
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 const MIXED: [f64; 4] = [0.04, 0.06, 0.05, 0.07];
@@ -25,7 +24,6 @@ const VARIABLE: [f64; 4] = [0.02, 0.04, 0.06, 0.04];
 const WIDE: [f64; 4] = [0.05, 0.15, 0.08, 0.2];
 
 fn verdict(n: usize, h: f64, radii: &[f64]) -> ContinuityLevel {
-    let tol = Tolerance::default();
     let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
@@ -55,8 +53,8 @@ fn verdict(n: usize, h: f64, radii: &[f64]) -> ContinuityLevel {
         ..Default::default()
     };
     let label = format!("pyr{n} h{h} {radii:?}");
-    let result = fillet_edges(&body, &specs, &options, tol, None)
-        .unwrap_or_else(|e| panic!("{label}: {e:?}"));
+    let result =
+        fillet_edges(&body, &specs, &options, None).unwrap_or_else(|e| panic!("{label}: {e:?}"));
     assert!(
         !result.corner_patches.is_empty() && result.corner_patches.iter().all(|p| p.setback_cap),
         "{label}: the setback rung serves: {:?}",

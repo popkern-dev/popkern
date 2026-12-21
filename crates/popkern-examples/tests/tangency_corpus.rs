@@ -34,7 +34,11 @@ struct RowResult {
     first_failure: Option<String>,
 }
 
-fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect) -> RowResult {
+/// The runs of one row at the placements whose scale is past one
+/// (`scaled`) or not. A scaled placement runs under the covariance probe,
+/// which is process-wide: those runs are made alone, after the rows run
+/// side by side at the others.
+fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect, scaled: bool) -> RowResult {
     let mut row = RowResult {
         name: format!("{} [{policy:?}]", case.name),
         status: if policy == NonManifoldPolicy::General {
@@ -67,7 +71,7 @@ fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect) -> RowResul
     };
     let only_place = std::env::var("TANGENCY_CORPUS_PLACE").ok();
     for (pname, place, scale) in placements() {
-        if only_place.as_deref().is_some_and(|o| o != pname) {
+        if only_place.as_deref().is_some_and(|o| o != pname) || (scale > 1.0) != scaled {
             continue;
         }
         let tol = base.with_linear(base.linear() * scale.max(1.0));
@@ -84,16 +88,25 @@ fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect) -> RowResul
                 non_manifold: policy,
             };
             let started = std::time::Instant::now();
-            let verdict = run_with_watchdog(
-                case.op,
-                a,
-                b,
-                tol,
-                options,
-                (expect.clone(), glued.clone()),
-                place,
-                scale,
-            );
+            let run = || {
+                run_with_watchdog(
+                    case.op,
+                    a,
+                    b,
+                    tol,
+                    options,
+                    (expect.clone(), glued.clone()),
+                    place,
+                    scale,
+                )
+            };
+            // A larger part reads a resolution as much coarser: the
+            // covariance probe (a body has no resolution of its own, FD3).
+            let verdict = if scale > 1.0 {
+                popkern_core::resolution::with_scale(scale.log2().round() as i32, run)
+            } else {
+                run()
+            };
             if std::env::var_os("TANGENCY_CORPUS_TRACE").is_some() {
                 eprintln!(
                     "  {} {pname} {turn:?} swapped {swapped}: {:.0} ms {}",
@@ -146,7 +159,7 @@ fn tangency_corpus() {
         let done: Vec<RowResult> = std::thread::scope(|s| {
             let handles: Vec<_> = chunk
                 .iter()
-                .map(|(c, p, e)| s.spawn(move || run_case(c, *p, e)))
+                .map(|(c, p, e)| s.spawn(move || run_case(c, *p, e, false)))
                 .collect();
             handles
                 .into_iter()
@@ -154,6 +167,17 @@ fn tangency_corpus() {
                 .collect()
         });
         rows.extend(done);
+    }
+    // The scaled placements, one run at a time (the probe's resolution is
+    // process-wide), merged into their rows.
+    for ((c, p, e), row) in jobs.iter().zip(rows.iter_mut()) {
+        let more = run_case(c, *p, e, true);
+        row.runs += more.runs;
+        row.passed += more.passed;
+        row.worst = row.worst.max(more.worst);
+        if row.first_failure.is_none() {
+            row.first_failure = more.first_failure;
+        }
     }
     let mut problems = Vec::new();
     for r in &rows {

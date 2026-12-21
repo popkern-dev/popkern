@@ -65,7 +65,7 @@ fn import(data: &[u8]) -> (StepDocument, BRep) {
 }
 
 fn serves(file: &str, seams: (usize, usize), volume: f64, cutter_radius: f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let near = |v: f64, want: f64| (v - want).abs() <= 1e-9 * want;
     let (document, body) = import(file.as_bytes());
     assert_eq!((body.vertices.len(), body.edges.len()), seams);
@@ -79,7 +79,7 @@ fn serves(file: &str, seams: (usize, usize), volume: f64, cutter_radius: f64) {
 
     let cutter = BRep::cylinder(cutter_radius, 10.0).expect("cutter");
     let cut = |op| {
-        let piece = boolean(op, body.clone(), cutter.clone(), tol, None).expect("boolean");
+        let piece = boolean(op, body.clone(), cutter.clone(), None).expect("boolean");
         body_volume(&piece).expect("volume")
     };
     let (inside, outside) = (

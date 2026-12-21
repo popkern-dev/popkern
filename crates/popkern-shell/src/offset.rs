@@ -29,9 +29,9 @@ pub fn offset_solid(
     brep: &BRep,
     distance: f64,
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         offset_solid_impl(
             brep,
             distance,
@@ -70,9 +70,9 @@ pub fn offset_solid_variable(
     default_distance: f64,
     face_distances: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         offset_solid_impl(
             brep,
             default_distance,

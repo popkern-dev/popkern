@@ -31,7 +31,7 @@ const KNOWN: &[(&str, f64, &str)] = &[];
 
 #[test]
 fn the_tangent_records_fixture_moved_off_its_touch() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -53,7 +53,7 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for g in [0.5e-6, -0.5e-6, 2e-6, -2e-6, 1e-5, -1e-5] {
             let known = KNOWN.iter().any(|&(n, kg, _)| n == name && kg == g);
-            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol)
+            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0))
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {
@@ -67,7 +67,6 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                 let verdict = match nary_boolean(
                     &[&bx, &a, &b],
                     &SetExpr::Any,
-                    tol,
                     &BoolOptions {
                         non_manifold: policy,
                     },
@@ -130,7 +129,7 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
     let mut problems = Vec::new();
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for g in [0.5e-6, -0.5e-6, 2e-6, -2e-6, 1e-5, -1e-5] {
-            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol)
+            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0))
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {

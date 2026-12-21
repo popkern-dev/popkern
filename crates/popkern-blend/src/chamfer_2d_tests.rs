@@ -1,12 +1,7 @@
 use super::*;
 use crate::chamfer_2d_by_angle::chamfer_corner_2d_by_angle;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Symmetric 45° chamfer on a unit `sheet_quad` corner.
 #[test]
@@ -126,7 +121,6 @@ fn chamfer_corner_2d_on_sheet_triangle() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(3.0, 0.0, 0.0),
         Point3::new(1.5, 3.0, 0.0),
-        tol(),
     )
     .unwrap();
     let corner = sheet.vertices.keys().next().unwrap();

@@ -84,7 +84,7 @@ fn assert_outward_contract(name: &str, brep: &BRep) {
 
 #[test]
 fn outward_normals_agree_with_the_mesh_on_primitive_imported_and_boolean_bodies() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
     assert_outward_contract("unit cube", &cube);
     assert_outward_contract("imported box", &reimported(&cube));
@@ -92,6 +92,6 @@ fn outward_normals_agree_with_the_mesh_on_primitive_imported_and_boolean_bodies(
         .expect("cylinder")
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .expect("moved");
-    let bored = popkern_bool::subtraction(cube, bore, tol, None).expect("bored cube");
+    let bored = popkern_bool::subtraction(cube, bore, None).expect("bored cube");
     assert_outward_contract("bored cube", &bored);
 }

@@ -10,7 +10,6 @@ use popkern_blend::{
     fillet_edges,
 };
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 pub fn edges_at(body: &BRep, vertex: VertexHandle) -> Vec<EdgeHandle> {
@@ -52,7 +51,7 @@ pub fn try_fillet(
         continuity,
         ..Default::default()
     };
-    fillet_edges(body, &specs, &options, Tolerance::default(), None).map_err(|e| {
+    fillet_edges(body, &specs, &options, None).map_err(|e| {
         let text = format!("{e:?}");
         text[..text.len().min(300)].to_string()
     })
@@ -270,13 +269,12 @@ pub fn census(fixtures: Vec<Fixture>) {
 /// vertex at (0.6, 0.6, 0.6) (the PK-527 fixture).
 pub fn notched_saddle() -> (BRep, VertexHandle) {
     use popkern_core::geometry::transform::Transform3;
-    let tol = Tolerance::default();
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
     let tool = BRep::unit_cube()
         .expect("cube")
         .transform(&notch)
         .expect("notch");
-    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, tol, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
         .expect("notched cube");
     let saddle = body
         .vertices

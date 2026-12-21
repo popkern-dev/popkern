@@ -2,12 +2,7 @@ use super::*;
 use crate::BlendFailure;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Fillet the `(0, 0, 0)` corner of a `sheet_quad` with a 0.1
 /// radius. Expect the output to have:
@@ -108,7 +103,6 @@ fn fillet_corner_2d_on_sheet_triangle() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(2.0, 0.0, 0.0),
         Point3::new(1.0, 2.0, 0.0),
-        tol(),
     )
     .unwrap();
     let corner = sheet.vertices.keys().next().unwrap(); // pick any
@@ -222,7 +216,6 @@ fn fillet_corners_2d_all_three_triangle_corners() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(3.0, 0.0, 0.0),
         Point3::new(1.5, 3.0, 0.0),
-        tol(),
     )
     .unwrap();
     let specs: Vec<_> = sheet.vertices.keys().map(|v| (v, 0.2)).collect();

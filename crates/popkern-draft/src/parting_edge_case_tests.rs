@@ -1,10 +1,5 @@
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------------------
 // Draft angle edge cases
@@ -24,7 +19,6 @@ fn very_small_draft_angle_succeeds() {
         0.001,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     )
     .unwrap();
     assert_eq!(dr.brep.faces.len(), 6);
@@ -45,8 +39,7 @@ fn angle_near_max_limit_succeeds() {
             near_max,
             near_max,
             Vec3::new(0.0, 0.0, 1.0),
-            &DraftOptions::default(),
-            tol()
+            &DraftOptions::default()
         )
         .is_ok()
     );
@@ -67,7 +60,6 @@ fn angle_exceeding_max_returns_angle_too_large() {
         over_max,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     )
     .unwrap_err();
     assert!(err.to_string().contains("angle too large"), "got: {err}");
@@ -92,8 +84,7 @@ fn custom_max_angle_allows_larger_draft() {
             large,
             large,
             Vec3::new(0.0, 0.0, 1.0),
-            &opts,
-            tol()
+            &opts
         )
         .is_ok()
     );
@@ -113,7 +104,6 @@ fn negative_draft_angle_succeeds() {
         -0.05,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     )
     .unwrap();
     assert_eq!(dr.brep.faces.len(), 6);
@@ -137,8 +127,7 @@ fn parting_plane_unnormalized_normal_succeeds() {
             0.05,
             0.05,
             Vec3::new(0.0, 0.0, 1.0),
-            &DraftOptions::default(),
-            tol()
+            &DraftOptions::default()
         )
         .is_ok()
     );
@@ -157,7 +146,6 @@ fn parting_line_edges_multiple() {
         0.05,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     );
 }
 
@@ -190,7 +178,6 @@ fn parting_line_no_warnings_for_cube() {
         0.05,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     )
     .unwrap();
     assert!(
@@ -214,7 +201,6 @@ fn asymmetric_angles_euler_valid() {
         10.0_f64.to_radians(),
         Vec3::new(1.0, 0.0, 0.0),
         &DraftOptions::default(),
-        tol(),
     )
     .unwrap();
     let v = dr.brep.vertices.len() as i64;
@@ -235,16 +221,7 @@ fn extend_trim_mode_on_parting_line() {
         ..DraftOptions::default()
     };
     assert!(
-        draft_parting_line(
-            &brep,
-            &parting,
-            0.05,
-            0.05,
-            Vec3::new(0.0, 0.0, 1.0),
-            &opts,
-            tol()
-        )
-        .is_ok()
+        draft_parting_line(&brep, &parting, 0.05, 0.05, Vec3::new(0.0, 0.0, 1.0), &opts).is_ok()
     );
 }
 
@@ -260,16 +237,7 @@ fn transition_faces_mode_on_parting_line() {
         ..DraftOptions::default()
     };
     assert!(
-        draft_parting_line(
-            &brep,
-            &parting,
-            0.05,
-            0.05,
-            Vec3::new(0.0, 0.0, 1.0),
-            &opts,
-            tol()
-        )
-        .is_ok()
+        draft_parting_line(&brep, &parting, 0.05, 0.05, Vec3::new(0.0, 0.0, 1.0), &opts).is_ok()
     );
 }
 
@@ -288,6 +256,5 @@ fn parting_line_on_cylinder() {
         0.05,
         Vec3::new(0.0, 0.0, 1.0),
         &DraftOptions::default(),
-        tol(),
     );
 }

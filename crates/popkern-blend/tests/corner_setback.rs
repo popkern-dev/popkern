@@ -9,7 +9,6 @@ use popkern_blend::{
     FilletRadius, FilletSpec, VertexMode, fillet_edges,
 };
 use popkern_core::geometry::{Point3, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 /// The steep variable trihedral apex (PK-616 / PK-619 fixture).
@@ -49,7 +48,7 @@ fn fillet(setback: CornerSetback) -> Result<BlendResult, BlendError> {
         corner_setback: setback,
         ..Default::default()
     };
-    fillet_edges(&body, &specs, &options, Tolerance::default(), None)
+    fillet_edges(&body, &specs, &options, None)
 }
 
 /// The out-of-range failure a request produced, if it did.
@@ -195,7 +194,7 @@ fn invalid_setbacks_are_refused_before_any_geometry() {
             vertex_mode,
             ..Default::default()
         };
-        fillet_edges(&body, &specs, &options, Tolerance::default(), None)
+        fillet_edges(&body, &specs, &options, None)
     };
     let invalid = |r: Result<BlendResult, BlendError>| matches!(r, Err(BlendError::InvalidParameter { ref parameter, .. }) if parameter == "options.corner_setback");
     assert!(invalid(run(
@@ -240,7 +239,7 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
         corner_setback: CornerSetback::uniform(0.6),
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, Tolerance::default(), None);
+    let result = fillet_edges(&cube, &specs, &options, None);
     let (_, requested, _, maximum) = out_of_range(&result).expect("overlapping setbacks refused");
     assert_eq!(requested, 0.6);
     assert!((maximum - 0.4).abs() < 1e-6, "room {maximum}");

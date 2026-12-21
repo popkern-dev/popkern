@@ -71,7 +71,7 @@ fn a_hole_wound_with_its_outer_loop_is_rejected() {
             0.0, 0.0, -1.0,
         ))
         .expect("drill placed");
-    let body = boolean(BoolOperation::Subtraction, plate, drill, tol, None).expect("drilled");
+    let body = boolean(BoolOperation::Subtraction, plate, drill, None).expect("drilled");
     assert!(
         body.validate_all().is_empty(),
         "positive control: {:?}",

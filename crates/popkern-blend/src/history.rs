@@ -74,13 +74,7 @@ impl FilletOperationRecord {
     /// Same as [`crate::fillet_edges`].
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
         popkern_core::kept_report!({
-            let result = crate::fillet_edges(
-                &self.input,
-                &self.specs,
-                &self.options,
-                self.tolerance,
-                None,
-            )?;
+            let result = crate::fillet_edges(&self.input, &self.specs, &self.options, None)?;
             Ok(result.brep)
         })
     }
@@ -104,8 +98,7 @@ impl FilletOperationRecord {
         &self,
         new_specs: &[FilletSpec],
     ) -> Result<FilletOperationRecord, BlendError> {
-        let result =
-            crate::fillet_edges(&self.input, new_specs, &self.options, self.tolerance, None)?;
+        let result = crate::fillet_edges(&self.input, new_specs, &self.options, None)?;
         Ok(FilletOperationRecord {
             input: self.input.clone(),
             specs: new_specs.to_vec(),
@@ -151,7 +144,7 @@ pub fn fillet_recorded(
     options: &FilletOptions,
     tolerance: Tolerance,
 ) -> Result<FilletOperationRecord, BlendError> {
-    let result = crate::fillet_edges(brep, specs, options, tolerance, None)?;
+    let result = crate::fillet_edges(brep, specs, options, None)?;
     Ok(FilletOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),
@@ -191,13 +184,7 @@ impl ChamferOperationRecord {
     /// Re-run the chamfer operation deterministically.
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
         popkern_core::kept_report!({
-            let result = crate::chamfer_edges(
-                &self.input,
-                &self.specs,
-                &self.options,
-                self.tolerance,
-                None,
-            )?;
+            let result = crate::chamfer_edges(&self.input, &self.specs, &self.options, None)?;
             Ok(result.brep)
         })
     }
@@ -211,7 +198,7 @@ pub fn chamfer_recorded(
     options: &ChamferOptions,
     tolerance: Tolerance,
 ) -> Result<ChamferOperationRecord, BlendError> {
-    let result = crate::chamfer_edges(brep, specs, options, tolerance, None)?;
+    let result = crate::chamfer_edges(brep, specs, options, None)?;
     Ok(ChamferOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),

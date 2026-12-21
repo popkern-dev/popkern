@@ -12,7 +12,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, TopologyRole};
 
 fn mixed_radius_cube() -> BRep {
@@ -33,15 +32,9 @@ fn mixed_radius_cube() -> BRep {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet_edges should succeed on mixed-radius cube corner")
-    .brep
+    fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet_edges should succeed on mixed-radius cube corner")
+        .brep
 }
 
 /// Production planes must not duplicate: two Production faces on the

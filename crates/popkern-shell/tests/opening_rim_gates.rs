@@ -5,13 +5,8 @@
 //! transversal (the flush contract), and the opening walls grow
 //! planar corner sectors between the quads.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn outward_shell_with_opening_serves_rounded_rim_corners() {
@@ -24,7 +19,6 @@ fn outward_shell_with_opening_serves_rounded_rim_corners() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("outward shell with opening serves");
@@ -82,7 +76,6 @@ fn midplane_shell_with_opening_serves_rounded_rim_corners() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("midplane shell with opening serves");

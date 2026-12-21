@@ -41,7 +41,6 @@
 use crate::constructors::sheet_helpers::rewrite_edge_as_arc;
 use crate::error::CoreError;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -97,13 +96,9 @@ impl BRep {
     ///   linear threshold).
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
-    pub fn sheet_triangle(
-        p0: Point3,
-        p1: Point3,
-        p2: Point3,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn sheet_triangle(p0: Point3, p1: Point3, p2: Point3) -> Result<Self, CoreError> {
         crate::kept_report!({
+            let tolerance = crate::tolerance::Tolerance::default();
             let e1 = p1 - p0;
             let e2 = p2 - p0;
             let cross = e1.cross(&e2);

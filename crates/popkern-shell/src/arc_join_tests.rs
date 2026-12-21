@@ -2,12 +2,7 @@ use crate::offset::offset_solid;
 use crate::thicken::thicken;
 use crate::types::{JoinStyle, ShellOptions};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn arc_options() -> ShellOptions {
     ShellOptions {
@@ -45,7 +40,7 @@ fn surface_census(brep: &BRep) -> (usize, usize, usize, usize) {
 fn cube_outward_arc_offset_is_the_rounded_box() {
     let brep = BRep::unit_cube().unwrap();
     let d = 0.15;
-    let result = offset_solid(&brep, d, &arc_options(), tol()).unwrap();
+    let result = offset_solid(&brep, d, &arc_options()).unwrap();
     let out = &result.brep;
 
     assert_eq!(out.faces.len(), 26, "6 planes + 12 strips + 8 caps");
@@ -67,7 +62,7 @@ fn cube_outward_arc_offset_is_the_rounded_box() {
 #[test]
 fn cube_outward_intersection_offset_stays_sharp() {
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid(&brep, 0.15, &sharp_options(), tol()).unwrap();
+    let result = offset_solid(&brep, 0.15, &sharp_options()).unwrap();
     let out = &result.brep;
     assert_eq!(out.faces.len(), 6);
     assert_eq!(out.edges.len(), 12);
@@ -79,7 +74,7 @@ fn cube_outward_intersection_offset_stays_sharp() {
 fn cube_thicken_arc_rounds_only_the_outer_skin() {
     let brep = BRep::unit_cube().unwrap();
     let t = 0.2;
-    let result = thicken(&brep, t, &arc_options(), tol()).unwrap();
+    let result = thicken(&brep, t, &arc_options()).unwrap();
     let out = &result.brep;
     // Outer skin 26 faces + inner skin 6 faces.
     assert_eq!(out.faces.len(), 32, "rounded outer + sharp inner");
@@ -94,7 +89,7 @@ fn cube_thicken_arc_rounds_only_the_outer_skin() {
 fn cylinder_thicken_arc_serves_torus_rims() {
     let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let t = 0.2;
-    let result = thicken(&brep, t, &arc_options(), tol()).unwrap();
+    let result = thicken(&brep, t, &arc_options()).unwrap();
     let out = &result.brep;
 
     let torus_faces = out

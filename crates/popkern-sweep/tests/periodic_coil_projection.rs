@@ -51,12 +51,11 @@ fn points_on_a_periodic_coil_wall_project_onto_themselves() {
         start_angle: 0.0,
         left_handed: false,
     };
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let coil = helical_sweep(
         &SweepProfile::Wire(wire(0.04)),
         &spec,
         &SweepOptions::default(),
-        tol,
         None,
     )
     .expect("coil");

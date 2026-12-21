@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use popkern_core::error::ValidationError;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument,
@@ -14,10 +13,6 @@ use popkern_io::{
 use popkern_sweep::{
     LoftOptions, LoftSection, PipeRadius, SweepOptions, SweepProfile, loft, pipe, sweep,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default().with_linear(1e-4)
-}
 
 fn assert_euler(brep: &BRep) {
     let v = brep.vertices.len() as i64;
@@ -165,7 +160,6 @@ fn t27_pipe_along_straight_line() {
         &path,
         &PipeRadius::Constant(0.3),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -184,7 +178,6 @@ fn t28_pipe_along_quarter_arc() {
         &path,
         &PipeRadius::Constant(0.2),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -203,7 +196,6 @@ fn t29_pipe_has_correct_face_count() {
         &path,
         &PipeRadius::Constant(1.0),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -214,7 +206,7 @@ fn t29_pipe_has_correct_face_count() {
 fn t30_sweep_circle_along_line() {
     let profile = SweepProfile::Wire(nurbs_circle(Point3::new(0.0, 0.0, 0.0), 0.5));
     let path = straight_line(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 3.0));
-    match sweep(&profile, &path, &SweepOptions::default(), tol(), None) {
+    match sweep(&profile, &path, &SweepOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert!(brep.faces.len() >= 3, "swept circle = cylinder-like");
@@ -232,7 +224,7 @@ fn t30_sweep_circle_along_line() {
 fn t31_sweep_rectangle_along_line() {
     let profile = SweepProfile::Wire(nurbs_rectangle(0.0, 0.0, 0.0, 1.0, 0.5));
     let path = straight_line(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 2.0));
-    match sweep(&profile, &path, &SweepOptions::default(), tol(), None) {
+    match sweep(&profile, &path, &SweepOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert!(
@@ -259,7 +251,7 @@ fn t32_loft_two_circles() {
         curve: nurbs_circle(Point3::new(0.0, 0.0, 2.0), 0.5),
         position: None,
     };
-    match loft(&[s1, s2], &LoftOptions::default(), tol(), None) {
+    match loft(&[s1, s2], &LoftOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert!(brep.faces.len() >= 3, "loft two circles -> cylinder-like");
@@ -284,7 +276,7 @@ fn t33_loft_two_different_radii() {
         curve: nurbs_circle(Point3::new(0.0, 0.0, 2.0), 0.8),
         position: None,
     };
-    match loft(&[s1, s2], &LoftOptions::default(), tol(), None) {
+    match loft(&[s1, s2], &LoftOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert!(
@@ -307,7 +299,6 @@ fn t34_sweep_step_roundtrip() {
         &path,
         &PipeRadius::Constant(0.3),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

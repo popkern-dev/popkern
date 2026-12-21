@@ -60,13 +60,13 @@ fn oracle(script: &str, args: &[&std::ffi::OsStr]) -> Option<serde_json::Value> 
 /// where the kept regions touch at edges or vertices) against OCC's `op`
 /// fold of the same operands: their volumes agree to 1e-6 relative.
 fn agrees(name: &str, bodies: &[BRep], expr: &SetExpr, op: &str) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let refs: Vec<&BRep> = bodies.iter().collect();
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
     };
     let served =
-        nary_boolean_bodies(&refs, expr, tol, &options).unwrap_or_else(|e| panic!("{name}: {e}"));
+        nary_boolean_bodies(&refs, expr, &options).unwrap_or_else(|e| panic!("{name}: {e}"));
     for body in &served {
         assert!(body.validate().is_ok(), "{name}: {:?}", body.validate());
     }

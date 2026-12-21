@@ -264,12 +264,12 @@ fn curved_body_volumes_match_their_analytic_values() {
 #[test]
 fn bored_cube_volume_is_exact() {
     use popkern_core::geometry::transform::Transform3;
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let bore = BRep::cylinder(0.15, 3.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .unwrap();
-    let bored = popkern_bool::subtraction(BRep::unit_cube().unwrap(), bore, tol, None).unwrap();
+    let bored = popkern_bool::subtraction(BRep::unit_cube().unwrap(), bore, None).unwrap();
     let exact = 1.0 - std::f64::consts::PI * 0.0225;
     let v = body_volume(&bored).unwrap();
     assert!((v - exact).abs() < 1e-9, "{v} vs {exact}");
@@ -333,9 +333,9 @@ fn a_kilometre_ball_measures_quickly_and_to_its_relative_precision() {
 fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
     use popkern_core::geometry::Transform3;
     use popkern_core::topology::BRep;
-    let base = Tolerance::default();
-    let s = 1e3;
-    let tol = base.with_linear(base.linear() * s);
+    // A part 2^10 larger at a resolution as much coarser: the covariance
+    // probe (a body has no resolution of its own, FD3).
+    let s = 1024.0;
     let k = Transform3::scale_uniform(s);
     let ball_turn = Transform3::rotation_around_axis(
         Point3::new(0.0, 0.0, 0.0),
@@ -358,12 +358,13 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
             .and_then(|c| c.transform(&k))
             .expect("place");
         let ball = ball.transform(&k).expect("scale");
-        let union =
-            popkern_bool::boolean(popkern_bool::BoolOperation::Union, ball, cone, tol, None)
+        let v = popkern_core::resolution::with_scale(10, || {
+            let union = popkern_bool::boolean(popkern_bool::BoolOperation::Union, ball, cone, None)
                 .expect("union");
+            body_volume(&union).expect("volume")
+        });
         // The ball and the cone below its tangent circle: 4500 pi + 300 pi.
         let exact = 4800.0 * std::f64::consts::PI * s.powi(3);
-        let v = body_volume(&union).expect("volume");
         assert!(
             (v - exact).abs() / exact < 1e-6,
             "{turn_ball} {turn_cone}: {v} for {exact}"

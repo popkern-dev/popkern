@@ -1,10 +1,6 @@
 use super::*;
 use crate::geometry::surface::SurfaceGeometry;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 // ---------------------------------------------------------------------------
 // sheet_quad
 // ---------------------------------------------------------------------------
@@ -97,7 +93,6 @@ fn sheet_triangle_validates() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 1.0, 0.0),
-        tol(),
     )
     .unwrap();
     assert_eq!(sheet.vertices.len(), 3);
@@ -113,7 +108,6 @@ fn sheet_triangle_rejects_colinear_points() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(2.0, 0.0, 0.0),
-        tol(),
     );
     assert!(err.is_err(), "colinear points should reject");
 }
@@ -124,7 +118,6 @@ fn sheet_triangle_euler_identity() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.0, 1.0, 0.0),
-        tol(),
     )
     .unwrap();
     // V=3, E=3, F=2 → 3 − 3 + 2 = 2 ✓

@@ -54,10 +54,10 @@ pub fn drive_recess(
     origin: Point3,
     direction: Vec3,
     options: &DriveRecessOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         popkern_bool::require_operand_kind(body, STAGE, 0, &[BodyKind::Solid]).map_err(
             |source| FastenerError::Boolean {
                 stage: STAGE.into(),

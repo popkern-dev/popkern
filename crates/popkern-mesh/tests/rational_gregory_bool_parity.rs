@@ -10,7 +10,6 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_bool::{BoolOperation, boolean_ref};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Fillet the mixed-radius cube corner with the given flag then
@@ -38,7 +37,7 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    let filleted = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
+    let filleted = fillet_edges(&cube, &specs, &opts, None)
         .map_err(|e| format!("fillet failed: {e:?}"))?
         .brep;
 
@@ -51,14 +50,8 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .map_err(|e| format!("probe cube transform failed: {e:?}"))?;
 
-    boolean_ref(
-        BoolOperation::Intersection,
-        &filleted,
-        &probe,
-        Tolerance::default(),
-        None,
-    )
-    .map_err(|e| format!("bool intersection failed: {e:?}"))
+    boolean_ref(BoolOperation::Intersection, &filleted, &probe, None)
+        .map_err(|e| format!("bool intersection failed: {e:?}"))
 }
 
 /// R8 C8 equal-or-better: enabling `use_rational_gregory` must

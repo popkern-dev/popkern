@@ -20,7 +20,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -29,7 +29,7 @@ fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
 }
 
 /// The cube `[-5, 5]² × [-10, 0]` cut by the half-space above
@@ -48,7 +48,6 @@ fn wedge(slope: f64) -> Result<BRep, popkern_bool::BoolError> {
         slab((-20.0, -20.0, 0.0), (20.0, 20.0, 20.0), tol)
             .transform(&tilt)
             .expect("tilted"),
-        tol,
         None,
     )
 }
@@ -100,7 +99,6 @@ fn a_cube_united_with_itself_turned_a_hair() {
         BoolOperation::Union,
         cube(),
         cube().transform(&turn).expect("turned"),
-        tol,
         None,
     )
     .expect("serves");
@@ -114,7 +112,7 @@ fn a_cube_united_with_itself_turned_a_hair() {
 /// rises from the box's top edge by `rise` over its 10, the scene
 /// turned by `place`.
 fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::BoolError> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let quad = |x0: f64, x1: f64, z0: f64, z1: f64| {
         vec![
             Point3::new(x0, 0.0, z0),
@@ -124,7 +122,7 @@ fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::Bo
         ]
     };
     let solid = |bottom: Vec<Point3>, top: Vec<Point3>| {
-        BRep::polygon_frustum(&bottom, &top, tol)
+        BRep::polygon_frustum(&bottom, &top)
             .and_then(|b| b.transform(place))
             .expect("solid")
     };
@@ -133,7 +131,7 @@ fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::Bo
         quad(10.0, 20.0, 0.0, 0.0),
         quad(10.0, 20.0, 1.0, 1.0 + rise),
     );
-    boolean(BoolOperation::Union, a, b, tol, None)
+    boolean(BoolOperation::Union, a, b, None)
 }
 
 /// Two tops meeting at a crease too shallow for the surface comparison

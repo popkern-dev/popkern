@@ -27,7 +27,7 @@ fn the_last_slot_cut_touches_three_faces_and_carries_the_rest() {
     let tol = Tolerance::default();
     let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), None).expect("slot");
     }
     let tool = slot(63);
     let hits = crate::intersect::find_intersections(&body, &tool, &tol).expect("intersections");
@@ -40,8 +40,7 @@ fn the_last_slot_cut_touches_three_faces_and_carries_the_rest() {
     // Stage 2b: the top and bottom faces' 63 earlier slot holes each lie
     // away from the tool and are carried like far faces.
     assert_eq!(scope.far_holes.values().map(Vec::len).sum::<usize>(), 126);
-    let result =
-        crate::boolean(BoolOperation::Subtraction, body.clone(), tool, tol, None).expect("cut");
+    let result = crate::boolean(BoolOperation::Subtraction, body.clone(), tool, None).expect("cut");
     assert_eq!(
         scope_violation(
             BoolOperation::Subtraction,
@@ -80,7 +79,7 @@ fn the_scoped_merge_assembles_the_unscoped_body() {
     let tol = Tolerance::default();
     let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot(k), None).expect("slot");
     }
     let tool = slot(63);
     let hits = crate::intersect::find_intersections(&body, &tool, &tol).expect("intersections");
@@ -149,7 +148,6 @@ fn the_scoped_merge_assembles_the_unscoped_body() {
 /// cell complex).
 #[test]
 fn a_far_hole_rim_bounds_the_scope() {
-    let tol = Tolerance::default();
     let block = BRep::prism(
         &[
             Point3::new(-1.0, -1.0, 0.0),
@@ -167,8 +165,7 @@ fn a_far_hole_rim_bounds_the_scope() {
             0.0, 0.0, 0.5,
         ))
         .expect("placed");
-    let body =
-        crate::boolean(BoolOperation::Subtraction, block, pocket, tol, None).expect("pocket cut");
+    let body = crate::boolean(BoolOperation::Subtraction, block, pocket, None).expect("pocket cut");
     let (top, hole) = body
         .faces
         .iter()
@@ -213,7 +210,7 @@ fn the_disc_as_tool_carries_its_far_holes() {
     let tol = Tolerance::default();
     let mut disc = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        disc = crate::boolean(BoolOperation::Subtraction, disc, slot(k), tol, None).expect("slot");
+        disc = crate::boolean(BoolOperation::Subtraction, disc, slot(k), None).expect("slot");
     }
     let boss = BRep::prism(
         &[

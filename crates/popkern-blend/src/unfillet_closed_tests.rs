@@ -5,12 +5,7 @@
 //! main `unfillet_tests.rs` exceeds the 500-line structural cap.
 
 use crate::unfillet::unfillet_face;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Round-trip test for closed-fillet round-tripping: fillet a cylindrical hole rim,
 /// then unfillet it. The result should restore the same face,
@@ -26,14 +21,8 @@ fn round_5c4_closed_fillet_round_trip() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    )
-    .expect("cube-minus-cylinder must subtract (round_5c4 fixture)");
+    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated, None)
+        .expect("cube-minus-cylinder must subtract (round_5c4 fixture)");
 
     let edge = subtracted.edges.keys().find(|e| {
         let he = &subtracted.half_edges[subtracted.edges[*e].half_edge];
@@ -61,7 +50,7 @@ fn round_5c4_closed_fillet_round_trip() {
 
     // The Err arm used to `return`, passing VACUOUSLY. The fillet
     // must succeed.
-    let result = crate::fillet_edge(&subtracted, edge, 0.05, tol(), None)
+    let result = crate::fillet_edge(&subtracted, edge, 0.05, None)
         .expect("closed-fillet on the hole rim must succeed");
 
     // The construction ships the SEAMED band (two contact rings

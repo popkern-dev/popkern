@@ -22,7 +22,7 @@ pub(super) fn pipe_along_arc(
     path: &CurveOnEdge,
     radius: f64,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
 ) -> Result<Option<BRep>, ReplayError> {
     let (center, normal, bend) = match path.geometry {
         CurveGeometry::Arc {
@@ -70,7 +70,6 @@ pub(super) fn pipe_along_arc(
         &center,
         &axis,
         sweep,
-        *tolerance,
         Some(tracking),
     )
     .map(|r| Some(r.brep))

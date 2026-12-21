@@ -64,7 +64,7 @@ fn sphere_class_charts_weld_by_construction() {
     );
 
     let cone = BRep::cone(1.0, 1.5).unwrap();
-    let capped = offset_solid(&cone, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let capped = offset_solid(&cone, 0.1, &ShellOptions::default()).unwrap();
     assert_eq!(
         non_manifold_welded_edges(&capped.brep),
         0,

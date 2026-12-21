@@ -11,7 +11,6 @@
 use crate::fillet_edges;
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "three_quad_apply_test_helpers.rs"]
@@ -52,7 +51,7 @@ fn r8_c6_forced_pre_three_quad_hex_declines_off_face_boundaries() {
         ..FilletOptions::default()
     };
     let result = crate::dispatch_overrides::with_setback_forced_to_decline(|| {
-        fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
+        fillet_edges(&cube, &specs, &opts, None)
     });
     let Err(crate::error::BlendError::PartialFailure { failures, .. }) = result else {
         panic!("the chord-bounded hex must not serve");
@@ -100,7 +99,7 @@ fn r8_c8_fillet_quality_gregory_not_worse_than_polar_nurbs() {
         ..FilletOptions::default()
     };
     let (baseline_result, baseline_q) =
-        fillet_edges_with_quality(&cube, &specs, &baseline_opts, Tolerance::default(), None)
+        fillet_edges_with_quality(&cube, &specs, &baseline_opts, None)
             .expect("baseline quality path should succeed");
     let (gregory_result, gregory_q) = fillet_edges_with_quality(
         &cube,
@@ -109,7 +108,6 @@ fn r8_c8_fillet_quality_gregory_not_worse_than_polar_nurbs() {
             use_rational_gregory: true,
             ..FilletOptions::default()
         },
-        Tolerance::default(),
         None,
     )
     .expect("Gregory quality path should succeed");
@@ -229,7 +227,7 @@ fn r8_c8c_central_vertex_g1_shared_tangent_plane() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let corner_patches = gregory_corners_for_vertex(&result, vertex);
     let rectangular_faces = rectangular_gregory_corner_faces(&result, vertex);
     if rectangular_faces.len() != 3 {

@@ -11,20 +11,20 @@ use popkern_core::topology::BRep;
 use crate::BoolOperation;
 
 /// A ring r ∈ [inner, outer], z ∈ [0, height].
-fn ring(inner: f64, outer: f64, height: f64, tol: Tolerance) -> BRep {
+fn ring(inner: f64, outer: f64, height: f64) -> BRep {
     let body = BRep::cylinder(outer, height).expect("body");
     let bore = BRep::cylinder(inner, height + 2.0)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("placed bore");
-    crate::boolean(BoolOperation::Subtraction, body, bore, tol, None).expect("ring")
+    crate::boolean(BoolOperation::Subtraction, body, bore, None).expect("ring")
 }
 
 #[test]
 fn a_disc_over_a_faces_own_bore_bounds_nothing() {
     let tol = Tolerance::default();
-    let hub = ring(27.0, 29.0, 20.0, tol);
-    let race = ring(29.0, 34.0, 9.0, tol);
+    let hub = ring(27.0, 29.0, 20.0);
+    let race = ring(29.0, 34.0, 9.0);
     for (a, b) in [(&hub, &race), (&race, &hub)] {
         let ix = crate::intersect::find_intersections(a, b, &tol).expect("intersections");
         let served =
@@ -80,7 +80,7 @@ fn a_hole_ring_filed_apart_rejoins_the_piece_around_it() {
     let tol = Tolerance::default();
     let body = block((0.0, 0.0, 0.0), (80.0, 50.0, 30.0));
     let tab = block((60.0, 50.0, 27.0), (72.0, 52.0, 29.0));
-    let tabbed = crate::boolean(BoolOperation::Union, body, tab, tol, None).expect("tabbed box");
+    let tabbed = crate::boolean(BoolOperation::Union, body, tab, None).expect("tabbed box");
     let slab = block((0.0, 45.0, 19.0), (80.0, 55.0, 21.0));
     for op in [BoolOperation::Intersection, BoolOperation::Union] {
         let ix = crate::intersect::find_intersections(&tabbed, &slab, &tol).expect("intersections");

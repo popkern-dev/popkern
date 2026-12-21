@@ -170,13 +170,7 @@ fn fillet_edge_on_cone_base_does_not_crash_pipeline() {
         edge: chosen,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &crate::FilletOptions::default(),
-        unit_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &crate::FilletOptions::default(), None);
 
     // Cone-base walker acceptance: the pipeline must not return a cone-
     // offset error message. Either Ok (best case — phase 1b pipe
@@ -237,13 +231,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
         radius: FilletRadius::Constant(0.005),
     }];
     let start = std::time::Instant::now();
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &crate::FilletOptions::default(),
-        unit_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &crate::FilletOptions::default(), None);
     let elapsed = start.elapsed();
 
     // The hard requirement is "doesn't take 280 seconds." 5 seconds
@@ -271,7 +259,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
 ///
 /// This test exercises the whole §11.1 plane-cone pipeline:
 ///
-/// 1. `BRep::cone(1.0, 2.0, tol)` produces a cone with a flat
+/// 1. `BRep::cone(1.0, 2.0)` produces a cone with a flat
 ///    circular base cap perpendicular to its axis.
 /// 2. The fillet engine detects either support is a Cone and
 ///    routes through `compute_center_via_walker` (phase 1b).
@@ -427,7 +415,7 @@ fn fillet_edge_on_cone_with_g2_cross_section_routes_through_g2_sweep() {
         continuity: crate::ContinuityLevel::G2,
         ..crate::FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &opts, unit_tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     if let Err(e) = &result {
         let msg = format!("{e:?}");
         assert!(

@@ -5,7 +5,6 @@ use std::sync::Arc;
 use popkern_core::error::ValidationError;
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_draft::{
     DraftOptions, DraftSpec, NeutralReference, PartingLine, draft_face, draft_faces,
@@ -16,10 +15,6 @@ use popkern_io::{
     StepExportOptions, StepImportOptions, StepProductNode, UnitContext, export_step, import_step,
 };
 use popkern_shell::{ShellDirection, ShellOptions, offset::offset_solid, shell};
-
-fn tol() -> Tolerance {
-    Tolerance::default().with_linear(1e-4)
-}
 
 fn assert_euler(brep: &BRep) {
     let v = brep.vertices.len() as i64;
@@ -127,7 +122,6 @@ fn t35_shell_cube_no_removal() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -150,7 +144,6 @@ fn t36_shell_cube_one_face_removed() {
         &[face_to_remove],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -185,7 +178,6 @@ fn t37_shell_cube_inward_outward_midplane() {
             &[face],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .unwrap();
@@ -209,7 +201,7 @@ fn t37_shell_cube_inward_outward_midplane() {
 #[test]
 fn t38_offset_solid_grows_cube() {
     let cube = BRep::unit_cube().unwrap();
-    let result = offset_solid(&cube, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid(&cube, 0.1, &ShellOptions::default()).unwrap();
     let brep = &result.brep;
     // Minkowski-faithful default (PK-325): the rounded box.
     assert_eq!(brep.faces.len(), 26, "arc offset serves the rounded box");
@@ -236,7 +228,7 @@ fn t38_offset_solid_grows_cube() {
 #[test]
 fn t39_offset_solid_shrinks_cube() {
     let cube = BRep::unit_cube().unwrap();
-    let result = offset_solid(&cube, -0.1, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid(&cube, -0.1, &ShellOptions::default()).unwrap();
     let brep = &result.brep;
     assert_eq!(brep.faces.len(), 6, "offset should keep 6 faces");
     assert_no_structural_errors(brep);
@@ -268,7 +260,6 @@ fn t40_shell_step_roundtrip() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -282,16 +273,7 @@ fn t41_draft_one_side_face() {
     let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
-    let result = draft_face(
-        &cube,
-        face,
-        0.087,
-        pull,
-        NeutralReference::Auto,
-        tol(),
-        None,
-    )
-    .unwrap();
+    let result = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, None).unwrap();
     let brep = &result.brep;
     assert_eq!(brep.faces.len(), 6, "draft should keep 6 faces");
     assert_eq!(brep.edges.len(), 12);
@@ -326,7 +308,7 @@ fn t42_draft_all_side_faces() {
             angle_variation: popkern_draft::AngleVariation::Constant,
         })
         .collect();
-    match draft_faces(&cube, &specs, &DraftOptions::default(), tol(), None) {
+    match draft_faces(&cube, &specs, &DraftOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert_eq!(brep.faces.len(), 6);
@@ -354,7 +336,6 @@ fn t43_draft_with_parting_line() {
         0.087,
         pull,
         &DraftOptions::default(),
-        tol(),
     ) {
         Ok(result) => {
             let brep = &result.brep;
@@ -373,16 +354,7 @@ fn t44_draft_preserves_euler() {
     let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
-    let result = draft_face(
-        &cube,
-        face,
-        0.087,
-        pull,
-        NeutralReference::Auto,
-        tol(),
-        None,
-    )
-    .unwrap();
+    let result = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, None).unwrap();
     assert_euler(&result.brep);
 }
 
@@ -391,15 +363,6 @@ fn t45_draft_step_roundtrip() {
     let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let face = find_side_face(&cube, pull);
-    let result = draft_face(
-        &cube,
-        face,
-        0.087,
-        pull,
-        NeutralReference::Auto,
-        tol(),
-        None,
-    )
-    .unwrap();
+    let result = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, None).unwrap();
     assert_step_roundtrip(&result.brep, "drafted_face");
 }

@@ -41,7 +41,6 @@ fn circle_wire_sweeps_to_a_true_cylinder() {
         &SweepProfile::Wire(wire),
         &z_path(0.0, 0.5),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("circle sweeps");
@@ -81,7 +80,6 @@ fn mixed_path_wire_sweeps_to_true_cylinder_wall() {
         &SweepProfile::Wire(wire),
         &z_path(0.0, 20.0),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("mixed sweep");

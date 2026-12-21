@@ -112,19 +112,9 @@ pub fn contact_report(
 /// default), or when they cannot be served valid side by side;
 /// [`BoolError::SplitIntoBodies`] under `SplitToManifold` when they
 /// touch ([`symmetric_difference_bodies`] returns them).
-pub fn symmetric_difference(
-    a: BRep,
-    b: BRep,
-    tolerance: Tolerance,
-    options: &BoolOptions,
-) -> Result<BRep, BoolError> {
+pub fn symmetric_difference(a: BRep, b: BRep, options: &BoolOptions) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
-        crate::partition::nary_boolean(
-            &[&a, &b],
-            &crate::partition::SetExpr::ExactlyOne,
-            tolerance,
-            options,
-        )
+        crate::partition::nary_boolean(&[&a, &b], &crate::partition::SetExpr::ExactlyOne, options)
     })
 }
 
@@ -138,14 +128,12 @@ pub fn symmetric_difference(
 pub fn symmetric_difference_bodies(
     a: BRep,
     b: BRep,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
         crate::partition::nary_boolean_bodies(
             &[&a, &b],
             &crate::partition::SetExpr::ExactlyOne,
-            tolerance,
             options,
         )
     })

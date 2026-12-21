@@ -64,16 +64,16 @@ fn volume(body: &BRep) -> f64 {
 /// The box united with one ball and then the other, and the three
 /// united at once, under `policy`.
 fn both_paths([cube, a, b]: &[BRep; 3], policy: NonManifoldPolicy) -> [Result<BRep, BoolError>; 2] {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let options = BoolOptions {
         non_manifold: policy,
     };
     let union = |x: BRep, y: &BRep| {
-        boolean_with_options(BoolOperation::Union, x, y.clone(), tol, None, &options)
+        boolean_with_options(BoolOperation::Union, x, y.clone(), None, &options)
     };
     [
         union(cube.clone(), a).and_then(|x| union(x, b)),
-        nary_boolean(&[cube, a, b], &SetExpr::Any, tol, &options),
+        nary_boolean(&[cube, a, b], &SetExpr::Any, &options),
     ]
 }
 
@@ -225,26 +225,18 @@ fn exactly_a_tolerance_apart_or_overlapping_the_unions_touch() {
 #[test]
 #[ignore = "known gap: PK-1428 two balls a resolution over a box decide their touch differently at 1e-8"]
 fn the_unions_serve_from_just_past_the_tolerance() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let gaps = [1.2, 1.5, 2.0, 3.0, 5.0, 10.0, 100.0].map(|g| g * T);
     for (own, turn) in [(0.0, 0.0), (0.9, 0.0), (0.0, 0.4)] {
         let mut volumes = Vec::new();
         for gap in gaps {
             let [cube, a, b] = scene(gap, own, turn);
             let what = format!("gap {gap:e} own {own} turn {turn}");
-            let two =
-                popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone(), tol, None)
-                    .and_then(|x| {
-                        popkern_bool::boolean(BoolOperation::Union, x, b.clone(), tol, None)
-                    })
-                    .unwrap_or_else(|e| panic!("{what}: two-body union declined: {e}"));
-            let all = nary_boolean(
-                &[&cube, &a, &b],
-                &SetExpr::Any,
-                tol,
-                &BoolOptions::default(),
-            )
-            .unwrap_or_else(|e| panic!("{what}: N-ary union declined: {e}"));
+            let two = popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone(), None)
+                .and_then(|x| popkern_bool::boolean(BoolOperation::Union, x, b.clone(), None))
+                .unwrap_or_else(|e| panic!("{what}: two-body union declined: {e}"));
+            let all = nary_boolean(&[&cube, &a, &b], &SetExpr::Any, &BoolOptions::default())
+                .unwrap_or_else(|e| panic!("{what}: N-ary union declined: {e}"));
             for (path, body) in [("two-body", &two), ("N-ary", &all)] {
                 let issues = body.validate_all();
                 assert!(issues.is_empty(), "{what}: {path} invalid: {issues:?}");

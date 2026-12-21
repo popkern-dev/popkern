@@ -12,7 +12,6 @@ use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// §5.3 item #6 — sanity test: after filleting one edge of a cube,
@@ -21,7 +20,6 @@ use popkern_core::topology::BRep;
 /// is the precondition for curved-support vertex-blending.
 #[test]
 fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("unit cube");
 
     // Fillet one edge — any edge will do; we pick the first one
@@ -32,7 +30,7 @@ fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
         radius: FilletRadius::Constant(0.1),
     }];
     let opts = FilletOptions::default();
-    let filleted = fillet_edges(&cube, &specs, &opts, tol, None)
+    let filleted = fillet_edges(&cube, &specs, &opts, None)
         .expect("single-edge fillet must succeed on a cube");
 
     // Locate a vertex on the new BRep where at least one
@@ -89,7 +87,6 @@ fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
 /// broader scope.
 #[test]
 fn item6_curved_support_second_fillet_does_not_crash() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("unit cube");
 
     // Fillet edge 0 with a moderate radius.
@@ -101,7 +98,6 @@ fn item6_curved_support_second_fillet_does_not_crash() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        tol,
         None,
     )
     .expect("first fillet must succeed");
@@ -151,7 +147,7 @@ fn item6_curved_support_second_fillet_does_not_crash() {
         radius: FilletRadius::Constant(0.05),
     }];
     let opts = FilletOptions::default();
-    let result = fillet_edges(&first_filleted.brep, &specs, &opts, tol, None);
+    let result = fillet_edges(&first_filleted.brep, &specs, &opts, None);
     match result {
         Ok(pipeline) => {
             eprintln!(

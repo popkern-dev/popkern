@@ -102,7 +102,6 @@ fn a_coincident_body_is_certified_inside() {
 /// on the notched cube's boundary, but its top face runs over the notch.
 #[test]
 fn a_face_over_a_notch_is_not_certified_inside() {
-    let tol = Tolerance::default();
     let notch = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale(0.4, 0.4, 0.4))
@@ -113,7 +112,6 @@ fn a_face_over_a_notch_is_not_certified_inside() {
         BoolOperation::Subtraction,
         cube_at(0.0, 0.0, 0.0),
         notch,
-        tol,
         None,
     )
     .expect("notch cut");
@@ -158,7 +156,6 @@ fn the_union_fallback_names_contacts_only_for_operands_that_do_not_share_area() 
 /// each charted about its own pole axis.
 fn half_balls() -> (BRep, BRep) {
     use popkern_core::geometry::{Point3, Vec3};
-    let tol = Tolerance::default();
     let slab = |lo: (f64, f64, f64), hi: (f64, f64, f64)| {
         let rect = |z: f64| {
             vec![
@@ -168,14 +165,13 @@ fn half_balls() -> (BRep, BRep) {
                 Point3::new(lo.0, hi.1, z),
             ]
         };
-        BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+        BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
     };
     let ball = || BRep::sphere(5.0).expect("ball");
     let top = crate::boolean(
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0)),
-        tol,
         None,
     )
     .expect("top half");
@@ -189,7 +185,6 @@ fn half_balls() -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0)),
-        tol,
         None,
     )
     .expect("side half");

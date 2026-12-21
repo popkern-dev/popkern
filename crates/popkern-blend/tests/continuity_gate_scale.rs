@@ -13,13 +13,11 @@ use popkern_blend::blend_continuity_evidence::{
 };
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// The G2 evidence of the square pyramid's apex (h 0.8, r 0.05), the
 /// whole scene scaled by `k`.
 fn apex_evidence(k: f64) -> BlendContinuityEvidence {
-    let tol = Tolerance::default();
     let body = BRep::n_gonal_pyramid(4, 1.0, 0.8)
         .and_then(|b| b.transform(&Transform3::scale_uniform(k)))
         .expect("pyramid");
@@ -48,7 +46,7 @@ fn apex_evidence(k: f64) -> BlendContinuityEvidence {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
     let pre: BTreeSet<FaceHandle> = body.faces.keys().collect();
     let blend: Vec<FaceHandle> = result
         .brep

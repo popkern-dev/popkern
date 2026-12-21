@@ -201,7 +201,6 @@ pub(crate) fn execute_feature(
                 &face_handles,
                 &[],
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
                 Some(tracking),
             )
             .map_err(|e| ReplayError::FeatureFailed {
@@ -244,7 +243,6 @@ pub(crate) fn execute_feature(
                 thick,
                 side,
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
             )
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "thicken".into(),
@@ -270,7 +268,6 @@ pub(crate) fn execute_feature(
                 brep,
                 dist,
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
             )
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "offset_solid".into(),
@@ -307,7 +304,6 @@ pub(crate) fn execute_feature(
                 brep,
                 &specs,
                 &popkern_draft::DraftOptions::default(),
-                *tolerance,
                 Some(tracking),
             )
             .map_err(|e| ReplayError::FeatureFailed {
@@ -458,18 +454,12 @@ pub(crate) fn execute_feature(
                 },
             };
 
-            let result = popkern_sweep::revolve(
-                &profile,
-                &origin,
-                &direction,
-                angle_val,
-                *tolerance,
-                Some(tracking),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "revolve".into(),
-                error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
-            })?;
+            let result =
+                popkern_sweep::revolve(&profile, &origin, &direction, angle_val, Some(tracking))
+                    .map_err(|e| ReplayError::FeatureFailed {
+                        label: "revolve".into(),
+                        error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
+                    })?;
             let evidence = FeatureEvidence::sweep(&result.warnings);
             *brep = result.brep;
             Ok(ExecuteSideEffects::reported(evidence))

@@ -37,7 +37,7 @@ fn a_cube_floating_in_a_cube_leaves_it_hollow() {
         solids(&[&big, &small]),
         vec![(6, 1, BodySet::of(&[0, 1])), (12, 2, BodySet::of(&[0]))]
     );
-    let cut = crate::split(&big, &[&small], Tolerance::default()).expect("split");
+    let cut = crate::split(&big, &[&small]).expect("split");
     let mut faces: Vec<_> = cut.pieces.iter().map(|p| p.body.faces.len()).collect();
     faces.sort_unstable();
     assert_eq!(faces, vec![6, 12]);
@@ -58,12 +58,10 @@ fn three_nested_cubes_give_two_hollow_shells_and_a_core() {
 
 #[test]
 fn a_hollow_operand_is_one_region() {
-    let tol = Tolerance::default();
     let hollow = crate::boolean(
         crate::BoolOperation::Subtraction,
         cube(1.0, 0.0),
         cube(0.5, 0.25),
-        tol,
         None,
     )
     .expect("hollow");

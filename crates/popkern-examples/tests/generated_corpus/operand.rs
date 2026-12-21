@@ -168,7 +168,7 @@ m"#,
     )
 }
 
-fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
+fn build(kind: Kind, variant: u8, _tol: Tolerance) -> BRep {
     let k = variant as f64;
     let moved = |b: BRep, z: f64| {
         b.transform(&popkern_core::geometry::Transform3::translation(
@@ -187,7 +187,7 @@ fn build(kind: Kind, variant: u8, tol: Tolerance) -> BRep {
                     Point3::new(-x / 2.0, y / 2.0, h),
                 ]
             };
-            BRep::polygon_frustum(&rect(-z / 2.0), &rect(z / 2.0), tol).expect("box")
+            BRep::polygon_frustum(&rect(-z / 2.0), &rect(z / 2.0)).expect("box")
         }
         Kind::Y => {
             let (r, h) = (0.8 + 0.2 * k, 2.0 + 0.5 * k);

@@ -24,7 +24,7 @@ fn slot(k: usize, n: usize) -> BRep {
 
 /// The disc after each of `n` slot cuts under naming `scheme`.
 fn slotted(n: usize, scheme: u32) -> Vec<BRep> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let mut bodies = vec![BRep::cylinder(30.0, 1.5).expect("disc")];
     for k in 0..n {
         let mut ctx = TrackingContext::new(OperationId(100 + k as u64)).with_naming_scheme(scheme);
@@ -33,7 +33,6 @@ fn slotted(n: usize, scheme: u32) -> Vec<BRep> {
             BoolOperation::Subtraction,
             target,
             slot(k, n),
-            tol,
             Some(&mut ctx),
         )
         .expect("slot cut serves");

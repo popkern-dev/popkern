@@ -79,7 +79,6 @@ pub(super) fn policies(
         bop,
         x,
         y,
-        tol,
         None,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::SplitToManifold,

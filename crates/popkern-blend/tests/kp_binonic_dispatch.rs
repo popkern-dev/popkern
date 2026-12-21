@@ -19,7 +19,6 @@ use popkern_blend::{
 };
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn corner_cube_with_flag(radii: [f64; 3], use_kp_binonic: bool) -> BlendResult {
@@ -62,7 +61,7 @@ fn corner_cube_with_flag(radii: [f64; 3], use_kp_binonic: bool) -> BlendResult {
         },
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap()
+    fillet_edges(&cube, &specs, &opts, None).unwrap()
 }
 
 fn corner_patch_faces(result: &BlendResult) -> Vec<popkern_core::topology::FaceHandle> {

@@ -19,7 +19,7 @@ use popkern_core::topology::{BRep, BodyKind};
 use popkern_shell::{ShellDirection, ShellError, ShellOptions, shell};
 use std::f64::consts::{FRAC_PI_2, PI};
 
-fn holed_box(place: &Transform3, tol: Tolerance) -> BRep {
+fn holed_box(place: &Transform3, _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -28,13 +28,13 @@ fn holed_box(place: &Transform3, tol: Tolerance) -> BRep {
             Point3::new(-10.0, 10.0, z),
         ]
     };
-    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
+    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).expect("box");
     let rod = BRep::cylinder(3.0, 30.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -15.0)))
         .and_then(|c| c.transform(&Transform3::rotation_y(FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))
         .expect("rod");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, tol, None)
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, None)
         .and_then(|b| b.transform(place).map_err(Into::into))
         .expect("hole")
 }
@@ -56,16 +56,7 @@ fn a_shell_whose_wall_closes_exactly_declines_with_the_contact() {
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         let input = holed_box(&place, tol);
         let run_with = |t: f64, options: &ShellOptions| {
-            shell(
-                &input,
-                t,
-                ShellDirection::Inward,
-                &[],
-                &[],
-                options,
-                tol,
-                None,
-            )
+            shell(&input, t, ShellDirection::Inward, &[], &[], options, None)
         };
         let run = |t: f64| run_with(t, &ShellOptions::default());
         match run(0.9) {

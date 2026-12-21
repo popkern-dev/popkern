@@ -19,12 +19,7 @@
 
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube() -> BRep {
     BRep::unit_cube().unwrap()
@@ -151,13 +146,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    ) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -179,7 +168,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, tol(), None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -238,7 +227,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
             )
         })
         .expect("unfilleted brep should contain the restored rim edge");
-    let removed_recreated = crate::fillet_edge(&unfilleted, rim, new_radius, tol(), None)
+    let removed_recreated = crate::fillet_edge(&unfilleted, rim, new_radius, None)
         .unwrap()
         .brep;
 
@@ -288,7 +277,7 @@ fn open_in_place_matches_remove_recreate_geometry() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, tol(), None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
     let blend = r1
         .brep
         .faces
@@ -329,7 +318,7 @@ fn open_in_place_matches_remove_recreate_geometry() {
             (close(&v0, &p0) && close(&v1, &p1)) || (close(&v0, &p1) && close(&v1, &p0))
         })
         .expect("unfilleted brep should contain the restored sharp edge");
-    let removed_recreated = crate::fillet_edge(&unfilleted, restored_edge, new_radius, tol(), None)
+    let removed_recreated = crate::fillet_edge(&unfilleted, restored_edge, new_radius, None)
         .unwrap()
         .brep;
 
@@ -393,7 +382,7 @@ fn open_in_place_variable_matches_remove_recreate_geometry() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &initial_specs, &opts, tol(), None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &initial_specs, &opts, None).unwrap();
     let blend = r1
         .brep
         .faces
@@ -448,7 +437,6 @@ fn open_in_place_variable_matches_remove_recreate_geometry() {
         &unfilleted,
         &variable_specs,
         &FilletOptions::default(),
-        tol(),
         None,
     ) {
         Ok(b) => b.brep,

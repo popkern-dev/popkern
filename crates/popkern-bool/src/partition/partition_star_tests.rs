@@ -277,13 +277,11 @@ fn a_seam_straddling_cutout_trims_its_sphere_face() {
     use popkern_core::geometry::Point3;
     use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
     use popkern_core::validation::FaceUvContainment;
-    let tol = Tolerance::default();
     let (sphere, rod) = sphere_and_crossing_rod();
     let cut = crate::boolean_with_options(
         crate::BoolOperation::Subtraction,
         sphere,
         rod,
-        tol,
         None,
         &crate::BoolOptions::default(),
     )

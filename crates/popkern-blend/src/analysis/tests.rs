@@ -78,14 +78,13 @@ fn classify_convexity_on_cube_is_definite() {
 #[test]
 fn concave_edge_from_subtraction() {
     use popkern_core::geometry::Transform3;
-    use popkern_core::tolerance::Tolerance;
-    let tol = Tolerance::default();
+
     let big = BRep::unit_cube().unwrap();
     // Scale to half-size then translate so it overlaps one corner.
     let xf = Transform3::translation(0.25, 0.25, 0.5).compose(&Transform3::scale_uniform(0.5));
     let small = BRep::unit_cube().unwrap().transform(&xf).unwrap();
 
-    let result = popkern_bool::subtraction(big, small, tol, None);
+    let result = popkern_bool::subtraction(big, small, None);
     if let Ok(subtracted) = result {
         let edges: Vec<EdgeHandle> = subtracted.edges.keys().collect();
         if !edges.is_empty() {
@@ -210,13 +209,12 @@ fn convexity_classification_samples_multiple_points() {
 
     // A concave edge from a boolean subtraction should be Concave.
     use popkern_core::geometry::Transform3;
-    use popkern_core::tolerance::Tolerance;
-    let tol = Tolerance::default();
+
     let big = BRep::unit_cube().unwrap();
     let xf = Transform3::translation(0.25, 0.25, 0.5).compose(&Transform3::scale_uniform(0.5));
     let small = BRep::unit_cube().unwrap().transform(&xf).unwrap();
 
-    if let Ok(subtracted) = popkern_bool::subtraction(big, small, tol, None) {
+    if let Ok(subtracted) = popkern_bool::subtraction(big, small, None) {
         let edges: Vec<EdgeHandle> = subtracted.edges.keys().collect();
         if let Ok(analyses) = analyze_edges(&subtracted, &edges, false) {
             // At least one concave edge should exist, and multi-point

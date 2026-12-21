@@ -3,7 +3,7 @@
 
 use crate::*;
 use popkern_core::history::TrackingContext;
-use popkern_core::{tolerance::Tolerance, topology::BRep};
+use popkern_core::topology::BRep;
 
 /// Perform a boolean operation on two solids, borrowing both inputs.
 ///
@@ -21,44 +21,40 @@ pub fn boolean_ref(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(op, a.clone(), b.clone(), tol, tracking) })
+    popkern_core::kept_report!({ boolean(op, a.clone(), b.clone(), tracking) })
 }
 
 /// Compute the union of two solids (A ∪ B), borrowing both inputs.
 ///
-/// Equivalent to `boolean_ref(BoolOperation::Union, a, b, tol, tracking)`.
+/// Equivalent to `boolean_ref(BoolOperation::Union, a, b, tracking)`.
 pub fn union_ref(
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean_ref(BoolOperation::Union, a, b, tol, tracking) })
+    popkern_core::kept_report!({ boolean_ref(BoolOperation::Union, a, b, tracking) })
 }
 
 /// Compute the intersection of two solids (A ∩ B), borrowing both inputs.
 ///
-/// Equivalent to `boolean_ref(BoolOperation::Intersection, a, b, tol, tracking)`.
+/// Equivalent to `boolean_ref(BoolOperation::Intersection, a, b, tracking)`.
 pub fn intersection_ref(
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean_ref(BoolOperation::Intersection, a, b, tol, tracking) })
+    popkern_core::kept_report!({ boolean_ref(BoolOperation::Intersection, a, b, tracking) })
 }
 
 /// Subtract `b` from `a` (A − B), borrowing both inputs.
 ///
-/// Equivalent to `boolean_ref(BoolOperation::Subtraction, a, b, tol, tracking)`.
+/// Equivalent to `boolean_ref(BoolOperation::Subtraction, a, b, tracking)`.
 pub fn subtraction_ref(
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean_ref(BoolOperation::Subtraction, a, b, tol, tracking) })
+    popkern_core::kept_report!({ boolean_ref(BoolOperation::Subtraction, a, b, tracking) })
 }

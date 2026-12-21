@@ -12,7 +12,6 @@
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 use crate::{CornerMethod, fillet_edges};
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 // The two N=4 mixed-radius pyramid tests that lived here
@@ -37,7 +36,6 @@ use popkern_core::topology::BRep;
 /// Closes the "hub fitting (N=5+)" deliverable on item #4.
 #[test]
 fn item4_pentagonal_hub_n5_dispatch() {
-    let tol = Tolerance::default();
     let n = 5;
     let brep = BRep::n_gonal_pyramid(n, 1.0, 0.8)
         .expect("pentagonal pyramid must build via n_gonal_pyramid");
@@ -82,7 +80,7 @@ fn item4_pentagonal_hub_n5_dispatch() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = match fillet_edges(&brep, &specs, &gregory_opts, tol, None) {
+    let result = match fillet_edges(&brep, &specs, &gregory_opts, None) {
         Ok(r) => r,
         Err(e) => {
             // N=5 fillet on a tightly-angled pentagonal pyramid

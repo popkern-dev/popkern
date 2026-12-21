@@ -75,14 +75,14 @@ fn boolean(
     body: &BRep,
     tool: &BRep,
     stage: &str,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
-    let result = popkern_bool::boolean(op, body.clone(), tool.clone(), tolerance, None).map_err(
-        |source| HingeError::Boolean {
+    let result = popkern_bool::boolean(op, body.clone(), tool.clone(), None).map_err(|source| {
+        HingeError::Boolean {
             stage: stage.to_string(),
             source: Box::new(source),
-        },
-    )?;
+        }
+    })?;
     validated(result, stage)
 }
 

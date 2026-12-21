@@ -39,11 +39,11 @@ fn modify_fillet_radius_changes_open_fillet_on_unit_cube() {
     let pre: HashSet<_> = brep.faces.keys().collect();
 
     // Initial fillet at radius 0.1.
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, tol(), None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
     let blend_face = find_new_blend(&pre, &r1.brep).expect("initial fillet should produce a blend");
 
     // Modify the fillet to radius 0.2.
-    let modified = modify_fillet_radius(&r1.brep, blend_face, 0.2, tol())
+    let modified = modify_fillet_radius(&r1.brep, blend_face, 0.2)
         .expect("modify should succeed for plane-plane fillet");
 
     // Cross-check: at least one blend face in the modified BRep
@@ -72,11 +72,11 @@ fn modify_fillet_radius_is_deterministic() {
     let brep = cube();
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, tol(), None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
     let blend_face = find_new_blend(&pre, &r1.brep).unwrap();
 
-    let m1 = modify_fillet_radius(&r1.brep, blend_face, 0.15, tol()).unwrap();
-    let m2 = modify_fillet_radius(&r1.brep, blend_face, 0.15, tol()).unwrap();
+    let m1 = modify_fillet_radius(&r1.brep, blend_face, 0.15).unwrap();
+    let m2 = modify_fillet_radius(&r1.brep, blend_face, 0.15).unwrap();
     assert_eq!(m1.faces.len(), m2.faces.len());
     assert_eq!(m1.edges.len(), m2.edges.len());
     assert_eq!(m1.vertices.len(), m2.vertices.len());
@@ -90,7 +90,7 @@ fn modify_fillet_radius_is_deterministic() {
 fn modify_fillet_radius_rejects_non_fillet_face() {
     let brep = cube();
     let face = brep.faces.keys().next().unwrap();
-    let result = modify_fillet_radius(&brep, face, 0.1, tol());
+    let result = modify_fillet_radius(&brep, face, 0.1);
     assert!(
         matches!(result, Err(BlendError::InvalidParameter { .. })),
         "modifying a non-fillet face should fail with InvalidParameter, got {result:?}"
@@ -156,13 +156,7 @@ fn modify_fillet_radius_changes_closed_hole_rim_fillet() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    ) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -188,7 +182,7 @@ fn modify_fillet_radius_changes_closed_hole_rim_fillet() {
         return;
     };
 
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, tol(), None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -214,8 +208,8 @@ fn modify_fillet_radius_changes_closed_hole_rim_fillet() {
         None => return,
     };
 
-    let modified = modify_fillet_radius(&r1.brep, annulus, 0.08, tol())
-        .expect("closed-fillet modify should succeed");
+    let modified =
+        modify_fillet_radius(&r1.brep, annulus, 0.08).expect("closed-fillet modify should succeed");
     // Result should still have an annulus face on it (re-filleted).
     let still_has_annulus = modified.faces.keys().any(|fh| {
         let f = &modified.faces[fh];
@@ -241,7 +235,7 @@ fn modify_fillet_radius_accepts_variable_radius_spec() {
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
 
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, tol(), None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
     let blend = find_new_blend(&pre, &r1.brep).expect("initial fillet should produce a blend");
 
     // Apply a variable-radius modification: 0.05 at start, 0.2 at
@@ -254,7 +248,6 @@ fn modify_fillet_radius_accepts_variable_radius_spec() {
             start: 0.05,
             end: 0.2,
         },
-        tol(),
     ) {
         Ok(b) => b,
         // Some construct-phase paths still struggle with variable
@@ -286,7 +279,7 @@ fn modify_fillet_radius_accepts_bypoints_radius_spec() {
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
 
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, tol(), None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
     let blend = find_new_blend(&pre, &r1.brep).expect("initial fillet should produce a blend");
 
     // ByPoints with three points: 0.05 → 0.10 → 0.15 along the
@@ -296,7 +289,6 @@ fn modify_fillet_radius_accepts_bypoints_radius_spec() {
         &r1.brep,
         blend,
         FilletRadius::ByPoints(vec![(0.0, 0.05), (0.5, 0.10), (1.0, 0.15)]),
-        tol(),
     ) {
         Ok(b) => b,
         Err(_) => return,
@@ -321,12 +313,12 @@ fn modify_fillet_radius_accepts_constant_via_into_f64() {
     let brep = cube();
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, tol(), None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
     let blend = find_new_blend(&pre, &r1.brep).expect("initial fillet should produce a blend");
 
-    let m1 = modify_fillet_radius(&r1.brep, blend, 0.2_f64, tol())
+    let m1 = modify_fillet_radius(&r1.brep, blend, 0.2_f64)
         .expect("f64 should still work via Into<FilletRadius>");
-    let m2 = modify_fillet_radius(&r1.brep, blend, FilletRadius::Constant(0.2), tol())
+    let m2 = modify_fillet_radius(&r1.brep, blend, FilletRadius::Constant(0.2))
         .expect("explicit Constant should work too");
 
     // Same path → same vertex/edge/face counts.

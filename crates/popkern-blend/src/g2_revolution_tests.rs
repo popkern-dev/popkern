@@ -5,12 +5,7 @@ use crate::blend_continuity_evidence::{ContinuityGates, measure_blend_continuity
 use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use crate::{BlendResult, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn rim_edges(brep: &BRep, z: f64) -> Vec<popkern_core::topology::EdgeHandle> {
     let mut rim = Vec::new();
@@ -41,7 +36,7 @@ fn g2_rim(radius: f64) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    match fillet_edges(&brep, &specs, &opts, tol(), None) {
+    match fillet_edges(&brep, &specs, &opts, None) {
         Ok(r) => r,
         Err(e) => panic!("G2 rim fillet declined: {e}"),
     }

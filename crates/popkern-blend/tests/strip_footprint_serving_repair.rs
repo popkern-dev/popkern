@@ -29,7 +29,6 @@
 //!   honest acceptance sampling; quality bars pinned in-crate by
 //!   `steep_asymmetry_acceptance_tests`).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use popkern_blend::{
@@ -37,7 +36,6 @@ use popkern_blend::{
 };
 
 fn pyramid_default_result(radii: [f64; 4]) -> BlendResult {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
@@ -63,7 +61,7 @@ fn pyramid_default_result(radii: [f64; 4]) -> BlendResult {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&pyramid, &specs, &FilletOptions::default(), tol, None).expect("pyramid fillet")
+    fillet_edges(&pyramid, &specs, &FilletOptions::default(), None).expect("pyramid fillet")
 }
 
 fn cube_default_result(radii: [f64; 3]) -> BlendResult {
@@ -71,7 +69,6 @@ fn cube_default_result(radii: [f64; 3]) -> BlendResult {
 }
 
 fn cube_result_with(radii: [f64; 3], options: &FilletOptions) -> BlendResult {
-    let tol = Tolerance::default();
     let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
@@ -101,7 +98,7 @@ fn cube_result_with(radii: [f64; 3], options: &FilletOptions) -> BlendResult {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&brep, &specs, options, tol, None).expect("cube fillet")
+    fillet_edges(&brep, &specs, options, None).expect("cube fillet")
 }
 
 /// Whether the serve took PK-597's crease re-run (a direct-apex cap

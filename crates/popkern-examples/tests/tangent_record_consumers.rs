@@ -26,7 +26,7 @@ const GENERAL: BoolOptions = BoolOptions {
     non_manifold: NonManifoldPolicy::General,
 };
 
-fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -35,7 +35,7 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("block")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("block")
 }
 
 fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
@@ -68,7 +68,7 @@ struct Case {
 fn cases() -> Vec<Case> {
     let tol = Tolerance::default();
     let union = |a: BRep, b: BRep| {
-        boolean_with_options(BoolOperation::Union, a, b, tol, None, &GENERAL)
+        boolean_with_options(BoolOperation::Union, a, b, None, &GENERAL)
             .expect("the general union serves")
     };
     let slab = || block((-5.0, -5.0, -2.0), (5.0, 5.0, 0.0), tol);
@@ -80,7 +80,6 @@ fn cases() -> Vec<Case> {
         BoolOperation::Subtraction,
         slab(),
         rod(Point3::new(0.0, 0.0, -3.0), false, 1.0, 4.0),
-        tol,
         None,
         &GENERAL,
     )
@@ -236,15 +235,9 @@ fn a_boolean_takes_a_tangent_record_body_as_an_operand() {
     let tol = Tolerance::default();
     for case in cases() {
         let far = block((-5.0, -5.0, -4.0), (5.0, 5.0, -3.0), tol);
-        let united = boolean_with_options(
-            BoolOperation::Union,
-            case.body.clone(),
-            far,
-            tol,
-            None,
-            &GENERAL,
-        )
-        .unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        let united =
+            boolean_with_options(BoolOperation::Union, case.body.clone(), far, None, &GENERAL)
+                .unwrap_or_else(|e| panic!("{}: {e}", case.name));
         assert_eq!(united.body_kind(), BodyKind::General, "{}", case.name);
         assert!(!united.contacts().is_empty(), "{}: contact kept", case.name);
         let errors = united.validate_all();

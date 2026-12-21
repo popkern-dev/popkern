@@ -47,7 +47,6 @@ fn trim_loop_from_pcurves_is_closed() {
 
 #[test]
 fn boolean_face_with_hole_produces_outer_and_inner_loops() {
-    let tol = Tolerance::default().with_linear(1e-2);
     let cube = BRep::unit_cube().unwrap();
     let cyl = BRep::cylinder(0.3, 2.0).unwrap();
 
@@ -59,7 +58,7 @@ fn boolean_face_with_hole_produces_outer_and_inner_loops() {
         ))
         .unwrap();
 
-    let result = popkern_bool::subtraction(cube, cyl, tol, None).unwrap();
+    let result = popkern_bool::subtraction(cube, cyl, None).unwrap();
 
     // Check ALL faces with inner_loops; at least one must produce the
     // expected outer + inner trim loop pattern.
@@ -145,7 +144,7 @@ fn classify_triangle_inside_hole_is_outside() {
 
 #[test]
 fn boolean_hole_face_inner_trim_loop_has_points() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
@@ -153,7 +152,7 @@ fn boolean_hole_face_inner_trim_loop_has_points() {
             0.5, 0.5, -0.5,
         ))
         .unwrap();
-    let result = popkern_bool::subtraction(cube, cyl, tol, None).unwrap();
+    let result = popkern_bool::subtraction(cube, cyl, None).unwrap();
 
     // Find faces with inner loops.
     for fh in result.faces.keys() {

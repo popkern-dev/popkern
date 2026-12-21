@@ -34,7 +34,6 @@
 //! Historical strict targets (retired with the flag-gated stack):
 //! G0 ≤ 1e-10, G1 ≤ 5e-2.
 use popkern_blend::{BlendWarning, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -171,7 +170,7 @@ fn run_n_pyramid_cap_outer_result(
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyr, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&pyr, &specs, &opts, None).unwrap();
     let faces = cap_outer_faces_from_result(&result);
     let metrics = measure_cap_outer_boundary(&result.brep, &faces, N_SAMPLES);
     (result, metrics)

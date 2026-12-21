@@ -133,13 +133,8 @@ fn split_solid_by_plane_bisects_cube() {
     // A unit cube cut by the z=0.5 plane should yield 2 closed
     // sub-solids — the top half and the bottom half.
     let cube = BRep::unit_cube().unwrap();
-    let pieces = split_solid_by_plane(
-        &cube,
-        Point3::new(0.5, 0.5, 0.5),
-        Vec3::new(0.0, 0.0, 1.0),
-        tol(),
-    )
-    .unwrap();
+    let pieces =
+        split_solid_by_plane(&cube, Point3::new(0.5, 0.5, 0.5), Vec3::new(0.0, 0.0, 1.0)).unwrap();
     assert_eq!(
         pieces.len(),
         2,
@@ -156,13 +151,8 @@ fn split_solid_by_plane_off_axis_still_bisects() {
     use popkern_core::geometry::{Point3, Vec3};
     // Diagonal cut: x=0.5 + y=0.5 + z=0.5 plane through cube center.
     let cube = BRep::unit_cube().unwrap();
-    let pieces = split_solid_by_plane(
-        &cube,
-        Point3::new(0.5, 0.5, 0.5),
-        Vec3::new(1.0, 1.0, 1.0),
-        tol(),
-    )
-    .unwrap();
+    let pieces =
+        split_solid_by_plane(&cube, Point3::new(0.5, 0.5, 0.5), Vec3::new(1.0, 1.0, 1.0)).unwrap();
     assert!(!pieces.is_empty(), "diagonal cut should produce ≥1 piece");
 }
 

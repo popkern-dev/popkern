@@ -24,14 +24,12 @@ use popkern_blend::{
     FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn cube_corner_g1(
     radii: [f64; 3],
     options: FilletOptions,
 ) -> (BlendResult, BlendContinuityEvidence) {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
@@ -59,7 +57,7 @@ fn cube_corner_g1(
         continuity: ContinuityLevel::G1,
         ..options
     };
-    let result = fillet_edges(&cube, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&cube, &specs, &options, None).expect("fillet");
     let pre: BTreeSet<FaceHandle> = cube.faces.keys().collect();
     let blend: Vec<FaceHandle> = result
         .brep

@@ -15,7 +15,6 @@ use crate::intersect::compute_face_aabbs;
 /// carries a few vertices while the rest of its rim bulges 110 away;
 /// the top face keeps its single-vertex rim.
 fn notched_disc() -> BRep {
-    let tol = Tolerance::default();
     let disc = BRep::cylinder(60.0, 12.0).expect("disc");
     let block = BRep::prism(
         &[
@@ -28,7 +27,7 @@ fn notched_disc() -> BRep {
         26.0,
     )
     .expect("block");
-    crate::union(disc, block, tol, None).expect("union")
+    crate::union(disc, block, None).expect("union")
 }
 
 #[test]

@@ -20,7 +20,7 @@ impl ProgressReporter for Stages {
 /// strip-crossing cuboid, which drives two encroachment rounds.
 fn encroaching_subtraction() -> BRep {
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let rim: Vec<_> = cyl
         .edges
@@ -38,7 +38,7 @@ fn encroaching_subtraction() -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol, None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
         .unwrap()
         .brep;
     let cutter = BRep::unit_cube()
@@ -49,7 +49,7 @@ fn encroaching_subtraction() -> BRep {
             -0.9, -0.9, 0.6,
         ))
         .unwrap();
-    popkern_bool::subtraction(part, cutter, tol, None).unwrap()
+    popkern_bool::subtraction(part, cutter, None).unwrap()
 }
 
 fn mesh(brep: &BRep, reuse: bool) -> (TriMesh, Vec<ProgressEvent>) {

@@ -34,10 +34,10 @@ pub const FALLBACK_COUNTING_LIMIT: usize = 6;
 pub fn nary_boolean(
     bodies: &[&BRep],
     expr: &SetExpr,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_pieces(bodies, expr, tolerance, options);
         crate::split_serve::serve_one(pieces, options.non_manifold)
     })
@@ -53,10 +53,10 @@ pub fn nary_boolean(
 pub fn nary_boolean_bodies(
     bodies: &[&BRep],
     expr: &SetExpr,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_pieces(bodies, expr, tolerance, options);
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })
@@ -165,10 +165,10 @@ pub(super) fn or_fold(
 pub fn nary_boolean_where(
     bodies: &[&BRep],
     keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_where_pieces(bodies, keep, tolerance, options);
         crate::split_serve::serve_one(pieces, options.non_manifold)
     })
@@ -183,10 +183,10 @@ pub fn nary_boolean_where(
 pub fn nary_boolean_where_bodies(
     bodies: &[&BRep],
     keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_where_pieces(bodies, keep, tolerance, options);
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })

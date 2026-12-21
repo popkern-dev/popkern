@@ -41,14 +41,14 @@ fn torus_cylinder_union_completes_within_budget() {
     if debug_skip("torus x cylinder") {
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let torus = BRep::torus(1.0, 0.35).expect("torus builds");
     let cyl = BRep::cylinder(0.5, 3.0)
         .expect("cylinder builds")
         .transform(&Transform3::translation(0.8, 0.0, -1.5))
         .expect("translate");
     let t0 = Instant::now();
-    let result = boolean(BoolOperation::Union, torus, cyl, tol, None);
+    let result = boolean(BoolOperation::Union, torus, cyl, None);
     let wall = t0.elapsed();
     let brep = result.expect("torus x cylinder union completes (PK-304)");
     // Completion + structural closure are the ratcheted claims; the
@@ -86,14 +86,14 @@ fn rotated_torus_torus_union_is_fast_and_transactional() {
     if debug_skip("torus x torus") {
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let torus = BRep::torus(1.0, 0.35).expect("torus builds");
     let torus_b = BRep::torus(1.0, 0.35)
         .expect("torus builds")
         .transform(&Transform3::rotation_x(0.5).compose(&Transform3::translation(0.7, 0.4, 0.15)))
         .expect("transform");
     let t0 = Instant::now();
-    let result = boolean(BoolOperation::Union, torus.clone(), torus_b, tol, None);
+    let result = boolean(BoolOperation::Union, torus.clone(), torus_b, None);
     let wall = t0.elapsed();
     eprintln!(
         "torus x torus union: {:?}, completed = {}",
@@ -145,7 +145,7 @@ fn grazing_torus_torus_union_never_serves_uncut_overlay() {
     if debug_skip("grazing torus x torus") {
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     for depth in [0.002_f64, 0.05] {
         let d = 2.0 * (1.0 + 0.35) - depth;
         let ta = BRep::torus(1.0, 0.35).expect("torus a");
@@ -154,7 +154,7 @@ fn grazing_torus_torus_union_never_serves_uncut_overlay() {
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
         let n_input_faces = ta.faces.len() + tb.faces.len();
-        match boolean(BoolOperation::Union, ta, tb, tol, None) {
+        match boolean(BoolOperation::Union, ta, tb, None) {
             Ok(b) => {
                 assert!(
                     b.validate().is_ok(),
@@ -188,7 +188,7 @@ fn grazing_micro_lens_serves_with_exact_junctions() {
     if debug_skip("micro lens torus x torus") {
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     for depth in [0.0005_f64, 0.002] {
         let d = 2.0 * (1.0 + 0.35) - depth;
         let ta = BRep::torus(1.0, 0.35).expect("torus a");
@@ -196,7 +196,7 @@ fn grazing_micro_lens_serves_with_exact_junctions() {
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
-        let b = boolean(BoolOperation::Union, ta, tb, tol, None)
+        let b = boolean(BoolOperation::Union, ta, tb, None)
             .unwrap_or_else(|e| panic!("depth {depth}: micro-lens union must serve, got {e}"));
         assert!(
             b.validate().is_ok(),

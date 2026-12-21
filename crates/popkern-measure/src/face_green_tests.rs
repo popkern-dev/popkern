@@ -131,7 +131,7 @@ fn torus_bands_measure_their_winding_loops() {
 /// z: the poles stay on the curve, the rims of both caps running
 /// through them.
 fn viviani_common_poles_on_the_rim(turn: f64) -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let ball = BRep::sphere(10.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(turn)))
         .expect("ball");
@@ -139,14 +139,8 @@ fn viviani_common_poles_on_the_rim(turn: f64) -> BRep {
         .and_then(|b| b.transform(&Transform3::rotation_z(PI)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
         .expect("rod");
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Intersection,
-        ball,
-        rod,
-        tol,
-        None,
-    )
-    .expect("Viviani's common")
+    popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod, None)
+        .expect("Viviani's common")
 }
 
 /// Each cap of Viviani's common has the area R²(π − 2) with its rim

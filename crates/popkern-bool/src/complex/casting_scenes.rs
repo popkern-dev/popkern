@@ -73,7 +73,6 @@ impl Casting {
     /// The ring with its web, and the boss.
     pub(crate) fn operands(&self) -> (BRep, BRep) {
         use std::f64::consts::{FRAC_PI_2, PI};
-        let tol = Tolerance::default();
         let (rx, rz, rr) = self.ring;
         let ring = cylinder(
             rr,
@@ -101,7 +100,7 @@ impl Casting {
             },
             self.web_z.1 - self.web_z.0,
         );
-        let a = crate::boolean(BoolOperation::Union, ring, web, tol, None).expect("ring and web");
+        let a = crate::boolean(BoolOperation::Union, ring, web, None).expect("ring and web");
         let (by, bz, br) = self.boss;
         let boss = cylinder(
             br,

@@ -11,7 +11,6 @@
 //! with different random seeds.
 
 use popkern_core::geometry::{Transform3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::{BoolError, BoolOperation};
@@ -47,10 +46,10 @@ pub fn boolean_with_perturbation(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tolerance: Tolerance,
     config: &PerturbationConfig,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         // First try without perturbation, straight to the execution core.
         match crate::operation::execute_boolean(op, a, b, &tolerance) {
             Ok(result) => return Ok(result),
@@ -144,10 +143,6 @@ fn project_back(_result: &mut BRep, _a: &BRep, _b: &BRep) {
 mod tests {
     use super::*;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
-
     #[test]
     fn normal_boolean_succeeds_without_perturbation() {
         use popkern_core::geometry::Transform3;
@@ -158,13 +153,8 @@ mod tests {
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
 
-        let result = boolean_with_perturbation(
-            BoolOperation::Union,
-            &a,
-            &b,
-            tol(),
-            &PerturbationConfig::default(),
-        );
+        let result =
+            boolean_with_perturbation(BoolOperation::Union, &a, &b, &PerturbationConfig::default());
         assert!(result.is_ok());
     }
 

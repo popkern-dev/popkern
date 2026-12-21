@@ -38,14 +38,12 @@ mod helpers;
 use helpers::{incident_edges, measure_cap_outer_boundary};
 use popkern_blend::fillet_edges;
 use popkern_blend::types::{BlendProfile, FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 fn cube_corner(
     profile: BlendProfile,
     radius_fn: impl Fn(usize) -> FilletRadius,
 ) -> popkern_blend::BlendResult {
-    let tol = Tolerance::default();
     let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = incident_edges(&brep, vertex);
@@ -61,7 +59,7 @@ fn cube_corner(
         profile,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, tol, None).expect("cube corner fillet succeeds")
+    fillet_edges(&brep, &specs, &options, None).expect("cube corner fillet succeeds")
 }
 
 /// The uniform conic cube corner serves the KP20 setback fan at the

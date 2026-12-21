@@ -23,7 +23,7 @@ const R: f64 = 3.0;
 /// tilted `alpha` from -z, `p` placing the circle `eps` from the pole;
 /// and `p`.
 fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let n = Vec3::new(alpha.sin(), 0.0, -alpha.cos());
     let p = R * alpha.cos() - eps;
     let ball = BRep::sphere(R)
@@ -43,7 +43,7 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
         .and_then(|b| b.transform(&tilt))
         .and_then(|b| b.transform(&Transform3::translation(n.x * p, n.y * p, n.z * p)))
         .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ball, slab, tol, None)
+    let body = boolean(BoolOperation::Subtraction, ball, slab, None)
         .unwrap_or_else(|e| panic!("alpha {alpha} eps {eps} turn {turn}: {e}"));
     (body, p)
 }

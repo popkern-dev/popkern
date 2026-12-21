@@ -75,8 +75,7 @@ fn assert_serves(
             .and_then(|t| t.transform(r))
             .expect("torus");
         let tool = block(offset).transform(r).expect("rotate");
-        let body =
-            boolean(op, torus, tool, tol, None).unwrap_or_else(|e| panic!("{what} {name}: {e}"));
+        let body = boolean(op, torus, tool, None).unwrap_or_else(|e| panic!("{what} {name}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{what} {name}: invalid: {e:?}"));
         let area: f64 = body

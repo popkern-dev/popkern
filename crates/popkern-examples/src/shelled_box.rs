@@ -10,7 +10,7 @@ use popkern_shell::{ShellDirection, ShellOptions, shell};
 
 fn main() {
     println!("=== Shelled Box ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
     let cube = BRep::unit_cube().expect("cube");
     println!(
@@ -31,7 +31,6 @@ fn main() {
         &[face_to_remove],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     ) {
         Ok(result) => {

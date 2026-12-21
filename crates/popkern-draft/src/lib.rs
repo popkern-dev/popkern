@@ -26,7 +26,6 @@ pub use types::*;
 
 use popkern_core::geometry::Vec3;
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Apply draft angles to the specified faces of a BRep solid.
@@ -43,10 +42,10 @@ pub fn draft_faces(
     brep: &BRep,
     specs: &[DraftSpec],
     options: &DraftOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
         if specs.is_empty() {
             return Err(DraftError::EmptySpecs);
@@ -100,7 +99,7 @@ pub fn draft_faces(
         // Stages 3-4: Apply topology modifications (clone, surface replacement,
         // vertex/edge recomputation, adjacent face handling).
         let (mut result_brep, mut warnings) =
-            topology::apply_draft_topology(brep, &drafted_surfaces, options, &tolerance)?;
+            topology::apply_draft_topology(brep, &drafted_surfaces, options)?;
         if let Some(face) = consumed_face(brep, &result_brep) {
             // A strip between two drafted faces that meet across it: the
             // draft of the body with the strip collapsed to their ridge; a
@@ -109,13 +108,9 @@ pub fn draft_faces(
             let ridged = ridge::collapse_consumed_strip(brep, face, &drafted_surfaces)
                 .or_else(|| ridge_hub::collapse_consumed_to_hub(brep, face, &drafted_surfaces))
                 .and_then(|collapsed| {
-                    let (body, more) = topology::apply_draft_topology(
-                        &collapsed,
-                        &drafted_surfaces,
-                        options,
-                        &tolerance,
-                    )
-                    .ok()?;
+                    let (body, more) =
+                        topology::apply_draft_topology(&collapsed, &drafted_surfaces, options)
+                            .ok()?;
                     (consumed_face(&collapsed, &body).is_none() && body.validate_all().is_empty())
                         .then_some((body, more))
                 });
@@ -187,7 +182,6 @@ pub fn draft_face(
     angle: f64,
     pull_direction: Vec3,
     neutral: NeutralReference,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
@@ -202,7 +196,6 @@ pub fn draft_face(
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            tolerance,
             tracking,
         )
     })
@@ -258,17 +251,13 @@ mod edge_case_tests;
 mod tests {
     use super::*;
     use popkern_core::geometry::Vec3;
-    use popkern_core::tolerance::Tolerance;
-    use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
+    use popkern_core::topology::BRep;
 
     #[test]
     fn draft_empty_specs_returns_error() {
         let brep = BRep::unit_cube().unwrap();
-        let result = draft_faces(&brep, &[], &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &[], &DraftOptions::default(), None);
         assert!(matches!(result, Err(DraftError::EmptySpecs)));
     }
 
@@ -283,7 +272,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         assert!(matches!(result, Err(DraftError::AngleTooLarge { .. })));
     }
 
@@ -297,7 +286,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         assert!(matches!(result, Err(DraftError::InvalidFace(_))));
     }
 
@@ -312,7 +301,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         assert!(result.is_ok(), "draft failed: {:?}", result.err());
         assert_eq!(result.unwrap().brep.faces.len(), 6);
     }
@@ -324,15 +313,7 @@ mod tests {
         let pull = Vec3::new(0.0, 0.0, 1.0);
         let angle = 0.087;
 
-        let result1 = draft_face(
-            &brep,
-            face,
-            angle,
-            pull,
-            NeutralReference::Auto,
-            tol(),
-            None,
-        );
+        let result1 = draft_face(&brep, face, angle, pull, NeutralReference::Auto, None);
         let result2 = draft_faces(
             &brep,
             &[DraftSpec {
@@ -343,7 +324,6 @@ mod tests {
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            tol(),
             None,
         );
 

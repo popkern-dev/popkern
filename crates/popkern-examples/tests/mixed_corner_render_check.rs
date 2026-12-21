@@ -35,7 +35,7 @@ fn render_pk326_mixed_corner_bodies() {
     // L-bracket outward: saddle corners at the reflex-edge endpoints —
     // the two top-edge strips trim each other along an ellipse.
     let lb = l_bracket().unwrap().brep;
-    let lo = offset_solid(&lb, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let lo = offset_solid(&lb, 0.1, &ShellOptions::default()).unwrap();
     render(
         &lo.brep,
         "l_bracket_arc_offset",
@@ -45,7 +45,7 @@ fn render_pk326_mixed_corner_bodies() {
 
     // L-bracket inward: the reflex edge erodes to a rounded concave
     // strip dead-ending into the caps along circle connectors.
-    let li = offset_solid(&lb, -0.1, &ShellOptions::default(), tol()).unwrap();
+    let li = offset_solid(&lb, -0.1, &ShellOptions::default()).unwrap();
     render(
         &li.brep,
         "l_bracket_arc_erosion",
@@ -57,7 +57,7 @@ fn render_pk326_mixed_corner_bodies() {
     // strips dead-end into the raised plate-top plane along quarter
     // circles.
     let tr = thin_rib(tol()).unwrap().brep;
-    let to = offset_solid(&tr, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let to = offset_solid(&tr, 0.1, &ShellOptions::default()).unwrap();
     render(
         &to.brep,
         "thin_rib_arc_offset",
@@ -68,13 +68,13 @@ fn render_pk326_mixed_corner_bodies() {
     // Dilated cone: sphere apex cap tangent to the offset cone along
     // an exact circle, torus base rim.
     let cone = BRep::cone(1.0, 1.5).unwrap();
-    let oc = offset_solid(&cone, 0.15, &ShellOptions::default(), tol()).unwrap();
+    let oc = offset_solid(&cone, 0.15, &ShellOptions::default()).unwrap();
     render(&oc.brep, "cone_apex_cap", (2.8, 2.2, 2.6), (0.0, 0.0, 0.8));
 
     // Open-sheet thicken: rounded outer skin with rim arc corners,
     // flat rim walls.
     let sheet = open_sheet().unwrap().brep;
-    let ts = thicken(&sheet, 0.08, &ShellOptions::default(), tol()).unwrap();
+    let ts = thicken(&sheet, 0.08, &ShellOptions::default()).unwrap();
     render(
         &ts.brep,
         "open_sheet_thicken",
@@ -93,7 +93,6 @@ fn render_pk326_mixed_corner_bodies() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

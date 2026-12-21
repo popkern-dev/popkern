@@ -13,7 +13,6 @@ use popkern_blend::{
     FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use setback_fit_fixtures::{edges_at, fit_records};
 
@@ -59,7 +58,7 @@ fn cube_corner_with_retry(
         serving_self_intersection_retry,
         ..Default::default()
     };
-    fillet_edges(&cube, &specs, &options, Tolerance::default(), None)
+    fillet_edges(&cube, &specs, &options, None)
 }
 
 fn fitted_sectors(result: &BlendResult) -> usize {

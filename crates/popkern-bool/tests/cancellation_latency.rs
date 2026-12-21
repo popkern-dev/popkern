@@ -50,13 +50,13 @@ fn mid_flight_boolean_cancellation_terminates_within_one_second() {
         );
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let (a, b) = heavy_operands();
     let pre = (a.faces.len(), a.edges.len(), b.faces.len(), b.edges.len());
 
     // Uncancelled reference run: calibrates where "mid-flight" is.
     let t0 = Instant::now();
-    let uncancelled = boolean(BoolOperation::Union, a.clone(), b.clone(), tol, None);
+    let uncancelled = boolean(BoolOperation::Union, a.clone(), b.clone(), None);
     let full_run = t0.elapsed();
     assert!(
         uncancelled.is_ok(),
@@ -72,13 +72,7 @@ fn mid_flight_boolean_cancellation_terminates_within_one_second() {
     let worker_token = token.clone();
     let (worker_a, worker_b) = (a.clone(), b.clone());
     let worker = std::thread::spawn(move || {
-        boolean_cancellable(
-            BoolOperation::Union,
-            &worker_a,
-            &worker_b,
-            tol,
-            &worker_token,
-        )
+        boolean_cancellable(BoolOperation::Union, &worker_a, &worker_b, &worker_token)
     });
 
     std::thread::sleep(full_run / 3);

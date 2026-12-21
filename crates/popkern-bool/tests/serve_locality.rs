@@ -6,12 +6,7 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn axis_box(min: Point3, max: Point3) -> BRep {
     let profile = [
@@ -58,7 +53,7 @@ fn a_pair_the_body_arrived_with_keeps_its_form_away_from_the_cut() {
     assert_eq!(faces_on_y0(&block), 2, "the fixture's y = 0 side is split");
     // A pocket in the far corner, clear of the y = 0 side.
     let pocket = axis_box(Point3::new(3.0, 1.5, 0.5), Point3::new(3.5, 2.5, 2.0));
-    let out = boolean(BoolOperation::Subtraction, block, pocket, tol(), None).expect("pocket");
+    let out = boolean(BoolOperation::Subtraction, block, pocket, None).expect("pocket");
     out.validate().expect("valid");
     assert_eq!(
         faces_on_y0(&out),
@@ -73,7 +68,7 @@ fn a_pair_the_boolean_creates_is_merged() {
     // on one plane only in the union, which merges them.
     let left = axis_box(Point3::new(0.0, 0.0, 0.0), Point3::new(2.0, 2.0, 1.0));
     let right = axis_box(Point3::new(2.0, 0.0, 0.0), Point3::new(4.0, 2.0, 1.0));
-    let out = boolean(BoolOperation::Union, left, right, tol(), None).expect("union");
+    let out = boolean(BoolOperation::Union, left, right, None).expect("union");
     out.validate().expect("valid");
     assert_eq!(
         faces_on_y0(&out),

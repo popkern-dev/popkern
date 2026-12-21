@@ -78,10 +78,10 @@ fn symmetric_difference_splits_into_the_two_differences() {
     let a = cube_at(0.0, 0.0, 0.0);
     let b = cube_at(0.5, 0.5, 0.5);
     assert!(matches!(
-        symmetric_difference(a.clone(), b.clone(), tol(), &split),
+        symmetric_difference(a.clone(), b.clone(), &split),
         Err(crate::BoolError::SplitIntoBodies { bodies: 2, .. })
     ));
-    let bodies = crate::symmetric_difference_bodies(a, b, tol(), &split).expect("serves split");
+    let bodies = crate::symmetric_difference_bodies(a, b, &split).expect("serves split");
     assert_eq!(bodies.len(), 2);
     let mut total = 0.0;
     for body in &bodies {
@@ -97,7 +97,6 @@ fn symmetric_difference_declines_by_default_and_disjoint_is_both() {
     let r = symmetric_difference(
         cube_at(0.0, 0.0, 0.0),
         cube_at(0.5, 0.5, 0.5),
-        tol(),
         &BoolOptions::default(),
     );
     assert!(
@@ -107,7 +106,6 @@ fn symmetric_difference_declines_by_default_and_disjoint_is_both() {
     let apart = symmetric_difference(
         cube_at(0.0, 0.0, 0.0),
         cube_at(3.0, 0.0, 0.0),
-        tol(),
         &BoolOptions::default(),
     )
     .expect("disjoint serves");

@@ -5,7 +5,6 @@
 
 use popkern_math::hash::FastHashSet as HashSet;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::{BoolError, BoolOperation};
@@ -52,9 +51,9 @@ pub fn face_level_boolean(
     b: &BRep,
     op: BoolOperation,
     face_pairs: &[FacePairSpec],
-    tolerance: &Tolerance,
 ) -> Result<FaceLevelResult, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = &popkern_core::tolerance::Tolerance::default();
         for (operand, body) in [a, b].into_iter().enumerate() {
             crate::kind_gate::require_operand(
                 body,
@@ -94,7 +93,7 @@ pub fn face_level_boolean(
         // them, but validates the result). If not, the bodies don't interact
         // at the specified pairs.
         let body = if curves_found > 0 {
-            crate::boolean_ref(op, a, b, *tolerance, None).ok()
+            crate::boolean_ref(op, a, b, None).ok()
         } else {
             None
         };

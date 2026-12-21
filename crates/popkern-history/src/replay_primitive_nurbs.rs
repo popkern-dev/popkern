@@ -102,7 +102,6 @@ pub(super) fn sheet(
         &[],
         false,
         popkern_sweep::topology::side_faces::SideFaceGeometry::Nurbs,
-        tolerance,
         None,
     )
     .map_err(|e| failed(shape, "sheet", e))?;
@@ -359,7 +358,7 @@ fn attach_boundary_curves(brep: &mut BRep, surface: &NurbsSurface, tolerance: To
 fn closed_sheet(
     shape: &str,
     surface: &NurbsSurface,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let rows = boundary_curves(surface);
     // rows: u start, u end, v start, v end (the last two run along u)
@@ -369,7 +368,6 @@ fn closed_sheet(
         std::slice::from_ref(&rows[3]),
         true,
         popkern_sweep::topology::side_faces::SideFaceGeometry::Nurbs,
-        tolerance,
         None,
     )
     .map_err(|e| failed(shape, "sheet", e))?;

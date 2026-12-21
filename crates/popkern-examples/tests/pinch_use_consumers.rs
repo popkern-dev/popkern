@@ -27,7 +27,7 @@ const PINCH: Point3 = Point3 {
     z: 5.0,
 };
 
-fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let (x0, y0, z0) = lo;
     let (x1, y1, z1) = (x0 + size.0, y0 + size.1, z0 + size.2);
     let rect = |z: f64| {
@@ -38,7 +38,7 @@ fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(x0, y1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(z0), &rect(z1), tol).expect("plate")
+    BRep::polygon_frustum(&rect(z0), &rect(z1)).expect("plate")
 }
 
 fn pinched(tol: Tolerance) -> BRep {
@@ -49,7 +49,6 @@ fn pinched(tol: Tolerance) -> BRep {
         BoolOperation::Subtraction,
         plate((0.0, 0.0, 0.0), (20.0, 20.0, 5.0), tol),
         ball,
-        tol,
         None,
     )
     .expect("the dimpled plate serves")
@@ -158,7 +157,7 @@ fn a_boolean_takes_the_pinched_body_as_an_operand() {
     let tol = Tolerance::default();
     let body = pinched(tol);
     let block = plate((-5.0, 5.0, 1.0), (10.0, 10.0, 3.0), tol);
-    let united = boolean(BoolOperation::Union, body, block, tol, None).expect("union");
+    let united = boolean(BoolOperation::Union, body, block, None).expect("union");
     let errors = united.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     // The block's half outside the plate adds 5 × 10 × 3.
@@ -210,7 +209,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             radius: FilletRadius::Constant(0.5),
         })
         .collect();
-    match fillet_edges(&body, &fillets, &FilletOptions::default(), tol, None) {
+    match fillet_edges(&body, &fillets, &FilletOptions::default(), None) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("fillet: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -221,7 +220,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             kind: ChamferKind::Equal(0.5),
         })
         .collect();
-    match chamfer_edges(&body, &chamfers, &ChamferOptions::default(), tol, None) {
+    match chamfer_edges(&body, &chamfers, &ChamferOptions::default(), None) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("chamfer: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -232,7 +231,6 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     );
     match shelled {

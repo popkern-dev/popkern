@@ -49,7 +49,7 @@ fn with_marching_pinned<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// Rim-filleted cylinder: the everyday torus-strip corpus part.
-fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
+fn rim_filleted_cylinder() -> BRep {
     let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let mut rim = Vec::new();
     for (e, d) in brep.edges.iter() {
@@ -69,7 +69,7 @@ fn rim_filleted_cylinder(tol: Tolerance) -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("rim fillet must complete")
         .brep
 }
@@ -174,8 +174,7 @@ fn analytic_plane_torus_ssi_is_at_least_5x_faster_than_marching() {
 #[test]
 fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
     let _guard = ENV_LOCK.lock().expect("env lock");
-    let tol = Tolerance::default();
-    let part = rim_filleted_cylinder(tol);
+    let part = rim_filleted_cylinder();
     let cutter = strip_crossing_cutter();
 
     // The analytic-mode boolean must complete DETERMINISTICALLY —
@@ -185,7 +184,6 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
             BoolOperation::Subtraction,
             part.clone(),
             cutter.clone(),
-            tol,
             None,
         )
         .expect("analytic-mode boolean must complete")
@@ -214,7 +212,6 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
                 BoolOperation::Subtraction,
                 part.clone(),
                 cutter.clone(),
-                tol,
                 None,
             )
             .map(|out| {
@@ -258,7 +255,6 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
                 BoolOperation::Subtraction,
                 part.clone(),
                 cutter.clone(),
-                tol,
                 None,
             )
             .map(|out| out.validate_all())
@@ -289,13 +285,12 @@ fn filleted_operand_boolean_serves_identically_under_analytic_arms() {
 #[test]
 fn validate_all_on_double_rim_filleted_tube_is_not_slower_under_analytic_arms() {
     let _guard = ENV_LOCK.lock().expect("env lock");
-    let tol = Tolerance::default();
     let outer = BRep::cylinder(1.0, 2.0).expect("outer");
     let bore = BRep::cylinder(0.55, 2.6)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("translate");
-    let tube = boolean(BoolOperation::Subtraction, outer, bore, tol, None).expect("tube");
+    let tube = boolean(BoolOperation::Subtraction, outer, bore, None).expect("tube");
     let rims: Vec<FilletSpec> = tube
         .edges
         .iter()
@@ -313,7 +308,7 @@ fn validate_all_on_double_rim_filleted_tube_is_not_slower_under_analytic_arms() 
         })
         .collect();
     assert!(rims.len() >= 2, "expected both rims, got {}", rims.len());
-    let part = fillet_edges(&tube, &rims, &FilletOptions::default(), tol, None)
+    let part = fillet_edges(&tube, &rims, &FilletOptions::default(), None)
         .expect("double rim fillet must complete")
         .brep;
     let torus_faces = part
@@ -385,14 +380,12 @@ fn validate_all_on_double_rim_filleted_tube_is_not_slower_under_analytic_arms() 
 #[test]
 fn single_bite_boolean_outcome_is_mode_independent() {
     let _guard = ENV_LOCK.lock().expect("env lock");
-    let tol = Tolerance::default();
-    let part = rim_filleted_cylinder(tol);
+    let part = rim_filleted_cylinder();
     let cutter = single_bite_cutter();
     let analytic = boolean(
         BoolOperation::Subtraction,
         part.clone(),
         cutter.clone(),
-        tol,
         None,
     );
     let marching = with_marching_pinned(|| {
@@ -400,7 +393,6 @@ fn single_bite_boolean_outcome_is_mode_independent() {
             BoolOperation::Subtraction,
             part.clone(),
             cutter.clone(),
-            tol,
             None,
         )
     });
@@ -410,7 +402,6 @@ fn single_bite_boolean_outcome_is_mode_independent() {
         BoolOperation::Subtraction,
         part.clone(),
         cutter.clone(),
-        tol,
         None,
     );
     assert_eq!(
@@ -442,8 +433,7 @@ fn single_bite_boolean_outcome_is_mode_independent() {
 #[test]
 fn single_bite_cut_is_decided_by_both_classifiers() {
     let _guard = ENV_LOCK.lock().expect("env lock");
-    let tol = Tolerance::default();
-    let part = rim_filleted_cylinder(tol);
+    let part = rim_filleted_cylinder();
     let cutter = single_bite_cutter();
     let decisions = popkern_core::decision::Recording::start();
     // The cellular classifier serves and the complex shadows it: the
@@ -453,7 +443,7 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     // The shadow is a diagnostic (it records, it decides nothing).
     unsafe { std::env::set_var("POPKERN_COMPLEX_SHADOW", "1") };
     let cut = with_disabled(&[Mechanism::ComplexPrimary], || {
-        boolean(BoolOperation::Subtraction, part, cutter, tol, None)
+        boolean(BoolOperation::Subtraction, part, cutter, None)
     });
     unsafe { std::env::remove_var("POPKERN_COMPLEX_SHADOW") };
     let body = cut.expect("the single bite serves");

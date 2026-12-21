@@ -202,7 +202,7 @@ fn apply_draft_to_side_faces(
     angle: f64,
     pull_direction: Vec3,
     neutral_origin: Point3,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     tracking: &mut TrackingContext,
 ) -> Result<(), ReplayError> {
     let specs: Vec<popkern_draft::DraftSpec> = side_faces
@@ -224,7 +224,6 @@ fn apply_draft_to_side_faces(
             brep,
             &specs,
             &popkern_draft::DraftOptions::default(),
-            *tolerance,
             Some(tracking),
         )
         .map_err(|e| ReplayError::FeatureFailed {

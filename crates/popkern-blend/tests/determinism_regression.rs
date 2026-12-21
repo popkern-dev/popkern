@@ -23,7 +23,6 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
 /// FNV-1a over the serde_json serialization of the output body.
@@ -84,7 +83,7 @@ fn fillet_cube_mixed_biseptic() -> RawMetrics {
         use_biseptic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let patches: Vec<GregoryPatch> = result
         .corner_patches
         .iter()
@@ -173,7 +172,7 @@ fn fillet_pyramid4_mixed_default() -> u64 {
         })
         .collect();
     let opts = FilletOptions::default();
-    let result = fillet_edges(&pyramid, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&pyramid, &specs, &opts, None).unwrap();
     assert!(
         result.brep.faces.len() > pyramid.faces.len(),
         "pyramid fillet must actually commit blend faces (got {} vs input {})",
@@ -269,8 +268,7 @@ fn fillet_cube_g2_ladder() -> u64 {
         continuity: popkern_blend::ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("12-edge G2 cube fillet serves");
+    let result = fillet_edges(&cube, &specs, &opts, None).expect("12-edge G2 cube fillet serves");
     assert!(
         result.brep.faces.len() > cube.faces.len(),
         "G2 cube fillet must commit blend faces"

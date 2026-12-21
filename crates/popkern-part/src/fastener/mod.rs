@@ -100,7 +100,7 @@ impl ThreadedRod {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "threaded rod",
-                builders::threaded_rod(&self.params, tolerance),
+                builders::threaded_rod(&self.params),
                 tolerance,
                 format!(
                     "threaded rod M{} × {}",
@@ -183,7 +183,7 @@ impl HexBolt {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "hex bolt",
-                builders::hex_bolt(&self.params, tolerance),
+                builders::hex_bolt(&self.params),
                 tolerance,
                 format!(
                     "hex bolt M{} × {}",
@@ -243,7 +243,7 @@ impl SocketCapScrew {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "socket cap screw",
-                builders::socket_cap_screw(&self.params, tolerance),
+                builders::socket_cap_screw(&self.params),
                 tolerance,
                 format!(
                     "socket cap screw M{} × {}",
@@ -305,7 +305,7 @@ impl CountersunkScrew {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "countersunk screw",
-                builders::countersunk_screw(&self.params, tolerance),
+                builders::countersunk_screw(&self.params),
                 tolerance,
                 format!(
                     "countersunk screw M{} × {}",
@@ -383,7 +383,7 @@ impl HexNut {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "hex nut",
-                builders::hex_nut(&self.params, tolerance),
+                builders::hex_nut(&self.params),
                 tolerance,
                 format!("hex nut M{}", self.params.spec.major_diameter()),
             )

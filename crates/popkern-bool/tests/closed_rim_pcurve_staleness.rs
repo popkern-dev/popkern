@@ -21,13 +21,13 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn holed_cube() -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
     let cyl = BRep::cylinder(0.3, 2.0)
         .expect("cylinder")
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("translate");
-    popkern_bool::boolean(BoolOperation::Subtraction, cube, cyl, tol, None).expect("subtraction")
+    popkern_bool::boolean(BoolOperation::Subtraction, cube, cyl, None).expect("subtraction")
 }
 
 /// The boolean output must ship rim pcurves that measure clean — both

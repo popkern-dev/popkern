@@ -59,7 +59,7 @@ fn bracket_outward_serves_arc_joins_to_the_bore_vanish_max() {
         "bore vanish binds: {report}"
     );
     for d in [0.09, 0.15, report.max_distance] {
-        let r = offset_solid(&f.brep, d, &ShellOptions::default(), tol())
+        let r = offset_solid(&f.brep, d, &ShellOptions::default())
             .unwrap_or_else(|e| panic!("outward grow at {d} must serve: {e}"));
         assert!(
             r.brep.validate_all().is_empty(),
@@ -91,7 +91,6 @@ fn rod_inward_serves_arc_joins_to_the_wall_vanish_max() {
             &[],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .unwrap_or_else(|e| panic!("inward hollow at {d} must serve: {e}"));
@@ -121,7 +120,7 @@ fn closed_rim_serves_pass_the_occ_oracle() {
     let f = bracket_bore_countersink(tol()).expect("fixture");
     bodies.push((
         "bracket_grow_max",
-        offset_solid(&f.brep, 0.198, &ShellOptions::default(), tol())
+        offset_solid(&f.brep, 0.198, &ShellOptions::default())
             .expect("serves")
             .brep,
     ));
@@ -135,7 +134,6 @@ fn closed_rim_serves_pass_the_occ_oracle() {
             &[],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .expect("serves")
@@ -184,7 +182,7 @@ fn render_pk344_bracket_max_grow() {
     use glam::Vec3 as GVec3;
     use popkern_viz::camera::Camera;
     let f = bracket_bore_countersink(tol()).expect("fixture");
-    let grown = offset_solid(&f.brep, 0.198, &ShellOptions::default(), tol())
+    let grown = offset_solid(&f.brep, 0.198, &ShellOptions::default())
         .expect("serves")
         .brep;
     let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
@@ -211,8 +209,8 @@ fn render_pk344_bracket_max_grow() {
 fn thickened_rod_tessellates_watertight() {
     use popkern_math::hash::FastHashMap as HashMap;
     let f = sphere_capped_rod(tol()).expect("fixture");
-    let r = popkern_shell::thicken::thicken(&f.brep, 0.04, &ShellOptions::default(), tol())
-        .expect("serves");
+    let r =
+        popkern_shell::thicken::thicken(&f.brep, 0.04, &ShellOptions::default()).expect("serves");
     let mesh = popkern_mesh::tessellate(&r.brep, &popkern_mesh::TessellationOptions::default())
         .expect("tessellate");
     let mut edge_use: HashMap<(u64, u64, u64, u64, u64, u64), i64> = HashMap::default();

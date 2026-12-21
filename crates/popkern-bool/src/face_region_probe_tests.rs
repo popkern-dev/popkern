@@ -9,7 +9,6 @@ use crate::{BoolOperation, boolean};
 
 /// A disc with eight radial slots: its caps are planar with holes.
 fn slotted_disc() -> BRep {
-    let tol = Tolerance::default();
     let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..8 {
         let a = std::f64::consts::TAU * k as f64 / 8.0;
@@ -21,7 +20,7 @@ fn slotted_disc() -> BRep {
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
         let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot");
-        body = boolean(BoolOperation::Subtraction, body, slot, tol, None).expect("cut");
+        body = boolean(BoolOperation::Subtraction, body, slot, None).expect("cut");
     }
     body
 }

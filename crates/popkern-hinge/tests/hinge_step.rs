@@ -4,7 +4,6 @@
 //! own volumes to them so a construction change that moves the
 //! geometry fails here.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::ThreadSpec;
 use popkern_hinge::{HingeComponent, HingeHoles, HingeKind, HingeParams, hinge_component};
@@ -46,7 +45,7 @@ fn bodies(kind: HingeKind, p: &HingeParams) -> Vec<BRep> {
     }
     components
         .into_iter()
-        .map(|c| hinge_component(kind, c, p, Tolerance::default()).expect("component"))
+        .map(|c| hinge_component(kind, c, p).expect("component"))
         .collect()
 }
 

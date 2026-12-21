@@ -55,13 +55,9 @@ enum Lies {
 /// [`BoolError::UnsupportedBodyKind`] unless one operand is a wire and
 /// the other a solid; [`BoolError::MergeFailed`] when a crossing or a
 /// classification declines.
-pub fn boolean_with_wire(
-    op: BoolOperation,
-    a: &BRep,
-    b: &BRep,
-    tolerance: Tolerance,
-) -> Result<BRep, BoolError> {
+pub fn boolean_with_wire(op: BoolOperation, a: &BRep, b: &BRep) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         const ACCEPTED: &[BodyKind] = &[BodyKind::Wire, BodyKind::Solid];
         let kinds = (a.body_kind(), b.body_kind());
         let unsupported = |operand: usize, kind: BodyKind| BoolError::UnsupportedBodyKind {

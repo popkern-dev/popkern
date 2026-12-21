@@ -184,7 +184,6 @@ fn raw_sweep_edges_carry_matching_curves() {
         &popkern_sweep::SweepProfile::Wire(wire),
         &path,
         &popkern_sweep::SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("raw sweep");
@@ -382,14 +381,8 @@ fn through_hole_tessellation_gap_is_pinned() {
         .expect("cyl")
         .transform(&t)
         .expect("move");
-    let out = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        cube,
-        drill,
-        Tolerance::default(),
-        None,
-    )
-    .expect("subtract");
+    let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube, drill, None)
+        .expect("subtract");
     let part = Part::from_brep(out, Tolerance::default(), "cube with through-hole")
         .expect("hole solid validates (genus-aware)");
     let opens = part.open_edge_count().expect("mesh");

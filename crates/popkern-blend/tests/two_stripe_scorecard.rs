@@ -33,7 +33,6 @@ use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 enum Variant {
@@ -81,7 +80,7 @@ fn fillet_pyramid4_apex(variant: Variant) -> BlendResult {
         use_two_stripe_gregory: tsp,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, Tolerance::default(), None).unwrap()
+    fillet_edges(&brep, &specs, &opts, None).unwrap()
 }
 
 fn corner_patches(result: &BlendResult) -> Vec<GregoryPatch> {

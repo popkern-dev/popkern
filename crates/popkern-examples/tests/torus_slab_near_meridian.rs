@@ -54,7 +54,7 @@ fn section_area(x: f64) -> f64 {
 /// The torus less the slab `x0 ≤ x ≤ x1` (|y| ≤ 10, |z| ≤ 5), both
 /// turned `turn` about the axis, and the volume the slab removes.
 fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let spin = Transform3::rotation_z(turn);
     let ring = BRep::torus(BIG_R, SMALL_R)
         .and_then(|b| b.transform(&spin))
@@ -71,7 +71,7 @@ fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
     )
     .and_then(|b| b.transform(&spin))
     .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ring, slab, tol, None).expect("served");
+    let body = boolean(BoolOperation::Subtraction, ring, slab, None).expect("served");
     (body, integrate(x0, x1, 4, section_area))
 }
 

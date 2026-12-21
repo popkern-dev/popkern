@@ -158,7 +158,7 @@ fn oracle(spec: &Value) -> Option<Value> {
 
 #[test]
 fn wire_booleans_match_occ() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = json!({"kind": "box", "corners": [0, 0, 0, 1, 1, 1]});
     let ball = json!({"kind": "sphere", "centre": [0, 0, 0], "radius": 1.0});
     let poly = |points: Value| json!({"kind": "polyline", "points": points});
@@ -203,9 +203,9 @@ fn wire_booleans_match_occ() {
             let t = placement.transform();
             let s = solid(solid_spec).transform(&t).expect("place solid");
             let w = wire(wire_spec).transform(&t).expect("place wire");
-            let inside = boolean_with_wire(BoolOperation::Intersection, &w, &s, tol)
+            let inside = boolean_with_wire(BoolOperation::Intersection, &w, &s)
                 .unwrap_or_else(|e| panic!("{row}: {e}"));
-            let outside = boolean_with_wire(BoolOperation::Subtraction, &w, &s, tol)
+            let outside = boolean_with_wire(BoolOperation::Subtraction, &w, &s)
                 .unwrap_or_else(|e| panic!("{row}: {e}"));
             let (li, lo, lw) = (length(&inside), length(&outside), length(&w));
             let floor = 1e-9 * placement.scale;

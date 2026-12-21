@@ -10,7 +10,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn fixture() -> (BRep, BRep) {
@@ -30,7 +29,7 @@ fn fixture() -> (BRep, BRep) {
 #[test]
 fn union_preserves_boss_side_walls() {
     let (cyl, boss) = fixture();
-    let united = popkern_bool::union(cyl, boss, Tolerance::default(), None).expect("union");
+    let united = popkern_bool::union(cyl, boss, None).expect("union");
     // Boss side walls: planes with normal ±Y at y = ±0.25.
     let mut side_walls = 0usize;
     for (_, f) in united.faces.iter() {
@@ -87,7 +86,7 @@ fn union_preserves_boss_side_walls() {
 #[test]
 fn union_census_measured() {
     let (cyl, boss) = fixture();
-    let united = popkern_bool::union(cyl, boss, Tolerance::default(), None).expect("union");
+    let united = popkern_bool::union(cyl, boss, None).expect("union");
     let mut planes = 0usize;
     let mut cylinders = 0usize;
     for (_, f) in united.faces.iter() {

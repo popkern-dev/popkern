@@ -14,7 +14,6 @@
 //! Prints a markdown table (and writes it to the report path when
 //! given).
 
-use popkern_core::tolerance::Tolerance;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -281,7 +280,6 @@ fn plane_cut(brep: &popkern_core::topology::BRep) -> String {
         popkern_bool::BoolOperation::Subtraction,
         brep.clone(),
         tool,
-        Tolerance::default(),
         None,
     ) {
         Ok(r) if r.faces.is_empty() => "empty result".into(),

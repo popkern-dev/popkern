@@ -83,13 +83,13 @@ fn a_bored_plate_section_keeps_its_hole_and_a_boss_its_disc() {
         ))
         .expect("placed")
     };
-    let bored = crate::subtraction_ref(&plate, &post(-1.0, 4.0), tol(), None).expect("bore");
+    let bored = crate::subtraction_ref(&plate, &post(-1.0, 4.0), None).expect("bore");
     let s = section(&bored, Point3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 0.0, 1.0));
     assert_eq!(s.regions.len(), 1);
     assert_eq!(s.regions[0].holes.len(), 1);
     let ring = 100.0 - 4.0 * std::f64::consts::PI;
     assert!((s.area() - ring).abs() < 1e-9, "{} vs {ring}", s.area());
-    let boss = crate::union_ref(&plate, &post(2.0, 4.0), tol(), None).expect("boss");
+    let boss = crate::union_ref(&plate, &post(2.0, 4.0), None).expect("boss");
     let s = section(&boss, Point3::new(0.0, 0.0, 4.0), Vec3::new(0.0, 0.0, 1.0));
     assert_eq!(s.regions.len(), 1);
     let disc = 4.0 * std::f64::consts::PI;
@@ -111,7 +111,7 @@ fn a_plane_split_halves_a_tilted_cylinder_larger_than_a_unit_cube() {
         origin: Point3::new(1.0, 0.0, 2.0),
         normal: Vec3::new(1.0, 0.0, 1.0),
     };
-    let halves = split_by_plane(&cyl, &plane, &tol()).expect("split");
+    let halves = split_by_plane(&cyl, &plane).expect("split");
     let n = Vec3::new(1.0, 0.0, 1.0).normalized().expect("unit");
     for (half, sign) in [(&halves.positive, 1.0), (&halves.negative, -1.0)] {
         let half = half.as_ref().expect("both halves exist");

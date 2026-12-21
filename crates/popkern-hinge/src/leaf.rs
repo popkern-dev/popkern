@@ -28,9 +28,9 @@ pub fn hinge_component(
     kind: HingeKind,
     component: HingeComponent,
     params: &HingeParams,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let layout = hinge_layout(kind, params)?;
         match component {
             HingeComponent::Pin => match kind {
@@ -146,7 +146,6 @@ fn build_leaf(
                 Vec3::new(0.0, -1.0, 0.0),
                 HoleDepth::Through,
                 &options,
-                tolerance,
             )?;
         }
     }

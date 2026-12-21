@@ -139,13 +139,12 @@ fn b_and_third_serve(json: &str) {
     };
     let third = scene.third.as_ref().expect("a third body");
     let (body_c, _) = super::generated_corpus::three::third_body(scene.cell.a, third, &sim);
-    let tol = popkern_core::tolerance::Tolerance::default();
     for op in [
         popkern_bool::BoolOperation::Union,
         popkern_bool::BoolOperation::Intersection,
         popkern_bool::BoolOperation::Subtraction,
     ] {
-        let body = popkern_bool::boolean(op, placed.b.clone(), body_c.clone(), tol, None)
+        let body = popkern_bool::boolean(op, placed.b.clone(), body_c.clone(), None)
             .unwrap_or_else(|e| panic!("{op:?}: {e}"));
         let issues = body.validate_all();
         assert!(issues.is_empty(), "{op:?}: {issues:?}");
@@ -251,12 +250,11 @@ fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
     )
     .expect("a scene descriptor");
     let placed = super::generated_corpus::scene::place(&scene);
-    let tol = popkern_core::tolerance::Tolerance::default();
     let volume =
         |b: &popkern_core::topology::BRep| popkern_measure::body_volume(b).expect("a volume");
     let mut sum = 0.0;
     for op in [BoolOperation::Union, BoolOperation::Intersection] {
-        let r = boolean(op, placed.a.clone(), placed.b.clone(), tol, None)
+        let r = boolean(op, placed.a.clone(), placed.b.clone(), None)
             .unwrap_or_else(|e| panic!("{op:?} declined: {e}"));
         assert!(r.validate_all().is_empty(), "{op:?} invalid");
         sum += volume(&r);

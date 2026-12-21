@@ -136,7 +136,7 @@ fn a_residue_on_one_side_of_the_other_operand_is_left_whole() {
 /// a hex prism (s = 10, m = 5.2) chamfered at 30° on both faces to
 /// the 0.95·s circle (as `hex_corner_ring` cuts it) and bored through
 /// at the clearance-0.15 minor radius 2.6087.
-fn m6_nut_workpiece(tol: Tolerance) -> BRep {
+fn m6_nut_workpiece() -> BRep {
     use popkern_core::geometry::Vec3;
     use popkern_core::geometry::transform::Transform3;
     let (s, m) = (10.0_f64, 5.2_f64);
@@ -177,7 +177,7 @@ fn m6_nut_workpiece(tol: Tolerance) -> BRep {
         (crate::BoolOperation::Intersection, bottom),
         (crate::BoolOperation::Subtraction, bore),
     ] {
-        body = crate::boolean(op, body, tool, tol, None).expect("workpiece boolean");
+        body = crate::boolean(op, body, tool, None).expect("workpiece boolean");
     }
     body
 }
@@ -193,7 +193,7 @@ fn m6_nut_workpiece(tol: Tolerance) -> BRep {
 #[test]
 fn residue_verdicts_read_the_nut_bore_void_outside() {
     let tol = Tolerance::default();
-    let nut = m6_nut_workpiece(tol);
+    let nut = m6_nut_workpiece();
     let aabbs = compute_face_aabbs(&nut);
     let other = OtherOperand {
         brep_a: &nut,

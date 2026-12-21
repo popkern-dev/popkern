@@ -1,3 +1,4 @@
+use popkern_core::tolerance::Tolerance;
 // Structural lint marker: this file is test code, included via #[path] under #[cfg(test)].
 
 use super::*;
@@ -53,13 +54,7 @@ fn line_profile() -> SweepProfile {
 fn sweep_circle_along_z() {
     let profile = circle_profile(1.0);
     let path = z_path(5.0);
-    let result = sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    );
+    let result = sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep; // ok in tests
     assert!(!brep.faces.is_empty(), "expected at least 1 face");
@@ -69,13 +64,7 @@ fn sweep_circle_along_z() {
 fn sweep_open_profile_produces_sheet() {
     let profile = line_profile();
     let path = z_path(3.0);
-    let result = sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    );
+    let result = sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep; // ok in tests
     // Open profile: no caps, just side faces.
@@ -94,12 +83,7 @@ fn loft_two_circles() {
             position: None,
         },
     ];
-    let result = loft(
-        &sections,
-        &LoftOptions::default(),
-        Tolerance::default(),
-        None,
-    );
+    let result = loft(&sections, &LoftOptions::default(), None);
     assert!(result.is_ok(), "loft failed: {:?}", result.err());
 }
 
@@ -110,7 +94,6 @@ fn pipe_constant_radius() {
         &path,
         &PipeRadius::Constant(1.0),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "pipe failed: {:?}", result.err());
@@ -129,13 +112,7 @@ fn helical_sweep_circle() {
         start_angle: 0.0,
         left_handed: false,
     };
-    let result = helical_sweep(
-        &profile,
-        &spec,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    );
+    let result = helical_sweep(&profile, &spec, &SweepOptions::default(), None);
     assert!(result.is_ok(), "helical sweep failed: {:?}", result.err());
 }
 
@@ -160,13 +137,7 @@ fn sweep_tracking_assigns_names() {
     let profile = circle_profile(1.0);
     let path = z_path(5.0);
     let mut ctx = TrackingContext::new(OperationId(42));
-    let result = sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        Some(&mut ctx),
-    );
+    let result = sweep(&profile, &path, &SweepOptions::default(), Some(&mut ctx));
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep; // ok in tests
 
@@ -235,14 +206,7 @@ fn multi_wire_square_tube_sweeps_valid() {
     let sq = |h: f64| square_wire(h);
     let path = z_path(5.0);
     let profile = SweepProfile::MultiWire(vec![sq(2.0), sq(1.0)]);
-    let result = sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("multi-wire sweep");
+    let result = sweep(&profile, &path, &SweepOptions::default(), None).expect("multi-wire sweep");
     let brep = &result.brep;
     brep.validate().expect("valid tube solid");
     // 4 outer walls + 4 inner walls + 2 caps.
@@ -264,14 +228,7 @@ fn multi_wire_winding_is_normalized() {
     let inner = square_wire(1.0);
     let path = z_path(5.0);
     let profile = SweepProfile::MultiWire(vec![outer, inner]);
-    let result = sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("multi-wire sweep");
+    let result = sweep(&profile, &path, &SweepOptions::default(), None).expect("multi-wire sweep");
     result.brep.validate().expect("valid tube solid");
 }
 
@@ -295,7 +252,6 @@ fn multi_wire_invalid_profiles_decline() {
         &SweepProfile::MultiWire(vec![square_wire(2.0), open_wire]),
         &path,
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     );
     assert!(r.is_err(), "open inner wire must decline");
@@ -307,7 +263,6 @@ fn multi_wire_invalid_profiles_decline() {
         &SweepProfile::MultiWire(vec![square_wire(2.0), outside]),
         &path,
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     );
     assert!(r.is_err(), "disjoint inner wire must decline");
@@ -353,8 +308,7 @@ fn multi_wire_helical_sweep_smoke() {
         frame: FrameMethod::Frenet,
         ..SweepOptions::default()
     };
-    let result = helical_sweep(&profile, &helix, &options, Tolerance::default(), None)
-        .expect("multi-wire helical sweep");
+    let result = helical_sweep(&profile, &helix, &options, None).expect("multi-wire helical sweep");
     result.brep.validate().expect("valid helical tube");
 }
 
@@ -379,13 +333,7 @@ fn phase_shifted_circle_inner_wire_sweeps_valid() {
         3.0 * std::f64::consts::FRAC_PI_2,
     ));
     let profile = SweepProfile::MultiWire(vec![square_wire(2.0), inner]);
-    let result = sweep(
-        &profile,
-        &z_path(3.0),
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("phase-shifted inner sweep");
+    let result = sweep(&profile, &z_path(3.0), &SweepOptions::default(), None)
+        .expect("phase-shifted inner sweep");
     result.brep.validate().expect("valid solid");
 }

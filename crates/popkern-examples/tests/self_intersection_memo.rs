@@ -10,7 +10,6 @@ mod generated_corpus;
 use generated_corpus::operand::{Kind, operand};
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_core::validation::{clear_self_intersection_memo, self_intersection_memo_stats};
 
@@ -72,14 +71,7 @@ fn faces_a_boolean_carries_are_not_marched_again() {
             hi[2],
         ))
         .expect("placed");
-    let cut = boolean(
-        BoolOperation::Subtraction,
-        g.clone(),
-        cutter,
-        Tolerance::default(),
-        None,
-    )
-    .expect("cut");
+    let cut = boolean(BoolOperation::Subtraction, g.clone(), cutter, None).expect("cut");
     assert!(cut.faces.len() > g.faces.len(), "the cut adds faces");
     let ((hits, _), findings) = validate(&cut);
     assert!(findings.is_empty(), "{findings:?}");

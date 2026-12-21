@@ -1,7 +1,6 @@
 //! N >= 5 production-route all-or-nothing gate helper (PK-075/PK-089).
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::helpers::{incident_edges, pick_vertex_with_valence};
@@ -32,7 +31,7 @@ pub(crate) fn assert_n_gonal_production_route_all_or_nothing(
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyr, &specs, &opts, Tolerance::default(), None)
+    let result = fillet_edges(&pyr, &specs, &opts, None)
         .unwrap_or_else(|e| panic!("[{fixture}] fillet_edges failed: {e}"));
     let apex_patches: Vec<_> = result
         .corner_patches

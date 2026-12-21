@@ -5,15 +5,10 @@
 #[cfg(test)]
 use popkern_core::{
     geometry::Vec3,
-    tolerance::Tolerance,
     topology::{BRep, FaceHandle},
 };
 
 use crate::error::{BoolError, BoolOperation};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Translate all vertices and geometry of a BRep by a vector offset.
 fn translate(mut brep: BRep, offset: Vec3) -> BRep {
@@ -291,6 +286,6 @@ fn boolean_with_remediation_returns_ok_for_valid_inputs() {
     // (no Remediation hint — there's no error).
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::boolean_with_remediation(BoolOperation::Union, &a, &b, tol());
+    let result = crate::boolean_with_remediation(BoolOperation::Union, &a, &b);
     assert!(result.is_ok(), "union of overlapping cubes should succeed");
 }

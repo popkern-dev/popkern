@@ -29,9 +29,9 @@ pub(super) fn sheet_part(
 pub(super) fn solid_pieces(
     solid: &BRep,
     sheet: &BRep,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<Vec<BRep>, BoolError> {
-    let cut = crate::split(solid, &[sheet], tolerance)?;
+    let cut = crate::split(solid, &[sheet])?;
     Ok(cut.pieces.into_iter().map(|p| p.body).collect())
 }
 

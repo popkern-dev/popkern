@@ -53,7 +53,7 @@ pub fn build_sweep_topology_wired(
     start_cap_curves: &[NurbsCurve],
     end_cap_curves: &[NurbsCurve],
     is_closed_profile: bool,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, SweepError> {
     if is_closed_profile && wires.len() > 1 {
@@ -74,7 +74,6 @@ pub fn build_sweep_topology_wired(
         start_cap_curves,
         end_cap_curves,
         is_closed_profile,
-        tolerance,
         tracking,
     )
 }

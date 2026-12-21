@@ -58,14 +58,14 @@ fn run(
     op: popkern_bool::BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
+    _tol: Tolerance,
 ) -> Option<Result<BRep, BoolError>> {
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let options = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
         };
-        let _ = send.send(boolean_with_options(op, a, b, tol, None, &options));
+        let _ = send.send(boolean_with_options(op, a, b, None, &options));
     });
     receive
         .recv_timeout(std::time::Duration::from_secs(RUN_LIMIT_S))

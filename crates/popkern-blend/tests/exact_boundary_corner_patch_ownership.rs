@@ -22,7 +22,6 @@ use popkern_blend::{
     ContinuityLevel, CornerMethod, ExactBoundaryCandidateOutcome, FilletOptions, FilletRadius,
     FilletSpec, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// pyramid4_mixed exact-boundary construction (the PK-119
@@ -33,7 +32,6 @@ use popkern_core::topology::BRep;
 /// (see `pyramid4_mixed_default_serve_is_direct_and_clean`).
 #[test]
 fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
@@ -64,7 +62,7 @@ fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None)
+    let result = fillet_edges(&pyramid, &specs, &options, None)
         .expect("pyramid4_mixed fillet (construction instrument)");
 
     let committed: Vec<_> = result
@@ -148,7 +146,6 @@ fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
 /// serves DIRECT with no repair machinery engaged.
 #[test]
 fn pyramid4_mixed_default_serve_is_direct_and_clean() {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(4, 1.0, 0.8).expect("pyramid fixture");
     let apex = pyramid
         .vertices
@@ -175,7 +172,7 @@ fn pyramid4_mixed_default_serve_is_direct_and_clean() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let result = fillet_edges(&pyramid, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&pyramid, &specs, &FilletOptions::default(), None)
         .expect("pyramid4_mixed fillet under true default options");
     // PK-597: the direct-apex cap creases across its own seams (certified
     // cap-cap normal sine 4.8e-1, body G0), so the corner takes the

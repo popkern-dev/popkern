@@ -7,7 +7,6 @@
 use popkern_blend::{
     ApexConstructionDiagnostic, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -26,14 +25,8 @@ fn corner_patch_support_completion_emits_coherence_validation_diagnostic() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("uniform cube fillet should succeed");
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("uniform cube fillet should succeed");
     let coherence_count = result
         .repair_report
         .apex_diagnostics

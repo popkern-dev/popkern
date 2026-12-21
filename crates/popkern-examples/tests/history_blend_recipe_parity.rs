@@ -376,7 +376,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("direct chamfer")
@@ -390,7 +389,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             kind: popkern_blend::ChamferKind::Equal(0.1),
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("equal chamfer")
@@ -435,7 +433,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("direct chamfer")

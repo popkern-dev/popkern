@@ -18,11 +18,9 @@ use popkern_blend::blend_continuity_evidence::{
     ContinuityGates, measure_blend_continuity_evidence,
 };
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn apex_g2_radii(n: usize, height: f64, radii: &[f64]) -> (BRep, Vec<FaceHandle>) {
-    let tol = Tolerance::default();
     let pyr = BRep::n_gonal_pyramid(n, 1.0, height).expect("pyramid");
     let apex = pyr
         .vertices
@@ -51,7 +49,7 @@ fn apex_g2_radii(n: usize, height: f64, radii: &[f64]) -> (BRep, Vec<FaceHandle>
         ..FilletOptions::default()
     };
     let pre: std::collections::BTreeSet<_> = pyr.faces.keys().collect();
-    let result = fillet_edges(&pyr, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&pyr, &specs, &options, None).expect("fillet");
     let blend = result
         .brep
         .faces

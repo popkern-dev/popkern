@@ -9,12 +9,7 @@ use popkern_blend::{FaceBlendAttach, FaceBlendSpec, face_blend};
 use popkern_bool::subtraction;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn block() -> BRep {
     BRep::prism(
@@ -44,7 +39,7 @@ fn rect_pocket_body() -> BRep {
         6.0,
     )
     .expect("pocket tool builds");
-    subtraction(block(), tool, tol(), None).expect("pocket subtract")
+    subtraction(block(), tool, None).expect("pocket subtract")
 }
 
 /// Blind trapezoid pocket: walls tilted 1:5 in x-z, converging from
@@ -61,7 +56,7 @@ fn trapezoid_pocket_body() -> BRep {
         6.0,
     )
     .expect("trapezoid tool builds");
-    subtraction(block(), tool, tol(), None).expect("trapezoid subtract")
+    subtraction(block(), tool, None).expect("trapezoid subtract")
 }
 
 /// Pocket walls by plane signature: dominant ±x normal, plus the
@@ -124,7 +119,6 @@ fn trim_both_rect_pocket_attaches_watertight() {
             radius_end: None,
             attach: FaceBlendAttach::TrimBoth,
         },
-        tol(),
     )
     .expect("rect-pocket TrimBoth must complete");
     let attached = result.attached.as_ref().expect("TrimBoth returns a body");
@@ -165,7 +159,6 @@ fn trim_both_trapezoid_pocket_attaches_watertight() {
             radius_end: None,
             attach: FaceBlendAttach::TrimBoth,
         },
-        tol(),
     )
     .expect("trapezoid-pocket TrimBoth must complete");
     let attached = result.attached.as_ref().expect("TrimBoth returns a body");

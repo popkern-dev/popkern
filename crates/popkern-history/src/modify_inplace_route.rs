@@ -117,7 +117,6 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::FilletRadius::Constant(new_v),
-                        Tolerance::default(),
                     ) {
                         Ok(s) => s,
                         Err(e) => {
@@ -164,7 +163,6 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::ChamferKind::Equal(new_v),
-                        Tolerance::default(),
                     )
                     .ok()?;
                 }
@@ -199,7 +197,6 @@ impl FeatureTree {
                         new_v,
                         normal,
                         popkern_draft::NeutralReference::Plane { origin, normal },
-                        Tolerance::default(),
                     )
                     .ok()?
                     .brep;

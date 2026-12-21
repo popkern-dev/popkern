@@ -68,7 +68,7 @@ fn grooved_grow_volume(d: f64) -> f64 {
 fn grooved_cylinder_grow_past_reach_trims_and_serves() {
     let fixture = grooved_cylinder(tol()).unwrap();
     let d = 0.08;
-    let result = offset_solid(&fixture.brep, d, &ShellOptions::default(), tol())
+    let result = offset_solid(&fixture.brep, d, &ShellOptions::default())
         .expect("outward grow past the groove reach must trim and serve");
 
     // The trim happened and reported itself.
@@ -137,8 +137,8 @@ fn grooved_cylinder_grow_past_reach_trims_and_serves() {
 #[test]
 fn grooved_cylinder_below_reach_stays_untouched_by_the_trim_stage() {
     let fixture = grooved_cylinder(tol()).unwrap();
-    let result = offset_solid(&fixture.brep, 0.03, &ShellOptions::default(), tol())
-        .expect("sub-reach grow serves");
+    let result =
+        offset_solid(&fixture.brep, 0.03, &ShellOptions::default()).expect("sub-reach grow serves");
     assert!(
         !result
             .warnings
@@ -154,7 +154,7 @@ fn grooved_cylinder_below_reach_stays_untouched_by_the_trim_stage() {
 fn decline_policy_reports_regions_instead_of_trimming() {
     let fixture = grooved_cylinder(tol()).unwrap();
     let options = ShellOptions::default().with_trim_policy(TrimPolicy::Decline);
-    let err = offset_solid(&fixture.brep, 0.08, &options, tol())
+    let err = offset_solid(&fixture.brep, 0.08, &options)
         .expect_err("Decline policy must refuse the colliding grow");
     match err {
         ShellError::SelfIntersecting {
@@ -193,7 +193,7 @@ fn apple_volume(major: f64, minor_grown: f64) -> f64 {
 fn torus_lens_past_reach_serves_the_apple_with_pinch_poles() {
     let fixture = torus_lens().unwrap();
     let d = 0.2;
-    let result = offset_solid(&fixture.brep, d, &ShellOptions::default(), tol())
+    let result = offset_solid(&fixture.brep, d, &ShellOptions::default())
         .expect("spindled torus grow must serve the apple");
 
     let trimmed: Vec<_> = result
@@ -263,7 +263,7 @@ fn torus_lens_past_reach_serves_the_apple_with_pinch_poles() {
 fn torus_lens_decline_policy_reports_the_pinch() {
     let fixture = torus_lens().unwrap();
     let options = ShellOptions::default().with_trim_policy(TrimPolicy::Decline);
-    let err = offset_solid(&fixture.brep, 0.2, &options, tol())
+    let err = offset_solid(&fixture.brep, 0.2, &options)
         .expect_err("Decline policy must refuse the spindled grow");
     match err {
         ShellError::SelfIntersecting {
@@ -306,7 +306,7 @@ fn distance_map_counter_is_zero_on_analytic_fixtures_and_runs_on_wavy() {
         if free_form {
             continue;
         }
-        let Ok(served) = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()) else {
+        let Ok(served) = thicken(&f.brep, 0.02, &ShellOptions::default()) else {
             continue; // pinned declines are the sweep's business
         };
         assert!(
@@ -321,7 +321,7 @@ fn distance_map_counter_is_zero_on_analytic_fixtures_and_runs_on_wavy() {
     }
 
     let wavy = wavy_plate().unwrap();
-    let served = thicken(&wavy.brep, 0.02, &ShellOptions::default(), tol()).unwrap();
+    let served = thicken(&wavy.brep, 0.02, &ShellOptions::default()).unwrap();
     let scans: Vec<_> = served
         .warnings
         .iter()

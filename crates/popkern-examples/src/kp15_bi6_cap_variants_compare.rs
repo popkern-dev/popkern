@@ -191,7 +191,7 @@ fn run_pyramid_fillet_reference(out: &Path, n: usize, height: f64, label: &str) 
         BrepExportQualityOptions, BrepTopologyOutputPolicy, BrepTrimRepairOptions,
         analyze_brep_export_quality,
     };
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     // Use the same geometry as `kp_polar_commercial_gates.rs::polar_
     // passes_commercial_gates_on_pentagon5_uniform`: base radius 1.0,
     // height 0.8 (sharp apex), fillet radius 0.05.
@@ -246,7 +246,7 @@ fn run_pyramid_fillet_reference(out: &Path, n: usize, height: f64, label: &str) 
                 use_kp_polar_gregory: true,
                 ..FilletOptions::default()
             };
-            match fillet_edges(&pyramid, &specs, &options, tol, None) {
+            match fillet_edges(&pyramid, &specs, &options, None) {
                 Ok(r) => {
                     let mut worst_g1 = 0.0_f64;
                     let mut decline_codes: Vec<String> = Vec::new();
@@ -327,7 +327,7 @@ fn run_pyramid_fillet_reference(out: &Path, n: usize, height: f64, label: &str) 
         .map(|(n, o)| (*n, o.clone()))
         .expect("full_gregory_stack present");
     let result =
-        fillet_edges(&pyramid, &specs, &options, tol, None).expect("pentagon n=5 fillet succeeds");
+        fillet_edges(&pyramid, &specs, &options, None).expect("pentagon n=5 fillet succeeds");
     let mut best_g1 = 0.0_f64;
     for d in &result.repair_report.apex_diagnostics {
         if let ApexConstructionDiagnostic::CapSupportContinuity(c) = d {

@@ -45,10 +45,10 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn cube_cube_union_still_validates() {
-    let t = Tolerance::default();
+    let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::union(a, b, t, None).unwrap();
+    let result = crate::union(a, b, None).unwrap();
     let errs = result.validate_all();
     assert!(
         errs.is_empty(),
@@ -59,10 +59,10 @@ fn cube_cube_union_still_validates() {
 
 #[test]
 fn overlapping_cube_subtraction_still_validates() {
-    let t = Tolerance::default();
+    let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::subtraction(a, b, t, None).unwrap();
+    let result = crate::subtraction(a, b, None).unwrap();
     let errs = result.validate_all();
     assert!(
         errs.is_empty(),
@@ -75,10 +75,10 @@ fn overlapping_cube_subtraction_still_validates() {
 
 #[test]
 fn disjoint_cube_union_preserves_pcurves() {
-    let t = Tolerance::default();
+    let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(a, b, t, None).unwrap();
+    let result = crate::union(a, b, None).unwrap();
     let with_pcurves = result
         .half_edges
         .values()
@@ -92,13 +92,12 @@ fn disjoint_cube_union_preserves_pcurves() {
 
 #[test]
 fn boolean_subtraction_preserves_and_creates_pcurves() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = crate::subtraction(cube, cyl, tol, None).unwrap();
+    let result = crate::subtraction(cube, cyl, None).unwrap();
 
     let total = result.half_edges.len();
     let with_pcurves = result

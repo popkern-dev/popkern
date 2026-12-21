@@ -3,12 +3,7 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 use popkern_core::geometry::NurbsCurve;
 use popkern_core::geometry::Point3;
@@ -45,25 +40,11 @@ fn sweeps_into_a_general_body_are_refused() {
     for (operation, result) in [
         (
             "sweep add",
-            sweep_add(
-                &body,
-                &profile,
-                &path,
-                &SweepOptions::default(),
-                tol(),
-                None,
-            ),
+            sweep_add(&body, &profile, &path, &SweepOptions::default(), None),
         ),
         (
             "sweep cut",
-            sweep_cut(
-                &body,
-                &profile,
-                &path,
-                &SweepOptions::default(),
-                tol(),
-                None,
-            ),
+            sweep_cut(&body, &profile, &path, &SweepOptions::default(), None),
         ),
     ] {
         match result {

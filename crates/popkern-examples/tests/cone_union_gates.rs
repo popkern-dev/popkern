@@ -8,14 +8,9 @@
 //! torn or apex-less result until the PK-342 closure gate exposed it.
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate};
 use std::f64::consts::PI;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn volume(brep: &BRep) -> f64 {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -39,7 +34,7 @@ fn cone_through_cube_union_serves_the_apex_whole() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = popkern_bool::union(cube, cone, tol(), None).expect("union serves");
+    let result = popkern_bool::union(cube, cone, None).expect("union serves");
 
     // 6 cube faces (top/bottom holed) + frustum lateral + base cap +
     // apex piece.

@@ -4,14 +4,9 @@
 use popkern_bool::BoolError;
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 use popkern_fastener::holes::{clearance_hole, external_thread, tapped_hole};
 use popkern_fastener::{ClearanceHoleOptions, FastenerError, HoleDepth, TapOptions, ThreadSpec};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
@@ -57,7 +52,6 @@ fn holes_and_threads_refuse_a_general_body() {
             down,
             HoleDepth::Blind(0.5),
             &TapOptions::default(),
-            tol(),
         ),
         "tapped hole",
     );
@@ -69,12 +63,11 @@ fn holes_and_threads_refuse_a_general_body() {
             down,
             HoleDepth::Blind(0.5),
             &ClearanceHoleOptions::default(),
-            tol(),
         ),
         "clearance hole",
     );
     assert_refused(
-        external_thread(&body, &spec, origin, down, 0.0, 0.5, tol()),
+        external_thread(&body, &spec, origin, down, 0.0, 0.5),
         "external thread",
     );
 }

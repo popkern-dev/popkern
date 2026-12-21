@@ -111,7 +111,7 @@ fn corpus_campaign_gate_thicken_serves_clean_or_declines_structured() {
             // the exact slab volume. The SDF Wall oracle needs a
             // watertight SOURCE for its containment side, so the open
             // sheet is gated on volume + closure instead.
-            let result = thicken(&f.brep, t, &ShellOptions::default(), tol())
+            let result = thicken(&f.brep, t, &ShellOptions::default())
                 .unwrap_or_else(|e| panic!("{}: open-sheet thicken declined: {e}", f.name));
             let errors = result.brep.validate_all();
             assert!(errors.is_empty(), "{}: served invalid: {errors:?}", f.name);
@@ -155,7 +155,7 @@ fn corpus_campaign_gate_thicken_serves_clean_or_declines_structured() {
             println!("[gate] {} SERVES (open sheet): volume rel {rel:.5}", f.name);
             continue;
         }
-        match thicken(&f.brep, t, &ShellOptions::default(), tol()) {
+        match thicken(&f.brep, t, &ShellOptions::default()) {
             Ok(result) => {
                 assert!(
                     expected_to_serve(f.name),

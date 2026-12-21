@@ -161,7 +161,7 @@ mod tests {
     use popkern_core::geometry::surface::SurfaceGeometry;
     use popkern_core::geometry::transform::Transform3;
     use popkern_core::geometry::{Point3, Vec3};
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     use super::*;
@@ -174,7 +174,6 @@ mod tests {
     /// complex).
     #[test]
     fn a_record_along_a_cylinder_boundary_ruling_keeps_only_the_face() {
-        let tol = Tolerance::default();
         // An r = 4.25 groove 8 long in a block's top, its centre 1.502
         // above the top: the groove meets z = 10 at x = ±3.976.
         let cutter = BRep::cylinder(4.25, 8.0)
@@ -194,7 +193,7 @@ mod tests {
             10.0,
         )
         .expect("block");
-        let grooved = crate::boolean(crate::BoolOperation::Subtraction, block, cutter, tol, None)
+        let grooved = crate::boolean(crate::BoolOperation::Subtraction, block, cutter, None)
             .expect("grooved block");
         let groove = grooved
             .faces

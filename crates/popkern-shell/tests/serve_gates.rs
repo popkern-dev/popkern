@@ -24,7 +24,6 @@ fn shell_past_feature_size_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {
@@ -46,7 +45,7 @@ fn offset_shrink_past_feature_size_declines() {
     // Shrinking a unit cube by 0.6 per side inverts it — the collapse
     // gate must decline rather than serve an inside-out body.
     let brep = BRep::unit_cube().unwrap();
-    let result = popkern_shell::offset::offset_solid(&brep, -0.6, &ShellOptions::default(), tol());
+    let result = popkern_shell::offset::offset_solid(&brep, -0.6, &ShellOptions::default());
     assert!(
         matches!(result, Err(ShellError::OffsetTooLarge { .. })),
         "expected OffsetTooLarge decline, got {result:?}"
@@ -79,7 +78,6 @@ fn shell_cylinder_serves_with_exact_curved_recompute() {
         &[cap],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -127,7 +125,6 @@ fn shell_thin_prism_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     assert!(
@@ -148,7 +145,6 @@ fn shell_midplane_past_feature_size_declines() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {
@@ -178,7 +174,7 @@ fn thicken_open_sheet_serves_closed_solid_with_rim_walls() {
     brep.loops.remove(outer_loop);
     brep.faces.remove(fh);
 
-    let result = popkern_shell::thicken::thicken(&brep, 0.05, &ShellOptions::default(), tol())
+    let result = popkern_shell::thicken::thicken(&brep, 0.05, &ShellOptions::default())
         .expect("open-sheet thicken serves");
     // PK-326 rim corners: the outer skin serves rounded (8 strips on
     // the convex edges, 4 sphere triangles at its closed corners, rim
@@ -315,7 +311,6 @@ fn shell_cone_through_apex_declines_never_serves() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {

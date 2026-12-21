@@ -9,12 +9,7 @@ use popkern_blend::{FaceBlendAttach, FaceBlendSpec, face_blend};
 use popkern_bool::union;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Base plate + leaning wall + vertical rod. The wall's east face
 /// tilts away from the rod as z rises, so the wall–rod gap grows both
@@ -49,8 +44,8 @@ fn rod_near_wall() -> BRep {
         let t = popkern_core::geometry::transform::Transform3::translation(5.3, 5.0, 1.0);
         cyl.transform(&t).expect("rod transform")
     };
-    let body = union(base, wall, tol(), None).expect("base+wall union");
-    union(body, rod, tol(), None).expect("body+rod union")
+    let body = union(base, wall, None).expect("base+wall union");
+    union(body, rod, None).expect("body+rod union")
 }
 
 /// The wall's leaning east face and the rod's cylinder surface.
@@ -92,7 +87,6 @@ fn cylinder_plane_gap_sheet_blend_g1() {
             radius_end: None,
             attach: FaceBlendAttach::SheetOnly,
         },
-        tol(),
     )
     .expect("cylinder-plane sheet blend must complete");
     assert!(

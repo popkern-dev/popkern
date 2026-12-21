@@ -291,13 +291,7 @@ fn fillet_names_trace_to_edge() {
     let edge_handle = edge_handle.unwrap_or_else(|| brep.edges.keys().next().unwrap());
 
     let mut ctx_fillet = TrackingContext::new(OperationId(4));
-    let fillet_result = fillet_edge(
-        &brep,
-        edge_handle,
-        0.1,
-        Tolerance::default(),
-        Some(&mut ctx_fillet),
-    );
+    let fillet_result = fillet_edge(&brep, edge_handle, 0.1, Some(&mut ctx_fillet));
 
     // Fillet can legitimately fail on degenerate or seam edges — that's OK.
     // When it succeeds, verify naming.

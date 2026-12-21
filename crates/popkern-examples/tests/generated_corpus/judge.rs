@@ -157,7 +157,7 @@ pub fn run(
     placed: &Placed,
     op: Op,
     policy: NonManifoldPolicy,
-    tol: Tolerance,
+    _tol: Tolerance,
 ) -> Result<BRep, BoolError> {
     let (bop, swap) = op_of(op);
     let (x, y) = if swap {
@@ -169,7 +169,6 @@ pub fn run(
         bop,
         x,
         y,
-        tol,
         None,
         &BoolOptions {
             non_manifold: policy,

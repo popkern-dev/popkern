@@ -368,7 +368,6 @@ fn mixed_radius_gregory_cube_result() -> popkern_blend::BlendResult {
             use_rational_gregory: true,
             ..FilletOptions::default()
         },
-        popkern_core::tolerance::Tolerance::default(),
         None,
     )
     .expect("mixed-radius Gregory cube must build")

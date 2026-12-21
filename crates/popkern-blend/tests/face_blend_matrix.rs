@@ -8,12 +8,7 @@
 use popkern_blend::{FaceBlendAttach, FaceBlendSpec, face_blend};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// U-channel: outer 10×6, slot 4 wide × 4 deep from the top.
 fn u_channel() -> BRep {
@@ -69,7 +64,6 @@ fn plane_plane_gap_sheet_blend() {
             radius_end: None,
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect("plane-plane gap blend must complete");
     assert!(
@@ -124,7 +118,6 @@ fn gap_too_wide_declines_structured() {
             radius_end: None, // diameter 2 < gap 4 — parallel walls need gap/2
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect_err("gap 4 with ball diameter 2 must decline");
     let msg = format!("{err:?}");
@@ -200,7 +193,6 @@ fn trim_both_through_notch_completes_cap_extension() {
             radius_end: None,
             attach: FaceBlendAttach::TrimBoth,
         },
-        default_tol(),
     )
     .expect("through-notch TrimBoth must complete via the cap extension");
     let attached = result.attached.expect("attached body");
@@ -230,7 +222,6 @@ fn sheet_only_v_notch_contacts_analytic() {
             radius_end: None,
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect("V-notch sheet blend must complete");
     assert!(result.contacts_a.len() >= 2);
@@ -282,7 +273,6 @@ fn trim_both_deep_channel_completes_cap_extension() {
             radius_end: None,
             attach: FaceBlendAttach::TrimBoth,
         },
-        default_tol(),
     )
     .expect("open-ended channel TrimBoth must complete via the cap extension");
     let attached = result.attached.expect("attached body");
@@ -306,7 +296,6 @@ fn trim_both_deep_channel_completes_cap_extension() {
             radius_end: None,
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect("deep-channel sheet blend must complete");
     for p in result.contacts_a.iter().chain(result.contacts_b.iter()) {
@@ -352,7 +341,6 @@ fn touching_faces_decline_structured() {
             radius_end: None,
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect_err("zero-gap pair must decline");
     let msg = format!("{err:?}");
@@ -382,7 +370,6 @@ fn variable_law_v_notch_contacts_analytic_per_station() {
             radius_end: Some(r_end),
             attach: FaceBlendAttach::SheetOnly,
         },
-        default_tol(),
     )
     .expect("V-notch variable-law sheet blend must complete");
     assert!(result.contacts_a.len() >= 2);

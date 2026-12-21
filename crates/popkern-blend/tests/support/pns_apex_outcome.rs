@@ -21,7 +21,6 @@ use crate::kp_gate_helpers as helpers;
 use helpers::{N_SAMPLES, incident_edges, measure_live_cap_seams};
 use popkern_blend::types::{CornerMethod, FilletOptions, FilletRadius, FilletSpec};
 use popkern_blend::{ContinuityLevel, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// What a low-valence apex fillet produced: the continuity metrics
@@ -158,8 +157,8 @@ fn run_corner_outcome_with(
         serving_self_intersection_retry: serving_retry,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &opts, Tolerance::default(), None)
-        .expect("low-valence corner fillet must not error");
+    let result =
+        fillet_edges(&brep, &specs, &opts, None).expect("low-valence corner fillet must not error");
     let mut methods: Vec<CornerMethod> = Vec::new();
     let mut achieved: Vec<ContinuityLevel> = Vec::new();
     for patch in &result.corner_patches {

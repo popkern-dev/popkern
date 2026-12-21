@@ -19,11 +19,9 @@ use popkern_blend::{
     ContinuityGates, ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
     measure_blend_continuity_evidence,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn apex_g2(n: usize) {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -49,7 +47,7 @@ fn apex_g2(n: usize) {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("apex fillet serves");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("apex fillet serves");
     let setback: Vec<_> = result
         .corner_patches
         .iter()

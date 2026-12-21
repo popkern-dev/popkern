@@ -42,7 +42,7 @@ fn every_head_takes_every_drive() {
     for head in HEADS {
         for drive in [HeadDrive::Standard, HeadDrive::Plain, torx] {
             let p = params("M5", head, drive);
-            let body = screw(&p, tol()).unwrap_or_else(|e| panic!("{head:?} {drive:?}: {e}"));
+            let body = screw(&p).unwrap_or_else(|e| panic!("{head:?} {drive:?}: {e}"));
             assert!(
                 body.validate().is_ok(),
                 "{head:?} {drive:?}: {:?}",
@@ -69,17 +69,14 @@ fn every_head_takes_every_drive() {
 #[test]
 fn the_socket_heads_standard_drive_is_its_own_socket() {
     let p = params("M5", HeadStyle::Socket, HeadDrive::Standard);
-    let ours = screw(&p, tol()).expect("screw");
-    let before = builders::socket_cap_screw(
-        &builders::SocketCapParams {
-            spec: p.spec.clone(),
-            length: p.length,
-            thread_length: None,
-            tip_chamfer: true,
-            cosmetic_thread: true,
-        },
-        tol(),
-    )
+    let ours = screw(&p).expect("screw");
+    let before = builders::socket_cap_screw(&builders::SocketCapParams {
+        spec: p.spec.clone(),
+        length: p.length,
+        thread_length: None,
+        tip_chamfer: true,
+        cosmetic_thread: true,
+    })
     .expect("socket cap");
     let points = |b: &BRep| {
         let mut v: Vec<_> = b
@@ -100,7 +97,7 @@ fn a_recess_through_the_head_declines() {
         drive: DriveSpec::parse("T20").expect("T20").in_length_unit(1.0),
         depth: Some(4.0),
     };
-    let e = screw(&params("M5", HeadStyle::Pan, deep), tol()).expect_err("too deep");
+    let e = screw(&params("M5", HeadStyle::Pan, deep)).expect_err("too deep");
     assert!(
         matches!(
             e,
@@ -117,7 +114,7 @@ fn a_recess_through_the_head_declines() {
 #[test]
 fn untabulated_sizes_decline_what_needs_a_table() {
     for (d, head) in [("M12", HeadStyle::Pan), ("M2", HeadStyle::Button)] {
-        let e = screw(&params(d, head, HeadDrive::Plain), tol()).expect_err("no row");
+        let e = screw(&params(d, head, HeadDrive::Plain)).expect_err("no row");
         assert!(
             matches!(
                 e,
@@ -131,7 +128,7 @@ fn untabulated_sizes_decline_what_needs_a_table() {
     }
     let mut standard = params("M20", HeadStyle::Countersunk, HeadDrive::Standard);
     standard.length = 60.0;
-    let e = screw(&standard, tol()).expect_err("no socket row");
+    let e = screw(&standard).expect_err("no socket row");
     assert!(
         matches!(
             e,
@@ -144,8 +141,5 @@ fn untabulated_sizes_decline_what_needs_a_table() {
     );
     let mut plain = params("M20", HeadStyle::Countersunk, HeadDrive::Plain);
     plain.length = 60.0;
-    assert!(
-        screw(&plain, tol()).is_ok(),
-        "a plain head needs no socket row"
-    );
+    assert!(screw(&plain).is_ok(), "a plain head needs no socket row");
 }

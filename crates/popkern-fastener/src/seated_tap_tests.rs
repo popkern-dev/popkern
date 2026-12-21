@@ -48,7 +48,6 @@ fn tapped_block_at(spec: &ThreadSpec, clearance: f64, depth: f64) -> BRep {
         Vec3::new(0.0, 0.0, 1.0),
         HoleDepth::Blind(depth),
         &options,
-        Tolerance::default(),
     )
     .unwrap_or_else(|e| panic!("{spec:?} clearance {clearance}: {e:?}"))
 }
@@ -64,16 +63,13 @@ fn a_flush_socket_screw_clears_its_tapped_hole() {
         let spec = ThreadSpec::parse(designation)
             .expect("spec")
             .in_length_unit(1.0);
-        let screw = socket_cap_screw(
-            &SocketCapParams {
-                spec: spec.clone(),
-                length: 1.5 * spec.major_diameter(),
-                thread_length: None,
-                tip_chamfer: true,
-                cosmetic_thread: false,
-            },
-            Tolerance::default(),
-        )
+        let screw = socket_cap_screw(&SocketCapParams {
+            spec: spec.clone(),
+            length: 1.5 * spec.major_diameter(),
+            thread_length: None,
+            tip_chamfer: true,
+            cosmetic_thread: false,
+        })
         .expect("screw");
         for &clearance in clearances {
             assert_seated_clear(&spec, clearance, &screw, designation);
@@ -90,19 +86,16 @@ fn a_flush_hex_bolt_clears_its_tapped_hole() {
         let spec = ThreadSpec::parse(designation)
             .expect("spec")
             .in_length_unit(1.0);
-        let bolt = hex_bolt(
-            &HexBoltParams {
-                spec: spec.clone(),
-                length: 1.5 * spec.major_diameter(),
-                thread_length: None,
-                across_flats: None,
-                head_height: None,
-                head_chamfer: true,
-                tip_chamfer: true,
-                cosmetic_thread: false,
-            },
-            Tolerance::default(),
-        )
+        let bolt = hex_bolt(&HexBoltParams {
+            spec: spec.clone(),
+            length: 1.5 * spec.major_diameter(),
+            thread_length: None,
+            across_flats: None,
+            head_height: None,
+            head_chamfer: true,
+            tip_chamfer: true,
+            cosmetic_thread: false,
+        })
         .expect("bolt");
         assert_seated_clear(&spec, 0.2, &bolt, designation);
     }
@@ -175,7 +168,6 @@ fn blind_taps_serve_at_every_depth_phase() {
                     Vec3::new(0.0, 0.0, 1.0),
                     HoleDepth::Blind(depth),
                     &options,
-                    Tolerance::default(),
                 )
                 .unwrap_or_else(|e| {
                     panic!("{designation} clearance {clearance} depth {depth}: {e:?}")

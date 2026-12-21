@@ -51,7 +51,7 @@ fn assert_clean(report: &popkern_mesh::offset_oracle::OffsetOracleReport, label:
 fn l_bracket_outward_offset_serves_minkowski_exact() {
     let lb = l_bracket().unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&lb, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&lb, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -90,7 +90,7 @@ fn l_bracket_outward_offset_serves_minkowski_exact() {
 fn l_bracket_inward_offset_serves_erosion_exact() {
     let lb = l_bracket().unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&lb, -d, &ShellOptions::default(), tol()).expect("arc erosion");
+    let result = offset_solid(&lb, -d, &ShellOptions::default()).expect("arc erosion");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -127,7 +127,7 @@ fn l_bracket_inward_offset_serves_erosion_exact() {
 fn thin_rib_outward_offset_serves_minkowski_exact() {
     let tr = thin_rib(tol()).unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&tr, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&tr, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -163,7 +163,7 @@ fn thin_rib_outward_offset_serves_minkowski_exact() {
 fn mixed_corner_construction_is_bit_identical() {
     let lb = l_bracket().unwrap().brep;
     let run = || {
-        let result = offset_solid(&lb, 0.1, &ShellOptions::default(), tol()).expect("offset");
+        let result = offset_solid(&lb, 0.1, &ShellOptions::default()).expect("offset");
         let mut bits: Vec<[u64; 3]> = result
             .brep
             .vertices
@@ -194,7 +194,7 @@ fn mixed_corner_construction_is_bit_identical() {
 fn cone_apex_serves_sphere_cap_under_dilation() {
     let cone = BRep::cone(1.0, 1.5).unwrap();
     let d = 0.1;
-    let result = offset_solid(&cone, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&cone, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "apex warning must retire: {:?}",
@@ -218,7 +218,7 @@ fn cone_apex_serves_sphere_cap_under_dilation() {
     assert_clean(&report, "cone outward (Grow 0.1, apex sphere cap)");
 
     // Erosion: apex stays sharp and exact, no cap, no warning.
-    let eroded = offset_solid(&cone, -d, &ShellOptions::default(), tol()).expect("erosion");
+    let eroded = offset_solid(&cone, -d, &ShellOptions::default()).expect("erosion");
     assert!(eroded.warnings.is_empty(), "{:?}", eroded.warnings);
     assert!(eroded.brep.validate_all().is_empty());
     assert_eq!(
@@ -249,7 +249,7 @@ fn open_sheet_thicken_serves_rounded_with_rim_arc_corners() {
 
     let sheet = open_sheet().unwrap().brep;
     let t = 0.05;
-    let result = thicken(&sheet, t, &ShellOptions::default(), tol()).expect("thicken");
+    let result = thicken(&sheet, t, &ShellOptions::default()).expect("thicken");
     assert!(
         !result
             .warnings
@@ -324,7 +324,6 @@ fn outward_shell_with_opening_is_band_faithful_outside_the_opening() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("outward shell serves");

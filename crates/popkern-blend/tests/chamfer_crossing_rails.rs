@@ -25,7 +25,6 @@ use apex_cones::*;
 use chamfer_fixtures::*;
 use popkern_blend::{BlendError, ChamferKind, ChamferOptions, ChamferSpec, chamfer_edges};
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Chamfer `edges` by `d`: `Some(result)` when served, `None` when the
@@ -43,13 +42,7 @@ fn served_or_declined(
             kind: ChamferKind::Equal(d),
         })
         .collect();
-    match chamfer_edges(
-        body,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    ) {
+    match chamfer_edges(body, &specs, &ChamferOptions::default(), None) {
         Ok(result) => Some(result.brep),
         Err(BlendError::PartialFailure { partial_result, .. }) => {
             assert_eq!(

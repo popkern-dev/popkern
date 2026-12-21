@@ -27,7 +27,7 @@ use popkern_measure::{body_volume, face_area};
 /// Union, difference and common volumes of the unit sphere and a rod
 /// of `radius` along z offset by `distance` at `turn` about the axis.
 fn volumes(radius: f64, distance: f64, turn: f64) -> [f64; 3] {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let ops = [
         BoolOperation::Union,
         BoolOperation::Subtraction,
@@ -40,7 +40,7 @@ fn volumes(radius: f64, distance: f64, turn: f64) -> [f64; 3] {
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
         let at = format!("r {radius} at {distance} turn {turn:.2} {op:?}");
-        let body = boolean(op, sphere, rod, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+        let body = boolean(op, sphere, rod, None).unwrap_or_else(|e| panic!("{at}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{at}: invalid: {e:?}"));
         body_volume(&body).unwrap_or_else(|e| panic!("{at}: {e}"))
@@ -92,7 +92,7 @@ fn areas(radius: f64, distance: f64, turn: f64) -> [f64; 6] {
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
         let at = format!("r {radius} at {distance} turn {turn:.2} {op:?}");
-        let body = boolean(op, sphere, rod, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+        let body = boolean(op, sphere, rod, None).unwrap_or_else(|e| panic!("{at}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{at}: invalid: {e:?}"));
         for (fh, f) in &body.faces {
@@ -153,7 +153,7 @@ fn a_rod_beside_the_poles_measures_its_common_volume() {
     let rod = BRep::cylinder(0.6, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.595, 0.0, -1.5)))
         .expect("rod");
-    let common = boolean(BoolOperation::Intersection, sphere, rod, tol, None).expect("common");
+    let common = boolean(BoolOperation::Intersection, sphere, rod, None).expect("common");
     let volume = body_volume(&common).expect("volume");
     assert!((volume - 1.401867).abs() < 1e-3, "{volume}");
     // The display mesh, body-wide and face by face, covers the sphere

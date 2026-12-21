@@ -75,7 +75,7 @@ fn nonmanifold_corpus() {
         for case in cases() {
             let a = build(case.a, &place);
             let b = build(case.b, &place);
-            let outcome = boolean(case.op, a, b, tol, None);
+            let outcome = boolean(case.op, a, b, None);
             let verdict = judge(&outcome, case.expect, scale3);
             if verdict.is_err() {
                 failures += 1;
@@ -98,7 +98,7 @@ fn nonmanifold_corpus() {
 /// The inclusion-exclusion identity holds wherever ∪ and ∩ both serve.
 #[test]
 fn union_and_intersection_volumes_add_up() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let id = Transform3::identity();
     let vol = |b: &BRep| popkern_measure::body_volume(b).expect("volume");
     let pairs = [
@@ -117,19 +117,11 @@ fn union_and_intersection_volumes_add_up() {
     ];
     for (a, b) in pairs {
         let (va, vb) = (vol(&build(a, &id)), vol(&build(b, &id)));
-        let u = boolean(
-            BoolOperation::Union,
-            build(a, &id),
-            build(b, &id),
-            tol,
-            None,
-        )
-        .expect("union");
+        let u = boolean(BoolOperation::Union, build(a, &id), build(b, &id), None).expect("union");
         let i = boolean(
             BoolOperation::Intersection,
             build(a, &id),
             build(b, &id),
-            tol,
             None,
         )
         .expect("intersection");

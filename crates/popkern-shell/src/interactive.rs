@@ -19,7 +19,6 @@ use popkern_core::cancellation::{
 };
 use popkern_core::history::TrackingContext;
 use popkern_core::progress::{OperationControl, ProgressEvent, StageTracker};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::ShellError;
@@ -72,11 +71,11 @@ pub fn shell_with_control(
     removed_faces: &[FaceHandle],
     face_thicknesses: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         // Midplane runs its own two-ladder pipeline with a different honest
         // stage total (PK-276: the promised count must match the emitted
         // events).
@@ -153,7 +152,6 @@ pub fn shell_variable_with_control(
     direction: ShellDirection,
     removed_faces: &[FaceHandle],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
@@ -167,7 +165,6 @@ pub fn shell_variable_with_control(
             removed_faces,
             face_thicknesses,
             options,
-            tolerance,
             tracking,
             control,
         )
@@ -179,10 +176,10 @@ pub fn thicken_with_control(
     brep: &BRep,
     thickness: f64,
     options: &ShellOptions,
-    tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
             crate::thicken::THICKEN_STAGE_COUNT,
@@ -224,11 +221,10 @@ pub fn offset_solid_with_control(
     brep: &BRep,
     distance: f64,
     options: &ShellOptions,
-    tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
-        offset_solid_variable_with_control(brep, distance, &[], options, tolerance, control)
+        offset_solid_variable_with_control(brep, distance, &[], options, control)
     })
 }
 
@@ -238,10 +234,10 @@ pub fn offset_solid_variable_with_control(
     default_distance: f64,
     face_distances: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
             crate::offset::OFFSET_STAGE_COUNT,

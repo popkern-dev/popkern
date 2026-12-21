@@ -45,16 +45,8 @@ pub(super) fn execute(
             drive_axis_on_face(brep, face, near, *tolerance).map_err(|e| failed(&e))?
         }
     };
-    *brep = drive_recess(
-        brep,
-        &spec,
-        origin,
-        direction,
-        &options,
-        *tolerance,
-        Some(tracking),
-    )
-    .map_err(|e| failed(&e))?;
+    *brep = drive_recess(brep, &spec, origin, direction, &options, Some(tracking))
+        .map_err(|e| failed(&e))?;
     Ok(ExecuteSideEffects::empty())
 }
 

@@ -36,7 +36,7 @@ fn item7_filleted_cube_trim_edges_are_tangent() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None)
+    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("first fillet succeeds");
 
     // Walk vertices on the new BRep; for each, collect the incident
@@ -90,7 +90,7 @@ fn item7_tangent_dispatch_fires_end_to_end() {
         edge: first_edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let first = fillet_edges(&cube, &first_specs, &FilletOptions::default(), tol, None)
+    let first = fillet_edges(&cube, &first_specs, &FilletOptions::default(), None)
         .expect("first fillet succeeds");
 
     // Locate a tangent-classified vertex.
@@ -142,13 +142,7 @@ fn item7_tangent_dispatch_fires_end_to_end() {
             radius: FilletRadius::Constant(0.03),
         })
         .collect();
-    let second = match fillet_edges(
-        &first.brep,
-        &second_specs,
-        &FilletOptions::default(),
-        tol,
-        None,
-    ) {
+    let second = match fillet_edges(&first.brep, &second_specs, &FilletOptions::default(), None) {
         Ok(p) => p,
         Err(e) => {
             eprintln!(

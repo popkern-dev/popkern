@@ -40,7 +40,7 @@ fn mesh_volume(brep: &BRep) -> f64 {
 
 #[test]
 fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     let octant = pi / 6.0 / 8.0; // an eighth of the radius-0.5 sphere
     let rotations = [
@@ -71,7 +71,7 @@ fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
             .expect("sphere");
         for (op, want, faces) in ops {
             let tag = format!("{op:?}, {name}");
-            let body = boolean(op, cube.clone(), sphere.clone(), tol, None)
+            let body = boolean(op, cube.clone(), sphere.clone(), None)
                 .unwrap_or_else(|e| panic!("{tag}: {e}"));
             let errors = body.validate_all();
             assert!(errors.is_empty(), "{tag}: {errors:?}");

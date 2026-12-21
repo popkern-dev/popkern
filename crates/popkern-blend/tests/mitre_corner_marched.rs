@@ -10,7 +10,6 @@
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, VertexMode};
 use popkern_core::geometry::{CurveGeometry, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 #[path = "support/mesh_gauges.rs"]
@@ -143,14 +142,8 @@ fn serve(radii: [FilletRadius; 3], continuity: ContinuityLevel) -> (BRep, BRep) 
         .zip(radii)
         .map(|(&edge, radius)| FilletSpec { edge, radius })
         .collect();
-    let result = popkern_blend::fillet_edges(
-        &cube,
-        &specs,
-        &mitred(continuity),
-        Tolerance::default(),
-        None,
-    )
-    .unwrap_or_else(|e| panic!("marched mitre must serve: {e}"));
+    let result = popkern_blend::fillet_edges(&cube, &specs, &mitred(continuity), None)
+        .unwrap_or_else(|e| panic!("marched mitre must serve: {e}"));
     let report = &result.repair_report.mitre_corner;
     assert_eq!(report.corners_built, 1, "{report:?}");
     let errors = result.brep.validate_all();
@@ -210,7 +203,6 @@ fn variable_radius_corner_mitres() {
 #[test]
 fn whole_bodies_mitre_every_mixed_radius_corner() {
     use popkern_core::geometry::Vec3;
-    let tol = Tolerance::default();
     let oblique = BRep::prism(
         &[
             Point3::new(0.0, 0.0, 0.0),
@@ -240,11 +232,8 @@ fn whole_bodies_mitre_every_mixed_radius_corner() {
                 radius: FilletRadius::Constant([0.04, 0.06, 0.08][i % 3]),
             })
             .collect();
-        let result =
-            popkern_blend::fillet_edges(&body, &specs, &mitred(ContinuityLevel::G1), tol, None)
-                .unwrap_or_else(|e| {
-                    panic!("{label}: mixed-radius whole-body mitre must serve: {e}")
-                });
+        let result = popkern_blend::fillet_edges(&body, &specs, &mitred(ContinuityLevel::G1), None)
+            .unwrap_or_else(|e| panic!("{label}: mixed-radius whole-body mitre must serve: {e}"));
         assert_eq!(
             result.repair_report.mitre_corner.corners_built, corners,
             "{label}"

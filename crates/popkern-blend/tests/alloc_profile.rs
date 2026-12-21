@@ -81,7 +81,6 @@ use popkern_blend::{
     FilletOptions, FilletRadius, FilletSpec, ProgressEvent, ProgressReporter, fillet_edges,
     fillet_edges_with_progress,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::Mutex;
@@ -152,10 +151,6 @@ impl AllocSnapshot {
             deallocs: self.deallocs.saturating_sub(start.deallocs),
         }
     }
-}
-
-fn tol() -> Tolerance {
-    Tolerance::default()
 }
 
 /// Run `body`, report the allocation delta it produced, and
@@ -236,7 +231,7 @@ fn per_phase_allocation_breakdown_12_edge_cube() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None);
+    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), None);
 
     // Measured run with a per-phase profiler reporter.
     let mut profiler = PhaseAllocProfiler::new("12-edge cube");
@@ -244,7 +239,6 @@ fn per_phase_allocation_breakdown_12_edge_cube() {
         &cube,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut profiler,
     );
@@ -272,14 +266,13 @@ fn per_phase_allocation_breakdown_cone_walker() {
         edge: chosen,
         radius: FilletRadius::Constant(0.005),
     }];
-    let _ = fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None);
+    let _ = fillet_edges(&cone, &specs, &FilletOptions::default(), None);
 
     let mut profiler = PhaseAllocProfiler::new("cone base walker");
     let _ = fillet_edges_with_progress(
         &cone,
         &specs,
         &FilletOptions::default(),
-        tol(),
         None,
         &mut profiler,
     );
@@ -306,10 +299,10 @@ fn baseline_12_edge_cube_fillet_allocation_profile() {
         .collect();
 
     // Warmup: run once to pull caches/JIT into steady state.
-    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None);
+    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), None);
 
     let delta = profile("12-edge cube fillet", || {
-        let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None);
+        let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), None);
     });
 
     // Upper bound tightened after locating + fixing the Stage C1+
@@ -367,10 +360,10 @@ fn baseline_single_edge_cube_fillet_allocation_profile() {
     }];
 
     // Warmup.
-    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None);
+    let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), None);
 
     let delta = profile("single-edge cube fillet", || {
-        let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None);
+        let _ = fillet_edges(&cube, &specs, &FilletOptions::default(), None);
     });
 
     // Single-edge is a single spec with no overlap pairs, so should
@@ -416,11 +409,11 @@ fn baseline_cone_base_fillet_allocation_profile() {
     // declined at every radius until PK-264), so it profiled error
     // construction, not the walker. The op must succeed for the
     // profile to mean anything.
-    fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None)
+    fillet_edges(&cone, &specs, &FilletOptions::default(), None)
         .expect("cone base fillet must serve (PK-264)");
 
     let delta = profile("cone base fillet (walker path)", || {
-        let _ = fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None);
+        let _ = fillet_edges(&cone, &specs, &FilletOptions::default(), None);
     });
 
     // Walker path allocates per sample (default 20 samples) plus

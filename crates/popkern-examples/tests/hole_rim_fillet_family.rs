@@ -206,11 +206,10 @@ fn interference_policy_drop_pair_serves_rest() {
         "expected the 4 long rims + 2 junction edges, found {}",
         specs.len()
     );
-    let tolerance = popkern_core::tolerance::Tolerance::default();
 
     // Default policy: transactional decline with the structured
     // interference error.
-    let declined = fillet_edges(brep, &specs, &FilletOptions::default(), tolerance, None);
+    let declined = fillet_edges(brep, &specs, &FilletOptions::default(), None);
     assert!(
         matches!(declined, Err(BlendError::FilletInterference { .. })),
         "default policy must decline: {declined:?}"
@@ -222,7 +221,7 @@ fn interference_policy_drop_pair_serves_rest() {
         interference_policy: InterferencePolicy::ServeNonInterfering,
         ..FilletOptions::default()
     };
-    let served = fillet_edges(brep, &specs, &options, tolerance, None)
+    let served = fillet_edges(brep, &specs, &options, None)
         .expect("ServeNonInterfering must serve the non-interfering fillets");
     let dropped: Vec<_> = served
         .edge_warnings

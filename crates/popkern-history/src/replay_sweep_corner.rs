@@ -146,7 +146,6 @@ pub(super) fn knuckle(
         &origin,
         &Vec3::new(0.0, 0.0, 1.0),
         turn,
-        tolerance,
         None,
     )
     .map_err(|e| fail(format!("turning the section round a corner: {e}")))?

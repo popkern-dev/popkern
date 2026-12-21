@@ -1,5 +1,4 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, VertexHandle};
 
 /// A prism over a bow tie, its two lobes' shared corner made one vertex
@@ -21,8 +20,7 @@ fn bow_tie_prism() -> BRep {
 /// A prism over `ring` with its two corners at (1, 1) made one vertex on
 /// each cap.
 fn prism_pinched_at_one_one(ring: impl Fn(f64) -> Vec<Point3>) -> BRep {
-    let mut b =
-        BRep::polygon_frustum(&ring(0.0), &ring(1.0), Tolerance::default()).expect("bow-tie prism");
+    let mut b = BRep::polygon_frustum(&ring(0.0), &ring(1.0)).expect("bow-tie prism");
     for z in [0.0, 1.0] {
         let at = Point3::new(1.0, 1.0, z);
         let pair: Vec<VertexHandle> = b

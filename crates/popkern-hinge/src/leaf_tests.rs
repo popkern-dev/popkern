@@ -2,7 +2,6 @@
 
 use std::f64::consts::PI;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::ThreadSpec;
 
@@ -15,10 +14,6 @@ use crate::params::{
 /// tessellation (chord height 1e-3) on cylinders of radius ≥ 1;
 /// the 54-hinge sweep measured 4.0e-4 at worst (2026-10-07).
 const VOLUME_REL_TOL: f64 = 1.0e-3;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn volume(body: &BRep) -> f64 {
     popkern_measure::body_volume(body).expect("volume")
@@ -78,8 +73,8 @@ fn check(kind: HingeKind, p: &HingeParams) -> f64 {
         components.push(HingeComponent::Pin);
     }
     for c in components {
-        let body = hinge_component(kind, c, p, tol())
-            .unwrap_or_else(|e| panic!("{kind:?} {c:?} {p:?}: {e}"));
+        let body =
+            hinge_component(kind, c, p).unwrap_or_else(|e| panic!("{kind:?} {c:?} {p:?}: {e}"));
         assert_eq!(open_edges(&body), 0, "{kind:?} {c:?} watertight {p:?}");
         let expected = match c {
             HingeComponent::Pin => PI * (p.pin_diameter / 2.0).powi(2) * p.length,
@@ -139,8 +134,8 @@ fn a_parameter_sweep_builds_every_combination() {
 fn builds_are_deterministic() {
     let p = HingeParams::new(60.0);
     for c in [HingeComponent::LeafA, HingeComponent::LeafB] {
-        let a = hinge_component(HingeKind::Butt, c, &p, tol()).expect("a");
-        let b = hinge_component(HingeKind::Butt, c, &p, tol()).expect("b");
+        let a = hinge_component(HingeKind::Butt, c, &p).expect("a");
+        let b = hinge_component(HingeKind::Butt, c, &p).expect("b");
         assert_eq!(a.faces.len(), b.faces.len());
         let pa: Vec<_> = a.vertices.values().map(|v| v.position).collect();
         let pb: Vec<_> = b.vertices.values().map(|v| v.position).collect();
@@ -160,8 +155,8 @@ fn countersunk_screw_holes_cut_both_leaves() {
     };
     let plain = HingeParams::new(60.0);
     for c in [HingeComponent::LeafA, HingeComponent::LeafB] {
-        let holed = hinge_component(HingeKind::Butt, c, &p, tol()).expect("holed");
-        let bare = hinge_component(HingeKind::Butt, c, &plain, tol()).expect("bare");
+        let holed = hinge_component(HingeKind::Butt, c, &p).expect("holed");
+        let bare = hinge_component(HingeKind::Butt, c, &plain).expect("bare");
         assert_eq!(open_edges(&holed), 0);
         assert!(
             holed.faces.len() > bare.faces.len(),
@@ -180,7 +175,7 @@ fn leaf_b_turns_to_the_open_angle() {
         angle_deg: 90.0,
         ..HingeParams::new(60.0)
     };
-    let b = hinge_component(HingeKind::Butt, HingeComponent::LeafB, &p, tol()).expect("b");
+    let b = hinge_component(HingeKind::Butt, HingeComponent::LeafB, &p).expect("b");
     // Flat leaf B reaches x = +15; turned 90° about +Z it reaches
     // y = +15 instead, and stays within the knuckle radius in +x.
     let max_x = b
@@ -225,7 +220,6 @@ fn print_in_place_has_no_separate_pin() {
         HingeKind::PrintInPlace,
         HingeComponent::Pin,
         &HingeParams::print_in_place(60.0),
-        tol(),
     )
     .expect_err("no pin");
     assert!(err.to_string().contains("part of leaf A"), "{err}");
@@ -240,8 +234,8 @@ fn print_in_place_leaf_a_pin_runs_through_every_b_zone() {
             knuckles: n,
             ..HingeParams::print_in_place(60.0)
         };
-        let a = hinge_component(HingeKind::PrintInPlace, HingeComponent::LeafA, &p, tol())
-            .expect("leaf A");
+        let a =
+            hinge_component(HingeKind::PrintInPlace, HingeComponent::LeafA, &p).expect("leaf A");
         let max_z = a
             .vertices
             .values()

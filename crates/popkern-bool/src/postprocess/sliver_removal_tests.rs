@@ -34,7 +34,7 @@ fn a_cap_with_its_vertices_on_one_line_is_no_sliver() {
         .unwrap()
         .transform(&Transform3::translation(-1.0, -0.5, -0.25))
         .unwrap();
-    let mut half = crate::subtraction(rod, cut, tol(), None).unwrap();
+    let mut half = crate::subtraction(rod, cut, None).unwrap();
     // Each cap's chord, split at the rod's axis: three vertices on
     // one line.
     let chords: Vec<_> = half
@@ -106,7 +106,7 @@ fn remove_slivers_on_boolean_result_does_not_corrupt() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(mut result) = crate::union(a, b, tol(), None) {
+    if let Ok(mut result) = crate::union(a, b, None) {
         let pre_face_count = result.faces.len();
         let report = remove_slivers(&mut result, &tol());
         // Either the pass succeeded entirely, or it stopped

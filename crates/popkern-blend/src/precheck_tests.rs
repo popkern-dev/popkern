@@ -183,7 +183,7 @@ fn fillet_quality_after_successful_cube_fillet() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
 
     let quality = fillet_quality(&ComputeQualityInput {
         post_brep: &result.brep,
@@ -226,7 +226,7 @@ fn fillet_quality_composite_score_is_one_when_r_min_meets_requested() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
     let quality = fillet_quality(&ComputeQualityInput {
         post_brep: &result.brep,
         pre_faces: &pre_faces,

@@ -27,7 +27,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn opts_full_stack() -> FilletOptions {
@@ -75,7 +74,7 @@ fn pyramid_apex_fillet(base_r: f64, height: f64, radius: f64) -> Option<usize> {
         })
         .collect();
 
-    let result = fillet_edges(&pyr, &specs, &opts_full_stack(), Tolerance::default(), None).ok()?;
+    let result = fillet_edges(&pyr, &specs, &opts_full_stack(), None).ok()?;
 
     // Count Gregory corner-patches.
     let count = result

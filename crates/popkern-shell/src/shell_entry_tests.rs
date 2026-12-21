@@ -2,7 +2,6 @@
 //! (split from `lib.rs`, 500-line ratchet).
 
 use crate::*;
-use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn shell_empty_brep_returns_no_faces() {
@@ -14,7 +13,6 @@ fn shell_empty_brep_returns_no_faces() {
         &[],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     );
     assert!(matches!(result, Err(ShellError::NoFaces)));
@@ -30,7 +28,6 @@ fn shell_cube_no_removal_produces_result() {
         &[],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();
@@ -49,7 +46,6 @@ fn shell_cube_one_face_removed() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();
@@ -68,7 +64,6 @@ fn shell_variable_produces_result() {
         ShellDirection::Inward,
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();

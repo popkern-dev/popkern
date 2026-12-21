@@ -3,12 +3,7 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 use popkern_shell::offset::offset_solid;
 use popkern_shell::thicken::thicken;
@@ -44,18 +39,9 @@ fn shells_offsets_and_thickens_refuse_a_general_body() {
     let body = general_body();
     let options = ShellOptions::default();
     assert_refused(
-        shell(
-            &body,
-            0.1,
-            ShellDirection::Inward,
-            &[],
-            &[],
-            &options,
-            tol(),
-            None,
-        ),
+        shell(&body, 0.1, ShellDirection::Inward, &[], &[], &options, None),
         "shell",
     );
-    assert_refused(offset_solid(&body, 0.1, &options, tol()), "offset");
-    assert_refused(thicken(&body, 0.1, &options, tol()), "thicken");
+    assert_refused(offset_solid(&body, 0.1, &options), "offset");
+    assert_refused(thicken(&body, 0.1, &options), "thicken");
 }

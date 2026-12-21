@@ -20,7 +20,7 @@ fn micro_lens_union_volume_in_envelope() {
         eprintln!("micro-lens volume pin: skipped in debug — seconds-scale boolean");
         return;
     }
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     for depth in [0.0005_f64, 0.002] {
         let d = 2.0 * (1.0 + 0.35) - depth;
         let ta = BRep::torus(1.0, 0.35).expect("torus a");
@@ -28,7 +28,7 @@ fn micro_lens_union_volume_in_envelope() {
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
-        let b = boolean(BoolOperation::Union, ta, tb, tol, None)
+        let b = boolean(BoolOperation::Union, ta, tb, None)
             .unwrap_or_else(|e| panic!("depth {depth}: micro-lens union must serve, got {e}"));
         let mesh = popkern_mesh::tessellate(&b, &popkern_mesh::TessellationOptions::default())
             .unwrap_or_else(|e| panic!("depth {depth}: tessellation failed: {e}"));

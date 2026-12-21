@@ -12,7 +12,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn fillet_corner_face_triangle_census() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
@@ -39,7 +39,7 @@ fn fillet_corner_face_triangle_census() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let result = popkern_blend::fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    let result = popkern_blend::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("cube fillet");
     // The viz screenshot path loads the body from BRep JSON — run the
     // census on the round-tripped body to cover the same surface.

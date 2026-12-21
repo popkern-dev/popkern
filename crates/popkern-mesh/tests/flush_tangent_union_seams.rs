@@ -28,7 +28,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const R: f64 = 4.5;
@@ -102,13 +101,7 @@ fn a_seamed_rod_unions_with_the_flush_tangent_box_wherever_its_seam_lies() {
     for k in -6..=18 {
         let seam_deg = 15.0 * k as f64;
         let decisions = popkern_core::decision::Recording::start();
-        let served = boolean(
-            BoolOperation::Union,
-            seamed_rod(seam_deg),
-            slab(),
-            Tolerance::default(),
-            None,
-        );
+        let served = boolean(BoolOperation::Union, seamed_rod(seam_deg), slab(), None);
         let body = match served {
             Ok(b) => b,
             Err(e) => {

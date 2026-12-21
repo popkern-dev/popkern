@@ -179,9 +179,9 @@ pub fn tapped_hole(
     direction: Vec3,
     depth: HoleDepth,
     options: &TapOptions,
-    tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance).map(|(r, _)| r)
     })
 }
@@ -343,9 +343,9 @@ pub fn clearance_hole(
     direction: Vec3,
     depth: HoleDepth,
     options: &ClearanceHoleOptions,
-    tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance)
             .map(|(r, _)| r)
     })
@@ -442,9 +442,9 @@ pub fn external_thread(
     direction: Vec3,
     z_from: f64,
     z_to: f64,
-    tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "external thread";
         popkern_bool::require_operand_kind(
             body,

@@ -1,12 +1,7 @@
 use super::*;
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Helper: find a side face on a unit cube (normal perpendicular to Z).
 fn side_face(brep: &BRep) -> popkern_core::topology::FaceHandle {
@@ -36,7 +31,7 @@ fn draft_angle_exactly_at_max_boundary_succeeds() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "angle == max_angle should succeed, got: {:?}",
@@ -56,7 +51,7 @@ fn draft_angle_just_above_max_boundary_fails() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(matches!(result, Err(DraftError::AngleTooLarge { .. })));
 }
 
@@ -73,7 +68,7 @@ fn draft_negative_angle_at_max_boundary_succeeds() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "negative angle at boundary should succeed, got: {:?}",
@@ -97,7 +92,7 @@ fn draft_with_custom_max_angle() {
         max_angle: custom_max,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(result.is_ok(), "within custom max should succeed");
 
     // Now exceed the custom max.
@@ -108,7 +103,7 @@ fn draft_with_custom_max_angle() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result_over = draft_faces(&brep, &specs_over, &opts, tol(), None);
+    let result_over = draft_faces(&brep, &specs_over, &opts, None);
     assert!(matches!(result_over, Err(DraftError::AngleTooLarge { .. })));
 }
 
@@ -127,7 +122,7 @@ fn draft_with_adjacent_mode_extend_trim() {
         adjacent_mode: AdjacentMode::ExtendTrim,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(result.is_ok(), "ExtendTrim mode failed: {:?}", result.err());
     let dr = result.unwrap();
     // Cube should still have 6 faces with ExtendTrim.
@@ -149,7 +144,7 @@ fn draft_with_adjacent_mode_transition_faces() {
         adjacent_mode: AdjacentMode::TransitionFaces,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "TransitionFaces mode failed: {:?}",
@@ -179,7 +174,7 @@ fn draft_with_adjacent_mode_extend_trim_with_fallback() {
         adjacent_mode: AdjacentMode::ExtendTrimWithFallback,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "ExtendTrimWithFallback mode failed: {:?}",
@@ -200,7 +195,7 @@ fn draft_variable_angle_through_full_api() {
         neutral: NeutralReference::Auto,
         angle_variation: variation,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "variable angle draft failed: {:?}",
@@ -223,7 +218,7 @@ fn draft_variable_angle_two_point_linear() {
         neutral: NeutralReference::Auto,
         angle_variation: variation,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "two-point variable draft failed: {:?}",
@@ -256,7 +251,7 @@ fn draft_cylinder_euler_characteristic_preserved() {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         assert!(
             result.is_ok(),
             "cylinder cap draft failed: {:?}",
@@ -300,7 +295,7 @@ fn draft_cylinder_lateral_face_euler_preserved() {
             neutral: NeutralReference::Edge(edge_h),
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         if let Ok(dr) = result {
             let v = dr.brep.vertices.len() as i64;
             let e = dr.brep.edges.len() as i64;
@@ -341,7 +336,7 @@ fn draft_multiple_faces_simultaneously() {
         })
         .collect();
 
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "multi-face draft failed: {:?}",
@@ -370,7 +365,7 @@ fn draft_with_custom_nurbs_samples() {
         nurbs_samples: 50,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "custom nurbs_samples failed: {:?}",

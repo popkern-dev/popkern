@@ -357,7 +357,7 @@ fn extruded(
     profile: &AnalyticProfile<f64>,
     z0: f64,
     h: f64,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let wire = profile
         .placed_wire(&SketchPlane::xy())
@@ -388,7 +388,6 @@ fn extruded(
         &popkern_sweep::SweepProfile::Wire(wire),
         &path,
         &popkern_sweep::SweepOptions::default(),
-        tolerance,
         None,
     )
     .map(|r| r.brep)
@@ -400,7 +399,7 @@ fn revolved(
     shape: &str,
     profile: &AnalyticProfile<f64>,
     angle: Option<f64>,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let wire = profile
         .placed_wire(&SketchPlane::xz())
@@ -410,7 +409,6 @@ fn revolved(
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         angle.unwrap_or(std::f64::consts::TAU),
-        tolerance,
         None,
     )
     .map(|r| r.brep)

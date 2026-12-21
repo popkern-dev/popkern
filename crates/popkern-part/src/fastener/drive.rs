@@ -34,7 +34,6 @@ impl Part {
                     origin,
                     direction,
                     options,
-                    self.tolerance(),
                     None,
                 ),
                 self.tolerance(),

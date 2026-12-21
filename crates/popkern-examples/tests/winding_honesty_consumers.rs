@@ -12,7 +12,6 @@
 //! true`) before the serving-boundary reconcile.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn pyramid4_apex_fillet() -> BRep {
@@ -54,9 +53,7 @@ fn pyramid4_apex_fillet() -> BRep {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, Tolerance::default(), None)
-        .unwrap()
-        .brep
+    fillet_edges(&brep, &specs, &opts, None).unwrap().brep
 }
 
 /// The audit itself must be clean at the fillet serving boundary.

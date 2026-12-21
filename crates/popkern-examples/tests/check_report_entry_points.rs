@@ -32,13 +32,13 @@ fn a_constructor_returns_a_checked_body() {
 
 #[test]
 fn a_boolean_returns_a_checked_body_and_an_edit_after_it_is_not_covered() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let a = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let b = BRep::unit_cube()
         .unwrap_or_else(|e| panic!("{e}"))
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap_or_else(|e| panic!("{e}"));
-    let mut union = popkern_bool::union(a, b, tol, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut union = popkern_bool::union(a, b, None).unwrap_or_else(|e| panic!("{e}"));
     let report = assert_kept(&union, "union");
     assert!(report.clean_where_measured(), "{:?}", report.errors());
     let v = union.vertices.keys().next().unwrap_or_default();
@@ -52,17 +52,17 @@ fn a_boolean_returns_a_checked_body_and_an_edit_after_it_is_not_covered() {
 
 #[test]
 fn a_fillet_returns_a_checked_body() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let edge = cube.edges.keys().next().unwrap_or_default();
     let filleted =
-        popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None).unwrap_or_else(|e| panic!("{e}"));
+        popkern_blend::fillet_edge(&cube, edge, 0.1, None).unwrap_or_else(|e| panic!("{e}"));
     assert_kept(&filleted.brep, "fillet");
 }
 
 #[test]
 fn a_shell_returns_a_checked_body() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let top = cube.faces.keys().next().unwrap_or_default();
     let shelled = popkern_shell::shell(
@@ -72,7 +72,6 @@ fn a_shell_returns_a_checked_body() {
         &[top],
         &[],
         &popkern_shell::ShellOptions::default(),
-        tol,
         None,
     )
     .unwrap_or_else(|e| panic!("{e}"));

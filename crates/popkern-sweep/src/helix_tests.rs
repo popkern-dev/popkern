@@ -318,7 +318,6 @@ fn build_square_tool_sweep(turns: f64) -> crate::types::SweepResult {
         &crate::SweepProfile::Wire(profile_wire),
         &spec,
         &options,
-        popkern_core::tolerance::Tolerance::default(),
         None,
     )
     .expect("helical sweep")
@@ -407,7 +406,6 @@ fn four_turn_helical_walls_are_not_recognized_as_planes() {
         &crate::SweepProfile::Wire(profile_wire),
         &spec,
         &crate::SweepOptions::default(),
-        popkern_core::tolerance::Tolerance::default(),
         None,
     )
     .expect("4-turn helical sweep");

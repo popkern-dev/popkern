@@ -14,12 +14,7 @@ use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use crate::{BlendResult, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Run a G2 fillet and find the degree-5 v-direction NURBS blend
 /// strip in the output (the fingerprint of `g2_sweep_from_contact_solutions`).
@@ -104,7 +99,7 @@ fn g2_cube_edge_plane_plane_meets_2_4_threshold() {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let ns = g2_blend_strip_nurbs(&result);
     let worst = max_relative_deviation(&ns, 0.0, 0.0, 0.1);
     assert!(
@@ -131,7 +126,7 @@ fn g2_cube_edge_variable_radius_meets_2_4_threshold() {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let ns = g2_blend_strip_nurbs(&result);
     // Use the average radius as the 1/r normalization denominator.
     let worst = max_relative_deviation(&ns, 0.0, 0.0, 0.1);
@@ -156,7 +151,7 @@ fn g2_cube_edge_small_radius_meets_2_4_threshold() {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let ns = g2_blend_strip_nurbs(&result);
     let worst = max_relative_deviation(&ns, 0.0, 0.0, 0.05);
     assert!(
@@ -177,7 +172,7 @@ fn g1_cube_edge_does_not_produce_degree_5_nurbs() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let has_degree_5 = result.brep.faces.values().any(|f| {
         f.surface.as_ref().is_some_and(
             |sof| matches!(&sof.geometry, SurfaceGeometry::Nurbs(ns) if ns.degree_v == 5),

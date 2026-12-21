@@ -23,7 +23,7 @@ fn scene(motion: &Transform3, scale: f64) -> (BRep, BRep) {
 
 #[test]
 fn a_sphere_whose_seam_lies_in_a_cube_face_serves_every_boolean() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let r: f64 = 0.7;
     let sphere = 4.0 / 3.0 * std::f64::consts::PI * r.powi(3);
     let octant = sphere / 8.0;
@@ -45,8 +45,7 @@ fn a_sphere_whose_seam_lies_in_a_cube_face_serves_every_boolean() {
             for (op, unit_volume) in cases {
                 let (cube, ball) = scene(motion, scale);
                 let at = format!("{op:?} {what} x{scale}");
-                let body =
-                    boolean(op, cube, ball, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+                let body = boolean(op, cube, ball, None).unwrap_or_else(|e| panic!("{at}: {e}"));
                 let issues = body.validate_all();
                 assert!(issues.is_empty(), "{at}: {issues:?}");
                 let v = popkern_measure::body_volume(&body).expect("volume");

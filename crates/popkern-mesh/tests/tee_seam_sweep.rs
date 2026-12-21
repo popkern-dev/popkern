@@ -9,7 +9,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const RF: f64 = 50.0;
@@ -79,13 +78,7 @@ fn the_boss_unions_from_every_azimuth_across_the_disc_seam() {
     for k in 0..12 {
         let seam = 180.0 + 30.0 * k as f64;
         let decisions = popkern_core::decision::Recording::start();
-        let body = match boolean(
-            BoolOperation::Union,
-            disc(seam),
-            boss(180.0),
-            Tolerance::default(),
-            None,
-        ) {
+        let body = match boolean(BoolOperation::Union, disc(seam), boss(180.0), None) {
             Ok(b) => b,
             Err(e) => {
                 failures.push(format!("seam {seam}°: {e}"));

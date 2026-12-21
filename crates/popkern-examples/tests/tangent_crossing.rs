@@ -21,7 +21,7 @@ use popkern_core::topology::BRep;
 /// at the point and declines there.
 #[test]
 fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let volume = |b: &BRep| popkern_measure::body_volume(b).expect("volume");
     for turn in [0.9, 0.0, 2.3] {
         let cylinder = BRep::cylinder(1.0, 4.0)
@@ -32,19 +32,12 @@ fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
             .and_then(|s| s.transform(&Transform3::rotation_z(turn)))
             .and_then(|s| s.transform(&Transform3::translation(-0.5, 0.0, 0.0)))
             .expect("ball");
-        let union = boolean(
-            BoolOperation::Union,
-            cylinder.clone(),
-            ball.clone(),
-            tol,
-            None,
-        )
-        .unwrap_or_else(|e| panic!("turn {turn} union: {e}"));
+        let union = boolean(BoolOperation::Union, cylinder.clone(), ball.clone(), None)
+            .unwrap_or_else(|e| panic!("turn {turn} union: {e}"));
         let common = boolean(
             BoolOperation::Intersection,
             cylinder.clone(),
             ball.clone(),
-            tol,
             None,
         )
         .unwrap_or_else(|e| panic!("turn {turn} common: {e}"));
@@ -61,7 +54,7 @@ fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
             (got - want).abs() < 1e-4 * want,
             "turn {turn}: {got} vs {want}"
         );
-        match boolean(BoolOperation::Subtraction, cylinder, ball, tol, None) {
+        match boolean(BoolOperation::Subtraction, cylinder, ball, None) {
             Err(BoolError::NonManifoldResult { contacts }) => assert!(
                 contacts
                     .iter()

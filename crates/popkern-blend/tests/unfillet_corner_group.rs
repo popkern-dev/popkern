@@ -8,7 +8,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn capped_corner_result(radii: [f64; 3]) -> popkern_blend::BlendResult {
@@ -19,7 +18,6 @@ fn capped_corner_result_with(
     radii: [f64; 3],
     options: &FilletOptions,
 ) -> popkern_blend::BlendResult {
-    let tol = Tolerance::default();
     let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
@@ -49,7 +47,7 @@ fn capped_corner_result_with(
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&brep, &specs, options, tol, None).expect("capped-corner fillet")
+    fillet_edges(&brep, &specs, options, None).expect("capped-corner fillet")
 }
 
 fn capped_corner(radii: [f64; 3]) -> (BRep, popkern_core::topology::FaceHandle) {
@@ -147,7 +145,6 @@ fn recordless_setback_corner_group_modify_changes_target_radius() {
         &brep,
         strip,
         popkern_blend::FilletRadius::Constant(0.14),
-        Tolerance::default(),
     )
     .expect("recordless setback corner modify");
     assert!(out.validate().is_ok(), "{:?}", out.validate());
@@ -177,7 +174,6 @@ fn recordless_corner_group_modify_changes_target_radius() {
         &brep,
         strip,
         popkern_blend::FilletRadius::Constant(0.15),
-        Tolerance::default(),
     )
     .expect("recordless corner-group modify");
     // The restored cube is exactly clean (surgery postcondition), so

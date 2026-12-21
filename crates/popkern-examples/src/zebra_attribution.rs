@@ -7,7 +7,6 @@ use popkern_math::hash::FastHashSet as HashSet;
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 use popkern_viz::camera::Camera;
 use popkern_viz::zebra::{
@@ -178,8 +177,7 @@ fn fillet_vertex_radii(
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result =
-        fillet_edges(body, &specs, &options, Tolerance::default(), None).expect("vertex fillet");
+    let result = fillet_edges(body, &specs, &options, None).expect("vertex fillet");
     let caps = result.corner_patches.iter().map(|p| p.face).collect();
     (result.brep, caps)
 }

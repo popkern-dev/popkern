@@ -57,7 +57,7 @@ fn collapsed_faces(warnings: &[ShellWarning]) -> Option<&Vec<popkern_core::topol
 fn thin_rib_erosion_collapses_the_rib_exactly() {
     let tr = thin_rib(tol()).unwrap().brep;
     let d = 0.04;
-    let result = offset_solid(&tr, -d, &ShellOptions::default(), tol()).expect("erosion");
+    let result = offset_solid(&tr, -d, &ShellOptions::default()).expect("erosion");
     assert!(result.brep.validate_all().is_empty());
 
     let faces = collapsed_faces(&result.warnings).expect("FaceCollapsed warning");
@@ -100,7 +100,7 @@ fn thin_rib_erosion_collapses_the_rib_exactly() {
 fn thin_rib_thicken_past_rib_width_serves_wall() {
     let tr = thin_rib(tol()).unwrap().brep;
     let t = 0.08; // per side t/2 = 0.04 > rib half-width 0.03
-    let result = thicken(&tr, t, &ShellOptions::default(), tol()).expect("thicken");
+    let result = thicken(&tr, t, &ShellOptions::default()).expect("thicken");
     assert!(result.brep.validate_all().is_empty());
     assert!(
         collapsed_faces(&result.warnings).is_some(),
@@ -134,12 +134,12 @@ fn thin_rib_thicken_past_rib_width_serves_wall() {
 fn collapse_threshold_is_honest() {
     let tr = thin_rib(tol()).unwrap().brep;
 
-    let under = offset_solid(&tr, -0.02, &ShellOptions::default(), tol()).expect("serves");
+    let under = offset_solid(&tr, -0.02, &ShellOptions::default()).expect("serves");
     assert!(collapsed_faces(&under.warnings).is_none());
     assert_eq!(under.brep.faces.len(), 15, "rib survives with 4 gap strips");
     assert!(under.brep.validate_all().is_empty());
 
-    let at = offset_solid(&tr, -0.03, &ShellOptions::default(), tol());
+    let at = offset_solid(&tr, -0.03, &ShellOptions::default());
     assert!(
         matches!(at, Err(ShellError::OffsetTooLarge { .. })),
         "degenerate zero-width rib must decline, got {at:?}"
@@ -152,7 +152,7 @@ fn collapse_threshold_is_honest() {
 fn whole_body_collapse_still_declines() {
     let cube = BRep::unit_cube().unwrap();
     for d in [0.5, 0.6] {
-        let r = offset_solid(&cube, -d, &ShellOptions::default(), tol());
+        let r = offset_solid(&cube, -d, &ShellOptions::default());
         assert!(
             matches!(r, Err(ShellError::OffsetTooLarge { .. })),
             "cube -{d}: {r:?}"

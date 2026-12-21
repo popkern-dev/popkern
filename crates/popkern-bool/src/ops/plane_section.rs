@@ -123,7 +123,7 @@ pub fn plane_section(
     else {
         return Ok(empty);
     };
-    let below = crate::intersection_ref(body, &cutter, *tolerance, None)?;
+    let below = crate::intersection_ref(body, &cutter, None)?;
     let on_plane = |f: FaceHandle| -> bool {
         let Some(SurfaceGeometry::Plane { origin, normal, .. }) = below
             .faces

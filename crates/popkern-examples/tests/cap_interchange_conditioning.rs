@@ -27,7 +27,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 fn apex_cap(n: usize) -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -52,7 +52,7 @@ fn apex_cap(n: usize) -> BRep {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(&pyramid, &specs, &options, tol, None)
+    fillet_edges(&pyramid, &specs, &options, None)
         .expect("apex fillet serves")
         .brep
 }

@@ -82,12 +82,9 @@ pub struct ImprintCurve {
 ///
 /// Returns an [`ImprintResult`] containing the imprinted target, the
 /// intersection curves, and a `pairs_tested` counter for telemetry.
-pub fn imprint(
-    target: &BRep,
-    tool: &BRep,
-    tolerance: &Tolerance,
-) -> Result<ImprintResult, BoolError> {
+pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = &popkern_core::tolerance::Tolerance::default();
         use popkern_core::topology::BodyKind;
         for (operand, body) in [target, tool].into_iter().enumerate() {
             crate::kind_gate::require_operand(

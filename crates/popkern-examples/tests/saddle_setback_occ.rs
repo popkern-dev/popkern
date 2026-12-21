@@ -22,13 +22,13 @@ use popkern_core::topology::BRep;
 /// A unit cube with its (+,+,+) corner notched out, and the saddle
 /// vertex at `corner`.
 fn notched_cube(corner: Point3) -> (BRep, popkern_core::topology::VertexHandle) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
     let tool = BRep::unit_cube()
         .expect("cube")
         .transform(&notch)
         .expect("notch transform");
-    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, tol, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
         .expect("notched cube builds");
     let vertex = body
         .vertices
@@ -54,14 +54,8 @@ fn fillet_saddle(corner: Point3, radii: [FilletRadius; 3]) -> BRep {
         .zip(radii)
         .map(|(edge, radius)| FilletSpec { edge, radius })
         .collect();
-    let result = popkern_blend::fillet_edges(
-        &body,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("saddle fillet serves");
+    let result = popkern_blend::fillet_edges(&body, &specs, &FilletOptions::default(), None)
+        .expect("saddle fillet serves");
     assert_eq!(
         result
             .corner_patches

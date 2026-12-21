@@ -12,7 +12,6 @@
 //! diagnostic probes that once lived here (cylinder-cylinder seam
 //! fillet) were retired: seam edges stay rejected by design.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::unfillet_plan_closed::RestoredEdgeGeometry;
@@ -22,13 +21,12 @@ fn bore_rim_fillet() -> (BRep, popkern_core::topology::FaceHandle) {
     use popkern_core::geometry::Transform3;
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(BoolOperation::Subtraction, cube, translated, tol, None)
+    let subtracted = boolean(BoolOperation::Subtraction, cube, translated, None)
         .expect("cube minus bore must build");
 
     let edge = subtracted
@@ -60,7 +58,7 @@ fn bore_rim_fillet() -> (BRep, popkern_core::topology::FaceHandle) {
         })
         .expect("bore rim must expose a plane-cylinder edge");
 
-    let filleted = crate::fillet_edge(&subtracted, edge, 0.05, tol, None)
+    let filleted = crate::fillet_edge(&subtracted, edge, 0.05, None)
         .expect("closed-rim fillet must build (annulus path)")
         .brep;
 

@@ -107,7 +107,7 @@ fn curved_primitives_mesh_close_to_their_exact_volumes() {
 
 #[test]
 fn a_bored_block_is_watertight_and_keeps_its_volume() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let block = BRep::unit_cube().expect("cube");
     let n = block.vertices.len() as f64;
     let c = block.vertices.values().fold([0.0; 3], |c, v| {
@@ -120,7 +120,7 @@ fn a_bored_block_is_watertight_and_keeps_its_volume() {
     let bore = BRep::cylinder(0.2, 2.0)
         .and_then(|b| b.transform(&Transform3::translation(c[0], c[1], c[2] - 1.0)))
         .expect("bore");
-    let bored = boolean(BoolOperation::Subtraction, block, bore, tol, None).expect("bore");
+    let bored = boolean(BoolOperation::Subtraction, block, bore, None).expect("bore");
     let m = model(&[bored]);
     let want = 1.0 - std::f64::consts::PI * 0.04;
     let exact = m.solids[0].exact_volume.expect("exact volume");

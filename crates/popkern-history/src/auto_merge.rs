@@ -264,11 +264,12 @@ pub(crate) fn execute_auto_merge(
         _ => None,
     };
 
-    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, *tolerance, Some(ctx))
-        .map_err(|e| ReplayError::FeatureFailed {
+    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(ctx)).map_err(|e| {
+        ReplayError::FeatureFailed {
             label: "auto_merge".into(),
             error: e.to_string().into(),
-        })?;
+        }
+    })?;
 
     if let Some(witness) = &cut_witness
         && witness.removed_nothing(&result, tolerance)

@@ -4,12 +4,7 @@
 
 use super::*;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Walk the outer loop of the planar front face of a sheet body
 /// and return the first `count` edges in loop order. Shared by
@@ -341,7 +336,6 @@ fn chamfer_face_corners_2d_on_sheet_triangle() {
         popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
         popkern_core::geometry::Point3::new(3.0, 0.0, 0.0),
         popkern_core::geometry::Point3::new(1.5, 3.0, 0.0),
-        tol(),
     )
     .unwrap();
     let face = front_planar_face(&sheet);

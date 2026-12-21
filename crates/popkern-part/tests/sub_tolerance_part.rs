@@ -18,7 +18,7 @@ fn a_saw_under_the_tolerance_leaves_a_note_in_the_log() {
         ]
     };
     let cube = Part::from_brep(
-        BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("cube"),
+        BRep::polygon_frustum(&rect(0.0), &rect(10.0)).expect("cube"),
         tol,
         "cube",
     )

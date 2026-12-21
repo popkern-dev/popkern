@@ -25,13 +25,8 @@ use popkern_blend::{
     BlendError, ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
     fillet_edges_cancellable,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The heaviest mainstream workload: all 12 cube edges through the G2
 /// construction ladder (rational Gregory rungs + KP setback/polar
@@ -76,7 +71,7 @@ fn mid_flight_cancellation_terminates_within_one_second() {
     // proves the workload is long enough for the cancel to land inside
     // the pipeline rather than after it.
     let t0 = Instant::now();
-    let uncancelled = fillet_edges(&cube, &specs, &options, tol(), None);
+    let uncancelled = fillet_edges(&cube, &specs, &options, None);
     let full_run = t0.elapsed();
     assert!(
         uncancelled.is_ok(),
@@ -98,7 +93,6 @@ fn mid_flight_cancellation_terminates_within_one_second() {
             &worker_cube,
             &worker_specs,
             &worker_options,
-            Tolerance::default(),
             None,
             &worker_token,
         )

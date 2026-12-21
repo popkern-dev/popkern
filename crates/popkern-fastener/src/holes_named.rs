@@ -30,10 +30,10 @@ pub fn tapped_hole_tracked(
     direction: Vec3,
     depth: HoleDepth,
     options: &TapOptions,
-    tolerance: Tolerance,
     tracking: &mut TrackingContext,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let (mut result, tools) =
             tapped_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
         name(&mut result, body, &tools, &tolerance, tracking);
@@ -55,10 +55,10 @@ pub fn clearance_hole_tracked(
     direction: Vec3,
     depth: HoleDepth,
     options: &ClearanceHoleOptions,
-    tolerance: Tolerance,
     tracking: &mut TrackingContext,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let (mut result, tools) =
             clearance_hole_cut(body, spec, (origin, direction), depth, options, tolerance)?;
         name(&mut result, body, &tools, &tolerance, tracking);

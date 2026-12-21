@@ -13,12 +13,7 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::{CurveEval, SurfaceEval, Transform3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The PK-295 served-subtraction operands: a rim-filleted cylinder
 /// (curved walls, torus strip, closed rims) and a strip-crossing
@@ -42,7 +37,7 @@ fn operands() -> (BRep, BRep) {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol(), None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
         .expect("rim fillet completes")
         .brep;
     let cutter = BRep::unit_cube()
@@ -142,9 +137,8 @@ fn assert_breps_identical(lhs: &BRep, rhs: &BRep, label: &str) {
 #[test]
 fn repeat_subtraction_is_bit_identical() {
     let (part, cutter) = operands();
-    let r1 = popkern_bool::subtraction_ref(&part, &cutter, tol(), None).expect("first subtraction");
-    let r2 =
-        popkern_bool::subtraction_ref(&part, &cutter, tol(), None).expect("second subtraction");
+    let r1 = popkern_bool::subtraction_ref(&part, &cutter, None).expect("first subtraction");
+    let r2 = popkern_bool::subtraction_ref(&part, &cutter, None).expect("second subtraction");
     assert_breps_identical(&r1, &r2, "repeat subtraction");
 }
 
@@ -158,15 +152,11 @@ fn thread_count_does_not_change_subtraction() {
         .num_threads(1)
         .build()
         .expect("1-thread pool builds")
-        .install(|| {
-            popkern_bool::subtraction_ref(&part, &cutter, tol(), None).expect("subtraction")
-        });
+        .install(|| popkern_bool::subtraction_ref(&part, &cutter, None).expect("subtraction"));
     let many = rayon::ThreadPoolBuilder::new()
         .num_threads(8)
         .build()
         .expect("8-thread pool builds")
-        .install(|| {
-            popkern_bool::subtraction_ref(&part, &cutter, tol(), None).expect("subtraction")
-        });
+        .install(|| popkern_bool::subtraction_ref(&part, &cutter, None).expect("subtraction"));
     assert_breps_identical(&single, &many, "1-thread vs 8-thread subtraction");
 }

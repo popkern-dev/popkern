@@ -16,7 +16,6 @@ use popkern_blend::{
     BlendResult, ExactBoundaryCandidateOutcome, FilletOptions, FilletRadius, FilletSpec,
     fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate};
 
@@ -73,7 +72,7 @@ fn fillet_and_mesh(use_rational_gregory: bool) -> MeshRun {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
+    let result = fillet_edges(&cube, &specs, &opts, None)
         .expect("fillet_edges should succeed on mixed-radius cube corner");
 
     let mesh_opts = TessellationOptions::default();
@@ -187,7 +186,7 @@ fn gregory_tessellation_chord_height_within_tolerance() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
 
     let chord_height = 0.01_f64;
     let mesh_opts = TessellationOptions {
@@ -278,7 +277,7 @@ fn r8_c8_mesh_covers_every_gregory_subpatch() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
 
     let mesh_opts = TessellationOptions::default();
     let mesh = tessellate(&result.brep, &mesh_opts).unwrap();

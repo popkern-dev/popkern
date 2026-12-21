@@ -12,13 +12,13 @@ use popkern_core::topology::BRep;
 
 use crate::BoolOperation;
 
-fn tube_and_d(tol: Tolerance) -> (BRep, BRep) {
+fn tube_and_d() -> (BRep, BRep) {
     let outer = BRep::cylinder(1.0, 1.0).expect("outer");
     let bore = BRep::cylinder(0.9, 1.6)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("placed");
-    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore, tol, None).expect("tube");
+    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore, None).expect("tube");
     let disc = BRep::cylinder(1.0, 1.0)
         .expect("disc")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
@@ -31,14 +31,14 @@ fn tube_and_d(tol: Tolerance) -> (BRep, BRep) {
     ];
     let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("slab");
     slab.reverse_body_orientation();
-    let d = crate::boolean(BoolOperation::Intersection, disc, slab, tol, None).expect("D");
+    let d = crate::boolean(BoolOperation::Intersection, disc, slab, None).expect("D");
     (tube, d)
 }
 
 #[test]
 fn a_seam_split_copy_joins_its_coincident_partner() {
     let tol = Tolerance::default();
-    let (tube, d) = tube_and_d(tol);
+    let (tube, d) = tube_and_d();
     // (point, in tube, in D)
     let probes = [
         (Point3::new(0.0, 0.95, 0.25), true, true),
@@ -105,7 +105,7 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, tol, None).expect("ring");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, None).expect("ring");
     let foot = [
         Point3::new(4.0, -0.5, 0.0),
         Point3::new(4.8, -0.5, 0.0),

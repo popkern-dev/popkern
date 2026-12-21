@@ -119,7 +119,7 @@ fn box_box_union_within_budget() {
     let a = BRep::unit_cube().expect("unit cube builds");
     let b = axis_box(Point3::new(0.5, 0.5, 0.5), Point3::new(1.5, 1.5, 1.5));
     let measured = best_of(5, || {
-        let r = popkern_bool::union_ref(&a, &b, tol(), None).expect("box-box union succeeds");
+        let r = popkern_bool::union_ref(&a, &b, None).expect("box-box union succeeds");
         assert!(!r.faces.is_empty(), "union result must be non-empty");
     });
     // Measured 9.49 ms best-of-5 release (2026-08-14) × 5 ≈ 48 ms.
@@ -144,8 +144,7 @@ fn many_face_prism_union_within_budget() {
     let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("48-gon prism builds");
     let boss = axis_box(Point3::new(0.5, -0.25, 0.25), Point3::new(1.5, 0.25, 0.75));
     let measured = best_of(5, || {
-        let r =
-            popkern_bool::union_ref(&prism, &boss, tol(), None).expect("prism-boss union succeeds");
+        let r = popkern_bool::union_ref(&prism, &boss, None).expect("prism-boss union succeeds");
         assert!(
             r.faces.len() > 50,
             "union must keep the prism's facet count (got {})",
@@ -175,12 +174,12 @@ fn filleted_cube_pocket_subtraction_within_budget() {
             radius: FilletRadius::Constant(0.05),
         })
         .collect();
-    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("12-edge cube fillet succeeds")
         .brep;
     let pocket = axis_box(Point3::new(0.4, 0.4, 0.6), Point3::new(0.6, 0.6, 1.4));
     let measured = best_of(5, || {
-        let r = popkern_bool::subtraction_ref(&filleted, &pocket, tol(), None)
+        let r = popkern_bool::subtraction_ref(&filleted, &pocket, None)
             .expect("pocket subtraction succeeds");
         assert!(
             r.faces.len() > filleted.faces.len(),
@@ -227,13 +226,13 @@ fn torus_carrying_cylinder_union_within_budget() {
         edge: base_edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let filleted = fillet_edges(&cyl, &specs, &FilletOptions::default(), tol(), None)
+    let filleted = fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
         .expect("cylinder base fillet succeeds")
         .brep;
     let boss = axis_box(Point3::new(0.5, -0.25, 0.75), Point3::new(1.5, 0.25, 1.25));
     let measured = best_of(5, || {
-        let r = popkern_bool::union_ref(&filleted, &boss, tol(), None)
-            .expect("torus-carrying union succeeds");
+        let r =
+            popkern_bool::union_ref(&filleted, &boss, None).expect("torus-carrying union succeeds");
         assert!(
             r.faces.len() >= filleted.faces.len(),
             "union must keep the filleted body's faces (got {})",
@@ -302,7 +301,7 @@ fn slotted_disc_late_cut_stays_near_the_first() {
     if debug_skip("64-slot disc, slot 63 vs slot 0") {
         return;
     }
-    let tol = tol();
+    let _tol = tol();
     let slot = |k: usize| {
         let a = std::f64::consts::TAU * k as f64 / 64.0;
         let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
@@ -315,7 +314,7 @@ fn slotted_disc_late_cut_stays_near_the_first() {
         BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
     };
     let cut = |body: &BRep, k: usize| {
-        boolean(BoolOperation::Subtraction, body.clone(), slot(k), tol, None).expect("slot cut")
+        boolean(BoolOperation::Subtraction, body.clone(), slot(k), None).expect("slot cut")
     };
     let disc = BRep::cylinder(30.0, 1.5).expect("disc");
     let mut body = disc.clone();
@@ -354,7 +353,7 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
     if debug_skip("64-slot disc as tool vs as target") {
         return;
     }
-    let tol = tol();
+    let _tol = tol();
     let slot = |k: usize| {
         let a = std::f64::consts::TAU * k as f64 / 64.0;
         let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
@@ -368,7 +367,7 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
     };
     let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 0..63 {
-        body = boolean(BoolOperation::Subtraction, body, slot(k), tol, None).expect("slot cut");
+        body = boolean(BoolOperation::Subtraction, body, slot(k), None).expect("slot cut");
     }
     let pts = [
         Point3::new(-2.0, -2.0, 1.4),
@@ -378,10 +377,10 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
     ];
     let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
     let union = |a: &BRep, b: &BRep| {
-        boolean(BoolOperation::Union, a.clone(), b.clone(), tol, None).expect("union")
+        boolean(BoolOperation::Union, a.clone(), b.clone(), None).expect("union")
     };
     let intersect = |a: &BRep, b: &BRep| {
-        boolean(BoolOperation::Intersection, a.clone(), b.clone(), tol, None).expect("intersection")
+        boolean(BoolOperation::Intersection, a.clone(), b.clone(), None).expect("intersection")
     };
     // Interleaved, so both sides of the ratio see the same contention.
     let (mut mirror, mut symmetric) = (Duration::MAX, Duration::MAX);

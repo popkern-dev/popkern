@@ -58,7 +58,6 @@ fn opening_with_inner_rim_serves_walls_on_both_loops() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     )
     .expect("bore-pierced opening must serve");
@@ -107,7 +106,6 @@ fn render_pk346_bore_pierced_opening() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     )
     .expect("serves");

@@ -52,7 +52,6 @@ fn main() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     println!(
@@ -78,7 +77,7 @@ fn main() {
     let cube_ms = best_of(
         5,
         Box::new(move || {
-            let _ = popkern_shell::thicken::thicken(&cube2, 0.02, &ShellOptions::default(), tol());
+            let _ = popkern_shell::thicken::thicken(&cube2, 0.02, &ShellOptions::default());
         }),
     );
     let lb = fixtures
@@ -89,8 +88,7 @@ fn main() {
     let lb_ms = best_of(
         5,
         Box::new(move || {
-            let _ =
-                popkern_shell::thicken::thicken(&lb_brep, 0.02, &ShellOptions::default(), tol());
+            let _ = popkern_shell::thicken::thicken(&lb_brep, 0.02, &ShellOptions::default());
         }),
     );
     println!(
@@ -120,7 +118,6 @@ fn main() {
             &f.brep,
             0.02,
             &ShellOptions::default(),
-            tol(),
             OperationControl::with_reporter(&mut cap),
         );
         let total = t0.elapsed().as_secs_f64() * 1e3;

@@ -5,13 +5,8 @@
 
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Row 474: join faces are `Generated` with the source edge as
 /// ancestor. Input edges carry names; the shell's strip faces must
@@ -44,7 +39,6 @@ fn join_faces_are_generated_with_source_edge_ancestor() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         Some(&mut ctx),
     )
     .unwrap();
@@ -96,8 +90,7 @@ fn arc_join_construction_is_bit_identical_across_runs() {
     let runs: Vec<Vec<(u64, u64, u64)>> = (0..3)
         .map(|_| {
             let r =
-                popkern_shell::offset::offset_solid(&brep, 0.15, &ShellOptions::default(), tol())
-                    .unwrap();
+                popkern_shell::offset::offset_solid(&brep, 0.15, &ShellOptions::default()).unwrap();
             let mut bits: Vec<(u64, u64, u64)> = r
                 .brep
                 .vertices

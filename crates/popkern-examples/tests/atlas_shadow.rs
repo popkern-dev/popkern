@@ -101,7 +101,7 @@ fn turned_viviani_operands_mesh_on_the_atlas() {
         ("common", popkern_bool::BoolOperation::Intersection),
     ] {
         let (ball, rod) = viviani();
-        let body = popkern_bool::boolean(op, ball, rod, tol, None).expect("boolean");
+        let body = popkern_bool::boolean(op, ball, rod, None).expect("boolean");
         assert_meshes(&format!("viviani {name}"), &body, &tol, 1e-6);
     }
 }
@@ -117,16 +117,10 @@ fn the_midsphere_patches_mesh_on_the_atlas() {
             Point3::new(-5.0, 5.0, z),
         ]
     };
-    let cube = BRep::polygon_frustum(&rect(-5.0), &rect(5.0), tol).expect("cube");
+    let cube = BRep::polygon_frustum(&rect(-5.0), &rect(5.0)).expect("cube");
     let ball = BRep::sphere(5.0 * 2f64.sqrt()).expect("ball");
-    let body = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Intersection,
-        cube,
-        ball,
-        tol,
-        None,
-    )
-    .expect("common");
+    let body = popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, cube, ball, None)
+        .expect("common");
     assert_meshes("midsphere", &body, &tol, 2e-3);
 }
 
@@ -137,7 +131,7 @@ fn a_cube_and_sphere_union_meshes_on_the_atlas() {
     let sphere = BRep::sphere(0.8)
         .and_then(|b| b.transform(&Transform3::translation(0.5, 0.5, 0.5)))
         .expect("sphere");
-    let body = popkern_bool::union(cube, sphere, tol, None).expect("union");
+    let body = popkern_bool::union(cube, sphere, None).expect("union");
     assert_meshes("cube and sphere", &body, &tol, 1e-6);
 }
 
@@ -170,15 +164,9 @@ fn the_rest_of_a_sphere_beyond_a_cap_meshes_on_the_atlas() {
             corner(-30.0, 30.0, h),
         ]
     };
-    let block = BRep::polygon_frustum(&rect(-30.0), &rect(0.0), tol).expect("block");
+    let block = BRep::polygon_frustum(&rect(-30.0), &rect(0.0)).expect("block");
     let ball = BRep::sphere(10.0).expect("ball");
-    let body = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        ball,
-        block,
-        tol,
-        None,
-    )
-    .expect("difference");
+    let body = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, ball, block, None)
+        .expect("difference");
     assert_meshes("sphere beyond a cap", &body, &tol, 1e-6);
 }

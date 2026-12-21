@@ -26,7 +26,7 @@ use popkern_mesh::{DISPLAY_MAX_FACET_ANGLE, TessellationOptions, TriMesh};
 
 /// A unit cube with one top edge along x rounded by `radius`.
 fn rounded_bar(radius: FilletRadius) -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let bar = BRep::unit_cube().expect("cube");
     let top = bar
         .vertices
@@ -56,7 +56,6 @@ fn rounded_bar(radius: FilletRadius) -> BRep {
         &bar,
         &[FilletSpec { edge, radius }],
         &FilletOptions::default(),
-        tol,
         None,
     )
     .expect("round serves")

@@ -30,8 +30,8 @@ impl Part {
                 BoolOperation::Subtraction => "subtract",
                 BoolOperation::Intersection => "intersect",
             };
-            self.combine_into_parts(other, name, |a, b, tolerance| {
-                popkern_bool::boolean_bodies(op, a, b, tolerance, None, options)
+            self.combine_into_parts(other, name, |a, b, _tolerance| {
+                popkern_bool::boolean_bodies(op, a, b, None, options)
             })
         })
     }
@@ -49,8 +49,8 @@ impl Part {
         options: &BoolOptions,
     ) -> Result<Vec<Part>, PartError> {
         crate::part_decisions::recorded_part(move || {
-            self.combine_into_parts(other, "symmetric_difference", |a, b, tolerance| {
-                popkern_bool::symmetric_difference_bodies(a, b, tolerance, options)
+            self.combine_into_parts(other, "symmetric_difference", |a, b, _tolerance| {
+                popkern_bool::symmetric_difference_bodies(a, b, options)
             })
         })
     }

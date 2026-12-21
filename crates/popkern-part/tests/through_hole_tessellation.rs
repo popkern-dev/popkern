@@ -24,14 +24,8 @@ use popkern_core::topology::BRep;
 use popkern_part::Part;
 
 fn drilled(base: BRep, drill: BRep) -> Part {
-    let out = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        base,
-        drill,
-        Tolerance::default(),
-        None,
-    )
-    .expect("subtract");
+    let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, base, drill, None)
+        .expect("subtract");
     Part::from_brep(out, Tolerance::default(), "drilled body").expect("validates (genus-aware)")
 }
 

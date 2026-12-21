@@ -10,7 +10,6 @@ use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::test_helpers::{assert_logical_gregory_corner, rectangular_gregory_corner_faces};
@@ -47,13 +46,12 @@ fn item3_shirman_sequin_spoke_wise_g1_residual() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let tol = Tolerance::default();
     let opts = FilletOptions {
         use_rational_gregory: true,
         use_deg5_gregory: false,
         ..FilletOptions::default()
     };
-    let pipeline = crate::fillet_edges(&cube, &specs, &opts, tol, None)
+    let pipeline = crate::fillet_edges(&cube, &specs, &opts, None)
         .expect("fillet pipeline must succeed on mixed-radii cube corner");
     let corner_faces = rectangular_gregory_corner_faces(&pipeline, vertex);
     if corner_faces.len() != 3 {
@@ -209,8 +207,7 @@ fn item3_gregory_spoke_normal_agreement_diagnostic() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let pipeline = crate::fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("pipeline must succeed");
+    let pipeline = crate::fillet_edges(&cube, &specs, &opts, None).expect("pipeline must succeed");
     let corner_faces = rectangular_gregory_corner_faces(&pipeline, vertex);
     if corner_faces.len() != 3 {
         assert_logical_gregory_corner(&pipeline, vertex, 3, "spoke normal current routed path");
@@ -298,13 +295,12 @@ fn item1_deg5_dispatch_produces_quintic_sub_patches() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let tol = Tolerance::default();
     let opts = FilletOptions {
         use_rational_gregory: true,
         use_deg5_gregory: true,
         ..FilletOptions::default()
     };
-    let pipeline = crate::fillet_edges(&cube, &specs, &opts, tol, None)
+    let pipeline = crate::fillet_edges(&cube, &specs, &opts, None)
         .expect("deg5 Gregory dispatch must succeed on mixed-radii cube corner");
     let corner_faces = rectangular_gregory_corner_faces(&pipeline, vertex);
     if corner_faces.len() != 3 {
@@ -375,8 +371,8 @@ fn item3_reflection_line_continuity_canary() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let pipeline = crate::fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("fillet pipeline must succeed");
+    let pipeline =
+        crate::fillet_edges(&cube, &specs, &opts, None).expect("fillet pipeline must succeed");
     let corner_faces = rectangular_gregory_corner_faces(&pipeline, vertex);
     if corner_faces.len() != 3 {
         assert_logical_gregory_corner(&pipeline, vertex, 3, "reflection-line current routed path");

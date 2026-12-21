@@ -8,10 +8,6 @@ use popkern_core::geometry::transform::Transform3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Every inside sample of every sphere/torus face of `brep` lies in its
 /// box; returns how many faces the trim-scale path boxed below their
 /// whole surface.
@@ -103,15 +99,15 @@ fn sphere_and_torus_face_boxes_contain_their_faces() {
     for (what, body) in [
         (
             "sphere minus slab",
-            crate::subtraction_ref(&sphere, &slab, tol(), None),
+            crate::subtraction_ref(&sphere, &slab, None),
         ),
         (
             "sphere and slab",
-            crate::intersection_ref(&sphere, &slab, tol(), None),
+            crate::intersection_ref(&sphere, &slab, None),
         ),
         (
             "torus minus slab",
-            crate::subtraction_ref(&torus, &slab, tol(), None),
+            crate::subtraction_ref(&torus, &slab, None),
         ),
     ] {
         let body = body.unwrap_or_else(|e| panic!("{what}: {e}"));

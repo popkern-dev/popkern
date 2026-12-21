@@ -5,16 +5,11 @@
 //! body or a STRUCTURED decline — never a panic and never silent
 //! garbage (open/self-intersecting output that claims success).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 #[path = "support/mesh_gauges.rs"]
 mod mesh_gauges;
 use mesh_gauges::welded_open_edges;
 use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Variant for the mid-face collision class: PK-159 completes
 /// PARALLEL-cylinder collisions by seam trimming (the analytic
@@ -22,7 +17,7 @@ fn default_tol() -> Tolerance {
 /// is a WATERTIGHT completion; non-parallel or degenerate pairs keep
 /// the structured FilletInterference decline.
 fn run_class_expect_seam_completion(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), default_tol(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -50,7 +45,7 @@ fn run_class_expect_seam_completion(label: &str, brep: &BRep, specs: &[FilletSpe
 /// (measured alternative: completed body with 12 OCC free closed
 /// edges).
 fn run_class_expect_radius_decline(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), default_tol(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
     match result {
         Ok(_) => panic!(
             "{label}: completed — transverse support overrun ships open defects; must decline \
@@ -69,7 +64,7 @@ fn run_class_expect_radius_decline(label: &str, brep: &BRep, specs: &[FilletSpec
 
 /// Run specs on a body; enforce the taxonomy bar.
 fn run_class(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), default_tol(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let (structural, open, other) = mesh_gauges::brep_open_defects(&out);

@@ -128,7 +128,7 @@ fn non_manifold_shells_import_as_separate_touching_bodies() {
 #[test]
 fn a_boolean_bridges_an_imported_contact() {
     let (bodies, _) = import("nm_cubes_on_an_edge");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     // The fixture is in millimetres, held in metres.
     const MM: f64 = 1e-3;
     let square = [
@@ -139,11 +139,10 @@ fn a_boolean_bridges_an_imported_contact() {
     ];
     let bridge = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 0.6 * MM).expect("bridge");
     let operands = [&bodies[0], &bodies[1], &bridge];
-    assert!(nary_boolean(&operands, &SetExpr::Any, tol, &BoolOptions::default()).is_err());
+    assert!(nary_boolean(&operands, &SetExpr::Any, &BoolOptions::default()).is_err());
     let union = nary_boolean(
         &operands,
         &SetExpr::Any,
-        tol,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
         },

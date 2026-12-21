@@ -40,7 +40,6 @@ impl Part {
                 &faces,
                 &[],
                 options,
-                self.tolerance(),
                 None,
             )
             .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
@@ -82,9 +81,8 @@ impl Part {
         options: &popkern_shell::ShellOptions,
     ) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let result =
-                popkern_shell::thicken::thicken(self.brep(), thickness, options, self.tolerance())
-                    .map_err(|e| PartError::NotApplicable(format!("thicken failed: {e}")))?;
+            let result = popkern_shell::thicken::thicken(self.brep(), thickness, options)
+                .map_err(|e| PartError::NotApplicable(format!("thicken failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
                 self.tolerance(),
@@ -122,13 +120,8 @@ impl Part {
         options: &popkern_shell::ShellOptions,
     ) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let result = popkern_shell::offset::offset_solid(
-                self.brep(),
-                distance,
-                options,
-                self.tolerance(),
-            )
-            .map_err(|e| PartError::NotApplicable(format!("offset failed: {e}")))?;
+            let result = popkern_shell::offset::offset_solid(self.brep(), distance, options)
+                .map_err(|e| PartError::NotApplicable(format!("offset failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
                 self.tolerance(),
@@ -227,7 +220,6 @@ impl Part {
                 direction,
                 &faces,
                 options,
-                self.tolerance(),
                 None,
             )
             .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;

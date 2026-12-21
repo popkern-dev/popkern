@@ -215,7 +215,7 @@ fn post_check_boolean_result() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, tol(), None) {
+    if let Ok(result) = crate::union(a, b, None) {
         let report = super::post_check::post_check(&result, &tol(), false);
         // Log but don't hard-assert — graph-merge may produce imperfect results
         if !report.is_ok() {
@@ -257,7 +257,7 @@ fn boolean_strict_disjoint_cubes_succeeds() {
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
-    let result = crate::boolean_strict(crate::BoolOperation::Union, &a, &b, tol(), false);
+    let result = crate::boolean_strict(crate::BoolOperation::Union, &a, &b, false);
     assert!(
         result.is_ok(),
         "disjoint-cube union should pass strict post-check, got {:?}",
@@ -337,7 +337,7 @@ fn boolean_with_progress_emits_phase_events() {
         .unwrap();
     let mut reporter = CaptureReporter::default();
     let trait_ref: &mut dyn ProgressReporter = &mut reporter;
-    let _ = crate::boolean_with_progress(crate::BoolOperation::Union, &a, &b, tol(), trait_ref);
+    let _ = crate::boolean_with_progress(crate::BoolOperation::Union, &a, &b, trait_ref);
     // Overlapping cubes run the full pipeline; expect events for
     // multiple stages.
     assert!(
@@ -366,9 +366,8 @@ fn boolean_with_diagnostics_records_phase_metrics() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    let (_result, diag) =
-        crate::boolean_with_diagnostics(crate::BoolOperation::Union, &a, &b, tol())
-            .expect("intersecting cubes union should succeed");
+    let (_result, diag) = crate::boolean_with_diagnostics(crate::BoolOperation::Union, &a, &b)
+        .expect("intersecting cubes union should succeed");
 
     // The pipeline ran the full set of stages (no shortcut), so we expect
     // a metric for each. The cellular shortcut paths return earlier and

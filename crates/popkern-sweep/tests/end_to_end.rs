@@ -5,7 +5,6 @@
 //! operations.
 
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sweep::{
     HelixPitch, HelixSpec, LoftOptions, LoftSection, PipeRadius, SweepOptions, SweepProfile,
@@ -69,21 +68,11 @@ fn z_path(start: Point3, end: Point3) -> NurbsCurve {
     }
 }
 
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
-
 #[test]
 fn sweep_circle_along_line() {
     let profile = circle_profile(1.0);
     let path = z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 5.0));
-    let result = popkern_sweep::sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep;
     assert!(!brep.faces.is_empty(), "expected at least 1 face");
@@ -100,13 +89,7 @@ fn sweep_open_profile_is_sheet() {
         weights: vec![1.0, 1.0],
     });
     let path = z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 3.0));
-    let result = popkern_sweep::sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "open sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep;
     // Open profile: no caps.
@@ -125,7 +108,7 @@ fn loft_two_circles() {
             position: None,
         },
     ];
-    let result = popkern_sweep::loft(&sections, &LoftOptions::default(), default_tol(), None);
+    let result = popkern_sweep::loft(&sections, &LoftOptions::default(), None);
     assert!(result.is_ok(), "loft failed: {:?}", result.err());
     let brep = &result.unwrap().brep;
     assert!(!brep.faces.is_empty(), "expected at least 1 face");
@@ -147,7 +130,7 @@ fn loft_three_sections_varying_radius() {
             position: None,
         },
     ];
-    let result = popkern_sweep::loft(&sections, &LoftOptions::default(), default_tol(), None);
+    let result = popkern_sweep::loft(&sections, &LoftOptions::default(), None);
     assert!(result.is_ok(), "loft 3 sections failed: {:?}", result.err());
 }
 
@@ -158,7 +141,6 @@ fn pipe_constant_radius() {
         &path,
         &PipeRadius::Constant(1.0),
         &SweepOptions::default(),
-        default_tol(),
         None,
     );
     assert!(result.is_ok(), "pipe failed: {:?}", result.err());
@@ -173,7 +155,6 @@ fn pipe_variable_radius() {
         &path,
         &PipeRadius::Variable(vec![(0.0, 1.0), (1.0, 2.0)]),
         &SweepOptions::default(),
-        default_tol(),
         None,
     );
     assert!(result.is_ok(), "variable pipe failed: {:?}", result.err());
@@ -192,13 +173,7 @@ fn helical_sweep_circle() {
         start_angle: 0.0,
         left_handed: false,
     };
-    let result = popkern_sweep::helical_sweep(
-        &profile,
-        &spec,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::helical_sweep(&profile, &spec, &SweepOptions::default(), None);
     assert!(result.is_ok(), "helical sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep;
     assert!(!brep.faces.is_empty());
@@ -208,13 +183,7 @@ fn helical_sweep_circle() {
 fn swept_blend_two_circles() {
     let profiles = vec![(0.0, circle_profile(1.0)), (1.0, circle_profile(2.0))];
     let path = z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 10.0));
-    let result = popkern_sweep::swept_blend(
-        &profiles,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::swept_blend(&profiles, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "swept blend failed: {:?}", result.err());
 }
 
@@ -226,7 +195,7 @@ fn sweep_with_twist() {
         twist: std::f64::consts::PI, // 180 degree twist
         ..SweepOptions::default()
     };
-    let result = popkern_sweep::sweep(&profile, &path, &options, default_tol(), None);
+    let result = popkern_sweep::sweep(&profile, &path, &options, None);
     assert!(result.is_ok(), "twisted sweep failed: {:?}", result.err());
 }
 
@@ -238,7 +207,7 @@ fn sweep_with_scaling() {
         scale: popkern_sweep::ScaleMethod::Uniform(vec![(0.0, 1.0), (1.0, 2.0)]),
         ..SweepOptions::default()
     };
-    let result = popkern_sweep::sweep(&profile, &path, &options, default_tol(), None);
+    let result = popkern_sweep::sweep(&profile, &path, &options, None);
     assert!(result.is_ok(), "scaled sweep failed: {:?}", result.err());
 }
 
@@ -251,14 +220,7 @@ fn sweep_cut_through_cube() {
     };
     let profile = circle_profile(0.3);
     let path = z_path(Point3::new(0.5, 0.5, -1.0), Point3::new(0.5, 0.5, 2.0));
-    let result = popkern_sweep::sweep_cut(
-        &cube,
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep_cut(&cube, &profile, &path, &SweepOptions::default(), None);
     // Boolean operations on curved/planar intersections are complex;
     // we check that the pipeline at least produces a result or a clean error.
     match result {
@@ -285,14 +247,7 @@ fn sweep_add_to_cube() {
     };
     let profile = circle_profile(0.3);
     let path = z_path(Point3::new(0.5, 0.5, 0.0), Point3::new(0.5, 0.5, 3.0));
-    let result = popkern_sweep::sweep_add(
-        &cube,
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep_add(&cube, &profile, &path, &SweepOptions::default(), None);
     match result {
         Ok(r) => {
             assert!(!r.brep.faces.is_empty());
@@ -316,7 +271,6 @@ fn pipe_add_to_cube() {
         &path,
         &PipeRadius::Constant(0.2),
         &SweepOptions::default(),
-        default_tol(),
         None,
     );
     match result {
@@ -338,13 +292,7 @@ fn invalid_profile_returns_error() {
         weights: vec![],
     });
     let path = z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 5.0));
-    let result = popkern_sweep::sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_err());
 }
 
@@ -355,7 +303,6 @@ fn pipe_has_pcurves_on_all_half_edges() {
         &path,
         &PipeRadius::Constant(1.0),
         &SweepOptions::default(),
-        default_tol(),
         None,
     );
     assert!(result.is_ok(), "pipe failed: {:?}", result.err());
@@ -375,13 +322,7 @@ fn pipe_has_pcurves_on_all_half_edges() {
 fn sweep_circle_has_pcurves_on_all_half_edges() {
     let profile = circle_profile(1.0);
     let path = z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 5.0));
-    let result = popkern_sweep::sweep(
-        &profile,
-        &path,
-        &SweepOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = popkern_sweep::sweep(&profile, &path, &SweepOptions::default(), None);
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep;
 
@@ -412,7 +353,7 @@ fn self_intersection_allowed_produces_warning() {
         allow_self_intersection: true,
         ..SweepOptions::default()
     };
-    let result = popkern_sweep::sweep(&profile, &path, &options, default_tol(), None);
+    let result = popkern_sweep::sweep(&profile, &path, &options, None);
     // Should either succeed (with possible warning) or fail for a reason other than self-intersection.
     match result {
         Ok(r) => {

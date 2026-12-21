@@ -4,12 +4,7 @@ use super::*;
 use crate::fillet_edges;
 use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Locate the primary blend strip face in a fillet result — the
 /// degree-5 v-direction NURBS when G2 was achieved, or the analytic
@@ -48,7 +43,7 @@ fn comb_u_on_g1_cube_fillet_reads_ball_curvature() {
         edge,
         radius: FilletRadius::Constant(radius),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let comb = blend_curvature_comb_u(&result.brep, blend, 12).expect("comb should build");
     assert_eq!(comb.samples.len(), 12);
@@ -82,7 +77,7 @@ fn comb_v_on_g2_cube_fillet_is_populated() {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let comb = blend_curvature_comb_v(&result.brep, blend, 10).expect("comb builds");
     let max = comb.max_curvature().unwrap();
@@ -106,7 +101,7 @@ fn highlight_kink_max_returns_finite_on_cube_fillet() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let kink = blend_highlight_kink_max(
         &result.brep,
@@ -141,7 +136,7 @@ fn corner_curvature_comb_on_cube_corner_populates_bundle() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     assert_eq!(result.corner_patches.len(), 8);
     let corner_face = result.corner_patches[0].face;
     // Skip if surface_fix assigned an analytic sphere — sphere

@@ -51,11 +51,5 @@ pub fn try_fillet_cube_result(
         },
         ..FilletOptions::default()
     };
-    fillet_edges(
-        &cube,
-        &specs,
-        &opts,
-        popkern_core::tolerance::Tolerance::default(),
-        None,
-    )
+    fillet_edges(&cube, &specs, &opts, None)
 }

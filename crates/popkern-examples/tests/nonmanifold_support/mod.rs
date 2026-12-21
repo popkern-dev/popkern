@@ -295,19 +295,17 @@ pub fn cases() -> Vec<Case> {
 
 /// Two-step case: two overshooting cuts from a block leave two blocks
 /// joined only along an edge — a non-manifold edge.
-pub fn two_cut_nm_edge(place: &Transform3, tol: Tolerance) -> Result<BRep, BoolError> {
+pub fn two_cut_nm_edge(place: &Transform3, _tol: Tolerance) -> Result<BRep, BoolError> {
     let s1 = boolean(
         BoolOperation::Subtraction,
         build(Shape::Cube((0.0, 0.0, 0.0), 2.0), place),
         build(Shape::Cube((1.0, -0.5, -0.5), 1.5), place),
-        tol,
         None,
     )?;
     boolean(
         BoolOperation::Subtraction,
         s1,
         build(Shape::Cube((-0.5, 1.0, -0.5), 1.5), place),
-        tol,
         None,
     )
 }

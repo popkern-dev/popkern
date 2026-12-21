@@ -115,7 +115,7 @@ pub fn quality_sensitivity(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
     epsilon: f64,
 ) -> Result<SensitivityReport, BlendError> {
     if specs.is_empty() {
@@ -144,8 +144,8 @@ pub fn quality_sensitivity(
 
     let pre_faces: popkern_math::hash::FastHashSet<FaceHandle> = brep.faces.keys().collect();
 
-    let base_result = fillet_edges(brep, specs, options, tolerance, None)?;
-    let step_result = fillet_edges(brep, &step_specs, options, tolerance, None)?;
+    let base_result = fillet_edges(brep, specs, options, None)?;
+    let step_result = fillet_edges(brep, &step_specs, options, None)?;
 
     let quality_base = precheck::fillet_quality(&ComputeQualityInput {
         post_brep: &base_result.brep,

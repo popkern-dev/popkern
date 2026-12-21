@@ -30,13 +30,12 @@ fn bulge_profile() -> SweepProfile {
 
 #[test]
 fn a_full_nurbs_revolution_is_a_periodic_ring() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let result = revolve(
         &bulge_profile(),
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         std::f64::consts::TAU,
-        tol,
         None,
     )
     .expect("revolve");

@@ -9,12 +9,7 @@
 use popkern_blend::{
     BlendError, BlendWarning, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------------------
 // Warning emission
@@ -37,7 +32,7 @@ fn soft_supports_flag_emits_tolerance_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &opts, tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return, // accept partial on corner conflicts
@@ -73,7 +68,7 @@ fn soft_supports_disabled_emits_no_tolerance_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None);
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return,
@@ -108,7 +103,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &opts, tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return,
@@ -167,7 +162,7 @@ fn soft_supports_reclassifies_near_collapsed_edge() {
     // Strict mode: edge is NOT collapsed, the pre-pass leaves it
     // in the spec list. Subsequent phases may succeed, partial-
     // fail, or fail — we just verify the pre-pass didn't drop it.
-    let strict_result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None);
+    let strict_result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     let strict_warns = match &strict_result {
         Ok(b) => b.edge_warnings.clone(),
         Err(BlendError::PartialFailure { .. }) => return,
@@ -188,7 +183,7 @@ fn soft_supports_reclassifies_near_collapsed_edge() {
         soft_support_factor: 10.0,
         ..FilletOptions::default()
     };
-    let soft_result = fillet_edges(&brep, &specs, &soft_opts, tol(), None);
+    let soft_result = fillet_edges(&brep, &specs, &soft_opts, None);
     let soft_warns = match &soft_result {
         Ok(b) => b.edge_warnings.clone(),
         Err(BlendError::NoValidEdges(_)) => {

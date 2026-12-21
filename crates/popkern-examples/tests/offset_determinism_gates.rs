@@ -121,7 +121,7 @@ fn thicken_in_pool(brep: &BRep, threads: usize) -> ShellResult {
         .num_threads(threads)
         .build()
         .expect("pool builds");
-    pool.install(|| thicken(brep, 0.02, &ShellOptions::default(), tol()).expect("thicken serves"))
+    pool.install(|| thicken(brep, 0.02, &ShellOptions::default()).expect("thicken serves"))
 }
 
 fn pin_body(brep: &BRep, label: &str) {

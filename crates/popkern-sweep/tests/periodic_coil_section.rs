@@ -39,7 +39,7 @@ fn wire(r: f64) -> NurbsCurve {
     }
 }
 
-fn periodic_coil_wall(tol: Tolerance) -> SurfaceGeometry {
+fn periodic_coil_wall(_tol: Tolerance) -> SurfaceGeometry {
     let spec = HelixSpec {
         axis_origin: Point3::new(0.0, 0.0, 0.0),
         axis_dir: Vec3::new(0.0, 0.0, 1.0),
@@ -54,7 +54,6 @@ fn periodic_coil_wall(tol: Tolerance) -> SurfaceGeometry {
         &SweepProfile::Wire(wire(0.04)),
         &spec,
         &SweepOptions::default(),
-        tol,
         None,
     )
     .expect("coil");

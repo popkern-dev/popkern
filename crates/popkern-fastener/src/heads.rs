@@ -105,24 +105,22 @@ struct Blank {
 /// standard drive or a pan or button head needs one, or a recess deeper
 /// than the head; drive and kernel errors as [`crate::drive::drive_recess`]
 /// and [`builders::threaded_rod`].
-pub fn screw(params: &ScrewParams, tolerance: Tolerance) -> Result<BRep, FastenerError> {
+pub fn screw(params: &ScrewParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         params.spec.validate()?;
         positive("length", params.length)?;
         let spec = &params.spec;
         // The socket head's standard drive is its own socket, built as
         // before so documents keep their geometry.
         if (params.head, params.drive) == (HeadStyle::Socket, HeadDrive::Standard) {
-            return builders::socket_cap_screw(
-                &builders::SocketCapParams {
-                    spec: spec.clone(),
-                    length: params.length,
-                    thread_length: params.thread_length,
-                    tip_chamfer: params.tip_chamfer,
-                    cosmetic_thread: params.cosmetic_thread,
-                },
-                tolerance,
-            );
+            return builders::socket_cap_screw(&builders::SocketCapParams {
+                spec: spec.clone(),
+                length: params.length,
+                thread_length: params.thread_length,
+                tip_chamfer: params.tip_chamfer,
+                cosmetic_thread: params.cosmetic_thread,
+            });
         }
         let blank = blank(params, tolerance)?;
         let (head, overlap) = match recess(spec, params.head, params.drive)? {
@@ -143,15 +141,7 @@ pub fn screw(params: &ScrewParams, tolerance: Tolerance) -> Result<BRep, Fastene
                 };
                 let top = Point3::new(0.0, 0.0, blank.top);
                 let direction = Vec3::new(0.0, 0.0, 1.0);
-                let cut = drive_recess(
-                    &blank.body,
-                    &drive,
-                    top,
-                    direction,
-                    &options,
-                    tolerance,
-                    None,
-                )?;
+                let cut = drive_recess(&blank.body, &drive, top, direction, &options, None)?;
                 (cut, 0.5 * (blank.top + depth + blank.bottom))
             }
         };

@@ -347,7 +347,7 @@ fn interior_normal_sample_parameters(surface: &SurfaceGeometry, u: f64, v: f64) 
 
 #[cfg(test)]
 mod tests {
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::{BRep, EdgeHandle};
 
     use crate::types::{
@@ -425,7 +425,6 @@ mod tests {
     }
 
     fn mixed_radius_direct_apex_cube() -> crate::types::BlendResult {
-        let tol = Tolerance::default();
         let cube = BRep::unit_cube().unwrap();
         let apex = cube.vertices.keys().next().unwrap();
         let incident_edges = incident_edges(&cube, apex);
@@ -441,7 +440,7 @@ mod tests {
             use_direct_apex_construction: true,
             ..FilletOptions::default()
         };
-        crate::fillet_edges(&cube, &specs, &options, tol, None).unwrap()
+        crate::fillet_edges(&cube, &specs, &options, None).unwrap()
     }
 
     fn incident_edges(

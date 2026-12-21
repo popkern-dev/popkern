@@ -55,7 +55,6 @@ pub(crate) fn flatten_corners(
             popkern_bool::error::BoolOperation::Subtraction,
             body.clone(),
             tool,
-            tolerance,
             Some(&mut *tracking),
         ) {
             Ok(cut) => *body = cut,

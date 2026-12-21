@@ -40,7 +40,7 @@ fn render_pk327_trimmed_grow_bodies() {
         (0.0, 0.0, 0.5),
     );
     // Sub-reach grow: the groove survives, narrowed, with mouth tori.
-    let sub = offset_solid(&fixture, 0.03, &ShellOptions::default(), tol()).unwrap();
+    let sub = offset_solid(&fixture, 0.03, &ShellOptions::default()).unwrap();
     render(
         &sub.brep,
         "grooved_cylinder_grow_sub_reach",
@@ -49,7 +49,7 @@ fn render_pk327_trimmed_grow_bodies() {
     );
     // Past-reach grow: the groove closes into a shallow V-crease where
     // the two mouth tori weld along their exact crossing circle.
-    let over = offset_solid(&fixture, 0.08, &ShellOptions::default(), tol()).unwrap();
+    let over = offset_solid(&fixture, 0.08, &ShellOptions::default()).unwrap();
     render(
         &over.brep,
         "grooved_cylinder_grow_trimmed",
@@ -67,7 +67,7 @@ fn render_pk327_torus_lens_apple() {
         (2.6, 2.2, 1.8),
         (0.0, 0.0, 0.0),
     );
-    let apple = offset_solid(&fixture, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let apple = offset_solid(&fixture, 0.2, &ShellOptions::default()).unwrap();
     render(
         &apple.brep,
         "torus_lens_apple",

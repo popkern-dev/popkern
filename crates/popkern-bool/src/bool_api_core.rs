@@ -146,11 +146,11 @@ pub fn boolean_bodies(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
     options: &crate::BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         if names_after_glue(options, tracking.as_deref()) {
             return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
         }

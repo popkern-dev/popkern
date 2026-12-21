@@ -23,13 +23,13 @@ fn cuboid(x: (f64, f64), y: (f64, f64), z: (f64, f64)) -> BRep {
 
 /// A 1 × 1 × 0.3 block centred on the z axis, bored through by a
 /// 0.15-radius hole.
-fn bored_block(tol: Tolerance) -> BRep {
+fn bored_block() -> BRep {
     let block = cuboid((-0.5, 0.5), (-0.5, 0.5), (0.0, 0.3));
     let bore = BRep::cylinder(0.15, 0.5)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .expect("placed bore");
-    crate::boolean(BoolOperation::Subtraction, block, bore, tol, None).expect("bored block")
+    crate::boolean(BoolOperation::Subtraction, block, bore, None).expect("bored block")
 }
 
 /// A 0.08 × 0.06 slot over y ∈ [0.14, 0.20], through the block: its
@@ -43,7 +43,7 @@ fn key() -> BRep {
 #[test]
 fn a_record_across_a_hole_does_not_decline_the_complex() {
     let tol = Tolerance::default();
-    let block = bored_block(tol);
+    let block = bored_block();
     let key = key();
     let ix = crate::intersect::find_intersections(&block, &key, &tol).expect("intersections");
     let served = crate::complex::serve::rescue(&block, &key, &ix, BoolOperation::Subtraction, &tol)

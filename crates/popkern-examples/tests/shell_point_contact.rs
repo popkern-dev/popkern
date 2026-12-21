@@ -26,7 +26,7 @@ use std::f64::consts::PI;
 /// The thickness at which the dome touches the ceiling.
 const TOUCH: f64 = 3.5;
 
-fn dented_box(place: &Transform3, tol: Tolerance) -> BRep {
+fn dented_box(place: &Transform3, _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -35,19 +35,13 @@ fn dented_box(place: &Transform3, tol: Tolerance) -> BRep {
             Point3::new(-10.0, 10.0, z),
         ]
     };
-    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
+    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).expect("box");
     let ball = BRep::sphere(4.0)
         .and_then(|s| s.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .expect("ball");
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        bx,
-        ball,
-        tol,
-        None,
-    )
-    .and_then(|b| b.transform(place).map_err(Into::into))
-    .expect("dent")
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, ball, None)
+        .and_then(|b| b.transform(place).map_err(Into::into))
+        .expect("dent")
 }
 
 /// The volume of the ball of radius `r` centred at z = -1 above the
@@ -74,16 +68,7 @@ fn a_shell_touching_itself_at_a_point_serves_a_pinch_use() {
         let input = dented_box(&place, tol);
         let back = place.inverse().expect("inverse");
         let run = |t: f64, options: &ShellOptions| {
-            shell(
-                &input,
-                t,
-                ShellDirection::Inward,
-                &[],
-                &[],
-                options,
-                tol,
-                None,
-            )
+            shell(&input, t, ShellDirection::Inward, &[], &[], options, None)
         };
         match run(3.0, &ShellOptions::default()) {
             Ok(r) => {

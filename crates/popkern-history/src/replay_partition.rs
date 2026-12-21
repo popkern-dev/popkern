@@ -20,7 +20,7 @@ pub(crate) fn execute_boolean(
     brep: &mut BRep,
     feature: &Feature,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     body_breps: &WorkingBodies,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let Feature::Boolean {
@@ -46,7 +46,6 @@ pub(crate) fn execute_boolean(
         crate::replay::replay_fns::to_bool_operation(*operation),
         brep.clone(),
         tool_brep,
-        *tolerance,
         Some(tracking),
         &options,
     )
@@ -100,14 +99,13 @@ pub(crate) fn execute(
                 let options = BoolOptions {
                     non_manifold: *non_manifold,
                 };
-                let served = popkern_bool::nary_boolean_bodies(&bodies, expr, *tolerance, &options)
+                let served = popkern_bool::nary_boolean_bodies(&bodies, expr, &options)
                     .map_err(|e| failed(label, &e))?;
                 all_solids(label, served)?
             }
             _ => {
-                let imprinted =
-                    popkern_bool::ops::imprint::imprint(brep, &tool_breps[0], tolerance)
-                        .map_err(|e| failed(label, &e))?;
+                let imprinted = popkern_bool::ops::imprint::imprint(brep, &tool_breps[0])
+                    .map_err(|e| failed(label, &e))?;
                 classes = imprinted.classes;
                 (imprinted.imprinted_target, false)
             }
@@ -161,7 +159,7 @@ fn split(
     keep: &PieceRule,
     tolerance: &Tolerance,
 ) -> Result<BRep, ReplayError> {
-    let cut = popkern_bool::split(target, tools, *tolerance).map_err(|e| failed("split", &e))?;
+    let cut = popkern_bool::split(target, tools).map_err(|e| failed("split", &e))?;
     let bodies: Vec<&BRep> = cut.pieces.iter().map(|p| &p.body).collect();
     let inside: Vec<popkern_bool::BodySet> = cut.pieces.iter().map(|p| p.inside_tools).collect();
     let membership = Some((inside.as_slice(), tools.len()));

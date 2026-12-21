@@ -239,8 +239,8 @@ impl Part {
                 popkern_bool::BoolOperation::Subtraction => "subtract",
                 popkern_bool::BoolOperation::Intersection => "intersect",
             };
-            self.combine_by(other, name, |a, b, tolerance| {
-                popkern_bool::boolean_with_options(op, a, b, tolerance, None, options)
+            self.combine_by(other, name, |a, b, _tolerance| {
+                popkern_bool::boolean_with_options(op, a, b, None, options)
             })
         })
     }
@@ -260,8 +260,8 @@ impl Part {
         options: &popkern_bool::BoolOptions,
     ) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            self.combine_by(other, "symmetric_difference", |a, b, tolerance| {
-                popkern_bool::symmetric_difference(a, b, tolerance, options)
+            self.combine_by(other, "symmetric_difference", |a, b, _tolerance| {
+                popkern_bool::symmetric_difference(a, b, options)
             })
         })
     }
@@ -272,8 +272,8 @@ impl Part {
         op: popkern_bool::BoolOperation,
         name: &'static str,
     ) -> Result<Part, PartError> {
-        self.combine_by(other, name, |a, b, tolerance| {
-            popkern_bool::boolean(op, a, b, tolerance, None)
+        self.combine_by(other, name, |a, b, _tolerance| {
+            popkern_bool::boolean(op, a, b, None)
         })
     }
 
@@ -398,12 +398,12 @@ impl Part {
                 .collect();
             let options = FilletOptions::default();
             let pre_faces: std::collections::BTreeSet<_> = self.brep.faces.keys().collect();
-            let result = fillet_edges(&self.brep, &specs, &options, self.tolerance, None).map_err(
-                |source| PartError::Blend {
+            let result = fillet_edges(&self.brep, &specs, &options, None).map_err(|source| {
+                PartError::Blend {
                     selection: selection.clone(),
                     source,
-                },
-            )?;
+                }
+            })?;
             let seam_note = if skipped_seams > 0 {
                 format!(" (skipped {skipped_seams} seam edges)")
             } else {

@@ -71,7 +71,6 @@ fn shelled_cone_volume_in_analytic_band() {
         &[base],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -102,7 +101,7 @@ fn offset_cone_volume_in_analytic_band() {
     // height d·(1 − sinβh) on the radius-d apex sphere).
     let (r, h, d) = (1.0_f64, 2.0_f64, 0.15_f64);
     let brep = BRep::cone(r, h).unwrap();
-    let result = offset_solid(&brep, d, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid(&brep, d, &ShellOptions::default()).unwrap();
     assert!(
         result.brep.validate_all().is_empty(),
         "{:?}",
@@ -143,7 +142,7 @@ fn thickened_cylinder_volume_in_analytic_band() {
     // thicken(cylinder r=1 h=2, 0.2): hollow wall between the outward
     // and inward half-offset skins.
     let brep = BRep::cylinder(1.0, 2.0).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
     assert!(
         result.brep.validate_all().is_empty(),
         "{:?}",
@@ -175,7 +174,7 @@ fn volume_gauge_matches_primitives_and_hollow_bodies() {
     // alone is ~0.7%.
     assert_volume_band(mesh_volume(&cone), PI * 2.0 / 3.0, 0.015, "solid cone");
     assert_volume_band(mesh_volume(&cube), 1.0, 1e-9, "unit cube");
-    let tc = thicken(&cube, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let tc = thicken(&cube, 0.2, &ShellOptions::default()).unwrap();
     // Rounded-box wall (PK-325 arc default): outer = Steiner form of
     // the unit cube at d = 0.1, inner = sharp erosion. The band covers
     // tessellation chord error on the strips and caps (the sharp form
@@ -194,7 +193,6 @@ fn volume_gauge_matches_primitives_and_hollow_bodies() {
         &cube,
         0.2,
         &ShellOptions::default().with_join_style(popkern_shell::JoinStyle::Intersection),
-        tol(),
     )
     .unwrap();
     assert_volume_band(
@@ -240,20 +238,20 @@ fn arc_join_bodies_tessellate_watertight() {
     // bogus atan2 u's then tore the cap chains off the strips
     // (measured 23-77 open welded edges at the four top corners).
     let cube = BRep::unit_cube().unwrap();
-    let rounded = offset_solid(&cube, 0.15, &ShellOptions::default(), tol()).unwrap();
+    let rounded = offset_solid(&cube, 0.15, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&rounded.brep), 0, "rounded cube");
 
     let cyl = BRep::cylinder(1.0, 2.0).unwrap();
-    let tc = thicken(&cyl, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let tc = thicken(&cyl, 0.2, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&tc.brep), 0, "arc cylinder thicken");
 
     let cone = BRep::cone(1.0, 2.0).unwrap();
-    let oc = offset_solid(&cone, 0.15, &ShellOptions::default(), tol()).unwrap();
+    let oc = offset_solid(&cone, 0.15, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&oc.brep), 0, "arc cone offset");
 
     let fixtures = popkern_examples::offset_corpus::corpus(tol()).unwrap();
     let wavy = fixtures.iter().find(|f| f.name == "wavy_plate").unwrap();
-    let tw = thicken(&wavy.brep, 0.02, &ShellOptions::default(), tol()).unwrap();
+    let tw = thicken(&wavy.brep, 0.02, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&tw.brep), 0, "wavy plate arc thicken");
 
     let filleted = fixtures.iter().find(|f| f.name == "filleted_cube").unwrap();
@@ -262,15 +260,15 @@ fn arc_join_bodies_tessellate_watertight() {
     // PK-326: mixed-corner bodies (transversal connectors — ellipse
     // arcs at saddles, circle arcs at T-corners) weld closed too.
     let lb = fixtures.iter().find(|f| f.name == "l_bracket").unwrap();
-    let lo = offset_solid(&lb.brep, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let lo = offset_solid(&lb.brep, 0.1, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&lo.brep), 0, "l_bracket arc offset");
-    let li = offset_solid(&lb.brep, -0.1, &ShellOptions::default(), tol()).unwrap();
+    let li = offset_solid(&lb.brep, -0.1, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&li.brep), 0, "l_bracket arc erosion");
 
     let tr = fixtures.iter().find(|f| f.name == "thin_rib").unwrap();
-    let to = offset_solid(&tr.brep, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let to = offset_solid(&tr.brep, 0.1, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&to.brep), 0, "thin_rib arc offset");
-    let tt = thicken(&tr.brep, 0.02, &ShellOptions::default(), tol()).unwrap();
+    let tt = thicken(&tr.brep, 0.02, &ShellOptions::default()).unwrap();
     assert_eq!(open_mesh_edges(&tt.brep), 0, "thin_rib arc thicken");
 }
 
@@ -290,9 +288,7 @@ fn primitives_tessellate_watertight() {
         ("cube", cube.clone()),
         (
             "thickened cube",
-            thicken(&cube, 0.2, &ShellOptions::default(), tol())
-                .unwrap()
-                .brep,
+            thicken(&cube, 0.2, &ShellOptions::default()).unwrap().brep,
         ),
     ] {
         let open = open_mesh_edges(&brep);
@@ -341,7 +337,6 @@ fn shelled_bodies_tessellate_watertight() {
             &[top],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .unwrap()

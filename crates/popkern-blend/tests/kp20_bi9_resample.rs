@@ -11,7 +11,6 @@ use popkern_blend::{
     BlendResult, ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::edge_seam_certificate::{certify_edge_seam, seam_certify_options};
 use popkern_core::topology::{BRep, VertexHandle};
 
@@ -36,7 +35,7 @@ fn fillet(body: &BRep, vertex: VertexHandle, radii: &[f64]) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(body, &specs, &options, Tolerance::default(), None).expect("fillet")
+    fillet_edges(body, &specs, &options, None).expect("fillet")
 }
 
 /// Worst certified bounds `(g0, g1, g2)` over the cap's rim and spoke seams.

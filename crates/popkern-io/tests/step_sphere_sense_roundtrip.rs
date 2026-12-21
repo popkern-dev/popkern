@@ -15,7 +15,6 @@ use std::sync::Arc;
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument,
@@ -101,7 +100,6 @@ fn assert_sphere_faces_survive(name: &str, native: &BRep) {
 
 #[test]
 fn filleted_cube_corner_patches_round_trip_with_their_material_side() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
     let specs: Vec<FilletSpec> = cube
         .edges
@@ -111,7 +109,7 @@ fn filleted_cube_corner_patches_round_trip_with_their_material_side() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None)
+    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("all-edge fillet")
         .brep;
     assert_sphere_faces_survive("filleted cube", &filleted);

@@ -30,7 +30,7 @@ fn stud_thread_edges_lie_on_both_faces() {
         tip_chamfer: false,
         cosmetic_thread: false,
     };
-    let rod = match threaded_rod(&params, tolerance) {
+    let rod = match threaded_rod(&params) {
         Ok(r) => r,
         Err(e) => panic!("stud: {e}"),
     };

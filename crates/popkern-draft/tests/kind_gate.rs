@@ -2,12 +2,7 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_draft::{
@@ -42,7 +37,7 @@ fn a_draft_refuses_a_general_body() {
         },
         angle_variation: AngleVariation::Constant,
     };
-    let result = draft_faces(&body, &[spec], &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&body, &[spec], &DraftOptions::default(), None);
     assert!(
         matches!(
             result,

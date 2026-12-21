@@ -1,6 +1,5 @@
 use popkern_core::geometry::intersection::contact_classify::SurfaceContactKind;
 use popkern_core::geometry::{Point3, Transform3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::{BoolOperation, boolean_with_diagnostics};
@@ -14,7 +13,6 @@ fn cube(size: f64, at: (f64, f64, f64)) -> BRep {
 
 #[test]
 fn an_inscribed_ball_touches_each_face_at_its_middle() {
-    let tol = Tolerance::default();
     let ball = BRep::sphere(5.0)
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 5.0)))
         .expect("ball");
@@ -22,7 +20,6 @@ fn an_inscribed_ball_touches_each_face_at_its_middle() {
         BoolOperation::Intersection,
         &cube(10.0, (0.0, 0.0, 0.0)),
         &ball,
-        tol,
     )
     .expect("serves the ball");
     let mut at: Vec<Point3> = diag.contacts.iter().map(|c| c.location).collect();
@@ -52,7 +49,6 @@ fn crossing_cubes_touch_nowhere() {
         BoolOperation::Union,
         &cube(1.0, (0.0, 0.0, 0.0)),
         &cube(1.0, (0.5, 0.5, 0.5)),
-        Tolerance::default(),
     )
     .expect("unites");
     assert!(diag.contacts.is_empty(), "{:?}", diag.contacts);

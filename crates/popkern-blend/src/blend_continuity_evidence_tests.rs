@@ -6,7 +6,6 @@
 //! honesty rules for unmeasured seams.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn cube() -> BRep {
@@ -25,7 +24,6 @@ fn filleted_cube(radius: f64) -> (BRep, Vec<FaceHandle>) {
             radius: crate::FilletRadius::Constant(radius),
         }],
         &crate::FilletOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("single cube-edge fillet is the most-tested path in the kernel");

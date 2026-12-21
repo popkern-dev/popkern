@@ -1,9 +1,4 @@
 use super::*;
-use popkern_core::tolerance::Tolerance;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------
 // offset_solid — existing tests
@@ -12,7 +7,7 @@ fn tol() -> Tolerance {
 #[test]
 fn offset_cube_outward() {
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid(&brep, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid(&brep, 0.1, &ShellOptions::default()).unwrap();
     // Minkowski-faithful default (PK-325): the rounded box.
     assert_eq!(result.brep.faces.len(), 26);
     // Every corner-sphere vertex sits at an original corner
@@ -34,7 +29,7 @@ fn offset_cube_outward() {
 #[test]
 fn offset_cube_negative() {
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid(&brep, -0.1, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid(&brep, -0.1, &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
     // Negative distance shrinks the solid inward: corners move from
     // {0,1} to {0.1, 0.9}.
@@ -52,7 +47,7 @@ fn offset_cube_negative() {
 #[test]
 fn offset_empty_brep_errors() {
     let brep = BRep::new();
-    let result = offset_solid(&brep, 0.1, &ShellOptions::default(), tol());
+    let result = offset_solid(&brep, 0.1, &ShellOptions::default());
     assert!(matches!(result, Err(ShellError::NoFaces)));
 }
 
@@ -60,14 +55,8 @@ fn offset_empty_brep_errors() {
 fn offset_variable_produces_result() {
     let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
-    let result = offset_solid_variable(
-        &brep,
-        0.1,
-        &[(first_face, 0.2)],
-        &ShellOptions::default(),
-        tol(),
-    )
-    .unwrap();
+    let result =
+        offset_solid_variable(&brep, 0.1, &[(first_face, 0.2)], &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -78,7 +67,7 @@ fn offset_variable_produces_result() {
 #[test]
 fn variable_empty_brep_errors() {
     let brep = BRep::new();
-    let result = offset_solid_variable(&brep, 0.1, &[], &ShellOptions::default(), tol());
+    let result = offset_solid_variable(&brep, 0.1, &[], &ShellOptions::default());
     assert!(
         matches!(result, Err(ShellError::NoFaces)),
         "variable offset on empty BRep should return NoFaces"
@@ -90,9 +79,8 @@ fn variable_with_no_overrides_matches_uniform() {
     // offset_solid_variable with empty face_distances should behave
     // identically to offset_solid with the same default distance.
     let brep = BRep::unit_cube().unwrap();
-    let uniform = offset_solid(&brep, 0.15, &ShellOptions::default(), tol()).unwrap();
-    let variable =
-        offset_solid_variable(&brep, 0.15, &[], &ShellOptions::default(), tol()).unwrap();
+    let uniform = offset_solid(&brep, 0.15, &ShellOptions::default()).unwrap();
+    let variable = offset_solid_variable(&brep, 0.15, &[], &ShellOptions::default()).unwrap();
     assert_eq!(uniform.brep.faces.len(), variable.brep.faces.len());
     assert_eq!(uniform.brep.vertices.len(), variable.brep.vertices.len());
 }
@@ -100,7 +88,7 @@ fn variable_with_no_overrides_matches_uniform() {
 #[test]
 fn variable_negative_default_shrinks_inward() {
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid_variable(&brep, -0.1, &[], &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid_variable(&brep, -0.1, &[], &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
     // Negative default should shrink: corners at {0.1, 0.9}.
     for (_, v) in &result.brep.vertices {
@@ -121,15 +109,9 @@ fn variable_per_face_override_differs_from_default() {
     let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
 
-    let uniform = offset_solid(&brep, 0.1, &ShellOptions::default(), tol()).unwrap();
-    let variable = offset_solid_variable(
-        &brep,
-        0.1,
-        &[(first_face, 0.3)],
-        &ShellOptions::default(),
-        tol(),
-    )
-    .unwrap();
+    let uniform = offset_solid(&brep, 0.1, &ShellOptions::default()).unwrap();
+    let variable =
+        offset_solid_variable(&brep, 0.1, &[(first_face, 0.3)], &ShellOptions::default()).unwrap();
 
     // The uniform run serves the rounded box (arc default); the
     // variable run has no uniform rolling ball and contains to the
@@ -167,8 +149,7 @@ fn variable_multiple_overrides() {
     let brep = BRep::unit_cube().unwrap();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();
     let overrides = vec![(faces[0], 0.2), (faces[1], 0.05)];
-    let result =
-        offset_solid_variable(&brep, 0.1, &overrides, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid_variable(&brep, 0.1, &overrides, &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -177,14 +158,8 @@ fn variable_zero_default_with_overrides() {
     // Default distance is 0 — only faces with explicit overrides move.
     let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
-    let result = offset_solid_variable(
-        &brep,
-        0.0,
-        &[(first_face, 0.15)],
-        &ShellOptions::default(),
-        tol(),
-    )
-    .unwrap();
+    let result =
+        offset_solid_variable(&brep, 0.0, &[(first_face, 0.15)], &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -199,8 +174,7 @@ fn variable_preserves_face_count() {
         .enumerate()
         .map(|(i, &fh)| (fh, 0.05 + 0.02 * i as f64))
         .collect();
-    let result =
-        offset_solid_variable(&brep, 0.1, &overrides, &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid_variable(&brep, 0.1, &overrides, &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -210,14 +184,8 @@ fn variable_negative_override_with_positive_default() {
     // as its absolute value. Verify it doesn't error.
     let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
-    let result = offset_solid_variable(
-        &brep,
-        0.1,
-        &[(first_face, -0.2)],
-        &ShellOptions::default(),
-        tol(),
-    )
-    .unwrap();
+    let result =
+        offset_solid_variable(&brep, 0.1, &[(first_face, -0.2)], &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -231,7 +199,7 @@ fn variable_allow_partial_false_still_succeeds_on_cube() {
         allow_partial: false,
         ..ShellOptions::default()
     };
-    let result = offset_solid_variable(&brep, 0.1, &[(first_face, 0.2)], &opts, tol()).unwrap();
+    let result = offset_solid_variable(&brep, 0.1, &[(first_face, 0.2)], &opts).unwrap();
     assert_eq!(result.brep.faces.len(), 6);
 }
 
@@ -239,7 +207,7 @@ fn variable_allow_partial_false_still_succeeds_on_cube() {
 fn variable_small_offset_vertices_stay_close() {
     // A very small offset should produce vertices close to the original.
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid_variable(&brep, 0.01, &[], &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid_variable(&brep, 0.01, &[], &ShellOptions::default()).unwrap();
     for (_, v) in &result.brep.vertices {
         let coords = [v.position.x, v.position.y, v.position.z];
         for &c in &coords {
@@ -258,7 +226,7 @@ fn variable_small_offset_vertices_stay_close() {
 #[test]
 fn variable_result_has_no_warnings_on_clean_cube() {
     let brep = BRep::unit_cube().unwrap();
-    let result = offset_solid_variable(&brep, 0.1, &[], &ShellOptions::default(), tol()).unwrap();
+    let result = offset_solid_variable(&brep, 0.1, &[], &ShellOptions::default()).unwrap();
     assert!(
         result.warnings.is_empty(),
         "a clean cube offset should produce no warnings, got {} warnings",

@@ -70,7 +70,7 @@ fn moved(b: BRep, t: &Transform3) -> BRep {
 /// The box from `lo` with edge lengths `size`, as a frustum of two
 /// equal rectangles (a scaled unit cube would need a non-uniform scale,
 /// which `BRep::transform` refuses).
-fn box_at(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn box_at(lo: (f64, f64, f64), size: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let (x0, y0, z0) = lo;
     let (x1, y1, z1) = (x0 + size.0, y0 + size.1, z0 + size.2);
     let rect = |z: f64| {
@@ -81,7 +81,7 @@ fn box_at(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(x0, y1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(z0), &rect(z1), tol).expect("box")
+    BRep::polygon_frustum(&rect(z0), &rect(z1)).expect("box")
 }
 
 fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
@@ -453,7 +453,9 @@ pub fn placements() -> Vec<(&'static str, Transform3, f64)> {
             t(Transform3::translation(1234.5, -678.25, 910.125), 1.0),
         ),
         ("milli", t(Transform3::scale_uniform(1e-3), 1e-3)),
-        ("kilo", t(Transform3::scale_uniform(1e3), 1e3)),
+        // A part 2^10 larger at a resolution as much coarser (the run is
+        // under `resolution::with_scale`, the covariance probe).
+        ("kilo", t(Transform3::scale_uniform(1024.0), 1024.0)),
     ]
     .into_iter()
     .map(|(n, (p, s))| (n, p, s))

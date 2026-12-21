@@ -89,10 +89,10 @@ pub fn shell(
     removed_faces: &[FaceHandle],
     face_thicknesses: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let mut provenance = ShellProvenance::default();
         let mut result = shell_impl(
             brep,
@@ -157,10 +157,10 @@ pub fn shell_variable(
     direction: ShellDirection,
     removed_faces: &[FaceHandle],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let mut provenance = ShellProvenance::default();
         let mut result = shell_impl(
             brep,

@@ -13,7 +13,6 @@
 //! the feature-tree replay routes parameter edits through.
 
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::DraftError;
@@ -42,7 +41,6 @@ pub fn modify_draft_angle(
     new_angle: f64,
     pull_direction: Vec3,
     neutral: NeutralReference,
-    tolerance: Tolerance,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
         brep.require_kind("modify draft", &[popkern_core::topology::BodyKind::Solid])?;
@@ -83,7 +81,6 @@ pub fn modify_draft_angle(
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            tolerance,
             None,
         )
     })

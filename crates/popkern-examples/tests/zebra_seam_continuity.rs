@@ -35,7 +35,7 @@ fn top_edge(b: &BRep) -> popkern_core::topology::EdgeHandle {
 }
 
 fn body(continuity: Option<ContinuityLevel>) -> BRep {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
     let Some(continuity) = continuity else {
         return cube;
@@ -52,7 +52,6 @@ fn body(continuity: Option<ContinuityLevel>) -> BRep {
             radius: FilletRadius::Constant(0.3),
         }],
         &options,
-        tol,
         None,
     )
     .expect("fillet")

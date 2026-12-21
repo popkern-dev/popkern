@@ -17,7 +17,6 @@ use popkern_blend::{
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::healing::curvature::principal_curvatures;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 
 fn fillet_corner(
@@ -46,7 +45,7 @@ fn fillet_corner(
         ..Default::default()
     };
     let pre = body.faces.keys().collect();
-    let result = fillet_edges(body, &specs, &options, Tolerance::default(), None).expect("fillet");
+    let result = fillet_edges(body, &specs, &options, None).expect("fillet");
     (result, pre)
 }
 

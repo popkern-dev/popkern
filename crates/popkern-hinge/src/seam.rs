@@ -83,9 +83,9 @@ pub fn seam_hinge_component(
     seam: &Seam,
     params: &HingeParams,
     body: Option<&BRep>,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         seam.check()?;
         if let Some(body) = body {
             popkern_bool::require_operand_kind(

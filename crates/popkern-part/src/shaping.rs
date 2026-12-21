@@ -58,13 +58,7 @@ impl Part {
             // slot-interrupted chamfer shipped for months with 2 of 4
             // legs missing and no diagnostic).
             let mut skipped: Vec<String> = Vec::new();
-            let attempt = chamfer_edges(
-                self.brep(),
-                &specs,
-                &ChamferOptions::default(),
-                self.tolerance(),
-                None,
-            );
+            let attempt = chamfer_edges(self.brep(), &specs, &ChamferOptions::default(), None);
             let result = match attempt {
                 Ok(r) => r,
                 Err(popkern_blend::BlendError::PartialFailure { ref failures, .. })
@@ -84,17 +78,11 @@ impl Part {
                         .filter(|s| !failed.contains(&s.edge))
                         .cloned()
                         .collect();
-                    chamfer_edges(
-                        self.brep(),
-                        &surviving,
-                        &ChamferOptions::default(),
-                        self.tolerance(),
-                        None,
-                    )
-                    .map_err(|source| PartError::Blend {
-                        selection: selection.clone(),
-                        source,
-                    })?
+                    chamfer_edges(self.brep(), &surviving, &ChamferOptions::default(), None)
+                        .map_err(|source| PartError::Blend {
+                            selection: selection.clone(),
+                            source,
+                        })?
                 }
                 Err(source) => {
                     return Err(PartError::Blend {
@@ -211,7 +199,6 @@ impl Part {
                 self.brep(),
                 &specs,
                 &popkern_draft::DraftOptions::default(),
-                self.tolerance(),
                 None,
             )
             .map_err(|e| PartError::NotApplicable(format!("draft failed: {e}")))?;
@@ -281,7 +268,7 @@ impl Part {
                 radius_end: None,
                 attach: popkern_blend::FaceBlendAttach::TrimBoth,
             };
-            let result = popkern_blend::face_blend(self.brep(), &spec, self.tolerance())
+            let result = popkern_blend::face_blend(self.brep(), &spec)
                 .map_err(|e| PartError::NotApplicable(format!("face_blend failed: {e}")))?;
             let attached = result.attached.ok_or_else(|| {
                 PartError::NotApplicable(

@@ -78,7 +78,6 @@ fn knuckles_join_the_box_and_the_lid() {
         &seam,
         &params,
         Some(&box_),
-        tol(),
     )
     .expect("box knuckles");
     let b = seam_hinge_component(
@@ -87,7 +86,6 @@ fn knuckles_join_the_box_and_the_lid() {
         &seam,
         &params,
         Some(&lid),
-        tol(),
     )
     .expect("lid knuckles");
     for (name, before, after) in [("box", &box_, &a), ("lid", &lid, &b)] {
@@ -102,7 +100,6 @@ fn knuckles_join_the_box_and_the_lid() {
         &seam,
         &params,
         None,
-        tol(),
     );
     assert!(bad.is_err(), "a print-in-place seam hinge has no pin");
 }
@@ -118,7 +115,6 @@ fn a_thin_wall_is_refused() {
         popkern_bool::BoolOperation::Subtraction,
         outer,
         cavity,
-        tol(),
         None,
     )
     .expect("shell");
@@ -128,7 +124,6 @@ fn a_thin_wall_is_refused() {
         &seam,
         &params,
         Some(&shelled),
-        tol(),
     )
     .expect_err("thin wall");
     assert!(
@@ -167,7 +162,6 @@ fn the_lid_swings_back_until_it_meets_the_box_where_the_sections_say() {
         &seam,
         &params,
         Some(&box_),
-        tol(),
     )
     .expect("box knuckles");
     let b = seam_hinge_component(
@@ -176,7 +170,6 @@ fn the_lid_swings_back_until_it_meets_the_box_where_the_sections_say() {
         &seam,
         &params,
         Some(&lid),
-        tol(),
     )
     .expect("lid knuckles");
     // The pin axis: outward of the seam by the knuckle radius plus the
@@ -227,7 +220,6 @@ fn the_lid_swings_back_until_it_meets_the_box_where_the_sections_say() {
             popkern_bool::BoolOperation::Intersection,
             a.clone(),
             moved,
-            tol(),
             None,
         ) {
             Ok(x) => !x.faces.is_empty() && volume(&x) > 1e-6,

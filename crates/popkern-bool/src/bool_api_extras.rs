@@ -3,7 +3,7 @@
 //!
 //! Split out of `lib.rs` to keep the parent under the 500-line cap.
 
-use popkern_core::{tolerance::Tolerance, topology::BRep};
+use popkern_core::topology::BRep;
 
 use crate::error::{BoolDiagnostics, BoolError, BoolOperation};
 use crate::{boolean_ref, operation, provenance, validate};
@@ -28,9 +28,9 @@ pub fn boolean_with_remediation(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
 ) -> Result<(BRep, BoolDiagnostics), (BoolError, crate::error::Remediation)> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         // The straight-through pipeline: no perturbation retry (plan
         // Stage 7d), so the hint may recommend `boolean_with_perturbation`.
         let perturbation_attempted = false;
@@ -74,13 +74,13 @@ pub fn boolean_strict(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     check_self_intersection: bool,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         use crate::error::Severity;
 
-        let result = boolean_ref(op, a, b, tol, None)?;
+        let result = boolean_ref(op, a, b, None)?;
         let report = validate::post_check::post_check(&result, &tol, check_self_intersection);
 
         let errors: Vec<String> = report
@@ -107,10 +107,9 @@ pub fn boolean_with_provenance(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
 ) -> Result<(BRep, provenance::EntityMap), BoolError> {
     popkern_core::kept_report!({
-        let result = boolean_ref(op, a, b, tol, None)?;
+        let result = boolean_ref(op, a, b, None)?;
 
         // Build provenance by matching output faces to input faces via
         // centroid proximity. This is approximate but works for most cases.

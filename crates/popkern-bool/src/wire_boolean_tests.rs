@@ -5,15 +5,10 @@ use std::f64::consts::TAU;
 use popkern_core::constructors::BRepBuilder;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use super::boolean_with_wire;
 use crate::error::{BoolError, BoolOperation};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The polyline through `points` as a wire body.
 fn polyline(points: &[Point3]) -> BRep {
@@ -75,7 +70,7 @@ fn length(wire: &BRep) -> f64 {
 }
 
 fn run(op: BoolOperation, a: &BRep, b: &BRep) -> BRep {
-    boolean_with_wire(op, a, b, tol()).expect("wire boolean")
+    boolean_with_wire(op, a, b).expect("wire boolean")
 }
 
 #[test]
@@ -173,7 +168,7 @@ fn only_a_wire_and_a_solid_are_accepted() {
     let wire = polyline(&[Point3::new(-1.0, 1.0, 1.0), Point3::new(3.0, 1.0, 1.0)]);
     for (a, b) in [(&cube(), &cube()), (&wire, &wire)] {
         assert!(matches!(
-            boolean_with_wire(BoolOperation::Intersection, a, b, tol()),
+            boolean_with_wire(BoolOperation::Intersection, a, b),
             Err(BoolError::UnsupportedBodyKind { .. })
         ));
     }

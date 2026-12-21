@@ -18,7 +18,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -27,7 +27,7 @@ fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
 }
 
 /// The half ball `z >= 0` and the half ball `x >= 0` (its sphere turned
@@ -38,7 +38,6 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0), tol),
-        tol,
         None,
     )
     .expect("top half");
@@ -52,7 +51,6 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0), tol),
-        tol,
         None,
     )
     .expect("side half");
@@ -78,7 +76,7 @@ fn close(got: f64, want: f64) -> bool {
 fn the_union_is_three_quarters_of_the_ball() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
-    let body = boolean(BoolOperation::Union, top, side, tol, None).expect("serves");
+    let body = boolean(BoolOperation::Union, top, side, None).expect("serves");
     let (volume, area) = measures(&body, &tol);
     // Three quarters of the ball; three quarters of its sphere and two
     // half discs.

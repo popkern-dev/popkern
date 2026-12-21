@@ -1,4 +1,3 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::modify_chamfer_inplace::modify_chamfer_distance;
@@ -15,7 +14,6 @@ fn chamfered_cube(dist: f64) -> (BRep, popkern_core::topology::FaceHandle) {
             kind: ChamferKind::Equal(dist),
         }],
         &ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap()
@@ -52,9 +50,8 @@ fn chamfered_cube(dist: f64) -> (BRep, popkern_core::topology::FaceHandle) {
 #[test]
 fn equal_distance_change_matches_fresh_chamfer() {
     let (brep, face) = chamfered_cube(0.1);
-    let modified =
-        modify_chamfer_distance(&brep, face, ChamferKind::Equal(0.2), Tolerance::default())
-            .expect("in-place chamfer distance change serves");
+    let modified = modify_chamfer_distance(&brep, face, ChamferKind::Equal(0.2))
+        .expect("in-place chamfer distance change serves");
     modified.validate().expect("modified body validates");
 
     let (fresh, fresh_face) = chamfered_cube(0.2);
@@ -90,15 +87,9 @@ fn equal_distance_change_matches_fresh_chamfer() {
 fn distance_round_trip_restores_corners() {
     let (brep, face) = chamfered_cube(0.15);
     let bigger =
-        modify_chamfer_distance(&brep, face, ChamferKind::Equal(0.25), Tolerance::default())
-            .expect("grow serves");
-    let back = modify_chamfer_distance(
-        &bigger,
-        face,
-        ChamferKind::Equal(0.15),
-        Tolerance::default(),
-    )
-    .expect("shrink back serves");
+        modify_chamfer_distance(&brep, face, ChamferKind::Equal(0.25)).expect("grow serves");
+    let back = modify_chamfer_distance(&bigger, face, ChamferKind::Equal(0.15))
+        .expect("shrink back serves");
     let orig: Vec<_> = brep.face_outer_loop_positions(face);
     let restored: Vec<_> = back.face_outer_loop_positions(face);
     for (a, b) in orig.iter().zip(restored.iter()) {
@@ -122,7 +113,6 @@ fn fillet_face_declines_with_kind_reason() {
             radius: crate::FilletRadius::Constant(0.1),
         }],
         &crate::FilletOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap()
@@ -135,13 +125,8 @@ fn fillet_face_declines_with_kind_reason() {
                 .is_some_and(|b| b.kind == crate::identify::BlendKind::Fillet)
         })
         .expect("fillet face identifiable");
-    let err = modify_chamfer_distance(
-        &out,
-        fillet_face,
-        ChamferKind::Equal(0.2),
-        Tolerance::default(),
-    )
-    .expect_err("fillet face must decline");
+    let err = modify_chamfer_distance(&out, fillet_face, ChamferKind::Equal(0.2))
+        .expect_err("fillet face must decline");
     assert!(
         err.to_string().contains("Chamfer"),
         "decline names the accepted kind: {err}"
@@ -160,7 +145,6 @@ fn distance_angle_declines_named() {
             distance: 0.2,
             angle: 0.5,
         },
-        Tolerance::default(),
     )
     .expect_err("DistanceAngle declines");
     assert!(err.to_string().contains("chamfer_edges"), "{err}");

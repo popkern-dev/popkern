@@ -23,7 +23,6 @@ use std::f64::consts::PI;
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Transform3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn turned() -> Transform3 {
@@ -38,7 +37,6 @@ fn turned() -> Transform3 {
 /// The plate less the dimple, the cone turned `self_turn` about its
 /// axis, both placed by `place` at `scale`: the dimpled plate's volume.
 fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
-    let base = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(0.0, 0.0, z),
@@ -47,7 +45,7 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
             Point3::new(0.0, 20.0, z),
         ]
     };
-    let plate = BRep::polygon_frustum(&rect(0.0), &rect(5.0), base).expect("plate");
+    let plate = BRep::polygon_frustum(&rect(0.0), &rect(5.0)).expect("plate");
     let pivot = Point3::new(16.0, 10.0, 5.0);
     let cone = BRep::cone(4.0, 4.0)
         .and_then(|c| c.transform(&Transform3::rotation_x(PI)))
@@ -59,17 +57,19 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
             )
         })
         .expect("cone");
-    let tol = base.with_linear(base.linear() * scale.max(1.0));
-    let body = boolean(
-        BoolOperation::Subtraction,
+    let (plate, cone) = (
         plate.transform(&place).expect("place"),
         cone.transform(&place).expect("place"),
-        tol,
-        None,
-    )
-    .expect("serves");
-    assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let v = popkern_measure::body_volume(&body).expect("volume");
+    );
+    // A larger part reads a resolution as much coarser: the covariance
+    // probe (a body has no resolution of its own, FD3).
+    let probe = scale.max(1.0).log2().round() as i32;
+    let (defects, v) = popkern_core::resolution::with_scale(probe, || {
+        let body = boolean(BoolOperation::Subtraction, plate, cone, None).expect("serves");
+        let v = popkern_measure::body_volume(&body).expect("volume");
+        (body.validate_all(), v)
+    });
+    assert!(defects.is_empty(), "{defects:?}");
     let want = (2000.0 - 64.0 * PI / 3.0) * scale.powi(3);
     assert!((v - want).abs() < 1e-6 * want, "volume {v} for {want}");
 }
@@ -90,5 +90,5 @@ fn a_rim_closing_short_of_the_touch_keeps_its_whole_loop() {
 #[test]
 #[ignore = "known gap: PK-1428 the turned cone dimple self-intersects at the 1e-8 resolution"]
 fn a_kilometre_rim_touching_the_edge_is_refined_onto_the_touch() {
-    assert_dimple_cuts(PI, Transform3::scale_uniform(1e3), 1e3);
+    assert_dimple_cuts(PI, Transform3::scale_uniform(1024.0), 1024.0);
 }

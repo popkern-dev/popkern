@@ -14,7 +14,6 @@ use crate::{BoolError, BoolOperation, boolean};
 /// the box's top at (6, 5, 10); `turned` turns the ball about its
 /// centre, so no vertex of it lies near the touch.
 fn box_and_holder(turned: bool) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let rect: Vec<Point3> = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
         .iter()
         .map(|&(x, y)| Point3::new(x, y, 0.0))
@@ -43,7 +42,7 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
             Transform3::rotation_around_axis(centre, Vec3::new(1.0, 2.0, 3.0), 0.7).expect("axis");
         ball = ball.transform(&turn).expect("turned");
     }
-    let holder = boolean(BoolOperation::Union, c, ball, tol, None).expect("the roof holds it");
+    let holder = boolean(BoolOperation::Union, c, ball, None).expect("the roof holds it");
     (block, holder)
 }
 
@@ -76,7 +75,7 @@ fn a_touch_on_no_record_is_a_contact_vertex_of_the_result() {
         let isolated = table.isolated_contacts((&block, &holder), tol.linear());
         assert_eq!(isolated.len(), 1, "turned {turned}");
         // The decline names the candidate's vertex.
-        match boolean(BoolOperation::Union, block, holder, tol, None) {
+        match boolean(BoolOperation::Union, block, holder, None) {
             Err(BoolError::NonManifoldResult { contacts }) => {
                 assert!(
                     contacts

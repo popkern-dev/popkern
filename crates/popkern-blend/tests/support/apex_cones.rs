@@ -4,7 +4,6 @@
 
 use super::chamfer_fixtures::{p, prism, rect};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// The half-space `(x − a) · n ≤ 0` as a box with one face on the plane.
@@ -33,8 +32,7 @@ pub(crate) fn cone(faces: &[(f64, f64)]) -> BRep {
     for &(az, el) in faces {
         let (az, el) = (az.to_radians(), el.to_radians());
         let n = Vec3::new(el.cos() * az.cos(), el.cos() * az.sin(), el.sin());
-        body = popkern_bool::intersection(body, half_space(a, n, 6.0), Tolerance::default(), None)
-            .expect("cone cut");
+        body = popkern_bool::intersection(body, half_space(a, n, 6.0), None).expect("cone cut");
     }
     body
 }

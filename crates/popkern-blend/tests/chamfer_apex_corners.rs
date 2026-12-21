@@ -32,7 +32,6 @@ use chamfer_fixtures::*;
 use popkern_blend::{BlendResult, ChamferKind, ChamferOptions, ChamferSpec, chamfer_edges};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn chamfer_report(body: &BRep, edges: &[(Point3, Point3)], d: f64) -> BlendResult {
@@ -43,14 +42,8 @@ fn chamfer_report(body: &BRep, edges: &[(Point3, Point3)], d: f64) -> BlendResul
             kind: ChamferKind::Equal(d),
         })
         .collect();
-    chamfer_edges(
-        body,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .unwrap_or_else(|e| panic!("declined: {e}"))
+    chamfer_edges(body, &specs, &ChamferOptions::default(), None)
+        .unwrap_or_else(|e| panic!("declined: {e}"))
 }
 
 /// Chamfer `selection` of the apex edges of `body`: exact, and settled

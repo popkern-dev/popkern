@@ -4,7 +4,6 @@
 # "operation linear" sites carry the larger of the operands' body
 # tolerances (PK-1180) into a predicate taking a Tolerance; they become
 # the resolution itself when bodies lose their tolerance (stage S4).
-crates/popkern-assembly/src/interference.rs 1 an interference clearance (a modelling length, renamed a clearance in S4) handed to the intersection as its reach
 crates/popkern-assembly/src/interference_contact.rs 1 an interference clearance (as interference.rs) for the contact reading
 crates/popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_inner.rs 1 the cap fit's own tolerance handed to the chart service's collapsed-row query
 crates/popkern-blend/src/types.rs 2 soft supports: the operation's relaxed support band (linear and angular times the soft-support factor), a declared option with its warning
