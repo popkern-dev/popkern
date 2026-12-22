@@ -45,6 +45,7 @@ pub mod coherence;
 pub use coherence::{
     CoherenceReport, CoherenceValidationScope, L2Disagreement, PendingCoherenceMarker,
 };
+mod brep_extent;
 mod brep_face_use_trim_storage;
 mod brep_loop_sampling;
 mod brep_mirror_loops;

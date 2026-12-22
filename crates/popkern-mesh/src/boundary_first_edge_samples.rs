@@ -326,12 +326,15 @@ pub(super) fn refine_boundary_uv(
         }
     }
     let mut residual = surface.point_at(uu, vv).distance_to(target);
-    let scale = samples
+    // A thousandth of the edge's reach from its start (its ends' distance
+    // is nothing for a closed edge).
+    let start = samples.points.first()?;
+    let reach = samples
         .points
-        .first()?
-        .distance_to(samples.points.last()?)
-        .max(1e-9 * popkern_core::tuned_scale());
-    let gate = 1.0e-3 * scale.max(1.0);
+        .iter()
+        .map(|p| p.distance_to(start))
+        .fold(1e-9 * popkern_core::tuned_scale(), f64::max);
+    let gate = 1.0e-3 * reach;
     if residual > gate {
         if let Some((gu, gv)) =
             popkern_core::geometry::uv_projection::project_point_to_uv(surface, target)

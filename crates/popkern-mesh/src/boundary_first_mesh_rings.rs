@@ -386,7 +386,7 @@ pub(super) fn mesh_rings(
                 let seg_len = ((pb.0 - pa.0).powi(2) + (pb.1 - pa.1).powi(2)).sqrt();
                 let conforming = nearest
                     .filter(|(_, d, t)| {
-                        *d < 1e-6 * seg_len.max(1.0) && *t > 1e-6 && *t < 1.0 - 1e-6
+                        *d < (1e-6 * seg_len).max(1e-9) && *t > 1e-6 && *t < 1.0 - 1e-6
                     })
                     .map(|(_, _, t)| t);
                 let f = match conforming {

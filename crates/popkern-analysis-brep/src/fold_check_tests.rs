@@ -1,9 +1,9 @@
-use popkern_core::geometry::Vec3;
+use popkern_core::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
 
 use super::*;
 
-/// A latitude-longitude unit sphere, outward triangles (none at the
+/// A latitude-longitude sphere of radius 1 mm, outward triangles (none at the
 /// poles' degenerate fans).
 fn sphere_mesh(n: usize) -> (Vec<[f64; 3]>, Vec<[u32; 3]>) {
     let mut vertices = Vec::new();
@@ -50,7 +50,8 @@ fn flipped_triangles_are_folded_and_far_projections_are_not_counted() {
         FaceId(0),
         SurfaceGeometry::Sphere {
             center: Point3::new(0.0, 0.0, 0.0),
-            radius: 1.0,
+            // The 1 mm ball the mesh is of, in the kernel's metres.
+            radius: 1.0e-3,
             axis: Vec3::new(0.0, 0.0, 1.0),
         },
     )]

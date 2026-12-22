@@ -445,7 +445,8 @@ impl Model {
 
     /// Gate: the active body tessellates watertight.
     pub fn assert_watertight(&mut self) -> Result<(), ScriptError> {
-        let open_edges = self.to_part()?.open_edge_count()?;
+        let options = self.display_tessellation();
+        let open_edges = self.to_part()?.open_edge_count_at(&options)?;
         if open_edges > 0 {
             return Err(ScriptError::NotWatertight { open_edges });
         }

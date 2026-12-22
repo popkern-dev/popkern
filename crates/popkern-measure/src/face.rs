@@ -31,6 +31,15 @@ fn measuring_mesh(
         .ok_or_else(|| MeasureError::TessellationFailed("face not meshed".into()))
 }
 
+/// The chord a face is measured at: a ten-thousandth of its extent,
+/// whatever its size (never under the resolution).
+fn measuring_chord(brep: &BRep, face: FaceHandle, tolerance: &Tolerance) -> f64 {
+    let extent = brep
+        .face_extent_box(face)
+        .map_or(0.0, |b| b.min.distance_to(&b.max));
+    (1e-4 * extent).max(tolerance.linear())
+}
+
 /// Compute face area by tessellating and summing triangle areas.
 fn tessellate_area(
     brep: &BRep,
@@ -38,10 +47,7 @@ fn tessellate_area(
     tolerance: &Tolerance,
 ) -> Result<f64, MeasureError> {
     let opts = TessellationOptions {
-        chord_height: tolerance.linear().max(1e-4).max(
-            1e-4 * crate::body_origin::face_vertex_diagonal(brep, face)
-                / crate::body_origin::TUNED_EXTENT,
-        ),
+        chord_height: measuring_chord(brep, face, tolerance),
         ..TessellationOptions::default()
     };
     let face_mesh = measuring_mesh(brep, face, &opts)?;
@@ -331,10 +337,7 @@ pub fn face_centroid(brep: &BRep, face: FaceHandle) -> Result<Point3, MeasureErr
         .ok_or_else(|| MeasureError::InvalidHandle("face".into()))?;
 
     let opts = TessellationOptions {
-        chord_height: tolerance.linear().max(1e-4).max(
-            1e-4 * crate::body_origin::face_vertex_diagonal(brep, face)
-                / crate::body_origin::TUNED_EXTENT,
-        ),
+        chord_height: measuring_chord(brep, face, tolerance),
         ..TessellationOptions::default()
     };
     let face_mesh = measuring_mesh(brep, face, &opts)?;

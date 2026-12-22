@@ -9,7 +9,6 @@ use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-use popkern_mesh::TessellationOptions;
 
 use super::*;
 
@@ -20,14 +19,24 @@ fn provenance() -> Provenance {
     }
 }
 
+/// The model of `breps`, authored in millimetres and held in metres.
 fn model(breps: &[BRep]) -> AnalysisModel {
     model_from_breps(
-        breps,
-        &TessellationOptions::display(),
+        &in_metres(breps),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         provenance(),
     )
     .unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// `breps`, authored in millimetres, as the kernel holds them.
+fn in_metres(breps: &[BRep]) -> Vec<BRep> {
+    let scale = Transform3::scale_uniform(1.0 / MM_PER_KERNEL_UNIT);
+    breps
+        .iter()
+        .map(|b| b.transform(&scale).expect("scale"))
+        .collect()
 }
 
 /// Volume enclosed by a solid's welded mesh (positive when outward).
@@ -137,8 +146,8 @@ fn named_faces_carry_the_namer_and_map_back_to_their_source() {
         .expect("cylinder");
     let breps = [cube, cylinder];
     let named = model_from_breps_named(
-        &breps,
-        &TessellationOptions::display(),
+        &in_metres(&breps),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         provenance(),
         &|brep, face| (brep == 0).then(|| format!("cube.{face:?}")),
@@ -164,4 +173,76 @@ fn named_faces_carry_the_namer_and_map_back_to_their_source() {
         face.name = None;
     }
     assert_eq!(model(&breps), unnamed);
+}
+
+/// The one crossing (FD3): a body in metres reads in millimetres in
+/// every length, area and volume the model holds. A surface left in
+/// metres would sit a thousand times nearer the origin than its mesh.
+#[test]
+fn every_measure_of_the_model_is_in_millimetres() {
+    use std::f64::consts::PI;
+    let at = |b: BRep| {
+        b.transform(&Transform3::translation(0.010, 0.020, 0.030))
+            .expect("place")
+    };
+    let bodies = [
+        at(BRep::cylinder(0.004, 0.012).expect("cylinder")),
+        at(BRep::cone(0.004, 0.012).expect("cone")),
+        at(BRep::sphere(0.005).expect("sphere")),
+        at(BRep::torus(0.006, 0.002).expect("torus")),
+    ];
+    let m = model_from_breps(
+        &bodies,
+        &analysis_tessellation(),
+        &FeatureTolerances::default(),
+        provenance(),
+    )
+    .expect("model");
+    assert!((m.chord_tolerance - 0.005).abs() < 1e-12);
+    let near = |got: f64, want: f64| (got - want).abs() <= 1e-9 * want.abs();
+    let volumes = [
+        PI * 16.0 * 12.0,
+        PI * 16.0 * 12.0 / 3.0,
+        4.0 / 3.0 * PI * 125.0,
+        2.0 * PI * PI * 6.0 * 4.0,
+    ];
+    for (i, want) in volumes.into_iter().enumerate() {
+        let exact = m.solids[i].exact_volume.expect("volume");
+        assert!(near(exact, want), "body {i}: {exact} vs {want}");
+        let meshed = mesh_volume(&m, i);
+        assert!((meshed - want).abs() < 0.01 * want, "body {i}: {meshed}");
+    }
+    let mut seen = [0usize; 4];
+    for face in &m.faces {
+        match face.surface {
+            Surface::Cylinder { origin, radius, .. } => {
+                seen[0] += 1;
+                assert!(near(radius, 4.0) && near(origin[0], 10.0) && near(origin[1], 20.0));
+                let area = face.exact_area.expect("wall area");
+                assert!(near(area, 2.0 * PI * 4.0 * 12.0), "{area}");
+            }
+            Surface::Cone { apex, .. } => {
+                seen[1] += 1;
+                assert!(near(apex[0], 10.0) && near(apex[1], 20.0) && apex[2] >= 30.0 - 1e-9);
+            }
+            Surface::Sphere { centre, radius } => {
+                seen[2] += 1;
+                assert!(near(radius, 5.0) && near(centre[2], 30.0));
+            }
+            Surface::Torus {
+                major_radius,
+                minor_radius,
+                ..
+            } => {
+                seen[3] += 1;
+                assert!(near(major_radius, 6.0) && near(minor_radius, 2.0));
+            }
+            _ => {}
+        }
+        // A curved face's projections land on its surface: a unit left
+        // behind would project every centroid too far to count, and read
+        // no fold where the check never looked (`fold_check_tests`).
+        assert!(face.folded_area.unwrap_or(0.0) < 1e-9, "{face:?}");
+    }
+    assert!(seen.iter().all(|&n| n > 0), "{seen:?}");
 }

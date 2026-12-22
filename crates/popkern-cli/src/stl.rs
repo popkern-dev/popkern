@@ -66,15 +66,19 @@ fn signed_volume(mesh: &TriMesh) -> f64 {
         .sum()
 }
 
-/// The world-space facets of `bodies`, each oriented outward.
-fn facets(bodies: &[Placed<'_>]) -> Vec<[Point3; 3]> {
+/// The world-space facets of `bodies`, each oriented outward, in a unit
+/// `per_metre` to the kernel's metre.
+fn facets(bodies: &[Placed<'_>], per_metre: f64) -> Vec<[Point3; 3]> {
     let mut out = Vec::new();
     for body in bodies {
         let inward = signed_volume(body.mesh) < 0.0;
         let mirrored = determinant(&body.placement) < 0.0;
         let flip = inward != mirrored;
         for &[a, b, c] in &body.mesh.triangles {
-            let p = |i: usize| apply(&body.placement, body.mesh.vertices[i].position);
+            let p = |i: usize| {
+                let q = apply(&body.placement, body.mesh.vertices[i].position);
+                Point3::new(q.x * per_metre, q.y * per_metre, q.z * per_metre)
+            };
             out.push(if flip {
                 [p(a), p(c), p(b)]
             } else {
@@ -134,8 +138,8 @@ fn census(facets: &[[Point3; 3]]) -> (usize, f64) {
     (popkern_mesh::welded_open_edges(&mesh), volume)
 }
 
-/// The tessellation an `--stl` export uses: the display preset unless
-/// `chord` (document units) or `angle_deg` refine it.
+/// The tessellation an `--stl` export uses, its chord in document units:
+/// the display preset unless `chord` or `angle_deg` refine it.
 pub fn options(chord: Option<f64>, angle_deg: Option<f64>) -> TessellationOptions {
     let mut options = TessellationOptions::display();
     if let Some(chord) = chord {
@@ -147,7 +151,9 @@ pub fn options(chord: Option<f64>, angle_deg: Option<f64>) -> TessellationOption
     options
 }
 
-/// Binary STL of every visible body of `document`.
+/// Binary STL of every visible body of `document`, tessellated with
+/// `options` (its chord in document units) and written in the document's
+/// unit.
 ///
 /// # Errors
 ///
@@ -162,8 +168,12 @@ pub fn document_stl(
         [0.0, 0.0, 1.0, 0.0],
         [0.0, 0.0, 0.0, 1.0],
     ];
+    // The kernel holds metres; STL carries no unit, so its numbers are
+    // the document's.
+    let metres_per_unit = document.length_unit().to_si(1.0);
+    let options = options.clone().in_length_unit(metres_per_unit);
     let tessellate = |brep: &popkern_core::topology::BRep| {
-        popkern_mesh::tessellate(brep, options).map_err(|e| format!("tessellation failed: {e}"))
+        popkern_mesh::tessellate(brep, &options).map_err(|e| format!("tessellation failed: {e}"))
     };
     let (meshes, rows): (Vec<TriMesh>, Vec<(usize, Placement)>) = match document {
         Document::Part(_) => {
@@ -208,7 +218,7 @@ pub fn document_stl(
             placement,
         })
         .collect();
-    let facets = facets(&placed);
+    let facets = facets(&placed, 1.0 / metres_per_unit);
     let (open_edges, volume) = census(&facets);
     Ok((
         encode(&facets),

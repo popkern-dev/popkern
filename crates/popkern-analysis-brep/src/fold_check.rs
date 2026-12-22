@@ -7,14 +7,16 @@
 //! face's minority sense covers is the folded area. A projection that
 //! lands more than `max_distance` from the centroid found another part
 //! of the surface (a helix's next turn: 72% of coil_spring's triangles)
-//! and is not counted.
+//! and is not counted. The mesh is in the model's millimetres, the
+//! surfaces in the kernel's metres.
 
 use std::collections::BTreeMap;
 
 use popkern_analysis::FaceId;
-use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::project_point_to_uv;
+
+use crate::adapter::{kernel_point, point_in_mm};
 
 /// A triangle agrees with the surface when the cosine between its
 /// normal and the exact normal is above this, and opposes it below the
@@ -22,7 +24,8 @@ use popkern_core::geometry::uv_projection::project_point_to_uv;
 const SENSE_COS: f64 = 0.5;
 
 /// Folded area per face of `geometry` (the minority-sense area of its
-/// triangles whose projection lands within `max_distance`).
+/// triangles whose projection lands within `max_distance`, all in
+/// millimetres).
 pub(crate) fn folded_areas(
     geometry: &BTreeMap<FaceId, SurfaceGeometry>,
     vertices: &[[f64; 3]],
@@ -52,12 +55,12 @@ pub(crate) fn folded_areas(
             continue;
         }
         let centroid = [0, 1, 2].map(|k| (a[k] + b[k] + c[k]) / 3.0);
-        let p = Point3::new(centroid[0], centroid[1], centroid[2]);
+        let p = kernel_point(centroid);
         let Some((pu, pv)) = project_point_to_uv(g, &p) else {
             continue;
         };
-        let q = g.point_at(pu, pv);
-        let d = [q.x - p.x, q.y - p.y, q.z - p.z];
+        let q = point_in_mm(g.point_at(pu, pv));
+        let d = [0, 1, 2].map(|k| q[k] - centroid[k]);
         if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() > max_distance {
             continue;
         }

@@ -17,7 +17,6 @@
 //! rather than falling back to separate bodies, whose answer would be a
 //! different physical model from the one asked for.
 
-use popkern_core::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use popkern_bool::{BoolOptions, NonManifoldPolicy, SetExpr, partition};
@@ -25,6 +24,7 @@ use popkern_core::topology::BRep;
 
 use popkern_analysis::SolidId;
 use popkern_analysis::contact::ContactPatch;
+use popkern_analysis_brep::{MM_PER_KERNEL_UNIT, analysis_tessellation, point_in_mm};
 
 use crate::step_model::PlacedBody;
 
@@ -137,12 +137,6 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
             patches: Vec::new(),
         });
     }
-    // The loosest body tolerance: what every body's geometry is good to.
-    let _tolerance = solids
-        .iter()
-        .map(|_s| Tolerance::default())
-        .max_by(|a, b| a.linear().total_cmp(&b.linear()))
-        .unwrap_or_default();
     let refs: Vec<&BRep> = solids.iter().map(|s| &s.brep).collect();
     let complex = partition(&refs).map_err(kernel)?;
     for region in complex.regions() {
@@ -170,7 +164,8 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
         for face in interface.patch.faces.keys() {
             area += popkern_measure::face_area(&interface.patch, face).map_err(kernel)?;
         }
-        *shared.entry((a.min(b), a.max(b))).or_default() += area;
+        *shared.entry((a.min(b), a.max(b))).or_default() +=
+            area * MM_PER_KERNEL_UNIT * MM_PER_KERNEL_UNIT;
         if contacts {
             patches.push(contact_patch(&interface.patch, (a, b))?);
         }
@@ -234,10 +229,9 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
 
 /// `patch` (wound in the first body's sense) as the solver's contact
 /// between bodies `a` and `b`: its triangles, each wound with the mesh
-/// normals there (the face's outward sense, out of `a`).
+/// normals there (the face's outward sense, out of `a`), in millimetres.
 fn contact_patch(patch: &BRep, (a, b): (usize, usize)) -> Result<ContactPatch, BondError> {
-    let mesh = popkern_mesh::tessellate(patch, &popkern_mesh::TessellationOptions::display())
-        .map_err(kernel)?;
+    let mesh = popkern_mesh::tessellate(patch, &analysis_tessellation()).map_err(kernel)?;
     let at = |i: usize| mesh.vertices[i].position;
     let triangles = mesh
         .triangles
@@ -254,7 +248,7 @@ fn contact_patch(patch: &BRep, (a, b): (usize, usize)) -> Result<ContactPatch, B
             } else {
                 [p, q, r]
             };
-            corners.map(|c| [c.x, c.y, c.z])
+            corners.map(point_in_mm)
         })
         .collect();
     Ok(ContactPatch {

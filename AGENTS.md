@@ -577,8 +577,8 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   graph's snap and the assembler's coincident-span band are the reach
   (a record's band plus its fit deviation). An entity's own tolerance
   widens it only past the reach (PK-1180; a boolean stamps nothing it
-  did not touch, an operand coarser than the operation entering with
-  its defaults made explicit, `BRep::keep_effective_tolerances_at`); a
+  did not touch, a stored body of a coarser tolerance loading with
+  its defaults made explicit, `BRep::stamp_defaults_at`); a
   candidate lies on a record's interior, and two records meet, within
   the reach plus the records' fit deviation; a clip's uv boundary
   crossing is one only where the curves come within the reach in
@@ -747,7 +747,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   counting only a stamp past the reach: an unstamped edge is precise), an
   edge's tube its distance to each fin image (vertex ≥ edge); faces
   carry none (`docs/decisions/2026-12-09-tolerance-ordering.md`).
-  `None` reads the body's linear tolerance. One measure
+  `None` reads the kernel's resolution (a body has none of its own). One measure
   (`topology/tolerance_measure.rs`: fin deviation, the larger one-sided
   point-set distance between the curve and the fin's image, screened at
   matched fractions at least two per knot span of the curve or pcurve
@@ -766,9 +766,9 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   one writer (`topology/tolerance_policy*`:
   producers report what they touched in `Touched`, `settle_tolerances`
   stamps; `structural_tolerance_writers` forbids writes elsewhere). An
-  operation stamps nothing it did not touch; an operand coarser than the
-  operation enters with its defaults explicit
-  (`keep_effective_tolerances_at`); a boolean's carried edges are compared with
+  operation stamps nothing it did not touch; a stored body of a coarser
+  tolerance loads with its defaults explicit
+  (`stamp_defaults_at`); a boolean's carried edges are compared with
   their operand sources once where the assembly finishes
   (`Carried::mark_finished`, `BRep::edge_equals`: curve, ends, fin
   pcurves on the same surfaces) and every later write is read from the
@@ -902,8 +902,12 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   documents scale their raw lengths 1e-3 on load and the report says
   so. Model extent is to be bounded by `SIZE_BOX_HALF` (500 m, a typed
   rejection from FD3's size-box stage). The analysis
-  adapter's model is millimetres: callers cross with
-  `step_model::in_millimetres`. A scene that differs between
+  adapter is the one crossing into millimetres (`MM_PER_KERNEL_UNIT`,
+  popkern-analysis-brep): callers hand it metre bodies. Display meshes
+  take their chord from the document's unit
+  (`Model::display_tessellation`) or, for a body alone, its extent
+  (`TessellationOptions::display_of`); measures take theirs from the
+  body's or face's extent, never an absolute length. A scene that differs between
   `CORPUS_SCALE_EXP` (scene and resolution scaled) and unscaled is an
   absolute length constant; `CORPUS_SIZE_EXP` scales the scene alone (a
   part at another size, the resolution fixed). Design and log:

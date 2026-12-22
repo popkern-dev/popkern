@@ -141,7 +141,14 @@ pub(crate) fn mesh_bodies(
             let entity = brep.name_pool.get(name)?;
             model.spell_entity(entity).ok()
         };
-        match body_mesh(&brep, body.id.0 as u64, label, label_face, purpose) {
+        match body_mesh(
+            &brep,
+            body.id.0 as u64,
+            label,
+            label_face,
+            purpose,
+            model.display_tessellation(),
+        ) {
             Ok(mut mesh) => {
                 mesh.appearance = model.appearance();
                 bodies.push(mesh);

@@ -5,7 +5,8 @@
 //! body (popkern live's display tessellation), its faces addressed by
 //! id, so the setup is built here rather than parsed: supports, loads
 //! and kept faces are BRep face handles the caller resolved from stable
-//! names. Lengths cross into the solver in millimetres (`mm_per_unit`)
+//! names. Lengths cross into the solver in millimetres (the
+//! adapter's crossing)
 //! and the body comes back in the design space's units.
 
 use std::ops::ControlFlow;
@@ -18,12 +19,11 @@ use popkern_analysis::structural::generative::body::design_model;
 use popkern_analysis::structural::generative::{Design, Progress};
 use popkern_analysis::{AnalysisError, Degeneracy};
 use popkern_analysis_brep::{
-    FeatureTolerances, NamedModel, Resolution, model_from_breps_named, resolve_faces,
+    FeatureTolerances, MM_PER_KERNEL_UNIT, NamedModel, Resolution, analysis_tessellation,
+    model_from_breps_named, resolve_faces,
 };
-use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-use popkern_mesh::TessellationOptions;
 
 use crate::facet::{FacetError, FacetOptions, FacetStats, facet};
 pub use crate::request::{GenerativeRequest, LoadGroup, SupportGroup};
@@ -140,7 +140,7 @@ pub struct Prepared {
     pub resolution: Resolution,
 }
 
-/// Meshes `space` (in millimetres) and builds `request`'s setup on it.
+/// Meshes `space` in the solver's millimetres and builds `request`'s setup on it.
 ///
 /// # Errors
 ///
@@ -148,17 +148,9 @@ pub struct Prepared {
 /// cannot mesh, a face not on the design space.
 pub fn prepare(space: &BRep, request: &GenerativeRequest) -> Result<Prepared, GenerativeError> {
     request.check()?;
-    let mm = request.mm_per_unit;
-    let in_mm = if mm == 1.0 {
-        space.clone()
-    } else {
-        space
-            .transform(&Transform3::scale_uniform(mm))
-            .map_err(|e| GenerativeError::Model(e.to_string()))?
-    };
     let named = model_from_breps_named(
-        std::slice::from_ref(&in_mm),
-        &TessellationOptions::display(),
+        std::slice::from_ref(space),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         Provenance::Popkern {
             document: "generative design space".into(),
@@ -196,11 +188,10 @@ pub(crate) struct Solved {
     pub history: Option<crate::history::DesignHistory>,
 }
 
-/// Optimises `prepared`, then facets the design's body in the design
-/// space's units (`mm_per_unit`, `tolerance`).
+/// Optimises `prepared`, then facets the design's body in the kernel's
+/// metres at `tolerance`.
 pub(crate) fn solve(
     prepared: &Prepared,
-    mm_per_unit: f64,
     tolerance: Tolerance,
     observer: &mut dyn FnMut(Progress<'_>) -> ControlFlow<()>,
 ) -> Result<(Solved, Design), GenerativeError> {
@@ -231,7 +222,7 @@ pub(crate) fn solve(
             other => (other?.0, None),
         };
     drop(recording);
-    let history = recorder.finish(&design, model, mm_per_unit);
+    let history = recorder.finish(&design, model);
     let closing = crate::surface::body_surface(&design);
     let surface = &closing.mesh;
     let body = design_model(model, surface, design.cell_size);
@@ -272,7 +263,7 @@ pub(crate) fn solve(
     let vertices: Vec<[f64; 3]> = surface
         .vertices
         .iter()
-        .map(|p| p.map(|x| x / mm_per_unit))
+        .map(|p| p.map(|x| x / MM_PER_KERNEL_UNIT))
         .collect();
     let faceted = facet(
         &vertices,
@@ -287,7 +278,7 @@ pub(crate) fn solve(
         .map(|&o| (o < faces).then_some(o))
         .collect();
     let space_volume: f64 = design.entries.iter().map(|e| e.volume).sum();
-    let mm3 = mm_per_unit * mm_per_unit * mm_per_unit;
+    let mm3 = MM_PER_KERNEL_UNIT.powi(3);
     let report = GenerativeReport {
         compliance_nmm: design.compliance,
         volume_fraction: design.volume_fraction,
@@ -363,13 +354,8 @@ pub fn generate(
     observer: &mut dyn FnMut(Progress<'_>) -> ControlFlow<()>,
 ) -> Result<(GenerativeResult, Design), GenerativeError> {
     let prepared = prepare(space, request)?;
-    let id = crate::cache::design_id(crate::cache::key(&prepared, request, space));
-    let (solved, design) = solve(
-        &prepared,
-        request.mm_per_unit,
-        Tolerance::default(),
-        observer,
-    )?;
+    let id = crate::cache::design_id(crate::cache::key(&prepared));
+    let (solved, design) = solve(&prepared, Tolerance::default(), observer)?;
     Ok((
         GenerativeResult {
             sources: prepared.handles(&solved.sources),

@@ -22,6 +22,12 @@ impl Model {
         self.unit
     }
 
+    /// The tessellation the model's display, gates and mesh exports use:
+    /// the display preset, its chord 0.005 of the model's length unit.
+    pub fn display_tessellation(&self) -> popkern_mesh::TessellationOptions {
+        popkern_mesh::TessellationOptions::display().in_length_unit(self.unit.to_si(1.0))
+    }
+
     /// Export the whole model as STEP: every alive body as its own
     /// solid in one product (a gearbox's six gears, not the active
     /// one). A single-body model writes exactly what

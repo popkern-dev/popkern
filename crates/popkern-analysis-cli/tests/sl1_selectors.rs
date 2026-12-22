@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use popkern_analysis::{
     AnalysisError, AnalysisModel, Expect, FaceDef, FaceId, FaceRef, Selector, Tolerance,
 };
-use popkern_analysis_brep::{AdapterError, FeatureTolerances, model_from_breps, resolve_faces};
-use popkern_analysis_cli::setup_file::parse_setup;
-use popkern_analysis_cli::step_model::{
-    breps_from_step, model_from_step_file, tessellation_options,
+use popkern_analysis_brep::{
+    AdapterError, FeatureTolerances, analysis_tessellation, model_from_breps, resolve_faces,
 };
+use popkern_analysis_cli::setup_file::parse_setup;
+use popkern_analysis_cli::step_model::{breps_from_step, model_from_step_file};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../tests/fixtures/analysis/{name}.step"))
@@ -255,7 +255,7 @@ fn an_open_shell_declines_not_watertight() {
     };
     let result = model_from_breps(
         &breps,
-        &tessellation_options(),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         provenance,
     );

@@ -89,7 +89,7 @@ pub(crate) fn sew_boundaries_to_edge_polylines(
             Some(sf) => sf.geometry.clone(),
             None => continue,
         };
-        let on_surface_gate = 1.0e-4 * face_mesh_diagonal(fm).max(1.0);
+        let on_surface_gate = 1.0e-4 * face_mesh_diagonal(fm);
         let mut usable: Vec<popkern_core::topology::EdgeHandle> = Vec::new();
         for lh in [face.outer_loop]
             .into_iter()

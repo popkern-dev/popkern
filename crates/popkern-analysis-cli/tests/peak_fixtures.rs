@@ -6,17 +6,13 @@ use popkern_analysis::model::{AnalysisModel, FaceRole, Provenance, Surface};
 use popkern_analysis::structural::assemble::FaceMechanics;
 use popkern_analysis::structural::{ElasticProblem, StructuralResult, solve_elastic};
 use popkern_analysis::{AnalysisOptions, element::vector_boundary::PieceSupport};
-use popkern_analysis_brep::{FeatureTolerances, model_from_breps};
-use popkern_analysis_cli::step_model::tessellation_options;
+use popkern_analysis_brep::{FeatureTolerances, analysis_tessellation, model_from_breps};
 use popkern_analysis_fixtures::{SteppedBar, stepped_bar_with};
 
 fn model_of(part: &popkern_part::Part) -> AnalysisModel {
     model_from_breps(
-        &[
-            popkern_analysis_cli::step_model::in_millimetres(0, part.brep())
-                .unwrap_or_else(|e| panic!("{e}")),
-        ],
-        &tessellation_options(),
+        &[part.brep().clone()],
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         Provenance::Popkern {
             document: "peak_fixtures".to_string(),

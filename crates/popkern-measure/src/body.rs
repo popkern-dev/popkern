@@ -53,15 +53,13 @@ impl BoundingBox {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/// Tessellate the BRep with fine settings suitable for volumetric queries.
 /// Fine-tessellation chord as a fraction of the body's vertex-box
-/// diagonal (PK-843), capped at the historical 0.001. An absolute
-/// 0.001 was the whole of a millimetre part (a drilled dome's volume
-/// lost 2.4e-7 at k = 1e-3); 5e-4 of the diagonal reproduces 0.001 on
-/// the unit-scale fixtures. Large parts keep 0.001 (a kilometre-scale
-/// dome meshes 28x slower) until the quadrature is chord-independent.
+/// diagonal (PK-843), at every size: an absolute chord was the whole of a
+/// millimetre part, and a body measured 128 times larger under one took
+/// forty times as long to read the same volume (FD3).
 const FINE_CHORD_PER_DIAGONAL: f64 = 5.0e-4;
 
+/// Tessellate the BRep with fine settings suitable for volumetric queries.
 pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, MeasureError> {
     let (lo, hi) = brep.vertices.values().fold(
         (
@@ -76,22 +74,20 @@ pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, Meas
             )
         },
     );
-    let diagonal = if lo.x <= hi.x {
+    let vertices = if lo.x <= hi.x {
         lo.distance_to(&hi)
     } else {
         0.0
     };
-    // Capped at the historical 0.001: the quadrature's trim slivers
-    // are not chord-independent yet (PK-818), and a 200 mm tee read
-    // 1.3e-4 of its volume at the coarser relative chord.
-    let cap = 0.001 * (diagonal / crate::body_origin::TUNED_EXTENT).max(1.0);
-    let chord = if diagonal > 0.0 {
-        (FINE_CHORD_PER_DIAGONAL * diagonal).min(cap)
+    let diagonal = if vertices > 0.0 {
+        vertices
     } else {
-        0.001
+        brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max))
     };
     let opts = popkern_mesh::TessellationOptions {
-        chord_height: chord,
+        // A body all of whose vertices coincide (nothing to size it by)
+        // is bounded by its extent.
+        chord_height: FINE_CHORD_PER_DIAGONAL * diagonal,
         min_subdivisions: 8,
         max_subdivisions: 128,
         ..Default::default()

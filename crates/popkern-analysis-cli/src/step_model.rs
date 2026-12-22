@@ -8,12 +8,13 @@
 use std::path::Path;
 
 use popkern_analysis::{AnalysisModel, Provenance};
-use popkern_analysis_brep::{AdapterError, FeatureTolerances, model_from_breps};
+use popkern_analysis_brep::{
+    AdapterError, FeatureTolerances, analysis_tessellation, model_from_breps,
+};
 use popkern_analysis_setup::Bodies;
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::topology::BRep;
 use popkern_io::{StepDocument, StepImportOptions, import_step};
-use popkern_mesh::TessellationOptions;
 use sha2::{Digest, Sha256};
 
 use crate::bonded::{BondedInterface, bond_touching, in_contact};
@@ -58,19 +59,7 @@ pub enum StepModelError {
     /// Bonded bodies could not be bonded.
     #[error(transparent)]
     Bond(#[from] crate::bonded::BondError),
-    /// A body could not be expressed in the solver's millimetres.
-    #[error("cannot express body {body} in millimetres: {source}")]
-    Millimetres {
-        /// The body's index among the placed bodies.
-        body: usize,
-        /// The kernel's refusal.
-        source: popkern_core::error::CoreError,
-    },
 }
-
-/// Millimetres per kernel length unit (the kernel holds metres): the
-/// solver and every setup length read millimetres.
-pub const MM_PER_KERNEL_UNIT: f64 = 1000.0;
 
 /// One placed body: a BRep in model coordinates and its instance name.
 #[derive(Debug, Clone)]
@@ -79,12 +68,6 @@ pub struct PlacedBody {
     pub name: String,
     /// The BRep, already placed.
     pub brep: BRep,
-}
-
-/// The tessellation the CLI uses: popkern live's display preset, so
-/// per-vertex results line up with display buffers at integration.
-pub fn tessellation_options() -> TessellationOptions {
-    TessellationOptions::display()
 }
 
 /// Lowercase hex SHA-256 of `bytes`.
@@ -166,37 +149,14 @@ pub fn breps_from_document(doc: &StepDocument) -> Result<Vec<PlacedBody>, StepMo
     Ok(out)
 }
 
-/// The placed bodies of a STEP file's bytes, in millimetres: import
-/// reads the file's unit into the kernel's metres, and the analysis
-/// model, its setups and its solver work in millimetres (the crossing
-/// popkern live and generative design make the same way).
+/// The placed bodies of a STEP file's bytes, in the kernel's metres
+/// (import reads the file's unit;
+/// [`model_from_breps`](popkern_analysis_brep::model_from_breps) crosses
+/// into the solver's millimetres).
 pub fn breps_from_step(bytes: &[u8]) -> Result<Vec<PlacedBody>, StepModelError> {
     let imported = import_step(bytes, &StepImportOptions::default())
         .map_err(|e| StepModelError::Import(e.to_string()))?;
-    breps_from_document(&imported.document)?
-        .into_iter()
-        .enumerate()
-        .map(|(index, body)| {
-            let brep = in_millimetres(index, &body.brep)?;
-            Ok(PlacedBody { brep, ..body })
-        })
-        .collect()
-}
-
-/// `brep` (kernel metres) scaled into the analysis model's millimetres:
-/// the one crossing every body takes before
-/// [`popkern_analysis_brep::model_from_breps`].
-///
-/// # Errors
-///
-/// [`StepModelError::Millimetres`] naming body `index` when the kernel
-/// refuses the scale.
-pub fn in_millimetres(index: usize, brep: &BRep) -> Result<BRep, StepModelError> {
-    brep.transform(&Transform3::scale_uniform(MM_PER_KERNEL_UNIT))
-        .map_err(|source| StepModelError::Millimetres {
-            body: index,
-            source,
-        })
+    breps_from_document(&imported.document)
 }
 
 /// The analysis model of the STEP file at `path`, with each solid named
@@ -243,7 +203,7 @@ pub fn model_from_step_file_with(
     let breps: Vec<BRep> = bodies.iter().map(|b| b.brep.clone()).collect();
     let mut model = model_from_breps(
         &breps,
-        &tessellation_options(),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         provenance,
     )?;

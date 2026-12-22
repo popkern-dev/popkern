@@ -103,6 +103,17 @@ impl Document {
         }
     }
 
+    /// The length unit the document's readouts and exports are in
+    /// (millimetres when none is recorded).
+    pub fn length_unit(&self) -> popkern_history::unit::Unit {
+        match self {
+            Document::Part(model) => model.length_unit(),
+            Document::Assembly(assembly) => assembly
+                .length_unit()
+                .unwrap_or(popkern_history::unit::Unit::Millimeters),
+        }
+    }
+
     /// Every recorded model with its part definition's name (`None`
     /// for a part document), in definition order.
     pub fn models_mut(&mut self) -> Vec<(Option<String>, &mut Model)> {

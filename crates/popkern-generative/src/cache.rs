@@ -158,7 +158,7 @@ fn parse_design_id(id: &str) -> Option<Key> {
 }
 
 /// Everything a solve reads, digested.
-pub(crate) fn key(prepared: &Prepared, request: &GenerativeRequest, _space: &BRep) -> Key {
+pub(crate) fn key(prepared: &Prepared) -> Key {
     let mut k = Vec::new();
     for solid in &prepared.named.model.solids {
         for v in &solid.vertices {
@@ -176,15 +176,7 @@ pub(crate) fn key(prepared: &Prepared, request: &GenerativeRequest, _space: &BRe
         }
     }
     // Debug renders every f64 to its shortest round-trip form.
-    k.extend_from_slice(
-        format!(
-            "{:?}|{:?}|{:?}",
-            prepared.setup,
-            request.mm_per_unit,
-            Tolerance::default()
-        )
-        .as_bytes(),
-    );
+    k.extend_from_slice(format!("{:?}|{:?}", prepared.setup, Tolerance::default()).as_bytes());
     digest(&k)
 }
 
@@ -200,7 +192,7 @@ pub fn generate_cached(
     request: &GenerativeRequest,
 ) -> Result<(GenerativeResult, bool), GenerativeError> {
     let prepared = prepare(space, request)?;
-    let k = key(&prepared, request, space);
+    let k = key(&prepared);
     let hit = cache().lock().ok().and_then(|c| c.get(&k).cloned());
     let entry = match hit {
         Some(entry) => (entry, true),
@@ -218,12 +210,7 @@ pub fn generate_cached(
                     change: p.iteration.change,
                 })
             };
-            let (solved, _) = solve(
-                &prepared,
-                request.mm_per_unit,
-                Tolerance::default(),
-                &mut observer,
-            )?;
+            let (solved, _) = solve(&prepared, Tolerance::default(), &mut observer)?;
             if let Some(history) = solved.history {
                 histories::keep(k, history);
             }

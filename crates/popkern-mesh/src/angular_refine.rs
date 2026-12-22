@@ -35,6 +35,7 @@ use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 
+use crate::flat_cap::flat_cap_base;
 use crate::mesh::{FaceMesh, MeshVertex};
 use crate::shading_contract::{row_shading_bound, row_shading_error};
 use crate::vertex_normal::{limit_normal, singular_without_unique_normal};
@@ -313,7 +314,11 @@ fn refine(
                    t: [usize; 3]|
      -> Option<((usize, usize), (f64, f64))> {
         let mut best: Option<((usize, usize), (f64, f64))> = None;
+        let base = flat_cap_base(t.map(|i| mesh.vertices[i].position));
         for k in 0..3 {
+            if base.is_some_and(|base| k != base) {
+                continue;
+            }
             let (a, b) = (t[k], t[(k + 1) % 3]);
             let e = key(a, b);
             if unsplittable.contains(&e) || edge_tris.get(&e).is_none_or(|v| v.len() != 2) {

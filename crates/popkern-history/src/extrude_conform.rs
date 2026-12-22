@@ -48,7 +48,7 @@ const MAX_SECTION_POINTS: usize = 128;
 /// thinned evenly to [`MAX_SECTION_POINTS`].
 pub(crate) fn section_points(brep: &BRep, face: FaceHandle) -> Vec<Point3> {
     let mut points = brep.face_outer_loop_positions(face);
-    let options = popkern_mesh::TessellationOptions::default();
+    let options = popkern_mesh::TessellationOptions::display_of(brep);
     if let Ok(mesh) = popkern_mesh::tessellate_face(brep, face, &options) {
         let step = mesh.vertices.len().div_ceil(MAX_SECTION_POINTS).max(1);
         points.extend(mesh.vertices.iter().step_by(step).map(|v| v.position));

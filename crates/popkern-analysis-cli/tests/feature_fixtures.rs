@@ -5,10 +5,10 @@ use std::f64::consts::FRAC_PI_2;
 use std::path::Path;
 
 use popkern_analysis::{AnalysisModel, FaceRole, Provenance, RoleSource, Surface};
-use popkern_analysis_brep::{FeatureTolerances, detect_features, model_from_breps};
-use popkern_analysis_cli::step_model::{
-    breps_from_step, model_from_step_file, tessellation_options,
+use popkern_analysis_brep::{
+    FeatureTolerances, analysis_tessellation, detect_features, model_from_breps,
 };
+use popkern_analysis_cli::step_model::{breps_from_step, model_from_step_file};
 
 fn load(name: &str) -> AnalysisModel {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -137,7 +137,7 @@ fn gallery(name: &str, tolerances: &FeatureTolerances) -> AnalysisModel {
     let breps: Vec<_> = bodies.iter().map(|b| b.brep.clone()).collect();
     model_from_breps(
         &breps,
-        &tessellation_options(),
+        &analysis_tessellation(),
         tolerances,
         Provenance::Step {
             file_sha256: String::new(),

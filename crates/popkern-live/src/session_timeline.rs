@@ -239,6 +239,7 @@ fn mesh_step_body(model: &Model, body: BodyId, brep: &BRep) -> Result<BodyMesh, 
         model.tree().body_label(body).map(str::to_string),
         label_face,
         MeshPurpose::Display,
+        model.display_tessellation(),
     )
     .map(|mut mesh| {
         mesh.appearance = model.appearance();

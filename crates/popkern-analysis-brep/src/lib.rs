@@ -15,7 +15,10 @@ pub mod resolve;
 mod roles;
 pub mod weld;
 
-pub use adapter::{AdapterError, NamedModel, model_from_breps, model_from_breps_named};
+pub use adapter::{
+    AdapterError, MM_PER_KERNEL_UNIT, NamedModel, analysis_tessellation, model_from_breps,
+    model_from_breps_named, point_in_mm,
+};
 pub use features::{FeatureTolerances, SolidFeatures, detect_features};
 pub use resolve::{Resolution, resolve_faces};
 

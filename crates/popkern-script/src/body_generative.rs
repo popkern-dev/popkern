@@ -58,12 +58,6 @@ pub struct GenerativeSpec {
     pub max_cells: Option<u32>,
 }
 
-/// Millimetres per stored length unit: every document stores metres,
-/// the kernel's unit.
-fn mm_per_unit(_unit: Unit) -> f64 {
-    1000.0
-}
-
 impl Body {
     /// Replace this body (the design space) with the stiffest design at
     /// `spec`'s volume fraction, with a label.
@@ -142,7 +136,6 @@ impl Body {
             max_iterations: spec.max_iterations,
             robust: spec.robust,
             max_cells: spec.max_cells,
-            mm_per_unit: mm_per_unit(unit),
         };
         self.record(
             model,

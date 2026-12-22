@@ -1,9 +1,8 @@
 //! Welding a face-by-face tessellation into one indexed mesh per solid.
 //!
 //! popkern's tessellation does not share vertices across faces. Here
-//! positions are quantised at 1e-7 (the same weld as
-//! `popkern_mesh::welded_open_edges`), first occurrence wins, in
-//! triangle order. Triangles that collapse under the weld are dropped.
+//! positions are taken into millimetres and quantised at 1e-7 mm; the
+//! first occurrence wins, in triangle order. Triangles that collapse under the weld are dropped.
 //! An edge is open unless its reverse is used exactly as often.
 
 use std::collections::BTreeMap;
@@ -11,15 +10,15 @@ use std::collections::BTreeMap;
 use popkern_analysis::FaceId;
 use popkern_mesh::TriMesh;
 
-use crate::adapter::AdapterError;
+use crate::adapter::{AdapterError, point_in_mm};
 
-/// Weld quantum, matching popkern's watertight census.
+/// Weld quantum, mm (a hundredth of the kernel's resolution).
 pub const WELD_QUANTUM: f64 = 1.0e-7;
 
 /// One solid's welded mesh.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WeldedMesh {
-    /// Welded vertex positions.
+    /// Welded vertex positions, mm.
     pub vertices: Vec<[f64; 3]>,
     /// Triangles over `vertices`.
     pub triangles: Vec<[u32; 3]>,
@@ -36,7 +35,7 @@ fn key(p: [f64; 3]) -> Option<[i64; 3]> {
     Some(p.map(|c| (c / WELD_QUANTUM).round() as i64))
 }
 
-/// Welds the triangles `tagged` (index into `mesh.triangles`, face) of
+/// Welds, in millimetres, the triangles `tagged` (index into `mesh.triangles`, face) of
 /// `mesh`. A triangle with a non-finite corner is a hole: it is dropped
 /// and its three edges count as open.
 pub fn weld(mesh: &TriMesh, tagged: &[(usize, FaceId)]) -> Result<WeldedMesh, AdapterError> {
@@ -59,7 +58,7 @@ pub fn weld(mesh: &TriMesh, tagged: &[(usize, FaceId)]) -> Result<WeldedMesh, Ad
                     detail: format!("vertex {v} out of range"),
                 });
             };
-            let p = [vertex.position.x, vertex.position.y, vertex.position.z];
+            let p = point_in_mm(vertex.position);
             let Some(k) = key(p) else {
                 finite = false;
                 break;
