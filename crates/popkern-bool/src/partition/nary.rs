@@ -76,7 +76,7 @@ fn nary_pieces(
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    let served = partition(&bodies, tolerance)
+    let served = partition(&bodies)
         .map(|p| p.holding(held.iter().flatten().cloned()))
         .and_then(|p| p.select_pieces(expr, options));
     or_fold(served, &bodies, &held, expr, tolerance, options)
@@ -217,7 +217,7 @@ fn nary_boolean_where_under(
     held: &[Vec<NonManifoldContact>],
 ) -> Result<Pieces, BoolError> {
     let decline = match decline_of(
-        partition(bodies, tolerance)
+        partition(bodies)
             .map(|p| p.holding(held.iter().flatten().cloned()))
             .and_then(|p| p.select_where_pieces(&keep, options)),
     ) {

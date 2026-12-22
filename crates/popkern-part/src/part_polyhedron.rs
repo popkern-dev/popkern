@@ -3,8 +3,6 @@
 //! Algorithms live in [`crate::poly`]; this file is the Part-level
 //! wiring (validation, feature log threading).
 
-use popkern_core::tolerance::Tolerance;
-
 use crate::error::PartError;
 use crate::part::Part;
 
@@ -17,10 +15,7 @@ impl Part {
     ///
     /// [`PartError::NotApplicable`] for degenerate input;
     /// validation errors if wiring fails.
-    pub fn polyhedron(
-        points: &[popkern_core::geometry::Point3],
-        tolerance: Tolerance,
-    ) -> Result<Part, PartError> {
+    pub fn polyhedron(points: &[popkern_core::geometry::Point3]) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             let faces = crate::poly::convex_hull_faces(points);
             if faces.len() < 4 {
@@ -37,7 +32,6 @@ impl Part {
             let brep = crate::poly::build_polyhedron_brep(points, &specs)?;
             Part::from_validated(
                 brep,
-                tolerance,
                 "polyhedron",
                 format!("convex hull of {} points", points.len()),
             )
@@ -72,12 +66,8 @@ impl Part {
             let specs: Vec<crate::poly::PolyFace> =
                 tf.into_iter().map(crate::poly::PolyFace::simple).collect();
             let brep = crate::poly::build_polyhedron_brep(&tp, &specs)?;
-            let mut part = Part::from_validated(
-                brep,
-                self.tolerance(),
-                "truncate_vertices",
-                format!("fraction {fraction}"),
-            )?;
+            let mut part =
+                Part::from_validated(brep, "truncate_vertices", format!("fraction {fraction}"))?;
             part.merge_history_from(self);
             Ok(part)
         })
@@ -105,8 +95,7 @@ impl Part {
             let (mut points, mut faces) = crate::poly::extract_polyhedron(self.brep())?;
             edit(&mut points, &mut faces)?;
             let brep = crate::poly::build_polyhedron_brep(&points, &faces)?;
-            let mut part =
-                Part::from_validated(brep, self.tolerance(), "edit_polyhedron", summary.into())?;
+            let mut part = Part::from_validated(brep, "edit_polyhedron", summary.into())?;
             part.merge_history_from(self);
             Ok(part)
         })

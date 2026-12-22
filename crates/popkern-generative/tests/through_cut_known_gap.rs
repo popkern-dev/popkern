@@ -130,7 +130,6 @@ fn cached() -> Surface {
 
 fn faceted_part() -> (popkern_part::Part, [f64; 3], [f64; 3]) {
     let (vertices, triangles, owners) = cached();
-    let tolerance = Tolerance::default();
     let body = plain_facet(&vertices, &triangles, &owners);
     let mut lo = [f64::INFINITY; 3];
     let mut hi = [f64::NEG_INFINITY; 3];
@@ -140,18 +139,16 @@ fn faceted_part() -> (popkern_part::Part, [f64; 3], [f64; 3]) {
             hi[a] = hi[a].max(v[a]);
         }
     }
-    let part = popkern_part::Part::from_brep(body.brep, tolerance, "design")
-        .unwrap_or_else(|e| panic!("{e}"));
+    let part = popkern_part::Part::from_brep(body.brep, "design").unwrap_or_else(|e| panic!("{e}"));
     (part, lo, hi)
 }
 
 fn cylinder_at(x: f64, y: f64, z: f64, r: f64, h: f64) -> popkern_part::Part {
     use popkern_core::geometry::Transform3;
-    let tolerance = Tolerance::default();
     let c = popkern_core::topology::BRep::cylinder(r, h)
         .and_then(|b| b.transform(&Transform3::translation(x, y, z)))
         .unwrap_or_else(|e| panic!("{e}"));
-    popkern_part::Part::from_brep(c, tolerance, "cylinder").unwrap_or_else(|e| panic!("{e}"))
+    popkern_part::Part::from_brep(c, "cylinder").unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]

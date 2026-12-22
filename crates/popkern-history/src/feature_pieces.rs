@@ -38,7 +38,7 @@ pub(crate) fn select_pieces(
     rule: &PieceRule,
     pieces: &[&popkern_core::topology::BRep],
     membership: Option<(&[popkern_bool::BodySet], usize)>,
-    tolerance: &popkern_core::tolerance::Tolerance,
+    _tolerance: &popkern_core::tolerance::Tolerance,
 ) -> Result<Vec<usize>, Box<FeatureFailure>> {
     let count = pieces.len();
     let kept: Vec<usize> = match rule {
@@ -63,9 +63,8 @@ pub(crate) fn select_pieces(
             (0..count)
                 .filter(|&i| {
                     let boxes = popkern_bool::adaptive_precision::body_face_aabbs(pieces[i]);
-                    popkern_bool::adaptive_precision::robust_point_in_solid(
-                        &p, pieces[i], &boxes, tolerance,
-                    ) == popkern_bool::PointClassification::Inside
+                    popkern_bool::adaptive_precision::robust_point_in_solid(&p, pieces[i], &boxes)
+                        == popkern_bool::PointClassification::Inside
                 })
                 .collect()
         }

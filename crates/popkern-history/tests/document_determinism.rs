@@ -5,13 +5,11 @@
 //! other maps) serialised in `HashMap` order, which differs per map
 //! instance, so even two native saves of one script disagreed.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_history::FeatureTree;
 use popkern_history::unit::Unit;
 
 fn tree() -> FeatureTree {
     let mut tree = FeatureTree::new();
-    tree.set_build_tolerance(Some(Tolerance::default()));
     // A dozen globals: enough keys that hash order almost surely
     // differs between two independent maps.
     for (i, name) in [

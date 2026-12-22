@@ -20,7 +20,6 @@
 //! curve).
 
 use popkern_core::geometry::{CurveEval, SurfaceEval};
-use popkern_core::tolerance::Tolerance;
 use popkern_part::fastener::{CountersunkScrew, HexBolt, HexNut, SocketCapScrew, ThreadSpec};
 
 /// Worst per-use image deviation over the whole body, with the
@@ -94,7 +93,7 @@ fn m5_countersunk_pcurve_uses_are_image_honest() {
     let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let screw = CountersunkScrew::new(spec, 10.0)
         .thread_length(3.0)
-        .build(Tolerance::default())
+        .build()
         .expect("countersunk screw");
     assert_pcurves_honest(screw.brep(), "m5 countersunk");
 }
@@ -104,7 +103,7 @@ fn m4_socket_cap_pcurve_uses_are_image_honest() {
     let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
     let screw = SocketCapScrew::new(spec, 8.0)
         .thread_length(3.0)
-        .build(Tolerance::default())
+        .build()
         .expect("socket cap screw");
     assert_pcurves_honest(screw.brep(), "m4 socket cap");
 }
@@ -114,12 +113,9 @@ fn m6_bolt_and_nut_pcurve_uses_are_image_honest() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec.clone(), 12.0)
         .thread_length(6.0)
-        .build(Tolerance::default())
+        .build()
         .expect("hex bolt");
     assert_pcurves_honest(bolt.brep(), "m6 hex bolt");
-    let nut = HexNut::new(spec)
-        .clearance(0.15)
-        .build(Tolerance::default())
-        .expect("nut");
+    let nut = HexNut::new(spec).clearance(0.15).build().expect("nut");
     assert_pcurves_honest(nut.brep(), "m6 nut");
 }

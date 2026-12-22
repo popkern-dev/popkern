@@ -196,9 +196,9 @@ pub(crate) fn drop_kept_flank_residues(
         // (a bore centre) cannot count phantom hits on a face's
         // surface extension (PK-672).
         let verdict = if owner_is_a {
-            crate::classify::point_in_solid_final(&mid, brep_b, aabbs_b, tolerance)
+            crate::classify::point_in_solid_final(&mid, brep_b, aabbs_b)
         } else {
-            crate::classify::point_in_solid_final(&mid, brep_a, aabbs_a, tolerance)
+            crate::classify::point_in_solid_final(&mid, brep_a, aabbs_a)
         };
         let keeps = match verdict {
             Ok(PointClassification::Inside) => match (op, owner_is_a) {

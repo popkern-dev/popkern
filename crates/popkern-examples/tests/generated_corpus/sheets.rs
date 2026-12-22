@@ -159,11 +159,11 @@ fn rotation_onto(from: Vec3, to: Vec3) -> Transform3 {
     Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), axis, c.acos()).expect("axis")
 }
 
-fn area(b: &BRep, tol: &Tolerance) -> f64 {
+fn area(b: &BRep) -> f64 {
     if b.faces.is_empty() {
         return 0.0;
     }
-    popkern_measure::body_surface_area(b, tol).unwrap_or(f64::NAN)
+    popkern_measure::body_surface_area(b).unwrap_or(f64::NAN)
 }
 
 /// Judge a sheet scene.
@@ -181,7 +181,7 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
         })
         .expect("place sheet");
     let solid = op.brep.clone();
-    let sheet_area = area(&s, &tol);
+    let sheet_area = area(&s);
     let mut failures = Vec::new();
     let mut fail = |oracle: &'static str, detail: String| {
         failures.push(Failure {
@@ -200,9 +200,9 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
                 if let Some(first) = b.validate_all().first() {
                     fail("sheet-validity", format!("{name}: validate_all: {first}"));
                 }
-                Some(area(&b, &tol))
+                Some(area(&b))
             }
-            Ok(SheetBooleanResult::Pieces(ps)) => Some(ps.iter().map(|b| area(b, &tol)).sum()),
+            Ok(SheetBooleanResult::Pieces(ps)) => Some(ps.iter().map(area).sum()),
             Ok(other) => {
                 fail(
                     "sheet-shape",

@@ -3,15 +3,10 @@
 //! its sub-reach sibling. Artifacts land in the target tmpdir (path printed).
 
 use glam::Vec3 as GVec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{grooved_cylinder, torus_lens};
 use popkern_shell::{ShellOptions, offset::offset_solid};
 use popkern_viz::camera::Camera;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)) {
     let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
@@ -32,7 +27,7 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)
 
 #[test]
 fn render_pk327_trimmed_grow_bodies() {
-    let fixture = grooved_cylinder(tol()).unwrap().brep;
+    let fixture = grooved_cylinder().unwrap().brep;
     render(
         &fixture,
         "grooved_cylinder_source",

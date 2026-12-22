@@ -911,7 +911,6 @@ fn walk_face(ctx: &mut FaceWalk<'_, '_>, face_ref: &FaceRef, he_indices: &[usize
         &outer_loop,
         face_ref.operand,
         opposite_aabbs,
-        tolerance,
     );
     let chart_promoted = hole_nesting_chart::promote_chart_exterior_holes(
         &mut inner_loops_out,

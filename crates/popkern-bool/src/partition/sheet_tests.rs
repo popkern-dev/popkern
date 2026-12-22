@@ -1,5 +1,4 @@
 //! Sheets in the partition as laminae (PK-978, stage 9 item 1).
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, partition};
@@ -52,9 +51,8 @@ fn a_sheet_ending_inside_a_box_leaves_it_whole() {
 
 #[test]
 fn a_sheet_bounds_no_volume() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().expect("cube");
-    let p = partition(&[&cube, &sheet(2.0, 0.5)], tol).expect("partition");
+    let p = partition(&[&cube, &sheet(2.0, 0.5)]).expect("partition");
     let regions = p.regions();
     assert_eq!(regions.len(), 2, "the box above and below the sheet");
     assert!(regions.iter().all(|r| r.bodies == BodySet::of(&[0])));
@@ -69,6 +67,6 @@ fn a_sheet_floating_inside_a_box_leaves_it_whole() {
     let cube = BRep::unit_cube().expect("cube");
     assert_eq!(pieces(&cube, &[&inner]), vec![6]);
     // One region: the sheet's shell is an inner shell of the box's.
-    let p = partition(&[&cube, &inner], Tolerance::default()).expect("partition");
+    let p = partition(&[&cube, &inner]).expect("partition");
     assert_eq!(p.regions().len(), 1);
 }

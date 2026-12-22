@@ -1,11 +1,6 @@
 use super::*;
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_pair() -> (BRep, BRep) {
     let a = BRep::unit_cube().unwrap();
@@ -22,7 +17,7 @@ fn boolean_recorded_captures_inputs_and_result() {
     let a_face_count = a.faces.len();
     let b_face_count = b.faces.len();
 
-    let record = boolean_recorded(BoolOperation::Union, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Union, &a, &b).unwrap();
 
     assert_eq!(record.op, BoolOperation::Union);
     assert_eq!(record.input_a.faces.len(), a_face_count);
@@ -36,7 +31,7 @@ fn undo_state_returns_original_inputs() {
     let original_a_vertices = a.vertices.len();
     let original_b_vertices = b.vertices.len();
 
-    let record = boolean_recorded(BoolOperation::Subtraction, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Subtraction, &a, &b).unwrap();
 
     let (undo_a, undo_b) = record.undo_state();
     assert_eq!(undo_a.vertices.len(), original_a_vertices);
@@ -46,7 +41,7 @@ fn undo_state_returns_original_inputs() {
 #[test]
 fn redo_state_returns_cached_result() {
     let (a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Intersection, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Intersection, &a, &b).unwrap();
 
     let cached = record.redo_state();
     // The cached result reference must be equivalent to the
@@ -58,7 +53,7 @@ fn redo_state_returns_cached_result() {
 #[test]
 fn re_execute_reproduces_cached_result() {
     let (a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Union, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Union, &a, &b).unwrap();
 
     // Re-execute should produce a topologically-equivalent BRep
     // (deterministic boolean given identical inputs and tolerance).
@@ -74,7 +69,7 @@ fn record_is_clone_for_history_list_storage() {
     // into a snapshot store. This test verifies the Clone impl
     // produces an independent copy that doesn't alias the original.
     let (a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Union, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Union, &a, &b).unwrap();
     let cloned = record.clone();
     assert_eq!(cloned.input_a.faces.len(), record.input_a.faces.len());
     assert_eq!(cloned.input_b.faces.len(), record.input_b.faces.len());
@@ -90,13 +85,13 @@ fn history_list_navigation() {
     let (a, b) = cube_pair();
     let mut history: Vec<BoolOperationRecord> = Vec::new();
 
-    let r1 = boolean_recorded(BoolOperation::Union, &a, &b, tol()).unwrap();
+    let r1 = boolean_recorded(BoolOperation::Union, &a, &b).unwrap();
     history.push(r1);
 
-    let r2 = boolean_recorded(BoolOperation::Intersection, &a, &b, tol()).unwrap();
+    let r2 = boolean_recorded(BoolOperation::Intersection, &a, &b).unwrap();
     history.push(r2);
 
-    let r3 = boolean_recorded(BoolOperation::Subtraction, &a, &b, tol()).unwrap();
+    let r3 = boolean_recorded(BoolOperation::Subtraction, &a, &b).unwrap();
     history.push(r3);
 
     assert_eq!(history.len(), 3);
@@ -125,7 +120,7 @@ fn history_list_navigation() {
 #[test]
 fn record_re_execute_is_deterministic_across_calls() {
     let (a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Subtraction, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Subtraction, &a, &b).unwrap();
 
     // Re-execute three times; every result should be
     // topologically identical.
@@ -142,25 +137,12 @@ fn record_re_execute_is_deterministic_across_calls() {
 }
 
 #[test]
-fn record_preserves_tolerance_for_re_execution() {
-    // A non-default tolerance must round-trip through the record
-    // so re_execute uses the same tolerance the original call used.
-    let custom_tol = Tolerance::default().with_linear(1e-4);
-    let (a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Union, &a, &b, custom_tol).unwrap();
-
-    assert_eq!(record.tolerance.linear(), 1e-4);
-    let replay = record.re_execute().unwrap();
-    assert!(!replay.faces.is_empty());
-}
-
-#[test]
 fn boolean_recorded_propagates_errors() {
     // Attempting a boolean on degenerate input should propagate
     // the BoolError through boolean_recorded.
     let empty = BRep::new();
     let cube = BRep::unit_cube().unwrap();
-    let result = boolean_recorded(BoolOperation::Union, &empty, &cube, tol());
+    let result = boolean_recorded(BoolOperation::Union, &empty, &cube);
     // Either DegenerateInput or another error category — the
     // important property is that the call doesn't panic and
     // returns Err.
@@ -172,7 +154,7 @@ fn record_input_clones_are_independent_of_originals() {
     // After creating a record, mutating the original BReps must
     // NOT affect the snapshots inside the record.
     let (mut a, b) = cube_pair();
-    let record = boolean_recorded(BoolOperation::Union, &a, &b, tol()).unwrap();
+    let record = boolean_recorded(BoolOperation::Union, &a, &b).unwrap();
 
     // Add a stray vertex to the original `a`.
     a.vertices.insert(popkern_core::topology::Vertex {

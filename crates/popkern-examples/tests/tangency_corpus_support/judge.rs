@@ -45,8 +45,8 @@ pub fn judge(
             }
             let measured = body;
             let v = popkern_measure::body_volume(measured).map_err(|e| format!("volume: {e}"))?;
-            let a = popkern_measure::body_surface_area(measured, tol)
-                .map_err(|e| format!("area: {e}"))?;
+            let a =
+                popkern_measure::body_surface_area(measured).map_err(|e| format!("area: {e}"))?;
             let (want_v, want_a) = (volume * scale.powi(3), area * scale * scale);
             let (ev, ea) = ((v - want_v).abs() / want_v, (a - want_a).abs() / want_a);
             // The boundary is known to the tolerance, so the volume is

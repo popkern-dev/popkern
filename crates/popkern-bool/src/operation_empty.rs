@@ -47,7 +47,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
         if crate::postprocess::zero_thickness::on_body_boundary(probe, outer, &aabbs, &tolerance) {
             continue;
         }
-        match point_in_solid_final(probe, outer, &aabbs, &tolerance) {
+        match point_in_solid_final(probe, outer, &aabbs) {
             Ok(PointClassification::Inside) | Ok(PointClassification::OnBoundary) => {}
             _ => return false,
         }
@@ -86,7 +86,7 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
             ) {
                 continue;
             }
-            match point_in_solid_final(probe, outer, &aabbs, &tolerance) {
+            match point_in_solid_final(probe, outer, &aabbs) {
                 Ok(PointClassification::Outside) => outside = true,
                 Ok(PointClassification::OnBoundary) => {}
                 _ => return false,
@@ -117,7 +117,7 @@ fn interiors_meet(a: &BRep, b: &BRep) -> bool {
         let tol = Tolerance::default();
         !crate::postprocess::zero_thickness::on_body_boundary(p, body, aabbs, &tol)
             && matches!(
-                point_in_solid_final(p, body, aabbs, &tol),
+                point_in_solid_final(p, body, aabbs),
                 Ok(PointClassification::Inside)
             )
     };

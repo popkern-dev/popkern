@@ -245,7 +245,7 @@ fn shell_serves_a_validated_open_cup() {
     // Part invariant (every Ok(Part) wraps a validated body) holds on
     // the success path.
     let cube = popkern_core::topology::BRep::unit_cube().expect("unit cube");
-    let part = Part::from_brep(cube, Tolerance::default(), "unit cube").expect("wrap");
+    let part = Part::from_brep(cube, "unit cube").expect("wrap");
     let cup = part
         .shell(0.08, |f| f.facing(Dir::Z))
         .expect("open cup shell serves validated");
@@ -383,8 +383,8 @@ fn through_hole_tessellation_gap_is_pinned() {
         .expect("move");
     let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube, drill, None)
         .expect("subtract");
-    let part = Part::from_brep(out, Tolerance::default(), "cube with through-hole")
-        .expect("hole solid validates (genus-aware)");
+    let part =
+        Part::from_brep(out, "cube with through-hole").expect("hole solid validates (genus-aware)");
     let opens = part.open_edge_count().expect("mesh");
     assert_eq!(
         opens, 0,

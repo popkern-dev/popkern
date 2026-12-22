@@ -42,8 +42,8 @@ pub(crate) struct ContactDetail {
 
 /// The contact between world bodies `a` and `b`, at `tolerance`.
 pub(crate) fn contact_detail(a: &BRep, b: &BRep, tolerance: f64) -> ContactDetail {
-    let tol = Tolerance::default().with_linear(tolerance);
-    let contacts = match contact_report(a, b, &tol) {
+    let _tol = Tolerance::default().with_linear(tolerance);
+    let contacts = match contact_report(a, b) {
         Ok(c) => c,
         Err(e) => {
             return ContactDetail {
@@ -61,7 +61,7 @@ pub(crate) fn contact_detail(a: &BRep, b: &BRep, tolerance: f64) -> ContactDetai
     let Some(touched) = touched else {
         return ContactDetail::default();
     };
-    let area = partition(&[a, b], tol)
+    let area = partition(&[a, b])
         .and_then(|p| p.region_solids(&SetExpr::Any))
         .map_err(|e| e.to_string())
         .and_then(|regions| {
@@ -76,7 +76,7 @@ pub(crate) fn contact_detail(a: &BRep, b: &BRep, tolerance: f64) -> ContactDetai
                     continue;
                 }
                 for face in interface.patch.faces.keys() {
-                    total += popkern_measure::face_area(&interface.patch, face, &tol)
+                    total += popkern_measure::face_area(&interface.patch, face)
                         .map_err(|e| e.to_string())?;
                 }
             }

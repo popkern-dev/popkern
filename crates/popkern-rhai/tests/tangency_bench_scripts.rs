@@ -262,9 +262,7 @@ fn run(name: &str, expect: Expect) -> Result<f64, String> {
     // The scripts and their closed forms are in millimetres; the kernel
     // measures metres.
     let v = popkern_measure::body_volume(brep).map_err(|e| format!("{e}"))? * 1e9;
-    let a = popkern_measure::body_surface_area(brep, &Tolerance::default())
-        .map_err(|e| format!("{e}"))?
-        * 1e6;
+    let a = popkern_measure::body_surface_area(brep).map_err(|e| format!("{e}"))? * 1e6;
     let linear_mm = Tolerance::default().linear() * 1e3;
     let (ev, ea) = ((v - want_v).abs() / want_v, (a - want_a).abs() / want_a);
     // The boundary is known to the tolerance, so the volume is known to

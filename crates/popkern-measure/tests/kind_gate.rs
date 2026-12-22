@@ -3,12 +3,7 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
@@ -47,5 +42,5 @@ fn body_measures_refuse_a_general_body() {
             "{result:?}"
         );
     }
-    assert!(popkern_measure::body_surface_area(&body, &tol()).is_ok());
+    assert!(popkern_measure::body_surface_area(&body).is_ok());
 }

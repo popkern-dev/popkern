@@ -38,8 +38,8 @@ pub fn min_distance(
     handle_a: TopoHandle,
     brep_b: &BRep,
     handle_b: TopoHandle,
-    tolerance: &Tolerance,
 ) -> Result<f64, MeasureError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     match (handle_a, handle_b) {
         (TopoHandle::Vertex(va), TopoHandle::Vertex(vb)) => vertex_vertex(brep_a, va, brep_b, vb),
         (TopoHandle::Vertex(v), TopoHandle::Edge(e)) => vertex_edge(brep_a, v, brep_b, e),

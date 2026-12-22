@@ -10,7 +10,6 @@ use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn rectangle(sk: &mut Sketch, x0: f64, y0: f64, x1: f64, y1: f64, clockwise: bool) {
@@ -32,9 +31,7 @@ fn build(sk: Sketch) -> (crate::SketchBrepResult, TrackingContext) {
     };
     let mut tracking = TrackingContext::new(OperationId(1));
     sop.assign_element_names(tracking.operation);
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut tracking))
-        .expect("sketch builds");
+    let result = sop.to_brep(Some(&mut tracking)).expect("sketch builds");
     (result, tracking)
 }
 

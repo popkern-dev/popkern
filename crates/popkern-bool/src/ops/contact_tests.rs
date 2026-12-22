@@ -1,12 +1,7 @@
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::*;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
     BRep::unit_cube()
@@ -22,16 +17,16 @@ fn contact_report_names_point_curve_and_area_touches() {
         .expect("sphere")
         .transform(&Transform3::translation(0.5, 0.5, 1.4))
         .expect("translates");
-    let touches = contact_report(&a, &ball, &tol()).expect("reports");
+    let touches = contact_report(&a, &ball).expect("reports");
     assert_eq!(touches.len(), 1);
     assert_eq!(touches[0].extent, TouchExtent::Point);
     assert!(a.faces.contains_key(touches[0].face_a));
     assert!(ball.faces.contains_key(touches[0].face_b));
 
-    let flush = contact_report(&a, &cube_at(1.0, 0.0, 0.0), &tol()).expect("reports");
+    let flush = contact_report(&a, &cube_at(1.0, 0.0, 0.0)).expect("reports");
     assert!(flush.iter().any(|c| c.extent == TouchExtent::Area));
 
-    let edge = contact_report(&a, &cube_at(1.0, 1.0, 0.0), &tol()).expect("reports");
+    let edge = contact_report(&a, &cube_at(1.0, 1.0, 0.0)).expect("reports");
     assert!(!edge.is_empty());
     assert!(
         edge.iter().all(|c| c.extent != TouchExtent::Area),
@@ -42,8 +37,8 @@ fn contact_report_names_point_curve_and_area_touches() {
 /// Negative control: bodies one hundred tolerances apart do not touch.
 #[test]
 fn bodies_apart_report_no_contact() {
-    let apart = contact_report(&cube_at(0.0, 0.0, 0.0), &cube_at(1.0001, 0.0, 0.0), &tol())
-        .expect("reports");
+    let apart =
+        contact_report(&cube_at(0.0, 0.0, 0.0), &cube_at(1.0001, 0.0, 0.0)).expect("reports");
     assert!(apart.is_empty(), "{apart:?}");
 }
 

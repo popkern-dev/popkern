@@ -2,7 +2,6 @@
 
 use super::*;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn make_cube() -> BRep {
@@ -12,9 +11,8 @@ fn make_cube() -> BRep {
 #[test]
 fn unit_cube_face_area_is_one() {
     let cube = make_cube();
-    let tol = Tolerance::default();
     let face = cube.faces.keys().next().unwrap();
-    let area = face_area(&cube, face, &tol).unwrap();
+    let area = face_area(&cube, face).unwrap();
     assert!((area - 1.0).abs() < 1e-10, "expected 1.0, got {area}");
 }
 
@@ -69,10 +67,9 @@ where
 fn cylinder_lateral_face_area_exact() {
     // r=1, h=2 → lateral area = 2π * r * h = 4π
     let cyl = BRep::cylinder(1.0, 2.0).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
-    let area = face_area(&cyl, face, &tol).unwrap();
+    let area = face_area(&cyl, face).unwrap();
     let expected = std::f64::consts::TAU * 1.0 * 2.0; // 4π
     assert!(
         (area - expected).abs() < 1e-10,
@@ -84,10 +81,9 @@ fn cylinder_lateral_face_area_exact() {
 fn cylinder_lateral_face_area_custom_radius() {
     // r=2.5, h=3.0 → lateral area = 2π * 2.5 * 3.0 = 15π
     let cyl = BRep::cylinder(2.5, 3.0).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&cyl, |g| matches!(g, SurfaceGeometry::Cylinder { .. }))
         .expect("cylinder face");
-    let area = face_area(&cyl, face, &tol).unwrap();
+    let area = face_area(&cyl, face).unwrap();
     let expected = std::f64::consts::TAU * 2.5 * 3.0;
     assert!(
         (area - expected).abs() < 1e-10,
@@ -99,10 +95,9 @@ fn cylinder_lateral_face_area_custom_radius() {
 fn sphere_face_area_exact() {
     // r=1 → area = 4π
     let sph = BRep::sphere(1.0).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
-    let area = face_area(&sph, face, &tol).unwrap();
+    let area = face_area(&sph, face).unwrap();
     let expected = 4.0 * std::f64::consts::PI;
     assert!(
         (area - expected).abs() < 1e-10,
@@ -114,10 +109,9 @@ fn sphere_face_area_exact() {
 fn sphere_face_area_custom_radius() {
     // r=2.5 → area = 4π * 2.5² = 25π
     let sph = BRep::sphere(2.5).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&sph, |g| matches!(g, SurfaceGeometry::Sphere { .. }))
         .expect("sphere face");
-    let area = face_area(&sph, face, &tol).unwrap();
+    let area = face_area(&sph, face).unwrap();
     let expected = 4.0 * std::f64::consts::PI * 2.5 * 2.5;
     assert!(
         (area - expected).abs() < 1e-10,
@@ -129,10 +123,9 @@ fn sphere_face_area_custom_radius() {
 fn cone_lateral_face_area_exact() {
     // r=1, h=1 => lateral area = pi * r * sqrt(r^2 + h^2) = pi * sqrt(2)
     let cone = BRep::cone(1.0, 1.0).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&cone, |g| matches!(g, SurfaceGeometry::Cone { .. }))
         .expect("cone lateral face");
-    let area = face_area(&cone, face, &tol).unwrap();
+    let area = face_area(&cone, face).unwrap();
     let expected = std::f64::consts::PI * (2.0_f64).sqrt();
     assert!(
         (area - expected).abs() < 1e-10,
@@ -144,10 +137,9 @@ fn cone_lateral_face_area_exact() {
 fn cone_lateral_face_area_custom_params() {
     // r=2, h=3 => lateral area = pi * r * sqrt(r^2 + h^2) = pi * 2 * sqrt(13)
     let cone = BRep::cone(2.0, 3.0).unwrap();
-    let tol = Tolerance::default();
     let face = find_face_by_surface(&cone, |g| matches!(g, SurfaceGeometry::Cone { .. }))
         .expect("cone lateral face");
-    let area = face_area(&cone, face, &tol).unwrap();
+    let area = face_area(&cone, face).unwrap();
     let expected = std::f64::consts::PI * 2.0 * 13.0_f64.sqrt();
     assert!(
         (area - expected).abs() < 1e-10,
@@ -270,7 +262,6 @@ fn torus_rectangular_patch_area_exact() {
     // Exact: r * du * |R*dv + r*(sin(v1)-sin(v0))|
     //       = 1 * pi/2 * |3*(pi/2) + 1*(1-0)|
     //       = pi/2 * (3*pi/2 + 1)
-    let tol = Tolerance::default();
     let torus = BRep::torus(3.0, 1.0).unwrap();
     // Find a face with both delta_u and delta_v = pi/2 (rectangular patch).
     use crate::face_helpers::pcurve_uv_range;
@@ -296,7 +287,7 @@ fn torus_rectangular_patch_area_exact() {
             })
         })
         .expect("rectangular torus patch at v=[0,pi/2]");
-    let area = face_area(&torus, face, &tol).unwrap();
+    let area = face_area(&torus, face).unwrap();
     // Expected: pi/2 * (3*pi/2 + 1)  (v0=0, v1=pi/2)
     let expected = (PI / 2.0) * (3.0 * PI / 2.0 + 1.0);
     assert!(
@@ -325,9 +316,8 @@ fn disc_cap_bounded_by_one_circle_edge_has_circle_area() {
     // PK-771: a cap whose only boundary is one closed circle edge has
     // a one-vertex "polygon", so the vertex shoelace returned 0.
     let cyl = BRep::cylinder(1.5, 2.0).unwrap();
-    let tol = Tolerance::default();
     for z in [0.0, 2.0] {
-        let area = face_area(&cyl, planar_face_at_z(&cyl, z), &tol).unwrap();
+        let area = face_area(&cyl, planar_face_at_z(&cyl, z)).unwrap();
         let expected = std::f64::consts::PI * 2.25;
         assert!(
             (area - expected).abs() < 1e-12,
@@ -342,7 +332,6 @@ fn bored_face_area_subtracts_its_circular_holes() {
     // bottom faces carry a circular inner loop the polygon formula
     // dropped (it returned 1.0).
     use popkern_core::geometry::transform::Transform3;
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let bore = BRep::cylinder(0.15, 3.0)
         .unwrap()
@@ -353,7 +342,7 @@ fn bored_face_area_subtracts_its_circular_holes() {
     for z in [0.0, 1.0] {
         let face = planar_face_at_z(&bored, z);
         assert_eq!(bored.faces[face].inner_loops.len(), 1, "z={z} hole loop");
-        let area = face_area(&bored, face, &tol).unwrap();
+        let area = face_area(&bored, face).unwrap();
         assert!(
             (area - expected).abs() < 1e-12,
             "z={z}: {area} vs {expected}"

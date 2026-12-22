@@ -4,6 +4,7 @@
 //! whatever the unit, and the unit is saved with the document.
 
 use popkern_core::resolution;
+use popkern_core::tolerance::Tolerance;
 use popkern_history::unit::Unit;
 use popkern_script::prelude::*;
 
@@ -29,8 +30,12 @@ fn top(m: &mut Model) -> f64 {
 #[test]
 fn every_unit_builds_at_the_kernel_resolution() {
     for unit in [Unit::Millimeters, Unit::Meters, Unit::Inches] {
-        let model = Model::new().unit(unit);
-        assert_eq!(model.tolerance().linear(), resolution::LINEAR, "{unit:?}");
+        let _model = Model::new().unit(unit);
+        assert_eq!(
+            Tolerance::default().linear(),
+            resolution::LINEAR,
+            "{unit:?}"
+        );
     }
     assert_eq!(
         Model::new().length_unit(),

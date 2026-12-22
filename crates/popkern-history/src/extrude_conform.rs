@@ -119,7 +119,7 @@ pub(crate) fn primary_end_distance(
     let boxes = popkern_bool::face_bounding_boxes(body);
     let inside = |q: Point3| {
         !matches!(
-            popkern_bool::point_in_solid(&q, body, &boxes, tolerance),
+            popkern_bool::point_in_solid(&q, body, &boxes),
             Ok(popkern_bool::PointClassification::Outside) | Err(_)
         )
     };

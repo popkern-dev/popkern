@@ -84,8 +84,7 @@ pub fn author_reference_document() -> FeatureTree {
     let radius = tree
         .add_global_parameter("radius", 0.1, Unit::Meters)
         .expect("radius");
-    tree.replay(popkern_core::tolerance::Tolerance::default())
-        .expect("block replays");
+    tree.replay().expect("block replays");
     let edges = vertical_edge_names(tree.current_brep().expect("block body"));
     tree.add_feature(
         Feature::Fillet {

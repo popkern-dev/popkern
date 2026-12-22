@@ -57,13 +57,13 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
     (top, side)
 }
 
-fn measures(body: &BRep, tol: &Tolerance) -> (f64, f64) {
+fn measures(body: &BRep) -> (f64, f64) {
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
     let volume = popkern_measure::body_volume(body).expect("volume");
     let area: f64 = body
         .faces
         .keys()
-        .map(|f| popkern_measure::face_area(body, f, tol).expect("area"))
+        .map(|f| popkern_measure::face_area(body, f).expect("area"))
         .sum();
     (volume, area)
 }
@@ -77,7 +77,7 @@ fn the_union_is_three_quarters_of_the_ball() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
     let body = boolean(BoolOperation::Union, top, side, None).expect("serves");
-    let (volume, area) = measures(&body, &tol);
+    let (volume, area) = measures(&body);
     // Three quarters of the ball; three quarters of its sphere and two
     // half discs.
     assert!(close(volume, 125.0 * PI), "volume {volume}");
@@ -89,7 +89,7 @@ fn a_half_balls_hemisphere_measures_half_the_sphere() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
     for half in [top, side] {
-        let (volume, area) = measures(&half, &tol);
+        let (volume, area) = measures(&half);
         assert!(close(volume, 250.0 * PI / 3.0), "volume {volume}");
         assert!(close(area, 75.0 * PI), "area {area}");
     }

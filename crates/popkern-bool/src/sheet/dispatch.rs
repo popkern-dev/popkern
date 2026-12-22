@@ -122,7 +122,7 @@ pub fn boolean_with_sheets(
             Ok(SheetBooleanResult::Solid(result))
         }
         SheetOperationKind::SheetSheetIntersection => {
-            let section = crate::ops::section::section(a, b, &tol)?;
+            let section = crate::ops::section::section(a, b)?;
             let curves = section.curves.into_iter().map(|c| c.curve).collect();
             Ok(SheetBooleanResult::Curves(curves))
         }
@@ -203,7 +203,7 @@ pub fn boolean_with_sheets(
             // fragments form the portion of the sheet inside the
             // solid — itself an open shell.
             let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            match super::complex_route::sheet_part(sheet, solid, true, tol) {
+            match super::complex_route::sheet_part(sheet, solid, true) {
                 Ok(inside) => return Ok(SheetBooleanResult::OpenShell(inside)),
                 Err(decline) => super::complex_route::log_fallback(kind, &decline),
             }
@@ -241,7 +241,7 @@ pub fn boolean_with_sheets(
             // For the fully-disjoint fast path we still skip imprint
             // entirely and go straight to concat + weld, because
             // imprint on non-crossing inputs is a pure overhead.
-            let section = crate::ops::section::section(a, b, &tol)?;
+            let section = crate::ops::section::section(a, b)?;
             let aabbs_a = crate::intersect::compute_face_aabbs(a);
             let aabbs_b = crate::intersect::compute_face_aabbs(b);
             let bool_tol = crate::tolerance::BoolTolerance::from(tol);
@@ -296,7 +296,7 @@ pub fn boolean_with_sheets(
             // variant pairs the original solid with the trimmed
             // outside-of-solid fragment.
             let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            let outside = match super::complex_route::sheet_part(sheet, solid, false, tol) {
+            let outside = match super::complex_route::sheet_part(sheet, solid, false) {
                 Ok(outside) => outside,
                 Err(decline) => {
                     super::complex_route::log_fallback(kind, &decline);
@@ -312,7 +312,7 @@ pub fn boolean_with_sheets(
         SheetOperationKind::SheetMinusSolid => {
             // The sheet's part outside the solid; no older path to
             // fall back to, so the complex's decline is the answer.
-            super::complex_route::sheet_part(a, b, false, tol).map(SheetBooleanResult::OpenShell)
+            super::complex_route::sheet_part(a, b, false).map(SheetBooleanResult::OpenShell)
         }
         SheetOperationKind::Unsupported => Err(crate::BoolError::OpenShellNotSupported {
             a: a_is_sheet,

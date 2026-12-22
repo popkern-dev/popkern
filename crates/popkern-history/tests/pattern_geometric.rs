@@ -6,7 +6,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // ---------------------------------------------------------------------------
@@ -115,7 +114,7 @@ fn build_base_box(distance: f64) -> (FeatureTree, FeatureId, FeatureId) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("base box replay");
+    tree.replay().expect("base box replay");
     (tree, sketch_id, extrude_id)
 }
 
@@ -139,7 +138,7 @@ fn build_box_with_boss() -> (FeatureTree, BodyId, FeatureId, FeatureId) {
         },
         "Sketch2",
     );
-    tree.replay(Tolerance::default()).expect("replay sk2");
+    tree.replay().expect("replay sk2");
 
     // Sketch2 is OperationId(3). Its sketch face name is Generated(3, 0).
     let dist_ex2 = add_param(&mut tree, "_extrude2_dist", 0.3, Unit::Meters);
@@ -154,7 +153,7 @@ fn build_box_with_boss() -> (FeatureTree, BodyId, FeatureId, FeatureId) {
         },
         "Extrude2",
     );
-    tree.replay(Tolerance::default()).expect("replay boss");
+    tree.replay().expect("replay boss");
 
     (tree, base_body, sk2, ex2)
 }
@@ -207,7 +206,7 @@ fn linear_pattern_boss_seed_produces_multiple_instances() {
         "LinPattern1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay pattern");
+    let result = tree.replay().expect("replay pattern");
 
     // The pattern feature should succeed.
     match result.feature_results.get(&pattern_id) {
@@ -254,7 +253,7 @@ fn pattern_count_1_is_just_original() {
         "LinPattern1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay pattern");
+    let result = tree.replay().expect("replay pattern");
     match result.feature_results.get(&pattern_id) {
         Some(FeatureResult::Success { .. }) => {}
         other => panic!("expected Success for count=1 pattern, got: {other:?}"),
@@ -299,7 +298,7 @@ fn pattern_skip_instance_reduces_count() {
         "LinPatternA",
     );
 
-    let result_a = tree.replay(Tolerance::default()).expect("replay patA");
+    let result_a = tree.replay().expect("replay patA");
     match result_a.feature_results.get(&pat_a) {
         Some(FeatureResult::Success { .. }) => {}
         other => panic!("expected PatternA Success, got: {other:?}"),
@@ -336,7 +335,7 @@ fn pattern_skip_instance_reduces_count() {
         },
     );
 
-    let result_b = tree.replay(Tolerance::default()).expect("replay with skip");
+    let result_b = tree.replay().expect("replay with skip");
     match result_b.feature_results.get(&pat_a) {
         Some(FeatureResult::Success { .. }) => {}
         other => panic!("expected modified pattern Success, got: {other:?}"),
@@ -374,7 +373,7 @@ fn mirror_pattern_produces_symmetric_geometry() {
         "Mirror1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay mirror");
+    let result = tree.replay().expect("replay mirror");
     match result.feature_results.get(&mirror_id) {
         Some(FeatureResult::Success { .. }) => {}
         other => panic!("expected Mirror Success, got: {other:?}"),
@@ -452,7 +451,7 @@ fn pattern_save_load_replay_matches() {
         "LinPattern1",
     );
 
-    tree.replay(Tolerance::default()).expect("replay original");
+    tree.replay().expect("replay original");
     let orig_faces = tree
         .body_brep(base_body)
         .expect("original BRep")
@@ -468,7 +467,7 @@ fn pattern_save_load_replay_matches() {
         "loaded tree should have no BRep before replay"
     );
 
-    loaded.replay(Tolerance::default()).expect("replay loaded");
+    loaded.replay().expect("replay loaded");
 
     // The loaded tree should have the same timeline length.
     assert_eq!(

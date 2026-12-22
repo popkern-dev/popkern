@@ -3,7 +3,6 @@ use crate::profile::{AnalyticProfile, PathSegment, ProfileError, ProfileShape};
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use std::f64::consts::PI;
 
 fn circle(r: f64) -> AnalyticProfile<f64> {
@@ -175,9 +174,7 @@ fn circle_face_extrudes_to_cylinder_walls() {
         center: [1.0, 0.0],
         ..circle(0.25)
     };
-    let result = placed
-        .to_brep(SketchPlane::xy(), Tolerance::default(), None)
-        .unwrap();
+    let result = placed.to_brep(SketchPlane::xy(), None).unwrap();
     let mut brep = result.brep;
     brep.validate().expect("circle lamina validates");
     let arcs: Vec<_> = brep
@@ -252,9 +249,7 @@ fn branch_crossing_and_clockwise_arcs_serve_exact_faces() {
                 },
             ],
         });
-        let result = p
-            .to_brep(SketchPlane::xy(), Tolerance::default(), None)
-            .unwrap();
+        let result = p.to_brep(SketchPlane::xy(), None).unwrap();
         let mut brep = result.brep;
         brep.validate().expect("outline validates");
         let (c, _) = brep

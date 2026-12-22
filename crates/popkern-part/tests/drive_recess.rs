@@ -9,7 +9,6 @@
 use std::f64::consts::{PI, TAU};
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_part::Part;
 use popkern_part::fastener::{DriveRecessOptions, DriveSpec, DriveStyle};
@@ -36,8 +35,7 @@ fn top() -> Point3 {
 }
 
 fn ball(r: f64) -> Part {
-    let tol = Tolerance::default();
-    Part::from_brep(BRep::sphere(r * MM).expect("ball"), tol, "ball").expect("ball")
+    Part::from_brep(BRep::sphere(r * MM).expect("ball"), "ball").expect("ball")
 }
 
 fn volume(part: &Part) -> f64 {

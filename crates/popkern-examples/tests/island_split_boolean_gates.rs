@@ -13,15 +13,10 @@
 //! stacked-union construction.
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::grooved_cylinder;
 use popkern_mesh::{TessellationOptions, tessellate};
 use std::f64::consts::PI;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn mesh_stats(brep: &BRep) -> f64 {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -78,7 +73,7 @@ fn subtractive_grooved_cylinder_matches_the_additive_construction() {
     );
 
     // And it matches the additive corpus fixture's census exactly.
-    let additive = grooved_cylinder(tol()).unwrap();
+    let additive = grooved_cylinder().unwrap();
     assert_eq!(result.faces.len(), additive.expected_faces);
     assert_eq!(result.edges.len(), additive.expected_edges);
     assert_eq!(result.vertices.len(), additive.expected_vertices);

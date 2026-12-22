@@ -66,7 +66,7 @@ fn grooved_grow_volume(d: f64) -> f64 {
 
 #[test]
 fn grooved_cylinder_grow_past_reach_trims_and_serves() {
-    let fixture = grooved_cylinder(tol()).unwrap();
+    let fixture = grooved_cylinder().unwrap();
     let d = 0.08;
     let result = offset_solid(&fixture.brep, d, &ShellOptions::default())
         .expect("outward grow past the groove reach must trim and serve");
@@ -136,7 +136,7 @@ fn grooved_cylinder_grow_past_reach_trims_and_serves() {
 
 #[test]
 fn grooved_cylinder_below_reach_stays_untouched_by_the_trim_stage() {
-    let fixture = grooved_cylinder(tol()).unwrap();
+    let fixture = grooved_cylinder().unwrap();
     let result =
         offset_solid(&fixture.brep, 0.03, &ShellOptions::default()).expect("sub-reach grow serves");
     assert!(
@@ -152,7 +152,7 @@ fn grooved_cylinder_below_reach_stays_untouched_by_the_trim_stage() {
 
 #[test]
 fn decline_policy_reports_regions_instead_of_trimming() {
-    let fixture = grooved_cylinder(tol()).unwrap();
+    let fixture = grooved_cylinder().unwrap();
     let options = ShellOptions::default().with_trim_policy(TrimPolicy::Decline);
     let err = offset_solid(&fixture.brep, 0.08, &options)
         .expect_err("Decline policy must refuse the colliding grow");

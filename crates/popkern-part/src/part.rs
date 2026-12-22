@@ -13,12 +13,11 @@ use crate::error::PartError;
 use crate::feature::FeatureLog;
 use crate::select::{EdgeQuery, edge_infos};
 
-/// A solid part: a validated closed BRep, the tolerance it was built
-/// with, and the log of features that produced it.
+/// A solid part: a validated closed BRep and the log of features that
+/// produced it (built at the kernel's resolution, FD3).
 #[derive(Debug, Clone)]
 pub struct Part {
     brep: BRep,
-    tolerance: Tolerance,
     features: FeatureLog,
     /// Blend reports accumulated across the part's history (like the
     /// feature log): one entry per fillet/chamfer operation, oldest
@@ -38,19 +37,14 @@ impl Part {
     ///
     /// [`PartError::Validation`] when the body fails kernel
     /// validation.
-    pub fn from_brep(
-        brep: BRep,
-        tolerance: Tolerance,
-        origin: impl Into<String>,
-    ) -> Result<Part, PartError> {
+    pub fn from_brep(brep: BRep, origin: impl Into<String>) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            Part::from_validated(brep, tolerance, "import", origin.into())
+            Part::from_validated(brep, "import", origin.into())
         })
     }
 
     pub(crate) fn from_validated(
         brep: BRep,
-        tolerance: Tolerance,
         feature: &'static str,
         summary: String,
     ) -> Result<Part, PartError> {
@@ -81,7 +75,6 @@ impl Part {
         features.push(feature, summary);
         Ok(Part {
             brep,
-            tolerance,
             features,
             blend_history: Vec::new(),
             decisions: popkern_core::decision::DecisionLog::default(),
@@ -96,7 +89,7 @@ impl Part {
         summary: String,
         report: crate::dressup::BlendReport,
     ) -> Result<Part, PartError> {
-        let mut part = Part::from_validated(brep, self.tolerance, "fillet", summary)?;
+        let mut part = Part::from_validated(brep, "fillet", summary)?;
         let mut log = self.features.clone();
         log.extend_from(&part.features);
         part.features = log;
@@ -136,11 +129,6 @@ impl Part {
         &self.brep
     }
 
-    /// The tolerance every operation on this part uses.
-    pub fn tolerance(&self) -> Tolerance {
-        self.tolerance
-    }
-
     /// The features that produced this part, oldest first.
     pub fn features(&self) -> &FeatureLog {
         &self.features
@@ -160,8 +148,7 @@ impl Part {
 
     /// Boolean union with another part.
     ///
-    /// Both parts survive unchanged on failure. Mixed tolerances
-    /// take the finer of the two (recorded in the feature log).
+    /// Both parts survive unchanged on failure.
     ///
     /// # Errors
     ///
@@ -183,13 +170,12 @@ impl Part {
     /// Returns [`PartError`] if the underlying copy fails.
     pub fn concatenate(&self, other: &Part) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let tolerance = finer(self.tolerance, other.tolerance);
             let combined = popkern_bool::concatenate_solids(self.brep.clone(), other.brep.clone())
                 .map_err(|source| PartError::Boolean {
                     operation: "concatenate",
                     source,
                 })?;
-            Part::from_brep(combined, tolerance, "concatenate")
+            Part::from_brep(combined, "concatenate")
         })
     }
 
@@ -281,12 +267,11 @@ impl Part {
     /// feature logs and blend histories carried, the result validated.
     pub(crate) fn derived(
         brep: BRep,
-        tolerance: Tolerance,
         name: &'static str,
         inputs: &[&Part],
     ) -> Result<Part, PartError> {
         let summary = format!("{name}: {} input part(s)", inputs.len());
-        let mut part = Part::from_validated(brep, tolerance, name, summary)?;
+        let mut part = Part::from_validated(brep, name, summary)?;
         let mut log = FeatureLog::default();
         for p in inputs {
             log.extend_from(&p.features);
@@ -306,7 +291,7 @@ impl Part {
         name: &'static str,
         run: impl FnOnce(BRep, BRep, Tolerance) -> Result<BRep, popkern_bool::BoolError>,
     ) -> Result<Part, PartError> {
-        let tolerance = finer(self.tolerance, other.tolerance);
+        let tolerance = Tolerance::default();
         let (result, decisions) = popkern_core::decision::record(|| {
             run(self.brep.clone(), other.brep.clone(), tolerance)
         });
@@ -316,7 +301,6 @@ impl Part {
         })?;
         let mut part = Part::from_validated(
             result,
-            tolerance,
             name,
             format!(
                 "{name}: {} faces ⊕ {} faces{}",
@@ -435,9 +419,4 @@ impl Part {
             )
         })
     }
-}
-
-/// The finer (smaller linear value) of two tolerances.
-pub(crate) fn finer(a: Tolerance, b: Tolerance) -> Tolerance {
-    if a.linear() <= b.linear() { a } else { b }
 }

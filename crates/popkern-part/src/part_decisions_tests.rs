@@ -2,18 +2,16 @@
 //! its body (FD2 S4).
 
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_core::validation::CheckProfile;
 
 use crate::part::Part;
 
 fn cube_part(dx: f64) -> Part {
-    let tol = Tolerance::default();
     let brep = BRep::unit_cube()
         .and_then(|b| b.transform(&Transform3::translation(dx, dx, dx)))
         .unwrap_or_else(|e| panic!("{e}"));
-    Part::from_brep(brep, tol, "cube").unwrap_or_else(|e| panic!("{e}"))
+    Part::from_brep(brep, "cube").unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]

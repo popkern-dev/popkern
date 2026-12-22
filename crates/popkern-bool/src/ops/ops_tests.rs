@@ -1,12 +1,7 @@
 //! Tests for extended operations.
 
 use popkern_core::geometry::{Transform3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ── Section tests ──────────────────────────────────────────────────────
 
@@ -17,7 +12,7 @@ fn section_overlapping_cubes_produces_curves() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    let result = super::section::section(&a, &b, &tol()).unwrap();
+    let result = super::section::section(&a, &b).unwrap();
     assert!(
         !result.curves.is_empty(),
         "overlapping cubes should produce section curves"
@@ -32,7 +27,7 @@ fn section_disjoint_cubes_produces_no_curves() {
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
-    let result = super::section::section(&a, &b, &tol()).unwrap();
+    let result = super::section::section(&a, &b).unwrap();
     assert!(result.curves.is_empty());
 }
 

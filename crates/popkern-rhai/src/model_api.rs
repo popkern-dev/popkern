@@ -216,9 +216,6 @@ pub fn register(engine: &mut Engine) {
             "assert_step_roundtrip",
             |m: &mut ScriptModel, path: &str| m.borrow_mut().assert_step_roundtrip(path).script(),
         )
-        .register_get("tolerance", |m: &mut ScriptModel| {
-            m.borrow_mut().tolerance().linear()
-        })
         .register_fn("loft", |m: &mut ScriptModel, sections: rhai::Array| {
             loft(m, sections, &Dynamic::UNIT)
         })

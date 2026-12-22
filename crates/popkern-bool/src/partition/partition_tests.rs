@@ -2,7 +2,6 @@
 //! its interior point classified against each body alone.
 
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
@@ -17,14 +16,13 @@ fn cube_at(x: f64, y: f64, z: f64) -> BRep {
 /// Membership by point classification against each body alone: the
 /// oracle the partition's own membership must equal.
 fn classified(bodies: &[&BRep], p: &popkern_core::geometry::Point3) -> BodySet {
-    let tol = Tolerance::default();
     let inside: Vec<usize> = bodies
         .iter()
         .enumerate()
         .filter(|(_, b)| {
             let boxes = crate::intersect::compute_face_aabbs(b);
             matches!(
-                crate::classify::point_in_solid_final(p, b, &boxes, &tol),
+                crate::classify::point_in_solid_final(p, b, &boxes),
                 Ok(PointClassification::Inside)
             )
         })
@@ -34,7 +32,7 @@ fn classified(bodies: &[&BRep], p: &popkern_core::geometry::Point3) -> BodySet {
 }
 
 fn check(bodies: &[&BRep], want: &[&[usize]]) {
-    let p = partition(bodies, Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let p = partition(bodies).unwrap_or_else(|e| panic!("{e}"));
     let mut got: Vec<BodySet> = p.regions().iter().map(|r| r.bodies).collect();
     for r in p.regions() {
         assert_eq!(
@@ -83,7 +81,7 @@ fn a_sheet_partitions_as_a_lamina() {
     open.settle_open_shells();
     assert_eq!(open.body_kind(), popkern_core::topology::BodyKind::Sheet);
     let solid = cube_at(0.5, 0.5, 0.5);
-    let p = partition(&[&solid, &open], Tolerance::default()).expect("partition");
+    let p = partition(&[&solid, &open]).expect("partition");
     let regions = p.regions();
     assert_eq!(regions.len(), 2);
     assert!(regions.iter().all(|r| r.bodies == BodySet::of(&[0])));
@@ -109,7 +107,7 @@ fn a_mixed_body_is_refused_by_kind() {
     let mixed = crate::concatenate_solids(cube_at(0.0, 0.0, 0.0), open).expect("mixed");
     assert_eq!(mixed.body_kind(), popkern_core::topology::BodyKind::General);
     let solid = cube_at(0.5, 0.5, 0.5);
-    match partition(&[&solid, &mixed], Tolerance::default()) {
+    match partition(&[&solid, &mixed]) {
         Err(crate::BoolError::UnsupportedBodyKind { operand: 1, .. }) => {}
         other => panic!("{other:?}"),
     }
@@ -146,7 +144,6 @@ fn three_orthogonal_cylinders_cut_nineteen_regions() {
 /// written independently of `SetExpr::holds`, so the expression's own
 /// semantics are under test too.
 fn agrees_on_lattice(bodies: &[&BRep], want: &dyn Fn(&BodySet) -> bool, body: &BRep) {
-    let tol = Tolerance::default();
     let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
     for b in bodies {
         for v in b.vertices.values() {
@@ -177,7 +174,7 @@ fn agrees_on_lattice(bodies: &[&BRep], want: &dyn Fn(&BodySet) -> bool, body: &B
                 let got = if body.faces.is_empty() {
                     Some(false)
                 } else {
-                    match crate::classify::point_in_solid_final(&p, body, &boxes, &tol) {
+                    match crate::classify::point_in_solid_final(&p, body, &boxes) {
                         Ok(PointClassification::Inside) => Some(true),
                         Ok(PointClassification::Outside) => Some(false),
                         _ => None,
@@ -202,7 +199,7 @@ fn three_cubes_select_every_expression() {
     let b = cube_at(0.5, 0.3, 0.2);
     let c = cube_at(0.25, 0.6, 0.45);
     let bodies = [&a, &b, &c];
-    let p = partition(&bodies, Tolerance::default()).expect("partition");
+    let p = partition(&bodies).expect("partition");
     let split = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
     };
@@ -260,7 +257,7 @@ fn three_cubes_give_region_solids_and_their_interfaces() {
     let b = cube_at(0.5, 0.3, 0.2);
     let c = cube_at(0.25, 0.6, 0.45);
     let bodies = [&a, &b, &c];
-    let p = partition(&bodies, Tolerance::default()).expect("partition");
+    let p = partition(&bodies).expect("partition");
     let cells = p
         .region_solids(&super::SetExpr::Any)
         .expect("region solids");
@@ -383,7 +380,7 @@ fn a_block_resting_on_a_plate_partitions_with_its_contact() {
     let resting = block([1.0, 1.0, 1.0], [2.0, 2.0, 2.0]);
     let bodies = [&plate, &resting];
     check(&bodies, &[&[0], &[1]]);
-    let p = partition(&bodies, Tolerance::default()).expect("partition");
+    let p = partition(&bodies).expect("partition");
     let union = p
         .select(&super::SetExpr::Any, &crate::BoolOptions::default())
         .expect("union");

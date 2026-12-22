@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::classify::point_in_solid_final;
@@ -34,17 +33,16 @@ fn notched_disc() -> BRep {
 fn a_point_below_a_notched_disc_far_from_its_vertices_is_outside() {
     let body = notched_disc();
     let aabbs = compute_face_aabbs(&body);
-    let tol = Tolerance::default();
     for p in [
         Point3::new(30.0, 0.0, -1.0),
         Point3::new(-20.0, 30.0, -1.0),
         Point3::new(10.0, -40.0, -0.5),
     ] {
-        let c = point_in_solid_final(&p, &body, &aabbs, &tol).expect("classified");
+        let c = point_in_solid_final(&p, &body, &aabbs).expect("classified");
         assert_eq!(c, PointClassification::Outside, "{p:?}");
     }
     let inside = Point3::new(30.0, 0.0, 6.0);
-    let c = point_in_solid_final(&inside, &body, &aabbs, &tol).expect("classified");
+    let c = point_in_solid_final(&inside, &body, &aabbs).expect("classified");
     assert_eq!(c, PointClassification::Inside);
     // The same scene turned: the window is the face's own, in any frame.
     let turned = body
@@ -56,7 +54,6 @@ fn a_point_below_a_notched_disc_far_from_its_vertices_is_outside() {
         &t.apply_point(&Point3::new(30.0, 0.0, -1.0)),
         &turned,
         &aabbs,
-        &tol,
     )
     .expect("classified");
     assert_eq!(c, PointClassification::Outside, "turned");

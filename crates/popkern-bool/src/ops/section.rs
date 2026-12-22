@@ -7,7 +7,6 @@
 
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::edge_triple::{EdgeTripleOptions, compute_edge_geometry_unanchored};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip::{clip_curve_to_faces, edge_triple_to_curve_on_surface, face_vertex_positions};
@@ -39,7 +38,8 @@ pub struct SectionCurve {
 /// Returns all intersection curves without creating a new solid.
 /// This is the intersection phase of a boolean without the
 /// imprint/classify/assemble stages.
-pub fn section(a: &BRep, b: &BRep, tolerance: &Tolerance) -> Result<SectionResult, BoolError> {
+pub fn section(a: &BRep, b: &BRep) -> Result<SectionResult, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let aabbs_a = compute_face_aabbs(a);
     let aabbs_b = compute_face_aabbs(b);
     let mut curves = Vec::new();

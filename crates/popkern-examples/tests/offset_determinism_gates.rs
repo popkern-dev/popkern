@@ -154,13 +154,13 @@ fn thread_count_does_not_change_wavy_plate_thicken() {
 fn thread_count_does_not_change_bracket_thicken() {
     // Bore + countersink: cones (windowed nappe certificates) and the
     // coaxial-profile edge arms.
-    let f = bracket_bore_countersink(tol()).expect("fixture builds");
+    let f = bracket_bore_countersink().expect("fixture builds");
     pin_body(&f.brep, "bracket_bore_countersink");
 }
 
 #[test]
 fn thread_count_does_not_change_rod_thicken() {
     // Boolean-built rod: concentric sphere/cylinder certificate class.
-    let f = sphere_capped_rod(tol()).expect("fixture builds");
+    let f = sphere_capped_rod().expect("fixture builds");
     pin_body(&f.brep, "sphere_capped_rod");
 }

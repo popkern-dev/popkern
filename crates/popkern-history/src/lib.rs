@@ -106,6 +106,7 @@ pub mod unit;
 
 pub use config::{ConfigId, Configuration, DeleteConfigResult, ParamOverride};
 pub use delete::{DeleteBehavior, DeleteResult};
+pub use document::DocumentWarning;
 pub use error::{FeatureResult, HistoryError, ReplayError};
 pub use expression::{BinOp, CmpOp, Expression, UnaryFunc};
 pub use failure::{
@@ -254,10 +255,14 @@ pub struct FeatureTree {
     /// Entity labels and auto-label counters (see [`labels`]).
     #[serde(default)]
     pub(crate) labels: LabelTable,
-    /// The tolerance the document is built with (see [`document`]
-    /// attributes); `None` means [`Tolerance::default`].
-    #[serde(default)]
+    /// Retired (FD3): a document's stored build tolerance, read for the
+    /// raw-length migration and dropped on load with a
+    /// [`document::DocumentWarning::ToleranceIgnored`]; never written.
+    #[serde(default, skip_serializing)]
     pub(crate) build_tolerance: Option<Tolerance>,
+    /// What loading this document reported (not serialized).
+    #[serde(skip)]
+    pub(crate) load_warnings: Vec<document::DocumentWarning>,
     /// The naming scheme this tree's references were minted under, and
     /// the rules its replays mint with (PK-677). A new tree mints under
     /// [`popkern_core::naming::NAMING_SCHEME_VERSION`]; a tree saved
@@ -310,6 +315,7 @@ impl FeatureTree {
             active_config: None,
             labels: LabelTable::default(),
             build_tolerance: None,
+            load_warnings: Vec::new(),
             config_pinned_base: HashMap::default(),
             appearance: None,
             naming_scheme: popkern_core::naming::NAMING_SCHEME_VERSION,

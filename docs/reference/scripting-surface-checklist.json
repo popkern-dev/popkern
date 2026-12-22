@@ -50,14 +50,10 @@
       "name": "model",
       "section": "2",
       "mark": "stable",
-      "signature": "model(name?, tolerance?, unit?) -> Model",
+      "signature": "model(name?, unit?) -> Model",
       "parameters": [
         {
           "name": "name",
-          "optional": true
-        },
-        {
-          "name": "tolerance",
           "optional": true
         },
         {

@@ -13,7 +13,6 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
 use crate::error::BoolError;
@@ -105,8 +104,8 @@ pub fn plane_section(
     body: &BRep,
     plane: &SectionPlane,
     chord: f64,
-    tolerance: &Tolerance,
 ) -> Result<PlaneSection, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     crate::kind_gate::require_operand(
         body,
         "plane section",

@@ -60,7 +60,6 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
 /// as poles (PK-1178).
 #[test]
 fn a_ball_cut_beside_its_pole_keeps_the_ball() {
-    let tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     for alpha in [0.3, 0.6] {
         for eps in [1e-3, 1e-4, 1e-5, -1e-5, -1e-4, -1e-3] {
@@ -81,7 +80,7 @@ fn a_ball_cut_beside_its_pole_keeps_the_ball() {
                     } else {
                         4.0 * pi * R * R - 2.0 * pi * R * h
                     };
-                    let area = popkern_measure::face_area(&body, face, &tol).expect("area");
+                    let area = popkern_measure::face_area(&body, face).expect("area");
                     assert!(
                         ((area - want) / want).abs() < 1e-6,
                         "{what}: {} face area {area} for {want}",

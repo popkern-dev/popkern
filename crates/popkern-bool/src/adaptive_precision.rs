@@ -35,10 +35,9 @@ pub fn robust_point_in_solid(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-    tolerance: &Tolerance,
 ) -> PointClassification {
     // Fast path: multi-ray classification
-    match point_in_solid(point, solid, face_aabbs, tolerance) {
+    match point_in_solid(point, solid, face_aabbs) {
         Ok(PointClassification::Inside) => PointClassification::Inside,
         Ok(PointClassification::Outside) => PointClassification::Outside,
         Ok(PointClassification::OnBoundary) | Err(_) => {
@@ -69,9 +68,8 @@ pub fn robust_point_in_solid_final(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-    tolerance: &Tolerance,
 ) -> PointClassification {
-    match crate::classify::point_in_solid_final(point, solid, face_aabbs, tolerance) {
+    match crate::classify::point_in_solid_final(point, solid, face_aabbs) {
         Ok(PointClassification::Inside) => PointClassification::Inside,
         Ok(PointClassification::Outside) => PointClassification::Outside,
         Ok(PointClassification::OnBoundary) | Err(_) => {
@@ -90,7 +88,7 @@ mod tests {
         let cube = BRep::unit_cube().unwrap();
         let aabbs = crate::intersect::compute_face_aabbs(&cube);
         let pt = Point3::new(0.5, 0.5, 0.5);
-        let result = robust_point_in_solid(&pt, &cube, &aabbs, &Tolerance::default());
+        let result = robust_point_in_solid(&pt, &cube, &aabbs);
         assert_eq!(result, PointClassification::Inside);
     }
 
@@ -99,7 +97,7 @@ mod tests {
         let cube = BRep::unit_cube().unwrap();
         let aabbs = crate::intersect::compute_face_aabbs(&cube);
         let pt = Point3::new(5.0, 5.0, 5.0);
-        let result = robust_point_in_solid(&pt, &cube, &aabbs, &Tolerance::default());
+        let result = robust_point_in_solid(&pt, &cube, &aabbs);
         assert_eq!(result, PointClassification::Outside);
     }
 

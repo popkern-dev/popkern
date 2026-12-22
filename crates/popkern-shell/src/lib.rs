@@ -117,14 +117,7 @@ pub fn shell(
             )
         })
         .map_err(|e| {
-            max_safe::upgrade_trim_decline(
-                brep,
-                direction,
-                thickness,
-                tolerance,
-                options.trim_policy,
-                e,
-            )
+            max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e)
         })?;
         if let Some(ctx) = tracking {
             assign_shell_names(&mut result.brep, ctx, brep, &provenance);
@@ -178,7 +171,6 @@ pub fn shell_variable(
                 brep,
                 direction,
                 default_thickness,
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -444,14 +436,7 @@ pub(crate) fn shell_impl_unchecked(
         &tolerance,
     )
     .map_err(|e| {
-        max_safe::upgrade_trim_decline(
-            brep,
-            direction,
-            thickness,
-            tolerance,
-            options.trim_policy,
-            e,
-        )
+        max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e)
     })?;
 
     // Serve gate: never hand back a body a validator would reject. The

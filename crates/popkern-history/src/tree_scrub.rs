@@ -6,7 +6,6 @@
 //! Scrubbing reads the [`DocumentState`] after any step: every alive
 //! body, not only the active one.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::FeatureTree;
@@ -35,7 +34,8 @@ impl FeatureTree {
     /// Returns [`ReplayError`] only for fatal infrastructure failures.
     /// Individual feature failures are recorded in
     /// [`ReplayResult::feature_results`].
-    pub fn replay(&mut self, tolerance: Tolerance) -> Result<ReplayResult, ReplayError> {
+    pub fn replay(&mut self) -> Result<ReplayResult, ReplayError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let end = self.rollback_end();
         self.replay_resuming(end, end, true, true, tolerance)
     }
@@ -54,7 +54,8 @@ impl FeatureTree {
     /// # Errors
     ///
     /// As [`FeatureTree::replay`].
-    pub fn replay_appended(&mut self, tolerance: Tolerance) -> Result<ReplayResult, ReplayError> {
+    pub fn replay_appended(&mut self) -> Result<ReplayResult, ReplayError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let end = self.rollback_end();
         self.replay_resuming(end, end, true, false, tolerance)
     }
@@ -67,11 +68,8 @@ impl FeatureTree {
     /// # Errors
     ///
     /// Returns [`ReplayError`] if `id` is not in the timeline.
-    pub fn replay_from(
-        &mut self,
-        id: FeatureId,
-        tolerance: Tolerance,
-    ) -> Result<ReplayResult, ReplayError> {
+    pub fn replay_from(&mut self, id: FeatureId) -> Result<ReplayResult, ReplayError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pos = self
             .timeline
             .iter()
@@ -87,10 +85,8 @@ impl FeatureTree {
     /// # Errors
     ///
     /// As [`FeatureTree::replay`].
-    pub fn replay_from_scratch(
-        &mut self,
-        tolerance: Tolerance,
-    ) -> Result<ReplayResult, ReplayError> {
+    pub fn replay_from_scratch(&mut self) -> Result<ReplayResult, ReplayError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let end = self.rollback_end();
         self.replay_resuming(end, 0, true, true, tolerance)
     }
@@ -159,11 +155,8 @@ impl FeatureTree {
     ///
     /// [`HistoryError::InvalidPosition`] past the end of the timeline;
     /// [`ReplayError`] for fatal replay failures.
-    pub fn state_at(
-        &mut self,
-        index: usize,
-        tolerance: Tolerance,
-    ) -> Result<DocumentState, ReplayError> {
+    pub fn state_at(&mut self, index: usize) -> Result<DocumentState, ReplayError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         if index > self.timeline.len() {
             return Err(ReplayError::HistoryError(HistoryError::InvalidPosition(
                 index,
@@ -195,11 +188,11 @@ impl FeatureTree {
     ///
     /// As [`FeatureTree::state_at`], and [`ReplayError::FeatureFailed`]
     /// when no body is alive after the step.
-    pub fn brep_at(&mut self, index: usize, tolerance: Tolerance) -> Result<BRep, ReplayError> {
+    pub fn brep_at(&mut self, index: usize) -> Result<BRep, ReplayError> {
         if index == 0 {
             return Ok(BRep::new());
         }
-        let state = self.state_at(index, tolerance)?;
+        let state = self.state_at(index)?;
         self.step_body(&state, index)
             .cloned()
             .ok_or_else(|| ReplayError::FeatureFailed {
@@ -223,7 +216,7 @@ impl FeatureTree {
     /// the current tree's steps (what the in-place route reads).
     #[cfg(test)]
     pub(crate) fn plant_test_chain(&mut self, steps: &[(FeatureId, BRep)]) {
-        let keys = self.step_keys(steps.len(), &Tolerance::default());
+        let keys = self.step_keys(steps.len(), &popkern_core::tolerance::Tolerance::default());
         let planted = steps
             .iter()
             .zip(keys)
@@ -240,7 +233,7 @@ impl FeatureTree {
     #[cfg(test)]
     pub(crate) fn current_cached_state(&self, id: FeatureId) -> Option<DocumentState> {
         let pos = self.timeline.iter().position(|&f| f == id)?;
-        let key = self.step_keys(pos + 1, &Tolerance::default())[pos]?;
+        let key = self.step_keys(pos + 1, &popkern_core::tolerance::Tolerance::default())[pos]?;
         self.cache.peek(key)?.state.clone()
     }
 }

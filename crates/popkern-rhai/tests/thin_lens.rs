@@ -4,8 +4,6 @@
 //! times: radius 500 m, 1e-6 deep) is two spherical caps meeting in a
 //! circle, each cap's area 2 pi r h with h = 5e-7.
 
-use popkern_core::tolerance::Tolerance;
-
 fn lens(scale: f64) -> Option<popkern_core::topology::BRep> {
     let (r, d) = (
         5.0 * scale,
@@ -36,7 +34,7 @@ fn a_lens_a_hundred_resolutions_thick_is_two_caps() {
     let area: f64 = body
         .faces
         .keys()
-        .map(|f| popkern_measure::face_area(&body, f, &Tolerance::default()).unwrap())
+        .map(|f| popkern_measure::face_area(&body, f).unwrap())
         .sum();
     let want = 2.0 * (2.0 * std::f64::consts::PI * 500.0 * 5e-7);
     assert!((area - want).abs() < 1e-6 * want, "{area} want {want}");

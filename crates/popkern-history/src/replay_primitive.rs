@@ -114,13 +114,13 @@ pub(super) fn execute(
                     let profile = AnalyticProfile::new(ProfileShape::Polygon {
                         points: vec![[x0, y0], [x0 + x, y0], [x0 + x, y0 + y], [x0, y0 + y]],
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetDisc { radius } => {
                     let profile = AnalyticProfile::new(ProfileShape::Circle {
                         radius: positive("radius", *radius)?,
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetPolygon { points } => {
                     if points.len() < 3 {
@@ -134,7 +134,7 @@ pub(super) fn execute(
                     let profile = AnalyticProfile::new(ProfileShape::Polygon {
                         points: points.clone(),
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetNurbs {
                     points,

@@ -74,7 +74,7 @@ fn cube_tree() -> (FeatureTree, BRep, Vec<EntityName>) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("cube replays");
+    tree.replay().expect("cube replays");
     let brep = tree.current_brep().expect("cube body").clone();
     assert_eq!(brep.faces.len(), 6);
     // Lateral faces by stable name, read off the body (their names
@@ -150,7 +150,7 @@ fn replay_draft(
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
     loaded.set_cache_strategy(CacheStrategy::EveryStep);
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let draft_id = *loaded.timeline().last().expect("draft feature");
     let body = loaded.current_brep().expect("body").clone();
@@ -160,7 +160,7 @@ fn replay_draft(
 
 /// `Part::draft` on the same cube: pull +Z, the four side walls.
 fn part_draft(cube: &BRep, angle: f64) -> Part {
-    Part::from_brep(cube.clone(), Tolerance::default(), "cube")
+    Part::from_brep(cube.clone(), "cube")
         .expect("part")
         .draft(angle, Dir::Z, |f: FaceQuery| {
             f.filter(|info| info.normal.is_some_and(|n| n.z.abs() < 0.5))
@@ -259,9 +259,7 @@ fn literal_plane_angle_tweak_matches_full_replay_and_part() {
             neutral_plane: plane.clone(),
         },
     );
-    let result = loaded
-        .replay(Tolerance::default())
-        .expect("replay after tweak");
+    let result = loaded.replay().expect("replay after tweak");
     assert_replay_clean(&result);
     let tweaked = loaded.current_brep().expect("tweaked body").clone();
 
@@ -290,7 +288,7 @@ fn degenerate_literal_normal_declines_transactionally() {
         },
         "Draft1",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay returns");
+    let result = tree.replay().expect("replay returns");
     let failed = result
         .feature_results
         .values()

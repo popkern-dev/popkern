@@ -23,7 +23,6 @@
 
 use popkern_core::geometry::NurbsCurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
 use crate::analysis;
@@ -91,15 +90,11 @@ impl PreviewGeometry {
 /// are *not* errors at the top level — they go into
 /// [`PreviewGeometry::failed`] so the UI can render the remaining
 /// successful previews alongside per-edge diagnostics.
-pub fn preview_fillet(
-    brep: &BRep,
-    specs: &[FilletSpec],
-    tolerance: Tolerance,
-) -> Result<PreviewGeometry, BlendError> {
+pub fn preview_fillet(brep: &BRep, specs: &[FilletSpec]) -> Result<PreviewGeometry, BlendError> {
     // Preview defaults to G1 — cheap UI feedback; the G2 path is for
     // commit-quality output and callers that consume the surfaces
     // geometrically (see `preview_fillet_with_continuity`).
-    preview_fillet_with_continuity(brep, specs, tolerance, crate::types::ContinuityLevel::G1)
+    preview_fillet_with_continuity(brep, specs, crate::types::ContinuityLevel::G1)
 }
 
 /// [`preview_fillet`] with an explicit continuity level. `G2` routes
@@ -109,9 +104,9 @@ pub fn preview_fillet(
 pub fn preview_fillet_with_continuity(
     brep: &BRep,
     specs: &[FilletSpec],
-    tolerance: Tolerance,
     continuity: crate::types::ContinuityLevel,
 ) -> Result<PreviewGeometry, BlendError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     validate::validate_fillet_specs(brep, specs)?;
 
     let edges: Vec<_> = specs.iter().map(|s| s.edge).collect();
@@ -143,11 +138,8 @@ pub fn preview_fillet_with_continuity(
 }
 
 /// Non-destructive preview of chamfer geometry.
-pub fn preview_chamfer(
-    brep: &BRep,
-    specs: &[ChamferSpec],
-    tolerance: Tolerance,
-) -> Result<PreviewGeometry, BlendError> {
+pub fn preview_chamfer(brep: &BRep, specs: &[ChamferSpec]) -> Result<PreviewGeometry, BlendError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     validate::validate_chamfer_specs(brep, specs)?;
 
     let edges: Vec<_> = specs.iter().map(|s| s.edge).collect();
@@ -247,8 +239,8 @@ pub struct CornerPatchPreview {
 pub fn preview_corner_patches(
     brep: &BRep,
     specs: &[FilletSpec],
-    tolerance: Tolerance,
 ) -> Result<Vec<CornerPatchPreview>, BlendError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     validate::validate_fillet_specs(brep, specs)?;
 
     let edges: Vec<_> = specs.iter().map(|s| s.edge).collect();

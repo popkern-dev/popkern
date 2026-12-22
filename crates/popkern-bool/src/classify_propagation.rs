@@ -61,7 +61,7 @@ pub fn classify_with_propagation(
         // Pick the seed face (first in component)
         let seed = component[0];
         let sample = crate::classify::pick_sample_point(brep, seed);
-        let pc = point_in_solid(&sample, other_brep, other_aabbs, tolerance)?;
+        let pc = point_in_solid(&sample, other_brep, other_aabbs)?;
         ray_cast_count += 1;
         if popkern_core::trace::trace_enabled("boolean") {
             eprintln!(

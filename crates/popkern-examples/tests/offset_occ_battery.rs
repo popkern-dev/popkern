@@ -167,7 +167,7 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
     // PK-327 global-SI trims: the welded groove crease and the
     // pinch-pole apple are the riskiest interop classes the trim
     // stage produces.
-    let groove = popkern_examples::offset_corpus::grooved_cylinder(tol())
+    let groove = popkern_examples::offset_corpus::grooved_cylinder()
         .expect("grooved cylinder")
         .brep;
     bodies.push((

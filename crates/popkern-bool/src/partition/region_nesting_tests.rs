@@ -1,6 +1,5 @@
 //! Regions bounded by several shells: bodies floating inside others.
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::super::{BodySet, SetExpr, partition};
@@ -15,7 +14,7 @@ fn cube(side: f64, at: f64) -> BRep {
 
 /// (faces, shells) of each region solid, sorted.
 fn solids(bodies: &[&BRep]) -> Vec<(usize, usize, BodySet)> {
-    let p = partition(bodies, Tolerance::default()).expect("partition");
+    let p = partition(bodies).expect("partition");
     let cells = p.region_solids(&SetExpr::Any).expect("region solids");
     let mut out: Vec<_> = cells
         .solids

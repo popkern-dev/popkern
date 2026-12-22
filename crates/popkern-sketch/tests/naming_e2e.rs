@@ -44,9 +44,7 @@ fn build_box() -> (
     sop.assign_element_names(OperationId(1));
 
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     let mut brep = result.brep;
@@ -76,9 +74,7 @@ fn sketch_extrude_naming_chain() {
 
     // Step 2: to_brep with tracking.
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     // Edges should have names.
@@ -256,9 +252,7 @@ fn fillet_names_trace_to_edge() {
     sop.assign_element_names(OperationId(1));
 
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     let mut brep = result.brep;

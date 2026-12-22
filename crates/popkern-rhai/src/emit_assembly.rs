@@ -19,9 +19,7 @@ use crate::emit_spelling::{float, quoted};
 ///
 /// # Errors
 ///
-/// [`EmitError`] when a part has no spelling (as [`to_rhai`]), or a
-/// part's build tolerance differs from the default (a part closure
-/// records into a default-tolerance model).
+/// [`EmitError`] when a part has no spelling (as [`to_rhai`]).
 pub fn document_to_rhai(document: &mut Document) -> Result<String, EmitError> {
     match document {
         Document::Part(model) => to_rhai(model),
@@ -83,16 +81,6 @@ pub fn assembly_to_rhai(assembly: &mut Assembly) -> Result<String, EmitError> {
         let Ok(model) = assembly.part_model_mut(id) else {
             continue;
         };
-        let default = popkern_core::tolerance::Tolerance::default().linear();
-        if model.tolerance().linear() != default {
-            return Err(EmitError::NotApplicable {
-                feature: part_name(assembly, id),
-                operation: "part".into(),
-                detail: "a part with a non-default build tolerance has no assembly spelling: \
-                         a part closure records into a default-tolerance model"
-                    .into(),
-            });
-        }
         let code = to_rhai(model)?;
         let name = part_name(assembly, id);
         out.push_str(&format!("let d{i} = a.part({}, |m| {{\n", quoted(&name)));

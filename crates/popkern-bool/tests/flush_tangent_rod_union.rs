@@ -9,7 +9,6 @@
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{AnalyticProfile, ProfileShape, SketchPlane};
 
@@ -21,7 +20,7 @@ fn extrude(shape: ProfileShape<f64>, plane: SketchPlane) -> BRep {
         shape,
         center: [0.0, 0.0],
     }
-    .to_brep(plane, Tolerance::default(), None)
+    .to_brep(plane, None)
     .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;

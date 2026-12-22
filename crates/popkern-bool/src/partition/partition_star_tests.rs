@@ -64,10 +64,9 @@ fn in_star_rod(k: usize, p: &popkern_core::geometry::Point3) -> (bool, f64) {
 /// agrees with the rods themselves at sample points.
 #[test]
 fn six_rods_crossing_near_one_point_partition() {
-    let tol = Tolerance::default();
     let rods = star_rods(6);
     let refs: Vec<&BRep> = rods.iter().collect();
-    let p = partition(&refs, tol).expect("partition");
+    let p = partition(&refs).expect("partition");
     let union = p
         .select(&super::SetExpr::Any, &crate::BoolOptions::default())
         .expect("union");
@@ -91,8 +90,8 @@ fn six_rods_crossing_near_one_point_partition() {
                     continue;
                 }
                 let expect = rods_at.iter().any(|(inside, _)| *inside);
-                let got = crate::classify::point_in_solid_final(&at, &union, &boxes, &tol)
-                    .expect("classified");
+                let got =
+                    crate::classify::point_in_solid_final(&at, &union, &boxes).expect("classified");
                 assert_eq!(
                     got == crate::error::PointClassification::Inside,
                     expect,
@@ -132,7 +131,7 @@ fn a_declined_partition_falls_back_to_pairwise_booleans() {
         let fell_back = super::nary::or_fold(decline(), &refs, &[], &expr, tol, &options)
             .expect("fallback")
             .body;
-        let served = partition(&refs, tol)
+        let served = partition(&refs)
             .and_then(|p| p.select(&expr, &options))
             .expect("partition");
         assert!(fell_back.validate_all().is_empty(), "{expr:?}");
@@ -182,11 +181,10 @@ fn a_declined_partition_answers_as_its_fold_does() {
 /// whichever pair reaches them first.
 #[test]
 fn six_rods_are_order_invariant() {
-    let tol = Tolerance::default();
     let rods = star_rods(6);
     let memberships = |order: &[usize]| {
         let refs: Vec<&BRep> = order.iter().map(|&i| &rods[i]).collect();
-        let p = partition(&refs, tol).expect("partition");
+        let p = partition(&refs).expect("partition");
         let mut m: Vec<super::BodySet> = p
             .regions()
             .iter()
@@ -207,7 +205,6 @@ fn six_rods_are_order_invariant() {
 /// cell inside two rods a bounded void (PK-1118).
 #[test]
 fn three_rods_exactly_one_splits_to_manifold_pieces() {
-    let tol = Tolerance::default();
     let rods: Vec<BRep> = (0..3)
         .map(|k| {
             BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
@@ -221,7 +218,7 @@ fn three_rods_exactly_one_splits_to_manifold_pieces() {
     let options = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
     };
-    let p = partition(&refs, tol).expect("partition");
+    let p = partition(&refs).expect("partition");
     let bodies = p
         .select_bodies(&super::SetExpr::ExactlyOne, &options)
         .expect("exactly one");
@@ -330,12 +327,11 @@ fn a_seam_straddling_cutout_trims_its_sphere_face() {
 /// and the serve hung).
 #[test]
 fn sphere_and_crossing_rod_exactly_one_splits_to_manifold_pieces() {
-    let tol = Tolerance::default();
     let (sphere, rod) = sphere_and_crossing_rod();
     let options = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
     };
-    let bodies = partition(&[&sphere, &rod], tol)
+    let bodies = partition(&[&sphere, &rod])
         .and_then(|p| p.select_bodies(&super::SetExpr::ExactlyOne, &options))
         .expect("exactly one");
     assert_eq!(bodies.len(), 3);

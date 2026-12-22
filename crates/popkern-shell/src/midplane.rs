@@ -231,7 +231,6 @@ pub(crate) fn midplane_shell_impl(
             brep,
             ShellDirection::Midplane,
             thickness,
-            tolerance,
             options.trim_policy,
             e,
         )

@@ -19,14 +19,13 @@
 //! at the exact 1e-3 bar.
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_part::Part;
 
 fn drilled(base: BRep, drill: BRep) -> Part {
     let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, base, drill, None)
         .expect("subtract");
-    Part::from_brep(out, Tolerance::default(), "drilled body").expect("validates (genus-aware)")
+    Part::from_brep(out, "drilled body").expect("validates (genus-aware)")
 }
 
 fn signed_mesh_volume(part: &Part) -> f64 {

@@ -62,8 +62,7 @@ fn a_record_across_a_hole_does_not_decline_the_complex() {
         ((0.0, 0.17, -0.05), false),
     ] {
         let point = Point3::new(p.0, p.1, p.2);
-        let got =
-            crate::classify::point_in_solid_final(&point, &body, &boxes, &tol).expect("classifies");
+        let got = crate::classify::point_in_solid_final(&point, &body, &boxes).expect("classifies");
         let want = if inside {
             crate::PointClassification::Inside
         } else {

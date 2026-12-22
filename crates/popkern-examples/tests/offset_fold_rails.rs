@@ -29,9 +29,8 @@ fn wavy_plate(k: f64) -> BRep {
 /// one, and the plate at a hundredth folded at 99 for 0.99 (FD3 S3).
 #[test]
 fn the_wavy_plates_fold_distance_scales_with_it() {
-    let tol = Tolerance::default();
     let fold = |k: f64| {
-        max_safe_offset(&wavy_plate(k), ShellDirection::Outward, tol)
+        max_safe_offset(&wavy_plate(k), ShellDirection::Outward)
             .expect("max-safe report")
             .max_distance
     };
@@ -49,7 +48,7 @@ fn the_wavy_plates_fold_distance_scales_with_it() {
 fn the_wavy_plate_offsets_honestly_up_to_its_max_safe_distance() {
     let tol = Tolerance::default();
     let fixture = wavy_plate(0.01);
-    let max = max_safe_offset(&fixture, ShellDirection::Outward, tol)
+    let max = max_safe_offset(&fixture, ShellDirection::Outward)
         .expect("max-safe report")
         .max_distance;
     for fraction in [0.2, 0.5, 0.8, 0.9, 1.0] {

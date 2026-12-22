@@ -6,7 +6,6 @@
 //! solid's mesh is closed when its BRep is, and checked for open edges,
 //! positive volume, and planar faces lying on their planes.
 
-use popkern_core::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use popkern_analysis::{
@@ -360,7 +359,7 @@ fn face_info(
         )
     );
     let exact_area = (curved && face.inner_loops.is_empty())
-        .then(|| popkern_measure::face_area(brep, handle, &Tolerance::default()).ok())
+        .then(|| popkern_measure::face_area(brep, handle).ok())
         .flatten();
     Ok(FaceInfo {
         id,

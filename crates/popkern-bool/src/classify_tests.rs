@@ -1,11 +1,7 @@
 // Structural lint marker: this file is test code, included via #[path] under #[cfg(test)].
 #[cfg(test)]
 use super::*;
-use popkern_core::{geometry::Vec3, tolerance::Tolerance, topology::BRep};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
+use popkern_core::{geometry::Vec3, topology::BRep};
 
 // -- ray_intersects_aabb
 
@@ -68,7 +64,7 @@ fn unit_cube_with_aabbs() -> (BRep, Vec<(FaceHandle, Aabb)>) {
 fn point_inside_unit_cube() {
     let (cube, aabbs) = unit_cube_with_aabbs();
     let pt = Point3::new(0.5, 0.5, 0.5);
-    let result = point_in_solid(&pt, &cube, &aabbs, &tol()).expect("classification should succeed");
+    let result = point_in_solid(&pt, &cube, &aabbs).expect("classification should succeed");
     assert_eq!(result, PointClassification::Inside);
 }
 
@@ -76,7 +72,7 @@ fn point_inside_unit_cube() {
 fn point_outside_unit_cube() {
     let (cube, aabbs) = unit_cube_with_aabbs();
     let pt = Point3::new(2.0, 0.0, 0.0);
-    let result = point_in_solid(&pt, &cube, &aabbs, &tol()).expect("classification should succeed");
+    let result = point_in_solid(&pt, &cube, &aabbs).expect("classification should succeed");
     assert_eq!(result, PointClassification::Outside);
 }
 
@@ -84,7 +80,7 @@ fn point_outside_unit_cube() {
 fn point_far_outside_unit_cube() {
     let (cube, aabbs) = unit_cube_with_aabbs();
     let pt = Point3::new(100.0, 100.0, 100.0);
-    let result = point_in_solid(&pt, &cube, &aabbs, &tol()).expect("classification should succeed");
+    let result = point_in_solid(&pt, &cube, &aabbs).expect("classification should succeed");
     assert_eq!(result, PointClassification::Outside);
 }
 
@@ -92,7 +88,7 @@ fn point_far_outside_unit_cube() {
 fn point_negative_outside_unit_cube() {
     let (cube, aabbs) = unit_cube_with_aabbs();
     let pt = Point3::new(-1.0, -1.0, -1.0);
-    let result = point_in_solid(&pt, &cube, &aabbs, &tol()).expect("classification should succeed");
+    let result = point_in_solid(&pt, &cube, &aabbs).expect("classification should succeed");
     assert_eq!(result, PointClassification::Outside);
 }
 

@@ -3,7 +3,6 @@ use crate::plane::SketchPlane;
 use crate::profile::{AnalyticProfile, PathSegment, ProfileShape};
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::tolerance::Tolerance;
 
 fn samples(curve: &NurbsCurve, n: usize) -> Vec<Point3> {
     let (t0, t1) = curve.parameter_range();
@@ -39,7 +38,7 @@ fn face_serves(
     line_edges: usize,
 ) {
     let result = profile
-        .to_brep(SketchPlane::xy(), Tolerance::default(), None)
+        .to_brep(SketchPlane::xy(), None)
         .expect("face compiles");
     let mut brep = result.brep;
     brep.validate().expect("lamina validates");
@@ -200,9 +199,7 @@ fn a_closed_spline_clamps_to_the_same_curve_smooth_at_its_seam() {
         degree: 3,
         weights,
     });
-    let result = profile
-        .to_brep(SketchPlane::xy(), Tolerance::default(), None)
-        .expect("face");
+    let result = profile.to_brep(SketchPlane::xy(), None).expect("face");
     let mut brep = result.brep;
     brep.validate().expect("lamina validates");
     brep.extrude(result.regions[0].face, Vec3::new(0.0, 0.0, 1.0), 1.0, None)

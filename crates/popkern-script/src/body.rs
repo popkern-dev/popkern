@@ -3,6 +3,7 @@
 //! and returns the served body.
 
 use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
+use popkern_core::tolerance::Tolerance;
 use popkern_history::SelectionRecord;
 use popkern_history::feature::{
     AxisDesc, BoolOpKind, ExtrudeEnd, Feature, JoinStyleKind, NonManifoldPolicy, OperationMode,
@@ -117,7 +118,7 @@ impl Body {
     ) -> Result<Body, ScriptError> {
         let id = record_feature(
             &mut model.tree,
-            model.tolerance,
+            Tolerance::default(),
             feature,
             label,
             Some(self.id),
@@ -152,7 +153,7 @@ impl Body {
 
     pub(crate) fn require_alive(self, model: &mut Model) -> Result<(), ScriptError> {
         if !model.geometry_current || model.tree.current_brep().is_none() {
-            model.tree.replay(model.tolerance)?;
+            model.tree.replay()?;
             model.note_full_replay();
         }
         if self.is_alive(model) {

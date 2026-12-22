@@ -6,17 +6,12 @@ use popkern_bool::ops::self_intersect::find_self_intersections;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{NurbsSurface, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn healthy_cube_scans_clean() {
     let cube = BRep::unit_cube().unwrap();
-    let scan = find_self_intersections(&cube, &tol()).unwrap();
+    let scan = find_self_intersections(&cube).unwrap();
     assert!(scan.is_clean(), "clean cube must scan clean: {scan:?}");
     assert_eq!(scan.coincident_pairs_skipped, 0);
 }
@@ -62,7 +57,7 @@ fn cube_with_piercing_top() -> BRep {
 #[test]
 fn piercing_bulge_is_detected_as_a_closed_interior_curve() {
     let brep = cube_with_piercing_top();
-    let scan = find_self_intersections(&brep, &tol()).unwrap();
+    let scan = find_self_intersections(&brep).unwrap();
     assert!(
         !scan.curves.is_empty(),
         "bulge through the bottom plane must be detected (pairs checked: {})",

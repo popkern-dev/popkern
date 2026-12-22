@@ -126,7 +126,8 @@ impl Partition {
 /// no surface;
 /// [`BoolError::MergeFailed`] when the complex cannot be built (its
 /// decline named in the reason).
-pub fn partition(bodies: &[&BRep], tolerance: Tolerance) -> Result<Partition, BoolError> {
+pub fn partition(bodies: &[&BRep]) -> Result<Partition, BoolError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     if bodies.len() > MAX_BODIES {
         return Err(BoolError::TooManyBodies {
             given: bodies.len(),

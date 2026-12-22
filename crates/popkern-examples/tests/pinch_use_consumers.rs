@@ -62,9 +62,9 @@ fn area() -> f64 {
     2.0 * 400.0 + 4.0 * 100.0 - 16.0 * PI + 32.0 * PI
 }
 
-fn assert_measures(body: &BRep, tol: &Tolerance, what: &str) {
+fn assert_measures(body: &BRep, what: &str) {
     let v = popkern_measure::body_volume(body).expect("volume");
-    let a = popkern_measure::body_surface_area(body, tol).expect("area");
+    let a = popkern_measure::body_surface_area(body).expect("area");
     assert!((v - volume()).abs() < 1e-6 * volume(), "{what}: volume {v}");
     assert!((a - area()).abs() < 1e-6 * area(), "{what}: area {a}");
 }
@@ -96,7 +96,7 @@ fn validation_reads_the_pinch_as_a_manifold_vertex() {
 fn tessellation_and_measures_carry_the_pinch() {
     let tol = Tolerance::default();
     let body = pinched(tol);
-    assert_measures(&body, &tol, "served");
+    assert_measures(&body, "served");
     let mesh = popkern_mesh::tessellate(&body, &popkern_mesh::TessellationOptions::default())
         .expect("mesh");
     let p = |i: usize| mesh.vertices[i].position;
@@ -147,7 +147,7 @@ fn step_round_trips_the_pinch() {
     let errors = back.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(back.faces.len(), body.faces.len());
-    assert_measures(back, &tol, "read back");
+    assert_measures(back, "read back");
 }
 
 /// A boolean with the pinched body as an operand, away from the pinch:
@@ -295,7 +295,7 @@ fn an_edge_is_imprinted_from_the_pinch_into_the_wedge_it_enters() {
         let errors = cut.validate_all();
         assert!(errors.is_empty(), "{corner:?}: {errors:?}");
         let new = made.new_face.expect("the face splits");
-        let area = |f| popkern_measure::face_area(&cut, f, &tol).expect("area");
+        let area = |f| popkern_measure::face_area(&cut, f).expect("area");
         let (a_new, a_top) = (area(new), area(top));
         let (small, large) = (a_new.min(a_top), a_new.max(a_top));
         assert!(
@@ -306,11 +306,11 @@ fn an_edge_is_imprinted_from_the_pinch_into_the_wedge_it_enters() {
             (large - (top_area - 100.0 / 3.0)).abs() < 1e-9 * top_area,
             "{corner:?}: {large}"
         );
-        assert_measures(&cut, &tol, "imprinted");
+        assert_measures(&cut, "imprinted");
         cut.kill_imprinted_edge(made.edge).expect("the inverse");
         assert!(cut.validate_all().is_empty(), "{corner:?} removed");
         assert_eq!(cut.faces.len(), body.faces.len());
-        assert_measures(&cut, &tol, "removed");
+        assert_measures(&cut, "removed");
     }
     // Straight into the dimple: no wedge holds it.
     let mut into = body.clone();

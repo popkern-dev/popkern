@@ -30,8 +30,7 @@ fn judge(
                 return Err(format!("validate_all: {first}"));
             }
             let v = popkern_measure::body_volume(body).map_err(|e| format!("volume: {e}"))?;
-            let a =
-                popkern_measure::body_surface_area(body, tol).map_err(|e| format!("area: {e}"))?;
+            let a = popkern_measure::body_surface_area(body).map_err(|e| format!("area: {e}"))?;
             let (wv, wa) = (volume * scale.powi(3), area * scale * scale);
             let bv = super::judge::MEASURE_REL * wv + tol.linear() * wa;
             let ba = super::judge::MEASURE_REL * wa + 4.0 * tol.linear() * wa.sqrt();

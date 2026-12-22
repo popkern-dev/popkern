@@ -25,7 +25,7 @@ fn max_safe_offset_is_interactive_on_the_corpus() {
     for f in corpus(tol()).expect("corpus builds") {
         for direction in [ShellDirection::Inward, ShellDirection::Outward] {
             let t0 = Instant::now();
-            let report = max_safe_offset(&f.brep, direction, tol());
+            let report = max_safe_offset(&f.brep, direction);
             let elapsed = t0.elapsed();
             assert!(
                 elapsed < budget,
@@ -122,7 +122,7 @@ fn slider_consistency_serve_at_max_decline_or_trim_past_it() {
             continue;
         }
         for direction in [ShellDirection::Inward, ShellDirection::Outward] {
-            let Ok(report) = max_safe_offset(&f.brep, direction, tol()) else {
+            let Ok(report) = max_safe_offset(&f.brep, direction) else {
                 continue;
             };
             if !report.max_distance.is_finite() {
@@ -181,8 +181,8 @@ fn slider_consistency_serve_at_max_decline_or_trim_past_it() {
 /// self-intersected at that maximum (`max_safe_wall`).
 #[test]
 fn a_countersink_rim_closes_on_the_side_wall_as_its_offset_edge() {
-    let f = popkern_examples::offset_corpus::bracket_bore_countersink(tol()).expect("bracket");
-    let report = max_safe_offset(&f.brep, ShellDirection::Inward, tol()).expect("a bound");
+    let f = popkern_examples::offset_corpus::bracket_bore_countersink().expect("bracket");
+    let report = max_safe_offset(&f.brep, ShellDirection::Inward).expect("a bound");
     let want = 0.99 * 0.2 / 2.0_f64.sqrt();
     assert!(
         (report.max_distance - want).abs() < 2e-3,

@@ -3,7 +3,6 @@ use crate::holes::tapped_hole;
 use crate::{HoleDepth, TapOptions, ThreadSpec};
 use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// A block `t` thick whose entry face is z = t, tapped down -z at
@@ -35,7 +34,6 @@ fn tap(body: &BRep, spec: &ThreadSpec, x: f64, t: f64, depth: HoleDepth) -> BRep
 /// differently (on-boundary samples excluded).
 fn disagreements(a: &BRep, b: &BRep, d: f64, x: f64, t: f64) -> usize {
     let (ba, bb) = (face_bounding_boxes(a), face_bounding_boxes(b));
-    let tol = Tolerance::default();
     let r = 1.2 * d;
     let mut differ = 0;
     for i in 0..14 {
@@ -48,8 +46,8 @@ fn disagreements(a: &BRep, b: &BRep, d: f64, x: f64, t: f64) -> usize {
                     -r + 2.0 * r * (j as f64 + 0.61) / 14.0,
                     t + 0.3 * d - (t + 0.6 * d) * (k as f64 + 0.43) / 22.0,
                 );
-                let ca = point_in_solid_final(&p, a, &ba, &tol).expect("classify a");
-                let cb = point_in_solid_final(&p, b, &bb, &tol).expect("classify b");
+                let ca = point_in_solid_final(&p, a, &ba).expect("classify a");
+                let cb = point_in_solid_final(&p, b, &bb).expect("classify b");
                 let boundary = matches!(ca, PointClassification::OnBoundary)
                     || matches!(cb, PointClassification::OnBoundary);
                 if !boundary && ca != cb {

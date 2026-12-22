@@ -101,10 +101,6 @@ pub(crate) fn reverse_command(tree: &mut FeatureTree, cmd: &TreeCommand) {
             }
         },
 
-        TreeCommand::SetBuildTolerance { old, .. } => {
-            tree.build_tolerance = *old;
-        }
-
         TreeCommand::SetExpression { param, old, .. } => match old {
             Some(expr) => {
                 let _ = tree.parameter_table.set_expression(*param, expr.clone());
@@ -268,10 +264,6 @@ pub(crate) fn apply_command(tree: &mut FeatureTree, cmd: &TreeCommand) {
                 tree.labels.bodies.remove(label);
             }
         },
-
-        TreeCommand::SetBuildTolerance { new, .. } => {
-            tree.build_tolerance = *new;
-        }
 
         TreeCommand::SetExpression { param, new, .. } => match new {
             Some(expr) => {

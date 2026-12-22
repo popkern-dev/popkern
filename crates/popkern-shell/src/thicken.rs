@@ -63,7 +63,6 @@ pub fn thicken_sided(
                 brep,
                 side.direction(),
                 thickness,
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -300,7 +299,6 @@ pub(crate) fn thicken_impl(
             brep,
             side.direction(),
             thickness,
-            tolerance,
             options.trim_policy,
             e,
         )

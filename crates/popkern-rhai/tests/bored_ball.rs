@@ -6,7 +6,6 @@
 //! OCCT-agreed value (its volume reads 1.2e-5 high in the measure,
 //! PK-1092).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_rhai::ScriptHost;
 
 fn bored(ball: &str) -> (f64, f64) {
@@ -23,7 +22,7 @@ fn bored(ball: &str) -> (f64, f64) {
     let brep = parts[0].brep();
     (
         popkern_measure::body_volume(brep).expect("volume"),
-        popkern_measure::body_surface_area(brep, &Tolerance::default()).expect("area"),
+        popkern_measure::body_surface_area(brep).expect("area"),
     )
 }
 

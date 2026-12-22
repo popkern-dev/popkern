@@ -50,7 +50,6 @@ pub fn offset_solid(
                 brep,
                 direction,
                 distance.abs(),
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -290,14 +289,7 @@ pub(crate) fn offset_solid_impl(
         &tolerance,
     )
     .map_err(|e| {
-        crate::max_safe::upgrade_trim_decline(
-            brep,
-            direction,
-            abs_default,
-            tolerance,
-            options.trim_policy,
-            e,
-        )
+        crate::max_safe::upgrade_trim_decline(brep, direction, abs_default, options.trim_policy, e)
     })?;
     tracker.finish_stage("offset.global_si_trim", t0, result.faces.len());
 

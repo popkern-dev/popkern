@@ -11,7 +11,6 @@
 #![forbid(unsafe_code)]
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     AssemblyChild, OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind,
@@ -190,7 +189,7 @@ pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
     let a = cube_10(NAME)?;
     let b = kernel(NAME, BRep::unit_cube())?;
     let b = kernel(NAME, b.transform(&Transform3::scale_uniform(2.0 * MM)))?;
-    let b = Part::from_brep(b, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
+    let b = Part::from_brep(b, NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
         detail: e.to_string(),
     })?;
@@ -200,11 +199,10 @@ pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
             .transform(&Transform3::translation(15.0 * MM, 0.0, 0.0)),
     )?;
     let body = kernel(NAME, popkern_bool::concatenate_solids(a, b))?;
-    let part =
-        Part::from_brep(body, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
-            fixture: NAME,
-            detail: e.to_string(),
-        })?;
+    let part = Part::from_brep(body, NAME).map_err(|e| FixtureError::Part {
+        fixture: NAME,
+        detail: e.to_string(),
+    })?;
     part_step(NAME, part)
 }
 
@@ -232,7 +230,7 @@ fn subtract(fixture: &'static str, a: BRep, b: BRep) -> Result<Part, FixtureErro
         fixture,
         popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, a, b, None),
     )?;
-    Part::from_brep(out, Tolerance::default(), fixture).map_err(|e| FixtureError::Part {
+    Part::from_brep(out, fixture).map_err(|e| FixtureError::Part {
         fixture,
         detail: e.to_string(),
     })
@@ -252,7 +250,7 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
         )?;
         body = subtract(NAME, body, drill)?.brep().clone();
     }
-    Part::from_brep(body, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
+    Part::from_brep(body, NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
         detail: e.to_string(),
     })

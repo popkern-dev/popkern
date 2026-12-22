@@ -201,7 +201,6 @@ pub fn check_living_hinge(p: &LivingHingeParams) -> Result<(), HingeError> {
 /// kernel declines the extrusion.
 pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
-        let tolerance = popkern_core::tolerance::Tolerance::default();
         check_living_hinge(p)?;
         match p.style {
             LivingHingeStyle::Straight => extrude(
@@ -213,7 +212,6 @@ pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
                 ),
                 p.length,
                 "straight living hinge",
-                tolerance,
             ),
             // The outline lies in the XZ plane; the plane's normal X × Z is
             // −Y, so start on the top face and extrude down through it.
@@ -226,7 +224,6 @@ pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
                 ),
                 p.thickness,
                 "slotted living hinge",
-                tolerance,
             ),
         }
     })

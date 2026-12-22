@@ -94,12 +94,12 @@ pub fn decompose_cells(params: &DecomposeParams<'_>) -> CellDecomposition {
         if let Some(pt) = sample {
             cell.sample_point = pt;
             if let Ok(PointClassification::Inside) =
-                point_in_solid_final(&pt, params.a, params.aabbs_a, params.tolerance)
+                point_in_solid_final(&pt, params.a, params.aabbs_a)
             {
                 cell.membership |= 1;
             }
             if let Ok(PointClassification::Inside) =
-                point_in_solid_final(&pt, params.b, params.aabbs_b, params.tolerance)
+                point_in_solid_final(&pt, params.b, params.aabbs_b)
             {
                 cell.membership |= 2;
             }

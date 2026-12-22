@@ -78,13 +78,12 @@ pub(crate) fn coincident_containment(
      -> bool {
         let eps = tolerance.linear() * 50.0;
         for fh in inner.faces.keys() {
-            let probes = inward_probes(inner, fh, inner_aabbs, eps, tolerance);
+            let probes = inward_probes(inner, fh, inner_aabbs, eps);
             if probes.is_empty() {
                 return false;
             }
             for probe in probes {
-                let verdict =
-                    crate::classify::point_in_solid_final(&probe, outer, outer_aabbs, tolerance);
+                let verdict = crate::classify::point_in_solid_final(&probe, outer, outer_aabbs);
                 if popkern_core::trace::trace_enabled("containment") {
                     eprintln!(
                         "[contain] {fh:?} probe ({:.4},{:.4},{:.4}) -> {verdict:?}",
@@ -150,7 +149,6 @@ fn inward_probes(
         popkern_core::geometry::intersection::surface_subdivision::Aabb,
     )],
     eps: f64,
-    tolerance: &Tolerance,
 ) -> Vec<popkern_core::geometry::Point3> {
     use popkern_core::geometry::surface::SurfaceEval as _;
     let Some(surface) = body.faces.get(face).and_then(|f| f.surface.as_ref()) else {
@@ -173,7 +171,7 @@ fn inward_probes(
                 .map(|k| at + n * (k * eps))
                 .find(|q| {
                     matches!(
-                        crate::classify::point_in_solid_final(q, body, aabbs, tolerance),
+                        crate::classify::point_in_solid_final(q, body, aabbs),
                         Ok(crate::error::PointClassification::Inside)
                     )
                 })

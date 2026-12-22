@@ -138,13 +138,13 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
         });
     }
     // The loosest body tolerance: what every body's geometry is good to.
-    let tolerance = solids
+    let _tolerance = solids
         .iter()
         .map(|_s| Tolerance::default())
         .max_by(|a, b| a.linear().total_cmp(&b.linear()))
         .unwrap_or_default();
     let refs: Vec<&BRep> = solids.iter().map(|s| &s.brep).collect();
-    let complex = partition(&refs, tolerance).map_err(kernel)?;
+    let complex = partition(&refs).map_err(kernel)?;
     for region in complex.regions() {
         let mut held = region.bodies.iter();
         if let (Some(a), Some(b)) = (held.next(), held.next()) {
@@ -168,8 +168,7 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
         }
         let mut area = 0.0;
         for face in interface.patch.faces.keys() {
-            area +=
-                popkern_measure::face_area(&interface.patch, face, &tolerance).map_err(kernel)?;
+            area += popkern_measure::face_area(&interface.patch, face).map_err(kernel)?;
         }
         *shared.entry((a.min(b), a.max(b))).or_default() += area;
         if contacts {

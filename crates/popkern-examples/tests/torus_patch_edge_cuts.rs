@@ -15,7 +15,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_measure::face_area;
 
@@ -69,7 +68,6 @@ fn assert_serves(
     turns: &[(String, Transform3)],
     want: f64,
 ) {
-    let tol = Tolerance::default();
     for (name, r) in turns {
         let torus = BRep::torus(1.0, 0.3)
             .and_then(|t| t.transform(r))
@@ -86,7 +84,7 @@ fn assert_serves(
                     .as_ref()
                     .is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Torus { .. }))
             })
-            .map(|(h, _)| face_area(&body, h, &tol).expect("area"))
+            .map(|(h, _)| face_area(&body, h).expect("area"))
             .sum();
         assert!(
             (area - want).abs() < 1e-10 * want,

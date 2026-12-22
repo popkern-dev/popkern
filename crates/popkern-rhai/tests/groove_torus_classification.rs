@@ -8,7 +8,6 @@
 
 use popkern_bool::error::PointClassification;
 use popkern_core::geometry::{Point3, PortableMath};
-use popkern_core::tolerance::Tolerance;
 
 const PREAMBLE: &str = "let m = model(#{ unit: `m` });
 let pitch = 0.7; let groove_r = 0.16; let lip = sqrt(groove_r * groove_r - 0.12 * 0.12);";
@@ -67,7 +66,7 @@ fn classify_grid(
         for &r in radii {
             for z in Z {
                 let p = Point3::new(r * phi.pcos(), r * phi.psin(), z);
-                match popkern_bool::point_in_solid_final(&p, b, &boxes, &Tolerance::default()) {
+                match popkern_bool::point_in_solid_final(&p, b, &boxes) {
                     Ok(PointClassification::OnBoundary) | Err(_) => inconclusive += 1,
                     Ok(c) if (c == PointClassification::Inside) == inside(r, z) => ok += 1,
                     Ok(_) => wrong += 1,

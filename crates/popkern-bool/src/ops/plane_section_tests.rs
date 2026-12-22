@@ -3,16 +3,11 @@
 
 use super::*;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn section(body: &BRep, origin: Point3, normal: Vec3) -> PlaneSection {
     let plane = SectionPlane::new(origin, normal).expect("plane");
-    plane_section(body, &plane, 1e-4, &tol()).expect("section")
+    plane_section(body, &plane, 1e-4).expect("section")
 }
 
 /// The centroid of the section's largest region, in 3-D.

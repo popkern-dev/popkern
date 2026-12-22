@@ -2,7 +2,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::FeatureTree;
 use crate::error::FeatureResult;
@@ -69,9 +68,7 @@ fn sketch_replay_produces_faces() {
         "Sketch 1",
     );
 
-    let result = tree
-        .replay(Tolerance::default())
-        .expect("replay should succeed");
+    let result = tree.replay().expect("replay should succeed");
 
     // The sketch should succeed.
     for outcome in result.feature_results.values() {
@@ -107,7 +104,7 @@ fn sketch_and_extrude_replay_produces_box() {
     );
 
     // Replay sketch first to find out what face names it produces.
-    let _r = tree.replay(Tolerance::default()).expect("sketch replay");
+    let _r = tree.replay().expect("sketch replay");
     let _brep = tree.current_brep().expect("brep after sketch");
 
     // The sketch assigns Generated face names with OperationId(1).
@@ -132,7 +129,7 @@ fn sketch_and_extrude_replay_produces_box() {
     );
 
     // Replay again with both features.
-    let result = tree.replay(Tolerance::default()).expect("full replay");
+    let result = tree.replay().expect("full replay");
 
     // Both features should succeed.
     let successes = result
@@ -183,7 +180,7 @@ fn suppressed_feature_is_skipped() {
     // Suppress the extrude.
     tree.features[extrude_id].suppressed = true;
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -235,7 +232,7 @@ fn missing_reference_produces_failed() {
         "Bad Extrude",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     let outcomes: Vec<_> = result.feature_results.values().collect();
     assert_eq!(outcomes.len(), 1);
@@ -262,7 +259,7 @@ fn replay_returns_positive_elapsed() {
         "Sketch 1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         result
             .elapsed
@@ -290,7 +287,7 @@ fn replay_from_invalid_id_fails() {
 
     // Use a default FeatureId that doesn't exist in the tree.
     let bogus_id = FeatureId::default();
-    let result = tree.replay_from(bogus_id, Tolerance::default());
+    let result = tree.replay_from(bogus_id);
     assert!(result.is_err(), "replay_from with bogus id should fail");
 }
 
@@ -311,7 +308,7 @@ fn boolean_missing_tool_body_fails() {
         "Union",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let outcomes: Vec<_> = result.feature_results.values().collect();
     assert!(
         matches!(outcomes[0], FeatureResult::Failed { error } if error.contains("not found")),
@@ -348,7 +345,7 @@ fn revolve_produces_brep() {
     );
 
     // Replay the sketch to populate the BRep.
-    let _r = tree.replay(Tolerance::default()).expect("sketch replay");
+    let _r = tree.replay().expect("sketch replay");
 
     let angle_param = add_param(
         &mut tree,
@@ -373,7 +370,7 @@ fn revolve_produces_brep() {
         "Revolve 1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     // Check that the revolve feature succeeded.
     let any_failed = result
@@ -435,7 +432,7 @@ fn freeze_skips_frozen_features() {
     );
 
     // First replay populates the cache.
-    let r1 = tree.replay(Tolerance::default()).expect("first replay");
+    let r1 = tree.replay().expect("first replay");
     assert_eq!(r1.feature_results.len(), 2);
 
     // Freeze after feature index 1 (the sketch).
@@ -444,7 +441,7 @@ fn freeze_skips_frozen_features() {
 
     // Second replay — the sketch should be skipped (served from cache),
     // only the extrude should be re-evaluated.
-    let r2 = tree.replay(Tolerance::default()).expect("frozen replay");
+    let r2 = tree.replay().expect("frozen replay");
     // The frozen feature (sketch) won't appear in the results since
     // replay_range starts from index 1 (after freeze).
     assert!(

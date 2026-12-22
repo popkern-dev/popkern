@@ -432,7 +432,6 @@ fn four_rod_partition_within_budget() {
     if debug_skip("four-rod partition") {
         return;
     }
-    let tol = tol();
     let rods: Vec<BRep> = (0..4)
         .map(|k| {
             BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
@@ -444,7 +443,7 @@ fn four_rod_partition_within_budget() {
         .collect();
     let refs: Vec<&BRep> = rods.iter().collect();
     let measured = best_of(3, || {
-        let p = popkern_bool::partition(&refs, tol).expect("partition");
+        let p = popkern_bool::partition(&refs).expect("partition");
         p.select(
             &popkern_bool::SetExpr::Any,
             &popkern_bool::BoolOptions::default(),

@@ -119,23 +119,16 @@ fn sheet(spec: &Value) -> BRep {
     body.transform(&Transform3::rotation_x(tilt)).expect("tilt")
 }
 
-fn area(b: &BRep, tol: &Tolerance) -> f64 {
-    b.faces
-        .keys()
-        .map(|f| face_area(b, f, tol).expect("area"))
-        .sum()
+fn area(b: &BRep) -> f64 {
+    b.faces.keys().map(|f| face_area(b, f).expect("area")).sum()
 }
 
-fn open_area(
-    r: Result<SheetBooleanResult, popkern_bool::BoolError>,
-    row: &str,
-    tol: &Tolerance,
-) -> f64 {
+fn open_area(r: Result<SheetBooleanResult, popkern_bool::BoolError>, row: &str) -> f64 {
     match r.unwrap_or_else(|e| panic!("{row}: {e}")) {
         SheetBooleanResult::OpenShell(b) => {
             let findings = b.validate_all();
             assert!(findings.is_empty(), "{row}: {findings:?}");
-            area(&b, tol)
+            area(&b)
         }
         other => panic!("{row}: expected an open shell, got {other:?}"),
     }
@@ -266,12 +259,10 @@ fn corpus() {
             let common = open_area(
                 boolean_with_sheets(BoolOperation::Intersection, &body, &s, tol),
                 &row,
-                &tol,
             );
             let cut = open_area(
                 boolean_with_sheets(BoolOperation::Subtraction, &s, &body, tol),
                 &row,
-                &tol,
             );
             let split = volumes(
                 boolean_with_sheets(BoolOperation::Subtraction, &body, &s, tol),

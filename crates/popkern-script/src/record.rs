@@ -18,7 +18,7 @@ use crate::error::ScriptError;
 /// reflect the whole timeline — is restored by the replay.
 pub(crate) fn record_feature(
     tree: &mut FeatureTree,
-    tolerance: popkern_core::tolerance::Tolerance,
+    _tolerance: popkern_core::tolerance::Tolerance,
     feature: Feature,
     label: &str,
     body: Option<popkern_history::node::BodyId>,
@@ -40,7 +40,7 @@ pub(crate) fn record_feature(
         .unwrap_or_default();
     // Only the new feature's result is read: the earlier steps'
     // results are not copied out (`replay_appended`).
-    let outcome = tree.replay_appended(tolerance);
+    let outcome = tree.replay_appended();
     *geometry_current = tree.rollback_position().is_none();
     let failure = match outcome {
         Ok(result) => match result.feature_results.get(&id) {
@@ -57,7 +57,7 @@ pub(crate) fn record_feature(
         let report = Box::new(tree.last_report().clone());
         // Transactional: the document is as it was before the call.
         let _ = tree.delete_feature(id, DeleteBehavior::Cascade);
-        let _ = tree.replay(tolerance);
+        let _ = tree.replay();
         return Err(ScriptError::FeatureFailed {
             label: minted,
             operation,

@@ -2,8 +2,8 @@
 //!
 //! [`FilletOperationRecord`] captures everything a higher-level
 //! application needs to undo, redo, or re-execute a fillet
-//! operation: the operands, the specs, the options, the tolerance,
-//! and the result BRep. Applications managing a history list store
+//! operation: the operands, the specs, the options and the result
+//! BRep. Applications managing a history list store
 //! a `Vec<FilletOperationRecord>` and call the
 //! [`undo_state`](FilletOperationRecord::undo_state) /
 //! [`redo_state`](FilletOperationRecord::redo_state) accessors to
@@ -15,7 +15,6 @@
 //! just provides the snapshot type and an entry point that
 //! produces one. This mirrors `popkern-bool::history`.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::BlendError;
@@ -38,8 +37,6 @@ pub struct FilletOperationRecord {
     pub specs: Vec<FilletSpec>,
     /// The options that were applied.
     pub options: FilletOptions,
-    /// The tolerance the operation ran with.
-    pub tolerance: Tolerance,
     /// The result BRep produced by the operation.
     pub result: BRep,
 }
@@ -62,7 +59,7 @@ impl FilletOperationRecord {
     }
 
     /// Re-run the fillet operation deterministically using the
-    /// stored inputs, specs, options, and tolerance.
+    /// stored inputs, specs and options.
     ///
     /// Useful when the application reloads a history list from
     /// disk and wants to verify that the cached `result` still
@@ -103,7 +100,6 @@ impl FilletOperationRecord {
             input: self.input.clone(),
             specs: new_specs.to_vec(),
             options: self.options.clone(),
-            tolerance: self.tolerance,
             result: result.brep,
         })
     }
@@ -131,8 +127,8 @@ impl FilletOperationRecord {
     }
 }
 
-/// Run a fillet operation and package the input, specs, options,
-/// tolerance, and result into a [`FilletOperationRecord`] suitable
+/// Run a fillet operation and package the input, specs, options and
+/// result into a [`FilletOperationRecord`] suitable
 /// for an application-level history list.
 ///
 /// Wraps [`crate::fillet_edges`] so the existing validation, phase
@@ -142,14 +138,12 @@ pub fn fillet_recorded(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
 ) -> Result<FilletOperationRecord, BlendError> {
     let result = crate::fillet_edges(brep, specs, options, None)?;
     Ok(FilletOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),
         options: options.clone(),
-        tolerance,
         result: result.brep,
     })
 }
@@ -164,8 +158,6 @@ pub struct ChamferOperationRecord {
     pub specs: Vec<ChamferSpec>,
     /// The options that were applied.
     pub options: ChamferOptions,
-    /// The tolerance the operation ran with.
-    pub tolerance: Tolerance,
     /// The result BRep produced by the operation.
     pub result: BRep,
 }
@@ -196,14 +188,12 @@ pub fn chamfer_recorded(
     brep: &BRep,
     specs: &[ChamferSpec],
     options: &ChamferOptions,
-    tolerance: Tolerance,
 ) -> Result<ChamferOperationRecord, BlendError> {
     let result = crate::chamfer_edges(brep, specs, options, None)?;
     Ok(ChamferOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),
         options: options.clone(),
-        tolerance,
         result: result.brep,
     })
 }

@@ -72,8 +72,8 @@ fn run(
         .ok()
 }
 
-fn area(b: &BRep, tol: &Tolerance) -> f64 {
-    popkern_measure::body_surface_area(b, tol).unwrap_or(0.0)
+fn area(b: &BRep) -> f64 {
+    popkern_measure::body_surface_area(b).unwrap_or(0.0)
 }
 
 /// One run's verdict.
@@ -150,7 +150,7 @@ fn touches_moved_within_and_past_the_tolerance_band() {
                 } else {
                     (a, b.transform(&shift).expect("move"))
                 };
-                let reach = area(&a, &base) + area(&b, &base);
+                let reach = area(&a) + area(&b);
                 let (a, b) = (
                     a.transform(&place).expect("place"),
                     b.transform(&place).expect("place"),

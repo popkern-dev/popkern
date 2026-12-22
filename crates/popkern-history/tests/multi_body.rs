@@ -5,7 +5,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // -- Helpers ------------------------------------------------------------------
@@ -88,7 +87,7 @@ fn two_bodies_with_separate_breps() {
         },
         "Sketch1",
     );
-    tree.replay(Tolerance::default()).expect("replay sk1");
+    tree.replay().expect("replay sk1");
     let sk1_face = sketch_face_name(1);
 
     let dist_ex1 = add_param(&mut tree, "_extrude1_distance", 1.0, Unit::Meters);
@@ -113,7 +112,7 @@ fn two_bodies_with_separate_breps() {
         },
         "Sketch2",
     );
-    tree.replay(Tolerance::default()).expect("replay sk2");
+    tree.replay().expect("replay sk2");
     let sk2_face = sketch_face_name(3);
 
     let dist_ex2 = add_param(&mut tree, "_extrude2_distance", 1.0, Unit::Meters);
@@ -138,7 +137,7 @@ fn two_bodies_with_separate_breps() {
     assert_eq!(tree.feature(ex2).unwrap().body, body1);
 
     // Replay and verify both body BReps are available.
-    let result = tree.replay(Tolerance::default()).expect("full replay");
+    let result = tree.replay().expect("full replay");
     assert!(
         result
             .feature_results
@@ -169,7 +168,7 @@ fn boolean_union_of_two_bodies() {
         },
         "Sketch1",
     );
-    tree.replay(Tolerance::default()).expect("replay sk1");
+    tree.replay().expect("replay sk1");
     let sk1_face = sketch_face_name(1);
 
     let dist_ex1 = add_param(&mut tree, "_extrude1_distance", 1.0, Unit::Meters);
@@ -194,7 +193,7 @@ fn boolean_union_of_two_bodies() {
         },
         "Sketch2",
     );
-    tree.replay(Tolerance::default()).expect("replay sk2");
+    tree.replay().expect("replay sk2");
     let sk2_face = sketch_face_name(3);
 
     let dist_ex2 = add_param(&mut tree, "_extrude2_distance", 1.0, Unit::Meters);
@@ -223,7 +222,7 @@ fn boolean_union_of_two_bodies() {
         "BoolUnion",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("boolean replay");
+    let result = tree.replay().expect("boolean replay");
 
     // The boolean feature itself should succeed.
     match result.feature_results.get(&bool_id) {
@@ -264,7 +263,7 @@ fn boolean_missing_tool_body_produces_failed() {
         "BadBool",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     match result.feature_results.get(&bool_id) {
         Some(FeatureResult::Failed { error }) => {

@@ -23,8 +23,7 @@ fn unit_cube_volume() {
 #[test]
 fn unit_cube_surface_area() {
     let cube = make_cube();
-    let tol = Tolerance::default();
-    let sa = body_surface_area(&cube, &tol).unwrap();
+    let sa = body_surface_area(&cube).unwrap();
     assert!((sa - 6.0).abs() < 0.01, "expected ~6.0, got {sa}");
 }
 
@@ -300,11 +299,11 @@ fn a_small_ball_far_from_the_origin_measures_its_volume() {
 /// minutes past 3.8 GB).
 #[test]
 fn a_kilometre_ball_measures_quickly_and_to_its_relative_precision() {
-    let tol = popkern_core::tolerance::Tolerance::default().with_linear(1e-3);
+    let _tol = popkern_core::tolerance::Tolerance::default().with_linear(1e-3);
     let ball = popkern_core::topology::BRep::sphere(5000.0).expect("sphere");
     let started = std::time::Instant::now();
     let v = body_volume(&ball).expect("volume");
-    let a = body_surface_area(&ball, &tol).expect("area");
+    let a = body_surface_area(&ball).expect("area");
     let pi = std::f64::consts::PI;
     let (ev, ea) = (
         (v - 4.0 / 3.0 * pi * 5000f64.powi(3)).abs() / (4.0 / 3.0 * pi * 5000f64.powi(3)),

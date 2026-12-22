@@ -100,7 +100,7 @@ fn main() {
         // max_safe_offset both directions.
         for dir in [ShellDirection::Inward, ShellDirection::Outward] {
             let t0 = Instant::now();
-            let rep = max_safe_offset(&f.brep, dir, tol());
+            let rep = max_safe_offset(&f.brep, dir);
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             match rep {
                 Ok(rep) => println!(
@@ -156,8 +156,7 @@ fn main() {
                 pairs.len()
             );
             let t0 = Instant::now();
-            let scan =
-                popkern_bool::ops::self_intersect::find_self_intersections(&res.brep, &tol());
+            let scan = popkern_bool::ops::self_intersect::find_self_intersections(&res.brep);
             let si_ms = t0.elapsed().as_secs_f64() * 1e3;
             let t0 = Instant::now();
             let errors = res.brep.validate_collect_structural();

@@ -68,10 +68,8 @@ impl SelfIntersectionScan {
 ///
 /// Returns [`BoolError::IntersectionFailed`] when the surface-surface
 /// solver fails on a candidate pair (the pair is named).
-pub fn find_self_intersections(
-    body: &BRep,
-    tolerance: &Tolerance,
-) -> Result<SelfIntersectionScan, BoolError> {
+pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let _ = tolerance;
     let mut scan = SelfIntersectionScan::default();
     let face_keys: Vec<FaceHandle> = body.faces.keys().collect();

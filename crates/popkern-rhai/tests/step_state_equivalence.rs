@@ -90,10 +90,7 @@ fn assert_matches_scratch(label: &str, tree: &FeatureTree) {
     let cached = chain(label, tree);
     let mut fresh = tree.clone();
     fresh.clear_cache();
-    let tolerance = fresh.effective_build_tolerance();
-    let result = fresh
-        .replay_from_scratch(tolerance)
-        .expect("scratch replay");
+    let result = fresh.replay_from_scratch().expect("scratch replay");
     assert_eq!(
         result.cached_steps, 0,
         "{label}: scratch replay executes all"
@@ -175,8 +172,7 @@ fn a_mid_tree_edit_resumes_at_the_edited_feature() {
         .position(|&id| tree.feature(id).is_some_and(|n| n.label == "rounds"))
         .expect("the rounds fillet");
     model.set_param("rounds.radius", 0.06).expect("edit radius");
-    let tolerance = model.tree().effective_build_tolerance();
-    let result = model.tree_mut().replay(tolerance).expect("replay");
+    let result = model.tree_mut().replay().expect("replay");
     assert_eq!(
         result.cached_steps, rounds,
         "every step before the edited fillet is served from the cache"
@@ -197,7 +193,7 @@ fn a_mid_tree_edit_resumes_at_the_edited_feature() {
     model
         .set_param("rounds.radius", 0.08)
         .expect("restore radius");
-    let back = model.tree_mut().replay(tolerance).expect("replay back");
+    let back = model.tree_mut().replay().expect("replay back");
     assert_eq!(back.cached_steps, model.tree().timeline().len());
     assert_matches_scratch("boss_plate restored", model.tree());
 }
@@ -210,10 +206,9 @@ fn evicted_states_re_execute_to_the_same_state() {
             let mut tree = tree.clone();
             // A budget below one body: nearly every state is dropped.
             tree.set_cache_strategy(CacheStrategy::MemoryBudget { max_bytes: 1 });
-            let tolerance = tree.effective_build_tolerance();
-            tree.replay(tolerance).expect("replay under budget");
+            tree.replay().expect("replay under budget");
             for (i, expected) in reference.iter().enumerate() {
-                let state = tree.state_at(i, tolerance).expect("state_at");
+                let state = tree.state_at(i).expect("state_at");
                 assert!(
                     &fingerprint(&state) == expected,
                     "{label}: state_at({i}) under a memory budget differs"

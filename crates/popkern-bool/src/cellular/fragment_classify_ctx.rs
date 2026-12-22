@@ -46,6 +46,6 @@ pub(super) fn classify_against(
         .find(|r| std::ptr::eq(r.solid, solid) && std::ptr::eq(r.aabbs, aabbs));
     match prepared {
         Some(rays) => robust_point_in_solid_final_on(point, rays, tolerance),
-        None => robust_point_in_solid_final(point, solid, aabbs, tolerance),
+        None => robust_point_in_solid_final(point, solid, aabbs),
     }
 }

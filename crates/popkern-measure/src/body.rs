@@ -197,10 +197,10 @@ fn exact_polyhedral_volume(brep: &BRep) -> Result<f64, MeasureError> {
 /// Compute the total surface area of a BRep solid.
 ///
 /// Sums `face_area` for every face in the solid.
-pub fn body_surface_area(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
+pub fn body_surface_area(brep: &BRep) -> Result<f64, MeasureError> {
     let mut total = 0.0_f64;
     for (fh, _) in &brep.faces {
-        total += crate::face::face_area(brep, fh, tol)?;
+        total += crate::face::face_area(brep, fh)?;
     }
     Ok(total)
 }

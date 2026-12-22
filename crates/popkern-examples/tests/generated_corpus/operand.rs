@@ -346,7 +346,7 @@ fn assemble(kind: Kind, variant: u8) -> Operand {
         })
         .collect();
     let volume = popkern_measure::body_volume(&brep).expect("volume");
-    let area = popkern_measure::body_surface_area(&brep, &tol).expect("area");
+    let area = popkern_measure::body_surface_area(&brep).expect("area");
     let mesh_volume = super::geometry::mesh_signed_volume(&mesh);
     Operand {
         kind,

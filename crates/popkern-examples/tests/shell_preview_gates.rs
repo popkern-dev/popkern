@@ -22,7 +22,7 @@ fn preview_is_interactive_and_realizes_the_offset_on_the_corpus() {
         for direction in [ShellDirection::Inward, ShellDirection::Outward] {
             let d = 0.04;
             let t0 = Instant::now();
-            let mesh = match shell_preview(&f.brep, d, direction, tol()) {
+            let mesh = match shell_preview(&f.brep, d, direction) {
                 Ok(m) => m,
                 Err(e) => {
                     assert!(

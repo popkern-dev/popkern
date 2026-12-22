@@ -6,7 +6,6 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
@@ -39,12 +38,7 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
             )
         })
         .collect();
-    let at = popkern_bool::point_in_solid_final(
-        &Point3::new(0.0, 0.0, 0.0),
-        &body,
-        &boxes,
-        &Tolerance::default(),
-    );
+    let at = popkern_bool::point_in_solid_final(&Point3::new(0.0, 0.0, 0.0), &body, &boxes);
     assert!(
         matches!(at, Ok(popkern_bool::error::PointClassification::Inside)),
         "{at:?}"

@@ -9,14 +9,12 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn capped_corner_record() -> (
     popkern_blend::FilletOperationRecord,
     popkern_core::topology::FaceHandle,
 ) {
-    let tol = Tolerance::default();
     let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
@@ -45,7 +43,7 @@ fn capped_corner_record() -> (
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let record = popkern_blend::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol)
+    let record = popkern_blend::fillet_recorded(&brep, &specs, &FilletOptions::default())
         .expect("capped-corner fillet");
     let strip = record
         .result

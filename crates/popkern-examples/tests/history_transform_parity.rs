@@ -76,7 +76,7 @@ fn cube_tree() -> (FeatureTree, BRep) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("cube replays");
+    tree.replay().expect("cube replays");
     let brep = tree.current_brep().expect("cube body").clone();
     assert_eq!(brep.faces.len(), 6);
     // PK-376: the sketch→extrude body is flag-honest under the strict
@@ -147,7 +147,7 @@ fn replay_transform(mut tree: FeatureTree, motion: RigidMotionDesc) -> BRep {
     tree.add_feature(Feature::Transform { motion }, "Transform1");
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let body = loaded.current_brep().expect("body").clone();
     let errs = body.validate_all();
@@ -156,7 +156,7 @@ fn replay_transform(mut tree: FeatureTree, motion: RigidMotionDesc) -> BRep {
 }
 
 fn cube_part(cube: &BRep) -> Part {
-    Part::from_brep(cube.clone(), Tolerance::default(), "cube").expect("part")
+    Part::from_brep(cube.clone(), "cube").expect("part")
 }
 
 #[test]
@@ -268,7 +268,7 @@ fn shear_matrix_declines_transactionally() {
         },
         "Shear",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay runs");
+    let result = tree.replay().expect("replay runs");
     let failed = result
         .feature_results
         .values()
@@ -315,7 +315,7 @@ fn names_survive_transform_and_rotational_charts_validate() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     let errs = replayed.validate_all();

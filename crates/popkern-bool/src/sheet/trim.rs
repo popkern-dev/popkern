@@ -32,7 +32,7 @@ pub(super) enum KeepSide {
 pub(super) fn trim_sheet(
     mut sheet: BRep,
     solid: &BRep,
-    tolerance: &popkern_core::tolerance::Tolerance,
+    _tolerance: &popkern_core::tolerance::Tolerance,
     keep: KeepSide,
 ) -> BRep {
     use crate::clip::face_vertex_positions;
@@ -62,8 +62,8 @@ pub(super) fn trim_sheet(
         }
         let n = positions.len() as f64;
         let centroid = popkern_core::geometry::Point3::new(cx / n, cy / n, cz / n);
-        let classification = point_in_solid(&centroid, solid, &solid_aabbs, tolerance)
-            .unwrap_or(PointClassification::Outside);
+        let classification =
+            point_in_solid(&centroid, solid, &solid_aabbs).unwrap_or(PointClassification::Outside);
         let discard = match keep {
             KeepSide::Inside => matches!(classification, PointClassification::Outside),
             KeepSide::Outside => matches!(

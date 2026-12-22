@@ -8,7 +8,6 @@
 
 use popkern_bool::decision::BoolDecision;
 use popkern_core::decision::{self, DecisionLog};
-use popkern_core::tolerance::Tolerance;
 use popkern_part::fastener::{ThreadSpec, ThreadedRod};
 use popkern_part::{Part, Plane, Profile};
 
@@ -35,11 +34,7 @@ fn mesh_volume(part: &Part) -> f64 {
 /// The rod and the decisions its build made.
 fn rod(length: f64) -> (Part, DecisionLog) {
     let spec = ThreadSpec::parse("M2.5").expect("M2.5").in_length_unit(1.0);
-    decision::record(|| {
-        ThreadedRod::new(spec, length)
-            .build(Tolerance::default())
-            .expect("rod serves")
-    })
+    decision::record(|| ThreadedRod::new(spec, length).build().expect("rod serves"))
 }
 
 fn assert_cellular_watertight(part: &Part, decisions: &DecisionLog, fixture: &str) {
@@ -133,7 +128,7 @@ fn m6_eighty_mm_rod_wall_propagates_one_verdict() {
     let (part, decisions) = decision::record(|| {
         ThreadedRod::new(spec, 80.0)
             .tip_chamfer(false)
-            .build(Tolerance::default())
+            .build()
             .expect("rod serves")
     });
     assert_cellular_watertight(&part, &decisions, "M6 x 80 rod");

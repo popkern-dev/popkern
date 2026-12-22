@@ -43,7 +43,6 @@ pub(super) fn execute_sketch(
     payload: &SketchPayload,
     host_brep: Option<&BRep>,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<(), ReplayError> {
     // An on-face plane lives on the host body (this sketch is its own
@@ -71,13 +70,13 @@ pub(super) fn execute_sketch(
             };
             sketch_on_plane.assign_element_names(tracking.operation);
             sketch_on_plane
-                .to_brep(*tolerance, Some(tracking))
+                .to_brep(Some(tracking))
                 .map_err(|e| failed(e.to_string()))?
         }
         SketchPayload::Analytic(profile) => {
             let profile = crate::feature_sketch::resolve_profile(profile, param_table)?;
             profile
-                .to_brep(plane, *tolerance, Some(tracking))
+                .to_brep(plane, Some(tracking))
                 .map_err(|e| failed(format!("analytic profile {}: {e}", profile.describe())))?
         }
     };

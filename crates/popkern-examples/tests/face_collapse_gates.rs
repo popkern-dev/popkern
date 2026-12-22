@@ -6,7 +6,6 @@
 //! serves: anything the dissolution cannot resolve still declines
 //! through the chord-inversion gate.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::thin_rib;
 use popkern_mesh::offset_oracle::{
@@ -17,10 +16,6 @@ use popkern_mesh::{TessellationOptions, tessellate};
 use popkern_shell::offset::offset_solid;
 use popkern_shell::thicken::thicken;
 use popkern_shell::{ShellError, ShellOptions, ShellWarning};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn index_of(brep: &BRep) -> PointMeshIndex {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -55,7 +50,7 @@ fn collapsed_faces(warnings: &[ShellWarning]) -> Option<&Vec<popkern_core::topol
 /// zero exclusions.
 #[test]
 fn thin_rib_erosion_collapses_the_rib_exactly() {
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
     let d = 0.04;
     let result = offset_solid(&tr, -d, &ShellOptions::default()).expect("erosion");
     assert!(result.brep.validate_all().is_empty());
@@ -98,7 +93,7 @@ fn thin_rib_erosion_collapses_the_rib_exactly() {
 /// predicate with zero exclusions.
 #[test]
 fn thin_rib_thicken_past_rib_width_serves_wall() {
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
     let t = 0.08; // per side t/2 = 0.04 > rib half-width 0.03
     let result = thicken(&tr, t, &ShellOptions::default()).expect("thicken");
     assert!(result.brep.validate_all().is_empty());
@@ -132,7 +127,7 @@ fn thin_rib_thicken_past_rib_width_serves_wall() {
 /// the degenerate threshold the fold declines — never serves.
 #[test]
 fn collapse_threshold_is_honest() {
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
 
     let under = offset_solid(&tr, -0.02, &ShellOptions::default()).expect("serves");
     assert!(collapsed_faces(&under.warnings).is_none());

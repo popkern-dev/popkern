@@ -46,10 +46,9 @@ impl popkern_core::validation::report::CarriesBodies for SplitResult {
 /// The partition's and extraction's errors (see [`partition`]).
 pub fn split(target: &BRep, tools: &[&BRep]) -> Result<SplitResult, BoolError> {
     popkern_core::kept_report!({
-        let tolerance = popkern_core::tolerance::Tolerance::default();
         let mut bodies = vec![target];
         bodies.extend_from_slice(tools);
-        let p = partition(&bodies, tolerance)?;
+        let p = partition(&bodies)?;
         let cells = p.region_solids(&SetExpr::body(0))?;
         let pieces = cells
             .solids

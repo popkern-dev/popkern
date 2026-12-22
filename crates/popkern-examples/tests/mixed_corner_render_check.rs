@@ -3,15 +3,10 @@
 //! Artifacts land in the target tmpdir (path printed).
 
 use glam::Vec3 as GVec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{l_bracket, open_sheet, thin_rib};
 use popkern_shell::{ShellOptions, offset::offset_solid, thicken::thicken};
 use popkern_viz::camera::Camera;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)) {
     let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
@@ -56,7 +51,7 @@ fn render_pk326_mixed_corner_bodies() {
     // Thin rib outward: rib-base T-corners — vertical quarter-cylinder
     // strips dead-end into the raised plate-top plane along quarter
     // circles.
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
     let to = offset_solid(&tr, 0.1, &ShellOptions::default()).unwrap();
     render(
         &to.brep,

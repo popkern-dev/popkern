@@ -63,7 +63,7 @@ fn render_pk324_serving_bodies() {
     let thick_fc = thicken(&fc, 0.05, &ShellOptions::default()).unwrap();
     render(&thick_fc.brep, "thick_filleted_cube", (2.2, 1.7, 1.5));
 
-    let bracket = bracket_bore_countersink(tol()).unwrap().brep;
+    let bracket = bracket_bore_countersink().unwrap().brep;
     let thick_bracket = thicken(&bracket, 0.02, &ShellOptions::default()).unwrap();
     render(&thick_bracket.brep, "thick_bracket", (3.2, 2.4, 2.0));
 

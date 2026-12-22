@@ -30,7 +30,7 @@ fn precheck_reports_collapsed_edge_as_degeneracy() {
     let v_end = twin.origin;
     brep.vertices[v_start].position = brep.vertices[v_end].position;
 
-    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1), tol());
+    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1));
     assert!(
         !f.can_succeed,
         "collapsed edge should flip can_succeed to false"
@@ -51,7 +51,7 @@ fn precheck_reports_collapsed_edge_as_degeneracy() {
 #[test]
 fn precheck_plane_plane_cube_edge_is_clean_for_small_radius() {
     let (brep, edge) = cube_and_edge();
-    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1), tol());
+    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1));
     assert!(
         f.can_succeed,
         "small-radius plane-plane precheck should pass"
@@ -67,7 +67,7 @@ fn precheck_plane_plane_cube_edge_is_clean_for_small_radius() {
 fn precheck_unknown_edge_returns_invalid_topology() {
     let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
-    let f = precheck_fillet(&brep, bogus, &FilletRadius::Constant(0.1), tol());
+    let f = precheck_fillet(&brep, bogus, &FilletRadius::Constant(0.1));
     assert!(!f.can_succeed);
     assert!(
         f.issues
@@ -79,7 +79,7 @@ fn precheck_unknown_edge_returns_invalid_topology() {
 #[test]
 fn precheck_is_clean_returns_true_on_empty_issues() {
     let (brep, edge) = cube_and_edge();
-    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1), tol());
+    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1));
     assert_eq!(f.is_clean(), f.issues.is_empty());
 }
 
@@ -93,7 +93,6 @@ fn precheck_variable_radius_uses_peak() {
             start: 0.05,
             end: 0.15,
         },
-        tol(),
     );
     // Plane-plane, so no curvature bound. Should still pass
     // since 0.15 fits on a unit cube.
@@ -107,7 +106,6 @@ fn precheck_by_points_uses_peak_radius() {
         &brep,
         edge,
         &FilletRadius::ByPoints(vec![(0.0, 0.05), (0.5, 0.1), (1.0, 0.05)]),
-        tol(),
     );
     assert!(f.can_succeed);
 }
@@ -115,7 +113,7 @@ fn precheck_by_points_uses_peak_radius() {
 #[test]
 fn precheck_convexity_classified_on_cube_edge() {
     let (brep, edge) = cube_and_edge();
-    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1), tol());
+    let f = precheck_fillet(&brep, edge, &FilletRadius::Constant(0.1));
     // A unit cube edge is convex. The precheck should surface that.
     assert_eq!(f.convexity, Convexity::Convex);
 }
@@ -125,7 +123,7 @@ fn precheck_convexity_classified_on_cube_edge() {
 #[test]
 fn feasible_radius_bounds_plane_plane_has_geometric_bound() {
     let (brep, edge) = cube_and_edge();
-    let bounds = feasible_radius_bounds(&brep, edge, tol()).unwrap();
+    let bounds = feasible_radius_bounds(&brep, edge).unwrap();
     assert!(bounds.min > 0.0);
     assert!(bounds.max > 0.0);
     // Plane-plane has no curvature bound.
@@ -138,14 +136,14 @@ fn feasible_radius_bounds_plane_plane_has_geometric_bound() {
 fn feasible_radius_bounds_rejects_unknown_edge() {
     let brep = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
-    let err = feasible_radius_bounds(&brep, bogus, tol()).unwrap_err();
+    let err = feasible_radius_bounds(&brep, bogus).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
 
 #[test]
 fn feasible_radius_bounds_contains_works() {
     let (brep, edge) = cube_and_edge();
-    let bounds = feasible_radius_bounds(&brep, edge, tol()).unwrap();
+    let bounds = feasible_radius_bounds(&brep, edge).unwrap();
     assert!(bounds.contains(0.1));
     assert!(!bounds.contains(1000.0));
     assert!(!bounds.contains(-1.0));
@@ -154,7 +152,7 @@ fn feasible_radius_bounds_contains_works() {
 #[test]
 fn feasible_radius_bounds_clamp_works() {
     let (brep, edge) = cube_and_edge();
-    let bounds = feasible_radius_bounds(&brep, edge, tol()).unwrap();
+    let bounds = feasible_radius_bounds(&brep, edge).unwrap();
     // Clamping a value inside the range is identity.
     let mid = (bounds.min + bounds.max) * 0.5;
     assert!((bounds.clamp(mid) - mid).abs() < 1e-12);
@@ -167,7 +165,7 @@ fn feasible_radius_bounds_clamp_works() {
 #[test]
 fn feasible_radius_bounds_min_is_tolerance_linear() {
     let (brep, edge) = cube_and_edge();
-    let bounds = feasible_radius_bounds(&brep, edge, tol()).unwrap();
+    let bounds = feasible_radius_bounds(&brep, edge).unwrap();
     assert!((bounds.min - tol().linear()).abs() < 1e-15);
 }
 

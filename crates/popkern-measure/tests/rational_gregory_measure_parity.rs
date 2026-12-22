@@ -14,7 +14,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_measure::{TopoHandle, body_volume, face_area, min_distance};
 
@@ -70,13 +69,12 @@ fn first_measurable_non_plane_face(brep: &BRep) -> Option<FaceHandle> {
 #[test]
 fn gregory_faces_return_positive_finite_area() {
     let brep = mixed_radius_cube_with_flag(true);
-    let tol = Tolerance::default();
 
     let gregory_faces = concrete_gregory_faces(&brep);
     if gregory_faces.is_empty() {
         let non_plane_face = first_measurable_non_plane_face(&brep)
             .expect("logical macro-cap fillet should still contain measurable blend faces");
-        let area = face_area(&brep, non_plane_face, &tol)
+        let area = face_area(&brep, non_plane_face)
             .expect("face_area on logical macro-cap blend face must succeed");
         assert!(
             area.is_finite() && area > 0.0,
@@ -86,7 +84,7 @@ fn gregory_faces_return_positive_finite_area() {
     }
 
     for face_h in gregory_faces {
-        let area = face_area(&brep, face_h, &tol).expect("face_area on Gregory face must succeed");
+        let area = face_area(&brep, face_h).expect("face_area on Gregory face must succeed");
         assert!(
             area.is_finite() && area > 0.0,
             "Gregory face {face_h:?} area {area} must be positive and finite"
@@ -102,11 +100,10 @@ fn gregory_faces_return_positive_finite_area() {
 /// mixed-convexity adjacency).
 #[test]
 fn total_area_gregory_matches_polar_nurbs_within_two_percent() {
-    let tol = Tolerance::default();
     let total = |brep: &BRep| -> f64 {
         brep.faces
             .keys()
-            .map(|h| face_area(brep, h, &tol).unwrap_or(0.0))
+            .map(|h| face_area(brep, h).unwrap_or(0.0))
             .sum::<f64>()
     };
     let baseline_total = total(&mixed_radius_cube_with_flag(false));
@@ -150,7 +147,6 @@ fn body_volume_gregory_matches_polar_nurbs_within_one_percent() {
 #[test]
 fn min_distance_to_gregory_face_is_finite_and_tight() {
     let brep = mixed_radius_cube_with_flag(true);
-    let tol = Tolerance::default();
 
     let gregory_face = concrete_gregory_faces(&brep).into_iter().next();
     let target_face = gregory_face
@@ -172,7 +168,6 @@ fn min_distance_to_gregory_face_is_finite_and_tight() {
         TopoHandle::Vertex(probe_vertex),
         &brep,
         TopoHandle::Face(target_face),
-        &tol,
     )
     .expect("min_distance vertex to blend face must succeed");
     assert!(

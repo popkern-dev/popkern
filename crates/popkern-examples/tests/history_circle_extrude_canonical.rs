@@ -14,7 +14,6 @@ mod circle_extrude_support;
 
 use circle_extrude_support::*;
 use popkern_core::naming::RoleCategory;
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 use popkern_part::prelude::*;
 use popkern_sketch::Sketch;
@@ -211,7 +210,7 @@ fn draft_on_a_circle_serves_one_cone() {
             },
             "drafted",
         );
-        let result = tree.replay(Tolerance::default()).expect("replay");
+        let result = tree.replay().expect("replay");
         assert!(
             result.report.failures().next().is_none(),
             "{label}: {:?}",

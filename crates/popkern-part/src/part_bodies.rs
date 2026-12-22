@@ -7,7 +7,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::PartError;
-use crate::part::{Part, finer};
+use crate::part::Part;
 
 impl Part {
     /// [`Part::boolean_with`] as a list of parts: one part, except under
@@ -61,7 +61,7 @@ impl Part {
         name: &'static str,
         run: impl FnOnce(BRep, BRep, Tolerance) -> Result<Vec<BRep>, BoolError>,
     ) -> Result<Vec<Part>, PartError> {
-        let tolerance = finer(self.tolerance(), other.tolerance());
+        let tolerance = Tolerance::default();
         let bodies =
             run(self.brep().clone(), other.brep().clone(), tolerance).map_err(|source| {
                 PartError::Boolean {
@@ -71,7 +71,7 @@ impl Part {
             })?;
         bodies
             .into_iter()
-            .map(|brep| Part::derived(brep, tolerance, name, &[self, other]))
+            .map(|brep| Part::derived(brep, name, &[self, other]))
             .collect()
     }
 }

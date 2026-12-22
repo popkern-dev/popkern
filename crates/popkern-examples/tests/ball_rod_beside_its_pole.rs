@@ -184,7 +184,6 @@ fn a_rod_round_a_balls_pole_unites_at_every_seam_turn() {
 #[test]
 #[ignore = "known gap: PK-1428 seam turns of a ball beside a rod decline at the 1e-8 resolution"]
 fn a_rod_beside_a_balls_pole_unites_at_every_seam_turn() {
-    let tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     for delta in [1e-3, 1e-4, 1e-5, 3e-6, 2e-6] {
         let d = 1.0 + delta;
@@ -205,7 +204,7 @@ fn a_rod_beside_a_balls_pole_unites_at_every_seam_turn() {
                     Some(SurfaceGeometry::Cylinder { .. }) => wall,
                     _ => pi,
                 };
-                let area = popkern_measure::face_area(&body, fh, &tol).expect("area");
+                let area = popkern_measure::face_area(&body, fh).expect("area");
                 assert!(
                     (area - want).abs() < 1e-7 * want,
                     "delta {delta} seam {seam}: area {area} for {want}"

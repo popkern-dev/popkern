@@ -9,7 +9,6 @@
 //! never a visual check.
 
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_history::*;
 use popkern_sketch::{Constraint, Sketch};
@@ -71,7 +70,7 @@ fn cube_tree() -> (FeatureTree, BRep, FeatureId) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("cube replays");
+    tree.replay().expect("cube replays");
     let brep = tree.current_brep().expect("cube body").clone();
     assert_eq!(brep.faces.len(), 6);
     (tree, brep, extrude)
@@ -144,7 +143,7 @@ fn blend_of(report: &ReplayReport, id: FeatureId) -> BlendEvidenceRecord {
 fn replayed_fillet_carries_measured_continuity_evidence() {
     let (mut tree, cube, _) = cube_tree();
     let fillet = add_fillet(&mut tree, &cube, FilletRecipeDesc::default(), 0.1);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let body = tree.current_brep().expect("body").clone();
 
     let labels: Vec<(&str, &str)> = result
@@ -193,7 +192,7 @@ fn g2_recipe_reports_measured_g2_and_no_downgrade() {
         ..Default::default()
     };
     let fillet = add_fillet(&mut tree, &cube, recipe, 0.1);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let record = blend_of(&result.report, fillet);
     assert_eq!(
         record.requested_continuity,
@@ -224,7 +223,7 @@ fn chamfer_reports_a_crease_record_without_continuity() {
         },
         "Chamfer1",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let record = blend_of(&result.report, chamfer);
     assert_eq!(record.edges_requested, 4);
     assert_eq!(
@@ -244,7 +243,7 @@ fn failed_and_suppressed_features_report_their_outcome() {
     let (mut tree, cube, _) = cube_tree();
     // A radius larger than the cube cannot serve.
     let fillet = add_fillet(&mut tree, &cube, FilletRecipeDesc::default(), 10.0);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let report = result.report.feature(fillet).expect("reported");
     match &report.outcome {
         ReplayOutcome::Failed { error } => assert!(!error.to_string().is_empty()),
@@ -256,7 +255,7 @@ fn failed_and_suppressed_features_report_their_outcome() {
     assert_eq!(tree.current_brep().expect("body").faces.len(), 6);
 
     tree.suppress(fillet);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let report = result.report.feature(fillet).expect("reported");
     assert_eq!(
         report.outcome,
@@ -274,12 +273,10 @@ fn failed_and_suppressed_features_report_their_outcome() {
 fn partial_replay_keeps_untouched_records_on_the_tree() {
     let (mut tree, cube, _) = cube_tree();
     let fillet = add_fillet(&mut tree, &cube, FilletRecipeDesc::default(), 0.1);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert_eq!(tree.last_report().features.len(), 3);
 
-    let partial = tree
-        .replay_from(fillet, Tolerance::default())
-        .expect("replay_from");
+    let partial = tree.replay_from(fillet).expect("replay_from");
     let executed: Vec<&str> = partial
         .report
         .features
@@ -311,7 +308,7 @@ fn partial_replay_keeps_untouched_records_on_the_tree() {
 fn replay_report_round_trips_through_json() {
     let (mut tree, cube, _) = cube_tree();
     add_fillet(&mut tree, &cube, FilletRecipeDesc::default(), 0.1);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     let json = serde_json::to_string(tree.last_report()).expect("serialize");
     let back: ReplayReport = serde_json::from_str(&json).expect("deserialize");
     // What is saved round-trips exactly; what belongs to the session

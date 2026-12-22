@@ -161,8 +161,8 @@ impl Casting {
             ((self.boss_x.1 + 5.0, by, bz), false),
         ] {
             let point = Point3::new(p.0, p.1, p.2);
-            let got = crate::classify::point_in_solid_final(&point, &body, &boxes, &tol)
-                .expect("classifies");
+            let got =
+                crate::classify::point_in_solid_final(&point, &body, &boxes).expect("classifies");
             let want = if inside {
                 crate::PointClassification::Inside
             } else {
@@ -183,7 +183,7 @@ fn sketched_prism(
 ) -> BRep {
     let normal = plane.normal;
     let sheet = popkern_sketch::AnalyticProfile { shape, center }
-        .to_brep(plane, Tolerance::default(), None)
+        .to_brep(plane, None)
         .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;

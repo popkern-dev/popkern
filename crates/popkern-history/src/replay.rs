@@ -70,15 +70,7 @@ pub(crate) fn execute_feature(
     match feature {
         Feature::Sketch { plane, sketch_data } => {
             let host_brep = merge_host.and_then(|h| body_breps.get(&h));
-            execute_sketch(
-                brep,
-                plane,
-                sketch_data,
-                host_brep,
-                tracking,
-                tolerance,
-                param_table,
-            )?;
+            execute_sketch(brep, plane, sketch_data, host_brep, tracking, param_table)?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::RawBody { snapshot, .. } => {
@@ -389,7 +381,7 @@ pub(crate) fn execute_feature(
         | Feature::ClearanceHole { .. }) => {
             replay_fastener::execute_any(f, brep, tracking, tolerance, param_table)
         }
-        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, tolerance, param_table),
+        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, param_table),
         f @ (Feature::Hinge { .. } | Feature::SeamHinge { .. } | Feature::LivingHinge { .. }) => {
             replay_hinge::execute_any(f, brep, tolerance, param_table)
         }

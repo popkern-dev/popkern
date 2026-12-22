@@ -3,7 +3,6 @@
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
@@ -89,7 +88,7 @@ pub fn drive_recess(
         let mut result = body.clone();
         let mut placed_bits = Vec::with_capacity(bits.len());
         for prong in &bits {
-            decline_buried(body, prong, up, &placement, tolerance)?;
+            decline_buried(body, prong, up, &placement)?;
             let placed =
                 prong
                     .body
@@ -124,7 +123,6 @@ fn decline_buried(
     prong: &Prong,
     up: f64,
     placement: &Transform3,
-    tolerance: Tolerance,
 ) -> Result<(), FastenerError> {
     let boxes = face_bounding_boxes(body);
     let [cx, cy] = prong.centre;
@@ -139,9 +137,7 @@ fn decline_buried(
         .chain([Point3::new(cx, cy, -0.99 * up)]);
     for p in top {
         let p = placement.apply_point(&p);
-        if point_in_solid_final(&p, body, &boxes, &tolerance)
-            .is_ok_and(|c| c == PointClassification::Inside)
-        {
+        if point_in_solid_final(&p, body, &boxes).is_ok_and(|c| c == PointClassification::Inside) {
             return Err(FastenerError::DrivePlacement {
                 detail: "the recess opens under material: start the axis on the surface, facing \
                          it within 45 degrees, with room above for the driver"

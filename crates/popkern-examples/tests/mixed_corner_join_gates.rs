@@ -10,7 +10,6 @@
 //! pins the rounded transversal geometry, not band arithmetic.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{l_bracket, surface_census, thin_rib};
 use popkern_mesh::offset_oracle::{
@@ -20,10 +19,6 @@ use popkern_mesh::point_query::PointMeshIndex;
 use popkern_mesh::{TessellationOptions, tessellate};
 use popkern_shell::ShellOptions;
 use popkern_shell::offset::offset_solid;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn index_of(brep: &BRep) -> PointMeshIndex {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -125,7 +120,7 @@ fn l_bracket_inward_offset_serves_erosion_exact() {
 /// circles; the footprint stays resolvable. Zero warnings, exact Grow.
 #[test]
 fn thin_rib_outward_offset_serves_minkowski_exact() {
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
     let d = 0.1;
     let result = offset_solid(&tr, d, &ShellOptions::default()).expect("arc offset");
     assert!(

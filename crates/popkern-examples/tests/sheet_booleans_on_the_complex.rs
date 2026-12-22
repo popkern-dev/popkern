@@ -34,11 +34,7 @@ fn tube() -> BRep {
 }
 
 fn sheet_area(b: &BRep) -> f64 {
-    let tol = Tolerance::default();
-    b.faces
-        .keys()
-        .map(|f| face_area(b, f, &tol).expect("area"))
-        .sum()
+    b.faces.keys().map(|f| face_area(b, f).expect("area")).sum()
 }
 
 fn open_shell(r: Result<SheetBooleanResult, popkern_bool::BoolError>) -> BRep {

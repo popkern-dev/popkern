@@ -109,7 +109,7 @@ pub(crate) fn probe_relation(
             tally.on_boundary += 1;
             continue;
         }
-        match point_in_solid_final(p, outer, outer_aabbs, tolerance)? {
+        match point_in_solid_final(p, outer, outer_aabbs)? {
             PointClassification::Inside => tally.inside += 1,
             PointClassification::Outside => tally.outside += 1,
             PointClassification::OnBoundary => tally.on_boundary += 1,

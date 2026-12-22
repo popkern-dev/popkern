@@ -72,7 +72,7 @@ fn cube_tree() -> (FeatureTree, BRep) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("cube replays");
+    tree.replay().expect("cube replays");
     let brep = tree.current_brep().expect("cube body").clone();
     assert_eq!(brep.faces.len(), 6);
     (tree, brep)
@@ -166,7 +166,7 @@ fn replay_fillet(recipe: FilletRecipeDesc, radius: f64) -> (BRep, BRep) {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let body = loaded.current_brep().expect("body").clone();
     body.validate().expect("replayed body validates");
@@ -177,7 +177,7 @@ fn part_fillet(
     cube: &BRep,
     recipe: impl FnOnce(popkern_part::dressup::FilletRecipe) -> popkern_part::dressup::FilletRecipe,
 ) -> Part {
-    let part = Part::from_brep(cube.clone(), Tolerance::default(), "cube").expect("part");
+    let part = Part::from_brep(cube.clone(), "cube").expect("part");
     part.fillet_with(recipe, |e| e.straight().direction(Dir::Z))
         .expect("part fillet serves")
 }
@@ -238,7 +238,7 @@ fn variable_radius_recipe_replays_to_part_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     replayed.validate().expect("validates");
@@ -298,10 +298,10 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
-    let part = Part::from_brep(cube.clone(), Tolerance::default(), "cube")
+    let part = Part::from_brep(cube.clone(), "cube")
         .expect("part")
         .chamfer(0.1, |e| e.straight().direction(Dir::Z))
         .expect("part chamfer");
@@ -356,7 +356,7 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     let edge_handle = cube
@@ -419,7 +419,7 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     let direct = popkern_blend::chamfer_edges(

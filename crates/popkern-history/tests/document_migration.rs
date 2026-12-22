@@ -84,7 +84,6 @@ fn version_3_document_loads_and_replays_clean_under_the_current_reader() {
 
     // Defaults for every field added since version 3; the raw lengths
     // are millimetres now, and the report says how they were moved.
-    assert_eq!(loaded.build_tolerance(), None);
     assert_eq!(loaded.length_unit(), Some(Unit::Millimeters));
     assert_eq!(
         loaded.last_report().length_migration,
@@ -104,7 +103,7 @@ fn version_3_document_loads_and_replays_clean_under_the_current_reader() {
         ["Base Sketch", "Block", "Vertical Rounds", "Top Break"]
     );
 
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_eq!(
         result.report.length_migration,
         loaded.last_report().length_migration
@@ -120,7 +119,7 @@ fn version_3_document_loads_and_replays_clean_under_the_current_reader() {
 
     // The body the recipe builds today, a thousand times smaller.
     let mut fresh = support::author_reference_document();
-    let fresh_result = fresh.replay(Tolerance::default()).expect("replay");
+    let fresh_result = fresh.replay().expect("replay");
     let fresh_body = fresh.current_brep().expect("body");
     assert!(scaled_vertices_match(
         &sorted_vertices(&body),
@@ -150,7 +149,7 @@ fn version_3_document_loads_and_replays_clean_under_the_current_reader() {
 #[test]
 fn migrated_document_resaves_at_the_current_version_and_round_trips() {
     let mut loaded = FeatureTree::load(VERSION_3_DOCUMENT).expect("v3 loads");
-    loaded.replay(Tolerance::default()).expect("replay");
+    loaded.replay().expect("replay");
     let body = loaded.current_brep().expect("body").clone();
 
     let bytes = loaded.save().expect("save");
@@ -162,7 +161,7 @@ fn migrated_document_resaves_at_the_current_version_and_round_trips() {
     let mut again = FeatureTree::load(&bytes).expect("v6 loads");
     assert_eq!(again.last_report().length_migration, None);
     assert_eq!(again.length_unit(), Some(Unit::Millimeters));
-    again.replay(Tolerance::default()).expect("replay");
+    again.replay().expect("replay");
     let again_body = again.current_brep().expect("body");
     assert_eq!(sorted_vertices(again_body), sorted_vertices(&body));
     assert_eq!(again.feature_labels(), loaded.feature_labels());
@@ -200,10 +199,10 @@ fn version_4_document_loads_and_replays_to_the_same_body() {
         "v4 had no assembly envelope"
     );
     let mut loaded = FeatureTree::load(VERSION_4_DOCUMENT).expect("v4 loads");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     let body = loaded.current_brep().expect("body").clone();
     let mut fresh = support::author_reference_document();
-    let fresh_result = fresh.replay(Tolerance::default()).expect("replay");
+    let fresh_result = fresh.replay().expect("replay");
     assert!(scaled_vertices_match(
         &sorted_vertices(&body),
         &sorted_vertices(fresh.current_brep().expect("body")),
@@ -237,15 +236,20 @@ fn an_assembly_document_is_refused_as_one_tree() {
 #[test]
 fn a_version_5_document_in_si_lengths_opens_unscaled() {
     let mut fresh = support::author_reference_document();
-    fresh.set_build_tolerance(Some(Tolerance::default().with_linear(1e-9)));
-    let bytes = fresh.save().expect("save");
-    let text = String::from_utf8_lossy(&bytes).replacen("\"version\":6", "\"version\":5", 1);
-    let mut loaded = FeatureTree::load(text.as_bytes()).expect("v5 loads");
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&fresh.save().expect("save")).expect("json");
+    json["version"] = 5.into();
+    json["tree"]["build_tolerance"] =
+        serde_json::to_value(Tolerance::default().with_linear(1e-9)).expect("tolerance");
+    let bytes = serde_json::to_vec(&json).expect("bytes");
+    let mut loaded = FeatureTree::load(&bytes).expect("v5 loads");
     assert_eq!(loaded.last_report().length_migration, None);
-    assert_eq!(loaded.build_tolerance(), None);
-    loaded.replay(Tolerance::default()).expect("replay");
-    fresh.set_build_tolerance(None);
-    fresh.replay(Tolerance::default()).expect("replay");
+    assert_eq!(
+        loaded.load_warnings(),
+        &[popkern_history::DocumentWarning::ToleranceIgnored { stored: 1e-9 }]
+    );
+    loaded.replay().expect("replay");
+    fresh.replay().expect("replay");
     assert!(scaled_vertices_match(
         &sorted_vertices(loaded.current_brep().expect("body")),
         &sorted_vertices(fresh.current_brep().expect("body")),

@@ -36,7 +36,6 @@ fn corner_probes_classify_correctly_on_the_filleted_cube() {
                 .map(|a| (fh, a))
         })
         .collect();
-    let tol = Tolerance::default();
     let eps = 2.0e-4;
     for cx in [0.1, 0.9] {
         for cy in [0.1, 0.9] {
@@ -48,9 +47,9 @@ fn corner_probes_classify_correctly_on_the_filleted_cube() {
                     if cz < 0.5 { -1.0 } else { 1.0 },
                 ) * (1.0 / 3f64.sqrt());
                 let p = c + dir * 0.1;
-                let outside = point_in_solid_final(&(p + dir * eps), &f.brep, &aabbs, &tol)
+                let outside = point_in_solid_final(&(p + dir * eps), &f.brep, &aabbs)
                     .expect("probe classifies");
-                let inside = point_in_solid_final(&(p - dir * eps), &f.brep, &aabbs, &tol)
+                let inside = point_in_solid_final(&(p - dir * eps), &f.brep, &aabbs)
                     .expect("probe classifies");
                 assert_eq!(
                     outside,

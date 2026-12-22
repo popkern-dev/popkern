@@ -202,8 +202,7 @@ fn imprinted(
 ) -> Result<BRep, BoolError> {
     use popkern_core::topology::BodyKind;
     if target.body_kind() == BodyKind::Solid && tool.body_kind() == BodyKind::Solid {
-        match crate::partition::partition(&[target, tool], *tolerance).and_then(|p| p.imprinted(0))
-        {
+        match crate::partition::partition(&[target, tool]).and_then(|p| p.imprinted(0)) {
             Ok(body) => return Ok(body),
             Err(declined) => {
                 popkern_core::decision::emit(crate::decision::BoolDecision::ImprintFallback {

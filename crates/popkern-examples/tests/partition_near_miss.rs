@@ -109,7 +109,6 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
 #[test]
 fn the_partition_serves_the_fixture_moved_off_its_touch() {
     use popkern_bool::partition;
-    let tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -139,7 +138,7 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
                     .expect("ball")
             };
             let (a, b) = (ball(-3.0 - g / 2.0), ball(3.0 + g / 2.0));
-            let served = partition(&[&bx, &a, &b], tol)
+            let served = partition(&[&bx, &a, &b])
                 .and_then(|p| p.select(&SetExpr::Any, &BoolOptions::default()));
             match served {
                 Ok(body) if body.validate_all().is_empty() => {

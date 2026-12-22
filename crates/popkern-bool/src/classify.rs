@@ -295,8 +295,8 @@ pub fn point_in_solid(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-    tolerance: &Tolerance,
 ) -> Result<PointClassification, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     point_in_solid_impl(point, solid, face_aabbs, tolerance, false, None).map(|(c, _)| c)
 }
 
@@ -311,8 +311,8 @@ pub fn point_in_solid_final(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-    tolerance: &Tolerance,
 ) -> Result<PointClassification, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     point_in_solid_impl(point, solid, face_aabbs, tolerance, true, None).map(|(c, _)| c)
 }
 
@@ -328,8 +328,8 @@ pub fn point_in_solid_final_with_confidence(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-    tolerance: &Tolerance,
 ) -> Result<(PointClassification, bool), BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     point_in_solid_impl(point, solid, face_aabbs, tolerance, true, None)
 }
 

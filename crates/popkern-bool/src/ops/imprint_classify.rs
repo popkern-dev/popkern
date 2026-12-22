@@ -74,7 +74,7 @@ fn class_at(
             FaceClass::OnOpposed
         });
     }
-    match crate::classify::point_in_solid_final(p, tool, boxes, tolerance) {
+    match crate::classify::point_in_solid_final(p, tool, boxes) {
         Ok(PointClassification::Inside) => Some(FaceClass::Inside),
         Ok(PointClassification::Outside) => Some(FaceClass::Outside),
         _ => None,

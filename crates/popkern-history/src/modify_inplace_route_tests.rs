@@ -166,7 +166,7 @@ fn edge_set_change_falls_back_to_full_replay() {
         },
         "fillet",
     );
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     // Same radius, EMPTY edge set — not a parameter tweak.
     tree.modify_feature(
@@ -213,18 +213,14 @@ fn replay_extrude_validates_and_fillet_routes_in_place() {
         },
         "extrude",
     );
-    tree.replay(Tolerance::default()).expect("base replay");
+    tree.replay().expect("base replay");
     {
-        let sketch_state = tree
-            .brep_at(1, Tolerance::default())
-            .expect("sketch cached");
+        let sketch_state = tree.brep_at(1).expect("sketch cached");
         sketch_state
             .validate()
             .expect("replay-built sketch sheet validates (PK-317)");
     }
-    let extruded = tree
-        .brep_at(2, Tolerance::default())
-        .expect("extrude cached");
+    let extruded = tree.brep_at(2).expect("extrude cached");
     let _ = extrude;
     extruded
         .validate()
@@ -277,7 +273,7 @@ fn replay_extrude_validates_and_fillet_routes_in_place() {
         },
         "fillet",
     );
-    let rr = tree.replay(Tolerance::default()).expect("fillet replay");
+    let rr = tree.replay().expect("fillet replay");
     assert!(
         matches!(
             rr.feature_results.get(&fillet),
@@ -305,8 +301,7 @@ fn replay_extrude_validates_and_fillet_routes_in_place() {
         tree.current_cached_state(fillet).is_some(),
         "radius tweak takes the in-place route through modify_feature"
     );
-    tree.replay(Tolerance::default())
-        .expect("post-tweak replay");
+    tree.replay().expect("post-tweak replay");
     let final_brep = tree.current_brep.clone().expect("final body");
     final_brep.validate().expect("tweaked body validates");
 }
@@ -428,7 +423,7 @@ fn literal_plane_draft_angle_tweak_routes_in_place() {
         },
         "extrude",
     );
-    tree.replay(Tolerance::default()).expect("extrude replay");
+    tree.replay().expect("extrude replay");
     let extruded = tree.current_brep.clone().expect("extruded body");
     // Side walls: faces whose outer loop is not level in z.
     let walls: Vec<EntityName> = extruded
@@ -457,7 +452,7 @@ fn literal_plane_draft_angle_tweak_routes_in_place() {
         },
         "draft",
     );
-    let rr = tree.replay(Tolerance::default()).expect("draft replay");
+    let rr = tree.replay().expect("draft replay");
     assert!(
         matches!(
             rr.feature_results.get(&draft),
@@ -482,8 +477,7 @@ fn literal_plane_draft_angle_tweak_routes_in_place() {
         tree.current_cached_state(draft).is_some(),
         "literal-plane angle tweak takes the in-place route"
     );
-    tree.replay(Tolerance::default())
-        .expect("post-tweak replay");
+    tree.replay().expect("post-tweak replay");
     let final_brep = tree.current_brep.clone().expect("final body");
     final_brep.validate().expect("tweaked body validates");
 }

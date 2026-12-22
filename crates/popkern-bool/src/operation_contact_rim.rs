@@ -50,7 +50,7 @@ pub(crate) fn rim_neighbour_enters(
             };
             if let Some(p) = beyond_rim(x, he, tolerance)
                 && matches!(
-                    crate::classify::point_in_solid_final(&p, other, &boxes, tolerance),
+                    crate::classify::point_in_solid_final(&p, other, &boxes),
                     Ok(PointClassification::Inside)
                 )
             {

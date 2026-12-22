@@ -1,13 +1,9 @@
 use super::*;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 #[test]
 fn cube_inward_binds_at_half_extent() {
     let brep = BRep::unit_cube().unwrap();
-    let report = max_safe_offset(&brep, ShellDirection::Inward, tol()).unwrap();
+    let report = max_safe_offset(&brep, ShellDirection::Inward).unwrap();
     // True bound 0.5 (opposite walls meet / edges collapse), reported
     // at the safe fraction.
     assert!(
@@ -26,7 +22,7 @@ fn cube_inward_binds_at_half_extent() {
 #[test]
 fn cube_outward_is_unbounded() {
     let brep = BRep::unit_cube().unwrap();
-    let report = max_safe_offset(&brep, ShellDirection::Outward, tol()).unwrap();
+    let report = max_safe_offset(&brep, ShellDirection::Outward).unwrap();
     assert!(report.max_distance.is_infinite(), "{report}");
     assert!(matches!(report.binding, OffsetConstraint::Unbounded));
 }
@@ -34,7 +30,7 @@ fn cube_outward_is_unbounded() {
 #[test]
 fn cube_midplane_doubles_the_inward_bound() {
     let brep = BRep::unit_cube().unwrap();
-    let report = max_safe_offset(&brep, ShellDirection::Midplane, tol()).unwrap();
+    let report = max_safe_offset(&brep, ShellDirection::Midplane).unwrap();
     assert!(
         (report.max_distance - 1.0 * SAFE_FRACTION).abs() < 1e-6,
         "{report}"
@@ -44,7 +40,7 @@ fn cube_midplane_doubles_the_inward_bound() {
 #[test]
 fn sphere_inward_binds_at_radius() {
     let brep = BRep::sphere(1.0).unwrap();
-    let report = max_safe_offset(&brep, ShellDirection::Inward, tol()).unwrap();
+    let report = max_safe_offset(&brep, ShellDirection::Inward).unwrap();
     // Unit sphere: surface vanish at r = 1.
     assert!(
         (report.max_distance - 1.0 * SAFE_FRACTION).abs() < 1e-6,
@@ -59,7 +55,7 @@ fn sphere_inward_binds_at_radius() {
 #[test]
 fn report_display_carries_value_and_entity() {
     let brep = BRep::unit_cube().unwrap();
-    let report = max_safe_offset(&brep, ShellDirection::Inward, tol()).unwrap();
+    let report = max_safe_offset(&brep, ShellDirection::Inward).unwrap();
     let text = format!("{report}");
     assert!(text.contains("maximum safe offset"), "{text}");
     assert!(

@@ -6,15 +6,10 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_hinge::{
     HingeComponent, HingeError, HingeKind, HingeParams, Seam, seam_hinge_component,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// An axis-aligned box: a rectangle sketched at the base, extruded.
 fn block(x: [f64; 2], y: [f64; 2], z: [f64; 2]) -> BRep {
@@ -31,7 +26,7 @@ fn block(x: [f64; 2], y: [f64; 2], z: [f64; 2]) -> BRep {
         },
         center: [0.5 * (x[0] + x[1]), 0.5 * (y[0] + y[1])],
     }
-    .to_brep(plane, tol(), None)
+    .to_brep(plane, None)
     .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;

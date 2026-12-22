@@ -83,7 +83,7 @@ fn booleans_refuse_a_general_body() {
 #[test]
 fn partition_operations_refuse_a_general_body() {
     assert_refused(
-        crate::partition(&[&cube(), &general_body()], tol()).map(|_| ()),
+        crate::partition(&[&cube(), &general_body()]).map(|_| ()),
         "partition",
         1,
     );
@@ -122,7 +122,6 @@ fn plane_operations_refuse_a_general_body() {
                 u_axis: Vec3::new(1.0, 0.0, 0.0),
             },
             0.01,
-            &tol(),
         )
         .map(|_| ()),
         "plane section",

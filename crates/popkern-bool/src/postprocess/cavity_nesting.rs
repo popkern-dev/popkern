@@ -22,7 +22,6 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind, ShellHandle};
 
 use crate::classify::point_in_solid_final;
@@ -38,7 +37,7 @@ struct SolidCell {
 
 /// Nest every solid region whose outer shell encloses negative volume in
 /// the smallest other solid holding its void. Returns how many moved.
-pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep, tolerance: &Tolerance) -> usize {
+pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> usize {
     // A cell nests only in another solid: with one solid region there is
     // no host, and its volume (sampled over every face, each sample
     // classified against all its loops) is not read. Reading it anyway
@@ -67,7 +66,7 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep, tolerance: &Tolerance)
     };
     let inside = |q: &Point3, faces: &[FaceHandle]| {
         matches!(
-            point_in_solid_final(q, brep, &boxes_of(faces), tolerance),
+            point_in_solid_final(q, brep, &boxes_of(faces)),
             Ok(PointClassification::Inside)
         )
     };

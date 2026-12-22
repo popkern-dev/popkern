@@ -102,11 +102,8 @@ fn triangle_area(a: Point3, b: Point3, c: Point3) -> f64 {
 /// `Cone` and `Torus` faces are exact for any trim: closed forms on uv
 /// rectangles, a boundary integral over the pcurves otherwise. Other
 /// faces are tessellated and their triangle areas summed.
-pub fn face_area(
-    brep: &BRep,
-    face: FaceHandle,
-    tolerance: &Tolerance,
-) -> Result<f64, MeasureError> {
+pub fn face_area(brep: &BRep, face: FaceHandle) -> Result<f64, MeasureError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let face_data = brep
         .faces
         .get(face)
@@ -327,11 +324,8 @@ pub fn face_normal(brep: &BRep, face: FaceHandle) -> Result<Vec3, MeasureError> 
 ///
 /// Tessellates the BRep, filters triangles belonging to this face, then
 /// returns the area-weighted average of triangle centroids.
-pub fn face_centroid(
-    brep: &BRep,
-    face: FaceHandle,
-    tolerance: &Tolerance,
-) -> Result<Point3, MeasureError> {
+pub fn face_centroid(brep: &BRep, face: FaceHandle) -> Result<Point3, MeasureError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     brep.faces
         .get(face)
         .ok_or_else(|| MeasureError::InvalidHandle("face".into()))?;

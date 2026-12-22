@@ -1,11 +1,9 @@
 //! PK-097 PnS-setback-candidate gate: the PnS bi-4 cap assembled on the SETBACK
 //! border of a G1 pentagon-pyramid apex.
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
 fn pns_setback_candidate_on_pentagon_g1() {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -34,7 +32,6 @@ fn pns_setback_candidate_on_pentagon_g1() {
     let preview = popkern_blend::preview_fillet_with_continuity(
         &pyramid,
         &specs,
-        tol,
         popkern_blend::ContinuityLevel::G1,
     )
     .expect("G1 preview");
@@ -199,7 +196,6 @@ fn pns_setback_candidate_on_pentagon_g1() {
 fn pns_setback_candidate_emits_provenance() {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -227,7 +223,6 @@ fn pns_setback_candidate_emits_provenance() {
     let preview = popkern_blend::preview_fillet_with_continuity(
         &pyramid,
         &specs,
-        tol,
         popkern_blend::ContinuityLevel::G1,
     )
     .expect("G1 preview");

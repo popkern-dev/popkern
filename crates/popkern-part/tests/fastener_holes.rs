@@ -3,7 +3,6 @@
 //! a shank, and the screw-fits-its-hole disjointness gate.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_part::Part;
 use popkern_part::fastener::{
     ClearanceHoleOptions, HoleDepth, TapOptions, ThreadSpec, ThreadedRod,
@@ -72,7 +71,7 @@ fn tapped_through_hole_serves_and_rod_fits_with_clearance() {
     // the whole engaged stretch is thread-true.
     let rod = ThreadedRod::new(spec, 5.25)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("rod")
         .translate(0.0, 0.0, -1.0)
         .expect("place rod");

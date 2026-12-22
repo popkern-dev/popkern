@@ -220,7 +220,7 @@ fn periodic_spline_pieces_carry_their_sub_range_and_match_the_sketch_evaluator()
         .sketch
         .add_closed_spline_through_points(&through)
         .unwrap();
-    let result = sop.to_brep(crate::Tolerance::default(), None).unwrap();
+    let result = sop.to_brep(None).unwrap();
     assert!(
         result.brep.validate_all().is_empty(),
         "{:?}",

@@ -36,7 +36,6 @@ impl Part {
                     options,
                     None,
                 ),
-                self.tolerance(),
                 format!("{} recess", spec.style.spelling()),
             )?;
             part.merge_history_from(self);
@@ -60,13 +59,13 @@ impl Part {
         options: &DriveRecessOptions,
     ) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let tolerance = self.tolerance();
             let (origin, direction) =
-                popkern_fastener::drive::drive_axis_on_face(self.brep(), face, near, tolerance)
-                    .map_err(|source| PartError::Fastener {
+                popkern_fastener::drive::drive_axis_on_face(self.brep(), face, near).map_err(
+                    |source| PartError::Fastener {
                         stage: "drive recess",
                         source: Box::new(source),
-                    })?;
+                    },
+                )?;
             self.drive_recess(spec, origin, direction, options)
         })
     }

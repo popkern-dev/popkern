@@ -8,7 +8,6 @@
 mod support;
 
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// FNV-1a over the serialized body — the workspace-standard
@@ -30,7 +29,7 @@ fn one_ulp_up(x: f64) -> f64 {
 
 fn replayed_reference_body() -> BRep {
     let mut tree = support::author_reference_document();
-    tree.replay(Tolerance::default()).expect("reference replay");
+    tree.replay().expect("reference replay");
     tree.current_brep().expect("reference body").clone()
 }
 

@@ -3,13 +3,8 @@
 
 use super::*;
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::hash::FastHashSet as HashSet;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube() -> BRep {
     BRep::unit_cube().unwrap()
@@ -110,7 +105,7 @@ fn record_with_uniform_radius_rebuilds_fillet_at_new_radius() {
         radius: FilletRadius::Constant(0.1),
     }];
 
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     // Modify the radius via the record.
     let modified = record.with_uniform_radius(0.25).unwrap();
@@ -335,7 +330,7 @@ fn record_re_execute_with_specs_accepts_arbitrary_replacement() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let new_specs = vec![FilletSpec {
         edge,

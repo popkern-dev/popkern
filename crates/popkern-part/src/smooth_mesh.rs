@@ -322,11 +322,9 @@ fn attempt(
 
     stage_gate!();
     let t0 = popkern_core::time::Stopwatch::start();
-    let part = Part::from_brep(welded.brep, tolerance, "smooth mesh").map_err(|source| {
-        AttemptFailure {
-            stage: "validation",
-            detail: source.to_string(),
-        }
+    let part = Part::from_brep(welded.brep, "smooth mesh").map_err(|source| AttemptFailure {
+        stage: "validation",
+        detail: source.to_string(),
     })?;
     tracker.finish_stage("smooth_mesh.part_validation", t0, part.brep().faces.len());
 

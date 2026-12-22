@@ -36,13 +36,7 @@ pub static RHAI_BINDINGS: LazyLock<Vec<Binding>> = LazyLock::new(|| {
 });
 
 const CORE_BINDINGS: &[Binding] = &[
-    b(
-        "model",
-        "model",
-        &["options"],
-        &["unit", "tolerance"],
-        &["name"],
-    ),
+    b("model", "model", &["options"], &["unit"], &["name"]),
     b("open", "open", &["path"], &[], &[]),
     b("previous", "previous", &[], &[], &[]),
     b("save", "save", &["path"], &[], &[]),

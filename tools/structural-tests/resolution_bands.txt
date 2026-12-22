@@ -27,7 +27,6 @@ crates/popkern-core/src/validation/self_intersection_pair_scan.rs 3 a conservati
 crates/popkern-core/src/validation/self_intersection_uv_polygon.rs 1 a chart query at the caller's linear (singular row)
 crates/popkern-io/src/step/import.rs 1 the resolution in the file's length units (geometry maps in them; scaled back by mapping/units.rs)
 crates/popkern-io/src/step/mapping/topology/mod.rs 1 the file's trim allowance where it rescues data (PK-639), a stamp rescue band
-crates/popkern-script/src/model.rs 1 transitional: a document's build tolerance (the tree's, set from the default), removed with document tolerances (FD3 S4)
 crates/popkern-shell/src/lib.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/midplane.rs 1 a stage working at a quarter of the operation's linear
 crates/popkern-shell/src/offset.rs 1 a stage working at a quarter of the operation's linear

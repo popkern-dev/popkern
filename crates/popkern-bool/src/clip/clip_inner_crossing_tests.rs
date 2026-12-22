@@ -4,7 +4,6 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::{BoolOperation, PointClassification};
@@ -41,7 +40,6 @@ fn plate_and_pin() -> (BRep, BRep) {
 /// dropped and the lens's records were stranded half claimed.
 #[test]
 fn a_pin_proud_of_an_enclosed_window_wall_serves_every_operation() {
-    let tol = Tolerance::default();
     let (plate, pin) = plate_and_pin();
     // The lens, the pin inside the window and the plate beside the
     // lens; then the plate far off and the pin above and below it.
@@ -76,7 +74,7 @@ fn a_pin_proud_of_an_enclosed_window_wall_serves_every_operation() {
         );
         let boxes = crate::intersect::compute_face_aabbs(&body);
         for (p, inside) in points.into_iter().zip(want) {
-            let got = crate::classify::point_in_solid_final(&p, &body, &boxes, &tol);
+            let got = crate::classify::point_in_solid_final(&p, &body, &boxes);
             let want = if inside {
                 PointClassification::Inside
             } else {

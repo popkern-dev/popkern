@@ -194,7 +194,7 @@ fn wire_part(
         if on_boundary(&p) {
             return Ok(Lies::On);
         }
-        match crate::classify::point_in_solid_final(&p, solid, &boxes, &tolerance) {
+        match crate::classify::point_in_solid_final(&p, solid, &boxes) {
             Ok(PointClassification::Inside) => Ok(Lies::Inside),
             Ok(PointClassification::Outside) => Ok(Lies::Outside),
             Ok(PointClassification::OnBoundary) => Ok(Lies::On),

@@ -14,7 +14,6 @@
 
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::PortableMath;
 
@@ -61,7 +60,6 @@ pub fn shell_preview(
     brep: &BRep,
     thickness: f64,
     direction: ShellDirection,
-    tolerance: Tolerance,
 ) -> Result<PreviewMesh, ShellError> {
     brep.require_kind(
         "shell",
@@ -71,8 +69,8 @@ pub fn shell_preview(
         ],
     )?;
     if matches!(direction, ShellDirection::Midplane) {
-        let mut mesh = shell_preview(brep, thickness / 2.0, ShellDirection::Inward, tolerance)?;
-        let outward = shell_preview(brep, thickness / 2.0, ShellDirection::Outward, tolerance)?;
+        let mut mesh = shell_preview(brep, thickness / 2.0, ShellDirection::Inward)?;
+        let outward = shell_preview(brep, thickness / 2.0, ShellDirection::Outward)?;
         let base = mesh.positions.len();
         mesh.positions.extend(outward.positions);
         mesh.normals.extend(outward.normals);

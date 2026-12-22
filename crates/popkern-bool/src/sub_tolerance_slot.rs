@@ -92,7 +92,7 @@ pub(crate) fn closed_slot_in(
             let step = SIDE_STEP * tolerance.linear() / d;
             let past = q + (q - p) * step;
             if facing == CoincidenceOrientation::Opposite
-                && crate::classify::point_in_solid_final(&past, b, boxes_b, tolerance)
+                && crate::classify::point_in_solid_final(&past, b, boxes_b)
                     .is_ok_and(|c| c == crate::error::PointClassification::Inside)
             {
                 return Some(Slot {
@@ -133,7 +133,7 @@ pub(crate) fn closed_slots_among(
             .iter()
             .copied()
             .filter(|&k| {
-                crate::classify::point_in_solid_final(p, bodies[k], &boxes[k], tolerance)
+                crate::classify::point_in_solid_final(p, bodies[k], &boxes[k])
                     .is_ok_and(|c| c == crate::error::PointClassification::Inside)
             })
             .collect()

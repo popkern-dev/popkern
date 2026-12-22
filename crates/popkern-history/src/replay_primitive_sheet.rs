@@ -33,11 +33,10 @@ pub(super) fn profile_sheet(
     shape: &str,
     profile: &AnalyticProfile<f64>,
     plane: SketchPlane,
-    tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let facing = plane.normal;
     let mut brep = profile
-        .to_brep(plane, tolerance, None)
+        .to_brep(plane, None)
         .map_err(|e| failed(shape, "profile", e))?
         .brep;
     // The back face points against the plane's normal (or has no
@@ -170,7 +169,7 @@ pub(super) fn fill(
             })
         }
     };
-    profile_sheet(shape, &profile, plane, tolerance)
+    profile_sheet(shape, &profile, plane)
 }
 
 /// One chain piece as a profile segment on the plane.

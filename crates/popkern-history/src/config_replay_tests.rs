@@ -5,7 +5,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::config::ParamOverride;
 use crate::feature::{ExtrudeEnd, Feature, OperationMode, SketchPlaneDesc, Vec3Desc};
@@ -87,7 +86,7 @@ fn replay_with_literal_override_uses_config_value() {
     let config_id = tree.configs.insert(cfg);
     tree.active_config = Some(config_id);
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     // Both features should succeed.
     for outcome in result.feature_results.values() {
@@ -153,7 +152,7 @@ fn replay_with_config_suppression_skips_feature() {
     let config_id = tree.configs.insert(cfg);
     tree.active_config = Some(config_id);
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -208,7 +207,7 @@ fn replay_without_config_uses_defaults() {
     // No active config.
     assert!(tree.active_config.is_none());
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     for outcome in result.feature_results.values() {
         assert!(
             matches!(outcome, FeatureResult::Success { .. }),

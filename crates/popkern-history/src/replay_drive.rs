@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::drive::{drive_axis_on_face, drive_recess};
 use popkern_fastener::{DriveRecessOptions, DriveSpec, FastenerError};
@@ -21,7 +20,6 @@ pub(super) fn execute(
     desc: &DriveRecessDesc,
     brep: &mut BRep,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
     table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let optional = |id: Option<ParameterId>| id.map(|id| resolve_param(table, id)).transpose();
@@ -42,7 +40,7 @@ pub(super) fn execute(
         DrivePlacementDesc::Face { face, at } => {
             let face = resolve_face(face, brep)?;
             let near = at.map(|[x, y, z]| Point3::new(x, y, z));
-            drive_axis_on_face(brep, face, near, *tolerance).map_err(|e| failed(&e))?
+            drive_axis_on_face(brep, face, near).map_err(|e| failed(&e))?
         }
     };
     *brep = drive_recess(brep, &spec, origin, direction, &options, Some(tracking))

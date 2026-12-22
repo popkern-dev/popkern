@@ -53,7 +53,7 @@ impl Model {
         let snapshot: FeatureTree = self.tree.clone();
         let active = self.active;
         let outcome = edit(self).and_then(|value| {
-            let report = self.tree.replay(self.tolerance)?.report;
+            let report = self.tree.replay()?.report;
             match report.failures().next() {
                 Some(row) => Err(ScriptError::FeatureFailed {
                     label: row.label.clone(),
@@ -70,7 +70,7 @@ impl Model {
         if outcome.is_err() {
             self.tree = snapshot;
             self.active = active;
-            let _ = self.tree.replay(self.tolerance);
+            let _ = self.tree.replay();
         }
         self.note_full_replay();
         outcome
@@ -211,7 +211,7 @@ impl Model {
                 // on, as it stands just before the feature.
                 let before = m
                     .tree
-                    .state_at(index, m.tolerance)?
+                    .state_at(index)?
                     .body(node.body)
                     .cloned()
                     .ok_or_else(|| ScriptError::Argument {
@@ -312,7 +312,7 @@ impl Model {
         let before = self.tree.timeline().len();
         self.transact(|m| {
             m.tree.rollback_to(index);
-            m.tree.replay(m.tolerance)?;
+            m.tree.replay()?;
             let body = m
                 .tree
                 .timeline()
@@ -368,7 +368,7 @@ impl Model {
     pub fn rollback_to(&mut self, feature: &FeatureHandle) -> Result<ReplayReport, ScriptError> {
         let index = self.index_of(feature)?;
         self.tree.rollback_to(index);
-        let report = self.tree.replay(self.tolerance)?.report;
+        let report = self.tree.replay()?.report;
         self.note_full_replay();
         Ok(report)
     }
@@ -376,7 +376,7 @@ impl Model {
     /// Clear the rollback bar.
     pub fn rollback_to_end(&mut self) -> Result<ReplayReport, ScriptError> {
         self.tree.rollback_to_end();
-        let report = self.tree.replay(self.tolerance)?.report;
+        let report = self.tree.replay()?.report;
         self.note_full_replay();
         Ok(report)
     }
@@ -394,7 +394,7 @@ impl Model {
     pub fn undo(&mut self) -> Result<bool, ScriptError> {
         let done = self.tree.undo();
         if done {
-            self.tree.replay(self.tolerance)?;
+            self.tree.replay()?;
             self.note_full_replay();
         }
         Ok(done)
@@ -404,7 +404,7 @@ impl Model {
     pub fn redo(&mut self) -> Result<bool, ScriptError> {
         let done = self.tree.redo();
         if done {
-            self.tree.replay(self.tolerance)?;
+            self.tree.replay()?;
             self.note_full_replay();
         }
         Ok(done)

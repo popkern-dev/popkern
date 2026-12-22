@@ -19,11 +19,11 @@ use popkern_measure::face_area;
 
 const PI: f64 = std::f64::consts::PI;
 
-fn curved_area(body: &BRep, tol: &Tolerance, pick: fn(&SurfaceGeometry) -> bool) -> f64 {
+fn curved_area(body: &BRep, pick: fn(&SurfaceGeometry) -> bool) -> f64 {
     body.faces
         .iter()
         .filter(|(_, f)| f.surface.as_ref().is_some_and(|s| pick(&s.geometry)))
-        .map(|(h, _)| face_area(body, h, tol).expect("area"))
+        .map(|(h, _)| face_area(body, h).expect("area"))
         .sum()
 }
 
@@ -80,7 +80,7 @@ fn notched_and_octant_faces_measure_their_region_exactly() {
         let want = PI * 5.0_f64.sqrt() - PI * 0.7 * 1.25_f64.sqrt() / 4.0;
         assert_close(
             &format!("{name}: cone wall"),
-            curved_area(&notched, &tol, is_cone),
+            curved_area(&notched, is_cone),
             want,
         );
 
@@ -95,13 +95,13 @@ fn notched_and_octant_faces_measure_their_region_exactly() {
         let united = op(BoolOperation::Union, cube(), ball(), &r, tol);
         assert_close(
             &format!("{name}: 7/8 sphere"),
-            curved_area(&united, &tol, is_sphere),
+            curved_area(&united, is_sphere),
             7.0 * PI / 8.0,
         );
         let cut = op(BoolOperation::Subtraction, cube(), ball(), &r, tol);
         assert_close(
             &format!("{name}: inward octant"),
-            curved_area(&cut, &tol, is_sphere),
+            curved_area(&cut, is_sphere),
             PI / 8.0,
         );
     }
@@ -123,7 +123,7 @@ fn holed_cylinder_and_sphere_faces_measure_exactly() {
         let want = 2.0 * PI * 0.5 * 2.0 - 0.5 * 2.0 * 0.2_f64.asin() * 0.2;
         assert_close(
             &format!("{name}: holed wall"),
-            curved_area(&holed, &tol, is_cylinder),
+            curved_area(&holed, is_cylinder),
             want,
         );
 
@@ -137,7 +137,7 @@ fn holed_cylinder_and_sphere_faces_measure_exactly() {
         let want = PI - 2.0 * PI * 0.5 * 0.2;
         assert_close(
             &format!("{name}: capped sphere"),
-            curved_area(&capped, &tol, is_sphere),
+            curved_area(&capped, is_sphere),
             want,
         );
     }
@@ -175,7 +175,7 @@ fn a_drilled_sphere_measures_exactly() {
                 fallbacks.is_empty(),
                 "{bore_axis}, {name}: left the cellular path: {fallbacks:?}"
             );
-            let got = curved_area(&drilled, &tol, is_sphere);
+            let got = curved_area(&drilled, is_sphere);
             assert!(
                 (got - want).abs() < 1e-10 * want,
                 "{bore_axis}, {name}: drilled sphere {got} vs {want}"
@@ -186,9 +186,8 @@ fn a_drilled_sphere_measures_exactly() {
 
 #[test]
 fn a_rectangle_bounded_face_keeps_its_closed_form() {
-    let tol = Tolerance::default();
     let cylinder = BRep::cylinder(0.5, 2.0).expect("cylinder");
-    let got = curved_area(&cylinder, &tol, is_cylinder);
+    let got = curved_area(&cylinder, is_cylinder);
     let want = 2.0 * PI * 0.5 * 2.0;
     assert!(
         (got - want).abs() < 1e-12 * want,
@@ -270,7 +269,7 @@ fn trimmed_torus_faces_measure_exactly() {
             .and_then(|c| c.transform(&Transform3::rotation_y(0.3)))
             .expect("half space");
         let halved = op(BoolOperation::Subtraction, torus(), half_space, &rot, tol);
-        let got = curved_area(&halved, &tol, is_torus);
+        let got = curved_area(&halved, is_torus);
         assert!(
             (got - 0.5 * whole).abs() < 1e-12 * whole,
             "{name}: halved torus {got} vs {}",
@@ -287,7 +286,7 @@ fn trimmed_torus_faces_measure_exactly() {
             ("bitten", bitten_by, whole - bite),
         ] {
             let cut = op(BoolOperation::Subtraction, torus(), tool, &rot, tol);
-            let got = curved_area(&cut, &tol, is_torus);
+            let got = curved_area(&cut, is_torus);
             assert!(
                 (got - want).abs() < 1e-9 * want,
                 "{name}: {case} torus {got} vs {want}"

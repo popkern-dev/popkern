@@ -215,7 +215,7 @@ fn sphere_capped_rod_thicken_within_budget() {
     if debug_skip("sphere-capped-rod thicken") {
         return;
     }
-    let f = sphere_capped_rod(tol()).expect("fixture builds");
+    let f = sphere_capped_rod().expect("fixture builds");
     let measured = best_of(5, || {
         let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
@@ -235,7 +235,7 @@ fn max_safe_offset_corpus_within_budget() {
     let measured = best_of(3, || {
         for f in &fixtures {
             for dir in [ShellDirection::Inward, ShellDirection::Outward] {
-                let rep = max_safe_offset(&f.brep, dir, tol()).expect("report");
+                let rep = max_safe_offset(&f.brep, dir).expect("report");
                 assert!(rep.max_distance > 0.0, "{}: degenerate bound", f.name);
             }
         }

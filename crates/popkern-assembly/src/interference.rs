@@ -90,13 +90,9 @@ impl Assembly {
         scope: &PairScope<'_>,
     ) -> Result<InterferenceReport, AssemblyError> {
         let keep = scope.keep;
-        let tolerance = options.tolerance.unwrap_or_else(|| {
-            self.definitions
-                .iter()
-                .filter_map(|d| d.model())
-                .map(|m| m.tolerance().linear())
-                .fold(0.0, f64::max)
-        });
+        let tolerance = options
+            .contact
+            .unwrap_or_else(popkern_core::resolution::linear);
         let selected = |path: &str| {
             options.among.is_empty()
                 || options.among.iter().any(|p| {
@@ -250,7 +246,7 @@ impl Assembly {
             pairs,
             occurrences: candidates_all.len(),
             candidate_pairs: candidates,
-            tolerance,
+            contact: tolerance,
             clearance: options.clearance,
         })
     }

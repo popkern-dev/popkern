@@ -7,7 +7,6 @@ mod circle_extrude_support;
 
 use circle_extrude_support::*;
 use popkern_core::naming::RoleCategory;
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 fn flush_cut(payload: SketchPayload, up_to: bool) -> popkern_core::topology::BRep {
@@ -38,7 +37,7 @@ fn flush_cut(payload: SketchPayload, up_to: bool) -> popkern_core::topology::BRe
         "plate_extrude",
     );
     let plate_body = tree.feature(plate_extrude).expect("plate feature").body;
-    tree.replay(Tolerance::default()).expect("plate replay");
+    tree.replay().expect("plate replay");
     let bottom = find_face_name(&tree, 2, RoleCategory::Modified);
     tree.add_feature(
         Feature::Sketch {
@@ -64,7 +63,7 @@ fn flush_cut(payload: SketchPayload, up_to: bool) -> popkern_core::topology::BRe
         },
         "hole",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         result.report.failures().next().is_none(),
         "{:?}",

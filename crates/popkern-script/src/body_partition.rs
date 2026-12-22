@@ -301,7 +301,7 @@ impl Model {
     /// A replay failure when the document is stale.
     pub fn imprint_class(&mut self, face: &EntityName) -> Result<Option<FaceClass>, ScriptError> {
         if !self.geometry_current {
-            self.tree.replay(self.tolerance)?;
+            self.tree.replay()?;
             self.note_full_replay();
         }
         Ok(self.tree.imprint_class(face))

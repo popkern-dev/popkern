@@ -5,7 +5,6 @@
 use popkern_blend::{BlendContinuityEvidence, ContinuityCertification};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{Constraint, Sketch};
 
@@ -67,12 +66,8 @@ fn g2_box(policy: ContinuityCertification) -> (FeatureTree, FeatureId) {
         },
         "extrude",
     );
-    tree.replay(Tolerance::default()).expect("base replay");
-    let edge = sharp_edge_name(
-        &tree
-            .brep_at(2, Tolerance::default())
-            .expect("extrude state"),
-    );
+    tree.replay().expect("base replay");
+    let edge = sharp_edge_name(&tree.brep_at(2).expect("extrude state"));
     let r = tree
         .parameters_mut()
         .add_global("r", 0.2, Unit::Meters)
@@ -88,7 +83,7 @@ fn g2_box(policy: ContinuityCertification) -> (FeatureTree, FeatureId) {
         },
         "round",
     );
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     (tree, fillet)
 }
 
@@ -193,7 +188,7 @@ fn certifying_every_deferred_seam_reproduces_the_inline_record() {
 fn a_replay_replaces_kept_bodies_with_its_own_evidence() {
     let (mut tree, fillet) = g2_box(ContinuityCertification::Deferred);
     tree.set_continuity_certification(ContinuityCertification::Inline);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert_eq!(tree.deferred_seam_count(), 0);
     assert!(
         !tree.deferred.bodies.contains_key(&fillet),

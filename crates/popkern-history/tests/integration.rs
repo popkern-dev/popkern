@@ -6,7 +6,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // -- Helpers ------------------------------------------------------------------
@@ -94,7 +93,7 @@ fn find_named_edge(tree: &FeatureTree) -> EntityName {
 #[test]
 fn sketch_extrude_fillet_pipeline() {
     let (mut tree, _sk, _ex) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("initial replay");
+    tree.replay().expect("initial replay");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 
     let edge_name = find_named_edge(&tree);
@@ -108,7 +107,7 @@ fn sketch_extrude_fillet_pipeline() {
         "Fillet1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let sk = tree.timeline()[0];
     let ex = tree.timeline()[1];
     assert!(matches!(
@@ -131,7 +130,7 @@ fn sketch_extrude_fillet_pipeline() {
 #[test]
 fn modify_extrude_distance_and_rebuild() {
     let (mut tree, _sk, extrude_id) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 
     let new_dist_param = add_param(&mut tree, "_extrude1_distance_v2", 2.0, Unit::Meters);
@@ -149,8 +148,7 @@ fn modify_extrude_distance_and_rebuild() {
             second_direction: None,
         },
     );
-    tree.replay_from(extrude_id, Tolerance::default())
-        .expect("replay_from");
+    tree.replay_from(extrude_id).expect("replay_from");
 
     let brep = tree.current_brep().unwrap();
     assert_eq!(brep.faces.len(), 6, "still 6 faces");
@@ -170,14 +168,13 @@ fn modify_extrude_distance_and_rebuild() {
 #[test]
 fn timeline_scrubbing() {
     let (mut tree, _sk, _ex) = build_sketch_extrude(1.0);
-    let tol = Tolerance::default();
 
     // After sketch: flat face.
-    let brep1 = tree.brep_at(1, tol).expect("brep_at(1)");
+    let brep1 = tree.brep_at(1).expect("brep_at(1)");
     assert!(!brep1.faces.is_empty() && brep1.faces.len() < 6);
 
     // After extrude: box.
-    let brep2 = tree.brep_at(2, tol).expect("brep_at(2)");
+    let brep2 = tree.brep_at(2).expect("brep_at(2)");
     assert_eq!(brep2.faces.len(), 6);
 }
 
@@ -216,7 +213,7 @@ fn rollback_and_insert_feature() {
     assert_eq!(tl[2], ins);
     assert_eq!(tl[3], sk2);
 
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert!(tree.feature(ins).unwrap().last_result.is_some());
 }
 
@@ -225,7 +222,7 @@ fn rollback_and_insert_feature() {
 #[test]
 fn delete_extrude_cascades() {
     let (mut tree, _sk, extrude_id) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let edge_name = find_named_edge(&tree);
     let radius_param = add_param(&mut tree, "_fillet1_radius", 0.1, Unit::Meters);
@@ -244,8 +241,7 @@ fn delete_extrude_cascades() {
         .expect("delete");
     assert!(del.deleted.contains(&extrude_id));
 
-    tree.replay(Tolerance::default())
-        .expect("replay after delete");
+    tree.replay().expect("replay after delete");
     assert!(tree.current_brep().unwrap().faces.len() < 6);
 }
 
@@ -254,17 +250,15 @@ fn delete_extrude_cascades() {
 #[test]
 fn suppress_and_unsuppress_extrude() {
     let (mut tree, _sk, extrude_id) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 
     tree.suppress(extrude_id);
-    tree.replay(Tolerance::default())
-        .expect("replay suppressed");
+    tree.replay().expect("replay suppressed");
     assert!(tree.current_brep().unwrap().faces.len() < 6);
 
     tree.unsuppress(extrude_id);
-    tree.replay(Tolerance::default())
-        .expect("replay unsuppressed");
+    tree.replay().expect("replay unsuppressed");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 }
 
@@ -273,7 +267,7 @@ fn suppress_and_unsuppress_extrude() {
 #[test]
 fn save_load_round_trip() {
     let (mut tree, _sk, _ex) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     let orig_faces = tree.current_brep().unwrap().faces.len();
     let orig_len = tree.timeline().len();
 
@@ -281,7 +275,7 @@ fn save_load_round_trip() {
     let mut loaded = FeatureTree::load(&bytes).expect("load");
     assert!(loaded.current_brep().is_none(), "no brep before replay");
 
-    loaded.replay(Tolerance::default()).expect("loaded replay");
+    loaded.replay().expect("loaded replay");
     assert_eq!(loaded.current_brep().unwrap().faces.len(), orig_faces);
     assert_eq!(loaded.timeline().len(), orig_len);
 }
@@ -302,7 +296,7 @@ fn broken_reference_produces_failed() {
         "BrokenFillet",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     let sk = tree.timeline()[0];
     assert!(matches!(
@@ -335,14 +329,12 @@ fn tree_undo_redo() {
     assert_eq!(tree.timeline().len(), 1);
     assert!(tree.can_redo());
 
-    tree.replay(Tolerance::default())
-        .expect("replay after undo");
+    tree.replay().expect("replay after undo");
     assert!(tree.current_brep().unwrap().faces.len() < 6);
 
     tree.redo();
     assert_eq!(tree.timeline().len(), 2);
-    tree.replay(Tolerance::default())
-        .expect("replay after redo");
+    tree.replay().expect("replay after redo");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 }
 
@@ -351,7 +343,7 @@ fn tree_undo_redo() {
 #[test]
 fn dependency_and_impact_queries() {
     let (mut tree, sketch_id, extrude_id) = build_sketch_extrude(1.0);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let edge_name = find_named_edge(&tree);
     let radius_param = add_param(&mut tree, "_fillet1_radius", 0.1, Unit::Meters);
@@ -363,7 +355,7 @@ fn dependency_and_impact_queries() {
         },
         "Fillet1",
     );
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     assert!(tree.dependencies(extrude_id).contains(&sketch_id));
     assert!(tree.dependents(sketch_id).contains(&extrude_id));
@@ -399,7 +391,7 @@ fn multiple_sketches_create_separate_bodies() {
         tree.feature(sk2).unwrap().body
     );
 
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert!(!tree.current_brep().unwrap().faces.is_empty());
 }
 

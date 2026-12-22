@@ -24,7 +24,6 @@ fn sketch_rod() -> BRep {
             v_axis: Vec3::new(-1.0, 0.0, 0.0),
             normal: Vec3::new(0.0, 0.0, 1.0),
         },
-        Tolerance::default(),
         None,
     )
     .expect("sheet");

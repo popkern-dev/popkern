@@ -53,7 +53,6 @@ pub fn face_level_boolean(
     face_pairs: &[FacePairSpec],
 ) -> Result<FaceLevelResult, BoolError> {
     popkern_core::kept_report!({
-        let tolerance = &popkern_core::tolerance::Tolerance::default();
         for (operand, body) in [a, b].into_iter().enumerate() {
             crate::kind_gate::require_operand(
                 body,
@@ -75,7 +74,7 @@ pub fn face_level_boolean(
             face_pairs.iter().map(|fp| (fp.face_a, fp.face_b)).collect();
 
         // Use section to find curves only for allowed pairs
-        let section_result = crate::ops::section::section(a, b, tolerance)?;
+        let section_result = crate::ops::section::section(a, b)?;
 
         let filtered_curves: Vec<_> = section_result
             .curves

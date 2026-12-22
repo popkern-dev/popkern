@@ -59,8 +59,8 @@ pub fn trim_self_intersections(
     body: &BRep,
     scan: &SelfIntersectionScan,
     keep: &dyn Fn(&BRep, FaceHandle, FaceHandle) -> bool,
-    tolerance: &Tolerance,
 ) -> Result<SelfTrimOutcome, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let records: Vec<IntersectionRecord> = scan
         .curves
         .iter()

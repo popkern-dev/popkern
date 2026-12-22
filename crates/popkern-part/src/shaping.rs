@@ -204,7 +204,6 @@ impl Part {
             .map_err(|e| PartError::NotApplicable(format!("draft failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
-                self.tolerance(),
                 "draft",
                 format!(
                     "{angle_radians} rad along {pull:?} on {} faces: {selection}",
@@ -277,7 +276,6 @@ impl Part {
             })?;
             let mut part = Part::from_validated(
                 attached,
-                self.tolerance(),
                 "face_blend",
                 format!("radius {radius} between {face_a:?} and {face_b:?}"),
             )?;
@@ -353,7 +351,7 @@ impl Part {
                 feature: summary.clone(),
                 source,
             })?;
-            let mut part = Part::from_validated(brep, self.tolerance(), "transform", summary)?;
+            let mut part = Part::from_validated(brep, "transform", summary)?;
             part.merge_history_from(self);
             Ok(part)
         })

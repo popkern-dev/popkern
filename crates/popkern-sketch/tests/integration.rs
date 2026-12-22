@@ -4,7 +4,6 @@
 //! constraints, convert to BRep, and verify the result.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{Constraint, SketchOnPlane, SketchPlane};
 
@@ -36,8 +35,7 @@ fn sketch_rectangle_to_face() {
         solve_result.residual_norm
     );
 
-    let tol = Tolerance::default();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
     assert_eq!(result.regions.len(), 1);
     assert!(!result.brep.faces.is_empty());
     assert!(result.brep.edges.len() >= 4);
@@ -46,7 +44,6 @@ fn sketch_rectangle_to_face() {
 /// Test 2: Sketch on a cube face with imported reference geometry.
 #[test]
 fn sketch_on_cube_face() {
-    let tol = Tolerance::default();
     let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
@@ -73,7 +70,7 @@ fn sketch_on_cube_face() {
     sop.sketch.add_constraint(Constraint::Fixed(p4));
 
     sop.sketch.solve().unwrap();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
     assert_eq!(result.regions.len(), 1);
 }
 
@@ -88,8 +85,7 @@ fn circle_sketch_to_face() {
     let _arc1 = sop.sketch.add_arc(0.0, 0.0, 2.0, 0.0, PI);
     let _arc2 = sop.sketch.add_arc(0.0, 0.0, 2.0, PI, 2.0 * PI);
 
-    let tol = Tolerance::default();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
 
     assert_eq!(
         result.regions.len(),
@@ -119,8 +115,7 @@ fn rectangle_with_circle_hole() {
     let _arc1 = sop.sketch.add_arc(5.0, 5.0, 2.0, 0.0, PI);
     let _arc2 = sop.sketch.add_arc(5.0, 5.0, 2.0, PI, 2.0 * PI);
 
-    let tol = Tolerance::default();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
 
     assert_eq!(result.regions.len(), 1, "should have 1 face region");
     assert_eq!(
@@ -155,8 +150,7 @@ fn two_disjoint_rectangles() {
     let _lb2 = sop.sketch.add_line(b2, b3);
     let _lb3 = sop.sketch.add_line(b3, b0);
 
-    let tol = Tolerance::default();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
 
     assert_eq!(
         result.regions.len(),
@@ -189,8 +183,7 @@ fn tilted_plane_geometry() {
     sop.sketch.add_constraint(Constraint::Fixed(p3));
     sop.sketch.solve().unwrap();
 
-    let tol = Tolerance::default();
-    let result = sop.to_brep(tol, None).unwrap();
+    let result = sop.to_brep(None).unwrap();
 
     assert_eq!(result.regions.len(), 1);
 
@@ -222,8 +215,7 @@ fn sketch_rectangle_extrude_to_box() {
     let _l2 = sop.sketch.add_line(p2, p3);
     let _l3 = sop.sketch.add_line(p3, p0);
 
-    let tol = Tolerance::default();
-    let mut result = sop.to_brep(tol, None).unwrap();
+    let mut result = sop.to_brep(None).unwrap();
     assert_eq!(result.regions.len(), 1);
 
     let face = result.regions[0].face;
@@ -257,8 +249,7 @@ fn sketch_circle_extrude_to_cylinder() {
     let _arc1 = sop.sketch.add_arc(0.0, 0.0, 1.0, 0.0, PI);
     let _arc2 = sop.sketch.add_arc(0.0, 0.0, 1.0, PI, 2.0 * PI);
 
-    let tol = Tolerance::default();
-    let mut result = sop.to_brep(tol, None).unwrap();
+    let mut result = sop.to_brep(None).unwrap();
     assert_eq!(result.regions.len(), 1);
 
     let face = result.regions[0].face;

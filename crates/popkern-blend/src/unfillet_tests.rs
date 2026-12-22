@@ -1,12 +1,7 @@
 use super::*;
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::hash::FastHashSet as HashSet;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube() -> BRep {
     BRep::unit_cube().unwrap()
@@ -210,7 +205,7 @@ fn unfillet_via_record_returns_input_brep() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let restored = unfillet_via_record(&record);
 
@@ -231,7 +226,7 @@ fn unfillet_via_record_round_trips_through_re_execute() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let undo_via_helper = unfillet_via_record(&record);
     let undo_via_record_method = record.undo_state();
@@ -268,7 +263,7 @@ fn unfillet_via_record_works_for_multi_edge_fillets() {
             radius: FilletRadius::Constant(0.05),
         })
         .collect();
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let restored = unfillet_via_record(&record);
     assert_eq!(restored.faces.len(), brep.faces.len());

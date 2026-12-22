@@ -159,11 +159,11 @@ fn face_outward_normal(
         centroid.z - axis.z * eps,
     );
     let plus_out = matches!(
-        crate::classify::point_in_solid(&probe_plus, brep, aabbs, tolerance),
+        crate::classify::point_in_solid(&probe_plus, brep, aabbs),
         Ok(PointClassification::Outside)
     );
     let minus_out = matches!(
-        crate::classify::point_in_solid(&probe_minus, brep, aabbs, tolerance),
+        crate::classify::point_in_solid(&probe_minus, brep, aabbs),
         Ok(PointClassification::Outside)
     );
     let at = Some(sof.geometry.point_at(u_mid, v_mid));

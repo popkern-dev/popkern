@@ -177,7 +177,7 @@ fn resolve_revolve_up_to_surface(
     let boxes = popkern_bool::face_bounding_boxes(body);
     let inside = |q: Point3| {
         !matches!(
-            popkern_bool::point_in_solid(&q, body, &boxes, ctx.tolerance),
+            popkern_bool::point_in_solid(&q, body, &boxes),
             Ok(popkern_bool::PointClassification::Outside) | Err(_)
         )
     };

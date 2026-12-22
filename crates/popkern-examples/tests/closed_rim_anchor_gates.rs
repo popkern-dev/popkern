@@ -11,15 +11,10 @@
 //! junction circles) promote to EXACT tori (the general canal fit lost
 //! 4.5e-2 at the near-spindle bore-vanish grow).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{bracket_bore_countersink, sphere_capped_rod};
 use popkern_shell::offset::offset_solid;
 use popkern_shell::{ShellDirection, ShellOptions, ShellWarning, max_safe_offset, shell};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn assert_no_downgrade(warnings: &[ShellWarning], label: &str) {
     assert!(
@@ -50,9 +45,9 @@ fn mesh_volume(brep: &BRep) -> f64 {
 
 #[test]
 fn bracket_outward_serves_arc_joins_to_the_bore_vanish_max() {
-    let f = bracket_bore_countersink(tol()).expect("fixture");
+    let f = bracket_bore_countersink().expect("fixture");
     let source_volume = mesh_volume(&f.brep);
-    let report = max_safe_offset(&f.brep, ShellDirection::Outward, tol()).expect("bound");
+    let report = max_safe_offset(&f.brep, ShellDirection::Outward).expect("bound");
     // The geometric envelope: 0.99 × the bore radius (0.2).
     assert!(
         (report.max_distance - 0.198).abs() < 1e-9,
@@ -77,8 +72,8 @@ fn bracket_outward_serves_arc_joins_to_the_bore_vanish_max() {
 
 #[test]
 fn rod_inward_serves_arc_joins_to_the_wall_vanish_max() {
-    let f = sphere_capped_rod(tol()).expect("fixture");
-    let report = max_safe_offset(&f.brep, ShellDirection::Inward, tol()).expect("bound");
+    let f = sphere_capped_rod().expect("fixture");
+    let report = max_safe_offset(&f.brep, ShellDirection::Inward).expect("bound");
     assert!(
         (report.max_distance - 0.297).abs() < 1e-9,
         "cylinder vanish binds: {report}"
@@ -117,14 +112,14 @@ fn closed_rim_serves_pass_the_occ_oracle() {
     std::fs::create_dir_all(&dir).expect("dir");
 
     let mut bodies: Vec<(&str, BRep)> = Vec::new();
-    let f = bracket_bore_countersink(tol()).expect("fixture");
+    let f = bracket_bore_countersink().expect("fixture");
     bodies.push((
         "bracket_grow_max",
         offset_solid(&f.brep, 0.198, &ShellOptions::default())
             .expect("serves")
             .brep,
     ));
-    let g = sphere_capped_rod(tol()).expect("fixture");
+    let g = sphere_capped_rod().expect("fixture");
     bodies.push((
         "rod_hollow_max",
         shell(
@@ -181,7 +176,7 @@ fn closed_rim_serves_pass_the_occ_oracle() {
 fn render_pk344_bracket_max_grow() {
     use glam::Vec3 as GVec3;
     use popkern_viz::camera::Camera;
-    let f = bracket_bore_countersink(tol()).expect("fixture");
+    let f = bracket_bore_countersink().expect("fixture");
     let grown = offset_solid(&f.brep, 0.198, &ShellOptions::default())
         .expect("serves")
         .brep;
@@ -208,7 +203,7 @@ fn render_pk344_bracket_max_grow() {
 #[test]
 fn thickened_rod_tessellates_watertight() {
     use popkern_math::hash::FastHashMap as HashMap;
-    let f = sphere_capped_rod(tol()).expect("fixture");
+    let f = sphere_capped_rod().expect("fixture");
     let r =
         popkern_shell::thicken::thicken(&f.brep, 0.04, &ShellOptions::default()).expect("serves");
     let mesh = popkern_mesh::tessellate(&r.brep, &popkern_mesh::TessellationOptions::default())

@@ -203,7 +203,6 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         &outer_inside,
         Operand::A,
         &opposite,
-        &Tolerance::default(),
     );
     assert_eq!(promoted.len(), 1, "only the protrusion promotes");
     assert_eq!(
@@ -237,7 +236,6 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         &outer_outside,
         Operand::A,
         &opposite,
-        &Tolerance::default(),
     );
     assert!(
         promoted2.is_empty(),

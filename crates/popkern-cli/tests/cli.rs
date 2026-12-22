@@ -313,3 +313,15 @@ fn watch_rebuilds_on_save_and_keeps_the_last_good_outputs() {
         eprintln!("[pk406] edit-to-run on the slab: {ms:.0} ms (script only)");
     }
 }
+
+/// `--tolerance` is refused with its reason rather than accepted and
+/// ignored: the kernel works at one resolution (FD3).
+#[test]
+fn the_tolerance_option_is_refused_with_its_reason() {
+    let args: Vec<String> = ["run", "part.rhai", "--tolerance", "1e-3"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let error = parse_args(&args).expect_err("refused");
+    assert!(error.to_string().contains("one resolution"), "{error}");
+}

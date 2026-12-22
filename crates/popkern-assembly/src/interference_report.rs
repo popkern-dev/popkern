@@ -9,9 +9,10 @@ pub struct InterferenceOptions {
     /// Report pairs whose distance may be below this (0 reports only
     /// touching and interfering pairs).
     pub clearance: f64,
-    /// Distances at or below this are contact; `None` takes the
-    /// largest build tolerance among the parts.
-    pub tolerance: Option<f64>,
+    /// The contact band: distances at or below it are contact, and an
+    /// overlap of volume at most its cube is none; `None` takes the
+    /// kernel's resolution. A modelling length, not a resolution (FD3).
+    pub contact: Option<f64>,
     /// Tessellation chord height as a fraction of each part's size.
     pub chord_fraction: f64,
     /// Check only occurrences whose path is one of these or lies
@@ -36,7 +37,7 @@ impl Default for InterferenceOptions {
     fn default() -> Self {
         InterferenceOptions {
             clearance: 0.0,
-            tolerance: None,
+            contact: None,
             chord_fraction: 1e-3,
             among: Vec::new(),
             overlap_volume: true,
@@ -106,8 +107,8 @@ pub struct InterferenceReport {
     pub occurrences: usize,
     /// Pairs whose bounds came within the clearance (each measured).
     pub candidate_pairs: usize,
-    /// The contact tolerance used.
-    pub tolerance: f64,
+    /// The contact band used.
+    pub contact: f64,
     /// The clearance asked for.
     pub clearance: f64,
 }
@@ -148,7 +149,7 @@ impl InterferenceReport {
                 }
             }
         }
-        self.tolerance /= k;
+        self.contact /= k;
         self.clearance /= k;
         self
     }

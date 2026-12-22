@@ -1,6 +1,7 @@
 //! Analytic profile builder (spec §3.1): records `Feature::Sketch`
 //! with the analytic arm; every dimension is a scalar binding.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_history::feature::{Feature, SketchPlaneDesc};
 
 use crate::plane::Plane;
@@ -274,7 +275,7 @@ impl<'m> ProfileBuilder<'m> {
         };
         let id = record_feature(
             &mut model.tree,
-            model.tolerance,
+            Tolerance::default(),
             feature,
             label,
             None,

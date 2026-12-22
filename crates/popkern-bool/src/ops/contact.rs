@@ -15,7 +15,6 @@
 //! ([`symmetric_difference_bodies`]).
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::BoolError;
@@ -59,11 +58,8 @@ pub struct BodyContact {
 ///
 /// [`BoolError::MergeFailed`] when the bodies cannot be set side by
 /// side for the query (a structurally broken operand).
-pub fn contact_report(
-    a: &BRep,
-    b: &BRep,
-    tolerance: &Tolerance,
-) -> Result<Vec<BodyContact>, BoolError> {
+pub fn contact_report(a: &BRep, b: &BRep) -> Result<Vec<BodyContact>, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let (side_by_side, b_map) =
         crate::operation::helpers::copy_brep_into_mapped(a.clone(), b.clone(), false)?;
     // `a`'s handles survive the copy unchanged (versioned keys: a slot

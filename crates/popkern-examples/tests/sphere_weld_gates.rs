@@ -13,15 +13,10 @@
 //! EXACTLY two triangles (c == 1 misses the ×4 pole-fan overlaps the
 //! uniform-grid path emitted).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate};
 use popkern_shell::ShellOptions;
 use popkern_shell::offset::offset_solid;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Welded edges not shared by exactly two triangles (quantized
 /// positions — the TriMesh never dedups vertices, PK-338 lesson).
@@ -54,7 +49,7 @@ fn sphere_class_charts_weld_by_construction() {
         "full sphere (bipolar revolution arm)"
     );
 
-    let rod = popkern_examples::offset_corpus::sphere_capped_rod(tol())
+    let rod = popkern_examples::offset_corpus::sphere_capped_rod()
         .unwrap()
         .brep;
     assert_eq!(
@@ -78,7 +73,7 @@ fn sphere_class_charts_need_no_zipper_repair() {
         ("sphere", BRep::sphere(0.4).unwrap()),
         (
             "sphere_capped_rod",
-            popkern_examples::offset_corpus::sphere_capped_rod(tol())
+            popkern_examples::offset_corpus::sphere_capped_rod()
                 .unwrap()
                 .brep,
         ),

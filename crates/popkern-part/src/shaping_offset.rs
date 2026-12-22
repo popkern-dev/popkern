@@ -45,7 +45,6 @@ impl Part {
             .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
-                self.tolerance(),
                 "shell",
                 format!(
                     "thickness {thickness}, {direction:?}, {:?}/{:?}, {} openings: {selection}",
@@ -85,7 +84,6 @@ impl Part {
                 .map_err(|e| PartError::NotApplicable(format!("thicken failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
-                self.tolerance(),
                 "thicken",
                 format!(
                     "thickness {thickness}, {:?}/{:?}",
@@ -124,7 +122,6 @@ impl Part {
                 .map_err(|e| PartError::NotApplicable(format!("offset failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
-                self.tolerance(),
                 "offset",
                 format!(
                     "distance {distance}, {:?}/{:?}",
@@ -225,7 +222,6 @@ impl Part {
             .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
-                self.tolerance(),
                 "shell",
                 format!(
                     "variable thickness (default {default_thickness}, {} overrides), \
@@ -252,7 +248,7 @@ impl Part {
         thickness: f64,
         direction: popkern_shell::ShellDirection,
     ) -> Result<popkern_shell::PreviewMesh, PartError> {
-        popkern_shell::shell_preview(self.brep(), thickness, direction, self.tolerance())
+        popkern_shell::shell_preview(self.brep(), thickness, direction)
             .map_err(|e| PartError::NotApplicable(format!("shell preview failed: {e}")))
     }
 
@@ -268,7 +264,7 @@ impl Part {
         &self,
         direction: popkern_shell::ShellDirection,
     ) -> Result<popkern_shell::SafeOffsetReport, PartError> {
-        popkern_shell::max_safe_offset(self.brep(), direction, self.tolerance())
+        popkern_shell::max_safe_offset(self.brep(), direction)
             .map_err(|e| PartError::NotApplicable(format!("max_safe_offset failed: {e}")))
     }
 }

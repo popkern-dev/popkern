@@ -96,7 +96,7 @@ pub(super) fn misread_face_term(
 /// disagrees past the pcurves' band (the perimeter times the linear
 /// tolerance), `None` where the mesh read it.
 fn misread_area(brep: &BRep, fm: &FaceMesh, mesh_area: &dyn Fn() -> f64) -> Option<f64> {
-    let trims = crate::face::face_area(brep, fm.face, &Tolerance::default()).ok()?;
+    let trims = crate::face::face_area(brep, fm.face).ok()?;
     let mut uses = popkern_math::hash::FastHashMap::<(usize, usize), u32>::default();
     for t in &fm.triangles {
         for k in 0..3 {

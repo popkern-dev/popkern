@@ -110,7 +110,6 @@ pub(crate) fn classify_and_select_fragments(
             &sample,
             other_brep,
             other_aabbs,
-            tolerance,
         ) {
             Ok(c) => c,
             Err(e) => {
@@ -137,9 +136,9 @@ pub(crate) fn classify_and_select_fragments(
                 brep_a,
                 brep_b,
             );
-            let reverdict = resample.as_ref().map(|p| {
-                point_in_solid_final_with_confidence(p, other_brep, other_aabbs, tolerance)
-            });
+            let reverdict = resample
+                .as_ref()
+                .map(|p| point_in_solid_final_with_confidence(p, other_brep, other_aabbs));
             if popkern_core::trace::trace_enabled("boolean") {
                 eprintln!(
                     "  [classify] {:?} contested {classification:?} at ({:.3},{:.3},{:.3}) resample {:?} -> {reverdict:?}",
@@ -194,11 +193,10 @@ pub(crate) fn classify_and_select_fragments(
                 && let Some(uv_sample) =
                     sample_point_uv(graph, &fragment.outer_loop, &fragment.face, brep_a, brep_b)
             {
-                let uv_class =
-                    match point_in_solid_final(&uv_sample, other_brep, other_aabbs, tolerance) {
-                        Ok(c) => c,
-                        Err(_) => classification,
-                    };
+                let uv_class = match point_in_solid_final(&uv_sample, other_brep, other_aabbs) {
+                    Ok(c) => c,
+                    Err(_) => classification,
+                };
                 if apply_selection_table(op, own_operand, uv_class).keep {
                     classification = uv_class;
                 }

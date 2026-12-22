@@ -187,7 +187,7 @@ fn thread_cut_serve_cost_stays_subquadratic() {
         let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
         let rod = ThreadedRod::new(spec, len)
             .tip_chamfer(false)
-            .build(Tolerance::default())
+            .build()
             .expect("rod");
         assert_eq!(rod.open_edge_count().expect("mesh"), 0);
         t0.elapsed()
@@ -231,7 +231,7 @@ fn lone_socket_screw_tip_chamfer_within_budget() {
             screw = Some(
                 SocketCapScrew::new(spec, 12.0)
                     .tip_chamfer(chamfer)
-                    .build(Tolerance::default())
+                    .build()
                     .expect("screw"),
             );
         });

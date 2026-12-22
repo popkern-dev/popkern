@@ -14,7 +14,6 @@
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{AnalyticProfile, ProfileShape, SketchPlane};
 
@@ -27,7 +26,6 @@ fn extrude(shape: ProfileShape<f64>, center: [f64; 2], z: f64, height: f64) -> B
                 v_axis: Vec3::new(0.0, 1.0, 0.0),
                 normal: Vec3::new(0.0, 0.0, 1.0),
             },
-            Tolerance::default(),
             None,
         )
         .expect("sheet");

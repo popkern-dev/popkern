@@ -114,7 +114,7 @@ fn rename_edits_the_label_only_and_rekeys_scoped_parameters() {
             .resolve_name("main_block.distance")
             .is_some()
     );
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     let body_before = sorted_vertices(&tree);
 
     tree.rename_feature(extrude, "Tower").expect("rename");
@@ -136,8 +136,7 @@ fn rename_edits_the_label_only_and_rekeys_scoped_parameters() {
             .is_none()
     );
 
-    tree.replay(Tolerance::default())
-        .expect("replay after rename");
+    tree.replay().expect("replay after rename");
     assert_eq!(sorted_vertices(&tree), body_before, "geometry untouched");
 
     assert!(matches!(
@@ -206,33 +205,34 @@ fn entity_labels_are_an_indirection_over_canonical_names() {
     assert_eq!(loaded.entity_by_label("lid"), Some(&top));
 }
 
+/// A document saved with a build tolerance (before FD3) loads with it
+/// ignored and reported: the replay builds at the kernel's resolution,
+/// and the tree saves without one. Fails if the load keeps the value or
+/// drops it silently.
 #[test]
-fn build_tolerance_round_trips_and_reaches_replay() {
-    let (mut tree, _) = block("S", "E");
-    assert_eq!(tree.build_tolerance(), None);
-    let result = tree.replay_document().expect("replay");
-    assert_eq!(result.tolerance, Tolerance::default());
-
+fn a_stored_build_tolerance_is_ignored_and_reported() {
+    let (tree, _) = block("S", "E");
+    assert!(tree.load_warnings().is_empty());
     let loose = Tolerance::default()
         .with_linear(3.5e-7)
         .with_angular(2.0e-4);
-    tree.set_build_tolerance(Some(loose));
-    let bytes = tree.save().expect("save");
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&tree.save().expect("save")).expect("json");
+    json["tree"]["build_tolerance"] = serde_json::to_value(loose).expect("tolerance");
+    let bytes = serde_json::to_vec(&json).expect("bytes");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    assert_eq!(loaded.build_tolerance(), Some(loose), "bit-exact");
-    let result = loaded.replay_document().expect("replay");
-    assert_eq!(result.tolerance, loose, "document tolerance reached replay");
-    let explicit = loaded.replay(Tolerance::default()).expect("replay");
     assert_eq!(
-        explicit.tolerance,
-        Tolerance::default(),
-        "explicit override wins"
+        loaded.load_warnings(),
+        &[crate::DocumentWarning::ToleranceIgnored { stored: 3.5e-7 }]
     );
-
-    assert!(tree.undo());
-    assert_eq!(tree.build_tolerance(), None);
-    assert!(tree.redo());
-    assert_eq!(tree.build_tolerance(), Some(loose));
+    let result = loaded.replay_document().expect("replay");
+    assert_eq!(result.tolerance, Tolerance::default());
+    let again: serde_json::Value =
+        serde_json::from_slice(&loaded.save().expect("save")).expect("json");
+    assert!(
+        again["tree"].get("build_tolerance").is_none(),
+        "not written back"
+    );
 }
 
 #[test]

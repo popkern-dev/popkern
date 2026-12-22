@@ -30,7 +30,6 @@ mod drive;
 mod part_holes;
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_fastener::builders::{
     self, CountersunkParams, HexBoltParams, NutParams, RodParams, SocketCapParams,
 };
@@ -46,14 +45,13 @@ use crate::part::Part;
 fn wrap(
     stage: &'static str,
     result: Result<popkern_core::topology::BRep, FastenerError>,
-    tolerance: Tolerance,
     summary: String,
 ) -> Result<Part, PartError> {
     let brep = result.map_err(|source| PartError::Fastener {
         stage,
         source: Box::new(source),
     })?;
-    Part::from_validated(brep, tolerance, "fastener", summary)
+    Part::from_validated(brep, "fastener", summary)
 }
 
 /// A straight threaded rod: full-length external thread, both ends
@@ -96,12 +94,11 @@ impl ThreadedRod {
     /// [`PartError::Fastener`] carrying the structured
     /// [`FastenerError`] (spec problems, or kernel sweep / boolean /
     /// blend declines with the failing stage named).
-    pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
+    pub fn build(&self) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "threaded rod",
                 builders::threaded_rod(&self.params),
-                tolerance,
                 format!(
                     "threaded rod M{} × {}",
                     self.params.spec.major_diameter(),
@@ -179,12 +176,11 @@ impl HexBolt {
     /// # Errors
     ///
     /// As [`ThreadedRod::build`].
-    pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
+    pub fn build(&self) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "hex bolt",
                 builders::hex_bolt(&self.params),
-                tolerance,
                 format!(
                     "hex bolt M{} × {}",
                     self.params.spec.major_diameter(),
@@ -239,12 +235,11 @@ impl SocketCapScrew {
     /// # Errors
     ///
     /// As [`ThreadedRod::build`].
-    pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
+    pub fn build(&self) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "socket cap screw",
                 builders::socket_cap_screw(&self.params),
-                tolerance,
                 format!(
                     "socket cap screw M{} × {}",
                     self.params.spec.major_diameter(),
@@ -301,12 +296,11 @@ impl CountersunkScrew {
     /// # Errors
     ///
     /// As [`ThreadedRod::build`].
-    pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
+    pub fn build(&self) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "countersunk screw",
                 builders::countersunk_screw(&self.params),
-                tolerance,
                 format!(
                     "countersunk screw M{} × {}",
                     self.params.spec.major_diameter(),
@@ -379,12 +373,11 @@ impl HexNut {
     /// As [`ThreadedRod::build`]; additionally
     /// [`FastenerError::ProfileOverlap`] when the clearance consumes
     /// the thread form.
-    pub fn build(&self, tolerance: Tolerance) -> Result<Part, PartError> {
+    pub fn build(&self) -> Result<Part, PartError> {
         crate::part_decisions::recorded_part(move || {
             wrap(
                 "hex nut",
                 builders::hex_nut(&self.params),
-                tolerance,
                 format!("hex nut M{}", self.params.spec.major_diameter()),
             )
         })

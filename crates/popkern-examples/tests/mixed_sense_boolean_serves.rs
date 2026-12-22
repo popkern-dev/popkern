@@ -60,8 +60,8 @@ fn chamfered_body_cut_by_fresh_tool_serves_with_exact_volume() {
     );
     let mut mirrored = chamfered.brep().clone();
     mirrored.reverse_body_orientation();
-    let chamfered = Part::from_brep(mirrored, chamfered.tolerance(), "mirrored chamfered puck")
-        .expect("mirrored puck validates");
+    let chamfered =
+        Part::from_brep(mirrored, "mirrored chamfered puck").expect("mirrored puck validates");
     assert_eq!(
         sense_of(chamfered.brep()),
         Some(MaterialSense::FoldedInward),

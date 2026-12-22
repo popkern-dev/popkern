@@ -2,7 +2,6 @@
 //! mitred or rounded at sharp corners, one frame carried round them,
 //! each replayed from its emitted script.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_rhai::{ScriptHost, to_rhai};
 use std::f64::consts::PI;
 
@@ -22,7 +21,7 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
         .sum();
     let a = parts
         .iter()
-        .map(|p| popkern_measure::body_surface_area(p.brep(), &Tolerance::default()).expect("area"))
+        .map(|p| popkern_measure::body_surface_area(p.brep()).expect("area"))
         .sum();
     (v, a)
 }

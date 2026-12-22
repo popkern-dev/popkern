@@ -31,7 +31,7 @@ impl FeatureTree {
     /// is still the current tree's through `pos` (same keys under the
     /// current parameter values), so the route never edits a stale state.
     fn chain_bodies_around(&self, pos: usize) -> Option<(&BRep, &BRep)> {
-        let keys = self.step_keys(pos + 1, &self.effective_build_tolerance());
+        let keys = self.step_keys(pos + 1, &popkern_core::tolerance::Tolerance::default());
         let chain = self.cache.chain();
         if chain.len() <= pos
             || keys

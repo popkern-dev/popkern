@@ -82,7 +82,7 @@ fn imported_damaged_model_heals_watertight_and_occ_clean() {
     body.validate_euler_poincare()
         .expect("strict genus-0 Euler");
 
-    let part = Part::from_brep(body, tolerance, "healed import").expect("serving gates");
+    let part = Part::from_brep(body, "healed import").expect("serving gates");
     assert_eq!(
         part.open_edge_count().expect("welded mesh"),
         0,

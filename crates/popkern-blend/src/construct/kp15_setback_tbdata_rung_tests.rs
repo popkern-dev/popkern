@@ -3,11 +3,9 @@
 //! merely wired.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn fixture(n: usize, height: f64, radii: &[f64]) -> (Vec<FilletSurfaceResult>, Point3) {
-    let tol = Tolerance::default();
     let pyramid = BRep::n_gonal_pyramid(n, 1.0, height).expect("pyramid");
     let apex = pyramid
         .vertices
@@ -40,7 +38,7 @@ fn fixture(n: usize, height: f64, radii: &[f64]) -> (Vec<FilletSurfaceResult>, P
         })
         .collect();
     let preview =
-        crate::preview_fillet_with_continuity(&pyramid, &specs, tol, crate::ContinuityLevel::G2)
+        crate::preview_fillet_with_continuity(&pyramid, &specs, crate::ContinuityLevel::G2)
             .expect("G2 preview");
     let fillet_surfaces: Vec<FilletSurfaceResult> = preview
         .per_edge

@@ -11,12 +11,7 @@ use popkern_blend::{
     BlendWarning, ContinuityLevel, CornerMethod, ExactBoundaryCandidateOutcome, FilletOptions,
     FilletRadius, FilletSpec, fillet_edges, preview_corner_patches,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_fillet_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
     cube.edges
@@ -138,7 +133,7 @@ fn preview_parity_on_full_cube_matches_committed_run() {
     let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
 
-    let preview = preview_corner_patches(&cube, &specs, tol()).unwrap();
+    let preview = preview_corner_patches(&cube, &specs).unwrap();
     let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
 
     assert_eq!(

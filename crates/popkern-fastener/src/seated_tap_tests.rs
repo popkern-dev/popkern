@@ -11,13 +11,7 @@ use popkern_core::geometry::{Point3, Vec3};
 
 /// `point`'s ray-vote classification against `body`.
 fn classify(point: &Point3, body: &BRep) -> PointClassification {
-    point_in_solid_final(
-        point,
-        body,
-        &face_bounding_boxes(body),
-        &Tolerance::default(),
-    )
-    .expect("classification")
+    point_in_solid_final(point, body, &face_bounding_boxes(body)).expect("classification")
 }
 
 /// A block whose entry face is z = 0, material in z > 0, tapped along

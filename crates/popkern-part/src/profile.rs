@@ -12,7 +12,6 @@
 //! extrude entry point.
 
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_sketch::{AnalyticProfile, PathSegment, ProfileShape, SketchPlane};
 use popkern_sweep::{SweepOptions, SweepProfile, sweep};
 
@@ -104,24 +103,16 @@ pub struct Profile {
     plane: Plane,
     shape: Option<ProfileShape<f64>>,
     center: (f64, f64),
-    tolerance: Tolerance,
 }
 
 impl Profile {
-    /// Start a sketch on a plane with the default tolerance.
+    /// Start a sketch on a plane.
     pub fn on(plane: Plane) -> Profile {
         Profile {
             plane,
             shape: None,
             center: (0.0, 0.0),
-            tolerance: Tolerance::default(),
         }
-    }
-
-    /// Override the tolerance carried into the part.
-    pub fn with_tolerance(mut self, tolerance: Tolerance) -> Profile {
-        self.tolerance = tolerance;
-        self
     }
 
     /// A rectangle centred on the sketch position (see [`Profile::at`]).
@@ -228,12 +219,7 @@ impl Profile {
                 feature: feature.clone(),
                 source,
             })?;
-            Part::from_validated(
-                result.brep,
-                self.tolerance,
-                "extrude",
-                format!("{feature} depth {depth}"),
-            )
+            Part::from_validated(result.brep, "extrude", format!("{feature} depth {depth}"))
         })
     }
 

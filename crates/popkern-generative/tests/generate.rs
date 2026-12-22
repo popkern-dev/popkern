@@ -11,17 +11,12 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_generative::{
     DisplayMesh, GenerativeError, GenerativeRequest, LoadGroup, SupportGroup, SupportKind,
     defer_with, design_history, export_histories, generate, generate_cached, import_histories,
     name_design, observe_with,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The block, every face named `Generated/i` under operation 1.
 fn block() -> BRep {
@@ -33,7 +28,7 @@ fn block() -> BRep {
                 .flat_map(move |y| [0.0, 4.0].into_iter().map(move |z| Point3::new(x, y, z)))
         })
         .collect();
-    let part = popkern_part::Part::polyhedron(&corners, tol()).unwrap_or_else(|e| panic!("{e}"));
+    let part = popkern_part::Part::polyhedron(&corners).unwrap_or_else(|e| panic!("{e}"));
     let mut brep = part.brep().clone();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();
     for (i, f) in faces.into_iter().enumerate() {
@@ -258,7 +253,7 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
                 .flat_map(move |y| [0.0, 36.0].into_iter().map(move |z| Point3::new(x, y, z)))
         })
         .collect();
-    let block = popkern_part::Part::polyhedron(&corners, tol()).unwrap_or_else(|e| panic!("{e}"));
+    let block = popkern_part::Part::polyhedron(&corners).unwrap_or_else(|e| panic!("{e}"));
     let bore = BRep::cylinder(3.0, 52.0)
         .and_then(|c| {
             c.transform(
@@ -268,7 +263,7 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
             )
         })
         .unwrap_or_else(|e| panic!("{e}"));
-    let bore = popkern_part::Part::from_brep(bore, tol(), "bore").unwrap_or_else(|e| panic!("{e}"));
+    let bore = popkern_part::Part::from_brep(bore, "bore").unwrap_or_else(|e| panic!("{e}"));
     let space = block
         .subtract(&bore)
         .unwrap_or_else(|e| panic!("{e}"))

@@ -432,8 +432,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::recompute_incoherent_periodic_pcurves(&mut result);
     // A cavity wired as a solid of its own (assembly nests shells before
     // the trims are final) joins the solid holding it, now decidable.
-    let nested =
-        crate::postprocess::cavity_nesting::nest_inverted_solid_shells(&mut result, tolerance);
+    let nested = crate::postprocess::cavity_nesting::nest_inverted_solid_shells(&mut result);
     if nested > 0 && popkern_core::trace::trace_enabled("boolean") {
         eprintln!("[boolean] post-processing: {nested} inverted shell(s) nested as cavities");
     }
