@@ -290,7 +290,6 @@ fn two_balls_a_thousand_across_keep_their_circle_pcurves_on_it() {
 /// its surfaces at unit size, sat 9e-4 off and the union failed
 /// validation. The scale records the imprecision it carries.
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance scene a thousand metres across, past the 500 m size box (FD3 S6 decides it)"]
 fn a_nurbs_torus_scaled_a_thousandfold_states_its_imprecision() {
     passes(
         r#"{"cell":{"a":"S","b":"W","config":"D"},"seed":1,"index":10095045,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[1.0,0.0,0.0,-5.540054093434559],[0.0,1.0,0.0,-10.719288708316363],[0.0,0.0,1.0,2.6408630490731277],[0.0,0.0,0.0,1.0]],"scene":[[889.8115053996416,452.7433613328502,-57.08707058043817,-2467.15527083425],[-415.9657204531726,753.2947118438515,-509.43065918332985,-1315.103245031037],[-187.63796062176957,477.04352618720355,858.6160200325768,2135.69367784366],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
@@ -407,7 +406,6 @@ fn a_box_face_opened_from_a_torus_saddle_within_the_tolerance_pinches() {
 
 /// Failed in the baseline (W3 E cells, tangency design §4.8): a cylinder and a cone touching at scale 1000 read as a near miss, contact discovery's Newton differencing the angle over a sixth of a radian, measuring its gradient in parameter units (the angle's component a thousandfold the length's) and stopping 4e-5 from the touch (`contact_discovery_newton`): the union served where it is non-manifold.
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance scene a thousand metres across, past the 500 m size box (FD3 S6 decides it)"]
 fn a_cone_touching_a_cylinder_at_scale_1000_is_found() {
     passes(
         r#"{"cell":{"a":"Y","b":"C","config":"E"},"seed":1,"index":8077,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[-0.9899772733113584,-0.13559395155459694,-0.03948770224788997,-1.978310464075825],[0.06701819594068406,-0.2049322762273492,-0.9764790441034223,-0.6886645932508695],[0.1243123474955907,-0.9693384560936842,0.21196555804669875,1.2575226242520232],[0.0,0.0,0.0,1.0]],"scene":[[726.0972228303457,525.812542835446,443.0620642697607,601.7868999586549],[-676.0817276354605,663.3721315268426,320.7037771386307,2546.0185732499563],[-125.2849574191185,-532.408287792795,837.1649147772702,-833.7283970866407],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[690.878097843534,3558.358953643982,-225.41403754263445],"curve":[],"curve_closed":false,"third":null}"#,

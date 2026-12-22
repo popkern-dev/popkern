@@ -125,6 +125,7 @@ pub(crate) fn breakdown(errors: &[ValidationError]) -> MetricBreakdown {
             | ValidationError::LoopPeriodWinding { .. }
             | ValidationError::PcurveDeviation { .. }
             | ValidationError::Precision { .. }
+            | ValidationError::OutsideSizeBox { .. }
             | ValidationError::SelfIntersection { .. } => out.other_geometric += 1,
         }
     }

@@ -11,15 +11,15 @@ fn cube_with_vertex_off(miss: f64) -> (BRep, crate::topology::VertexHandle) {
     (brep, v)
 }
 
-/// A curve end 1.2e-9 off its vertex at unit size is 1.2e-6 off at a
-/// thousand, past the bare tolerance: the scale records it on the vertex
+/// A curve end 3e-9 off its vertex at unit size is 1.2e-6 off at four
+/// hundred, past the bare tolerance: the scale records it on the vertex
 /// and its edges (generated corpus W at scale 1000, a box split by a
 /// NURBS dome, failed closure before any boolean ran).
 #[test]
 fn a_scaled_curve_end_off_its_vertex_widens_the_vertex() {
-    let (brep, v) = cube_with_vertex_off(1.2e-9);
+    let (brep, v) = cube_with_vertex_off(3e-9);
     assert!(brep.validate_all().is_empty(), "valid at unit size");
-    let scaled = brep.transform(&Transform3::scale_uniform(1000.0)).unwrap();
+    let scaled = brep.transform(&Transform3::scale_uniform(400.0)).unwrap();
     let issues = scaled.validate_all();
     assert!(issues.is_empty(), "scaled body invalid: {issues:?}");
     let tol = scaled.vertex_tolerance(v);
@@ -34,8 +34,8 @@ fn a_scaled_curve_end_off_its_vertex_widens_the_vertex() {
 /// bare tolerance, so a body left at it fails closure.
 #[test]
 fn the_scaled_miss_is_past_the_bare_tolerance() {
-    let (brep, v) = cube_with_vertex_off(1.2e-9);
-    let mut scaled = brep.transform(&Transform3::scale_uniform(1000.0)).unwrap();
+    let (brep, v) = cube_with_vertex_off(3e-9);
+    let mut scaled = brep.transform(&Transform3::scale_uniform(400.0)).unwrap();
     let bare = Tolerance::default().linear();
     scaled.vertices[v].tolerance = Some(bare);
     for e in scaled.edges.keys().collect::<Vec<_>>() {
@@ -54,7 +54,7 @@ fn the_scaled_miss_is_past_the_bare_tolerance() {
 }
 
 /// A cone's rim pcurve, a few 1e-10 off its edge at unit size, strays
-/// past the resolution once scaled a hundred or a thousand times: the
+/// past the resolution once scaled a hundred times or more: the
 /// scale-up stamps it by the validator's own reading, so the scaled
 /// body validates (the directional trace read lower and let a cone at
 /// a metre through unstamped, refused by `validate_all` at 1.5e-8;
@@ -67,7 +67,7 @@ fn a_scaled_cone_and_cylinder_validate() {
         BRep::cone(0.9, 1.8).unwrap(),
         BRep::cylinder(0.8, 2.0).unwrap(),
     ] {
-        for scale in [100.0, 144.75, 1000.0] {
+        for scale in [100.0, 144.75, 200.0] {
             let placed = body
                 .transform(&turn.compose(&Transform3::scale_uniform(scale)))
                 .unwrap();

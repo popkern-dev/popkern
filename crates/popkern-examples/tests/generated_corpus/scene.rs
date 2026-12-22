@@ -192,7 +192,7 @@ fn matrix(t: &Transform3) -> [[f64; 4]; 4] {
     t.matrix
 }
 
-fn from_matrix(m: [[f64; 4]; 4]) -> Transform3 {
+pub(super) fn from_matrix(m: [[f64; 4]; 4]) -> Transform3 {
     Transform3 { matrix: m }
 }
 

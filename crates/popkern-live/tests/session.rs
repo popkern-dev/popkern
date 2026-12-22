@@ -52,8 +52,7 @@ fn boss_plate_serves_with_one_watertight_body_identical_to_the_native_mesh() {
     // the display quality the page receives.
     let model = session.model_mut().expect("model");
     let brep = model.to_brep().expect("brep");
-    let mesh = popkern_mesh::tessellate(&brep, &popkern_mesh::TessellationOptions::display())
-        .expect("mesh");
+    let mesh = popkern_mesh::tessellate(&brep, &model.display_tessellation()).expect("mesh");
     assert_eq!(mesh.triangles.len(), body.triangle_count);
     assert_eq!(welded_open_edges(&mesh), 0);
     let native: Vec<f32> = mesh

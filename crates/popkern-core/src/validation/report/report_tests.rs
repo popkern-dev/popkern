@@ -226,7 +226,7 @@ fn not_checked_checked_clean_and_checked_with_skips_are_three_answers() {
         .clone();
     assert!(fast.clean_where_measured());
     let skipped: Vec<_> = fast.skipped().map(|(c, _)| c).collect();
-    // 44 checks in the table, 11 in the fast profile.
+    // 45 checks in the table, 12 in the fast profile.
     assert_eq!(skipped.len(), 33, "{skipped:?}");
     assert!(skipped.contains(&BodyCheck::CurveSurface));
     assert!(skipped.contains(&BodyCheck::SelfIntersection));

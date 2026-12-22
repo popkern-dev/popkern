@@ -22,7 +22,7 @@ mod quality;
 mod run;
 mod table;
 
-pub use carries::{CarriesBodies, keep_serving_report};
+pub use carries::{CarriesBodies, HeldInSizeBox, keep_serving_report};
 pub use defect::{Defect, DefectCategory, Severity};
 pub use entity::EntityRef;
 pub use kept::ContentDigest;
@@ -34,11 +34,14 @@ use crate::healing::options::AnalysisOptions;
 
 /// One check of a body.
 ///
-/// The variants follow `validate_all`'s order. Each names what it
+/// The variants follow `validate_all`'s order (the size box first:
+/// past it no other measurement holds). Each names what it
 /// examines; the measurement is the `validate_*` method of the same
 /// name in `popkern_core::validation`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum BodyCheck {
+    /// The body lies within the size box.
+    SizeBox,
     /// V − E + 2F − L = 2(S − G) per solid, any genus.
     EulerPoincare,
     /// Every reachable loop, face and shell exists and owns its parts.

@@ -103,6 +103,10 @@ pub use tap_tool::TapToolFallback;
 /// ...).
 #[derive(Debug, thiserror::Error)]
 pub enum FastenerError {
+    /// A refusal of the kernel's own, outside any stage (a body past the
+    /// size box).
+    #[error(transparent)]
+    Core(#[from] popkern_core::error::CoreError),
     /// A thread designation string was not understood.
     #[error("unknown thread designation '{designation}': {detail}")]
     UnknownDesignation {

@@ -36,6 +36,8 @@ ttf-parser.workspace = true
 # Negative controls (foundations plan W6.4): mechanism::with_disabled in tests.
 popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-history = { path = "../popkern-history" }
+popkern-fastener = { path = "../popkern-fastener" }
+popkern-hinge = { path = "../popkern-hinge" }
 # The generated corpus (PK-1227) builds NURBS, revolved and filleted
 # operands through scripts and serialises its scene descriptors.
 popkern-rhai = { path = "../popkern-rhai" }

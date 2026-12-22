@@ -284,7 +284,7 @@ fn a_small_ball_far_from_the_origin_measures_its_volume() {
     let here = body_volume(&ball).expect("volume");
     let far = ball
         .transform(&popkern_core::geometry::Transform3::translation(
-            1000.0, 0.0, 0.0,
+            499.0, 0.0, 0.0,
         ))
         .expect("moves");
     let there = body_volume(&far).expect("volume");
@@ -293,21 +293,20 @@ fn a_small_ball_far_from_the_origin_measures_its_volume() {
     assert!((there - exact).abs() / exact < 1e-9, "{there}");
 }
 
-/// A ball of radius 5000 is measured at the relative fineness of a
+/// A ball of radius 400 is measured at the relative fineness of a
 /// small one, quickly: the chords scale with the body past the extent
 /// they were tuned at (PK-1132; at an absolute 0.001 it meshed for
 /// minutes past 3.8 GB).
 #[test]
-fn a_kilometre_ball_measures_quickly_and_to_its_relative_precision() {
-    let _tol = popkern_core::tolerance::Tolerance::default().with_linear(1e-3);
-    let ball = popkern_core::topology::BRep::sphere(5000.0).expect("sphere");
+fn a_ball_near_the_size_box_measures_quickly_and_to_its_relative_precision() {
+    let ball = popkern_core::topology::BRep::sphere(400.0).expect("sphere");
     let started = std::time::Instant::now();
     let v = body_volume(&ball).expect("volume");
     let a = body_surface_area(&ball).expect("area");
     let pi = std::f64::consts::PI;
     let (ev, ea) = (
-        (v - 4.0 / 3.0 * pi * 5000f64.powi(3)).abs() / (4.0 / 3.0 * pi * 5000f64.powi(3)),
-        (a - 4.0 * pi * 5000f64.powi(2)).abs() / (4.0 * pi * 5000f64.powi(2)),
+        (v - 4.0 / 3.0 * pi * 400f64.powi(3)).abs() / (4.0 / 3.0 * pi * 400f64.powi(3)),
+        (a - 4.0 * pi * 400f64.powi(2)).abs() / (4.0 * pi * 400f64.powi(2)),
     );
     assert!(ev < 1e-9 && ea < 1e-9, "{ev:.1e} {ea:.1e}");
     assert!(
@@ -354,10 +353,10 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
             .transform(&Transform3::rotation_x(std::f64::consts::PI))
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -9.0)))
             .and_then(|c| c.transform(&Transform3::rotation_z(turn_cone)))
-            .and_then(|c| c.transform(&k))
             .expect("place");
-        let ball = ball.transform(&k).expect("scale");
         let v = popkern_core::resolution::with_scale(10, || {
+            let cone = cone.transform(&k).expect("scale");
+            let ball = ball.transform(&k).expect("scale");
             let union = popkern_bool::boolean(popkern_bool::BoolOperation::Union, ball, cone, None)
                 .expect("union");
             body_volume(&union).expect("volume")
@@ -371,15 +370,15 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
     }
 }
 
-/// A kilometre cone at a micron tolerance measures its volume exactly:
+/// A cone near the size box's extent measures its volume exactly:
 /// its apex vertex's stored parameters sit 0.0018 up the slant (2e-3 off
 /// its point, past the 1e-4 gate), and the reproduction gate once threw
 /// the whole apex fan to flat facets, the volume 6.3e-6 low (PK-1270,
 /// found by the generated corpus at scale 1e3). The apex corner stands
 /// for its row and is integrated from the row's own parameter.
 #[test]
-fn a_kilometre_cone_at_a_micron_tolerance_measures_exactly() {
-    let (r, h) = (900.0, 1800.0);
+fn a_cone_near_the_size_box_measures_exactly() {
+    let (r, h) = (240.0, 480.0);
     let cone = popkern_core::topology::BRep::cone(r, h).expect("cone");
     let v = body_volume(&cone).expect("volume");
     let exact = std::f64::consts::PI * r * r * h / 3.0;

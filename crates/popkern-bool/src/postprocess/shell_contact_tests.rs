@@ -157,10 +157,10 @@ fn a_ball_resting_on_an_edge_is_a_contact() {
 #[test]
 fn a_point_touch_of_large_balls_is_a_point() {
     use super::{ContactExtent, shell_findings};
-    let d = 880.0;
+    let d = 440.0;
     let body = combine_breps(
-        ball(700.0, (0.0, 0.0, 0.0)),
-        ball(180.0, (0.6 * d, 0.48 * d, 0.64 * d)),
+        ball(350.0, (0.0, 0.0, 0.0)),
+        ball(90.0, (0.6 * d, 0.48 * d, 0.64 * d)),
     )
     .expect("combines");
     let extents: Vec<ContactExtent> = shell_findings(&body, &tol())

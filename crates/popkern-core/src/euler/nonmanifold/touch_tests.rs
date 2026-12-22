@@ -151,7 +151,7 @@ fn pieces_apart_are_left_alone() {
 fn a_rod_on_its_seam_touches_along_one_curve_near_and_far() {
     for shift in [
         Transform3::identity(),
-        Transform3::translation(1.0e4, -2.0e4, 3.0e4),
+        Transform3::translation(1.0e2, -2.0e2, 3.0e2),
         Transform3::scale_uniform(1.0e-2),
     ] {
         let rod = moved(

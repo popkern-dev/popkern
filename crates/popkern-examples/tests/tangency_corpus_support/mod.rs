@@ -450,7 +450,7 @@ pub fn placements() -> Vec<(&'static str, Transform3, f64)> {
         ("quarter-z", t(Transform3::rotation_z(FRAC_PI_2), 1.0)),
         (
             "far",
-            t(Transform3::translation(1234.5, -678.25, 910.125), 1.0),
+            t(Transform3::translation(234.5, -178.25, 410.125), 1.0),
         ),
         ("milli", t(Transform3::scale_uniform(1e-3), 1e-3)),
         // A part 2^10 larger at a resolution as much coarser (the run is

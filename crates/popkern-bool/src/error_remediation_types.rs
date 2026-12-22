@@ -1,6 +1,8 @@
 //! The remediation a boolean failure suggests (split from `error.rs`
 //! under the 500-line file cap).
 
+use super::BoolError;
+
 /// A suggested fix for a boolean operation failure.
 #[derive(Debug, Clone)]
 pub struct Remediation {
@@ -12,6 +14,23 @@ pub struct Remediation {
     pub value: Option<f64>,
     /// Why this might help.
     pub rationale: String,
+}
+
+/// A boolean's error with what may cure it.
+#[derive(Debug)]
+pub struct RemediatedError {
+    /// The error.
+    pub error: BoolError,
+    /// The hint.
+    pub hint: Remediation,
+}
+
+impl From<popkern_core::error::CoreError> for RemediatedError {
+    fn from(e: popkern_core::error::CoreError) -> Self {
+        let error = BoolError::from(e);
+        let hint = error.remediation_hint();
+        Self { error, hint }
+    }
 }
 
 /// Context a caller can provide to [`BoolError::remediation_hint_with_context`]

@@ -82,13 +82,14 @@ fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect, scaled: boo
                 None => pair,
             };
             let pair = if swapped { (pair.1, pair.0) } else { pair };
-            let a = pair.0.transform(&place).expect("place a");
-            let b = pair.1.transform(&place).expect("place b");
             let options = BoolOptions {
                 non_manifold: policy,
             };
             let started = std::time::Instant::now();
             let run = || {
+                // Placed under the probe: its size box holds the larger part.
+                let a = pair.0.transform(&place).expect("place a");
+                let b = pair.1.transform(&place).expect("place b");
                 run_with_watchdog(
                     case.op,
                     a,

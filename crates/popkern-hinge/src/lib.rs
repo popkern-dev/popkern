@@ -49,6 +49,10 @@ pub use seam::{Seam, seam_hinge_component};
 /// named (`"leaf A profile"`, `"comb notch"`, `"bore"`, …).
 #[derive(Debug, thiserror::Error)]
 pub enum HingeError {
+    /// A refusal of the kernel's own, outside any stage (a body past the
+    /// size box).
+    #[error(transparent)]
+    Core(#[from] popkern_core::error::CoreError),
     /// A number is out of range.
     #[error("invalid hinge spec: {field} = {value} must be {requirement}")]
     InvalidSpec {

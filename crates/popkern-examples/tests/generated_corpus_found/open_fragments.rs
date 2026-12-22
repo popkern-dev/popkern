@@ -42,7 +42,6 @@ fn a_rim_a_period_from_the_record_is_crossed() {
 /// SW-V 14239: the clip cut a lens's ring where it leaves the dome, and the
 /// arc, its ends 0.03 apart, was closed again.
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn an_arc_of_almost_a_full_turn_stays_open() {
     passes(
         r#"{"cell":{"a":"S","b":"W","config":"V"},"seed":1,"index":10090014,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[-0.0716074644485784,-0.4401964827776866,-0.8950415786908446,-0.19391251328948478],[-0.4963296135405365,0.794085131755816,-0.3508357425449262,-0.3273427599465239],[0.8651758698426276,0.4191131828927622,-0.275344973020302,-0.437776859832038],[0.0,0.0,0.0,1.0]],"scene":[[0.9212261422901771,-0.38899174763483063,-0.005273995938433727,-1.6219442339299395],[0.3867306609957138,0.9142320351488433,0.12090980834250986,-0.7742921926630473],[-0.04221126161318432,-0.11342489223977423,0.9926494865829625,2.2122666639875685],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":-2.0,"rung":{"offset":-2.0,"scale":1.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-2.4926087006832747,-1.7975165492808607,2.605910287532003],"curve":[],"curve_closed":false,"third":null}"#,

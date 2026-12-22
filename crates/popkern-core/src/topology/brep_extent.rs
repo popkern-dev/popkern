@@ -6,9 +6,8 @@
 //!
 //! The extent is conservative: a body reported inside is inside. It is
 //! the box of the body's vertices and edge curves (lines by their ends,
-//! conics by their whole curve, NURBS by their control hull, parabolic
-//! and hyperbolic arcs bounded per coordinate over their window), and
-//! of what each face holds beyond its boundary. A coordinate is greatest
+//! conics exactly over the window their edge uses, NURBS by their
+//! control hull), and of what each face holds beyond its boundary. A coordinate is greatest
 //! over a face on its boundary or where the surface itself has a
 //! greatest value inside the trim, so beyond the edges count: nothing on
 //! a plane or a cylinder (every point lies on a ruling between two
@@ -20,7 +19,8 @@
 //! spline by a 9 x 9 sampling (they lie within a blend's width of their
 //! edges).
 
-use crate::geometry::curve::CurveGeometry;
+use crate::error::ValidationError;
+use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use crate::geometry::intersection::surface_subdivision::Aabb;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
@@ -32,14 +32,21 @@ impl BRep {
     /// The body's extent: a conservative axis-aligned box (see the
     /// module notes), `None` for an empty body.
     pub fn extent_box(&self) -> Option<Aabb> {
+        self.extent(true)
+    }
+
+    /// The extent; `trimmed` tests whether each face reaches its
+    /// surface's extreme points, else every one of them counts (a wider
+    /// box, read without a trim test).
+    fn extent(&self, trimmed: bool) -> Option<Aabb> {
         let mut points: Vec<Point3> = self.vertices.values().map(|v| v.position).collect();
         for edge in self.edges.values() {
             if let Some(curve) = &edge.curve {
-                curve_extent(&curve.geometry, &mut points);
+                curve_extent(curve, &mut points);
             }
         }
         for face in self.faces.keys() {
-            self.beyond_boundary(face, &mut points);
+            self.beyond_boundary(face, trimmed, &mut points);
         }
         Aabb::from_points(&points)
     }
@@ -50,7 +57,7 @@ impl BRep {
     pub fn face_extent_box(&self, face: FaceHandle) -> Option<Aabb> {
         self.faces.get(face)?;
         let mut points = self.face_boundary_points(face);
-        self.beyond_boundary(face, &mut points);
+        self.beyond_boundary(face, true, &mut points);
         Aabb::from_points(&points)
     }
 
@@ -71,7 +78,7 @@ impl BRep {
                 };
                 points.extend(self.vertices.get(fin.origin).map(|v| v.position));
                 if let Some(curve) = self.edges.get(fin.edge).and_then(|e| e.curve.as_ref()) {
-                    curve_extent(&curve.geometry, &mut points);
+                    curve_extent(curve, &mut points);
                 }
                 cursor = fin.next;
                 if cursor == start {
@@ -84,17 +91,18 @@ impl BRep {
 
     /// Points whose box holds what `face` reaches beyond its boundary
     /// edges (see the module notes).
-    fn beyond_boundary(&self, face: FaceHandle, out: &mut Vec<Point3>) {
+    fn beyond_boundary(&self, face: FaceHandle, trimmed: bool, out: &mut Vec<Point3>) {
         let Some(surface) = self.faces.get(face).and_then(|f| f.surface.as_ref()) else {
             return;
         };
         let surface = &surface.geometry;
         // No answer counts as on the face.
         let on_face = |p: &Point3| {
-            surface.closest_point(p).is_none_or(|(u, v)| {
-                self.face_uv_trim_containment(face, surface, u, v)
-                    != Some(FaceUvContainment::Outside)
-            })
+            !trimmed
+                || surface.closest_point(p).is_none_or(|(u, v)| {
+                    self.face_uv_trim_containment(face, surface, u, v)
+                        != Some(FaceUvContainment::Outside)
+                })
         };
         match surface {
             SurfaceGeometry::Plane { .. } | SurfaceGeometry::Cylinder { .. } => {}
@@ -148,77 +156,92 @@ impl BRep {
     }
 
     /// The extent when it reaches past the size box (any coordinate
-    /// beyond `resolution::SIZE_BOX_HALF`), else `None`.
+    /// beyond `resolution::size_box_half`), else `None`. A body on the
+    /// box's face is inside.
     pub fn outside_size_box(&self) -> Option<Aabb> {
-        let extent = self.extent_box()?;
-        let half = crate::resolution::SIZE_BOX_HALF;
-        let reach = [extent.min, extent.max]
-            .iter()
-            .flat_map(|p| [p.x, p.y, p.z])
-            .fold(0.0_f64, |m, c| m.max(c.abs()));
-        (reach > half || !reach.is_finite()).then_some(extent)
+        if !crate::mechanism::enabled(crate::mechanism::Mechanism::SizeBox) {
+            return None;
+        }
+        let half = crate::resolution::size_box_half();
+        let past = |b: &Aabb| {
+            [b.min, b.max]
+                .iter()
+                .flat_map(|p| [p.x, p.y, p.z])
+                .any(|c| !c.is_finite() || c.abs() > half)
+        };
+        // The untrimmed box holds the trimmed one: nearly every body
+        // stops here, with no trim test run.
+        if !past(&self.extent(false)?) {
+            return None;
+        }
+        self.extent_box().filter(past)
+    }
+
+    /// The body, or the rejection when it reaches past the size box.
+    ///
+    /// # Errors
+    ///
+    /// [`ValidationError::OutsideSizeBox`] with the body's extent.
+    pub fn require_size_box(&self) -> Result<(), ValidationError> {
+        match self.outside_size_box() {
+            Some(extent) => Err(ValidationError::OutsideSizeBox { extent }),
+            None => Ok(()),
+        }
     }
 }
 
-/// Points whose box holds the curve (over its whole extent for conics).
-fn curve_extent(curve: &CurveGeometry, out: &mut Vec<Point3>) {
-    match curve {
+/// Points whose box holds the part of the curve its edge uses. Never the
+/// whole conic: a nearly straight edge is an arc of a circle hundreds of
+/// times the body's size.
+fn curve_extent(curve: &CurveOnEdge, out: &mut Vec<Point3>) {
+    let window = (
+        curve.t_start.min(curve.t_end),
+        curve.t_start.max(curve.t_end),
+    );
+    match &curve.geometry {
         CurveGeometry::Line { .. } => {}
-        CurveGeometry::Circle {
-            center,
-            normal,
-            radius,
+        CurveGeometry::Circle { .. }
+        | CurveGeometry::Arc { .. }
+        | CurveGeometry::Ellipse { .. } => {
+            let b = curve.geometry.curve_bounding_box(window);
+            out.extend([b.min, b.max]);
         }
-        | CurveGeometry::Arc {
-            center,
-            normal,
-            radius,
-            ..
-        } => {
-            // Along an axis at angle θ to the normal a circle reaches r sin θ.
-            let n = normal.normalized().unwrap_or(Vec3::Z);
-            let across = |c: f64| radius.abs() * (1.0 - c * c).max(0.0).sqrt();
-            let reach = Vec3::new(across(n.x), across(n.y), across(n.z));
-            out.push(*center - reach);
-            out.push(*center + reach);
-        }
-        CurveGeometry::Ellipse {
-            center,
-            u_basis,
-            v_basis,
-            ..
-        } => {
-            let (a, b) = (*u_basis, *v_basis);
-            let reach = Vec3::new(a.x.phypot(b.x), a.y.phypot(b.y), a.z.phypot(b.z));
-            out.push(*center - reach);
-            out.push(*center + reach);
-        }
+        // A coordinate c + l t + q t² turns at t = -l / 2q.
         CurveGeometry::Parabola {
-            vertex,
-            linear,
-            quadratic,
-            t_start,
-            t_end,
-        } => {
-            let t = t_start.abs().max(t_end.abs());
-            let reach = magnitudes(*linear) * t + magnitudes(*quadratic) * (t * t);
-            out.push(*vertex - reach);
-            out.push(*vertex + reach);
-        }
+            linear, quadratic, ..
+        } => window_extremes(curve, window, out, |axis| {
+            let (l, q) = (axis(*linear), axis(*quadratic));
+            (q != 0.0).then(|| -l / (2.0 * q))
+        }),
+        // A coordinate c + a cosh t + b sinh t turns where tanh t = -b / a.
         CurveGeometry::Hyperbola {
-            center,
             semi_major,
             semi_minor,
-            t_start,
-            t_end,
-        } => {
-            let t = t_start.abs().max(t_end.abs());
-            let reach = magnitudes(*semi_major) * t.pcosh() + magnitudes(*semi_minor) * t.psinh();
-            out.push(*center - reach);
-            out.push(*center + reach);
-        }
+            ..
+        } => window_extremes(curve, window, out, |axis| {
+            let (a, b) = (axis(*semi_major), axis(*semi_minor));
+            (b.abs() < a.abs()).then(|| (-b / a).patanh())
+        }),
         CurveGeometry::Nurbs(n) => out.extend(n.control_points.iter().copied()),
     }
+}
+
+/// The curve's points at the ends of `window` and where a coordinate
+/// turns inside it (`turn`, given the coordinate to read).
+fn window_extremes(
+    curve: &CurveOnEdge,
+    window: (f64, f64),
+    out: &mut Vec<Point3>,
+    turn: impl Fn(fn(Vec3) -> f64) -> Option<f64>,
+) {
+    let axes: [fn(Vec3) -> f64; 3] = [|v| v.x, |v| v.y, |v| v.z];
+    let turns = axes.into_iter().filter_map(turn);
+    out.extend(
+        [window.0, window.1]
+            .into_iter()
+            .chain(turns.filter(|t| *t > window.0 && *t < window.1))
+            .map(|t| curve.geometry.point_at(t)),
+    );
 }
 
 /// The six ways along the axes.
@@ -233,11 +256,6 @@ fn directions() -> impl Iterator<Item = Vec3> {
     ]
     .into_iter()
     .map(|(x, y, z)| Vec3::new(x, y, z))
-}
-
-/// The vector of `v`'s absolute coordinates.
-fn magnitudes(v: Vec3) -> Vec3 {
-    Vec3::new(v.x.abs(), v.y.abs(), v.z.abs())
 }
 
 #[cfg(test)]

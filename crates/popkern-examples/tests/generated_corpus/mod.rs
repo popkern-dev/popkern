@@ -25,5 +25,6 @@ pub mod rng;
 pub mod scene;
 pub mod scene_check;
 pub mod sheets;
+pub mod size_box;
 pub mod templates;
 pub mod three;

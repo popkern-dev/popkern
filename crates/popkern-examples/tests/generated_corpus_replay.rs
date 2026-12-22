@@ -58,7 +58,8 @@ fn replay() {
         .map(|v| v.parse().expect("CORPUS_SIZE_EXP: an integer exponent"))
         .unwrap_or(0);
     let scene = scene.scaled_by_power_of_two(exponent + size);
-    popkern_core::resolution::with_scale(exponent, || replay_scene(&scene));
+    let probe = exponent.max(scene.box_exponent());
+    popkern_core::resolution::with_scale(probe, || replay_scene(&scene));
 }
 
 fn replay_scene(scene: &Scene) {

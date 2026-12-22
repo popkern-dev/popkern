@@ -33,6 +33,13 @@ pub const LINEAR: f64 = 1e-8;
 /// coordinates may read ([`crate::tolerance::Tolerance::within_linear`]).
 pub const SIZE_BOX_HALF: f64 = 500.0;
 
+/// Half the size box as a check reads it: [`SIZE_BOX_HALF`], scaled with
+/// the resolution inside a scale probe (the box is a number of
+/// resolutions, what a double can hold).
+pub fn size_box_half() -> f64 {
+    SIZE_BOX_HALF * (linear() / LINEAR)
+}
+
 /// The resolution the kernel's numeric constants were tuned at, before
 /// the kernel had one: every constant with the dimension of a length to
 /// the power d is that value times [`tuned_scale`]`^d`, so it keeps its

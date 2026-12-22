@@ -38,18 +38,19 @@ pub(crate) struct Casting {
 }
 
 impl Casting {
-    /// The tangent boss (a): ring r 49 at x -817, web y -25..-17, boss
+    /// The tangent boss (a): ring r 49 at x -305 (the arm's
+    /// -817 moved 512 along x, inside the size box), web y -25..-17, boss
     /// r 33 at height `boss_y` (its top generator at boss_y + 33) from
-    /// x -770 for `boss_length`.
+    /// x -258 for `boss_length`.
     pub(crate) fn tangent_boss(boss_y: f64, boss_length: f64) -> Self {
         Casting {
-            ring: (-817.0, 162.5, 49.0),
+            ring: (-305.0, 162.5, 49.0),
             ring_y: -16.0,
-            web_x: (-782.95, -740.0),
+            web_x: (-270.95, -228.0),
             web_y: (-25.0, -17.0),
             web_z: (137.5, 187.5),
             boss: (boss_y, 162.5, 33.0),
-            boss_x: (-770.0, -770.0 + boss_length),
+            boss_x: (-258.0, -258.0 + boss_length),
             boss_seam: -std::f64::consts::FRAC_PI_2,
         }
     }

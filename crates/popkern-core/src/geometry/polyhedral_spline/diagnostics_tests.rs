@@ -37,7 +37,8 @@ fn adversarial_scaled_reference_fixture_still_validates_and_exports() {
     ))
     .unwrap();
     for vertex in &mut net.vertices {
-        vertex.point.x *= 1.0e4;
+        // The largest stretch the size box holds.
+        vertex.point.x *= 8.0e2;
         vertex.point.y = vertex.point.y * -2.5e3 + 17.0;
         vertex.point.z = vertex.point.z * 750.0 - 3.0;
     }

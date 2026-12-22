@@ -19,6 +19,7 @@ pub(crate) fn boolean_under(
     tracking: Option<&mut TrackingContext>,
     policy: options::NonManifoldPolicy,
 ) -> Result<crate::split_serve::Pieces, BoolError> {
+    crate::kind_gate::require_size_box(&[&a, &b])?;
     // A boolean of solids (empty operands go on to the pre-check's
     // "no faces" finding). A sheet is refused with its own error, whose
     // remediation names the sheet booleans (§2.3); any other kind (a

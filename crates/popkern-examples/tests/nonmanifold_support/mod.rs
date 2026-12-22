@@ -321,6 +321,6 @@ pub fn placements() -> Vec<(&'static str, Transform3, f64)> {
         ("identity", Transform3::identity(), 1.0),
         ("rotated", rot, 1.0),
         ("mm", Transform3::scale_uniform(1.0e-2), 1.0e-6),
-        ("far", Transform3::translation(1.0e4, -2.0e4, 3.0e4), 1.0),
+        ("far", Transform3::translation(1.0e2, -2.0e2, 3.0e2), 1.0),
     ]
 }

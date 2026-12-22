@@ -437,7 +437,9 @@ impl BoolDiagnostics {
 
 #[path = "error_remediation_types.rs"]
 mod error_remediation_types;
-pub use error_remediation_types::{Remediation, RemediationAction, RemediationContext};
+pub use error_remediation_types::{
+    RemediatedError, Remediation, RemediationAction, RemediationContext,
+};
 
 // `BoolError::remediation_hint{,_with_context}` lives in
 // `crate::error_remediation` to keep this file under the 500-line cap.

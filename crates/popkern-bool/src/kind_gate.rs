@@ -14,13 +14,15 @@ use crate::error::BoolError;
 ///
 /// # Errors
 ///
-/// [`BoolError::UnsupportedBodyKind`] when the kind is not accepted.
+/// [`BoolError::UnsupportedBodyKind`] when the kind is not accepted, a
+/// size box refusal when the operand reaches past it.
 pub fn require_operand(
     body: &BRep,
     operation: &'static str,
     operand: usize,
     accepted: &'static [BodyKind],
 ) -> Result<BodyKind, BoolError> {
+    require_size_box(&[body])?;
     let kind = body.body_kind();
     if accepted.contains(&kind) {
         Ok(kind)
@@ -32,6 +34,17 @@ pub fn require_operand(
             accepted,
         })
     }
+}
+
+/// Refuses operands reaching past the kernel's size box: an operation
+/// reading its operands' kinds itself, or answering before it reads them
+/// (two bodies apart), holds them to it here.
+pub(crate) fn require_size_box(bodies: &[&BRep]) -> Result<(), BoolError> {
+    for body in bodies {
+        body.require_size_box()
+            .map_err(popkern_core::error::CoreError::Validation)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -107,6 +107,8 @@ pub mod tolerance_measure;
 pub mod tolerance_policy;
 mod tolerance_policy_ops;
 mod tolerance_policy_rebuild;
+mod tolerance_policy_retract;
+pub use tolerance_policy_retract::TolerantEntity;
 
 /// Identity queries and recovery operations for precision tracking.
 mod brep_precision_queries;

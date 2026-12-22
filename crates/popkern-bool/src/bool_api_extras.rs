@@ -28,7 +28,7 @@ pub fn boolean_with_remediation(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-) -> Result<(BRep, BoolDiagnostics), (BoolError, crate::error::Remediation)> {
+) -> Result<(BRep, BoolDiagnostics), crate::error::RemediatedError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
         // The straight-through pipeline: no perturbation retry (plan
@@ -44,7 +44,7 @@ pub fn boolean_with_remediation(
                     perturbation_attempted,
                 };
                 let hint = err.remediation_hint_with_context(&ctx);
-                Err((err, hint))
+                Err(crate::error::RemediatedError { error: err, hint })
             }
         }
     })

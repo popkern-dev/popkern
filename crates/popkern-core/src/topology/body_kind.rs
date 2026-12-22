@@ -166,12 +166,15 @@ impl BRep {
     /// # Errors
     ///
     /// [`CoreError::UnsupportedBodyKind`] naming the operation, the kind
-    /// found and the kinds accepted.
+    /// found and the kinds accepted;
+    /// [`crate::error::ValidationError::OutsideSizeBox`] when the body
+    /// reaches past the size box.
     pub fn require_kind(
         &self,
         operation: &'static str,
         accepted: &'static [BodyKind],
     ) -> Result<BodyKind, CoreError> {
+        self.require_size_box()?;
         let found = self.body_kind();
         if accepted.contains(&found) {
             Ok(found)

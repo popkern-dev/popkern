@@ -79,7 +79,7 @@ fn a_larger_body_meshes_to_the_same_triangles() {
         for (index, body) in bodies.iter().enumerate() {
             let options = TessellationOptions::display().in_length_unit(unit);
             let mesh = tessellate(body, &options).expect("mesh");
-            for k in [7, 10] {
+            for k in [5, 8] {
                 let scale = 2f64.powi(k);
                 let larger = body
                     .transform(&Transform3::scale_uniform(scale))

@@ -69,6 +69,7 @@ pub(crate) fn execute_boolean_touches(
     boxes: Option<super::OperandBoxes<'_>>,
     held: &[popkern_core::geometry::Point3],
 ) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
+    crate::kind_gate::require_size_box(&[a, b])?;
     let routes = execute_boolean_routes(
         op, a, b, tolerance, metrics, cancel, progress, policy, boxes,
     );

@@ -493,6 +493,7 @@ impl crate::topology::BRep {
         if scale > 1.0 + 1.0e-12 {
             result.record_scaled_imprecision();
         }
+        result.require_size_box()?;
         Ok(result)
     }
 }

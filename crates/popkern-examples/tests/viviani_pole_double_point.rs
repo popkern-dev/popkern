@@ -115,7 +115,6 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
     let ball = [
         Transform3::rotation_x(-FRAC_PI_2),
         Transform3::rotation_y(PI),
-        Transform3::scale_uniform(1024.0),
     ]
     .iter()
     .try_fold(BRep::sphere(10.0).expect("sphere"), |b, t| b.transform(t))
@@ -127,7 +126,6 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
         Transform3::rotation_z(PI),
         Transform3::translation(5.0, 0.0, -12.0),
         seam_at_double_point,
-        Transform3::scale_uniform(1024.0),
     ]
     .iter()
     .try_fold(BRep::cylinder(5.0, 24.0).expect("cylinder"), |b, t| {
@@ -138,6 +136,9 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
         non_manifold: NonManifoldPolicy::Decline,
     };
     let v = popkern_core::resolution::with_scale(10, || {
+        let larger = Transform3::scale_uniform(1024.0);
+        let ball = ball.transform(&larger).expect("ball");
+        let rod = rod.transform(&larger).expect("rod");
         let common = boolean_with_options(BoolOperation::Intersection, ball, rod, None, &options)
             .expect("common");
         popkern_measure::body_volume(&common).expect("volume")

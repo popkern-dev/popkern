@@ -2,7 +2,7 @@
 //! tolerances (tolerant-modeling-foundations T1, T2; contract items 1,
 //! 2, 5, 6).
 //!
-//! A `None` tolerance means the body's linear tolerance. Producers do
+//! A `None` tolerance means the kernel's resolution. Producers do
 //! not compute tolerances: they report what they built or moved
 //! ([`Touched`]) and [`BRep::settle_tolerances`] measures it with the
 //! one measure (`tolerance_measure`) and stamps it:
@@ -29,9 +29,10 @@
 //! absorbed: it stays a defect the closure checks report. A producer that knows an inconsistency the measure
 //! cannot see reports it as a floor (`at_least`).
 //!
-//! An entity moving into a body or operation of a finer linear tolerance
-//! would silently tighten: [`BRep::keep_effective_tolerances_at`] makes
-//! its effective tolerance explicit first.
+//! A body stored with a coarser resolution of its own would silently
+//! tighten: [`BRep::stamp_defaults_at`] makes its defaults explicit as it
+//! loads. [`BRep::retract_tolerances`] takes back what the geometry no
+//! longer needs (`tolerance_policy_retract`).
 
 use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};

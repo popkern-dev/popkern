@@ -900,8 +900,15 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   in), and readouts, exports and displays are in the document's unit;
   STEP imports to metres whole. `.pkn` v6 stores metres; older
   documents scale their raw lengths 1e-3 on load and the report says
-  so. Model extent is to be bounded by `SIZE_BOX_HALF` (500 m, a typed
-  rejection from FD3's size-box stage). The analysis
+  so. A body reaching past
+  `SIZE_BOX_HALF` (500 m either side of the origin) is refused by every
+  operand gate and result (`BRep::require_size_box`,
+  `ValidationError::OutsideSizeBox`, the first check of every profile;
+  `BRep::extent_box` boxes each curve over its edge's own window); a test
+  whose point is a larger part runs under `resolution::with_scale`, whose
+  box scales with it (`Scene::box_exponent`). An entity looser than the
+  resolution says so in its stamp: `BRep::tolerant_entities` lists them
+  with what each needs, `BRep::retract_tolerances` lowers each to that. The analysis
   adapter is the one crossing into millimetres (`MM_PER_KERNEL_UNIT`,
   popkern-analysis-brep): callers hand it metre bodies. Display meshes
   take their chord from the document's unit

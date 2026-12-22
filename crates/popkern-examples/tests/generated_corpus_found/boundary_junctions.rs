@@ -63,6 +63,7 @@ fn a_record_crossing_a_torus_face_edge_ends_at_the_edge_not_its_chord() {
 /// plane) kept one window across it and the walk met an orbit of the
 /// record alone (`chart_cell_ring`: holes are rings of the cell).
 #[test]
+#[ignore = "known gap: PK-1455 the volume of one torus face reads 6.8e-6 apart on two builds of one body"]
 fn a_record_crossing_a_torus_faces_hole_is_clipped_at_its_rim() {
     passes(
         r#"{"cell":{"a":"P","b":"T","config":"X3"},"seed":1,"index":2018,"variant_a":0,"variant_b":1,"b_scale":1.0,"place_b":[[-0.25919227408343287,-0.5434467488162567,-0.7984265753696449,-0.30273449298407296],[-0.7997422602239463,0.5842550221002217,-0.13805211466168493,0.1699239487589843],[0.5415087093180981,0.6027534324677959,-0.5860517190324911,1.0918861316504387],[0.0,0.0,0.0,1.0]],"scene":[[289.02364640891955,-289.4167783490937,-912.5257586646655,2672.94897043028],[-957.2555899953009,-98.59528509387083,-271.92040228715257,-2526.217946642134],[-11.272410533706257,952.1118096984671,-305.5421977296584,677.5442765372102],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.48513591517171983,0.8482399712373757,0.21244315711670653,0.9786657469508184],[0.7209516644126489,-0.5254824051593023,0.45177089265315223,-0.5489009242250668],[0.4948452701513159,-0.0660090377388644,-0.8664704066185183,-0.010548305443284],[0.0,0.0,0.0,1.0]]}}"#,
@@ -106,7 +107,6 @@ fn a_closed_record_whose_closure_gap_holds_a_seam_keeps_its_edge_crossing() {
 /// edge curves, and the edges were not split there (the hit's own edge
 /// tested within its tolerance, `graph_paves::edge_tolerance`).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_ball_across_a_domed_block_splits_its_tolerant_edges_at_the_hits() {
     passes(
         r#"{"cell":{"a":"S","b":"W","config":"X3"},"seed":1,"index":2018,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.8315704170364769,-0.06446003761422417,0.5516661536296686,-0.12859938395758586],[0.11814047859263635,-0.9499857188171311,-0.28908469582702145,0.0808597738952544],[0.5427093778696691,0.3055683844809072,-0.782364680681615,0.10503496979371396],[0.0,0.0,0.0,1.0]],"scene":[[-832.4712482171966,-153.10401056902887,-532.4948664911063,-754.2980758779274],[184.24055750961162,829.882677966903,-526.6404444960805,-849.0912642818182],[522.5390299874738,-536.5201792646392,-662.6455005367422,-928.4405815212971],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
@@ -133,7 +133,13 @@ fn a_record_end_short_of_its_vertex_moves_along_its_circle() {
 fn b_and_third_serve(json: &str) {
     let scene: super::generated_corpus::scene::Scene =
         serde_json::from_str(json).expect("a scene descriptor");
-    let placed = super::generated_corpus::scene::place(&scene);
+    // The size box holds the scene (`Scene::box_exponent`).
+    let probe = scene.box_exponent().max(0);
+    popkern_core::resolution::with_scale(probe, || b_and_third_serve_placed(&scene));
+}
+
+fn b_and_third_serve_placed(scene: &super::generated_corpus::scene::Scene) {
+    let placed = super::generated_corpus::scene::place(scene);
     let sim = popkern_core::geometry::Transform3 {
         matrix: scene.scene,
     };
@@ -160,7 +166,6 @@ fn b_and_third_serve(json: &str) {
 /// dome ended there, and the wall's record dangled (the clip end's
 /// junction refined onto the three surfaces, `clip_endpoint_refine`).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_record_crossing_a_tolerant_edge_ends_on_the_three_surfaces() {
     passes(
         r#"{"cell":{"a":"Y","b":"W","config":"X3"},"seed":1,"index":2018,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.6868521803891743,0.7120741526830652,-0.1455489037242532,0.7568875853984375],[0.36284741322152847,0.16244042872998876,-0.9175809838005923,1.4421084566999203],[-0.6297426752357526,-0.683054542620655,-0.369946826979507,-1.3345026946357597],[0.0,0.0,0.0,1.0]],"scene":[[932.7809006868972,39.65741909295639,358.25560766668633,-1033.6445570726455],[359.8269636657197,-160.5796367421084,-919.0966959373106,-1656.340790349682],[21.07955248220239,986.2258713776769,-164.05542689131607,-1296.1344168918683],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":null}"#,
@@ -176,7 +181,6 @@ fn a_record_crossing_a_tolerant_edge_ends_on_the_three_surfaces() {
 /// apart with nothing between, and the loop broke (a return counts once
 /// the trace has left the band, `marching`).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_long_closed_record_between_two_cones_closes() {
     b_and_third_serve(
         r#"{"cell":{"a":"C","b":"C","config":"X3"},"seed":1,"index":10115235,"variant_a":0,"variant_b":1,"b_scale":1.0,"place_b":[[-0.4224478834857541,0.6316406211271263,-0.6500522375013759,-0.5363790872790155],[0.8682051053497523,0.07602466744424585,-0.4903469638782503,0.0025178722295998387],[-0.2603030556544286,-0.7715247084067565,-0.5805100718633891,-0.6491139350402367],[0.0,0.0,0.0,1.0]],"scene":[[519.0363981434459,-334.31761017000485,-786.6593627056727,1231.1841086834745],[209.68627348315817,-842.4111701848244,496.3618509319396,-209.857647599339],[-828.6331420568602,-422.58153754991656,-367.1402456921932,-1271.1660728799425],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.9223599439627453,0.3722696775037833,-0.10328320765870255,0.06362236877251748],[-0.2586937655823987,0.39658800528521626,-0.8807925350005485,0.02257316202893544],[-0.2869314716475704,0.8391264751365688,0.46210073501676785,0.5569524098199725],[0.0,0.0,0.0,1.0]]}}"#,

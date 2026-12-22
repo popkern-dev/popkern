@@ -59,6 +59,7 @@ pub fn boolean_with_wire(op: BoolOperation, a: &BRep, b: &BRep) -> Result<BRep, 
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
         const ACCEPTED: &[BodyKind] = &[BodyKind::Wire, BodyKind::Solid];
+        crate::kind_gate::require_size_box(&[a, b])?;
         let kinds = (a.body_kind(), b.body_kind());
         let unsupported = |operand: usize, kind: BodyKind| BoolError::UnsupportedBodyKind {
             operation: "wire boolean",

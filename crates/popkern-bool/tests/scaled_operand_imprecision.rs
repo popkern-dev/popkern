@@ -25,7 +25,7 @@ fn unit_box(at: Point3) -> BRep {
 
 #[test]
 fn a_boolean_of_scaled_bodies_keeps_their_imprecision_ceiling() {
-    let scale = Transform3::scale_uniform(1000.0);
+    let scale = Transform3::scale_uniform(300.0);
     let a = unit_box(Point3::new(0.0, 0.0, 0.0))
         .transform(&scale)
         .expect("scaled a");

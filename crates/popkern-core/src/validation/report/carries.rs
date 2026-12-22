@@ -8,6 +8,7 @@
 //! then edits loses it (`check_report` reads the content digest).
 
 use super::{CheckProfile, CheckRequest};
+use crate::error::{CoreError, ValidationError};
 use crate::topology::BRep;
 
 /// A value holding bodies an operation returns.
@@ -54,9 +55,49 @@ impl<T: CarriesBodies, X> CarriesBodies for (T, X) {
     }
 }
 
+/// A result an entry point can return: one able to refuse a body past
+/// the size box, as its own error (or no answer), so an entry point that
+/// could not refuse does not compile.
+pub trait HeldInSizeBox: CarriesBodies + Sized {
+    /// The result, or its refusal when a body it holds reaches past the
+    /// size box ([`BRep::outside_size_box`]).
+    fn held_in_size_box(self) -> Self;
+}
+
+/// The first refusal among the bodies `result` holds.
+fn refusal(result: &mut impl CarriesBodies) -> Option<ValidationError> {
+    let mut found = None;
+    result.for_each_body(&mut |body| {
+        if found.is_none() {
+            found = body.require_size_box().err();
+        }
+    });
+    found
+}
+
+impl<T: CarriesBodies, E: From<CoreError>> HeldInSizeBox for Result<T, E> {
+    fn held_in_size_box(mut self) -> Self {
+        match refusal(&mut self) {
+            Some(e) => Err(CoreError::Validation(e).into()),
+            None => self,
+        }
+    }
+}
+
+impl<T: CarriesBodies> HeldInSizeBox for Option<T> {
+    fn held_in_size_box(mut self) -> Self {
+        match refusal(&mut self) {
+            Some(_) => None,
+            None => self,
+        }
+    }
+}
+
 /// Each body in `result` with a current report covering the serving
-/// profile: kept now, or reused when one is current.
-pub fn keep_serving_report<T: CarriesBodies>(mut result: T) -> T {
+/// profile: kept now, or reused when one is current. A result holding a
+/// body past the size box is refused instead.
+pub fn keep_serving_report<T: HeldInSizeBox>(result: T) -> T {
+    let mut result = result.held_in_size_box();
     let request = CheckRequest::new(CheckProfile::Serving);
     result.for_each_body(&mut |body| {
         body.checked(&request);
@@ -65,7 +106,7 @@ pub fn keep_serving_report<T: CarriesBodies>(mut result: T) -> T {
 }
 
 /// The body of a kernel entry point, its result's bodies keeping their
-/// check reports ([`keep_serving_report`]). `?` and `return` inside the
+/// check reports and held to the size box ([`keep_serving_report`]). `?` and `return` inside the
 /// block return from the entry point as before.
 #[macro_export]
 macro_rules! kept_report {

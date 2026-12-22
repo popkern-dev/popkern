@@ -22,14 +22,14 @@ fn volume_of(source: &str) -> f64 {
 fn a_bored_through_tube_reads_its_analytic_volume() {
     // The six-axis arm's forearm tube, as its script builds it: the tube
     // and the bore lengths are parameter expressions, and the profile
-    // plane faces -x at x = -ua - 80 (ua = 425).
+    // plane faces -x at x = -ua + 220 (ua = 425: inside the size box).
     let v = volume_of(
         r#"
 let m = model(#{ unit: `m` });
 m.param("forearm", 392.0, "m");
 m.param("tube_ends", 157.0, "m");
 m.param("bore_ends", 155.0, "m");
-let x1 = -505.0;
+let x1 = -205.0;
 let body = m.profile(plane_at([x1, -50.0, 0.0], [-1.0, 0.0, 0.0])).circle(33.0).sketch("tube")
     .extrude(blind(expr("forearm - tube_ends")));
 body = body.subtract(m.tool(|t| t.profile(plane_at([x1 + 1.0, -50.0, 0.0], [-1.0, 0.0, 0.0]))
@@ -52,7 +52,7 @@ fn a_bored_tube_cap_winds_its_hole_opposite_its_rim() {
         .run(
             r#"
 let m = model(#{ unit: `m` });
-let x1 = -505.0;
+let x1 = -205.0;
 let body = m.profile(plane_at([x1, -50.0, 0.0], [-1.0, 0.0, 0.0])).circle(33.0).sketch("tube")
     .extrude(blind(235.0));
 body = body.subtract(m.tool(|t| t.profile(plane_at([x1 + 1.0, -50.0, 0.0], [-1.0, 0.0, 0.0]))

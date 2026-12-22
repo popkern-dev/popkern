@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::geometry::Transform3;
-use crate::geometry::curve::CurveEval;
 use popkern_math::PortableMath;
 
 /// Every edge and surface point of `body` sampled inside its extent,
@@ -122,8 +121,11 @@ fn a_surface_reaching_past_its_face_does_not_count() {
 fn the_size_box_reads_the_whole_extent() {
     let half = crate::resolution::SIZE_BOX_HALF;
     let at = |body: BRep, x: f64| {
-        body.transform(&Transform3::translation(x, 0.0, 0.0))
-            .unwrap()
+        // Built with the check off: a transform refuses a body past the box.
+        crate::mechanism::with_disabled(&[crate::mechanism::Mechanism::SizeBox], || {
+            body.transform(&Transform3::translation(x, 0.0, 0.0))
+                .unwrap()
+        })
     };
     assert!(
         at(BRep::unit_cube().unwrap(), half - 1.0)
@@ -139,4 +141,62 @@ fn the_size_box_reads_the_whole_extent() {
     assert!(at(ball(), half - 1.0).outside_size_box().is_none());
     assert!(at(ball(), half - 0.5).outside_size_box().is_some());
     assert!(BRep::new().outside_size_box().is_none());
+}
+
+/// An edge counts by the part of its curve it uses. A thread's runout
+/// leaves nearly straight edges, arcs of circles hundreds of times the
+/// bolt's size: read whole, a 6 m thread reached 1.9 km and was refused.
+#[test]
+fn a_nearly_straight_edge_counts_by_its_own_part() {
+    use crate::geometry::analytic_curves::circle_basis;
+    let mut cube = BRep::unit_cube().unwrap();
+    let edge = cube.edges.keys().next().unwrap();
+    let normal = Vec3::Z;
+    let (u, v) = circle_basis(normal);
+    let (radius, half) = (1.0e3, 0.5e-3);
+    // One metre long, its middle at the cube's own.
+    let center = Point3::new(0.5, 0.5, 0.5) - u * radius;
+    let conics = [
+        CurveGeometry::Circle {
+            center,
+            normal,
+            radius,
+        },
+        CurveGeometry::Arc {
+            center,
+            normal,
+            radius,
+            start_angle: -half,
+            end_angle: half,
+        },
+        CurveGeometry::Ellipse {
+            center,
+            u_basis: u * radius,
+            v_basis: v * radius,
+            start_angle: -half,
+            end_angle: half,
+        },
+        CurveGeometry::Hyperbola {
+            center,
+            semi_major: u * radius,
+            semi_minor: v * radius,
+            t_start: -half,
+            t_end: half,
+        },
+        CurveGeometry::Parabola {
+            vertex: center + u * radius,
+            linear: v * radius,
+            quadratic: u * (-0.5 * radius),
+            t_start: -half,
+            t_end: half,
+        },
+    ];
+    for geometry in conics {
+        let mut curve = cube.edges[edge].curve.clone().unwrap();
+        (curve.t_start, curve.t_end) = (-half, half);
+        curve.geometry = geometry;
+        let name = format!("{:?}", curve.geometry);
+        cube.set_edge_curve(edge, Some(curve));
+        holds(&name, &cube, ([0.0; 3], [1.0; 3]), 1e-3);
+    }
 }

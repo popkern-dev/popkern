@@ -33,7 +33,8 @@ fn enabled(check: BodyCheck, set: &CheckSet, quality_tier: bool) -> bool {
         | C::LoopClosure
         | C::Watertight
         | C::LoopSimplicity => set.topological,
-        C::WindingHonesty
+        C::SizeBox
+        | C::WindingHonesty
         | C::InnerLoopWinding
         | C::PcurvePresence
         | C::LoopPeriodWinding

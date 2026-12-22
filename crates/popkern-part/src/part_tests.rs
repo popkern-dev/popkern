@@ -2400,7 +2400,9 @@ fn round_seat_star_socket_is_watertight_and_void() {
     };
     // Probe points strictly inside the socket prism (star shrunk to
     // its inner radius), mid-depth.
-    let probes = [(0.0, 0.0, 60.0), (4.0, 0.0, 62.0), (-3.0, 2.0, 57.0)];
+    // Off the axis planes: the count's vertical ray must cross no mesh
+    // edge, where two facets would each count it.
+    let probes = [(0.13, 0.07, 60.0), (4.0, 0.11, 62.0), (-3.0, 2.0, 57.0)];
     for &q in &probes {
         assert!(
             mesh_contains(&block, q),

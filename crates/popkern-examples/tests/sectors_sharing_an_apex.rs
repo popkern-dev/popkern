@@ -50,16 +50,17 @@ fn assert_sectors(spin_a: f64, spin_b: f64, scale: f64) {
         (BoolOperation::Union, 2.0 * sector_v - common),
         (BoolOperation::Subtraction, sector_v - common),
     ] {
-        let a = sector(spin_a).transform(&place).expect("place");
-        let b = sector(spin_b)
-            .transform(&tilt)
-            .and_then(|b| b.transform(&place))
-            .expect("place");
+        let (a, b) = (sector(spin_a), sector(spin_b));
         // A body has no resolution of its own (FD3): the larger part is
         // read at a resolution as much coarser, through the covariance
         // probe (a power of two).
         let probe = scale.log2().round() as i32;
         let (defects, v) = popkern_core::resolution::with_scale(probe, || {
+            let a = a.transform(&place).expect("place");
+            let b = b
+                .transform(&tilt)
+                .and_then(|b| b.transform(&place))
+                .expect("place");
             let body = boolean(op, a, b, None)
                 .unwrap_or_else(|e| panic!("{op:?} at {spin_a}, {spin_b}, x{scale}: {e:?}"));
             let v = popkern_measure::body_volume(&body).expect("volume");

@@ -206,12 +206,14 @@ fn validation_error_class(error: &ValidationError) -> &'static str {
         | ValidationError::InnerLoopWinding { .. }
         | ValidationError::CanonicalBackward { .. }
         | ValidationError::MissingPcurves { .. } => "topology_invariant_mismatch",
+        ValidationError::OutsideSizeBox { .. } => "size_box_exceeded",
         ValidationError::Precision { .. } => "precision_budget_mismatch",
     }
 }
 
 fn validation_error_kind(error: &ValidationError) -> &'static str {
     match error {
+        ValidationError::OutsideSizeBox { .. } => "OutsideSizeBox",
         ValidationError::EulerPoincare { .. } => "EulerPoincare",
         ValidationError::DanglingReference { .. } => "DanglingReference",
         ValidationError::MissingSurface { .. } => "MissingSurface",
