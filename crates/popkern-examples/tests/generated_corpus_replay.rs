@@ -59,6 +59,7 @@ fn replay() {
         .unwrap_or(0);
     let scene = scene.scaled_by_power_of_two(exponent + size);
     let probe = exponent.max(scene.box_exponent());
+    let scene = scene.read_at(exponent, probe);
     popkern_core::resolution::with_scale(probe, || replay_scene(&scene));
 }
 
@@ -153,6 +154,7 @@ fn dump() {
     // The full tier's pair order (`generated_corpus_full.rs`).
     use generated_corpus::operand::Kind::*;
     let kinds = [P, Y, C, F, S, T, R, Q, B, W, L, G];
+    let mut panicked = Vec::new();
     for (i, &a) in kinds.iter().enumerate() {
         for &b in &kinds[i..] {
             for cell in generated_corpus::report::pair_cells(a, b) {
@@ -168,7 +170,39 @@ fn dump() {
                     let line = serde_json::to_string(&scene).expect("a descriptor");
                     writeln!(out, "{line}").expect("the dump file");
                 }
+                if run.panicked > 0 {
+                    panicked.push(format!("{}: {}", cell.name(), run.panicked));
+                }
             }
         }
+    }
+    assert!(
+        panicked.is_empty(),
+        "draws panicked, their scenes missing: {panicked:?}"
+    );
+}
+
+/// The bucketed side test answers as the ray cast over every triangle
+/// does, about each kind of operand it is asked of.
+#[test]
+fn a_bucketed_mesh_side_reads_as_the_ray_cast() {
+    use generated_corpus::mesh_side::{MeshSide, inside};
+    use generated_corpus::operand::{Kind, operand};
+    use popkern_core::geometry::Point3;
+    for kind in [Kind::P, Kind::C, Kind::S, Kind::T, Kind::Q] {
+        let op = operand(kind, 1);
+        let side = MeshSide::new(&op.mesh);
+        let (lo, hi) = generated_corpus::distance::mesh_box(&op.mesh);
+        let mut rng = generated_corpus::rng::Rng::new(1, 1, 1);
+        let mut held = 0;
+        for _ in 0..400 {
+            let [x, y, z] = [(lo.x, hi.x), (lo.y, hi.y), (lo.z, hi.z)]
+                .map(|(a, b)| rng.range(a - 0.1 * (b - a), b + 0.1 * (b - a)));
+            let p = Point3::new(x, y, z);
+            let within = side.inside(p);
+            assert_eq!(within, inside(&op.mesh, p), "{kind:?} {p:?}");
+            held += usize::from(within);
+        }
+        assert!(held > 20 && held < 380, "{kind:?}: {held} of 400 inside");
     }
 }

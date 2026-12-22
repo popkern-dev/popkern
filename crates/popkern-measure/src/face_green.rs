@@ -42,6 +42,10 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::PortableMath;
 
+#[path = "face_green_nurbs.rs"]
+mod nurbs;
+pub(crate) use nurbs::trim_integrals;
+
 /// Gauss–Legendre nodes and weights on [−1, 1], 16 points.
 const GL16: [(f64, f64); 8] = [
     (0.095_012_509_837_637_44, 0.189_450_610_455_068_5),
@@ -69,6 +73,9 @@ enum Antiderivative {
     /// `rR·v + r²·sin v` for `(rR, r²)`: not periodic in the periodic
     /// v, so loops integrate lifted (see [`Self::v_period_step`]).
     Torus(f64, f64),
+    /// The torus's radial moment `∬ (r + R·cos v) dA` for `(R, r)`: what
+    /// `⅓ ∬ (p − c) · n dA` integrates about its centre.
+    TorusMoment(f64, f64),
 }
 
 impl Antiderivative {
@@ -98,6 +105,11 @@ impl Antiderivative {
             Self::Cone(k) => 0.5 * k * v * v,
             Self::Sphere(r) => r * r * (1.0 - v.pcos()),
             Self::Torus(c, s) => c * v + s * v.psin(),
+            Self::TorusMoment(big, r) => {
+                r * (1.5 * r * big * v
+                    + (big * big + r * r) * v.psin()
+                    + 0.25 * r * big * (2.0 * v).psin())
+            }
         }
     }
 
@@ -111,6 +123,7 @@ impl Antiderivative {
     fn v_period_step(self) -> Option<f64> {
         match self {
             Self::Torus(c, _) => Some(std::f64::consts::TAU * c),
+            Self::TorusMoment(big, r) => Some(std::f64::consts::TAU * 1.5 * r * r * big),
             _ => None,
         }
     }
@@ -120,7 +133,9 @@ impl Antiderivative {
     fn modulus(self) -> Option<f64> {
         match self {
             Self::Sphere(r) => Some(4.0 * std::f64::consts::PI * r * r),
-            Self::Torus(c, _) => Some(std::f64::consts::TAU * std::f64::consts::TAU * c),
+            Self::Torus(..) | Self::TorusMoment(..) => self
+                .v_period_step()
+                .map(|step| std::f64::consts::TAU * step),
             _ => None,
         }
     }
@@ -262,9 +277,62 @@ fn at_singular_point(surface: &SurfaceGeometry, descriptor: &ChartDescriptor, q:
 /// has no v-only area element (plane, NURBS) or a half-edge has no
 /// pcurve.
 pub(crate) fn boundary_integral_area(brep: &BRep, face: FaceHandle) -> Option<f64> {
+    let surface = brep.faces.get(face)?.surface.as_ref()?;
+    let antiderivative = Antiderivative::of(&surface.geometry)?;
+    let signed = signed_integral(brep, face, antiderivative)?;
+    let area = match antiderivative.modulus() {
+        Some(m) => signed - m * whole_surfaces(signed, m),
+        None => signed.abs(),
+    };
+    area.is_finite().then_some(area)
+}
+
+/// How many whole closed surfaces of area `m` the signed integral
+/// `signed` holds past the face's area, which lies in `(0, m]`.
+fn whole_surfaces(signed: f64, m: f64) -> f64 {
+    let k = (signed / m).floor();
+    if signed - k * m < 1e-12 * m {
+        k - 1.0
+    } else {
+        k
+    }
+}
+
+/// `∬ (p − c) · ν dA` over a sphere, cylinder, cone or torus face, less
+/// the part the face's vector area states: `ν` the normal away from the
+/// axis (from the tube's core circle), `c` the centre, the axis's origin
+/// or the apex, and only the offset along `ν` counted. A sphere and a
+/// cylinder give their radius times the area, a cone nothing, a torus
+/// `∬ (r + R·cos v) dA`. `None` as [`boundary_integral_area`].
+pub(crate) fn radial_moment(brep: &BRep, face: FaceHandle) -> Option<f64> {
+    let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
+    match *surface {
+        SurfaceGeometry::Sphere { radius, .. } | SurfaceGeometry::Cylinder { radius, .. } => {
+            Some(radius * crate::face::face_area(brep, face).ok()?)
+        }
+        SurfaceGeometry::Cone { .. } => Some(0.0),
+        SurfaceGeometry::Torus {
+            major_radius,
+            minor_radius,
+            ..
+        } => {
+            // The moment's density changes sign inside the ring: which
+            // whole tori it holds is the area's to say.
+            let area = Antiderivative::of(surface)?;
+            let moment = Antiderivative::TorusMoment(major_radius, minor_radius);
+            let extra = whole_surfaces(signed_integral(brep, face, area)?, area.modulus()?);
+            let value = signed_integral(brep, face, moment)? - extra * moment.modulus()?;
+            value.is_finite().then_some(value)
+        }
+        _ => None,
+    }
+}
+
+/// `−∮ G(v) du` over the face's loops with the sign of its winding flag:
+/// `∬ g(v) du dv` over the face, modulo the closed surface's.
+fn signed_integral(brep: &BRep, face: FaceHandle, antiderivative: Antiderivative) -> Option<f64> {
     let f = brep.faces.get(face)?;
     let surface = f.surface.as_ref()?;
-    let antiderivative = Antiderivative::of(&surface.geometry)?;
     let g = |v: f64| antiderivative.at(v);
     // The chart's periods and lifts, from the chart service.
     let descriptor = ChartDescriptor::of(&surface.geometry, &Tolerance::default());
@@ -360,15 +428,7 @@ pub(crate) fn boundary_integral_area(brep: &BRep, face: FaceHandle) -> Option<f6
     }
     // The kernel flag: loops run counter-clockwise in the chart when
     // set, so the integral is the area's own sign.
-    let signed = if surface.orientation { total } else { -total };
-    let area = match antiderivative.modulus() {
-        Some(m) => {
-            let a = signed.rem_euclid(m);
-            if a < 1e-12 * m { m } else { a }
-        }
-        None => signed.abs(),
-    };
-    area.is_finite().then_some(area)
+    Some(if surface.orientation { total } else { -total })
 }
 
 #[cfg(test)]

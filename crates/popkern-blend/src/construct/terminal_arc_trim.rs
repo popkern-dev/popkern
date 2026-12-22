@@ -344,7 +344,7 @@ fn repair_corner(
         .normalized()
         .zip(cyl.axis.normalized())
         .is_none_or(|(n, a)| n.cross(&a).length() > 1e-9);
-    let (new_corner, staged) = if oblique_cap || (sa - sb).abs() > pos_tol {
+    let (new_corner, mut staged) = if oblique_cap || (sa - sb).abs() > pos_tol {
         // Feet at different stations or an oblique cap: the section
         // is an ellipse (PK-530).
         super::terminal_arc_oblique::stage_oblique_end(
@@ -393,6 +393,15 @@ fn repair_corner(
         }
         (new_corner, staged)
     };
+    for stub in &mut staged {
+        stub.strip_pcurve = super::terminal_torus_section::image_on_strip(
+            brep,
+            c.strip_face,
+            &cyl,
+            &stub.strip_pcurve,
+            tolerance,
+        )?;
+    }
     brep.set_vertex_position(c.corner, new_corner);
     for stub in staged {
         brep.set_edge_curve(stub.edge, Some(stub.curve));

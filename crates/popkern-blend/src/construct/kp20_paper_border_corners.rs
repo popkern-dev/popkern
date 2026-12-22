@@ -29,6 +29,7 @@ use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
 use popkern_math::PortableMath;
 
+use crate::construct::corner_bands::CornerSize;
 use crate::fillet_surface::FilletSurfaceResult;
 
 /// Corner between `order[k]` and `order[k + 1]` for every k, as
@@ -252,9 +253,14 @@ fn strips_normal_disagreement(
     use popkern_core::geometry::uv_projection::project_point_to_uv;
     let mut normals = Vec::with_capacity(2);
     for fillet in [fa, fb] {
+        let (rail_1, rail_2) = (&fillet.trim_curve_1, &fillet.trim_curve_2);
+        let across = CornerSize::of_chord(
+            &rail_1.point_at(rail_1.parameter_range().0),
+            &rail_2.point_at(rail_2.parameter_range().0),
+        );
         let (u, v) = project_point_to_uv(&fillet.surface, &p)?;
         let on_surface = fillet.surface.point_at(u, v);
-        if on_surface.distance_to(&p) > 1.0e-3 {
+        if on_surface.distance_to(&p) > across.band(1.0e-3) {
             return None;
         }
         normals.push(fillet.surface.normal_at(u, v).normalized()?);

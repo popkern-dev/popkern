@@ -46,17 +46,21 @@ pub(super) fn pair_clearly_separated(
     clearance: f64,
 ) -> bool {
     type Box2 = ((f64, f64), (f64, f64));
-    let mut stack: Vec<(Box2, Box2, usize)> = vec![((ua, va), (ub, vb), 0)];
+    // A patch with its box: a split samples only the halves.
+    type Boxed = (Box2, Aabb);
+    let (Some(aab), Some(bab)) = (
+        sample_aabb(surface_a, (ua, va)),
+        sample_aabb(surface_b, (ub, vb)),
+    ) else {
+        return false;
+    };
+    let mut stack: Vec<(Boxed, Boxed, usize)> = vec![(((ua, va), aab), ((ub, vb), bab), 0)];
     let mut examined = 0usize;
-    while let Some((ba, bb, depth)) = stack.pop() {
+    while let Some(((ba, aab), (bb, bab), depth)) = stack.pop() {
         examined += 1;
         if examined >= MAX_BOXES {
             return false;
         }
-        let (Some(aab), Some(bab)) = (sample_aabb(surface_a, ba), sample_aabb(surface_b, bb))
-        else {
-            return false;
-        };
         if aabb_gap(&aab, &bab) > clearance {
             continue; // this pair is certified apart
         }
@@ -68,11 +72,17 @@ pub(super) fn pair_clearly_separated(
         let b_size = aabb_diag(&bab);
         if a_size >= b_size {
             for half in split_box(ba) {
-                stack.push((half, bb, depth + 1));
+                let Some(boxed) = sample_aabb(surface_a, half) else {
+                    return false;
+                };
+                stack.push(((half, boxed), (bb, bab.clone()), depth + 1));
             }
         } else {
             for half in split_box(bb) {
-                stack.push((ba, half, depth + 1));
+                let Some(boxed) = sample_aabb(surface_b, half) else {
+                    return false;
+                };
+                stack.push(((ba, aab.clone()), (half, boxed), depth + 1));
             }
         }
     }
@@ -95,12 +105,12 @@ pub(super) fn sample_aabb(
     ((u0, u1), (v0, v1)): ((f64, f64), (f64, f64)),
 ) -> Option<Aabb> {
     const N: usize = 3;
-    let mut points = Vec::with_capacity((N + 1) * (N + 1));
+    let mut points = [Point3::new(0.0, 0.0, 0.0); (N + 1) * (N + 1)];
     for i in 0..=N {
         for j in 0..=N {
             let u = u0 + (u1 - u0) * (i as f64) / N as f64;
             let v = v0 + (v1 - v0) * (j as f64) / N as f64;
-            points.push(surface.point_at(u, v));
+            points[i * (N + 1) + j] = surface.point_at(u, v);
         }
     }
     let mut max_gap: f64 = 0.0;

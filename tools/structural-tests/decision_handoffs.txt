@@ -27,9 +27,9 @@ crates/popkern-analysis/src/linalg/sparse.rs 1 emits-nothing sparse linear algeb
 crates/popkern-analysis/src/linalg/sparse_mul.rs 1 emits-nothing sparse linear algebra; the analysis solver does not depend on core
 crates/popkern-analysis/src/parallel.rs 1 emits-nothing the analysis solver's map; it does not depend on core
 crates/popkern-blend/src/blend_continuity_certification.rs 1 emits-nothing interval certification of seams, no catalogued decision
-crates/popkern-blend/src/construct/blend_insert_setback_fit_groups.rs 1 emits-nothing setback cap fitting, numeric only
+crates/popkern-blend/src/construct/blend_insert_setback_fit_groups.rs 1 captures a fit attempt commits and checks its cap
 crates/popkern-blend/src/construct/setback_cap_presolve.rs 1 emits-nothing setback cap presolve, numeric only
-crates/popkern-blend/src/construct/setback_fan_commit.rs 1 emits-nothing setback fan evaluation, numeric only
+crates/popkern-blend/src/construct/setback_fan_commit.rs 1 captures the fold test intersects a piece with itself
 crates/popkern-blend/src/construct/setback_fit_certify.rs 1 emits-nothing fit certification, numeric only
 crates/popkern-blend/src/construct/strip_rail_coparameterization.rs 1 emits-nothing rail coparameterisation, numeric only
 crates/popkern-cli/src/film_browser.rs 1 emits-nothing application server thread

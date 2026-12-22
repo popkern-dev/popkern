@@ -90,6 +90,7 @@ mod setback_rim_reconcile;
 mod setback_shared_net_unify;
 #[path = "setback_trim_pcurve.rs"]
 mod setback_trim_pcurve;
+use crate::construct::corner_bands::CornerSize;
 pub(crate) use boundary_ring::{RingSide, carve_ring_sides, try_boundary_ring_carve};
 use setback_arc_crossings::arc_boundary_crossings;
 
@@ -334,6 +335,7 @@ fn surgery_inner(
         // to 1.2e-3) pack distinct crossing points inside the reuse
         // band and the stolen vertex then fails downstream wiring
         // ("vertex not on face loop").
+        let arc_size = CornerSize::of_curve(&arcs[k].section_curve());
         let split_or_reuse = |brep: &mut BRep, edge, point: Point3, which: &str| {
             let mut nearest_on_loop: Option<(f64, VertexHandle)> = None;
             if let Ok(hes) = face_loop_half_edges(brep, fillet_faces[k]) {
@@ -348,7 +350,7 @@ fn surgery_inner(
                 }
             }
             if let Some((d, v)) = nearest_on_loop
-                && d < 1.0e-3
+                && d < arc_size.band(1.0e-3)
             {
                 return Ok(v);
             }
@@ -780,7 +782,9 @@ fn build_cap_face_fan(
     // reconciled neighbour (PK-094: fan seam g1 1.1e-1 ramp along
     // one seam). Spoke seams stay excluded by orders of magnitude —
     // their off-loop distance is half the loop diameter.
-    let rim_off_loop_allowance = 2.0e-3_f64.max(2.0 * report.max_strip_movement);
+    let rim_off_loop_allowance = CornerSize::of_fan(&patches)
+        .band(2.0e-3)
+        .max(2.0 * report.max_strip_movement);
     // The fan as built, before the rim passes: the spoke re-reconcile
     // reads each spoke's G1 relation from it (PK-582).
     let pre_rim = patches.clone();
@@ -1113,12 +1117,13 @@ pub(super) fn author_setback_pcurves(
                     ((1.0, 0.0), grid[9][0]),
                     ((1.0, 1.0), grid[9][9]),
                 ];
+                let corner_match = CornerSize::of_cap(corners.map(|(_, c)| c)).band(1.0e-3);
                 let match_corner = |p: popkern_core::geometry::Point3| {
                     corners
                         .iter()
                         .map(|(uv, c)| (*uv, p.distance_to(c)))
                         .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
-                        .filter(|(_, d)| *d <= 1.0e-3)
+                        .filter(|(_, d)| *d <= corner_match)
                         .map(|(uv, _)| uv)
                 };
                 let he_data = &brep.half_edges[he];
@@ -1321,9 +1326,16 @@ fn split_blend_boundary_at(
     face: FaceHandle,
     point: Point3,
 ) -> Result<VertexHandle, String> {
-    for he in face_loop_half_edges(brep, face)? {
+    let loop_edges = face_loop_half_edges(brep, face)?;
+    let size = CornerSize::of_cap(
+        loop_edges
+            .iter()
+            .map(|&he| brep.vertices[brep.half_edges[he].origin].position),
+    );
+    let off_boundary = size.band(5.0e-3);
+    for &he in &loop_edges {
         let v = brep.half_edges[he].origin;
-        if brep.vertices[v].position.distance_to(&point) < 1.0e-4 {
+        if brep.vertices[v].position.distance_to(&point) < size.band(1.0e-4) {
             return Ok(v);
         }
     }
@@ -1343,7 +1355,7 @@ fn split_blend_boundary_at(
     // and the topology boundary disagree by band-reparameterization
     // noise plus the trim-crossing anchor shift (PK-095), ~1e-3; the
     // split lands on the topology's own curve either way.
-    if d > 5.0e-3 {
+    if d > off_boundary {
         return Err(format!("rim split point {d:.3e} off the boundary"));
     }
     // The generic-NURBS splitter lacks point inversion; compute the
@@ -1379,7 +1391,7 @@ fn split_blend_boundary_at(
     // sub-cubics by the band-reparameterization noise (~1e-4); the
     // split vertex lands on the topology's own curve at the nearest
     // parameter, which is the consistent choice.
-    if t_dist > 5.0e-3 {
+    if t_dist > off_boundary {
         return Err(format!("rim split projection residual {t_dist:.3e}"));
     }
     // split_edge takes the normalized fraction along the edge's

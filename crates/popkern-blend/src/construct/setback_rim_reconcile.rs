@@ -12,7 +12,7 @@ use super::bezier9_eval;
 
 /// Project the rim-side boundary rows of the bi-9 cap pieces onto the
 /// fillet sweeps (see call site). A grid side is a rim side when every
-/// sampled point lies within `RIM_NEAR` of some fillet surface; the
+/// sampled point lies within `rim_near` of some fillet surface; the
 /// projection deltas are applied to the boundary row and, in parallel,
 /// to the two rows behind it. Deltas at shared corners are computed
 /// from identical input points, so adjacent pieces stay sewn.
@@ -25,7 +25,7 @@ pub(super) fn reconcile_cap_rim_to_sweeps(
 ) {
     use popkern_core::geometry::gregory::GregoryPatch;
     use popkern_core::geometry::uv_projection::project_point_to_uv;
-    const RIM_NEAR: f64 = 2.0e-3;
+    let near = super::setback_corner_dual_jet::rim_near(patches);
 
     // The rim's neighbors are the sweeps along the arcs AND the
     // lateral planes along the corner segments (past the trim
@@ -54,7 +54,7 @@ pub(super) fn reconcile_cap_rim_to_sweeps(
                 best = Some((idx, d, q));
             }
         }
-        best.filter(|(_, d, _)| *d < RIM_NEAR)
+        best.filter(|(_, d, _)| *d < near)
     };
     // Continuation projection: keep the previous sample's surface
     // while it stays near; switch only when it drifts (the genuine
@@ -66,7 +66,7 @@ pub(super) fn reconcile_cap_rim_to_sweeps(
         for &p in pts {
             let pick = match current {
                 Some(idx) => match project_on(idx, p) {
-                    Some((d, q)) if d < RIM_NEAR => Some((idx, d, q)),
+                    Some((d, q)) if d < near => Some((idx, d, q)),
                     _ => project_best(p),
                 },
                 None => project_best(p),
@@ -117,7 +117,7 @@ pub(super) fn reconcile_cap_rim_to_sweeps(
                 .iter()
                 .map(|&p| distance_to_polylines(p, border_loop))
                 .fold(0.0_f64, f64::max);
-            if worst_off_loop > rim_off_loop_allowance.max(RIM_NEAR) {
+            if worst_off_loop > rim_off_loop_allowance.max(near) {
                 if probe {
                     eprintln!(
                         "  [rim-gate] patch {patch_index} side {side}: near sweeps but \

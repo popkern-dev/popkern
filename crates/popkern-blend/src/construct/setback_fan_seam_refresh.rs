@@ -242,7 +242,7 @@ fn normal_curvature_at_step(
 /// octagon8_mixed's whole patch size, and wrong-row rewrites tore
 /// the fan to g0 = 2.8.
 fn staleness_band(chord: f64) -> f64 {
-    (0.2 * chord).max(1.0e-4)
+    (0.2 * chord).max(10.0 * popkern_core::resolution::linear())
 }
 
 /// Rewrite every cap-cap edge curve from the shared boundary row of

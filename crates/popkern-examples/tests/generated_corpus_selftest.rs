@@ -6,6 +6,7 @@
 #[path = "generated_corpus/mod.rs"]
 mod generated_corpus;
 
+use generated_corpus::cells::LARGE_SCALE;
 use generated_corpus::judge::judge;
 use generated_corpus::operand::{KINDS, Kind, operand};
 use generated_corpus::scene::{Cell, Config, Rung, draw, place};
@@ -224,4 +225,32 @@ fn a_cut_beside_the_contact_is_a_second_approach() {
         r#"{"cell":{"a":"C","b":"S","config":"E"},"seed":1,"index":10090001,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.058046561142033076,-0.50112185324693,-0.863427753166382,-2.1009018071700494],[0.949703631397759,0.29431383066978906,-0.10696906836269982,-0.011375950941846073],[0.30772326731902067,-0.8137912860646992,0.49300114956830443,-0.8894040325720736],[0.0,0.0,0.0,1.0]],"scene":[[0.00036558766856194225,-0.0006564798301129914,0.000659833228361729,-0.0024824205816129557],[0.0003307446722773565,0.0007542650734362657,0.0005671791258097647,0.0010776780562565813],[-0.000870030814601177,0.000010882630610417833,0.0004928772159426825,0.002447027363055602],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.0,"rung":{"offset":0.0,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[-0.003804025735236537,-0.00008897301838473601,0.002937703043387962],"curve":[],"curve_closed":false,"third":null}"#,
     );
     assert!(generated_corpus::scene_check::check_exact(&touch).is_ok());
+}
+
+/// The large rung is drawn, and in the size box, over every kind but the
+/// blended ones (whose operands take minutes to build and are no larger):
+/// at a thousand, every draw was refused and counted as a reject.
+#[test]
+fn the_large_rung_draws_scenes_that_fit_the_size_box() {
+    let kinds: Vec<Kind> = KINDS
+        .into_iter()
+        .filter(|k| !matches!(k, Kind::L | Kind::G))
+        .collect();
+    let rung = Rung {
+        scale: LARGE_SCALE,
+        ..Rung::FREE
+    };
+    for a in kinds {
+        for config in [Config::D, Config::E] {
+            let cell = Cell {
+                a,
+                b: Kind::S,
+                config,
+            };
+            let scene = (0..24)
+                .find_map(|index| draw(cell, 1, index, rung).ok())
+                .unwrap_or_else(|| panic!("{} drew nothing large", cell.name()));
+            assert!(scene.box_exponent() <= 0, "{}", cell.name());
+        }
+    }
 }

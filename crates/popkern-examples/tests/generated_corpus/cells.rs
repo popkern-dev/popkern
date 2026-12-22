@@ -58,6 +58,12 @@ fn touching(config: Config) -> bool {
     matches!(config, Config::E | Config::I | Config::V | Config::K)
 }
 
+/// The large rung: a scene's operands (some units across, moved up to
+/// three along each axis) scaled to nearly fill the size box. It was a
+/// thousand until the box refused every such draw (FD3 S7: the refusals
+/// were counted as rejected draws, and the corpus had no large scene).
+pub const LARGE_SCALE: f64 = 16.0;
+
 /// The deterministic ladder of a cell (design §5).
 pub fn ladder(cell: Cell) -> Vec<Rung> {
     let tol = Tolerance::default().linear();
@@ -70,7 +76,7 @@ pub fn ladder(cell: Cell) -> Vec<Rung> {
             });
         }
     }
-    for s in [1e-3, 1e3] {
+    for s in [1e-3, LARGE_SCALE] {
         out.push(Rung {
             scale: s,
             ..Rung::FREE
@@ -158,7 +164,7 @@ pub fn random_rung(cell: Cell, k: u64) -> Rung {
     } else {
         0.0
     };
-    let scale = [1.0, 1.0, 1.0, 1e-3, 1e3][rng.below(5)];
+    let scale = [1.0, 1.0, 1.0, 1e-3, LARGE_SCALE][rng.below(5)];
     Rung {
         offset,
         scale,
@@ -185,6 +191,9 @@ pub struct CellRun {
     pub failed: Vec<Judged>,
     pub worst_rel: f64,
     pub reject_reasons: Vec<String>,
+    /// Draws that panicked: a generator or kernel defect, never a
+    /// geometric reject.
+    pub panicked: usize,
 }
 
 /// Draw a rung's scene, retrying rejected draws (counted) up to `tries`.
@@ -203,6 +212,7 @@ fn draw_retrying(
             // A panic placing a scene is a generator or operand-mesh
             // defect: recorded with the rejects, and the rung abandoned.
             run.rejected += 1;
+            run.panicked += 1;
             run.reject_reasons.push("panic while drawing".to_string());
             return None;
         };

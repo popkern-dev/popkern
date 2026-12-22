@@ -198,15 +198,15 @@ pub(crate) fn quadrature_face_volumes(
             };
             return (fm.face, term);
         }
-        // A sphere, cylinder or cone face the mesh misread takes its
-        // exact term (`body_quadrature_analytic`).
+        // A sphere, cylinder, cone or torus face takes its exact term
+        // (`body_quadrature_analytic`).
         let exact = brep
             .faces
             .get(fm.face)
             .and_then(|f| f.surface.as_ref())
             .and_then(|sof| {
-                let mesh_area = || face_quadrature(brep, fm, surface, gate, Integrand::Area);
-                analytic::misread_face_term(brep, fm, sof, &mesh_area)
+                analytic::exact_face_term(brep, fm, sof)
+                    .or_else(|| trimmed_nurbs_term(brep, fm, &sof.geometry))
             });
         let term =
             exact.unwrap_or_else(|| face_quadrature(brep, fm, surface, gate, Integrand::Volume));
@@ -219,6 +219,27 @@ pub(crate) fn quadrature_face_volumes(
     }
     #[cfg(not(feature = "parallel"))]
     mesh.face_meshes.iter().map(term_of).collect()
+}
+
+/// Largest share of a face's facet area by which its area over its
+/// trims may differ from it: the measuring chord leaves a thousandth, and
+/// past a fiftieth the trims bound another region of the chart.
+const REGION_AGREEMENT: f64 = 0.02;
+
+/// A trimmed NURBS face's term over its trims
+/// ([`crate::face_green::trim_integrals`]), turned out of the body by the
+/// mesh. `None` where they do not read, or their area is not the mesh's.
+fn trimmed_nurbs_term(
+    brep: &popkern_core::topology::BRep,
+    fm: &popkern_mesh::FaceMesh,
+    surface: &SurfaceGeometry,
+) -> Option<f64> {
+    let exact = crate::face_green::trim_integrals(brep, fm.face)?;
+    let facets = facet_magnitude(fm, Integrand::Area);
+    if (exact.area - facets).abs() > REGION_AGREEMENT * facets {
+        return None;
+    }
+    Some(face_winding(surface, fm)? * exact.divergence)
 }
 
 /// `kind` over one face's mesh triangles, each on the exact `surface`

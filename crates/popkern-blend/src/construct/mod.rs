@@ -81,6 +81,7 @@ pub(crate) use post_pipeline::determinism_trace_mod::trace_trim_endpoints as pos
 pub(crate) mod bevel_end_absorb;
 pub(crate) mod bevel_growth;
 pub(crate) mod bevel_pair_corner;
+pub(crate) mod corner_bands;
 pub(crate) mod mitre_apex_corner;
 pub(crate) mod mitre_apex_scaffold;
 pub(crate) mod mitre_apex_tree;

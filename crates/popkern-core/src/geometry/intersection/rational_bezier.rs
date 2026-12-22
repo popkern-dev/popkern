@@ -293,47 +293,48 @@ pub(crate) fn clip_against_fat_line(
     Some((result_min, result_max))
 }
 
-/// Compute the normal direction for the fat line.
+/// The fat line's unit normal: square to the line, in the plane it spans
+/// with the control point standing farthest off it. Heights are read
+/// against the points' own reach, never an absolute length: a product of
+/// three lengths under 1e-30 took the plane's normal instead for segments
+/// some micrometres long, every distance then read zero, nothing clipped,
+/// and a record passing 6e-6 beside a 5 mm trim circle spent the whole
+/// node budget on each of its spans.
 pub(crate) fn compute_fat_line_normal(
     line_dir: &crate::geometry::Vec3,
     a_points: &[Point3],
     b_points: &[Point3],
 ) -> Option<crate::geometry::Vec3> {
     let a_first = a_points[0];
+    let line_len = line_dir.length();
+    if line_len <= 0.0 || !line_len.is_finite() {
+        return None;
+    }
+    let along = *line_dir * (1.0 / line_len);
 
-    let mut best_cross = crate::geometry::Vec3::zero();
-    let mut best_cross_len_sq = 0.0_f64;
-
-    for points in [a_points, b_points] {
-        for &p in points {
-            let v = p - a_first;
-            let c = line_dir.cross(&v);
-            let len_sq = c.length_squared();
-            if len_sq > best_cross_len_sq {
-                best_cross = c;
-                best_cross_len_sq = len_sq;
-            }
+    let mut best = crate::geometry::Vec3::zero();
+    let (mut height, mut reach) = (0.0_f64, line_len);
+    for &p in a_points.iter().chain(b_points) {
+        let v = p - a_first;
+        let c = along.cross(&v);
+        reach = reach.max(v.length());
+        if c.length() > height {
+            (best, height) = (c, c.length());
         }
     }
 
-    if best_cross_len_sq < 1e-30 {
-        let candidates = [
+    // Every point on the line to rounding: any normal will do.
+    if height <= f64::EPSILON * reach {
+        let axes = [
             crate::geometry::Vec3::new(1.0, 0.0, 0.0),
             crate::geometry::Vec3::new(0.0, 1.0, 0.0),
             crate::geometry::Vec3::new(0.0, 0.0, 1.0),
         ];
-        for c in &candidates {
-            let cross = line_dir.cross(c);
-            if cross.length_squared() > 1e-20 {
-                return cross.normalized();
-            }
-        }
-        return None;
+        return axes
+            .iter()
+            .map(|axis| along.cross(axis))
+            .find(|c| c.length_squared() > 1e-20)
+            .and_then(|c| c.normalized());
     }
-
-    let normal = line_dir.cross(&best_cross);
-    if normal.length_squared() < 1e-30 {
-        return best_cross.normalized();
-    }
-    normal.normalized()
+    along.cross(&(best * (1.0 / height))).normalized()
 }

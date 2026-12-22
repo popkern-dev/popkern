@@ -17,13 +17,28 @@
 //! ms, rod 256 ms → 7 ms, bracket 53 ms → 10 ms, filleted cube 216 ms
 //! → 57 ms.
 
+use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{
     corpus, filleted_cube, l_bracket, sphere_capped_rod, wavy_plate,
 };
 use popkern_shell::thicken::thicken;
 use popkern_shell::{ShellDirection, ShellOptions, max_safe_offset};
 use std::time::{Duration, Instant};
+
+/// The size these parts are built at, in metres per drawn unit: a unit
+/// cube is a centimetre. At the kernel's fixed resolution a part a metre
+/// across asks a hundred times an everyday part's relative accuracy, and
+/// its time measures that (PK-1423); every baseline here was taken at a
+/// million resolutions to the unit, as a centimetre is.
+const PART: f64 = 0.01;
+
+/// `body`, drawn in units, at [`PART`].
+fn sized(body: BRep) -> BRep {
+    body.transform(&Transform3::scale_uniform(PART))
+        .expect("a similarity")
+}
 
 fn tol() -> Tolerance {
     Tolerance::default()
@@ -104,12 +119,12 @@ fn plane_only_cube_shell_within_budget() {
     if debug_skip("plane-only cube shell") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
+    let cube = sized(BRep::unit_cube().expect("cube"));
     let top = cube.faces.keys().next().expect("cube has faces");
     let measured = best_of(5, || {
         let r = popkern_shell::shell(
             &cube,
-            0.05,
+            0.05 * PART,
             ShellDirection::Inward,
             &[top],
             &[],
@@ -134,8 +149,8 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
     if debug_skip("plane-dominant ratio") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
-    let lb = l_bracket().expect("fixture builds");
+    let cube = sized(BRep::unit_cube().expect("cube"));
+    let lb = sized(l_bracket().expect("fixture builds").brep);
     // Both sides run in ONE dedicated single-thread pool: the gate
     // bounds algorithmic cost, and thicken's rayon fan-out otherwise
     // loses a different share of its speedup per fixture under machine
@@ -148,13 +163,13 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
         median_pair_ratio(
             21,
             || {
-                let r = thicken(&cube, 0.02, &ShellOptions::default()).expect("serves");
+                let r = thicken(&cube, 0.02 * PART, &ShellOptions::default()).expect("serves");
                 // Minkowski-rounded outer skin: 6 planes each side, 12 arc
                 // strips, 8 octant corners.
                 assert_eq!(r.brep.faces.len(), 32, "wall body");
             },
             || {
-                let r = thicken(&lb.brep, 0.02, &ShellOptions::default()).expect("serves");
+                let r = thicken(&lb, 0.02 * PART, &ShellOptions::default()).expect("serves");
                 assert!(r.brep.validate().is_ok());
             },
         )
@@ -176,8 +191,9 @@ fn filleted_cube_thicken_within_budget() {
         return;
     }
     let f = filleted_cube(tol()).expect("fixture builds");
+    let body = sized(f.brep);
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
+        let r = thicken(&body, 0.02 * PART, &ShellOptions::default()).expect("serves");
         assert_eq!(r.brep.faces.len(), 2 * f.expected_faces, "wall body");
     });
     // Measured 57 ms best-of-3 release (2026-08-27) × 5 ≈ 285 ms.
@@ -189,9 +205,9 @@ fn wavy_plate_thicken_within_budget() {
     if debug_skip("wavy-plate thicken") {
         return;
     }
-    let f = wavy_plate().expect("fixture builds");
+    let body = sized(wavy_plate().expect("fixture builds").brep);
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
+        let r = thicken(&body, 0.02 * PART, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
         assert!(
             r.warnings.iter().any(|w| matches!(
@@ -215,9 +231,9 @@ fn sphere_capped_rod_thicken_within_budget() {
     if debug_skip("sphere-capped-rod thicken") {
         return;
     }
-    let f = sphere_capped_rod().expect("fixture builds");
+    let body = sized(sphere_capped_rod().expect("fixture builds").brep);
     let measured = best_of(5, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
+        let r = thicken(&body, 0.02 * PART, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
     });
     // Measured 7 ms best-of-5 release (2026-08-27; was 256 ms — the
@@ -231,7 +247,10 @@ fn max_safe_offset_corpus_within_budget() {
     if debug_skip("max_safe_offset corpus sweep") {
         return;
     }
-    let fixtures = corpus(tol()).expect("corpus builds");
+    let mut fixtures = corpus(tol()).expect("corpus builds");
+    for f in &mut fixtures {
+        f.brep = sized(f.brep.clone());
+    }
     let measured = best_of(3, || {
         for f in &fixtures {
             for dir in [ShellDirection::Inward, ShellDirection::Outward] {

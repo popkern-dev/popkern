@@ -17,6 +17,7 @@ pub mod judge_policies;
 pub mod k_templates;
 pub mod known;
 pub mod measure;
+pub mod mesh_side;
 pub mod minimize;
 pub mod occ;
 pub mod operand;

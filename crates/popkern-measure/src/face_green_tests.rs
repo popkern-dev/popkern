@@ -126,6 +126,53 @@ fn torus_bands_measure_their_winding_loops() {
     );
 }
 
+/// The radial moment `∬ (r + R·cos v) dA` of a band round the ring's
+/// outside, of its inner half (where the density changes sign), of a band
+/// across the tube on any branch, and of the whole torus, whose third is
+/// its volume: the area says how many whole tori the integral holds.
+#[test]
+fn torus_faces_measure_their_radial_moment() {
+    use std::f64::consts::TAU;
+    let (r, big_r) = (0.3_f64, 1.0_f64);
+    let primitive = |v: f64| {
+        r * (1.5 * r * big_r * v
+            + (big_r * big_r + r * r) * v.psin()
+            + 0.25 * r * big_r * (2.0 * v).psin())
+    };
+    let whole = 1.5 * TAU * TAU * r * r * big_r;
+    for (c, d) in [(0.4, 2.9), (0.5 * PI, 1.5 * PI), (2.9, 3.4)] {
+        let (body, face) = torus_band([
+            Pcurve::linear((0.0, c), (TAU, c), 0.0, 1.0),
+            Pcurve::linear((TAU, d), (0.0, d), 0.0, 1.0),
+        ]);
+        let got = radial_moment(&body, face).expect("moment");
+        let want = TAU * (primitive(d) - primitive(c));
+        assert!(
+            (got - want).abs() < 1e-12 * whole,
+            "v in [{c}, {d}]: {got} vs {want}"
+        );
+    }
+    for (a, b, lift) in [(1.0, 2.5, 0.0), (4.0, 7.0, 0.0), (-0.5, 0.8, -2.0)] {
+        let (body, face) = torus_band([
+            Pcurve::linear((b, lift), (b, lift + TAU), 0.0, 1.0),
+            Pcurve::linear((a, TAU - lift), (a, -lift), 0.0, 1.0),
+        ]);
+        let got = radial_moment(&body, face).expect("moment");
+        let want = whole * (b - a) / TAU;
+        assert!(
+            (got - want).abs() < 1e-12 * whole,
+            "u in [{a}, {b}]: {got} vs {want}"
+        );
+    }
+    let body = BRep::torus(big_r, r).expect("torus");
+    let got: f64 = body
+        .faces
+        .keys()
+        .map(|f| radial_moment(&body, f).expect("moment"))
+        .sum();
+    assert!((got - whole).abs() < 1e-12 * whole, "{got} vs {whole}");
+}
+
 /// Viviani's common of a ball of radius 10 (poles on z, as built) and
 /// a cylinder of radius 5 on x = 5, the ball first turned `turn` about
 /// z: the poles stay on the curve, the rims of both caps running

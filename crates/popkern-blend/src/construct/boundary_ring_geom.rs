@@ -3,16 +3,16 @@
 //! selection, and the on-surface postcondition. Split from
 //! `boundary_ring.rs` for the structural file budget.
 
-use super::boundary_ring::JUNCTION_ON_EDGE_BAND;
 use super::*;
 
 /// Find or create the junction vertex where `point` lands on `face`'s
-/// outer-loop boundary: reuse a loop vertex within the junction band,
+/// outer-loop boundary: reuse a loop vertex within the band `on_edge`,
 /// else split the containing edge at the point.
 pub(super) fn junction_vertex(
     brep: &mut BRep,
     face: FaceHandle,
     point: Point3,
+    on_edge: f64,
     tolerance: &Tolerance,
 ) -> Result<Option<VertexHandle>, String> {
     // Reuse: nearest existing loop vertex.
@@ -27,7 +27,7 @@ pub(super) fn junction_vertex(
         }
     }
     if let Some((d, v)) = nearest_vertex
-        && d <= JUNCTION_ON_EDGE_BAND
+        && d <= on_edge
     {
         return Ok(Some(v));
     }
@@ -78,7 +78,7 @@ pub(super) fn junction_vertex(
         }
     }
     let (d, t_foot, edge) = best.ok_or_else(|| "no curved boundary edge to split".to_string())?;
-    if d > JUNCTION_ON_EDGE_BAND {
+    if d > on_edge {
         if popkern_core::trace::trace_enabled("corner-carve") {
             for he in face_loop_half_edges(brep, face)? {
                 let hd = &brep.half_edges[he];

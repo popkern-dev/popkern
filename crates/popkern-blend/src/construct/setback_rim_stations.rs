@@ -12,7 +12,7 @@ use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{Point3, Vec3};
 
 use super::bezier9_eval;
-use super::setback_corner_dual_jet::{RIM_NEAR, row_for_side};
+use super::setback_corner_dual_jet::{rim_near, row_for_side};
 
 /// Stations per rim side.
 const M: usize = 33;
@@ -61,6 +61,7 @@ fn strip_normal_curvature(
     strips: &[SurfaceGeometry],
     p: &Point3,
     t_perp: Vec3,
+    near: f64,
 ) -> Option<(Vec3, f64)> {
     let mut best: Option<(f64, usize, (f64, f64))> = None;
     for (idx, sfc) in strips.iter().enumerate() {
@@ -68,7 +69,7 @@ fn strip_normal_curvature(
             continue;
         };
         let d = sfc.point_at(u, v).distance_to(p);
-        if d < RIM_NEAR && best.map(|(bd, _, _)| d < bd).unwrap_or(true) {
+        if d < near && best.map(|(bd, _, _)| d < bd).unwrap_or(true) {
             best = Some((d, idx, (u, v)));
         }
     }
@@ -118,6 +119,7 @@ pub(super) fn side_stations(
     strips: &[SurfaceGeometry],
     pi: usize,
     side: usize,
+    near: f64,
 ) -> Option<Vec<Station>> {
     let row0 = row_of(patches, pi, side, 0)?;
     let row1 = row_of(patches, pi, side, 1)?;
@@ -137,9 +139,9 @@ pub(super) fn side_stations(
         // (the first curvature call only fetches the normal; the
         // second measures in the true t_perp).
         let tang = b_u.normalized()?;
-        let (n_strip, _) = strip_normal_curvature(strips, &p0, tang)?;
+        let (n_strip, _) = strip_normal_curvature(strips, &p0, tang, near)?;
         let t_perp = n_strip.cross(&tang).normalized()?;
-        let (_, kappa_strip_perp) = strip_normal_curvature(strips, &p0, t_perp)?;
+        let (_, kappa_strip_perp) = strip_normal_curvature(strips, &p0, t_perp, near)?;
         // Cap curvature in t_perp from the patch jets: t_perp = a·B_u
         // + b·B_v in the tangent plane (least squares), then
         // II(t_perp) = a²·n·B_uu + 2ab·n·B_uv + b²·n·B_vv over
@@ -188,6 +190,7 @@ pub(super) fn side_support(
     candidates: &[SurfaceGeometry],
     strip_count: usize,
     row0: &[Point3; 10],
+    near: f64,
 ) -> Option<usize> {
     let worst = |sfc: &SurfaceGeometry| -> f64 {
         (0..=16)
@@ -215,7 +218,7 @@ pub(super) fn side_support(
     {
         return Some(i);
     }
-    best(false).filter(|(d, _)| *d < RIM_NEAR).map(|(_, i)| i)
+    best(false).filter(|(d, _)| *d < near).map(|(_, i)| i)
 }
 
 /// Rotate every rim side's END TANGENTS into its support's tangent
@@ -239,12 +242,13 @@ pub(super) fn align_rim_end_tangents(
     sides: &[(usize, usize)],
 ) -> f64 {
     use super::setback_corner_dual_jet::coord_for;
+    let near = rim_near(patches);
     let mut worst = 0.0f64;
     for &(pi, side) in sides {
         let Some(row0) = row_of(patches, pi, side, 0) else {
             continue;
         };
-        let Some(support) = side_support(candidates, strip_count, &row0) else {
+        let Some(support) = side_support(candidates, strip_count, &row0, near) else {
             continue;
         };
         let sfc = &candidates[support];

@@ -10,6 +10,7 @@ use popkern_core::geometry::variational_cap::VariationalCap;
 use popkern_core::geometry::{CurveGeometry, CurveOnEdge, NurbsSurface, SurfaceOnFace};
 
 use super::*;
+use crate::construct::corner_bands::CornerSize;
 
 /// Split the blend face into the fit's sectors; returns the sector
 /// faces in sector order.
@@ -151,7 +152,7 @@ pub(super) fn build_sector_faces(
             // A rim piece lies on one iso-curve (its corner end sits on
             // both): take the rim that carries both ends.
             let (rim, ta, tb, d) = rim_carrying(&rims, pa, pb);
-            if d > 1e-3 {
+            if d > CornerSize::of_curve(&rims[rim]).band(1e-3) {
                 return Err(format!(
                     "rim edge {d:.3e} off sector {s}'s rims (ends {pa:?}, {pb:?})"
                 ));

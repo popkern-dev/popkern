@@ -197,7 +197,7 @@ pub fn judge(scene: &Scene) -> Verdict {
 /// panic anywhere in the kernel is the scene's failure (oracle `panic`,
 /// the message as its detail), so one scene never loses its pair's report.
 pub fn judge_with(scene: &Scene, occ: bool) -> Verdict {
-    super::size_box::in_box(scene, || caught(|| judge_scene(scene, occ, true)))
+    super::size_box::in_box(scene, |scene| caught(|| judge_scene(scene, occ, true)))
 }
 
 /// [`judge`] for iteration replays: every operation and policy, without
@@ -205,7 +205,7 @@ pub fn judge_with(scene: &Scene, occ: bool) -> Verdict {
 /// in full).
 #[allow(dead_code)]
 pub fn judge_triage(scene: &Scene) -> Verdict {
-    super::size_box::in_box(scene, || caught(|| judge_scene(scene, false, false)))
+    super::size_box::in_box(scene, |scene| caught(|| judge_scene(scene, false, false)))
 }
 
 /// `judge` under `catch_unwind`: a panic becomes a `panic` failure.

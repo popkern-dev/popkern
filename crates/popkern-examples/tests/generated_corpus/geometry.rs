@@ -7,9 +7,8 @@ use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::BRep;
 use popkern_mesh::TriMesh;
 
-pub use super::distance::{
-    Grid, closest_approach, closest_approach_except, inside, polyline_distance,
-};
+pub use super::distance::{Grid, closest_approach, closest_approach_except, polyline_distance};
+pub use super::mesh_side::{MeshSide, inside};
 use super::rng::Rng;
 
 /// The tessellation's signed divergence volume.

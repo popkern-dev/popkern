@@ -30,6 +30,7 @@ use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{Point3, PortableMath, Vec3};
 
 use super::kp20_paper_border_extract::kp20_paper_border_from_fillet_setback;
+use crate::construct::corner_bands::CornerSize;
 use crate::fillet_surface::FilletSurfaceResult;
 
 /// Fraction of arc length used as the transversal derivative
@@ -173,9 +174,7 @@ pub fn try_pns_setback_candidate(
     let mut patches = cap.patches;
 
     // ---- shell gates: measure, reconcile, re-measure ---------------------
-    // Neighbor union for projection: the sweeps plus each corner's
-    // tangent plane (origin at the corner, normal from the adjacent
-    // arc tangents).
+    // Projection targets: the sweeps, and each corner's tangent plane.
     let corner_planes: Vec<(Point3, Vec3)> = (0..n)
         .filter_map(|k| {
             let prev = &arcs[(k + n - 1) % n];
@@ -187,6 +186,7 @@ pub fn try_pns_setback_candidate(
             (len > 1e-12).then(|| (bezier3_eval(&arc.cubic, 0.0), normal * (1.0 / len)))
         })
         .collect();
+    let near = CornerSize::of_cap(corner_planes.iter().map(|c| c.0)).band(5.0e-3);
     let project = |p: Point3| -> Option<Point3> {
         let mut best: Option<(f64, Point3)> = None;
         for fsr in fillet_surfaces {
@@ -206,7 +206,7 @@ pub fn try_pns_setback_candidate(
                 best = Some((dd, q));
             }
         }
-        best.and_then(|(d, q)| (d < 5.0e-3).then_some(q))
+        best.and_then(|(d, q)| (d < near).then_some(q))
     };
 
     let g0_border_before = border_gap(&patches, &half_cubics);

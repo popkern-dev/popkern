@@ -94,6 +94,7 @@ pub(super) fn refit_rim_bands(
     strip_count: usize,
     sides: &[(usize, usize)],
 ) -> RimBandRefit {
+    let near = super::setback_corner_dual_jet::rim_near(patches);
     let mut report = RimBandRefit::default();
     let mut refit: Vec<RefitSide> = Vec::new();
     let mut next = 0usize;
@@ -101,7 +102,7 @@ pub(super) fn refit_rim_bands(
         let Some(row0) = row_for_side(patches, patch, side, 0) else {
             continue;
         };
-        let Some(support) = side_support(candidates, strip_count, &row0) else {
+        let Some(support) = side_support(candidates, strip_count, &row0, near) else {
             continue;
         };
         refit.push(RefitSide {

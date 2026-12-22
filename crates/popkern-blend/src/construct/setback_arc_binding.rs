@@ -4,6 +4,7 @@
 
 use super::setback_arc_crossings::arc_inside_trim_fraction;
 use super::*;
+use crate::construct::corner_bands::CornerSize;
 
 /// Face carrying the strip piece the setback arc lives on.
 ///
@@ -31,7 +32,7 @@ pub(super) fn find_fillet_face(
     // points once sat up to ~3e-3 off the strips). Same-band ties
     // (wall planes near tangency) are resolved by trim containment
     // then distance.
-    const ARC_ON_SURFACE_BAND: f64 = 5.0e-3;
+    let arc_on_surface = CornerSize::of_curve(arc).band(5.0e-3);
     let arc_eval: &dyn CurveEval = &popkern_core::geometry::CurveGeometry::Nurbs(arc.clone());
     let samples: Vec<Point3> = [0.25, 0.5, 0.75]
         .iter()
@@ -71,7 +72,7 @@ pub(super) fn find_fillet_face(
             .unwrap_or(f64::INFINITY);
             worst = worst.max(d);
         }
-        if worst >= ARC_ON_SURFACE_BAND {
+        if worst >= arc_on_surface {
             continue;
         }
         // Several faces can share the underlying surface (split strip

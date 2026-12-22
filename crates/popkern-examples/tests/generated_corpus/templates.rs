@@ -113,7 +113,9 @@ pub fn run_templates(seed: u64, random: usize) -> (Vec<(String, String)>, usize,
 }
 
 fn placement(rng: &mut Rng) -> (Transform3, f64) {
-    let scale = [1.0, 1.0, 1e-3, 1e3][rng.below(4)];
+    // The large placement keeps a body moved 50 along each axis in the
+    // size box.
+    let scale = [1.0, 1.0, 1e-3, 0.25 * super::cells::LARGE_SCALE][rng.below(4)];
     let axis = rng.direction();
     let turn = Transform3::rotation_around_axis(
         Point3::new(0.0, 0.0, 0.0),
