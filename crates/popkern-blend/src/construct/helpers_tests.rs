@@ -16,7 +16,7 @@ fn closed_fillet_edge_returns_diagnostic_error() {
     //
     // Here we just verify the unit cube case (open edge) still
     // works after the closed-edge guard was added.
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let edge_data = &cube.edges[edge];
     let he = &cube.half_edges[edge_data.half_edge];
@@ -48,7 +48,7 @@ fn closed_fillet_edge_returns_diagnostic_error() {
 
 #[test]
 fn split_perp_edges_on_cube() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
 
     // Find the two adjacent faces.
@@ -93,7 +93,7 @@ fn line_nurbs_produces_valid_curve() {
 
 #[test]
 fn estimate_radius_from_geometry_on_cube() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let edge_data = &cube.edges[edge];
     let he = &cube.half_edges[edge_data.half_edge];
@@ -115,7 +115,7 @@ fn estimate_radius_from_geometry_on_cube() {
 
 #[test]
 fn estimate_radius_invalid_edge() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::EdgeHandle::default();
     let trim = line_nurbs(&Point3::new(0.0, 0.0, 0.0), &Point3::new(1.0, 0.0, 0.0));
     let radius = estimate_radius_from_geometry(&cube, bogus, &trim);
@@ -127,7 +127,7 @@ fn estimate_radius_invalid_edge() {
 
 #[test]
 fn pcurve_for_face_on_cube() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let pt_a = Point3::new(0.2, 0.0, 0.0);
     let pt_b = Point3::new(0.8, 0.0, 0.0);
@@ -142,7 +142,7 @@ fn pcurve_for_face_on_cube() {
 
 #[test]
 fn pcurve_for_face_missing_face() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let bogus = popkern_core::topology::FaceHandle::default();
     let result = pcurve_for_face(
         &cube,
@@ -155,7 +155,7 @@ fn pcurve_for_face_missing_face() {
 
 #[test]
 fn pcurve_for_face_missing_surface() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     cube.faces[face].surface = None;
     let result = pcurve_for_face(
@@ -169,7 +169,7 @@ fn pcurve_for_face_missing_surface() {
 
 #[test]
 fn split_perp_edges_invalid_fillet_edge() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face_1 = cube.faces.keys().next().unwrap();
     let face_2 = cube.faces.keys().nth(1).unwrap();
     let bogus_edge = popkern_core::topology::EdgeHandle::default();

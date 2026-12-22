@@ -36,7 +36,7 @@ fn measure_deg3_vs_deg5(radii: &[f64; 3]) -> (f64, f64) {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -112,7 +112,7 @@ fn measure_deg3_vs_deg5(radii: &[f64; 3]) -> (f64, f64) {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let Ok(cubic_pipeline) = crate::fillet_edges(&cube, &specs, &cubic_opts, tol, None) else {
+    let Ok(cubic_pipeline) = crate::fillet_edges(&cube, &specs, &cubic_opts, None) else {
         return (0.0, 0.0);
     };
     let cubic_faces: Vec<_> = cubic_pipeline
@@ -131,7 +131,7 @@ fn measure_deg3_vs_deg5(radii: &[f64; 3]) -> (f64, f64) {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let Ok(deg5_pipeline) = crate::fillet_edges(&cube, &specs, &deg5_opts, tol, None) else {
+    let Ok(deg5_pipeline) = crate::fillet_edges(&cube, &specs, &deg5_opts, None) else {
         return (0.0, 0.0);
     };
     let deg5_faces: Vec<_> = deg5_pipeline

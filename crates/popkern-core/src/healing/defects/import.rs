@@ -93,12 +93,14 @@ pub fn check_lost_singularity_topology(brep: &BRep, out: &mut impl Extend<Qualit
 
         // The surface's singular points (poles, apexes), from the chart
         // service: any kind of surface, not a list of analytic ones.
-        let singular: Vec<crate::geometry::Point3> =
-            crate::geometry::chart::ChartDescriptor::of(&surface_on_face.geometry, &brep.tolerance)
-                .singular_rows
-                .iter()
-                .map(|r| r.point)
-                .collect();
+        let singular: Vec<crate::geometry::Point3> = crate::geometry::chart::ChartDescriptor::of(
+            &surface_on_face.geometry,
+            &Tolerance::default(),
+        )
+        .singular_rows
+        .iter()
+        .map(|r| r.point)
+        .collect();
         if singular.is_empty() {
             continue;
         }
@@ -110,7 +112,7 @@ pub fn check_lost_singularity_topology(brep: &BRep, out: &mut impl Extend<Qualit
         for point in &singular {
             let near_singular = positions
                 .iter()
-                .any(|p| p.distance_to(point) <= brep.tolerance.linear());
+                .any(|p| p.distance_to(point) <= Tolerance::default().linear());
             if near_singular && !has_zero_length_edge {
                 out.extend([QualityDefect::MissingSingularityEdge {
                     face: face_handle,
@@ -241,11 +243,7 @@ pub fn check_coordinate_artifacts(
 /// Detects NURBS curves and surfaces that have internal continuity
 /// breaks at knot boundaries, which may indicate conversion artifacts
 /// from rational-to-polynomial approximation or representation changes.
-pub fn check_representation_discontinuities(
-    brep: &BRep,
-    _tolerance: &Tolerance,
-    out: &mut impl Extend<QualityDefect>,
-) {
+pub fn check_representation_discontinuities(brep: &BRep, out: &mut impl Extend<QualityDefect>) {
     for (edge_handle, edge) in &brep.edges {
         if let Some(ref coe) = edge.curve
             && let CurveGeometry::Nurbs(nurbs) = &coe.geometry

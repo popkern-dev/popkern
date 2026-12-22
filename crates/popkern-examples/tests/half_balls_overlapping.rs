@@ -18,7 +18,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -27,18 +27,17 @@ fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
 }
 
 /// The half ball `z >= 0` and the half ball `x >= 0` (its sphere turned
 /// a quarter about y, so its poles lie on x), radius 5.
 fn half_balls(tol: Tolerance) -> (BRep, BRep) {
-    let ball = || BRep::sphere(5.0, tol).expect("ball");
+    let ball = || BRep::sphere(5.0).expect("ball");
     let top = boolean(
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0), tol),
-        tol,
         None,
     )
     .expect("top half");
@@ -52,20 +51,19 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0), tol),
-        tol,
         None,
     )
     .expect("side half");
     (top, side)
 }
 
-fn measures(body: &BRep, tol: &Tolerance) -> (f64, f64) {
+fn measures(body: &BRep) -> (f64, f64) {
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let volume = popkern_measure::body_volume(body, tol).expect("volume");
+    let volume = popkern_measure::body_volume(body).expect("volume");
     let area: f64 = body
         .faces
         .keys()
-        .map(|f| popkern_measure::face_area(body, f, tol).expect("area"))
+        .map(|f| popkern_measure::face_area(body, f).expect("area"))
         .sum();
     (volume, area)
 }
@@ -78,8 +76,8 @@ fn close(got: f64, want: f64) -> bool {
 fn the_union_is_three_quarters_of_the_ball() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
-    let body = boolean(BoolOperation::Union, top, side, tol, None).expect("serves");
-    let (volume, area) = measures(&body, &tol);
+    let body = boolean(BoolOperation::Union, top, side, None).expect("serves");
+    let (volume, area) = measures(&body);
     // Three quarters of the ball; three quarters of its sphere and two
     // half discs.
     assert!(close(volume, 125.0 * PI), "volume {volume}");
@@ -91,7 +89,7 @@ fn a_half_balls_hemisphere_measures_half_the_sphere() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
     for half in [top, side] {
-        let (volume, area) = measures(&half, &tol);
+        let (volume, area) = measures(&half);
         assert!(close(volume, 250.0 * PI / 3.0), "volume {volume}");
         assert!(close(area, 75.0 * PI), "area {area}");
     }

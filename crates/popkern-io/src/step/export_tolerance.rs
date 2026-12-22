@@ -12,6 +12,7 @@
 //! from the declaration.
 
 use popkern_core::precision::EntityHandle;
+use popkern_core::tolerance::Tolerance;
 
 use crate::step::document::StepDocument;
 
@@ -50,7 +51,7 @@ pub(crate) fn declared_uncertainty(doc: &StepDocument) -> StepExportReport {
         let mut bi = 0;
         for shape in &product.shapes {
             for brep in &shape.solids {
-                let linear = brep.tolerance.linear();
+                let linear = Tolerance::default().linear();
                 for (v, x) in &brep.vertices {
                     if let Some(t) = x.tolerance {
                         stamps.push((pi, bi, EntityHandle::Vertex(v), t, linear));

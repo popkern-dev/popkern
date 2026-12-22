@@ -10,6 +10,7 @@
 //! vertex, one ring in radial order, the shells of a region meeting in
 //! a new wedge joined.
 
+use crate::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use std::collections::BTreeMap;
 
@@ -38,7 +39,7 @@ impl BRep {
         // compared with those after it until the axis passes its own by
         // more than the reach (no allocation per vertex; read on every
         // boolean's result).
-        let rule = self.tolerance;
+        let rule = Tolerance::default();
         let reach = rule.linear_reach();
         let points: Vec<crate::geometry::Point3> =
             self.vertices.values().map(|d| d.position).collect();
@@ -93,7 +94,7 @@ impl BRep {
         // rounding allowance (`Tolerance::within_linear`, PK-1131): a
         // contact's two copies placed a tolerance apart by rounding
         // (1.0000003e-6, a touch beside a seam) were left unglued.
-        let rule = work.tolerance;
+        let rule = Tolerance::default();
         let reach = rule.linear_reach();
         // Vertices, bucketed on a grid of the reach: a coincident pair
         // lies in one cell or a neighbouring one.

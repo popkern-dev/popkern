@@ -16,7 +16,7 @@ use popkern_measure::body_volume;
 
 #[test]
 fn a_box_cut_by_a_sphere_measures_its_volume_under_rotation() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     // Sphere radius 0.7 at the box centre, less six caps of height 0.2.
     let (r, h) = (0.7_f64, 0.2_f64);
@@ -36,17 +36,17 @@ fn a_box_cut_by_a_sphere_measures_its_volume_under_rotation() {
         ),
     ];
     for (name, rot) in rotations {
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&rot))
             .expect("box");
-        let sphere = BRep::sphere(r, tol)
+        let sphere = BRep::sphere(r)
             .and_then(|s| s.transform(&Transform3::translation(0.5, 0.5, 0.5)))
             .and_then(|s| s.transform(&rot))
             .expect("sphere");
-        let body = boolean(BoolOperation::Intersection, cube, sphere, tol, None)
+        let body = boolean(BoolOperation::Intersection, cube, sphere, None)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(body.faces.len(), 7, "{name}: six discs and the sphere");
-        let v = body_volume(&body, &tol).expect("volume");
+        let v = body_volume(&body).expect("volume");
         assert!(
             (v - want).abs() < 1e-10 * want,
             "{name}: volume {v} vs {want}"

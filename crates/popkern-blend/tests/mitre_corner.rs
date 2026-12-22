@@ -17,7 +17,6 @@ use popkern_blend::{
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveGeometry, CurveOnEdge, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[path = "support/mesh_gauges.rs"]
@@ -121,7 +120,7 @@ fn mitred_cube_volume(r: f64) -> f64 {
 }
 
 fn cube_at_origin_corner() -> (BRep, Vec<EdgeHandle>) {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -137,14 +136,8 @@ fn cube_at_origin_corner() -> (BRep, Vec<EdgeHandle>) {
 fn cube_corner_mitre_is_exact() {
     for r in [0.05, 0.2] {
         let (cube, edges) = cube_at_origin_corner();
-        let result = popkern_blend::fillet_edges(
-            &cube,
-            &specs(&edges, &[r; 3]),
-            &mitred(),
-            Tolerance::default(),
-            None,
-        )
-        .unwrap_or_else(|e| panic!("r={r}: mitred cube corner must serve: {e}"));
+        let result = popkern_blend::fillet_edges(&cube, &specs(&edges, &[r; 3]), &mitred(), None)
+            .unwrap_or_else(|e| panic!("r={r}: mitred cube corner must serve: {e}"));
         let report = &result.repair_report.mitre_corner;
         assert_eq!(report.corners_built, 1, "r={r}: {report:?}");
         assert!(report.declines.is_empty(), "r={r}: {report:?}");
@@ -179,16 +172,11 @@ fn cube_corner_mitre_is_exact() {
 #[test]
 fn regular_pyramid_apexes_mitre() {
     for n in 3..=6 {
-        let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+        let pyramid = BRep::n_gonal_pyramid(n, 1.0, 1.2).expect("pyramid");
         let edges = incident_edges(&pyramid, highest_vertex(&pyramid));
-        let result = popkern_blend::fillet_edges(
-            &pyramid,
-            &specs(&edges, &vec![0.16; n]),
-            &mitred(),
-            Tolerance::default(),
-            None,
-        )
-        .unwrap_or_else(|e| panic!("n={n}: regular apex mitre must serve: {e}"));
+        let result =
+            popkern_blend::fillet_edges(&pyramid, &specs(&edges, &vec![0.16; n]), &mitred(), None)
+                .unwrap_or_else(|e| panic!("n={n}: regular apex mitre must serve: {e}"));
         assert_eq!(result.repair_report.mitre_corner.corners_built, 1, "n={n}");
         let errors = result.brep.validate_all();
         assert!(errors.is_empty(), "n={n}: validate_all: {errors:?}");
@@ -215,7 +203,7 @@ fn regular_pyramid_apexes_mitre() {
 /// side planes no longer share a point at distance r from all of them,
 /// so the fillet axes are not concurrent and no mitre point exists.
 fn skewed_square_pyramid(dx: f64, dy: f64) -> BRep {
-    let mut b = BRep::n_gonal_pyramid(4, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let mut b = BRep::n_gonal_pyramid(4, 1.0, 1.2).expect("pyramid");
     let apex = highest_vertex(&b);
     b.vertices[apex].position.x += dx;
     b.vertices[apex].position.y += dy;
@@ -288,13 +276,7 @@ fn declined_corner_reason(
 fn irregular_valence_four_apex_declines_without_a_mitre_point() {
     let pyramid = skewed_square_pyramid(0.2, 0.15);
     let edges = incident_edges(&pyramid, highest_vertex(&pyramid));
-    let result = popkern_blend::fillet_edges(
-        &pyramid,
-        &specs(&edges, &[0.16; 4]),
-        &mitred(),
-        Tolerance::default(),
-        None,
-    );
+    let result = popkern_blend::fillet_edges(&pyramid, &specs(&edges, &[0.16; 4]), &mitred(), None);
     let reason = declined_corner_reason(&pyramid, result);
     assert!(
         reason.contains("mitre declined: no point lies on every strip"),
@@ -308,13 +290,7 @@ fn triangular_prism() -> BRep {
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 0.8, 0.0),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("prism")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("prism")
 }
 
 /// A quad prism with 72°/108° profile corners and one skew side.
@@ -325,13 +301,7 @@ fn oblique_prism() -> BRep {
         Point3::new(1.3, 0.7, 0.0),
         Point3::new(-0.2, 0.6, 0.0),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("prism")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("prism")
 }
 
 /// Oblique trihedral corners (no symmetry): the residue carries stub
@@ -352,14 +322,11 @@ fn oblique_trihedral_corners_mitre() {
             .collect();
         for vertex in tops {
             let edges = incident_edges(&body, vertex);
-            let result = popkern_blend::fillet_edges(
-                &body,
-                &specs(&edges, &[0.08; 3]),
-                &mitred(),
-                Tolerance::default(),
-                None,
-            )
-            .unwrap_or_else(|e| panic!("{label} {vertex:?}: oblique mitre must serve: {e}"));
+            let result =
+                popkern_blend::fillet_edges(&body, &specs(&edges, &[0.08; 3]), &mitred(), None)
+                    .unwrap_or_else(|e| {
+                        panic!("{label} {vertex:?}: oblique mitre must serve: {e}")
+                    });
             assert_eq!(
                 result.repair_report.mitre_corner.corners_built, 1,
                 "{label}"
@@ -378,8 +345,8 @@ fn oblique_trihedral_corners_mitre() {
 /// (pyramid apex) alike.
 #[test]
 fn whole_bodies_mitre_every_corner() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let cube = BRep::unit_cube().expect("cube");
+    let pyramid = BRep::n_gonal_pyramid(4, 1.0, 1.2).expect("pyramid");
     for (label, body, corners) in [
         ("cube", cube, 8),
         ("triangular prism", triangular_prism(), 6),
@@ -391,7 +358,6 @@ fn whole_bodies_mitre_every_corner() {
             &body,
             &specs(&edges, &vec![0.05; edges.len()]),
             &mitred(),
-            Tolerance::default(),
             None,
         )
         .unwrap_or_else(|e| panic!("{label}: whole-body mitre must serve: {e}"));

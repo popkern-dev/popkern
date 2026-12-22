@@ -10,6 +10,7 @@
 //! the `boundary-first` trace topic forces the sequential path so interleaved thread
 //! output cannot garble the dump.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 use std::collections::BTreeSet;
@@ -158,7 +159,7 @@ pub(crate) fn tessellate_face_pass(
                     // The face's chart artifacts, from the chart service.
                     let chart = popkern_core::geometry::chart::ChartDescriptor::of(
                         &sof.geometry,
-                        &brep.tolerance,
+                        &Tolerance::default(),
                     );
                     crate::vertex_normal::repair_singular_normals(&mut fm, &sof.geometry, &chart);
                     // Angular facet bound: boundary-first meshes only (the
@@ -262,7 +263,7 @@ pub(crate) fn tessellate_face_pass(
             ) {
                 let chart = popkern_core::geometry::chart::ChartDescriptor::of(
                     &sof.geometry,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 );
                 crate::vertex_normal::repair_singular_normals(fm, &sof.geometry, &chart);
             }
@@ -283,7 +284,7 @@ fn lattice_outcome(brep: &BRep, face_handle: FaceHandle, out: Option<FaceMesh>) 
             if let Some(sof) = brep.faces.get(face_handle).and_then(|f| f.surface.as_ref()) {
                 let chart = popkern_core::geometry::chart::ChartDescriptor::of(
                     &sof.geometry,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 );
                 crate::vertex_normal::repair_singular_normals(&mut fm, &sof.geometry, &chart);
             }
@@ -310,7 +311,8 @@ pub(crate) fn tessellate_atlas_face(
     options: &TessellationOptions,
 ) -> Option<Result<FaceMesh, MeshError>> {
     let sof = brep.faces.get(face_handle)?.surface.as_ref()?;
-    let chart = popkern_core::geometry::chart::ChartDescriptor::of(&sof.geometry, &brep.tolerance);
+    let chart =
+        popkern_core::geometry::chart::ChartDescriptor::of(&sof.geometry, &Tolerance::default());
     if !chart
         .singular_rows
         .iter()
@@ -380,13 +382,13 @@ pub(crate) fn dispatch<I: Send, T: Send>(
 
 #[cfg(test)]
 mod tests {
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     /// Every edge in the set contributes both of its half-edge sides.
     #[test]
     fn faces_incident_to_edges_returns_both_sides() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         for eh in brep.edges.keys() {
             let mut set = std::collections::BTreeSet::new();
             set.insert(eh);
@@ -405,7 +407,7 @@ mod tests {
     #[cfg(feature = "parallel")]
     #[test]
     fn thread_count_does_not_change_mesh() {
-        let brep = BRep::cylinder(0.35, 1.0, Tolerance::default()).unwrap();
+        let brep = BRep::cylinder(0.35, 1.0).unwrap();
         let options = crate::TessellationOptions::default();
 
         let single = rayon::ThreadPoolBuilder::new()

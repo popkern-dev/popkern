@@ -7,16 +7,11 @@
 //! STRUCTURED decline (error/warning naming the reason) — never a
 //! panic, never a silently folded or open body.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 #[path = "support/mesh_gauges.rs"]
 mod mesh_gauges;
 use mesh_gauges::{mesh_volume, welded_open_edges};
 use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Fillet one cube edge with the given radius law; assert the
 /// completed body is watertight with volume inside the
@@ -24,16 +19,10 @@ fn default_tol() -> Tolerance {
 /// structured (typed error / DirectApex warning — never a panic and
 /// never a completed-but-open body).
 fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let spec = FilletSpec { edge, radius };
-    let result = fillet_edges(
-        &brep,
-        &[spec],
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &[spec], &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -44,7 +33,7 @@ fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
             // completions' volumes (computed live for honesty).
             let vol = mesh_volume(&out);
             let bracket = |r: f64| -> Option<f64> {
-                let b = BRep::unit_cube(default_tol()).unwrap();
+                let b = BRep::unit_cube().unwrap();
                 let e = b.edges.keys().next().unwrap();
                 fillet_edges(
                     &b,
@@ -53,7 +42,6 @@ fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
                         radius: FilletRadius::Constant(r),
                     }],
                     &FilletOptions::default(),
-                    default_tol(),
                     None,
                 )
                 .ok()
@@ -129,7 +117,7 @@ fn by_points_waist_completes_or_declines_structured() {
 /// reason — a completed body here would be self-intersecting.
 #[test]
 fn overflow_law_declines_structured() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let result = fillet_edges(
         &brep,
@@ -138,7 +126,6 @@ fn overflow_law_declines_structured() {
             radius: FilletRadius::ByPoints(vec![(0.0, 0.05), (0.5, 0.7), (1.0, 0.05)]),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     );
     match result {
@@ -177,7 +164,7 @@ fn overflow_law_declines_structured() {
 /// corners remain the PK-143 vertex-blend re-dispatch design.
 #[test]
 fn variable_ends_feed_corner_with_endpoint_radius() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Find two edges sharing a vertex.
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
@@ -225,13 +212,7 @@ fn variable_ends_feed_corner_with_endpoint_radius() {
             },
         },
     ];
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -252,7 +233,7 @@ fn variable_ends_feed_corner_with_endpoint_radius() {
 /// 0.033 off-surface seam edge (check-9 catch at the serving layer).
 #[test]
 fn varying_laws_matched_corner_close_swept_seam() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
         popkern_core::topology::EdgeHandle,
@@ -321,13 +302,7 @@ fn varying_laws_matched_corner_close_swept_seam() {
         }
     };
     let specs = vec![law(e1, 0.12), law(e2, 0.05)];
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -356,7 +331,7 @@ fn varying_laws_matched_corner_close_swept_seam() {
 /// off-surface seam.
 #[test]
 fn varying_laws_mismatched_corner_close_swept_exit() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut chosen: Option<(
         popkern_core::topology::EdgeHandle,
         popkern_core::topology::EdgeHandle,
@@ -403,13 +378,7 @@ fn varying_laws_mismatched_corner_close_swept_exit() {
             },
         },
     ];
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);

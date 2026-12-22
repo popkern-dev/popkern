@@ -270,7 +270,7 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
     use std::f64::consts::{FRAC_PI_2, TAU};
 
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn revolve_square_90_has_caps() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_revolve_square(&mut brep);
 
         let result = brep
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn revolve_square_360_closed() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_revolve_square(&mut brep);
 
         let result = brep
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn revolve_invalid_angle_zero() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
         assert!(
             brep.revolve(
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn revolve_invalid_angle_too_large() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
         assert!(
             brep.revolve(
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn revolve_rotated_vertices_correct_positions() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_revolve_square(&mut brep);
 
         let result = brep
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn revolve_180_creates_two_strips() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_revolve_square(&mut brep);
 
         let result = brep
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn revolve_face_without_edges_fails() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
         // mvfs face has no edges
         let result = brep.revolve(
@@ -445,7 +445,7 @@ mod tests {
 
     #[test]
     fn revolve_invalid_face_handle_fails() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let _mvfs = brep.mvfs(Point3::new(1.0, 0.0, 0.0)).unwrap();
         let result = brep.revolve(
             Default::default(),
@@ -458,7 +458,7 @@ mod tests {
 
     #[test]
     fn revolve_zero_axis_fails() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let face = build_revolve_square(&mut brep);
         let result = brep.revolve(
             face,

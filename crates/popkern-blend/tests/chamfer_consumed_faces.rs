@@ -29,18 +29,11 @@ use popkern_blend::{
 };
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn served(body: &BRep, specs: Vec<ChamferSpec>, label: &str) -> BlendResult {
-    chamfer_edges(
-        body,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .unwrap_or_else(|e| panic!("{label}: declined: {e}"))
+    chamfer_edges(body, &specs, &ChamferOptions::default(), None)
+        .unwrap_or_else(|e| panic!("{label}: declined: {e}"))
 }
 
 fn equal(body: &BRep, edges: &[(Point3, Point3)], d: f64) -> Vec<ChamferSpec> {
@@ -250,13 +243,7 @@ fn bevel_flips_an_edge_it_sweeps_past() {
         p(4.0, 0.0, 1.8),
         p(0.0, 0.0, 1.0),
     ];
-    let body = BRep::prism(
-        &outline,
-        Vec3::new(0.0, 1.0, 0.0),
-        2.0,
-        Tolerance::default(),
-    )
-    .expect("sloping block");
+    let body = BRep::prism(&outline, Vec3::new(0.0, 1.0, 0.0), 2.0).expect("sloping block");
     let top_front = [(p(0.0, 0.0, 1.0), p(4.0, 0.0, 1.8))];
     for d in [1.2, 1.6] {
         let label = format!("sloping block d={d}");
@@ -312,15 +299,9 @@ fn consumed_face_scale_and_rotation_sweep() {
 #[test]
 fn growth_into_a_far_feature_declines() {
     let boss = prism(&rect(1.5, 0.15, 2.5, 0.5), 0.3, 0.5);
-    let body = popkern_bool::union(plate(), boss, Tolerance::default(), None).expect("union");
+    let body = popkern_bool::union(plate(), boss, None).expect("union");
     let specs = equal(&body, &[TOP_FRONT, BOTTOM_FRONT], 0.2);
-    match chamfer_edges(
-        &body,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    ) {
+    match chamfer_edges(&body, &specs, &ChamferOptions::default(), None) {
         Err(BlendError::PartialFailure { partial_result, .. }) => {
             assert_eq!(
                 partial_result.faces.len(),

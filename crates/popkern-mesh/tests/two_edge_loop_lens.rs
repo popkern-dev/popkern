@@ -13,11 +13,11 @@ use popkern_core::topology::BRep;
 /// A cube's edge `depth` deep in the unit ball beside its pole.
 #[test]
 fn an_edge_just_inside_a_ball_meshes_its_lens() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     for depth in [2e-5, 1e-4, 1e-3] {
         // The cube's edge along y, its wedge opening up, then the touch
         // turned 0.2 off the ball's pole.
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.0, -0.5, 0.0))
             .unwrap()
@@ -27,8 +27,8 @@ fn an_edge_just_inside_a_ball_meshes_its_lens() {
             .unwrap()
             .transform(&Transform3::rotation_x(0.2))
             .unwrap();
-        let ball = BRep::sphere(1.0, tol).unwrap();
-        let lens = boolean(BoolOperation::Intersection, ball, cube, tol, None)
+        let ball = BRep::sphere(1.0).unwrap();
+        let lens = boolean(BoolOperation::Intersection, ball, cube, None)
             .unwrap_or_else(|e| panic!("depth {depth}: {e}"));
         assert_eq!(lens.faces.len(), 3, "depth {depth}");
         let options = popkern_mesh::TessellationOptions {

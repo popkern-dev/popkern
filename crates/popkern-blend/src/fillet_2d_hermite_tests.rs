@@ -4,10 +4,9 @@
 use super::*;
 use crate::curve_join::{JoinTolerances, analyze_join};
 use popkern_core::geometry::curve::CurveGeometry;
-use popkern_core::tolerance::Tolerance;
 
 fn square_corner() -> (BRep, VertexHandle) {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, Tolerance::default()).expect("sheet");
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).expect("sheet");
     let corner = sheet
         .vertices
         .iter()

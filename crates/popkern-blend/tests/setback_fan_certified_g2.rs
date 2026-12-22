@@ -23,7 +23,6 @@ use popkern_blend::{
     ApexConstructionDiagnostic, ContinuityLevel, CornerMethod, FilletOptions, FilletRadius,
     FilletSpec, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// `(corner record, served method, whole-blend evidence)` for the
@@ -34,8 +33,7 @@ fn serve(h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
 
 /// [`serve`] on the `n`-gonal pyramid's apex.
 fn serve_n(n: usize, h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel) {
-    let tol = Tolerance::default();
-    let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -62,7 +60,7 @@ fn serve_n(n: usize, h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel)
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
     assert!(result.brep.validate().is_ok(), "h{h}");
     let fairness = result
         .repair_report

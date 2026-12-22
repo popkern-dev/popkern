@@ -1,16 +1,11 @@
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use crate::options::{BoolOptions, NonManifoldPolicy};
 use crate::{BoolOperation, boolean_with_options};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube")
 }
@@ -20,7 +15,6 @@ fn under(policy: NonManifoldPolicy, op: BoolOperation, a: BRep, b: BRep) -> BRep
         op,
         a,
         b,
-        tol(),
         None,
         &BoolOptions {
             non_manifold: policy,
@@ -65,7 +59,6 @@ fn boxes_meeting_along_an_edge_union_into_one_general_body() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        tol(),
         None,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::SplitToManifold,
@@ -99,7 +92,6 @@ fn a_split_into_touching_bodies_is_no_single_body() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        tol(),
         None,
         &split,
     );
@@ -196,13 +188,7 @@ fn the_general_policy_is_opt_in_and_reaches_nary_booleans() {
         cube_at(1.0, 1.0, 0.0),
     );
     assert!(matches!(
-        crate::boolean(
-            BoolOperation::Union,
-            general,
-            cube_at(5.0, 0.0, 0.0),
-            tol(),
-            None
-        ),
+        crate::boolean(BoolOperation::Union, general, cube_at(5.0, 0.0, 0.0), None),
         Err(crate::BoolError::UnsupportedBodyKind { .. })
     ));
     let (a, b, c) = (
@@ -213,7 +199,6 @@ fn the_general_policy_is_opt_in_and_reaches_nary_booleans() {
     let nary = crate::nary_boolean(
         &[&a, &b, &c],
         &crate::SetExpr::Any,
-        tol(),
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
         },

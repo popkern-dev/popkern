@@ -360,7 +360,7 @@ impl Model {
         index: usize,
         body: popkern_history::node::BodyId,
     ) -> Result<Option<BRep>, ScriptError> {
-        let state = self.tree.state_at(index, self.tolerance)?;
+        let state = self.tree.state_at(index)?;
         Ok(state.body(body).cloned())
     }
 }

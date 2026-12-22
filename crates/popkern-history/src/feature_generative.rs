@@ -94,9 +94,6 @@ pub struct GenerativeDesc {
     /// Most active analysis cells (`None`: the solver's default).
     #[serde(default)]
     pub max_cells: Option<u32>,
-    /// Millimetres per stored length unit (lengths cross into the
-    /// solver in millimetres; 1000 for a document storing metres).
-    pub mm_per_unit: f64,
 }
 
 impl GenerativeDesc {

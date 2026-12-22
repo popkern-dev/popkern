@@ -1,12 +1,11 @@
 //! Additional headless rendering edge-case tests.
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
 fn render_to_png_software_empty_brep_produces_background() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let camera = Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_empty_brep_sw.png");
@@ -27,7 +26,7 @@ fn render_to_png_software_empty_brep_produces_background() {
 
 #[test]
 fn render_to_png_software_empty_brep_with_wireframe() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let camera = Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_empty_brep_wf.png");
@@ -43,7 +42,7 @@ fn render_to_png_software_empty_brep_with_wireframe() {
 
 #[test]
 fn render_to_png_software_unit_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_cube_sw.png");
@@ -59,7 +58,7 @@ fn render_to_png_software_unit_cube() {
 fn render_to_png_fallback_produces_file() {
     // render_to_png tries GPU first, then falls back to software.
     // In CI (no GPU), this exercises the fallback path.
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_cube_fallback.png");
@@ -94,7 +93,7 @@ fn write_png_1x1_pixel() {
 #[test]
 fn render_software_tiny_resolution() {
     // Render at minimum resolution (1x1).
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_test_1x1_render.png");

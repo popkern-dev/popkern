@@ -19,7 +19,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::f64::consts::PI;
 
-fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -28,7 +28,7 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("block")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("block")
 }
 
 /// Fillet the edges whose midpoints are `mids` (before `place`) at
@@ -40,7 +40,7 @@ fn check(
     radius: f64,
     (want_volume, want_faces): (f64, usize),
 ) -> Result<(), String> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let body = body.transform(place).map_err(|e| format!("{e:?}"))?;
     let specs = mids
         .iter()
@@ -61,13 +61,13 @@ fn check(
                 .ok_or(format!("no edge at {m:?}"))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let served = fillet_edges(&body, &specs, &FilletOptions::default(), tol, None)
+    let served = fillet_edges(&body, &specs, &FilletOptions::default(), None)
         .map_err(|e| format!("declined: {e}"))?
         .brep;
     if let Some(first) = served.validate_all().first() {
         return Err(format!("validate_all: {first}"));
     }
-    let v = popkern_measure::body_volume(&served, &tol).map_err(|e| format!("{e}"))?;
+    let v = popkern_measure::body_volume(&served).map_err(|e| format!("{e}"))?;
     if (v - want_volume).abs() > 1e-9 * want_volume {
         return Err(format!("volume {v} for {want_volume}"));
     }
@@ -96,7 +96,6 @@ fn a_fillet_using_a_face_up_removes_it() {
         popkern_bool::BoolOperation::Subtraction,
         block((0.0, 0.0, 0.0), (10.0, 10.0, 5.0), tol),
         block((4.0, -1.0, 3.0), (6.0, 11.0, 6.0), tol),
-        tol,
         None,
     )
     .expect("slot");

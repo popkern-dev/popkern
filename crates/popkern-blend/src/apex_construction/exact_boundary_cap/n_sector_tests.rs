@@ -14,7 +14,6 @@ use crate::apex_construction::target_topology::{
 use crate::apex_construction::telemetry::PlanTelemetry;
 use crate::types::ExactBoundaryCandidateOutcome;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 #[test]
@@ -229,7 +228,7 @@ fn incompatible_four_sector_inventory_declines_with_stable_diagnostic() {
 
 fn n_sector_cap_fixture(sector_count: usize, radius: f64) -> (BRep, FaceHandle, Vec<EdgeHandle>) {
     let edge_count = sector_count * 2;
-    let brep = BRep::n_gonal_pyramid(edge_count, radius, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(edge_count, radius, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()

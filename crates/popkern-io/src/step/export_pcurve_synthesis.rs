@@ -6,6 +6,7 @@ use popkern_core::geometry::uv_projection::{project_point_to_uv, project_point_t
 use popkern_core::geometry::{
     CurveEval, CurveOnEdge, NurbsCurve, Point3, SurfaceEval, SurfaceGeometry,
 };
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
 const EXPORT_PCURVE_SYNTHESIS_SAMPLES: usize = 17;
@@ -196,7 +197,7 @@ pub(super) fn step_export_pcurve_association_tolerance(brep: &BRep) -> f64 {
     // any consumer, and exporting it single-sided guarantees the
     // opposite (PK-096: Fusion showed unstitched faces at the cap
     // because 8.7e-6 rim residuals tripped a 1e-6 gate).
-    brep.tolerance
+    Tolerance::default()
         .linear()
         .max(brep.max_imprecision)
         .max(STEP_EXPORT_PCURVE_ASSOCIATION_TOLERANCE)

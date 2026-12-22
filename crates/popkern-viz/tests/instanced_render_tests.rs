@@ -2,7 +2,6 @@
 //! once and placed per occurrence; the picture equals rendering the
 //! placed copies one by one.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_viz::cpu_render::{Instance, prepare_instances};
 
@@ -17,7 +16,7 @@ fn translate(x: f64, y: f64, z: f64) -> [[f64; 4]; 4] {
 
 #[test]
 fn instances_of_one_body_are_its_mesh_placed_per_occurrence() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let mesh = popkern_mesh::tessellate(&cube, &popkern_mesh::TessellationOptions::display())
         .expect("mesh");
     let one = prepare_instances(

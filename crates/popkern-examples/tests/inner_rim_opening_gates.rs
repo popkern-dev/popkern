@@ -4,13 +4,12 @@
 //! (structural BrokenCycle) and the whole opening declined.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell};
 
 /// A 1×1×0.5 block with a through-bore: the top face carries the bore
 /// rim as an inner loop.
-fn bored_block(tol: Tolerance) -> BRep {
+fn bored_block() -> BRep {
     use popkern_core::geometry::transform::Transform3;
     let block = BRep::prism(
         &[
@@ -21,22 +20,20 @@ fn bored_block(tol: Tolerance) -> BRep {
         ],
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         0.5,
-        tol,
     )
     .expect("block");
-    let bore = BRep::cylinder(0.2, 0.7, tol)
+    let bore = BRep::cylinder(0.2, 0.7)
         .expect("bore")
         .transform(&Transform3::translation(0.5, 0.5, -0.1))
         .expect("place bore");
-    let a = popkern_part::Part::from_brep(block, tol, "block").expect("part");
-    let b = popkern_part::Part::from_brep(bore, tol, "bore").expect("part");
+    let a = popkern_part::Part::from_brep(block, "block").expect("part");
+    let b = popkern_part::Part::from_brep(bore, "bore").expect("part");
     a.subtract(&b).expect("subtract").brep().clone()
 }
 
 #[test]
 fn opening_with_inner_rim_serves_walls_on_both_loops() {
-    let tol = Tolerance::default();
-    let brep = bored_block(tol);
+    let brep = bored_block();
     let top = brep
         .faces
         .iter()
@@ -59,7 +56,6 @@ fn opening_with_inner_rim_serves_walls_on_both_loops() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     )
     .expect("bore-pierced opening must serve");
@@ -84,8 +80,7 @@ fn render_pk346_bore_pierced_opening() {
     use popkern_examples::offset_corpus::bracket_bore_countersink;
     use popkern_viz::camera::Camera;
 
-    let tol = Tolerance::default();
-    let f = bracket_bore_countersink(tol).expect("fixture");
+    let f = bracket_bore_countersink().expect("fixture");
     let top = f
         .brep
         .faces
@@ -108,7 +103,6 @@ fn render_pk346_bore_pierced_opening() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     )
     .expect("serves");

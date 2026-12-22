@@ -17,11 +17,11 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
     let parts = model.to_parts_all().expect("parts");
     let v = parts
         .iter()
-        .map(|p| popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume"))
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume"))
         .sum();
     let a = parts
         .iter()
-        .map(|p| popkern_measure::body_surface_area(p.brep(), &p.brep().tolerance).expect("area"))
+        .map(|p| popkern_measure::body_surface_area(p.brep()).expect("area"))
         .sum();
     (v, a)
 }

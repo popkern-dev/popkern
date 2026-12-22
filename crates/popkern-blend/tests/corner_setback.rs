@@ -9,14 +9,13 @@ use popkern_blend::{
     FilletRadius, FilletSpec, VertexMode, fillet_edges,
 };
 use popkern_core::geometry::{Point3, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 /// The steep variable trihedral apex (PK-616 / PK-619 fixture).
 const RADII: [f64; 3] = [0.02, 0.04, 0.06];
 
 fn apex() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
-    let body = BRep::n_gonal_pyramid(3, 1.0, 1.2, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(3, 1.0, 1.2).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -49,7 +48,7 @@ fn fillet(setback: CornerSetback) -> Result<BlendResult, BlendError> {
         corner_setback: setback,
         ..Default::default()
     };
-    fillet_edges(&body, &specs, &options, Tolerance::default(), None)
+    fillet_edges(&body, &specs, &options, None)
 }
 
 /// The out-of-range failure a request produced, if it did.
@@ -195,7 +194,7 @@ fn invalid_setbacks_are_refused_before_any_geometry() {
             vertex_mode,
             ..Default::default()
         };
-        fillet_edges(&body, &specs, &options, Tolerance::default(), None)
+        fillet_edges(&body, &specs, &options, None)
     };
     let invalid = |r: Result<BlendResult, BlendError>| matches!(r, Err(BlendError::InvalidParameter { ref parameter, .. }) if parameter == "options.corner_setback");
     assert!(invalid(run(
@@ -227,7 +226,7 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
     // Every edge of the unit cube rounded: each edge runs between two
     // corners of three rounds, so a 0.6 setback at both ends would
     // overlap. Each end's room is 1.0 - 0.6.
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -240,7 +239,7 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
         corner_setback: CornerSetback::uniform(0.6),
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, Tolerance::default(), None);
+    let result = fillet_edges(&cube, &specs, &options, None);
     let (_, requested, _, maximum) = out_of_range(&result).expect("overlapping setbacks refused");
     assert_eq!(requested, 0.6);
     assert!((maximum - 0.4).abs() < 1e-6, "room {maximum}");

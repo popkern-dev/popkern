@@ -197,10 +197,12 @@ impl Part {
                 })
                 .collect();
             let pre_faces: std::collections::BTreeSet<_> = self.brep().faces.keys().collect();
-            let result = fillet_edges(self.brep(), &specs, &recipe.options, self.tolerance(), None)
-                .map_err(|source| PartError::Blend {
-                    selection: selection.clone(),
-                    source,
+            let result =
+                fillet_edges(self.brep(), &specs, &recipe.options, None).map_err(|source| {
+                    PartError::Blend {
+                        selection: selection.clone(),
+                        source,
+                    }
                 })?;
             let requested = recipe.options.continuity;
             let evidence = measure_blend_evidence(&result.brep, &pre_faces, requested);

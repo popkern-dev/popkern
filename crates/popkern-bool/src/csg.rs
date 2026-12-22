@@ -1,6 +1,6 @@
 //! CSG tree evaluator.
 
-use popkern_core::{tolerance::Tolerance, topology::BRep};
+use popkern_core::topology::BRep;
 
 use crate::error::BoolError;
 
@@ -31,7 +31,7 @@ pub enum CsgNode {
 /// # Errors
 ///
 /// Returns a [`BoolError`] if any boolean operation in the tree fails.
-pub fn csg_eval(tree: CsgNode, tolerance: &Tolerance) -> Result<BRep, BoolError> {
+pub fn csg_eval(tree: CsgNode) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         // One partition of every leaf, the tree read as a set expression
         // over them (design: operations on the cell complex, 5.1).
@@ -41,7 +41,7 @@ pub fn csg_eval(tree: CsgNode, tolerance: &Tolerance) -> Result<BRep, BoolError>
             return Ok(only.clone());
         }
         let refs: Vec<&BRep> = leaves.iter().collect();
-        crate::partition::nary_boolean(&refs, &expr, *tolerance, &crate::BoolOptions::default())
+        crate::partition::nary_boolean(&refs, &expr, &crate::BoolOptions::default())
     })
 }
 
@@ -63,24 +63,21 @@ fn expression(tree: CsgNode, leaves: &mut Vec<BRep>) -> crate::partition::SetExp
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn leaf_returns_brep_unchanged() {
-        let tol = Tolerance::default();
-        let cube = BRep::unit_cube(tol).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face_count = cube.faces.len();
-        let result = csg_eval(CsgNode::Leaf(Box::new(cube)), &tol).unwrap();
+        let result = csg_eval(CsgNode::Leaf(Box::new(cube))).unwrap();
         assert_eq!(result.faces.len(), face_count);
     }
 
     #[test]
     fn union_of_disjoint_cubes() {
-        let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
@@ -90,18 +87,17 @@ mod tests {
             Box::new(CsgNode::Leaf(Box::new(a))),
             Box::new(CsgNode::Leaf(Box::new(b))),
         );
-        let result = csg_eval(tree, &tol).unwrap();
+        let result = csg_eval(tree).unwrap();
         assert_eq!(result.faces.len(), 12); // 6 + 6
     }
 
     #[test]
     fn subtraction_of_disjoint_returns_left() {
         // A - B where B is far away = A
-        let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
@@ -111,7 +107,7 @@ mod tests {
             Box::new(CsgNode::Leaf(Box::new(a))),
             Box::new(CsgNode::Leaf(Box::new(b))),
         );
-        let result = csg_eval(tree, &tol).unwrap();
+        let result = csg_eval(tree).unwrap();
         assert_eq!(result.faces.len(), 6);
     }
 
@@ -119,9 +115,8 @@ mod tests {
     fn intersection_of_contained_cubes() {
         // A is a unit cube, B is a large cube containing A.
         // Intersection = A (6 faces).
-        let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
-        let b = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube().unwrap();
         // Geometry-honest enlargement: vertex translation alone leaves the
         // stored surfaces stale (the classify hit-box gate rightly
         // rejects hits on a surface that no longer matches its face).
@@ -136,7 +131,7 @@ mod tests {
             Box::new(CsgNode::Leaf(Box::new(a))),
             Box::new(CsgNode::Leaf(Box::new(b))),
         );
-        let result = csg_eval(tree, &tol).unwrap();
+        let result = csg_eval(tree).unwrap();
         // A is inside B so intersection = A = 6 faces.
         assert_eq!(result.faces.len(), 6);
     }
@@ -144,17 +139,16 @@ mod tests {
     #[test]
     fn nested_tree_union_then_subtract() {
         // (A ∪ B) - C where all are disjoint
-        let tol = Tolerance::default();
-        let a = BRep::unit_cube(tol).unwrap();
+        let a = BRep::unit_cube().unwrap();
         // Moved whole (vertices and surfaces): moving only the
         // vertices left every face's plane behind.
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 5.0, 0.0, 0.0,
             ))
             .unwrap();
-        let c = BRep::unit_cube(tol)
+        let c = BRep::unit_cube()
             .unwrap()
             .transform(&popkern_core::geometry::Transform3::translation(
                 10.0, 0.0, 0.0,
@@ -168,7 +162,7 @@ mod tests {
             )),
             Box::new(CsgNode::Leaf(Box::new(c))),
         );
-        let result = csg_eval(tree, &tol).unwrap();
+        let result = csg_eval(tree).unwrap();
         assert_eq!(result.faces.len(), 12); // (6+6) - 0 = 12
     }
 }

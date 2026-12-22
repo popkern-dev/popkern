@@ -64,7 +64,7 @@ fn circle_sketch(radius: f64, z: f64) -> NurbsCurve {
     }
 }
 
-fn extrude(sketch: NurbsCurve, z0: f64, z1: f64, tol: Tolerance) -> BRep {
+fn extrude(sketch: NurbsCurve, z0: f64, z1: f64, _tol: Tolerance) -> BRep {
     let path = NurbsCurve {
         degree: 1,
         knots: vec![0.0, 0.0, 1.0, 1.0],
@@ -75,7 +75,6 @@ fn extrude(sketch: NurbsCurve, z0: f64, z1: f64, tol: Tolerance) -> BRep {
         &SweepProfile::Wire(sketch),
         &path,
         &SweepOptions::default(),
-        tol,
         None,
     )
     .expect("extrusion");
@@ -88,7 +87,7 @@ fn flagship_boss_plate_pipeline_serves_watertight() {
     let tol = Tolerance::default();
     let plate = extrude(rectangle_sketch(2.4, 1.6), 0.0, 0.4, tol);
     let boss = extrude(circle_sketch(0.35, 0.0), 0.2, 1.0, tol);
-    let unioned = popkern_bool::union(plate, boss, tol, None).expect("union");
+    let unioned = popkern_bool::union(plate, boss, None).expect("union");
     unioned.validate().expect("union valid");
 
     // The seam edge (boss cylinder × plate top) + the 8 plate edges.
@@ -122,7 +121,7 @@ fn flagship_boss_plate_pipeline_serves_watertight() {
         specs.len()
     );
 
-    let result = fillet_edges(&unioned, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&unioned, &specs, &FilletOptions::default(), None)
         .expect("flagship fillet must complete");
     result.brep.validate().expect("filleted flagship validates");
 

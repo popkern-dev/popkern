@@ -18,7 +18,6 @@ use popkern_core::geometry::gregory::GregoryPatch;
 
 use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 #[path = "support/kp_gate_cap_outer.rs"]
@@ -116,7 +115,7 @@ pub fn fillet_corner_cap_outer_faces(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(brep, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(brep, &specs, &opts, None).unwrap();
     let faces = cap_outer_faces_from_result(&result);
     (result.brep, faces)
 }
@@ -167,7 +166,7 @@ pub fn try_fillet_corner_full(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    fillet_edges(brep, &specs, &opts, Tolerance::default(), None)
+    fillet_edges(brep, &specs, &opts, None)
 }
 
 /// Cap faces in construction-report order (corner patches, then

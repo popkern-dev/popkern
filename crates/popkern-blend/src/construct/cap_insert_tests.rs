@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 /// Cube corner has a 3rd face, so cap is implicit.
 #[test]
 fn endpoint_is_closed_returns_true_on_cube_corner() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let mut faces = cube.faces.keys();
     let f1 = faces.next().unwrap();
@@ -27,7 +27,7 @@ fn endpoint_is_closed_returns_true_on_cube_corner() {
 /// both as supports leaves no "other" — returns `false`.
 #[test]
 fn endpoint_is_closed_returns_false_on_sheet_quad_corner() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let vertex = sheet.vertices.keys().next().unwrap();
     let mut faces = sheet.faces.keys();
     let f1 = faces.next().unwrap();
@@ -39,7 +39,7 @@ fn endpoint_is_closed_returns_false_on_sheet_quad_corner() {
 /// face counts as "other" — returns `true`.
 #[test]
 fn endpoint_is_closed_detects_third_face_on_sheet_quad_with_one_support() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let vertex = sheet.vertices.keys().next().unwrap();
     let f1 = sheet.faces.keys().next().unwrap();
     let fake = popkern_core::topology::FaceHandle::default();
@@ -64,7 +64,7 @@ fn endpoint_is_closed_detects_third_face_on_sheet_quad_with_one_support() {
 /// exercised end-to-end.
 #[test]
 fn sheet_quad_fillet_is_currently_blocked_at_analysis() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let edge = sheet.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -77,7 +77,7 @@ fn sheet_quad_fillet_is_currently_blocked_at_analysis() {
     // Any outcome except a panic is acceptable — this test is a
     // regression guard against the pipeline crashing on unusual
     // topology, not a correctness claim about sheet filleting.
-    let _ = fillet_edges(&sheet, &specs, &opts, tol(), None);
+    let _ = fillet_edges(&sheet, &specs, &opts, None);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,14 +88,14 @@ fn sheet_quad_fillet_is_currently_blocked_at_analysis() {
 /// for a vanilla cube fillet.
 #[test]
 fn open_cap_kind_emits_no_cap_applied_warnings() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
     let opts = FilletOptions::default();
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let count = result
         .edge_warnings
         .iter()
@@ -108,7 +108,7 @@ fn open_cap_kind_emits_no_cap_applied_warnings() {
 /// (topology_inserted: false) warnings.
 #[test]
 fn flat_cap_kind_emits_two_implicit_warnings_on_cube_edge() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -118,7 +118,7 @@ fn flat_cap_kind_emits_two_implicit_warnings_on_cube_edge() {
         cap_kind: CapKind::Flat,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let cap_warnings: Vec<_> = result
         .edge_warnings
         .iter()
@@ -153,7 +153,7 @@ fn flat_cap_kind_emits_two_implicit_warnings_on_cube_edge() {
 #[test]
 fn rounded_and_tangent_match_kinds_propagate_to_warnings() {
     for kind in [CapKind::Rounded, CapKind::TangentMatch] {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let edge = cube.edges.keys().next().unwrap();
         let specs = vec![FilletSpec {
             edge,
@@ -163,7 +163,7 @@ fn rounded_and_tangent_match_kinds_propagate_to_warnings() {
             cap_kind: kind,
             ..FilletOptions::default()
         };
-        let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+        let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
         let kinds: Vec<CapKind> = result
             .edge_warnings
             .iter()
@@ -181,7 +181,7 @@ fn rounded_and_tangent_match_kinds_propagate_to_warnings() {
 /// semantics, no cap warnings.
 #[test]
 fn user_defined_cap_kind_emits_no_cap_applied_warnings() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -191,7 +191,7 @@ fn user_defined_cap_kind_emits_no_cap_applied_warnings() {
         cap_kind: CapKind::UserDefined,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let count = result
         .edge_warnings
         .iter()
@@ -211,7 +211,7 @@ fn user_defined_cap_kind_emits_no_cap_applied_warnings() {
 #[test]
 fn insert_cap_face_rolls_back_when_the_boundary_cannot_be_exact() {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let v0 = sheet
         .vertices
         .iter()
@@ -247,7 +247,7 @@ fn insert_cap_face_rolls_back_when_the_boundary_cannot_be_exact() {
 /// surface geometry.
 #[test]
 fn insert_cap_face_returns_false_when_all_faces_surfaceless() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     for fh in sheet.faces.keys().collect::<Vec<_>>() {
         sheet.faces[fh].surface = None;
     }
@@ -275,7 +275,7 @@ fn insert_cap_face_returns_false_when_all_faces_surfaceless() {
 /// edge / vertex counts match across all cap modes.
 #[test]
 fn cap_insertion_is_a_no_op_on_closed_cube_topology() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -286,7 +286,7 @@ fn cap_insertion_is_a_no_op_on_closed_cube_topology() {
             cap_kind: k,
             ..FilletOptions::default()
         };
-        fillet_edges(&cube, &specs, &opts, tol(), None).unwrap()
+        fillet_edges(&cube, &specs, &opts, None).unwrap()
     };
     let open_r = with_kind(CapKind::Open);
     for k in [CapKind::Flat, CapKind::Rounded] {

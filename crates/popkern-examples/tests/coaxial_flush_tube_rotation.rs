@@ -16,7 +16,7 @@ use popkern_measure::body_volume;
 
 #[test]
 fn a_flush_tube_serves_its_volume_under_rotation() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let want = std::f64::consts::PI * (1.0 - 0.25);
     let rotations = [
         ("unrotated", Transform3::identity()),
@@ -39,18 +39,18 @@ fn a_flush_tube_serves_its_volume_under_rotation() {
         ),
     ];
     for (name, r) in rotations {
-        let outer = BRep::cylinder(1.0, 1.0, tol)
+        let outer = BRep::cylinder(1.0, 1.0)
             .and_then(|c| c.transform(&r))
             .expect("outer");
-        let inner = BRep::cylinder(0.5, 1.0, tol)
+        let inner = BRep::cylinder(0.5, 1.0)
             .and_then(|c| c.transform(&r))
             .expect("inner");
-        let body = boolean(BoolOperation::Subtraction, outer, inner, tol, None)
+        let body = boolean(BoolOperation::Subtraction, outer, inner, None)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{name}: {errors:?}");
         assert_eq!(body.faces.len(), 4, "{name}: two walls, two annuli");
-        let v = body_volume(&body, &tol).expect("volume");
+        let v = body_volume(&body).expect("volume");
         assert!(
             (v - want).abs() < 1e-9 * want,
             "{name}: volume {v} vs {want}"

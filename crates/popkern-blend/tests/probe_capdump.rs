@@ -1,6 +1,5 @@
 use popkern_blend::fillet_edges;
 use popkern_blend::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 fn incident(brep: &BRep, vertex: popkern_core::topology::VertexHandle) -> Vec<EdgeHandle> {
@@ -23,8 +22,7 @@ fn dump() {
     unsafe {
         std::env::set_var("POPKERN_TRACE", "direct-apex");
     }
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident(&brep, vertex);
     let radii = [0.08, 0.10, 0.12];
@@ -46,7 +44,7 @@ fn dump() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, tol, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
     for (_, w) in &result.edge_warnings {
         if let popkern_blend::error::BlendWarning::DirectApexFellBackToVertexBlend {
             reason, ..
@@ -69,8 +67,7 @@ fn dump_pyramid3_uniform() {
     unsafe {
         std::env::set_var("POPKERN_TRACE", "direct-apex");
     }
-    let tol = Tolerance::default();
-    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8, tol).unwrap();
+    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8).unwrap();
     // Find apex vertex (the one not on z=0 plane).
     let apex_vh = brep
         .vertices
@@ -109,7 +106,7 @@ fn dump_pyramid3_uniform() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, tol, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
     for (_, w) in &result.edge_warnings {
         if let popkern_blend::error::BlendWarning::DirectApexFellBackToVertexBlend {
             reason, ..
@@ -123,8 +120,7 @@ fn dump_pyramid3_uniform() {
 #[test]
 fn dump_vertex_blend() {
     popkern_blend::dispatch_overrides::SPHERE_FIT_BOUNDARY.set(Some(true));
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident(&brep, vertex);
     let radii = [0.08, 0.10, 0.12];
@@ -146,7 +142,7 @@ fn dump_vertex_blend() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, tol, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
     eprintln!(
         "[probe-vertex-blend] post-pipeline: faces={} edges={}",
         result.brep.faces.len(),

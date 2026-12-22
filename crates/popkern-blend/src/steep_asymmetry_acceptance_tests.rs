@@ -17,7 +17,6 @@
 
 use crate::construct::cap_outer_acceptance::cap_support_acceptance_error;
 use crate::types::{ApexConstructionRoute, BlendResult, FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const MAX_CAP_OUTER_G0: f64 = 5.0e-3;
@@ -34,8 +33,7 @@ fn cube_corner_result_with_retry(
     corner_position: [f64; 3],
     retry: bool,
 ) -> BlendResult {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
         .iter()
@@ -68,7 +66,7 @@ fn cube_corner_result_with_retry(
         serving_self_intersection_retry: retry,
         ..FilletOptions::default()
     };
-    crate::fillet_edges(&brep, &specs, &options, tol, None).expect("cube fillet")
+    crate::fillet_edges(&brep, &specs, &options, None).expect("cube fillet")
 }
 
 fn assert_direct_commercial_serve(label: &str, result: &BlendResult) {

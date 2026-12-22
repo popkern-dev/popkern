@@ -1,6 +1,5 @@
 //! Winding-honesty pins for full pcurve re-authoring (PK-322).
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// Re-authoring EVERY pcurve from scratch must reproduce winding-honest
@@ -10,12 +9,9 @@ use crate::topology::BRep;
 #[test]
 fn full_pcurve_reauthoring_stays_winding_honest() {
     for (name, mut brep) in [
-        (
-            "cylinder",
-            BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap(),
-        ),
-        ("cone", BRep::cone(1.0, 2.0, Tolerance::default()).unwrap()),
-        ("cube", BRep::unit_cube(Tolerance::default()).unwrap()),
+        ("cylinder", BRep::cylinder(1.0, 2.0).unwrap()),
+        ("cone", BRep::cone(1.0, 2.0).unwrap()),
+        ("cube", BRep::unit_cube().unwrap()),
     ] {
         let he_handles: Vec<_> = brep.half_edges.keys().collect();
         for heh in he_handles {
@@ -70,12 +66,9 @@ fn full_pcurve_reauthoring_stays_winding_honest() {
 #[test]
 fn reversed_body_reauthoring_stays_winding_honest() {
     for (name, mut brep) in [
-        (
-            "cylinder",
-            BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap(),
-        ),
-        ("cone", BRep::cone(1.0, 2.0, Tolerance::default()).unwrap()),
-        ("cube", BRep::unit_cube(Tolerance::default()).unwrap()),
+        ("cylinder", BRep::cylinder(1.0, 2.0).unwrap()),
+        ("cone", BRep::cone(1.0, 2.0).unwrap()),
+        ("cube", BRep::unit_cube().unwrap()),
     ] {
         brep.reverse_body_orientation();
         let he_handles: Vec<_> = brep.half_edges.keys().collect();

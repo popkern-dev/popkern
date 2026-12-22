@@ -109,8 +109,7 @@ impl Recorder {
     }
 
     fn see(&mut self, p: &Progress<'_>) {
-        // A solve starting over (the shifted-grid fallback) starts the
-        // record over.
+        // A solve starting over starts the record over.
         if p.count <= 1 {
             self.seen.clear();
             self.next = 1;
@@ -127,14 +126,9 @@ impl Recorder {
     }
 
     /// The history of `design`, the solve just recorded, on `model`
-    /// (millimetres) in the body's units (`mm_per_unit`); `None` for a
+    /// (millimetres) in the kernel's metres; `None` for a
     /// design without cells.
-    pub fn finish(
-        self,
-        design: &Design,
-        model: &AnalysisModel,
-        mm_per_unit: f64,
-    ) -> Option<DesignHistory> {
+    pub fn finish(self, design: &Design, model: &AnalysisModel) -> Option<DesignHistory> {
         let h = design.cell_size;
         let ones = vec![1.0; design.entries.len()];
         let fill = MaterialGrid::new(&design.entries, &ones, h)?;
@@ -170,7 +164,7 @@ impl Recorder {
             volume_fraction: design.volume_fraction,
             material: quantise(&design.densities)?,
         });
-        let scale = 1.0 / mm_per_unit;
+        let scale = 1.0 / popkern_analysis_brep::MM_PER_KERNEL_UNIT;
         Some(DesignHistory {
             cell: h * scale,
             corner: fill.corner.map(|c| c * scale),

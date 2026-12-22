@@ -11,12 +11,7 @@ use popkern_blend::{
     BlendWarning, ContinuityLevel, CornerMethod, ExactBoundaryCandidateOutcome, FilletOptions,
     FilletRadius, FilletSpec, fillet_edges, preview_corner_patches,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn cube_fillet_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
     cube.edges
@@ -34,9 +29,9 @@ fn cube_fillet_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
 /// same-side convex.
 #[test]
 fn full_cube_fillet_produces_one_corner_patch_per_vertex() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
 
     assert_eq!(
         r.corner_patches.len(),
@@ -57,7 +52,7 @@ fn full_cube_fillet_produces_one_corner_patch_per_vertex() {
 /// radii via surface_fix, so Gregory stays as the final method.
 #[test]
 fn mixed_radius_trihedral_corner_produces_gregory() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -82,7 +77,7 @@ fn mixed_radius_trihedral_corner_produces_gregory() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&cube, &specs, &options, tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &options, None).unwrap();
     let route = r
         .repair_report
         .apex_routes
@@ -108,13 +103,13 @@ fn mixed_radius_trihedral_corner_produces_gregory() {
 /// the engine delivers the requested continuity.
 #[test]
 fn g2_cube_request_serves_g2_corners_without_downgrade_warnings() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
     let opts = FilletOptions {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let count = r
         .edge_warnings
         .iter()
@@ -135,11 +130,11 @@ fn g2_cube_request_serves_g2_corners_without_downgrade_warnings() {
 /// must see the same method/continuity badge pre- and post-commit.
 #[test]
 fn preview_parity_on_full_cube_matches_committed_run() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
 
-    let preview = preview_corner_patches(&cube, &specs, tol()).unwrap();
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let preview = preview_corner_patches(&cube, &specs).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
 
     assert_eq!(
         preview.len(),
@@ -185,13 +180,13 @@ fn preview_parity_on_full_cube_matches_committed_run() {
 /// because no vertex has two or more filleted incident edges.
 #[test]
 fn single_edge_fillet_produces_no_corner_patches() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     assert!(r.corner_patches.is_empty());
     let count = r
         .edge_warnings
@@ -207,9 +202,9 @@ fn single_edge_fillet_produces_no_corner_patches() {
 /// it). Negative control for the OppositeSide/Mixed gating.
 #[test]
 fn same_side_convex_cube_corner_gets_rolling_ball_sphere() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs = cube_fillet_specs(&cube, 0.1);
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     for patch in &r.corner_patches {
         assert_eq!(
             patch.classification,
@@ -228,7 +223,7 @@ fn same_side_convex_cube_corner_gets_rolling_ball_sphere() {
 /// anchor match used the per-vertex radius.
 #[test]
 fn variable_radius_fillet_trihedral_corner_produces_patch() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -258,7 +253,7 @@ fn variable_radius_fillet_trihedral_corner_produces_patch() {
         },
     ];
 
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("variable-radius vertex blend should succeed");
     if let Some(patch) = r.corner_patches.iter().find(|p| p.vertex == vertex) {
         assert_eq!(patch.n_sides, 3);

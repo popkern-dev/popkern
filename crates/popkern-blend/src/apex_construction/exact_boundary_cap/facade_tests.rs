@@ -14,7 +14,6 @@ use crate::types::{
 };
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 #[test]
@@ -158,7 +157,7 @@ fn declined_report_records_rollback_and_versioned_diagnostics() {
 }
 
 fn hex_cap_fixture() -> (BRep, FaceHandle, Vec<EdgeHandle>) {
-    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()

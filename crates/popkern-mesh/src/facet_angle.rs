@@ -38,6 +38,7 @@ use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, Edge};
 use popkern_math::PortableMath;
 
@@ -292,7 +293,10 @@ impl<'a> EdgeNormalProbe<'a> {
             };
             let reversed = image(t1 - 0.25 * (t1 - t0)) < image(t0 + 0.25 * (t1 - t0));
             traces.push(FaceTrace {
-                chart: popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance),
+                chart: popkern_core::geometry::chart::ChartDescriptor::of(
+                    surface,
+                    &Tolerance::default(),
+                ),
                 surface,
                 pcurve,
                 reversed,

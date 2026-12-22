@@ -13,7 +13,6 @@
 //! doc comments and the gate below).
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -21,7 +20,7 @@ mod helpers;
 use helpers::{incident_edges, pick_vertex_with_valence};
 
 fn fillet_apex_only(n: usize, height: f64, radius: f64) -> BRep {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, height, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, height).unwrap();
     let apex = pick_vertex_with_valence(&pyr, n).expect("apex");
     let edges = incident_edges(&pyr, apex);
     let specs: Vec<FilletSpec> = edges
@@ -32,9 +31,7 @@ fn fillet_apex_only(n: usize, height: f64, radius: f64) -> BRep {
         })
         .collect();
     let opts = FilletOptions::default();
-    fillet_edges(&pyr, &specs, &opts, Tolerance::default(), None)
-        .unwrap()
-        .brep
+    fillet_edges(&pyr, &specs, &opts, None).unwrap().brep
 }
 
 fn worst_tess_nm_divergence(brep: &BRep) -> f64 {

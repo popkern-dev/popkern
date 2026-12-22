@@ -12,7 +12,6 @@ use popkern_blend::{
     SetbackFitMode, SetbackFitOutcome, fillet_edges,
 };
 use popkern_core::geometry::variational_cap::CapLayout;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use setback_fit_fixtures::*;
 
@@ -207,10 +206,9 @@ fn row_876_saddles_and_variable_radii_serve_with_kp20_forced_off() {
 /// base corner is a setback corner, and every one is served.
 #[test]
 fn row_876_all_edge_pyramids_serve_every_corner_with_kp20_forced_off() {
-    let tol = Tolerance::default();
     for (n, h) in [(3usize, 0.8), (4, 1.2), (5, 0.8)] {
         let name = format!("pyramid{n} h{h} all edges");
-        let body = BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
+        let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
         let specs: Vec<FilletSpec> = body
             .edges
             .keys()
@@ -224,7 +222,7 @@ fn row_876_all_edge_pyramids_serve_every_corner_with_kp20_forced_off() {
             ..Default::default()
         };
         let result =
-            with_kp20_cap_forced_to_decline(|| fillet_edges(&body, &specs, &options, tol, None))
+            with_kp20_cap_forced_to_decline(|| fillet_edges(&body, &specs, &options, None))
                 .expect("fillet");
         let records = fit_records(&result);
         assert_eq!(records.len(), n + 1, "{name}: one record per corner");

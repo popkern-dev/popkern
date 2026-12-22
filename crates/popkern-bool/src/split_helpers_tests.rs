@@ -13,7 +13,7 @@ fn tol() -> Tolerance {
 }
 
 fn unit_cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 // ── point_on_segment ────────────────────────────────────────────────────

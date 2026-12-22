@@ -11,7 +11,6 @@
 //! back on these fixtures.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, TopologyRole};
 
 fn assert_no_unglued_scaffolding(brep: &BRep, label: &str) {
@@ -55,7 +54,7 @@ fn assert_no_unglued_scaffolding(brep: &BRep, label: &str) {
 #[test]
 fn mixed_radius_cube_ships_no_unglued_scaffolding() {
     for use_rational_gregory in [false, true] {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let vertex = cube.vertices.keys().next().unwrap();
         let incident_edges: Vec<_> = cube
             .half_edges
@@ -76,8 +75,8 @@ fn mixed_radius_cube_ships_no_unglued_scaffolding() {
             use_rational_gregory,
             ..FilletOptions::default()
         };
-        let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-            .expect("mixed-radius cube fillet must build");
+        let result =
+            fillet_edges(&cube, &specs, &opts, None).expect("mixed-radius cube fillet must build");
         assert!(
             !result.repair_report.residual_scaffolding.rolled_back,
             "scaffolding retirement must not roll back on the mixed cube \

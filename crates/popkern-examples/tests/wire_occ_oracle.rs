@@ -67,10 +67,10 @@ const PLACEMENTS: [Placement; 4] = [
     },
 ];
 
-fn solid(spec: &Value, tol: Tolerance) -> BRep {
+fn solid(spec: &Value) -> BRep {
     match spec["kind"].as_str() {
-        Some("box") => BRep::unit_cube(tol).expect("cube"),
-        Some("sphere") => BRep::sphere(spec["radius"].as_f64().expect("r"), tol).expect("sphere"),
+        Some("box") => BRep::unit_cube().expect("cube"),
+        Some("sphere") => BRep::sphere(spec["radius"].as_f64().expect("r")).expect("sphere"),
         other => panic!("solid {other:?}"),
     }
 }
@@ -80,8 +80,8 @@ fn point(v: &Value) -> Point3 {
     Point3::new(f(0), f(1), f(2))
 }
 
-fn wire(spec: &Value, tol: Tolerance) -> BRep {
-    let mut b = BRepBuilder::new(tol);
+fn wire(spec: &Value) -> BRep {
+    let mut b = BRepBuilder::new();
     match spec["kind"].as_str() {
         Some("polyline") => {
             let points: Vec<Point3> = spec["points"]
@@ -158,7 +158,7 @@ fn oracle(spec: &Value) -> Option<Value> {
 
 #[test]
 fn wire_booleans_match_occ() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = json!({"kind": "box", "corners": [0, 0, 0, 1, 1, 1]});
     let ball = json!({"kind": "sphere", "centre": [0, 0, 0], "radius": 1.0});
     let poly = |points: Value| json!({"kind": "polyline", "points": points});
@@ -201,11 +201,11 @@ fn wire_booleans_match_occ() {
         for (k, placement) in PLACEMENTS.iter().enumerate() {
             let row = format!("{name}@{k}");
             let t = placement.transform();
-            let s = solid(solid_spec, tol).transform(&t).expect("place solid");
-            let w = wire(wire_spec, tol).transform(&t).expect("place wire");
-            let inside = boolean_with_wire(BoolOperation::Intersection, &w, &s, tol)
+            let s = solid(solid_spec).transform(&t).expect("place solid");
+            let w = wire(wire_spec).transform(&t).expect("place wire");
+            let inside = boolean_with_wire(BoolOperation::Intersection, &w, &s)
                 .unwrap_or_else(|e| panic!("{row}: {e}"));
-            let outside = boolean_with_wire(BoolOperation::Subtraction, &w, &s, tol)
+            let outside = boolean_with_wire(BoolOperation::Subtraction, &w, &s)
                 .unwrap_or_else(|e| panic!("{row}: {e}"));
             let (li, lo, lw) = (length(&inside), length(&outside), length(&w));
             let floor = 1e-9 * placement.scale;

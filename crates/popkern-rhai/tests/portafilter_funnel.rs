@@ -14,7 +14,6 @@
 //!   (`chamfer_offset_rows`, `InteriorHint::ChartSigned`).
 //! - The collar tops' rounds, which follow once the collar unites.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const PI: f64 = std::f64::consts::PI;
@@ -120,7 +119,7 @@ fn volume(b: &BRep) -> f64 {
         0,
         "display mesh open"
     );
-    popkern_measure::body_volume(b, &Tolerance::default()).unwrap() / MM3
+    popkern_measure::body_volume(b).unwrap() / MM3
 }
 
 /// The revolved body alone.

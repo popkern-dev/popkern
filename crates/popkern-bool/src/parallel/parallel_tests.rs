@@ -16,8 +16,8 @@ fn tol() -> Tolerance {
 }
 
 fn overlapping_cubes() -> (BRep, BRep) {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
@@ -62,8 +62,8 @@ fn overlapping_cubes_produce_records() {
 
 #[test]
 fn disjoint_cubes_produce_no_records() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();

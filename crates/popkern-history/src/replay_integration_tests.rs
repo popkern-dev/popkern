@@ -5,7 +5,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::expression::{BinOp, Expression};
 use crate::feature::{ExtrudeEnd, Feature, OperationMode, SketchPlaneDesc, Vec3Desc};
@@ -77,7 +76,7 @@ fn suppress_if_true_skips_feature() {
     // Conditional suppression: Literal(1.0) is always truthy.
     tree.features[extrude_id].suppress_if = Some(Expression::Literal(1.0));
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -140,7 +139,7 @@ fn suppress_if_false_executes_feature() {
     // Conditional suppression: Literal(0.0) is always falsy → feature runs.
     tree.features[extrude_id].suppress_if = Some(Expression::Literal(0.0));
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -192,7 +191,7 @@ fn manual_suppress_independent_of_suppress_if() {
     tree.features[extrude_id].suppressed = true;
     tree.features[extrude_id].suppress_if = Some(Expression::Literal(0.0));
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -256,7 +255,7 @@ fn expression_evaluation_propagates_before_replay() {
         .expect("height")
         .value = 0.2;
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -318,7 +317,7 @@ fn transaction_rollback_restores_brep_on_failure() {
         "Bad Extrude",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     // The sketch should succeed.
     assert!(
@@ -393,7 +392,7 @@ fn eval_warnings_populated_on_math_error() {
         "Sketch 1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     // The eval_warnings should contain a MathError for the bad parameter.
     assert!(
@@ -435,7 +434,7 @@ fn eval_warnings_populated_on_bounds_clamping() {
         "Sketch 1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         !result.eval_warnings.is_empty(),

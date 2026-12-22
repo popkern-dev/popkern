@@ -93,7 +93,7 @@ pub(crate) fn census(body: &BRep) -> Census {
 }
 
 pub(crate) fn solid_volumes(body: &BRep) -> Vec<f64> {
-    let mut v: Vec<f64> = popkern_measure::region_volumes(body, &body.tolerance)
+    let mut v: Vec<f64> = popkern_measure::region_volumes(body)
         .expect("volumes")
         .into_iter()
         .filter(|(r, _)| body.region_kind(*r) == Some(RegionKind::Solid))

@@ -31,6 +31,15 @@ fn measuring_mesh(
         .ok_or_else(|| MeasureError::TessellationFailed("face not meshed".into()))
 }
 
+/// The chord a face is measured at: a ten-thousandth of its extent,
+/// whatever its size (never under the resolution).
+fn measuring_chord(brep: &BRep, face: FaceHandle, tolerance: &Tolerance) -> f64 {
+    let extent = brep
+        .face_extent_box(face)
+        .map_or(0.0, |b| b.min.distance_to(&b.max));
+    (1e-4 * extent).max(tolerance.linear())
+}
+
 /// Compute face area by tessellating and summing triangle areas.
 fn tessellate_area(
     brep: &BRep,
@@ -38,17 +47,14 @@ fn tessellate_area(
     tolerance: &Tolerance,
 ) -> Result<f64, MeasureError> {
     let opts = TessellationOptions {
-        chord_height: tolerance.linear().max(1e-4).max(
-            1e-4 * crate::body_origin::face_vertex_diagonal(brep, face)
-                / crate::body_origin::TUNED_EXTENT,
-        ),
+        chord_height: measuring_chord(brep, face, tolerance),
         ..TessellationOptions::default()
     };
     let face_mesh = measuring_mesh(brep, face, &opts)?;
     // Each triangle on the exact surface (its flat facet where its
     // (u, v) triangle is not its patch): summed facets fall short of a
     // curved face by their sagitta's share.
-    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
+    let gate = 100.0 * Tolerance::default().linear_at_least(1e-9);
     Ok(crate::body_quadrature::quadrature_face_area(
         brep, &face_mesh, gate,
     ))
@@ -102,11 +108,8 @@ fn triangle_area(a: Point3, b: Point3, c: Point3) -> f64 {
 /// `Cone` and `Torus` faces are exact for any trim: closed forms on uv
 /// rectangles, a boundary integral over the pcurves otherwise. Other
 /// faces are tessellated and their triangle areas summed.
-pub fn face_area(
-    brep: &BRep,
-    face: FaceHandle,
-    tolerance: &Tolerance,
-) -> Result<f64, MeasureError> {
+pub fn face_area(brep: &BRep, face: FaceHandle) -> Result<f64, MeasureError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let face_data = brep
         .faces
         .get(face)
@@ -327,20 +330,14 @@ pub fn face_normal(brep: &BRep, face: FaceHandle) -> Result<Vec3, MeasureError> 
 ///
 /// Tessellates the BRep, filters triangles belonging to this face, then
 /// returns the area-weighted average of triangle centroids.
-pub fn face_centroid(
-    brep: &BRep,
-    face: FaceHandle,
-    tolerance: &Tolerance,
-) -> Result<Point3, MeasureError> {
+pub fn face_centroid(brep: &BRep, face: FaceHandle) -> Result<Point3, MeasureError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     brep.faces
         .get(face)
         .ok_or_else(|| MeasureError::InvalidHandle("face".into()))?;
 
     let opts = TessellationOptions {
-        chord_height: tolerance.linear().max(1e-4).max(
-            1e-4 * crate::body_origin::face_vertex_diagonal(brep, face)
-                / crate::body_origin::TUNED_EXTENT,
-        ),
+        chord_height: measuring_chord(brep, face, tolerance),
         ..TessellationOptions::default()
     };
     let face_mesh = measuring_mesh(brep, face, &opts)?;

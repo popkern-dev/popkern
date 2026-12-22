@@ -44,9 +44,7 @@ fn build_box() -> (
     sop.assign_element_names(OperationId(1));
 
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     let mut brep = result.brep;
@@ -76,9 +74,7 @@ fn sketch_extrude_naming_chain() {
 
     // Step 2: to_brep with tracking.
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     // Edges should have names.
@@ -209,7 +205,7 @@ fn resolve_name_across_breps(
         return popkern_core::naming_resolve::resolve_with_criteria(
             criteria,
             target_brep,
-            &target_brep.tolerance,
+            &Tolerance::default(),
         );
     }
 
@@ -226,7 +222,7 @@ fn resolve_name_across_breps(
 #[test]
 fn graceful_degradation_no_tracking() {
     // Build a unit cube via the constructor (no tracking).
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
 
     // All faces, edges, and vertices should have name = None.
     for (_, face) in &cube.faces {
@@ -256,9 +252,7 @@ fn fillet_names_trace_to_edge() {
     sop.assign_element_names(OperationId(1));
 
     let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop
-        .to_brep(Tolerance::default(), Some(&mut ctx_brep))
-        .unwrap();
+    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
     let _brep_history = ctx_brep.finish();
 
     let mut brep = result.brep;
@@ -291,13 +285,7 @@ fn fillet_names_trace_to_edge() {
     let edge_handle = edge_handle.unwrap_or_else(|| brep.edges.keys().next().unwrap());
 
     let mut ctx_fillet = TrackingContext::new(OperationId(4));
-    let fillet_result = fillet_edge(
-        &brep,
-        edge_handle,
-        0.1,
-        Tolerance::default(),
-        Some(&mut ctx_fillet),
-    );
+    let fillet_result = fillet_edge(&brep, edge_handle, 0.1, Some(&mut ctx_fillet));
 
     // Fillet can legitimately fail on degenerate or seam edges — that's OK.
     // When it succeeds, verify naming.
@@ -355,7 +343,7 @@ fn fillet_names_trace_to_edge() {
 #[test]
 fn zero_overhead_no_tracking() {
     // Build cube without tracking — name_pool must stay empty.
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     assert!(
         cube.name_pool.is_empty(),
         "name_pool should be empty when built without tracking"

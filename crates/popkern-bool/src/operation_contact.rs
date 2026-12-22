@@ -139,7 +139,7 @@ pub(crate) fn touching_only(
         );
     }
     match op {
-        BoolOperation::Intersection => Some(BRep::new(*tolerance)),
+        BoolOperation::Intersection => Some(BRep::new()),
         BoolOperation::Subtraction => Some(a.clone()),
         BoolOperation::Union => None,
     }

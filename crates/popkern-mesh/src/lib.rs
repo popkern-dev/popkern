@@ -18,6 +18,7 @@ mod error;
 mod export;
 mod face_pass;
 mod facet_angle;
+mod flat_cap;
 mod general;
 mod grid_lattice;
 mod mesh;
@@ -58,9 +59,14 @@ use std::path::Path;
 /// Options controlling the quality of adaptive tessellation.
 #[derive(Debug, Clone)]
 pub struct TessellationOptions {
-    /// Maximum chord-height deviation allowed between the mesh and the true surface.
+    /// Maximum chord-height deviation allowed between the mesh and the
+    /// true surface, in metres (the kernel's length).
     ///
-    /// Smaller values produce finer meshes. Default: `0.005`.
+    /// Smaller values produce finer meshes. Default: `0.005`, the chord
+    /// of a metre-size body. A document's bodies take it in their own
+    /// unit ([`TessellationOptions::in_length_unit`]), a body drawn with
+    /// no document in proportion to its size
+    /// ([`TessellationOptions::display_of`]).
     pub chord_height: f64,
     /// Minimum number of subdivisions along each parametric direction per face.
     ///
@@ -120,6 +126,24 @@ impl TessellationOptions {
         self
     }
 
+    /// The display preset for `brep` alone, with no document to give a
+    /// unit: a chord of a thousandth of its extent's diagonal (a pixel of
+    /// a thousand-pixel view), at most the preset's own.
+    pub fn display_of(brep: &BRep) -> Self {
+        let preset = Self::display();
+        let chord = brep
+            .extent_box()
+            .map_or(0.0, |b| VIEW_CHORD * b.min.distance_to(&b.max));
+        Self {
+            chord_height: if chord > 0.0 {
+                chord.min(preset.chord_height)
+            } else {
+                preset.chord_height
+            },
+            ..preset
+        }
+    }
+
     /// Whether the angular facet bound constrains anything (finite,
     /// positive, below π).
     pub(crate) fn angular_bound(&self) -> Option<f64> {
@@ -127,6 +151,10 @@ impl TessellationOptions {
             .then_some(self.max_facet_angle)
     }
 }
+
+/// The chord of [`TessellationOptions::display_of`] over the body's
+/// diagonal.
+const VIEW_CHORD: f64 = 1.0e-3;
 
 /// The angular facet bound of [`TessellationOptions::display`]: 12°.
 /// Reflection lines sampled at this density stay visually straight on

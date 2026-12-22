@@ -1,4 +1,3 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 
 use super::repeated_apex_side_support::SideSupportRegionDiagnosticSnapshot;
@@ -6,7 +5,7 @@ use super::repeated_apex_trim_subcomplex::TrimRewriteSubcomplexBuilder;
 
 #[test]
 fn migration_matrix_apex_snapshot_label_contract() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let support_face = faces[0];
     let cylinder_face = faces[1];

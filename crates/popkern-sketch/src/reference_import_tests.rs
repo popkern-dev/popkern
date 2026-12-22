@@ -1,7 +1,6 @@
 //! Tests for reference geometry import from BRep face edges.
 
 use popkern_constraint::ElementHandle;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::SketchOnPlane;
@@ -9,8 +8,7 @@ use crate::plane::SketchPlane;
 
 #[test]
 fn import_cube_face_produces_4_lines_and_4_points() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let plane = SketchPlane::from_face(&cube, face).unwrap();
@@ -34,8 +32,7 @@ fn import_cube_face_produces_4_lines_and_4_points() {
 
 #[test]
 fn imported_elements_are_construction() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let plane = SketchPlane::from_face(&cube, face).unwrap();
@@ -54,8 +51,7 @@ fn imported_elements_are_construction() {
 
 #[test]
 fn imported_points_at_correct_2d_positions() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let plane = SketchPlane::from_face(&cube, face).unwrap();
@@ -86,8 +82,7 @@ fn imported_points_at_correct_2d_positions() {
 
 #[test]
 fn no_duplicate_points_for_shared_vertices() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
 
     let plane = SketchPlane::from_face(&cube, face).unwrap();

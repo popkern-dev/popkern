@@ -3,11 +3,7 @@
 // files under the 500-line structural cap.
 #[cfg(test)]
 use super::*;
-use popkern_core::{geometry::Vec3, tolerance::Tolerance, topology::BRep};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
+use popkern_core::{geometry::Vec3, topology::BRep};
 
 // -- ray_intersects_aabb — negative direction (triggers t1/t2 swap)
 
@@ -39,7 +35,7 @@ fn pick_sample_point_face_with_plane_surface_uses_fallback() {
         geometry::surface::{SurfaceGeometry, SurfaceOnFace},
         topology::{Face, HalfEdgeHandle, Loop, ShellHandle},
     };
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Create a face whose loop points at a missing half-edge — so
     // face_vertex_positions returns empty — and give it a plane surface so
     // the surface-midpoint fallback fires (plane has infinite ranges, so
@@ -82,7 +78,7 @@ fn pick_sample_point_face_with_sphere_surface_uses_finite_range() {
         geometry::surface::{SurfaceGeometry, SurfaceOnFace},
         topology::{Face, HalfEdgeHandle, Loop, ShellHandle},
     };
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Sphere surface has a finite parameter range, so face_parameter_range
     // returns early at the "both ranges are finite" check (line 89).
     let loop_h = brep.loops.insert(Loop {
@@ -121,7 +117,7 @@ fn pick_sample_point_face_with_sphere_surface_uses_finite_range() {
 #[test]
 fn face_vertex_positions_missing_loop_returns_empty() {
     use popkern_core::topology::{Face, ShellHandle};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // Create a face with a loop handle that is NOT inserted into brep.loops.
     // The default LoopHandle should not exist.
     let face_h = brep.faces.insert(Face {
@@ -148,7 +144,7 @@ fn face_parameter_range_with_cylinder_surface_returns_large_default() {
     // Build a face with a Cylinder surface (infinite v-range) and some vertices.
     // face_vertex_positions will find the vertices, so positions is non-empty.
     // Then the non-Plane branch at line 109 triggers.
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -186,7 +182,7 @@ fn face_parameter_range_with_missing_loop_returns_default() {
         geometry::surface::{SurfaceGeometry, SurfaceOnFace},
         topology::{Face, HalfEdgeHandle, Loop, ShellHandle},
     };
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     // A face whose loop doesn't exist in the brep (stale loop handle) and
     // a plane surface: face_vertex_positions returns empty, and the non-plane
     // guard would catch a non-plane surface. For a plane with empty vertices,
@@ -229,7 +225,7 @@ fn face_parameter_range_with_missing_loop_returns_default() {
 #[test]
 fn pick_sample_point_face_with_no_surface_returns_origin() {
     use popkern_core::topology::{Face, HalfEdgeHandle, Loop, ShellHandle};
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let loop_h = brep.loops.insert(Loop {
         half_edge: HalfEdgeHandle::default(),
         face: popkern_core::topology::FaceHandle::default(),

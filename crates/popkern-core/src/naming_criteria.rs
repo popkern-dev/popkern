@@ -262,12 +262,12 @@ fn polygon_area(positions: &[Point3], normal: &Vec3) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn capture_vertex_correct_position() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let vertex_handle = brep.vertices.keys().next().expect("at least one vertex");
         let crit = capture_vertex(&brep, vertex_handle).expect("capture_vertex returned None");
         let stored = brep.vertices[vertex_handle].position;
@@ -278,14 +278,14 @@ mod tests {
 
     #[test]
     fn capture_vertex_invalid_handle_returns_none() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let bogus = crate::topology::VertexHandle::default();
         assert!(capture_vertex(&brep, bogus).is_none());
     }
 
     #[test]
     fn capture_edge_line_on_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         // Find any edge that has curve geometry.
         let edge_handle = brep
             .edges
@@ -301,14 +301,14 @@ mod tests {
 
     #[test]
     fn capture_edge_invalid_handle_returns_none() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let bogus = crate::topology::EdgeHandle::default();
         assert!(capture_edge(&brep, bogus).is_none());
     }
 
     #[test]
     fn capture_face_plane_on_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face_handle = brep.faces.keys().next().expect("at least one face");
         let crit = capture_face(&brep, face_handle).expect("capture_face returned None");
 
@@ -346,14 +346,14 @@ mod tests {
     fn capture_face_no_surface_returns_none() {
         use crate::topology::FaceHandle;
         // An invalid face handle returns None.
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let bogus = FaceHandle::default();
         assert!(capture_face(&brep, bogus).is_none());
     }
 
     #[test]
     fn capture_edge_midpoint_on_unit_cube_edge() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge_handle = brep
             .edges
             .iter()
@@ -369,7 +369,7 @@ mod tests {
 
     #[test]
     fn capture_face_all_cube_faces_have_unit_area() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         for (handle, _) in &brep.faces {
             let crit = capture_face(&brep, handle).expect("all cube faces have surfaces");
             assert!(

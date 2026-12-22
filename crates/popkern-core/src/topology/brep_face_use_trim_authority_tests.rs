@@ -1,5 +1,4 @@
 use super::*;
-use crate::tolerance::Tolerance;
 
 fn options() -> BrepFaceUseTrimAuthorityOptions {
     BrepFaceUseTrimAuthorityOptions {
@@ -10,7 +9,7 @@ fn options() -> BrepFaceUseTrimAuthorityOptions {
 
 #[test]
 fn clean_unit_cube_has_coherent_face_use_trim_authority() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     let report = analyze_brep_face_use_trim_authority(&brep, options());
 
@@ -20,7 +19,7 @@ fn clean_unit_cube_has_coherent_face_use_trim_authority() {
 
 #[test]
 fn detects_loop_reused_by_wrong_face_as_trim_authority_incoherence() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces = brep.faces.keys().take(2).collect::<Vec<_>>();
     let source_loop = brep.faces[faces[0]].outer_loop;
     brep.faces[faces[1]].outer_loop = source_loop;

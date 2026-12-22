@@ -4,11 +4,10 @@
 //! validates clean, so every rejection is caused by the corruption.
 
 use crate::error::ValidationError;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("cube: {e:?}"))
+    BRep::unit_cube().unwrap_or_else(|e| panic!("cube: {e:?}"))
 }
 
 fn variants(errors: &[ValidationError]) -> Vec<&'static str> {

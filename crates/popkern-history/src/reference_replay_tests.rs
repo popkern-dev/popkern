@@ -5,7 +5,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::feature::{ExtrudeEnd, Feature, OperationMode, SketchPlaneDesc, Vec3Desc};
 use crate::measure_query::MeasureQuery;
@@ -89,7 +88,7 @@ fn reference_body_volume_creates_parameter() {
         "Vol Ref",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     // Reference should succeed.
     assert!(
@@ -153,7 +152,7 @@ fn reference_body_surface_area_creates_parameter() {
         "Area Ref",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -198,7 +197,7 @@ fn reference_fails_when_query_invalid_and_no_last_known() {
         "Bad Ref",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -228,7 +227,7 @@ fn suppressed_reference_is_skipped() {
 
     tree.suppress(ref_id);
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -268,7 +267,7 @@ fn reference_parameter_updates_on_re_replay() {
     );
 
     // First replay — 1x1x1 box.
-    tree.replay(Tolerance::default()).expect("first replay");
+    tree.replay().expect("first replay");
 
     let pid = tree
         .parameters()
@@ -282,7 +281,7 @@ fn reference_parameter_updates_on_re_replay() {
         .expect("dist param")
         .value = 2.0;
 
-    tree.replay(Tolerance::default()).expect("second replay");
+    tree.replay().expect("second replay");
 
     let v2 = tree.parameters().get(pid).expect("param").value;
     // Doubling the extrude distance should roughly double the volume.
@@ -327,7 +326,7 @@ fn stale_reference_propagates_stale_input_to_dependents() {
     );
 
     // First replay — everything succeeds, vol_ref.value gets last_known.
-    tree.replay(Tolerance::default()).expect("first replay");
+    tree.replay().expect("first replay");
 
     let vol_pid = tree
         .parameters()
@@ -344,7 +343,7 @@ fn stale_reference_propagates_stale_input_to_dependents() {
     // Suppress sketch and extrude so body is absent — Reference goes stale.
     tree.suppress(tree.timeline()[0]); // sketch
     tree.suppress(tree.timeline()[1]); // extrude
-    tree.replay(Tolerance::default()).expect("second replay");
+    tree.replay().expect("second replay");
 
     let vol_p = tree.parameters().get(vol_pid).expect("vol param");
     assert!(
@@ -401,7 +400,7 @@ fn never_valid_reference_suppresses_dependents() {
     );
     tree.features[ext_id].depends_on.push(ref_id);
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(
@@ -471,7 +470,7 @@ fn never_valid_suppression_cascades() {
     );
     tree.features[feat_b].depends_on.push(feat_a);
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(

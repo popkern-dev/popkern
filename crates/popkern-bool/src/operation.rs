@@ -324,12 +324,8 @@ pub(super) fn execute_boolean_pipeline(
         crate::complex_shadow::subsumed_pass_fired("containment_shortcut", 1, 0.0);
         let (x, y) = (a.clone(), b.clone());
         let result = match contained {
-            containment::Contained::AInB => {
-                no_intersection::handle_containment(op, x, y, tolerance)
-            }
-            containment::Contained::BInA => {
-                no_intersection::handle_reverse_containment(op, x, y, tolerance)
-            }
+            containment::Contained::AInB => no_intersection::handle_containment(op, x, y),
+            containment::Contained::BInA => no_intersection::handle_reverse_containment(op, x, y),
         };
         if shortcut_oracle::oracle_enabled() {
             let ix = &intersection_result;

@@ -28,13 +28,8 @@
 //! `tools/quality-check.sh --perf`.
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Skip guard: budgets only bind in release builds.
 fn debug_skip(name: &str) -> bool {
@@ -96,10 +91,10 @@ fn single_edge_cube_fillet_within_budget() {
     if debug_skip("single-edge cube fillet") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 1);
     let measured = best_of(5, || {
-        fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+        fillet_edges(&cube, &specs, &FilletOptions::default(), None)
             .expect("single-edge cube fillet succeeds");
     });
     // Measured 17.0 ms best-of-5 release (2026-08-13) × 5 ≈ 85 ms.
@@ -114,10 +109,10 @@ fn twelve_edge_cube_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G1)") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 12);
     let measured = best_of(5, || {
-        fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+        fillet_edges(&cube, &specs, &FilletOptions::default(), None)
             .expect("12-edge cube fillet succeeds");
     });
     // Measured 186 ms best-of-5 release (2026-08-17, PK-298) × 5 ≈
@@ -142,7 +137,7 @@ fn twelve_edge_cube_g2_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G2 ladder)") {
         return;
     }
-    let cube = BRep::unit_cube(tol()).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_specs(&cube, 12);
     let options = FilletOptions {
         continuity: ContinuityLevel::G2,
@@ -151,8 +146,7 @@ fn twelve_edge_cube_g2_fillet_within_budget() {
     // Single timed run: the op is ~10 s, so best-of-N would dominate
     // the whole perf job for precision the 5× headroom doesn't need.
     let measured = best_of(1, || {
-        fillet_edges(&cube, &specs, &options, tol(), None)
-            .expect("12-edge G2 cube fillet succeeds");
+        fillet_edges(&cube, &specs, &options, None).expect("12-edge G2 cube fillet succeeds");
     });
     // Measured 2.7-2.8 s single-run release (2026-08-20, PK-278
     // parallel corner presolve + PK-301 strip-binder locality +
@@ -169,7 +163,7 @@ fn cylinder_base_fillet_within_budget() {
     if debug_skip("cylinder base fillet (curved support)") {
         return;
     }
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder builds");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let edge = cyl
         .edges
         .keys()
@@ -184,7 +178,7 @@ fn cylinder_base_fillet_within_budget() {
         radius: FilletRadius::Constant(0.1),
     }];
     let measured = best_of(5, || {
-        let result = fillet_edges(&cyl, &specs, &FilletOptions::default(), tol(), None)
+        let result = fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
             .expect("cylinder base fillet succeeds");
         assert!(result.brep.validate().is_ok(), "result must validate");
     });
@@ -204,7 +198,7 @@ fn cone_base_fillet_within_budget() {
     if debug_skip("cone base fillet (walker)") {
         return;
     }
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = cone
         .edges
         .keys()
@@ -220,7 +214,7 @@ fn cone_base_fillet_within_budget() {
         radius: FilletRadius::Constant(0.03),
     }];
     let measured = best_of(5, || {
-        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None)
+        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), None)
             .expect("cone base fillet succeeds (PK-264)");
         assert!(result.brep.validate().is_ok(), "result must validate");
     });

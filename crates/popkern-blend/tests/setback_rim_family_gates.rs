@@ -26,7 +26,6 @@ use popkern_blend::{
     BlendResult, ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 struct Fixture {
@@ -175,8 +174,7 @@ fn build(fx: &Fixture) -> (BlendResult, BTreeSet<FaceHandle>) {
 
 /// [`build`] with the pyramid height overridden.
 fn build_at(fx: &Fixture, height: f64) -> (BlendResult, BTreeSet<FaceHandle>) {
-    let tol = Tolerance::default();
-    let pyr = BRep::n_gonal_pyramid(fx.n, 1.0, height, tol).expect("pyramid");
+    let pyr = BRep::n_gonal_pyramid(fx.n, 1.0, height).expect("pyramid");
     let apex = pyr
         .vertices
         .iter()
@@ -209,9 +207,8 @@ fn build_at(fx: &Fixture, height: f64) -> (BlendResult, BTreeSet<FaceHandle>) {
     // bends to 4.73 / r_min, past the bound, and in production the
     // fairer tangent fit (2.89) serves it at G1. Every other member's
     // fan is under the bound (octagon8_mixed 3.92, hexagon6_mixed 2.00).
-    let result =
-        with_cap_fairness_ladder_disabled(|| fillet_edges(&pyr, &specs, &options, tol, None))
-            .expect("fillet");
+    let result = with_cap_fairness_ladder_disabled(|| fillet_edges(&pyr, &specs, &options, None))
+        .expect("fillet");
     (result, pre)
 }
 

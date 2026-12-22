@@ -19,11 +19,8 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn no_edge_face_hits_for_separated_cubes() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(5.0, 0.0, 0.0),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(5.0, 0.0, 0.0));
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
     let hits = detect_edge_face_intersections(&a, &b, &aabbs_b, &aabbs_a, &tol());
@@ -38,11 +35,8 @@ fn overlapping_cubes_detection_does_not_crash() {
     // Overlapping cubes with co-planar edges may or may not produce
     // edge-face hits depending on geometry. This test verifies the
     // detection doesn't crash and returns a valid result.
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.5, 0.0),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.5, 0.0));
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
     let hits = detect_edge_face_intersections(&a, &b, &aabbs_b, &aabbs_a, &tol());
@@ -54,11 +48,8 @@ fn overlapping_cubes_detection_does_not_crash() {
 fn diagonal_overlap_produces_edge_face_hits() {
     // Shift cube B by (0.5, 0.5, 0.5) so edges of one cube pierce through
     // faces of the other at non-coplanar angles.
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = translate(
-        BRep::unit_cube(tol()).expect("cube b"),
-        Vec3::new(0.5, 0.5, 0.5),
-    );
+    let a = BRep::unit_cube().expect("cube a");
+    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.5, 0.5));
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
     let hits = detect_edge_face_intersections(&a, &b, &aabbs_b, &aabbs_a, &tol());

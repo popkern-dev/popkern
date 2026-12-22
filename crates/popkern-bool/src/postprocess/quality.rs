@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn clean_cube_scores_high() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let report = quality_report(&cube, &tol(), QualityThresholds::default());
         assert!(report.is_clean(), "unit cube should be clean: {report:?}");
         assert_eq!(report.score, 100, "perfect cube should score 100");
@@ -250,12 +250,12 @@ mod tests {
 
     #[test]
     fn boolean_result_quality_scoring() {
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
-        if let Ok(result) = crate::union(a, b, tol(), None) {
+        if let Ok(result) = crate::union(a, b, None) {
             let report = quality_report(&result, &tol(), QualityThresholds::default());
             // Score is in valid range
             assert!(report.score <= 100);
@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn tolerance_violation_penalty_applied() {
-        let mut cube = BRep::unit_cube(tol()).unwrap();
+        let mut cube = BRep::unit_cube().unwrap();
         // Force an entity tolerance much higher than the boolean tolerance
         let vh = cube.vertices.keys().next().unwrap();
         cube.vertices[vh].tolerance = Some(tol().linear() * 100.0);

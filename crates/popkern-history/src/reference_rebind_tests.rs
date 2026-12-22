@@ -7,7 +7,6 @@
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, NameId, OperationId, RoleCategory};
 use popkern_core::naming_provenance::{EntityKind, NameValue};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{ReferenceProvenance, rebind};
@@ -62,7 +61,7 @@ fn box_brep() -> BRep {
         },
         "Extrude 1",
     );
-    tree.brep_at(2, Tolerance::default()).expect("box")
+    tree.brep_at(2).expect("box")
 }
 
 /// A feature whose one reference is `reference` (an extrude's face

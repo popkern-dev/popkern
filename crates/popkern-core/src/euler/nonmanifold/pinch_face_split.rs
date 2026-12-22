@@ -29,6 +29,7 @@
 //! the union read contacts there).
 
 use crate::geometry::surface::SurfaceEval as _;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, Face, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use super::EulerError;
@@ -136,7 +137,7 @@ impl BRep {
             // a piece nor a hole, so the region's pieces are undecided.
             return Err(decline("a run through the vertex bounds no area"));
         }
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         for run in [f.outer_loop, parted] {
             // A run no wider than the tolerance bounds no area at the
             // resolution (PK-1131): its chart winding is roundoff.

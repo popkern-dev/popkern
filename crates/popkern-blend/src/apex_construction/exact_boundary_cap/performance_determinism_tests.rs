@@ -9,7 +9,6 @@ use crate::apex_construction::target_topology::{
 use crate::apex_construction::telemetry::PlanTelemetry;
 use crate::types::ExactBoundaryCandidatePerformanceReport;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 #[test]
@@ -101,7 +100,7 @@ fn diagnostic_codes(
 
 fn n_sector_cap_fixture(sector_count: usize) -> (BRep, FaceHandle, Vec<EdgeHandle>) {
     let edge_count = sector_count * 2;
-    let brep = BRep::n_gonal_pyramid(edge_count, 1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(edge_count, 1.0, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()

@@ -6,7 +6,6 @@ use crate::geometry::gregory::{GregoryPatch, RectangularGregory};
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::{Point3, SurfaceGeometry, SurfaceOnFace};
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::brep_edge_surface_compatibility_helpers::adjacent_surfaced_pair;
 use crate::topology::{
@@ -26,7 +25,7 @@ fn options() -> BrepEdgeSurfaceCompatibilityOptions {
 
 #[test]
 fn clean_unit_cube_has_no_edge_surface_findings() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = analyze_brep_edge_surface_compatibility(&brep, options());
 
     assert_eq!(report.incompatible_half_edges, 0);
@@ -36,7 +35,7 @@ fn clean_unit_cube_has_no_edge_surface_findings() {
 
 #[test]
 fn detects_edge_curve_that_does_not_lie_on_adjacent_surfaces() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     corrupt_edge_curve(&mut brep, edge, Vec3::new(0.11, 0.07, 0.13));
 
@@ -49,7 +48,7 @@ fn detects_edge_curve_that_does_not_lie_on_adjacent_surfaces() {
 
 #[test]
 fn repair_is_transactional_and_rederives_plane_plane_edge() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     let original_start = brep.edges[edge]
         .curve
@@ -86,7 +85,7 @@ fn repair_is_transactional_and_rederives_plane_plane_edge() {
 
 #[test]
 fn repair_can_reanchor_vertices_to_verified_surface_intersection_within_policy() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     let half_edge = brep.edges[edge].half_edge;
     let start_vertex = brep.half_edges[half_edge].origin;
@@ -131,7 +130,7 @@ fn repair_can_reanchor_vertices_to_verified_surface_intersection_within_policy()
 
 #[test]
 fn single_surfaced_plane_trim_repairs_without_adjacent_surface() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = first_repairable_edge(&brep);
     corrupt_edge_curve(&mut brep, edge, Vec3::new(0.11, 0.07, 0.13));
     let half_edge = brep.edges[edge].half_edge;
@@ -265,7 +264,7 @@ fn no_validation_options() -> BrepEdgeSurfaceCompatibilityOptions {
 }
 
 fn nurbs_nurbs_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let start = Point3::new(0.0, 0.0, 0.0);
     let end = Point3::new(0.0, 1.0, 0.0);
@@ -349,7 +348,7 @@ fn nurbs_patch(x_extent: f64) -> SurfaceGeometry {
 }
 
 fn gregory_plane_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let start = Point3::new(0.0, 0.0, 0.0);
     let end = Point3::new(0.0, 1.0, 0.0);

@@ -13,7 +13,6 @@
 
 use popkern_core::geometry::analytic_surfaces::orthonormal_basis;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
 use popkern_sketch::{PathSegment, ProfileShape, SketchPlane};
@@ -83,9 +82,9 @@ pub fn seam_hinge_component(
     seam: &Seam,
     params: &HingeParams,
     body: Option<&BRep>,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         seam.check()?;
         if let Some(body) = body {
             popkern_bool::require_operand_kind(
@@ -122,14 +121,7 @@ pub fn seam_hinge_component(
                     requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of body A",
                 });
             }
-            return segment_cylinder(
-                seam,
-                a,
-                params.pin_diameter / 2.0,
-                0.0,
-                params.length,
-                tolerance,
-            );
+            return segment_cylinder(seam, a, params.pin_diameter / 2.0, 0.0, params.length);
         }
         let Some(body) = body else {
             return Err(HingeError::InvalidSpec {
@@ -166,7 +158,7 @@ pub fn seam_hinge_component(
                 side * 0.5 * (near + far),
                 0.5 * (z0 + z1),
             );
-            let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs, &tolerance)
+            let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs)
                 .is_ok_and(|c| c == popkern_bool::PointClassification::Inside);
             if !inside {
                 return Err(HingeError::SeamWall {
@@ -178,16 +170,9 @@ pub fn seam_hinge_component(
         }
         let mut result = body.clone();
         for (z0, z1) in layout.owned(component) {
-            let mut knuckle = extrude_knuckle(seam, side, a, r, c, z0, z1, tolerance)?;
+            let mut knuckle = extrude_knuckle(seam, side, a, r, c, z0, z1)?;
             if !integral_pin {
-                let bore = segment_cylinder(
-                    seam,
-                    a,
-                    layout.bore_radius,
-                    z0 - margin,
-                    z1 + margin,
-                    tolerance,
-                )?;
+                let bore = segment_cylinder(seam, a, layout.bore_radius, z0 - margin, z1 + margin)?;
                 knuckle = subtract(&knuckle, &bore, "seam knuckle bore", tolerance)?;
             }
             let shells = result.back_shell_count();
@@ -203,7 +188,7 @@ pub fn seam_hinge_component(
             // One pin through every B zone, as in the plate hinge.
             if let Some((lo, hi)) = crate::leaf::integral_pin_span(&layout.segments, params.length)
             {
-                let pin = segment_cylinder(seam, a, params.pin_diameter / 2.0, lo, hi, tolerance)?;
+                let pin = segment_cylinder(seam, a, params.pin_diameter / 2.0, lo, hi)?;
                 result = union(&result, &pin, "seam integral pin", tolerance)?;
             }
         }
@@ -237,7 +222,6 @@ fn segment_cylinder(
     radius: f64,
     s0: f64,
     s1: f64,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     let (plane, depth) = station_plane(seam, s0, s1);
     let shape = ProfileShape::Path {
@@ -251,7 +235,7 @@ fn segment_cylinder(
             [a + radius, 0.0],
         ),
     };
-    extrude(shape, plane, depth, "seam pin", tolerance)
+    extrude(shape, plane, depth, "seam pin")
 }
 
 /// One knuckle: the disc round the axis at `(a, 0)` and its web into the
@@ -265,7 +249,6 @@ fn extrude_knuckle(
     c: f64,
     s0: f64,
     s1: f64,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     let (near, far) = (side * c.max(r * 1e-3), side * WEB_SPAN * r);
     let depth = -WEB_DEPTH * r;
@@ -299,7 +282,7 @@ fn extrude_knuckle(
         segments,
     };
     let (plane, length) = station_plane(seam, s0, s1);
-    extrude(shape, plane, length, "seam knuckle profile", tolerance)
+    extrude(shape, plane, length, "seam knuckle profile")
 }
 
 /// A circular arc about `centre` (seam-plane coordinates) from angle

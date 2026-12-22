@@ -24,12 +24,13 @@ use popkern_analysis::recover::VertexStress;
 use popkern_analysis::setup::TemperatureSource;
 use popkern_analysis::structural::from_setup::solve_structural_with;
 use popkern_analysis::thermal::from_setup::solve_thermal;
-use popkern_analysis_brep::{FeatureTolerances, model_from_breps_named, resolve_faces};
+use popkern_analysis_brep::{
+    FeatureTolerances, MM_PER_KERNEL_UNIT, analysis_tessellation, model_from_breps_named,
+    resolve_faces,
+};
 use popkern_analysis_setup::{parse_setup, parse_thermal_setup};
 use popkern_assembly::Document;
-use popkern_core::geometry::Transform3;
 use popkern_core::topology::BRep;
-use popkern_mesh::TessellationOptions;
 use popkern_rhai::Outcome;
 use serde_json::{Value, json};
 
@@ -113,31 +114,11 @@ impl Session {
                 ),
             ));
         };
-        // The solver works in millimetres; the kernel holds metres.
-        let mm_per_unit = 1000.0;
-        let to_mm = Transform3::scale_uniform(mm_per_unit);
         let mut breps: Vec<BRep> = Vec::new();
         let mut body_ids = Vec::new();
         for body in model.alive_bodies() {
             let Ok(brep) = model.brep_of(body) else {
                 continue;
-            };
-            let brep = if mm_per_unit == 1.0 {
-                brep
-            } else {
-                match brep.transform(&to_mm) {
-                    Ok(scaled) => scaled,
-                    Err(e) => {
-                        return Ok(declined(
-                            if setup_is_thermal(setup) {
-                                "thermal"
-                            } else {
-                                "structural"
-                            },
-                            Declined::new("Model", e),
-                        ));
-                    }
-                }
             };
             breps.push(brep);
             body_ids.push(body.id.0 as u64);
@@ -152,7 +133,7 @@ impl Session {
         let analysis = if thermal { "thermal" } else { "structural" };
         let named = match model_from_breps_named(
             &breps,
-            &TessellationOptions::display(),
+            &analysis_tessellation(),
             &FeatureTolerances::default(),
             Provenance::Popkern {
                 document: "popkern live".into(),
@@ -196,11 +177,11 @@ impl Session {
                     },
                     "result": result,
                     "solve": solve,
-                    // Mesh positions are in model units; fields in mm,
-                    // MPa and degrees C.
-                    "mm_per_unit": mm_per_unit,
+                    // Mesh positions are in the kernel's metres; fields
+                    // in mm, MPa and degrees C.
+                    "mm_per_unit": MM_PER_KERNEL_UNIT,
                 }),
-                meshes: field_meshes(&named.model, &solids_body, fields, mm_per_unit),
+                meshes: field_meshes(&named.model, &solids_body, fields),
             },
             Err(d) => declined(analysis, d),
         })
@@ -355,7 +336,6 @@ fn field_meshes(
     model: &AnalysisModel,
     bodies: &[u64],
     (fields, displacement): Fields,
-    mm_per_unit: f64,
 ) -> Vec<FieldMesh> {
     model
         .solids
@@ -367,7 +347,7 @@ fn field_meshes(
                 .vertices
                 .iter()
                 .flatten()
-                .map(|&c| (c / mm_per_unit) as f32)
+                .map(|&c| (c / MM_PER_KERNEL_UNIT) as f32)
                 .collect(),
             indices: s.triangles.iter().flatten().copied().collect(),
             fields: fields

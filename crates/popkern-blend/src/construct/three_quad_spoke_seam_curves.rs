@@ -22,6 +22,7 @@ use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::pcurve::{Pcurve, PcurveGeometry};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 /// One patch side: 10 boundary CPs plus its UV iso endpoints,
@@ -41,7 +42,7 @@ pub(super) fn author_interior_spoke_seam_curves_from_committed_caps(
     sub_faces: &[FaceHandle],
 ) -> usize {
     let set: std::collections::BTreeSet<FaceHandle> = sub_faces.iter().copied().collect();
-    let tol = brep.tolerance.linear().max(1.0e-12) * 10.0;
+    let tol = Tolerance::default().linear().max(1.0e-12) * 10.0;
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let mut authored = 0;
     for eh in edges {

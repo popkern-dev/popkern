@@ -17,7 +17,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn two_circles_of_different_pairs_touching_on_a_face_serve() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -34,11 +34,11 @@ fn two_circles_of_different_pairs_touching_on_a_face_serve() {
     .expect("axis");
     let want = 2000.0 + 36.0 * PI;
     for place in [Transform3::identity(), turned] {
-        let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol)
+        let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0))
             .and_then(|b| b.transform(&place))
             .expect("box");
         let ball = |x: f64| {
-            BRep::sphere(3.0, tol)
+            BRep::sphere(3.0)
                 .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                 .and_then(|b| b.transform(&place))
                 .expect("ball")
@@ -48,14 +48,13 @@ fn two_circles_of_different_pairs_touching_on_a_face_serve() {
             let body = nary_boolean(
                 &[&bx, &a, &b],
                 &SetExpr::Any,
-                tol,
                 &BoolOptions {
                     non_manifold: policy,
                 },
             )
             .expect("serves");
             assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-            let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+            let v = popkern_measure::body_volume(&body).expect("volume");
             assert!(
                 (v - want).abs() < 1e-6 * want,
                 "{policy:?}: volume {v} for {want}"

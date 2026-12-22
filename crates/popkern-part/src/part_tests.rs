@@ -184,7 +184,6 @@ fn raw_sweep_edges_carry_matching_curves() {
         &popkern_sweep::SweepProfile::Wire(wire),
         &path,
         &popkern_sweep::SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("raw sweep");
@@ -245,8 +244,8 @@ fn shell_serves_a_validated_open_cup() {
     // exactly, so the cup validates and Part::shell serves it — the
     // Part invariant (every Ok(Part) wraps a validated body) holds on
     // the success path.
-    let cube = popkern_core::topology::BRep::unit_cube(Tolerance::default()).expect("unit cube");
-    let part = Part::from_brep(cube, Tolerance::default(), "unit cube").expect("wrap");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("unit cube");
+    let part = Part::from_brep(cube, "unit cube").expect("wrap");
     let cup = part
         .shell(0.08, |f| f.facing(Dir::Z))
         .expect("open cup shell serves validated");
@@ -268,7 +267,7 @@ fn translate_moves_the_features_log_along() {
 fn torus_passes_genus_aware_validation() {
     // validate() rejected the kernel's own torus constructor until
     // the Euler check became genus-aware; pin both forms.
-    let torus = popkern_core::topology::BRep::torus(2.0, 0.5, Tolerance::default()).expect("torus");
+    let torus = popkern_core::topology::BRep::torus(2.0, 0.5).expect("torus");
     assert!(
         torus.validate().is_ok(),
         "genus-aware validate must accept a torus"
@@ -376,22 +375,16 @@ fn pocketed_and_chamfered_plate_is_watertight() {
 #[test]
 fn through_hole_tessellation_gap_is_pinned() {
     use popkern_core::topology::BRep;
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let t = popkern_core::geometry::transform::Transform3::translation(0.5, 0.5, -0.5);
-    let drill = BRep::cylinder(0.2, 2.0, Tolerance::default())
+    let drill = BRep::cylinder(0.2, 2.0)
         .expect("cyl")
         .transform(&t)
         .expect("move");
-    let out = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        cube,
-        drill,
-        Tolerance::default(),
-        None,
-    )
-    .expect("subtract");
-    let part = Part::from_brep(out, Tolerance::default(), "cube with through-hole")
-        .expect("hole solid validates (genus-aware)");
+    let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube, drill, None)
+        .expect("subtract");
+    let part =
+        Part::from_brep(out, "cube with through-hole").expect("hole solid validates (genus-aware)");
     let opens = part.open_edge_count().expect("mesh");
     assert_eq!(
         opens, 0,
@@ -2407,7 +2400,9 @@ fn round_seat_star_socket_is_watertight_and_void() {
     };
     // Probe points strictly inside the socket prism (star shrunk to
     // its inner radius), mid-depth.
-    let probes = [(0.0, 0.0, 60.0), (4.0, 0.0, 62.0), (-3.0, 2.0, 57.0)];
+    // Off the axis planes: the count's vertical ray must cross no mesh
+    // edge, where two facets would each count it.
+    let probes = [(0.13, 0.07, 60.0), (4.0, 0.11, 62.0), (-3.0, 2.0, 57.0)];
     for &q in &probes {
         assert!(
             mesh_contains(&block, q),

@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_core::validation::CheckProfile;
 
@@ -25,7 +24,7 @@ fn raw_body(snapshot: BRep) -> Feature {
 /// fast checks pass (the snapshot loads), the serving profile's check 9
 /// does not.
 fn bulged_cube() -> BRep {
-    let mut b = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut b = BRep::unit_cube().expect("cube");
     let edge = b.edges.keys().next().expect("edge");
     let h = b.edges[edge].half_edge;
     let twin = b.half_edges[h].mate().expect("twin");
@@ -55,11 +54,8 @@ fn bulged_cube() -> BRep {
 #[test]
 fn a_served_feature_row_holds_the_serving_report_of_its_body() {
     let mut tree = FeatureTree::new();
-    let id = tree.add_feature(
-        raw_body(BRep::unit_cube(Tolerance::default()).expect("cube")),
-        "",
-    );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let id = tree.add_feature(raw_body(BRep::unit_cube().expect("cube")), "");
+    let result = tree.replay().expect("replay");
     let row = result.report.feature(id).expect("row");
     assert_eq!(row.checks.len(), 1, "one body touched");
     let report = &row.checks[0].1;
@@ -74,7 +70,7 @@ fn a_served_feature_row_holds_the_serving_report_of_its_body() {
 fn a_defect_on_a_served_body_is_a_warning_row_and_the_report_is_not_clean() {
     let mut tree = FeatureTree::new();
     let id = tree.add_feature(raw_body(bulged_cube()), "");
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     let row = result.report.feature(id).expect("row");
     assert!(
         matches!(row.outcome, crate::ReplayOutcome::Served),

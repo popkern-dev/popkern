@@ -1,6 +1,7 @@
 //! Side-wall support: corner-sector construction for rim arcs
 //! (PK-340) and wall surface authoring.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use crate::error::ShellError;
@@ -92,7 +93,7 @@ pub(super) fn set_wall_surface(
         unreachable!("plane_from_quad returns Plane");
     };
     let plane_dist = |q: &Point3| ((*q - *origin).dot(normal)).abs();
-    let lin = builder.brep().tolerance.linear();
+    let lin = Tolerance::default().linear();
     let mut witnesses = vec![p3];
     if let Some(edge) = outer.half_edges.get(rim_he).map(|he| he.edge)
         && let Some(curve) = outer.edges.get(edge).and_then(|e| e.curve.as_ref())
@@ -132,7 +133,7 @@ pub(super) fn set_wall_surface(
 /// The wall faces out of the body across the rim: away from the sheet
 /// face's interior there.
 fn circular_rim_wall(
-    builder: &BRepBuilder,
+    _builder: &BRepBuilder,
     outer: &BRep,
     rim_he: HalfEdgeHandle,
     [p0, p2, p3]: [Point3; 3],
@@ -140,7 +141,7 @@ fn circular_rim_wall(
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
     use popkern_core::geometry::uv_projection::project_point_to_uv;
-    let lin = builder.brep().tolerance.linear();
+    let lin = Tolerance::default().linear();
     let Some(he) = outer.half_edges.get(rim_he) else {
         return Ok(None);
     };

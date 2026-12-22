@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
@@ -141,7 +140,7 @@ fn non_analytical_surface_returns_none() {
 
 #[test]
 fn simplify_face_on_cube_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = simplify_face(&mut brep, face, 1e-6);
     assert!(result.is_none());
@@ -149,7 +148,7 @@ fn simplify_face_on_cube_is_noop() {
 
 #[test]
 fn simplify_all_faces_on_cube_returns_empty() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let results = simplify_all_faces(&mut brep, 1e-6);
     assert!(results.is_empty());
 }
@@ -166,7 +165,7 @@ fn analytical_kind_values() {
 
 #[test]
 fn simplify_face_replaces_nurbs_plane() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     let sof = brep.faces[fh].surface.as_ref().unwrap();
     let nurbs = sof.geometry.to_nurbs_in_range((0.0, 1.0), (0.0, 1.0));
@@ -188,7 +187,7 @@ fn simplify_face_replaces_nurbs_plane() {
 
 #[test]
 fn simplify_face_replaces_nurbs_cylinder() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     let cyl = SurfaceGeometry::Cylinder {
         origin: Point3::new(0.0, 0.0, 0.0),
@@ -206,7 +205,7 @@ fn simplify_face_replaces_nurbs_cylinder() {
 
 #[test]
 fn simplify_all_faces_on_all_nurbs_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     for fh in &faces {
         let sof = brep.faces[*fh].surface.as_ref().unwrap();
@@ -227,7 +226,7 @@ fn simplify_all_faces_on_all_nurbs_cube() {
 
 #[test]
 fn simplify_face_returns_none_for_missing_surface() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     brep.faces[fh].surface = None;
     assert!(simplify_face(&mut brep, fh, 1e-3).is_none());

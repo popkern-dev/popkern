@@ -53,15 +53,13 @@ impl BoundingBox {
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-/// Tessellate the BRep with fine settings suitable for volumetric queries.
 /// Fine-tessellation chord as a fraction of the body's vertex-box
-/// diagonal (PK-843), capped at the historical 0.001. An absolute
-/// 0.001 was the whole of a millimetre part (a drilled dome's volume
-/// lost 2.4e-7 at k = 1e-3); 5e-4 of the diagonal reproduces 0.001 on
-/// the unit-scale fixtures. Large parts keep 0.001 (a kilometre-scale
-/// dome meshes 28x slower) until the quadrature is chord-independent.
+/// diagonal (PK-843), at every size: an absolute chord was the whole of a
+/// millimetre part, and a body measured 128 times larger under one took
+/// forty times as long to read the same volume (FD3).
 const FINE_CHORD_PER_DIAGONAL: f64 = 5.0e-4;
 
+/// Tessellate the BRep with fine settings suitable for volumetric queries.
 pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, MeasureError> {
     let (lo, hi) = brep.vertices.values().fold(
         (
@@ -76,22 +74,20 @@ pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, Meas
             )
         },
     );
-    let diagonal = if lo.x <= hi.x {
+    let vertices = if lo.x <= hi.x {
         lo.distance_to(&hi)
     } else {
         0.0
     };
-    // Capped at the historical 0.001: the quadrature's trim slivers
-    // are not chord-independent yet (PK-818), and a 200 mm tee read
-    // 1.3e-4 of its volume at the coarser relative chord.
-    let cap = 0.001 * (diagonal / crate::body_origin::TUNED_EXTENT).max(1.0);
-    let chord = if diagonal > 0.0 {
-        (FINE_CHORD_PER_DIAGONAL * diagonal).min(cap)
+    let diagonal = if vertices > 0.0 {
+        vertices
     } else {
-        0.001
+        brep.extent_box().map_or(1.0, |b| b.min.distance_to(&b.max))
     };
     let opts = popkern_mesh::TessellationOptions {
-        chord_height: chord,
+        // A body all of whose vertices coincide (nothing to size it by)
+        // is bounded by its extent.
+        chord_height: FINE_CHORD_PER_DIAGONAL * diagonal,
         min_subdivisions: 8,
         max_subdivisions: 128,
         ..Default::default()
@@ -130,7 +126,7 @@ fn to_vec3(p: Point3) -> Vec3 {
 ///
 /// A general body's volume is the sum of its solid regions'
 /// ([`crate::region_volumes`]).
-pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
+pub fn body_volume(brep: &BRep) -> Result<f64, MeasureError> {
     let kind = brep.require_kind(
         "volume",
         &[
@@ -151,10 +147,10 @@ pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
                 -offset.x, -offset.y, -offset.z,
             ))
             .map_err(|e| MeasureError::DegenerateGeometry(e.to_string()))?;
-        return body_volume(&moved, tol);
+        return body_volume(&moved);
     }
     if kind == popkern_core::topology::BodyKind::General {
-        return Ok(crate::region_volumes(brep, tol)?.iter().map(|r| r.1).sum());
+        return Ok(crate::region_volumes(brep)?.iter().map(|r| r.1).sum());
     }
     // Fast path: all-planar bodies (boxes, prisms, polyhedra) are exact.
     let all_planar = brep.faces.iter().all(|(_, face)| {
@@ -176,7 +172,7 @@ pub fn body_volume(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
     // material side: the G2 boss plate read 1.0043 for a mesh volume of
     // 1.7593 (PK-1193).
     let mesh = tessellate_fine(brep)?;
-    let gate = 100.0 * brep.tolerance.linear_at_least(1e-9);
+    let gate = 100.0 * Tolerance::default().linear_at_least(1e-9);
     Ok(crate::body_quadrature::quadrature_volume(brep, &mesh, gate).abs())
 }
 
@@ -197,10 +193,10 @@ fn exact_polyhedral_volume(brep: &BRep) -> Result<f64, MeasureError> {
 /// Compute the total surface area of a BRep solid.
 ///
 /// Sums `face_area` for every face in the solid.
-pub fn body_surface_area(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureError> {
+pub fn body_surface_area(brep: &BRep) -> Result<f64, MeasureError> {
     let mut total = 0.0_f64;
     for (fh, _) in &brep.faces {
-        total += crate::face::face_area(brep, fh, tol)?;
+        total += crate::face::face_area(brep, fh)?;
     }
     Ok(total)
 }
@@ -209,7 +205,7 @@ pub fn body_surface_area(brep: &BRep, tol: &Tolerance) -> Result<f64, MeasureErr
 ///
 /// Uses the divergence theorem to compute the first moments of volume, then
 /// divides by total volume to obtain the centroid coordinates.
-pub fn body_centroid(brep: &BRep, _tol: &Tolerance) -> Result<Point3, MeasureError> {
+pub fn body_centroid(brep: &BRep) -> Result<Point3, MeasureError> {
     brep.require_kind(
         "centroid",
         &[
@@ -310,11 +306,7 @@ pub fn body_bounding_box(brep: &BRep) -> Result<BoundingBox, MeasureError> {
 /// A point-mass-at-tet-centroid approximation is NOT used: it drops each
 /// tetrahedron's own second moment and undercounts a unit cube by
 /// exactly 2× (1/12 instead of 1/6).
-pub fn body_moment_of_inertia(
-    brep: &BRep,
-    axis: Axis,
-    tol: &Tolerance,
-) -> Result<f64, MeasureError> {
+pub fn body_moment_of_inertia(brep: &BRep, axis: Axis) -> Result<f64, MeasureError> {
     brep.require_kind(
         "moment of inertia",
         &[
@@ -323,7 +315,7 @@ pub fn body_moment_of_inertia(
         ],
     )?;
     let mesh = tessellate_fine(brep)?;
-    let centroid = body_centroid(brep, tol)?;
+    let centroid = body_centroid(brep)?;
 
     // Accumulate the exact diagonal second moments ∫x²dV, ∫y²dV, ∫z²dV
     // with the body centroid as the coordinate origin (so the tet apex

@@ -15,7 +15,6 @@
 pub(crate) use crate::face_blend_curves::{apply_radius_law, polyline_nurbs};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::contact::{
@@ -194,12 +193,9 @@ pub(crate) fn clamp_uv(uv: (f64, f64), range: ((f64, f64), (f64, f64))) -> (f64,
 
 /// Blend two faces that share no edge with a constant-radius rolling
 /// ball. See the module docs for scope; declines are structured.
-pub fn face_blend(
-    brep: &BRep,
-    spec: &FaceBlendSpec,
-    tolerance: Tolerance,
-) -> Result<FaceBlendResult, BlendError> {
+pub fn face_blend(brep: &BRep, spec: &FaceBlendSpec) -> Result<FaceBlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         brep.require_kind(
             "face blend",
             &[

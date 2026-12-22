@@ -16,6 +16,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::surface::SurfaceEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip_endpoint_far::project_onto_curve_dense;
@@ -72,7 +73,13 @@ fn crossing_beside(
             Some((eh, c.geometry.point_at(t)))
         })
         .min_by(|a, b| a.1.distance_to(&p).total_cmp(&b.1.distance_to(&p)))?;
-    let q = crate::clip_triple_junction::refine_to_triple_point(x, eh, surface, foot, &x.tolerance);
+    let q = crate::clip_triple_junction::refine_to_triple_point(
+        x,
+        eh,
+        surface,
+        foot,
+        &Tolerance::default(),
+    );
     let c = x.edges.get(eh)?.curve.as_ref()?;
     let (lo, hi) = (c.t_start.min(c.t_end), c.t_start.max(c.t_end));
     let on_edge = c
@@ -83,7 +90,7 @@ fn crossing_beside(
     let on_surface = surface.point_at(u, v).distance_to(&q);
     let t = project_onto_curve_dense(&curve.curve_3d, &q)?;
     let on_record = curve.curve_3d.point_at(t).distance_to(&q);
-    let within = |d: f64| x.tolerance.within_linear(d);
+    let within = |d: f64| Tolerance::default().within_linear(d);
     (within(on_edge)
         && within(on_surface)
         && within(on_record / RECORD_FIT)

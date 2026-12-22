@@ -98,7 +98,7 @@ fn resolve_matches_kernel_constructors_and_declines_illegal_motions() {
     let dy = param(&mut tree, "dy", -2.0, Unit::Meters);
     let dz = param(&mut tree, "dz", 0.5, Unit::Meters);
     let ang = param(&mut tree, "ang", 0.7, Unit::Radians);
-    let brep = BRep::new(popkern_core::tolerance::Tolerance::default());
+    let brep = BRep::new();
     let table = tree.parameters();
 
     let t = RigidMotionDesc::Translate { dx, dy, dz }

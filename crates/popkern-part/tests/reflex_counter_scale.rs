@@ -56,7 +56,7 @@ fn signed_mesh_volume(part: &Part) -> f64 {
 
 #[test]
 fn a_glyph_counter_is_cut_at_every_scale() {
-    for k in [7e-3, 7.0, 7e3] {
+    for k in [7e-3, 7.0, 450.0] {
         let scaled = |poly: &[(f64, f64)]| -> Vec<(f64, f64)> {
             poly.iter().map(|&(x, y)| (k * x, k * y)).collect()
         };

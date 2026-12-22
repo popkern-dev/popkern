@@ -5,12 +5,7 @@
 
 use super::*;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Fillet the `v0` corner of a `sheet_arched_triangle` — one
 /// adjacent edge is the straight diameter, the other is a
@@ -26,7 +21,7 @@ fn tol() -> Tolerance {
 #[test]
 fn fillet_corner_2d_on_line_arc_corner_of_arched_triangle() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -53,7 +48,7 @@ fn fillet_corner_2d_on_line_arc_corner_of_arched_triangle() {
 #[test]
 fn fillet_corner_2d_on_arched_triangle_preserves_arc_curve_types() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -92,7 +87,7 @@ fn fillet_corner_2d_on_arched_triangle_preserves_arc_curve_types() {
 #[test]
 fn fillet_corner_2d_clipped_arc_stays_on_circle() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -136,7 +131,7 @@ fn fillet_corner_2d_clipped_arc_stays_on_circle() {
 fn fillet_corner_2d_on_arched_triangle_fillet_center_matches_theory() {
     let r_arc = 1.0_f64;
     let r_fillet = 0.1_f64;
-    let sheet = BRep::sheet_arched_triangle(r_arc, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r_arc, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -190,7 +185,7 @@ fn fillet_corner_2d_on_arched_triangle_fillet_center_matches_theory() {
 /// it as "too large for internal tangency".
 #[test]
 fn fillet_corner_2d_rejects_oversize_on_arched_triangle() {
-    let sheet = BRep::sheet_arched_triangle(1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -235,7 +230,7 @@ fn apex_of_biased(sheet: &BRep) -> popkern_core::topology::VertexHandle {
 /// tangent-points + arc edge, Euler identity preserved).
 #[test]
 fn fillet_corner_2d_on_arc_arc_apex_of_biased() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let corner = apex_of_biased(&sheet);
 
     let result = fillet_corner_2d(&sheet, corner, 0.1).expect("arc-arc fillet should succeed");
@@ -253,7 +248,7 @@ fn fillet_corner_2d_on_arc_arc_apex_of_biased() {
 /// originals + 1 fillet arc) and 1 line (the diameter).
 #[test]
 fn fillet_corner_2d_arc_arc_curve_census() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let corner = apex_of_biased(&sheet);
     let result = fillet_corner_2d(&sheet, corner, 0.1).unwrap();
 
@@ -290,7 +285,7 @@ fn fillet_corner_2d_arc_arc_center_on_offset_circles() {
     let r_a = 1.5_f64;
     let r_b = 1.0_f64;
     let r_fillet = 0.1_f64;
-    let sheet = BRep::sheet_biased_arched_triangle(r_a, r_b, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(r_a, r_b, 0.0).unwrap();
     let corner = apex_of_biased(&sheet);
     let result = fillet_corner_2d(&sheet, corner, r_fillet).unwrap();
 
@@ -343,7 +338,7 @@ fn fillet_corner_2d_arc_arc_center_on_offset_circles() {
 /// `InvalidTopology`.
 #[test]
 fn fillet_corner_2d_rejects_oversize_on_biased_apex() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let corner = apex_of_biased(&sheet);
     // r_b = 1.0, so r_fillet = 1.1 gives internal offset −0.1 on
     // arc b — infeasible.

@@ -1,10 +1,9 @@
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, TopologyRole};
 
 #[test]
 fn retire_construction_residual_face_exposes_surviving_edges() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has a face");
     brep.faces[face].role = TopologyRole::ConstructionResidual;
 
@@ -23,7 +22,7 @@ fn retire_construction_residual_face_exposes_surviving_edges() {
 
 #[test]
 fn retire_construction_residual_rejects_production_face() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has a face");
     let before = (brep.faces.len(), brep.loops.len(), brep.half_edges.len());
 
@@ -40,7 +39,7 @@ fn retire_construction_residual_rejects_production_face() {
 
 #[test]
 fn retire_unwired_construction_residual_edges_removes_null_loop_half_edges() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let vertex = brep.vertices.keys().next().expect("cube has a vertex");
     let edge = brep.edges.insert(crate::topology::Edge {
         half_edge: Default::default(),

@@ -19,7 +19,6 @@
 
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 
 use crate::error::BlendError;
@@ -53,9 +52,9 @@ pub fn modify_chamfer_distance(
     brep: &BRep,
     chamfer_face: FaceHandle,
     new_kind: ChamferKind,
-    tolerance: Tolerance,
 ) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         brep.require_kind("modify chamfer", &[popkern_core::topology::BodyKind::Solid])?;
         // Kind gate FIRST: support derivation reads the strip's plane and
         // would report a confusing surface error on e.g. a cylinder

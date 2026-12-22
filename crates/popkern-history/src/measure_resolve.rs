@@ -34,7 +34,7 @@ pub(crate) fn resolve_and_evaluate(
         }
         MeasureQuery::FaceArea(name) => {
             let h = resolve_face(name, brep)?;
-            popkern_measure::face_area(brep, h, ctx.tolerance).map_err(measure_err)
+            popkern_measure::face_area(brep, h).map_err(measure_err)
         }
         MeasureQuery::FacePerimeter(name) => {
             let h = resolve_face(name, brep)?;
@@ -47,7 +47,7 @@ pub(crate) fn resolve_and_evaluate(
         }
         MeasureQuery::FaceCentroid(name, comp) => {
             let h = resolve_face(name, brep)?;
-            let c = popkern_measure::face_centroid(brep, h, ctx.tolerance).map_err(measure_err)?;
+            let c = popkern_measure::face_centroid(brep, h).map_err(measure_err)?;
             Ok(extract_component(c.x, c.y, c.z, comp))
         }
         MeasureQuery::FaceRadius(name) => {
@@ -72,7 +72,7 @@ pub(crate) fn resolve_and_evaluate(
         MeasureQuery::MinDistance(name_a, name_b) => {
             let ha = resolve_to_topo_handle(name_a, brep)?;
             let hb = resolve_to_topo_handle(name_b, brep)?;
-            popkern_measure::min_distance(brep, ha, brep, hb, ctx.tolerance).map_err(measure_err)
+            popkern_measure::min_distance(brep, ha, brep, hb).map_err(measure_err)
         }
         MeasureQuery::DihedralAngle(name_a, name_b) => {
             let fa = resolve_face(name_a, brep)?;
@@ -84,14 +84,12 @@ pub(crate) fn resolve_and_evaluate(
             let eb = resolve_edge(name_b, brep)?;
             popkern_measure::edge_angle(brep, ea, eb).map_err(measure_err)
         }
-        MeasureQuery::BodyVolume => {
-            popkern_measure::body_volume(brep, ctx.tolerance).map_err(measure_err)
-        }
+        MeasureQuery::BodyVolume => popkern_measure::body_volume(brep).map_err(measure_err),
         MeasureQuery::BodySurfaceArea => {
-            popkern_measure::body_surface_area(brep, ctx.tolerance).map_err(measure_err)
+            popkern_measure::body_surface_area(brep).map_err(measure_err)
         }
         MeasureQuery::BodyCentroid(comp) => {
-            let c = popkern_measure::body_centroid(brep, ctx.tolerance).map_err(measure_err)?;
+            let c = popkern_measure::body_centroid(brep).map_err(measure_err)?;
             Ok(extract_component(c.x, c.y, c.z, comp))
         }
         MeasureQuery::BodyBound(extent) => {
@@ -109,7 +107,7 @@ pub(crate) fn resolve_and_evaluate(
             })
         }
         MeasureQuery::BodyMomentOfInertia(axis) => {
-            popkern_measure::body_moment_of_inertia(brep, *axis, ctx.tolerance).map_err(measure_err)
+            popkern_measure::body_moment_of_inertia(brep, *axis).map_err(measure_err)
         }
     }
 }

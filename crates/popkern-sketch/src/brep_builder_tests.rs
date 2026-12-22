@@ -32,9 +32,8 @@ fn rectangle_pipeline() -> (Vec<TracedLoop>, Vec<NestingNode>, Sketch) {
 fn rectangle_builds_valid_brep() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     // Should have 1 region.
     assert_eq!(regions.len(), 1, "expected 1 face region");
@@ -57,9 +56,8 @@ fn rectangle_builds_valid_brep() {
 fn rectangle_edges_have_curves() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, _) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, _) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     for (_, edge) in &brep.edges {
         assert!(
@@ -73,9 +71,8 @@ fn rectangle_edges_have_curves() {
 fn rectangle_half_edges_have_pcurves() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, _) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, _) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     for (_, he) in &brep.half_edges {
         assert!(he.pcurve.is_some(), "every half-edge should have a pcurve");
@@ -86,9 +83,8 @@ fn rectangle_half_edges_have_pcurves() {
 fn rectangle_faces_have_surfaces() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, _) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, _) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     for (_, face) in &brep.faces {
         assert!(
@@ -102,9 +98,8 @@ fn rectangle_faces_have_surfaces() {
 fn rectangle_euler_poincare_passes() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, _) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, _) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     // V=4, E=4, F=2, L=2, S=1
     // V-E+F-(L-F) = 4-4+2-(2-2) = 2 = 2*1
@@ -130,7 +125,7 @@ fn triangle_builds_valid_brep() {
     let roots = nesting::classify_nesting(&loops, &sk);
 
     let plane = SketchPlane::xy();
-    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     assert_eq!(regions.len(), 1);
     assert_eq!(brep.vertices.len(), 3);
@@ -143,9 +138,8 @@ fn triangle_builds_valid_brep() {
 fn rectangle_half_edge_cycles_are_closed() {
     let (loops, roots, sk) = rectangle_pipeline();
     let plane = SketchPlane::xy();
-    let tol = Tolerance::default();
 
-    let (brep, _) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, _) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     // Walk every loop's half-edges and verify they form closed cycles.
     for (lh, loop_data) in &brep.loops {
@@ -200,7 +194,7 @@ fn rectangle_with_hole_builds() {
     let roots = nesting::classify_nesting(&loops, &sk);
 
     let plane = SketchPlane::xy();
-    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane, &tol).unwrap();
+    let (brep, regions) = build_brep(&roots, &loops, &sk, &plane).unwrap();
 
     // Should have 1 face region with 1 hole.
     assert_eq!(regions.len(), 1, "expected 1 region for outer+hole");

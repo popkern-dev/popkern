@@ -40,8 +40,7 @@ impl Tolerance {
 impl BRep {
     /// Vertex `v`'s coincidence radius at this body's tolerance.
     pub fn vertex_coincidence_radius(&self, v: VertexHandle) -> f64 {
-        self.tolerance
-            .coincidence_radius(self.vertices.get(v).and_then(|x| x.tolerance))
+        Tolerance::default().coincidence_radius(self.vertices.get(v).and_then(|x| x.tolerance))
     }
 
     /// Whether vertices `a` and `b` are one place: their distance within

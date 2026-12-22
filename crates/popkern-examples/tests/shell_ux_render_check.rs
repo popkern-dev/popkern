@@ -7,15 +7,10 @@
 //! the void skin is visible. Artifacts land in the target tmpdir (path printed).
 
 use glam::Vec3 as GVec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{bracket_bore_countersink, sphere_capped_rod};
 use popkern_shell::{ShellDirection, ShellOptions, shell};
 use popkern_viz::camera::Camera;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)) {
     let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
@@ -36,7 +31,7 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)
 
 #[test]
 fn render_pk328_sense_fixed_hollows() {
-    let rod = sphere_capped_rod(tol()).unwrap().brep;
+    let rod = sphere_capped_rod().unwrap().brep;
     let hollow = shell(
         &rod,
         0.1,
@@ -44,14 +39,13 @@ fn render_pk328_sense_fixed_hollows() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("rod hollow serves");
     assert!(hollow.brep.validate_all().is_empty());
     render(&hollow.brep, "rod_hollow", (1.4, 1.1, 1.8), (0.0, 0.0, 0.7));
 
-    let bracket = bracket_bore_countersink(tol()).unwrap().brep;
+    let bracket = bracket_bore_countersink().unwrap().brep;
     let hollow = shell(
         &bracket,
         0.1,
@@ -59,7 +53,6 @@ fn render_pk328_sense_fixed_hollows() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("bracket hollow serves");
@@ -98,7 +91,6 @@ fn render_pk328_sense_fixed_hollows() {
         &[side],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("bracket open cup serves");

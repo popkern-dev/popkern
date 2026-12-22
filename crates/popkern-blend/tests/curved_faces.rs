@@ -8,7 +8,6 @@
 use popkern_bool::BoolOperation;
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 /// Assert that a BRep has no structural validation errors (BrokenCycle,
@@ -33,10 +32,6 @@ fn assert_no_structural_errors(brep: &BRep, label: &str) {
         structural.is_empty(),
         "{label}: structural errors: {structural:?}"
     );
-}
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
 }
 
 /// Compute the Euler-Poincare characteristic V - E + F - L for a
@@ -121,11 +116,9 @@ fn find_plane_cylinder_edge(brep: &BRep) -> Option<EdgeHandle> {
 
 #[test]
 fn fillet_edge_between_plane_and_cylinder() {
-    let tol = default_tol();
-
     // Create a cube and a cylinder that overlaps it.
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
 
     // Translate the cylinder so it partially overlaps the cube.
     let translated_cyl = cyl
@@ -133,8 +126,7 @@ fn fillet_edge_between_plane_and_cylinder() {
         .unwrap();
 
     // Subtract the cylinder from the cube to create plane-cylinder edges.
-    let subtracted =
-        popkern_bool::boolean(BoolOperation::Subtraction, cube, translated_cyl, tol, None);
+    let subtracted = popkern_bool::boolean(BoolOperation::Subtraction, cube, translated_cyl, None);
 
     // Boolean may fail if the geometry is too complex — that's acceptable.
     let subtracted = match subtracted {
@@ -149,7 +141,7 @@ fn fillet_edge_between_plane_and_cylinder() {
     };
 
     // Try to fillet the edge. Both success and geometric failure are OK.
-    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.05, tol, None);
+    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.05, None);
 
     match result {
         Ok(blend) => {
@@ -176,17 +168,15 @@ fn fillet_edge_between_plane_and_cylinder() {
 
 #[test]
 fn fillet_edge_on_boolean_cube_result() {
-    let tol = default_tol();
-
     // Create two overlapping cubes.
-    let cube_a = BRep::unit_cube(tol).unwrap();
-    let cube_b = BRep::unit_cube(tol).unwrap();
+    let cube_a = BRep::unit_cube().unwrap();
+    let cube_b = BRep::unit_cube().unwrap();
     let cube_b = cube_b
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
 
     // Subtract cube_b from cube_a.
-    let subtracted = popkern_bool::boolean(BoolOperation::Subtraction, cube_a, cube_b, tol, None);
+    let subtracted = popkern_bool::boolean(BoolOperation::Subtraction, cube_a, cube_b, None);
 
     let subtracted = match subtracted {
         Ok(b) => b,
@@ -199,7 +189,7 @@ fn fillet_edge_on_boolean_cube_result() {
         None => return,
     };
 
-    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.05, tol, None);
+    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.05, None);
 
     match result {
         Ok(blend) => {
@@ -225,12 +215,11 @@ fn fillet_edge_on_boolean_cube_result() {
 
 #[test]
 fn fillet_cube_edge_has_torus_or_nurbs_surface() {
-    let tol = default_tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let original_face_count = cube.faces.len();
     let edge = cube.edges.keys().next().unwrap();
 
-    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, tol, None);
+    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, None);
     let blend = result.unwrap();
 
     // Fillet must add at least one face.
@@ -290,17 +279,15 @@ fn fillet_cube_edge_has_torus_or_nurbs_surface() {
 
 #[test]
 fn fillet_edge_between_two_cylinders() {
-    let tol = default_tol();
-
     // Create two cylinders that intersect.
-    let cyl_a = BRep::cylinder(0.5, 2.0, tol).unwrap();
-    let cyl_b = BRep::cylinder(0.3, 2.0, tol).unwrap();
+    let cyl_a = BRep::cylinder(0.5, 2.0).unwrap();
+    let cyl_b = BRep::cylinder(0.3, 2.0).unwrap();
     let cyl_b = cyl_b
         .transform(&Transform3::translation(0.3, 0.0, 0.0))
         .unwrap();
 
     // Subtract cyl_b from cyl_a.
-    let subtracted = popkern_bool::boolean(BoolOperation::Subtraction, cyl_a, cyl_b, tol, None);
+    let subtracted = popkern_bool::boolean(BoolOperation::Subtraction, cyl_a, cyl_b, None);
 
     let subtracted = match subtracted {
         Ok(b) => b,
@@ -313,7 +300,7 @@ fn fillet_edge_between_two_cylinders() {
         None => return,
     };
 
-    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.03, tol, None);
+    let result = popkern_blend::fillet_edge(&subtracted, edge, 0.03, None);
 
     match result {
         Ok(blend) => {

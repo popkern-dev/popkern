@@ -17,6 +17,7 @@
 use popkern_core::geometry::curve::CurveEval as _;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::clip_uv::{UvClipResult, clip_curve_to_crossings};
@@ -44,7 +45,7 @@ pub(super) fn residue_ends_on_owner_boundary(
 ) -> bool {
     let (t_min, t_max) = curve_3d.parameter_range();
     let eps = (t_max - t_min).abs().max(1e-12) * 1e-9;
-    let reach = brep.tolerance.linear_reach();
+    let reach = Tolerance::default().linear_reach();
     if curve_3d
         .point_at(t_min)
         .distance_to(&curve_3d.point_at(t_max))
@@ -52,7 +53,7 @@ pub(super) fn residue_ends_on_owner_boundary(
     {
         return true;
     }
-    let band = BOUNDARY_BAND_TOLERANCES * brep.tolerance.linear();
+    let band = BOUNDARY_BAND_TOLERANCES * Tolerance::default().linear();
     [(span.0, t_min), (span.1, t_max)]
         .into_iter()
         .filter(|&(end, domain_end)| (end - domain_end).abs() <= eps)
@@ -155,8 +156,13 @@ pub(super) fn off_span_in_opening(
     span: (f64, f64),
 ) -> bool {
     let q = uv.point_at(0.5 * (span.0 + span.1));
-    crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
-        && !crate::split_inner_loop::point_inside_face_region_uv(brep, face, q, &brep.tolerance)
+    crate::split_inner_loop::point_inside_face_uv(brep, face, q, &Tolerance::default())
+        && !crate::split_inner_loop::point_inside_face_region_uv(
+            brep,
+            face,
+            q,
+            &Tolerance::default(),
+        )
 }
 
 #[cfg(test)]

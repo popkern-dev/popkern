@@ -14,12 +14,11 @@ use crate::{BoolError, BoolOperation, boolean};
 /// the box's top at (6, 5, 10); `turned` turns the ball about its
 /// centre, so no vertex of it lies near the touch.
 fn box_and_holder(turned: bool) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let rect: Vec<Point3> = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]
         .iter()
         .map(|&(x, y)| Point3::new(x, y, 0.0))
         .collect();
-    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 10.0, tol).expect("box");
+    let block = BRep::prism(&rect, Vec3::new(0.0, 0.0, 1.0), 10.0).expect("box");
     let profile: Vec<Point3> = [
         (8.0, 0.0),
         (20.0, 0.0),
@@ -33,9 +32,9 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
     .iter()
     .map(|&(x, z)| Point3::new(x, 0.0, z))
     .collect();
-    let c = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 10.0, tol).expect("prism");
+    let c = BRep::prism(&profile, Vec3::new(0.0, 1.0, 0.0), 10.0).expect("prism");
     let centre = Point3::new(6.0, 5.0, 13.0);
-    let mut ball = BRep::sphere(3.0, tol)
+    let mut ball = BRep::sphere(3.0)
         .and_then(|s| s.transform(&Transform3::translation(6.0, 5.0, 13.0)))
         .expect("ball");
     if turned {
@@ -43,7 +42,7 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
             Transform3::rotation_around_axis(centre, Vec3::new(1.0, 2.0, 3.0), 0.7).expect("axis");
         ball = ball.transform(&turn).expect("turned");
     }
-    let holder = boolean(BoolOperation::Union, c, ball, tol, None).expect("the roof holds it");
+    let holder = boolean(BoolOperation::Union, c, ball, None).expect("the roof holds it");
     (block, holder)
 }
 
@@ -76,7 +75,7 @@ fn a_touch_on_no_record_is_a_contact_vertex_of_the_result() {
         let isolated = table.isolated_contacts((&block, &holder), tol.linear());
         assert_eq!(isolated.len(), 1, "turned {turned}");
         // The decline names the candidate's vertex.
-        match boolean(BoolOperation::Union, block, holder, tol, None) {
+        match boolean(BoolOperation::Union, block, holder, None) {
             Err(BoolError::NonManifoldResult { contacts }) => {
                 assert!(
                     contacts

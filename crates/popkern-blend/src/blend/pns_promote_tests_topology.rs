@@ -10,7 +10,7 @@ fn build_flat_hex() -> (BRep, FaceHandle, [Point3; 6]) {
 
 fn build_flat_ngon(n_he: usize) -> (BRep, FaceHandle, Vec<Point3>) {
     assert!(n_he >= 3, "need at least a triangle");
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let points: Vec<Point3> = (0..n_he)
         .map(|k| {
             let a = 2.0 * std::f64::consts::PI * (k as f64) / (n_he as f64);

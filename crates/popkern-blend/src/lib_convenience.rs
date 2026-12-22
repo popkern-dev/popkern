@@ -3,7 +3,6 @@
 //! quality-scored pipeline.
 
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use crate::error::BlendError;
@@ -20,12 +19,11 @@ pub fn fillet_edges_with_quality(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<(BlendResult, BlendQuality), BlendError> {
     popkern_core::kept_report!({
         let pre_faces: popkern_math::hash::FastHashSet<FaceHandle> = brep.faces.keys().collect();
-        let result = fillet_edges(brep, specs, options, tolerance, tracking)?;
+        let result = fillet_edges(brep, specs, options, tracking)?;
         let requested_radius = specs
             .iter()
             .map(|s| geometry_compute_feasibility::largest_requested_radius(&s.radius))
@@ -46,7 +44,6 @@ pub fn fillet_edge(
     brep: &BRep,
     edge: EdgeHandle,
     radius: f64,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
@@ -57,7 +54,6 @@ pub fn fillet_edge(
                 radius: FilletRadius::Constant(radius),
             }],
             &FilletOptions::default(),
-            tolerance,
             tracking,
         )
     })
@@ -70,7 +66,6 @@ pub fn chamfer_edge(
     brep: &BRep,
     edge: EdgeHandle,
     distance: f64,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
@@ -81,7 +76,6 @@ pub fn chamfer_edge(
                 kind: ChamferKind::Equal(distance),
             }],
             &ChamferOptions::default(),
-            tolerance,
             tracking,
         )
     })
@@ -108,11 +102,11 @@ pub fn fillet_edges_cancellable(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
     cancel: &crate::cancellation::CancellationToken,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         if cancel.is_cancelled() {
             return Err(BlendError::Cancelled);
         }
@@ -167,11 +161,11 @@ pub fn fillet_edges_with_progress(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
     reporter: &mut dyn crate::progress::ProgressReporter,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
     crate::fillet_edges_internal(brep, specs, options, tolerance, tracking, None, Some(reporter))
 })
 }

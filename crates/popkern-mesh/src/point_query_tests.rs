@@ -4,7 +4,6 @@
 //! SDF oracle — if these drift, every oracle verdict is suspect.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::PointMeshIndex;
@@ -39,14 +38,13 @@ fn unit_cube() -> BRep {
         &profile,
         popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        Tolerance::default(),
     )
     .expect("cube prism")
 }
 
 #[test]
 fn sphere_signed_distance_matches_analytic() {
-    let brep = BRep::sphere(1.0, Tolerance::default()).expect("sphere");
+    let brep = BRep::sphere(1.0).expect("sphere");
     let index = index_of(&brep);
     // Chord error bound for the default tessellation.
     let band = 0.01;
@@ -94,7 +92,7 @@ fn cube_signed_distance_matches_analytic() {
 
 #[test]
 fn containment_parity_on_cylinder() {
-    let brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let index = index_of(&brep);
     assert!(index.contains(Point3::new(0.0, 0.0, 1.0)));
     assert!(index.contains(Point3::new(0.9, 0.0, 0.1)));

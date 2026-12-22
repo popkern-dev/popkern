@@ -23,7 +23,6 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
 /// FNV-1a over the serde_json serialization of the output body.
@@ -65,7 +64,7 @@ struct RawMetrics {
 }
 
 fn fillet_cube_mixed_biseptic() -> RawMetrics {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let radii = [0.08_f64, 0.10, 0.12];
@@ -84,7 +83,7 @@ fn fillet_cube_mixed_biseptic() -> RawMetrics {
         use_biseptic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let patches: Vec<GregoryPatch> = result
         .corner_patches
         .iter()
@@ -156,7 +155,7 @@ fn fillet_cube_mixed_biseptic() -> RawMetrics {
 /// rungs. Partition caps commit no `corner_patches` records, so
 /// this fixture is pinned by the whole-body fingerprint.
 fn fillet_pyramid4_mixed_default() -> u64 {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(1.0, 0.8).unwrap();
     let apex = pyramid
         .vertices
         .keys()
@@ -173,7 +172,7 @@ fn fillet_pyramid4_mixed_default() -> u64 {
         })
         .collect();
     let opts = FilletOptions::default();
-    let result = fillet_edges(&pyramid, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&pyramid, &specs, &opts, None).unwrap();
     assert!(
         result.brep.faces.len() > pyramid.faces.len(),
         "pyramid fillet must actually commit blend faces (got {} vs input {})",
@@ -255,7 +254,7 @@ fn bit_identical_output_on_repeat_run_pyramid4_mixed() {
 /// presolve and consumed by the serial apply. Whole-body
 /// fingerprint of the served result.
 fn fillet_cube_g2_ladder() -> u64 {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -269,8 +268,7 @@ fn fillet_cube_g2_ladder() -> u64 {
         continuity: popkern_blend::ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("12-edge G2 cube fillet serves");
+    let result = fillet_edges(&cube, &specs, &opts, None).expect("12-edge G2 cube fillet serves");
     assert!(
         result.brep.faces.len() > cube.faces.len(),
         "G2 cube fillet must commit blend faces"

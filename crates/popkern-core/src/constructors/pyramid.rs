@@ -7,7 +7,6 @@
 
 use crate::error::CoreError;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::*;
 use popkern_math::PortableMath;
@@ -37,7 +36,7 @@ impl BRep {
     ///   is non-positive or non-finite.
     /// - [`CoreError::Validation`] if the downstream validate
     ///   pass fails (shouldn't happen for well-formed inputs).
-    pub fn square_pyramid(side: f64, height: f64, tolerance: Tolerance) -> Result<Self, CoreError> {
+    pub fn square_pyramid(side: f64, height: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if !side.is_finite() || side <= 0.0 {
                 return Err(CoreError::PreconditionFailed(format!(
@@ -51,7 +50,7 @@ impl BRep {
             }
 
             let h = side * 0.5;
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // ── Vertices ──────────────────────────────────────────
             let v0 = brep.vertices.insert(Vertex {
@@ -257,12 +256,7 @@ impl BRep {
     ///   `base_radius` / `height` is non-positive or non-finite.
     /// - [`CoreError::Validation`] if the downstream validate
     ///   pass fails.
-    pub fn n_gonal_pyramid(
-        n: usize,
-        base_radius: f64,
-        height: f64,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn n_gonal_pyramid(n: usize, base_radius: f64, height: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if n < 3 {
                 return Err(CoreError::PreconditionFailed(format!(
@@ -289,7 +283,7 @@ impl BRep {
                 .collect();
             let apex_pt = Point3::new(0.0, 0.0, height);
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // Euler ops: build the base polygon first.
             let mvfs = brep.mvfs(base_pts[0])?;
@@ -405,7 +399,7 @@ mod tests {
 
     #[test]
     fn square_pyramid_topology_counts() {
-        let p = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).unwrap();
+        let p = BRep::square_pyramid(2.0, 1.5).unwrap();
         assert_eq!(p.vertices.len(), 5);
         assert_eq!(p.edges.len(), 8);
         assert_eq!(p.faces.len(), 5);
@@ -413,7 +407,7 @@ mod tests {
 
     #[test]
     fn square_pyramid_apex_has_four_incident_edges() {
-        let p = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).unwrap();
+        let p = BRep::square_pyramid(2.0, 1.5).unwrap();
         let apex = p
             .vertices
             .iter()
@@ -437,14 +431,14 @@ mod tests {
 
     #[test]
     fn square_pyramid_passes_validation() {
-        let p = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).unwrap();
+        let p = BRep::square_pyramid(2.0, 1.5).unwrap();
         p.validate().unwrap();
     }
 
     #[test]
     fn square_pyramid_rejects_invalid_dimensions() {
-        assert!(BRep::square_pyramid(-1.0, 1.0, Tolerance::default()).is_err());
-        assert!(BRep::square_pyramid(1.0, 0.0, Tolerance::default()).is_err());
-        assert!(BRep::square_pyramid(f64::NAN, 1.0, Tolerance::default()).is_err());
+        assert!(BRep::square_pyramid(-1.0, 1.0).is_err());
+        assert!(BRep::square_pyramid(1.0, 0.0).is_err());
+        assert!(BRep::square_pyramid(f64::NAN, 1.0).is_err());
     }
 }

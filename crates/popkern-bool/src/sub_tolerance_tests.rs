@@ -14,7 +14,7 @@ fn slab(thickness: f64, place: &Transform3) -> BRep {
         Point3::new(12.0, thickness, 0.0),
         Point3::new(0.0, thickness, 0.0),
     ];
-    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 6.0, Tolerance::default())
+    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 6.0)
         .and_then(|b| b.transform(place))
         .expect("slab")
 }
@@ -79,13 +79,13 @@ fn a_thin_operand_resolves_to_the_other_or_empty() {
 #[test]
 fn a_cube_less_its_inscribed_ball_has_an_inside() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol)
+    let cube = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(0.01)))
         .expect("cube");
     // The ball turned a quarter about x through its centre (the
     // corpus placement that read it as thin: its interior point moves).
     let c = Point3::new(0.005, 0.005, 0.005);
-    let ball = BRep::sphere(0.005, tol)
+    let ball = BRep::sphere(0.005)
         .and_then(|b| b.transform(&Transform3::translation(c.x, c.y, c.z)))
         .and_then(|b| {
             b.transform(
@@ -101,9 +101,8 @@ fn a_cube_less_its_inscribed_ball_has_an_inside() {
     let general = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::General,
     };
-    let cut =
-        crate::boolean_with_options(BoolOperation::Subtraction, cube, ball, tol, None, &general)
-            .expect("serves the general body");
+    let cut = crate::boolean_with_options(BoolOperation::Subtraction, cube, ball, None, &general)
+        .expect("serves the general body");
     // Not emptied by the result check, and not thin by the test itself.
     assert!(!cut.faces.is_empty());
     assert!(thin_operand(&cut, &tol).is_none());

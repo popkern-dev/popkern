@@ -16,7 +16,6 @@
 //!   extrusion through the thickness.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{PathSegment, ProfileShape};
 
@@ -200,7 +199,7 @@ pub fn check_living_hinge(p: &LivingHingeParams) -> Result<(), HingeError> {
 ///
 /// [`check_living_hinge`]'s declines; construction variants when the
 /// kernel declines the extrusion.
-pub fn living_hinge(p: &LivingHingeParams, tolerance: Tolerance) -> Result<BRep, HingeError> {
+pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
         check_living_hinge(p)?;
         match p.style {
@@ -213,7 +212,6 @@ pub fn living_hinge(p: &LivingHingeParams, tolerance: Tolerance) -> Result<BRep,
                 ),
                 p.length,
                 "straight living hinge",
-                tolerance,
             ),
             // The outline lies in the XZ plane; the plane's normal X × Z is
             // −Y, so start on the top face and extrude down through it.
@@ -226,7 +224,6 @@ pub fn living_hinge(p: &LivingHingeParams, tolerance: Tolerance) -> Result<BRep,
                 ),
                 p.thickness,
                 "slotted living hinge",
-                tolerance,
             ),
         }
     })

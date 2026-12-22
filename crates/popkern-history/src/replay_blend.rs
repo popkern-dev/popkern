@@ -24,7 +24,7 @@ pub(super) fn execute_fillet(
     radius: ParameterId,
     recipe: &FilletRecipeDesc,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
     certification: ContinuityCertification,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -41,10 +41,12 @@ pub(super) fn execute_fillet(
     let mut options = recipe.to_kernel_options();
     options.corner_setback.ends = end_setbacks(brep, edges, recipe)?;
     let pre_faces = face_census(brep);
-    let result = popkern_blend::fillet_edges(brep, &specs, &options, *tolerance, Some(tracking))
-        .map_err(|e| ReplayError::FeatureFailed {
-            label: "fillet".into(),
-            error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
+    let result =
+        popkern_blend::fillet_edges(brep, &specs, &options, Some(tracking)).map_err(|e| {
+            ReplayError::FeatureFailed {
+                label: "fillet".into(),
+                error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
+            }
         })?;
     let evidence = FeatureEvidence::blend(
         &result,
@@ -196,7 +198,6 @@ pub(super) fn execute_chamfer(
         brep,
         &specs,
         &popkern_blend::ChamferOptions::default(),
-        *tolerance,
         Some(&mut *tracking),
     )
     .map_err(|e| ReplayError::FeatureFailed {

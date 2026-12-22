@@ -12,7 +12,6 @@ use super::solve::{
 use super::support::ExactBoundarySupportSurfaceFamily;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 #[test]
@@ -330,28 +329,13 @@ fn index(i: usize, j: usize, num_v: usize) -> usize {
 }
 
 fn dummy_edge() -> EdgeHandle {
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .edges
-        .keys()
-        .next()
-        .unwrap()
+    BRep::unit_cube().unwrap().edges.keys().next().unwrap()
 }
 
 fn dummy_half_edge() -> HalfEdgeHandle {
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .half_edges
-        .keys()
-        .next()
-        .unwrap()
+    BRep::unit_cube().unwrap().half_edges.keys().next().unwrap()
 }
 
 fn dummy_face() -> FaceHandle {
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .faces
-        .keys()
-        .next()
-        .unwrap()
+    BRep::unit_cube().unwrap().faces.keys().next().unwrap()
 }

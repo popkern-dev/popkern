@@ -34,8 +34,8 @@ pub struct LoadGroup {
     pub direction: [f64; 3],
 }
 
-/// What to design, on which faces. Lengths are in the design space's
-/// units (`mm_per_unit` converts them).
+/// What to design, on which faces. Lengths are in the kernel's
+/// metres, as the design space is.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GenerativeRequest {
     /// Material preset name (`popkern_analysis::material::PRESETS`).
@@ -62,16 +62,11 @@ pub struct GenerativeRequest {
     pub robust: bool,
     /// Most active analysis cells (`None`: the solver's default).
     pub max_cells: Option<usize>,
-    /// Millimetres per design space unit.
-    pub mm_per_unit: f64,
 }
 
 impl GenerativeRequest {
     pub(crate) fn check(&self) -> Result<(), GenerativeError> {
         let bad = |what: &str| Err(GenerativeError::Request(what.to_string()));
-        if !(self.mm_per_unit.is_finite() && self.mm_per_unit > 0.0) {
-            return bad("the unit scale must be positive");
-        }
         if self.supports.is_empty() || self.supports.iter().any(|s| s.faces.is_empty()) {
             return bad("every support needs a face, and the design at least one support");
         }
@@ -128,7 +123,7 @@ impl GenerativeRequest {
             .collect::<Result<Vec<_>, GenerativeError>>()?;
         let keep = names(&self.keep)?;
         faces.sort_by(|a, b| a.name.cmp(&b.name));
-        let mm = self.mm_per_unit;
+        let mm = popkern_analysis_brep::MM_PER_KERNEL_UNIT;
         let mut options = AnalysisOptions {
             target_cell_size: self.cell.map(|c| c * mm),
             ..AnalysisOptions::default()

@@ -6,8 +6,7 @@ use crate::topology::BRep;
 
 #[test]
 fn detect_surface_type_on_cube_returns_general() {
-    let brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     for (fh, _) in &brep.faces {
@@ -24,8 +23,7 @@ fn detect_surface_type_on_cube_returns_general() {
 
 #[test]
 fn detect_all_surface_types_on_cube_all_general() {
-    let brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     let results = detect_all_surface_types(&brep, &tolerance);
@@ -37,8 +35,7 @@ fn detect_all_surface_types_on_cube_all_general() {
 
 #[test]
 fn repair_fillet_on_general_face_is_noop() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     let face = brep.faces.keys().next();
@@ -52,8 +49,7 @@ fn repair_fillet_on_general_face_is_noop() {
 
 #[test]
 fn repair_offset_on_general_face_is_noop() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     let face = brep.faces.keys().next();
@@ -67,8 +63,7 @@ fn repair_offset_on_general_face_is_noop() {
 
 #[test]
 fn repair_swept_on_general_face_is_noop() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     let face = brep.faces.keys().next();
@@ -82,8 +77,7 @@ fn repair_swept_on_general_face_is_noop() {
 
 #[test]
 fn repair_all_type_specific_on_valid_cube_returns_empty() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     let results = repair_all_type_specific(&mut brep, &tolerance, 1.0);
@@ -96,7 +90,7 @@ fn repair_all_type_specific_on_valid_cube_returns_empty() {
 
 #[test]
 fn detect_surface_type_on_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tolerance = Tolerance::default();
 
     let results = detect_all_surface_types(&brep, &tolerance);
@@ -105,7 +99,7 @@ fn detect_surface_type_on_empty_brep() {
 
 #[test]
 fn repair_all_type_specific_on_empty_brep_returns_empty() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let tolerance = Tolerance::default();
 
     let results = repair_all_type_specific(&mut brep, &tolerance, 1.0);
@@ -125,8 +119,7 @@ fn surface_type_enum_equality() {
 
 #[test]
 fn adjacent_faces_on_cube() {
-    let brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     for (fh, _) in &brep.faces {
         let neighbors = adjacent_faces(&brep, fh);
@@ -177,8 +170,7 @@ fn measure_cross_section_uniformity_on_flat_surface() {
 
 #[test]
 fn type_detection_result_fields() {
-    let brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     if let Some((fh, _)) = brep.faces.iter().next() {
@@ -191,8 +183,7 @@ fn type_detection_result_fields() {
 
 #[test]
 fn type_specific_repair_result_fields() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let tolerance = Tolerance::default();
 
     if let Some(fh) = brep.faces.keys().next() {
@@ -215,7 +206,7 @@ use crate::geometry::{Point3, Vec3};
 /// Build a BRep with a single NURBS face that has uniform cross-sections
 /// (swept-like). Uses a 4x4 grid where each u-row is identical.
 fn make_swept_like_brep() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -353,8 +344,7 @@ fn measure_cross_section_uniformity_nonuniform() {
 
 #[test]
 fn edges_shared_with_neighbors_on_cube() {
-    let brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     for (fh, _) in &brep.faces {
         let edges = edges_shared_with_neighbors(&brep, fh);
         assert_eq!(edges.len(), 4);
@@ -365,7 +355,7 @@ fn edges_shared_with_neighbors_on_cube() {
 fn detect_type_on_nurbs_face_runs_all_checks() {
     // Build a BRep with a NURBS face and run detection.
     // Even if nothing is detected, all detection branches execute.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Convert face surface to NURBS.
     if let Some(ref surf) = brep.faces[fh].surface {
@@ -382,7 +372,7 @@ fn detect_type_on_nurbs_face_runs_all_checks() {
 
 #[test]
 fn repair_fillet_on_nurbs_face() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Convert all face surfaces to NURBS so fillet detection runs.
     let faces: Vec<_> = brep.faces.keys().collect();
     for &fh in &faces {
@@ -402,7 +392,7 @@ fn repair_fillet_on_nurbs_face() {
 
 #[test]
 fn repair_offset_on_nurbs_face() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     for &fh in &faces {
         if let Some(ref surf) = brep.faces[fh].surface {
@@ -420,7 +410,7 @@ fn repair_offset_on_nurbs_face() {
 
 #[test]
 fn repair_swept_on_nurbs_face() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     for &fh in &faces {
         if let Some(ref surf) = brep.faces[fh].surface {
@@ -439,7 +429,7 @@ fn repair_swept_on_nurbs_face() {
 #[test]
 fn repair_all_type_specific_on_nurbs_cube() {
     // Convert all surfaces to NURBS, run repair_all.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     for &fh in &faces {
         if let Some(ref surf) = brep.faces[fh].surface {

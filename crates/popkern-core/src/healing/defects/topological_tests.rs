@@ -20,14 +20,14 @@ fn invalid(report: &HealingReport) -> Vec<&ValidationError> {
 
 #[test]
 fn a_valid_cube_has_no_invalid_finding() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = healing(&brep);
     assert!(invalid(&report).is_empty(), "{report}");
 }
 
 #[test]
 fn healing_reads_a_broken_twin_typed_from_validation() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let he_handle = brep.half_edges.keys().next().unwrap();
     brep.half_edges[he_handle].clear_mate();
     let report = healing(&brep);
@@ -52,7 +52,7 @@ fn healing_reads_a_broken_twin_typed_from_validation() {
 
 #[test]
 fn a_moved_vertex_is_read_with_its_measured_gap() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let v_handle = brep.vertices.keys().next().unwrap();
     brep.vertices[v_handle].position = Point3::new(999.0, 999.0, 999.0);
     let report = healing(&brep);
@@ -70,7 +70,7 @@ fn a_moved_vertex_is_read_with_its_measured_gap() {
 
 #[test]
 fn a_broken_cycle_is_read_from_validation() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let he = brep.half_edges.keys().next().unwrap();
     brep.half_edges[he].next = he;
     let report = healing(&brep);
@@ -84,7 +84,7 @@ fn a_broken_cycle_is_read_from_validation() {
 
 #[test]
 fn boundary_simplicity_on_valid_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut report = HealingReport::new();
     check_boundary_simplicity(&brep, &Tolerance::default(), &mut report);
     assert!(report.is_empty(), "{report}");
@@ -92,7 +92,7 @@ fn boundary_simplicity_on_valid_cube() {
 
 #[test]
 fn boundary_simplicity_on_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mut report = HealingReport::new();
     check_boundary_simplicity(&brep, &Tolerance::default(), &mut report);
     assert!(report.is_empty());

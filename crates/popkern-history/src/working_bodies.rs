@@ -73,12 +73,11 @@ impl WorkingBodies {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn untouched_bodies_stay_shared_and_a_taken_body_is_copied_once() {
-        let cube = Arc::new(BRep::unit_cube(Tolerance::default()).expect("cube"));
-        let other = Arc::new(BRep::unit_cube(Tolerance::default()).expect("cube"));
+        let cube = Arc::new(BRep::unit_cube().expect("cube"));
+        let other = Arc::new(BRep::unit_cube().expect("cube"));
         let state = HashMap::from_iter([(BodyId(0), cube.clone()), (BodyId(1), other.clone())]);
         let mut working = WorkingBodies::shared(state.clone());
         // Untouched: the working map holds the state's own allocation.

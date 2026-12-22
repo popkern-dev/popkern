@@ -62,8 +62,8 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 /// translate helper, covering the Sphere surface arm.
 #[test]
 fn translate_sphere_covers_sphere_surface_branch() {
-    let t = coarse_tol();
-    let sphere = BRep::sphere(1.0, t).unwrap();
+    let _t = coarse_tol();
+    let sphere = BRep::sphere(1.0).unwrap();
     let translated = translate(sphere, Vec3::new(5.0, 0.0, 0.0));
 
     // All vertices should have x >= 4 (original range ~[-1, 1] + 5 = [4, 6]).
@@ -86,8 +86,8 @@ fn translate_torus_covers_torus_surface_branch() {
     use popkern_core::geometry::Point3;
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let t = coarse_tol();
-    let mut brep = BRep::unit_cube(t).unwrap();
+    let _t = coarse_tol();
+    let mut brep = BRep::unit_cube().unwrap();
 
     // Overwrite one face's surface with a Torus geometry.
     let fh = brep.faces.keys().next().unwrap();
@@ -127,8 +127,8 @@ fn translate_brep_with_circle_curve_covers_circle_arc_branch() {
     use popkern_core::geometry::Point3;
     use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 
-    let t = coarse_tol();
-    let mut cube = BRep::unit_cube(t).unwrap();
+    let _t = coarse_tol();
+    let mut cube = BRep::unit_cube().unwrap();
 
     // Overwrite one edge's curve with a Circle geometry.
     let eh = cube.edges.keys().next().unwrap();
@@ -171,8 +171,8 @@ fn translate_nurbs_geometry_hits_catchall_branches() {
     use popkern_core::geometry::nurbs_surface::NurbsSurface;
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let t = coarse_tol();
-    let mut cube = BRep::unit_cube(t).unwrap();
+    let _t = coarse_tol();
+    let mut cube = BRep::unit_cube().unwrap();
 
     // Assign a Nurbs surface to one face (hits the `_ => {}` surface catch-all).
     let fh = cube.faces.keys().next().unwrap();

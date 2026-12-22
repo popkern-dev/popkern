@@ -60,13 +60,13 @@ fn oracle(script: &str, args: &[&std::ffi::OsStr]) -> Option<serde_json::Value> 
 /// where the kept regions touch at edges or vertices) against OCC's `op`
 /// fold of the same operands: their volumes agree to 1e-6 relative.
 fn agrees(name: &str, bodies: &[BRep], expr: &SetExpr, op: &str) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let refs: Vec<&BRep> = bodies.iter().collect();
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
     };
     let served =
-        nary_boolean_bodies(&refs, expr, tol, &options).unwrap_or_else(|e| panic!("{name}: {e}"));
+        nary_boolean_bodies(&refs, expr, &options).unwrap_or_else(|e| panic!("{name}: {e}"));
     for body in &served {
         assert!(body.validate().is_ok(), "{name}: {:?}", body.validate());
     }
@@ -109,10 +109,9 @@ fn agrees(name: &str, bodies: &[BRep], expr: &SetExpr, op: &str) {
 
 /// Rods of different radii along tilted axes through near the origin.
 fn rods(n: usize) -> Vec<BRep> {
-    let tol = Tolerance::default();
     (0..n)
         .map(|k| {
-            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0, tol)
+            BRep::cylinder(0.4 + 0.03 * k as f64, 3.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.017 * k as f64, -1.5)))
                 .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
                 .and_then(|c| c.transform(&Transform3::rotation_z(0.7 * k as f64 + 0.05)))
@@ -122,10 +121,9 @@ fn rods(n: usize) -> Vec<BRep> {
 }
 
 fn sphere_and_rod() -> Vec<BRep> {
-    let tol = Tolerance::default();
-    let sphere = BRep::sphere(1.0, tol).expect("sphere");
+    let sphere = BRep::sphere(1.0).expect("sphere");
     // Across the sphere's axis: a rod holding both poles is PK-1055.
-    let rod = BRep::cylinder(0.6, 3.0, tol)
+    let rod = BRep::cylinder(0.6, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.1, 0.05, -1.5)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .expect("rod");

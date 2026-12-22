@@ -4,12 +4,7 @@
 
 use super::*;
 use popkern_core::geometry::curve::CurveGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Chamfer the `v0` corner of a `sheet_arched_triangle` — one
 /// adjacent edge is the straight diameter, the other is a
@@ -24,7 +19,7 @@ fn tol() -> Tolerance {
 #[test]
 fn chamfer_corner_2d_on_line_arc_corner_of_arched_triangle() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -50,7 +45,7 @@ fn chamfer_corner_2d_on_line_arc_corner_of_arched_triangle() {
 #[test]
 fn chamfer_corner_2d_on_arched_triangle_preserves_arc_curve_type() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -89,7 +84,7 @@ fn chamfer_corner_2d_on_arched_triangle_preserves_arc_curve_type() {
 fn chamfer_corner_2d_clipped_arc_stays_on_circle() {
     use popkern_core::geometry::curve::CurveEval;
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -117,7 +112,7 @@ fn chamfer_corner_2d_clipped_arc_stays_on_circle() {
 /// `r · π/2 ≈ 1.571` for `r = 1.0`.
 #[test]
 fn chamfer_corner_2d_rejects_oversize_arc_distance() {
-    let sheet = BRep::sheet_arched_triangle(1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -140,7 +135,7 @@ fn chamfer_corner_2d_rejects_oversize_arc_distance() {
 /// flows through without Line-only assertions or panics.
 #[test]
 fn chamfer_corner_2d_on_arc_arc_apex_of_biased() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -165,7 +160,7 @@ fn chamfer_corner_2d_on_arc_arc_apex_of_biased() {
 /// and the diameter stays a `Line` — total 2 `Arc`s + 2 `Line`s.
 #[test]
 fn chamfer_corner_2d_arc_arc_curve_census() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()

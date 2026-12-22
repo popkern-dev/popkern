@@ -3,7 +3,6 @@
 //! dimensional pins (the exact thread-form volume oracles live in
 //! `fastener_thread.rs`; these check the assembled fasteners).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_part::Part;
 use popkern_part::fastener::{CountersunkScrew, HexBolt, HexNut, SocketCapScrew, ThreadSpec};
 
@@ -31,7 +30,7 @@ fn m6_hex_bolt_serves_watertight_with_iso_dimensions() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 8.0)
         .thread_length(5.0)
-        .build(Tolerance::default())
+        .build()
         .expect("hex bolt");
     assert_eq!(bolt.open_edge_count().expect("mesh"), 0, "watertight");
     let (lo, hi) = bbox(&bolt);
@@ -65,7 +64,7 @@ fn m4_socket_cap_screw_serves_watertight() {
     let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(mm);
     let screw = SocketCapScrew::new(spec, 8.0 * mm)
         .thread_length(3.0 * mm)
-        .build(Tolerance::default())
+        .build()
         .expect("socket cap screw");
     assert_eq!(screw.open_edge_count().expect("mesh"), 0, "watertight");
     let (lo, hi) = bbox(&screw);
@@ -81,7 +80,7 @@ fn m5_countersunk_screw_serves_watertight() {
     let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
     let screw = CountersunkScrew::new(spec, 10.0)
         .thread_length(3.0)
-        .build(Tolerance::default())
+        .build()
         .expect("countersunk screw");
     assert_eq!(screw.open_edge_count().expect("mesh"), 0, "watertight");
     let (lo, hi) = bbox(&screw);
@@ -104,7 +103,7 @@ fn m6_bolt_nine_turn_thread_serves_watertight() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 14.0)
         .thread_length(8.0)
-        .build(Tolerance::default())
+        .build()
         .expect("nine-turn hex bolt");
     assert_eq!(bolt.open_edge_count().expect("mesh"), 0, "watertight");
 }
@@ -113,10 +112,7 @@ fn m6_bolt_nine_turn_thread_serves_watertight() {
 fn m6_nut_with_chamfers_serves_watertight() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let decisions = popkern_core::decision::Recording::start();
-    let nut = HexNut::new(spec)
-        .clearance(0.15)
-        .build(Tolerance::default())
-        .expect("nut");
+    let nut = HexNut::new(spec).clearance(0.15).build().expect("nut");
     assert_eq!(nut.open_edge_count().expect("mesh"), 0, "watertight");
     let (lo, hi) = bbox(&nut);
     assert!(
@@ -137,10 +133,7 @@ fn m6_nut_with_chamfers_serves_watertight() {
 fn m6_nut_clearance_0p2_mouth_chamfers_serve_cellular() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let decisions = popkern_core::decision::Recording::start();
-    let nut = HexNut::new(spec)
-        .clearance(0.2)
-        .build(Tolerance::default())
-        .expect("nut");
+    let nut = HexNut::new(spec).clearance(0.2).build().expect("nut");
     assert_eq!(nut.open_edge_count().expect("mesh"), 0, "watertight");
     assert_cellular_served(&decisions, "M6 nut, clearance 0.2");
 }
@@ -167,7 +160,7 @@ fn m5_countersunk_pk491_phase_points_serve_watertight() {
         let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
         let screw = CountersunkScrew::new(spec, length)
             .thread_length(thread)
-            .build(Tolerance::default());
+            .build();
         let screw = match screw {
             Ok(s) => s,
             Err(e) => {
@@ -196,7 +189,7 @@ fn left_hand_two_start_bolt_serves() {
         .with_starts(2);
     let bolt = HexBolt::new(spec, 9.0)
         .thread_length(6.0)
-        .build(Tolerance::default())
+        .build()
         .expect("LH two-start bolt");
     assert_eq!(bolt.open_edge_count().expect("mesh"), 0, "watertight");
 }
@@ -213,7 +206,7 @@ fn m4_socket_cap_with_short_thread_serves_watertight() {
     let spec = ThreadSpec::parse("M4").expect("M4").in_length_unit(1.0);
     let screw = SocketCapScrew::new(spec, 10.0)
         .thread_length(6.0)
-        .build(Tolerance::default())
+        .build()
         .expect("socket cap screw");
     assert_eq!(screw.open_edge_count().expect("mesh"), 0, "watertight");
 }
@@ -303,13 +296,9 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
         let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let decisions = popkern_core::decision::Recording::start();
         let built = if hex {
-            HexBolt::new(spec, 12.0)
-                .thread_length(6.0)
-                .build(Tolerance::default())
+            HexBolt::new(spec, 12.0).thread_length(6.0).build()
         } else {
-            SocketCapScrew::new(spec, 12.0)
-                .thread_length(6.0)
-                .build(Tolerance::default())
+            SocketCapScrew::new(spec, 12.0).thread_length(6.0).build()
         };
         let screw = match built {
             Ok(s) => s,
@@ -346,7 +335,7 @@ fn hex_head_chamfer_meets_the_face_on_its_circle() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let bolt = HexBolt::new(spec, 8.0)
         .thread_length(5.0)
-        .build(Tolerance::default())
+        .build()
         .expect("hex bolt");
     let mesh = bolt
         .mesh(&popkern_mesh::TessellationOptions::default())
@@ -377,7 +366,7 @@ fn full_thread_socket_cap_screws_serve_cellular() {
         let decisions = popkern_core::decision::Recording::start();
         let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let screw = SocketCapScrew::new(spec, length)
-            .build(Tolerance::default())
+            .build()
             .expect("socket cap screw");
         assert_cellular_served(
             &decisions,

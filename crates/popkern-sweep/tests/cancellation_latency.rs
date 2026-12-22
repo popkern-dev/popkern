@@ -15,7 +15,6 @@
 use popkern_core::cancellation::CancellationToken;
 use popkern_core::geometry::{NurbsCurve, Point3};
 use popkern_core::progress::OperationControl;
-use popkern_core::tolerance::Tolerance;
 use popkern_sweep::{SweepError, SweepOptions, SweepProfile, sweep_with_control};
 use std::time::{Duration, Instant};
 
@@ -63,7 +62,6 @@ fn sweep_cancel_returns_within_one_second_either_way() {
             &circle_profile(1.0),
             &z_path(5.0),
             &SweepOptions::default(),
-            Tolerance::default(),
             None,
             OperationControl::with_cancel(&worker_token),
         )

@@ -14,13 +14,8 @@ use popkern_core::topology::BRep;
 use crate::error::BoolError;
 
 /// The faces of `sheet` inside (`inside`) or outside `solid`.
-pub(super) fn sheet_part(
-    sheet: &BRep,
-    solid: &BRep,
-    inside: bool,
-    tolerance: Tolerance,
-) -> Result<BRep, BoolError> {
-    let p = crate::partition(&[solid, sheet], tolerance)?;
+pub(super) fn sheet_part(sheet: &BRep, solid: &BRep, inside: bool) -> Result<BRep, BoolError> {
+    let p = crate::partition(&[solid, sheet])?;
     p.lamina_part(1, |bodies| bodies.contains(0) == inside)
 }
 
@@ -29,9 +24,9 @@ pub(super) fn sheet_part(
 pub(super) fn solid_pieces(
     solid: &BRep,
     sheet: &BRep,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<Vec<BRep>, BoolError> {
-    let cut = crate::split(solid, &[sheet], tolerance)?;
+    let cut = crate::split(solid, &[sheet])?;
     Ok(cut.pieces.into_iter().map(|p| p.body).collect())
 }
 

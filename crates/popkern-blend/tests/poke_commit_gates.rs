@@ -49,7 +49,6 @@
 use popkern_blend::types::{ApexConstructionRoute, CornerMethod};
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -62,7 +61,7 @@ fn uniform_pyramid_apex_blend(
     popkern_blend::types::BlendResult,
     popkern_core::topology::VertexHandle,
 ) {
-    let pyramid = BRep::square_pyramid(2.0, 1.5, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(2.0, 1.5).unwrap();
     let apex = pick_vertex_with_valence(&pyramid, 4).expect("pyramid apex");
     let edges = incident_edges(&pyramid, apex);
     assert_eq!(edges.len(), 4);
@@ -73,8 +72,7 @@ fn uniform_pyramid_apex_blend(
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&pyramid, &specs, options, Tolerance::default(), None)
-        .expect("uniform pyramid apex blend");
+    let result = fillet_edges(&pyramid, &specs, options, None).expect("uniform pyramid apex blend");
     (result, apex)
 }
 
@@ -271,7 +269,7 @@ fn uniform_pyramid_apex_subpatch_family_flag_keeps_poke_commit_reachable() {
 /// entry.
 #[test]
 fn mixed_pyramid_apex_serves_exact_boundary_over_apex_bridge_poke() {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let pyramid = BRep::square_pyramid(1.0, 0.8).unwrap();
     let apex = pick_vertex_with_valence(&pyramid, 4).expect("pyramid apex");
     let edges = incident_edges(&pyramid, apex);
     assert_eq!(edges.len(), 4);
@@ -294,8 +292,7 @@ fn mixed_pyramid_apex_serves_exact_boundary_over_apex_bridge_poke() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, Tolerance::default(), None)
-        .expect("mixed pyramid apex blend");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("mixed pyramid apex blend");
 
     let route = result
         .repair_report

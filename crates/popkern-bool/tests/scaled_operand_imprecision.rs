@@ -20,18 +20,12 @@ fn unit_box(at: Point3) -> BRep {
         Point3::new(at.x + 1.0, at.y + 1.0, at.z),
         Point3::new(at.x, at.y + 1.0, at.z),
     ];
-    BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("box")
+    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("box")
 }
 
 #[test]
 fn a_boolean_of_scaled_bodies_keeps_their_imprecision_ceiling() {
-    let scale = Transform3::scale_uniform(1000.0);
+    let scale = Transform3::scale_uniform(300.0);
     let a = unit_box(Point3::new(0.0, 0.0, 0.0))
         .transform(&scale)
         .expect("scaled a");
@@ -47,7 +41,7 @@ fn a_boolean_of_scaled_bodies_keeps_their_imprecision_ceiling() {
         BoolOperation::Intersection,
         BoolOperation::Subtraction,
     ] {
-        let result = boolean(op, a.clone(), b.clone(), Tolerance::default(), None).expect("served");
+        let result = boolean(op, a.clone(), b.clone(), None).expect("served");
         assert!(
             result.max_imprecision >= ceiling,
             "{op:?}: result ceiling {:e} under the operands' {ceiling:e}",

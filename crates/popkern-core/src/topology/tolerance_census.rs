@@ -12,6 +12,7 @@
 //! one (the measure's own audit). A structured report for corpus runs
 //! and tests: nothing here prints.
 
+use crate::tolerance::Tolerance;
 use serde::{Deserialize, Serialize};
 
 use super::brep::BRep;
@@ -111,7 +112,7 @@ impl BRep {
     }
 
     fn census_with(&self, audit: bool) -> ToleranceCensus {
-        let linear = self.tolerance.linear();
+        let linear = Tolerance::default().linear();
         let mut c = ToleranceCensus {
             linear,
             ..ToleranceCensus::default()
@@ -131,7 +132,7 @@ impl BRep {
             let t_e = self.edge_tolerance(eh);
             // The tube a vertex's ball must hold: a stamp past the reach;
             // an edge at its default is precise data.
-            let tube = self.tolerance.own_tolerance(e.tolerance);
+            let tube = Tolerance::default().own_tolerance(e.tolerance);
             let mut worst = 0.0_f64;
             for h in self.edge_fins(eh) {
                 let Some(m) = self.fin_measure(h) else {
@@ -156,11 +157,14 @@ impl BRep {
                 }
                 if audit && let Some(r) = self.fin_measure_at(h, reference) {
                     let excess = r.deviation - m.deviation;
-                    if !within(r.deviation, m.deviation.max(self.tolerance.linear_reach())) {
+                    if !within(
+                        r.deviation,
+                        m.deviation.max(Tolerance::default().linear_reach()),
+                    ) {
                         c.audit_excesses += 1;
                         c.worst_audit_excess = c.worst_audit_excess.max(excess);
                     }
-                    if !within(r.deviation, t_e.max(self.tolerance.linear_reach())) {
+                    if !within(r.deviation, t_e.max(Tolerance::default().linear_reach())) {
                         c.audit_past_stamp += 1;
                     }
                 }

@@ -10,7 +10,6 @@
 //! class — that IS the defect record for the author behind them.
 
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sweep::{
     HelixPitch, HelixSpec, LoftOptions, LoftSection, PipeRadius, SweepOptions, SweepProfile,
@@ -82,10 +81,6 @@ fn z_path(start: Point3, end: Point3) -> NurbsCurve {
     }
 }
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Closed profile swept along a line: side surface + two caps.
 #[test]
 fn sweep_solid_is_winding_honest() {
@@ -93,7 +88,6 @@ fn sweep_solid_is_winding_honest() {
         &circle_profile(1.0),
         &z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 5.0)),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .expect("sweep");
@@ -113,7 +107,6 @@ fn sweep_open_sheet_is_winding_honest() {
         &profile,
         &z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 3.0)),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .expect("open sweep");
@@ -133,8 +126,7 @@ fn loft_solid_is_winding_honest() {
             position: None,
         },
     ];
-    let result =
-        popkern_sweep::loft(&sections, &LoftOptions::default(), tol(), None).expect("loft");
+    let result = popkern_sweep::loft(&sections, &LoftOptions::default(), None).expect("loft");
     assert_honest(&result.brep, "loft_solid");
 }
 
@@ -145,7 +137,6 @@ fn pipe_solid_is_winding_honest() {
         &z_path(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 4.0)),
         &PipeRadius::Constant(0.5),
         &SweepOptions::default(),
-        tol(),
         None,
     )
     .expect("pipe");
@@ -165,13 +156,8 @@ fn helical_sweep_is_winding_honest() {
         start_angle: 0.0,
         left_handed: false,
     };
-    let result = popkern_sweep::helical_sweep(
-        &circle_profile(0.3),
-        &spec,
-        &SweepOptions::default(),
-        tol(),
-        None,
-    )
-    .expect("helical sweep");
+    let result =
+        popkern_sweep::helical_sweep(&circle_profile(0.3), &spec, &SweepOptions::default(), None)
+            .expect("helical sweep");
     assert_honest(&result.brep, "helical_sweep");
 }

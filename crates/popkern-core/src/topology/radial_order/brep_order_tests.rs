@@ -63,7 +63,7 @@ fn coincident_pages_decline_with_their_evidence() {
 /// a fin on a surfaceless face are typed errors.
 #[test]
 fn short_rings_unknown_edges_and_bare_faces() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for edge in cube.edges.keys() {
         assert_eq!(
             cube.radial_order(edge, &tol()).expect("two fins"),
@@ -94,8 +94,8 @@ fn short_rings_unknown_edges_and_bare_faces() {
 #[test]
 fn the_pcurve_sense_agrees_with_topology() {
     for body in [
-        BRep::cylinder(0.5, 2.0, tol()).expect("cylinder"),
-        BRep::unit_cube(tol()).expect("cube"),
+        BRep::cylinder(0.5, 2.0).expect("cylinder"),
+        BRep::unit_cube().expect("cube"),
     ] {
         for (edge, _) in &body.edges {
             for fin in body.radial_fins(edge) {

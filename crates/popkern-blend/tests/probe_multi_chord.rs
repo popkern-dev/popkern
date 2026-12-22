@@ -3,7 +3,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn count_face_types(brep: &BRep) -> (usize, usize, usize, usize) {
@@ -27,8 +26,7 @@ fn count_face_types(brep: &BRep) -> (usize, usize, usize, usize) {
 /// blends at cube corners = 26 faces.
 #[test]
 fn twelve_edge_cube_fillet_face_type_count() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -37,7 +35,7 @@ fn twelve_edge_cube_fillet_face_type_count() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
 
     let (planes, tori, spheres, others) = count_face_types(&result.brep);
     assert_eq!(planes, 6, "expected 6 plane centres");

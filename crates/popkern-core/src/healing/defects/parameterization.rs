@@ -89,12 +89,12 @@ mod tests {
     use super::*;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use crate::healing::diagnostics::HealingReport;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn valid_cube_no_self_overlapping_parameterization() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let mut report = HealingReport::new();
         check_self_overlapping_parameterization(&brep, &mut report);
         assert!(
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn empty_brep_no_self_overlapping_parameterization() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let mut report = HealingReport::new();
         check_self_overlapping_parameterization(&brep, &mut report);
         assert!(report.is_empty());
@@ -117,7 +117,7 @@ mod tests {
         // Build a BRep with a NURBS face (plane converted to NURBS).
         // Should not trigger self-overlapping since NURBS-plane has
         // positive Jacobian everywhere.
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let fh = brep.faces.keys().next().unwrap();
         let positions = brep.face_outer_loop_positions(fh);
         assert!(!positions.is_empty());
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn face_without_surface_skipped() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let fh = brep.faces.keys().next().unwrap();
         brep.faces[fh].surface = None;
         let mut report = HealingReport::new();
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn analytical_surface_skipped() {
         // Verify the "not NURBS -> continue" branch.
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let mut report = HealingReport::new();
         check_self_overlapping_parameterization(&brep, &mut report);
         // All planes -> skipped, no defects.

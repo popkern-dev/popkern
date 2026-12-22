@@ -30,12 +30,10 @@ use helpers::{incident_edges, measure_cap_outer_boundary};
 use popkern_blend::BlendWarning;
 use popkern_blend::fillet_edges;
 use popkern_blend::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 fn oblique_apex_body() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
-    let tol = Tolerance::default();
-    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8, tol).unwrap();
+    let brep = BRep::n_gonal_pyramid(3, 1.0, 0.8).unwrap();
     let apex = brep
         .vertices
         .iter()
@@ -56,8 +54,7 @@ fn oblique_apex_result(options: &FilletOptions) -> popkern_blend::BlendResult {
             radius: FilletRadius::Constant(0.08),
         })
         .collect();
-    fillet_edges(&brep, &specs, options, Tolerance::default(), None)
-        .expect("oblique apex fillet succeeds")
+    fillet_edges(&brep, &specs, options, None).expect("oblique apex fillet succeeds")
 }
 
 fn direct_apex_committed_faces(
@@ -232,8 +229,7 @@ fn subpatch_family_flag_stands_promotion_down_but_keeps_smooth_cap() {
 /// this pin asserts the routing stays vertex-blend.
 #[test]
 fn orthogonal_cube_corner_does_not_promote_to_direct_apex() {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident_edges(&brep, vertex);
     assert_eq!(edges.len(), 3);
@@ -244,7 +240,7 @@ fn orthogonal_cube_corner_does_not_promote_to_direct_apex() {
             radius: FilletRadius::Constant(0.15),
         })
         .collect();
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("cube corner fillet succeeds");
     assert!(
         direct_apex_committed_faces(&result).is_empty(),

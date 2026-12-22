@@ -4,6 +4,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::resolution;
 use popkern_core::topology::{BRep, EdgeHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 use popkern_math::PortableMath;
 
@@ -171,7 +172,7 @@ pub(super) fn rebuild_seam_curve(brep: &mut BRep, edge: EdgeHandle) {
 
     if let Some(curve) = edata.curve.clone()
         && !matches!(curve.geometry, CurveGeometry::Line { .. })
-        && let Some(windowed) = rewindowed(&curve, v_start_pos, v_end_pos, brep.tolerance.linear())
+        && let Some(windowed) = rewindowed(&curve, v_start_pos, v_end_pos, resolution::linear())
     {
         brep.set_edge_curve(edge, Some(windowed));
         return;

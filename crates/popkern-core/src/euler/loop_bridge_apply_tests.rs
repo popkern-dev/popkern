@@ -1,6 +1,5 @@
 use crate::euler::TwoLoopBridgeRequest;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, Loop, Vertex};
 
@@ -54,7 +53,7 @@ fn two_loop_bridge_commits_between_two_boundary_face_loops() {
 
 #[test]
 fn two_loop_bridge_rolls_back_for_manifold_interior_operands() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let (first_face, second_face) = disjoint_cube_face_pair(&brep);
     let first_loop = brep.faces[first_face].outer_loop;
     let second_loop = brep.faces[second_face].outer_loop;
@@ -136,7 +135,7 @@ fn topology_counts(brep: &BRep) -> (usize, usize, usize, usize, usize) {
 }
 
 fn two_boundary_quads() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
 
     add_boundary_quad(

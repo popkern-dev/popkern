@@ -2,7 +2,6 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::gregory::{GregoryPatch, RectangularGregoryBiNonic};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::support_cell_topology_pattern::Kp20SupportCellTopologyPattern;
@@ -19,7 +18,7 @@ use crate::construct::kp20_polar_support_cell_inventory::support_cell_inventory_
 use crate::types::CornerSubPatchProvenance;
 
 fn build_flat_2ngon(n: usize) -> (BRep, FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let count = 2 * n;
     let pts = (0..count)
         .map(|k| {

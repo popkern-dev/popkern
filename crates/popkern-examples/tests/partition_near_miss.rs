@@ -31,7 +31,7 @@ const KNOWN: &[(&str, f64, &str)] = &[];
 
 #[test]
 fn the_tangent_records_fixture_moved_off_its_touch() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -53,11 +53,11 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for g in [0.5e-6, -0.5e-6, 2e-6, -2e-6, 1e-5, -1e-5] {
             let known = KNOWN.iter().any(|&(n, kg, _)| n == name && kg == g);
-            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol)
+            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0))
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {
-                BRep::sphere(3.0, tol)
+                BRep::sphere(3.0)
                     .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                     .and_then(|b| b.transform(&place))
                     .expect("ball")
@@ -67,7 +67,6 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                 let verdict = match nary_boolean(
                     &[&bx, &a, &b],
                     &SetExpr::Any,
-                    tol,
                     &BoolOptions {
                         non_manifold: policy,
                     },
@@ -76,7 +75,7 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                         Err(format!("invalid: {:?}", body.validate_all()))
                     }
                     Ok(body) => {
-                        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                        let v = popkern_measure::body_volume(&body).expect("volume");
                         let bound = 1e-6 * want + g.abs() * area;
                         if (v - want).abs() <= bound {
                             Ok(())
@@ -110,7 +109,6 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
 #[test]
 fn the_partition_serves_the_fixture_moved_off_its_touch() {
     use popkern_bool::partition;
-    let tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -130,21 +128,21 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
     let mut problems = Vec::new();
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         for g in [0.5e-6, -0.5e-6, 2e-6, -2e-6, 1e-5, -1e-5] {
-            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0), tol)
+            let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0))
                 .and_then(|b| b.transform(&place))
                 .expect("box");
             let ball = |x: f64| {
-                BRep::sphere(3.0, tol)
+                BRep::sphere(3.0)
                     .and_then(|b| b.transform(&Transform3::translation(x, 0.0, 0.0)))
                     .and_then(|b| b.transform(&place))
                     .expect("ball")
             };
             let (a, b) = (ball(-3.0 - g / 2.0), ball(3.0 + g / 2.0));
-            let served = partition(&[&bx, &a, &b], tol)
+            let served = partition(&[&bx, &a, &b])
                 .and_then(|p| p.select(&SetExpr::Any, &BoolOptions::default()));
             match served {
                 Ok(body) if body.validate_all().is_empty() => {
-                    let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&body).expect("volume");
                     if (v - want).abs() > 1e-6 * want + g.abs() * area {
                         problems.push(format!("{name} g={g}: volume {v} for {want}"));
                     }

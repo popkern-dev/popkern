@@ -19,7 +19,7 @@ use popkern_core::topology::BRep;
 /// from P, beside it when positive), the scene turned `turn` about an
 /// axis through P.
 fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let spin = Transform3::rotation_around_axis(
         Point3::new(5.0, 5.0, 10.0),
         Vec3::new(0.3, 1.0, 0.2),
@@ -35,18 +35,16 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .expect("box");
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_x(std::f64::consts::FRAC_PI_2)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
-    let fused =
-        popkern_bool::boolean(BoolOperation::Union, ball, rod, tol, None).expect("ball and rod");
+    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod, None).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
     };
@@ -55,7 +53,7 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
         fused.transform(&spin).expect("turn"),
     );
     (
-        boolean_with_options(BoolOperation::Union, cube, fused, tol, None, &options),
+        boolean_with_options(BoolOperation::Union, cube, fused, None, &options),
         spin,
     )
 }
@@ -110,7 +108,7 @@ fn a_ball_over_the_rod_unites_as_one_solid() {
 /// The box united with the ball and rod, the ball's poles on z (its
 /// chart's south pole at P) and its seam turned `seam` about z.
 fn united_poles_on_z(delta: f64, seam: f64) -> Result<BRep, BoolError> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cube = BRep::prism(
         &[
             Point3::new(0.0, 0.0, 0.0),
@@ -120,22 +118,20 @@ fn united_poles_on_z(delta: f64, seam: f64) -> Result<BRep, BoolError> {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .expect("box");
-    let ball = BRep::sphere(3.0, tol)
+    let ball = BRep::sphere(3.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(seam)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 5.0, 13.0)))
         .expect("ball");
-    let rod = BRep::cylinder(1.0, 5.5, tol)
+    let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
-    let fused =
-        popkern_bool::boolean(BoolOperation::Union, ball, rod, tol, None).expect("ball and rod");
+    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod, None).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
     };
-    boolean_with_options(BoolOperation::Union, cube, fused, tol, None, &options)
+    boolean_with_options(BoolOperation::Union, cube, fused, None, &options)
 }
 
 /// With the ball's pole at P (PK-1187) the union declines with its one

@@ -18,16 +18,15 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 fn scene(scale: f64, r: f64, at: (f64, f64), lift: f64, place: &Transform3) -> (BRep, BRep) {
-    let tol = Tolerance::default();
     let turn =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 1.0)
             .expect("axis");
     let s = Transform3::scale(scale, scale, scale);
-    let cube = BRep::unit_cube(tol)
+    let cube = BRep::unit_cube()
         .and_then(|b| b.transform(&s))
         .and_then(|b| b.transform(place))
         .expect("cube");
-    let ball = BRep::sphere(r * scale, tol)
+    let ball = BRep::sphere(r * scale)
         .and_then(|b| b.transform(&turn))
         .and_then(|b| {
             b.transform(&Transform3::translation(
@@ -43,7 +42,7 @@ fn scene(scale: f64, r: f64, at: (f64, f64), lift: f64, place: &Transform3) -> (
 
 #[test]
 fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let placed =
         Transform3::rotation_around_axis(Point3::new(0.3, 0.1, 0.0), Vec3::new(1.0, 0.7, 0.3), 0.6)
             .expect("axis");
@@ -54,7 +53,7 @@ fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
                 for at in [(0.5, 0.5), (0.3, 0.6), (0.7, 0.35), (0.42, 0.58)] {
                     let name = format!("{place_name} scale {scale} r {r} at {at:?}");
                     let (cube, ball) = scene(scale, r, at, 0.0, &place);
-                    match boolean(BoolOperation::Union, cube.clone(), ball.clone(), tol, None) {
+                    match boolean(BoolOperation::Union, cube.clone(), ball.clone(), None) {
                         Err(BoolError::NonManifoldResult { contacts }) if contacts.len() == 1 => {}
                         Err(e) => problems.push(format!("{name}: declined {e}")),
                         Ok(b) => problems.push(format!(
@@ -66,14 +65,7 @@ fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
                     let general = BoolOptions {
                         non_manifold: NonManifoldPolicy::General,
                     };
-                    match boolean_with_options(
-                        BoolOperation::Union,
-                        cube,
-                        ball,
-                        tol,
-                        None,
-                        &general,
-                    ) {
+                    match boolean_with_options(BoolOperation::Union, cube, ball, None, &general) {
                         Ok(b)
                             if b.body_kind() == BodyKind::General
                                 && b.contacts().len() == 1
@@ -98,7 +90,7 @@ fn a_ball_ten_tolerances_above_the_face_is_clear_of_it() {
     let tol = Tolerance::default();
     for at in [(0.5, 0.5), (0.3, 0.6)] {
         let (cube, ball) = scene(1.0, 0.25, at, 10.0 * tol.linear(), &Transform3::identity());
-        let body = boolean(BoolOperation::Union, cube, ball, tol, None).expect("served apart");
+        let body = boolean(BoolOperation::Union, cube, ball, None).expect("served apart");
         assert_eq!(body.body_kind(), BodyKind::Solid, "{at:?}");
         assert!(body.validate_all().is_empty(), "{at:?}");
         assert_eq!(body.solid_regions().len(), 2, "{at:?}");

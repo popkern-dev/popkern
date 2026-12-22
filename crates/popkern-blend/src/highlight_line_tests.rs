@@ -1,12 +1,7 @@
 use super::*;
 use crate::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// A highlight-line report on a plane face should return a non-
 /// empty line set for a non-grazing light direction. The plane's
@@ -14,7 +9,7 @@ fn tol() -> Tolerance {
 /// high-N·H region and produce contours.
 #[test]
 fn highlight_lines_on_plane_face_returns_lines() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let any_face = cube.faces.keys().next().unwrap();
 
     let report = highlight_lines_on_face(
@@ -38,7 +33,7 @@ fn highlight_lines_on_plane_face_returns_lines() {
 /// than panicking.
 #[test]
 fn highlight_lines_missing_face_returns_empty_report() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Invent a dead face handle by pulling a real one and then using
     // its default-constructed counterpart.
     let fake: popkern_core::topology::FaceHandle = popkern_core::topology::FaceHandle::default();
@@ -112,14 +107,14 @@ fn report_accessors_match_lines_field() {
 /// contours (it's curved, so the normal varies across it).
 #[test]
 fn highlight_lines_on_fillet_blend_face() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
     let pre_faces: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("fillet should succeed");
     // The blend strip specifically (a cylinder for a plane–plane
     // edge) — "any new face" is iteration-order dependent and can
@@ -183,13 +178,13 @@ fn highlight_lines_on_fillet_blend_face() {
 /// runs without panicking on a trivial configuration.
 #[test]
 fn highlight_boundary_kink_runs_on_adjacent_faces() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("fillet should succeed");
     let faces: Vec<_> = result.brep.faces.keys().collect();
     if faces.len() < 2 {

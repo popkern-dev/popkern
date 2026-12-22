@@ -7,6 +7,7 @@
 //! (leaf width L/4, thickness L/30, pin L/15, …), so a length edit
 //! rescales the hinge; a dimension given becomes its own slider.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_history::expression::{BinOp, Expression};
 use popkern_history::feature::Feature;
 use popkern_history::feature_hinge::{
@@ -240,7 +241,7 @@ impl Model {
                     };
                     let id = record_feature(
                         &mut self.tree,
-                        self.tolerance,
+                        Tolerance::default(),
                         feature,
                         label,
                         None,
@@ -342,7 +343,7 @@ impl Model {
         };
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             label,
             None,
@@ -430,7 +431,7 @@ impl Model {
         };
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             &label,
             None,

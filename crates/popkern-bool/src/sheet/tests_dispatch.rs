@@ -14,7 +14,7 @@ fn build_planar_sheet(x_min: f64, x_max: f64, y_min: f64, y_max: f64, z_height: 
     use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
     use popkern_core::geometry::{Point3, Vec3};
 
-    let mut builder = BRepBuilder::new(tol());
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
     let face = builder.add_face(shell);
@@ -70,7 +70,7 @@ fn boolean_with_sheets_solid_minus_planar_sheet_produces_pieces() {
     // End-to-end: cube minus a planar sheet that bisects it should
     // produce 2 pieces via the dispatcher.
     use crate::BoolOperation;
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let sheet = build_planar_sheet(-0.5, 1.5, -0.5, 1.5, 0.5);
     let result = boolean_with_sheets(BoolOperation::Subtraction, &cube, &sheet, tol()).unwrap();
     match result {
@@ -91,7 +91,7 @@ fn boolean_with_sheets_solid_minus_off_axis_planar_sheet_produces_one_piece() {
     // A planar sheet that doesn't intersect the solid leaves it
     // unchanged: 1 piece returned as Solid.
     use crate::BoolOperation;
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let sheet = build_planar_sheet(-0.5, 1.5, -0.5, 1.5, 5.0);
     let result = boolean_with_sheets(BoolOperation::Subtraction, &cube, &sheet, tol()).unwrap();
     match result {
@@ -103,14 +103,9 @@ fn boolean_with_sheets_solid_minus_off_axis_planar_sheet_produces_one_piece() {
 #[test]
 fn split_solid_by_plane_outside_returns_one_piece() {
     use popkern_core::geometry::{Point3, Vec3};
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let pieces = split_solid_by_plane(
-        &cube,
-        Point3::new(0.5, 0.5, 10.0),
-        Vec3::new(0.0, 0.0, 1.0),
-        tol(),
-    )
-    .unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let pieces =
+        split_solid_by_plane(&cube, Point3::new(0.5, 0.5, 10.0), Vec3::new(0.0, 0.0, 1.0)).unwrap();
     assert_eq!(
         pieces.len(),
         1,
@@ -123,8 +118,8 @@ fn split_solid_by_plane_outside_returns_one_piece() {
 fn boolean_with_sheets_solid_solid_delegates_to_boolean() {
     use crate::BoolOperation;
     use popkern_core::geometry::Transform3;
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(5.0, 0.0, 0.0))
         .unwrap();
@@ -136,7 +131,7 @@ fn boolean_with_sheets_solid_solid_delegates_to_boolean() {
 fn sheet_intersect_solid_routes_to_open_shell() {
     use crate::BoolOperation;
     let sheet = build_planar_sheet(-0.5, 2.0, -0.5, 1.5, 0.5);
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let result = boolean_with_sheets(BoolOperation::Intersection, &sheet, &cube, tol());
     match result {
         Ok(SheetBooleanResult::OpenShell(_)) => {}
@@ -163,7 +158,7 @@ fn boolean_with_sheets_solid_union_sheet_routes_to_mixed() {
     // through the new SolidUnionSheet branch (no longer an
     // upfront OpenShellNotSupported).
     use crate::BoolOperation;
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let sheet = build_planar_sheet(-0.5, 2.0, -0.5, 1.5, 0.5);
     let result = boolean_with_sheets(BoolOperation::Union, &cube, &sheet, tol());
     match result {
@@ -249,7 +244,7 @@ fn boolean_with_sheets_sheet_sheet_union_transversal_concatenates() {
         use popkern_core::constructors::builder::BRepBuilder;
         use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
         use popkern_core::geometry::{Point3, Vec3};
-        let mut builder = BRepBuilder::new(tol());
+        let mut builder = BRepBuilder::new();
         let solid = builder.add_solid();
         let shell = builder.add_shell(solid);
         let face = builder.add_face(shell);
@@ -371,7 +366,7 @@ fn boolean_with_sheets_sheet_minus_solid_declines_a_surfaceless_face() {
     for face in sheet.faces.values_mut() {
         face.surface = None;
     }
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // A face with no surface: declined before any geometry is read.
     let result = boolean_with_sheets(BoolOperation::Subtraction, &sheet, &cube, tol());
     assert!(matches!(result, Err(crate::BoolError::DegenerateInput(_))));
@@ -380,8 +375,8 @@ fn boolean_with_sheets_sheet_minus_solid_declines_a_surfaceless_face() {
 #[test]
 fn boolean_on_sheet_body_returns_open_shell_error() {
     let sheet = build_planar_sheet(-0.5, 1.5, -0.5, 1.5, 0.5);
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let result = crate::union(sheet, cube, tol(), None);
+    let cube = BRep::unit_cube().unwrap();
+    let result = crate::union(sheet, cube, None);
     assert!(
         matches!(
             result,
@@ -396,7 +391,7 @@ fn boolean_on_sheet_body_returns_open_shell_error() {
 #[test]
 fn a_solid_beside_a_sheet_is_a_mixed_body() {
     let sheet = build_planar_sheet(3.0, 4.0, 3.0, 4.0, 0.5);
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let both = crate::operation::helpers::combine_breps(cube, sheet).expect("side by side");
     assert_eq!(both.body_kind(), popkern_core::topology::BodyKind::General);
     assert!(is_sheet_body(&both));

@@ -24,7 +24,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn block(lo: (f64, f64, f64), size: f64, tol: Tolerance, place: &Transform3) -> BRep {
+fn block(lo: (f64, f64, f64), size: f64, _tol: Tolerance, place: &Transform3) -> BRep {
     let (x0, y0, z0) = lo;
     let rect = |z: f64| {
         vec![
@@ -34,7 +34,7 @@ fn block(lo: (f64, f64, f64), size: f64, tol: Tolerance, place: &Transform3) -> 
             Point3::new(x0, y0 + size, z),
         ]
     };
-    BRep::polygon_frustum(&rect(z0), &rect(z0 + size), tol)
+    BRep::polygon_frustum(&rect(z0), &rect(z0 + size))
         .and_then(|b| b.transform(place))
         .expect("block")
 }
@@ -51,7 +51,7 @@ fn check(
     name: &str,
     result: Result<BRep, popkern_bool::BoolError>,
     want: &Want,
-    tol: &Tolerance,
+    _tol: &Tolerance,
 ) -> Option<String> {
     let body = match result {
         Ok(body) => body,
@@ -63,7 +63,7 @@ fn check(
     if let Some(first) = body.validate_all().first() {
         return Some(format!("{name}: {first}"));
     }
-    let v = popkern_measure::body_volume(&body, tol).expect("volume");
+    let v = popkern_measure::body_volume(&body).expect("volume");
     if body.faces.len() != want.faces || (v - want.volume).abs() > want.slack + 1e-9 {
         return Some(format!(
             "{name}: {} faces, volume {v} (want {} faces, {} within {})",
@@ -112,7 +112,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 let decisions = popkern_core::decision::Recording::start();
                 problems.extend(check(
                     &name("union"),
-                    boolean(BoolOperation::Union, a(), b(), tol, None),
+                    boolean(BoolOperation::Union, a(), b(), None),
                     &union,
                     &tol,
                 ));
@@ -136,7 +136,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 };
                 problems.extend(check(
                     &name("cut"),
-                    boolean(BoolOperation::Subtraction, a(), b(), tol, None),
+                    boolean(BoolOperation::Subtraction, a(), b(), None),
                     &first,
                     &tol,
                 ));
@@ -147,7 +147,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 };
                 problems.extend(check(
                     &name("common"),
-                    boolean(BoolOperation::Intersection, a(), b(), tol, None),
+                    boolean(BoolOperation::Intersection, a(), b(), None),
                     &empty,
                     &tol,
                 ));

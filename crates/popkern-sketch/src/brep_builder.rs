@@ -57,9 +57,8 @@ pub(crate) fn build_brep(
     loops: &[TracedLoop],
     sketch: &Sketch,
     plane: &SketchPlane,
-    tolerance: &popkern_core::tolerance::Tolerance,
 ) -> Result<(popkern_core::topology::BRep, Vec<BuiltRegion>), SketchError> {
-    let mut brep = popkern_core::topology::BRep::new(*tolerance);
+    let mut brep = popkern_core::topology::BRep::new();
     let mut regions = Vec::new();
 
     let ctx = BuildContext {

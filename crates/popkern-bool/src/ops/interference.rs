@@ -22,7 +22,6 @@
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::intersection::{SurfaceSurfaceIntersection, intersect_surfaces};
 use popkern_core::geometry::uv_projection::bounded_parameter_range;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip::face_vertex_positions;
@@ -78,12 +77,8 @@ pub struct InterferenceReport {
 /// AABB. Worst case it equals `AllPairs`. `AllPairs` is bounded by
 /// the number of BVH-candidate pairs, which is much smaller than the
 /// quadratic `n_a * n_b` for typical models.
-pub fn interference_check(
-    a: &BRep,
-    b: &BRep,
-    tolerance: &Tolerance,
-    mode: InterferenceMode,
-) -> InterferenceReport {
+pub fn interference_check(a: &BRep, b: &BRep, mode: InterferenceMode) -> InterferenceReport {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let aabbs_a = compute_face_aabbs(a);
     let aabbs_b = compute_face_aabbs(b);
     let n_a = aabbs_a.len();
@@ -216,18 +211,14 @@ mod tests {
     use popkern_core::geometry::Transform3;
     use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
-
     #[test]
     fn disjoint_cubes_report_no_interference() {
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(5.0, 0.0, 0.0))
             .unwrap();
-        let report = interference_check(&a, &b, &tol(), InterferenceMode::FirstHit);
+        let report = interference_check(&a, &b, InterferenceMode::FirstHit);
         assert!(!report.interfering);
         assert!(report.interfering_pairs.is_empty());
         assert!(report.interference_aabb.is_none());
@@ -235,12 +226,12 @@ mod tests {
 
     #[test]
     fn overlapping_cubes_report_interference() {
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
-        let report = interference_check(&a, &b, &tol(), InterferenceMode::FirstHit);
+        let report = interference_check(&a, &b, InterferenceMode::FirstHit);
         assert!(report.interfering);
         assert!(!report.interfering_pairs.is_empty());
         assert!(report.interference_aabb.is_some());
@@ -248,13 +239,13 @@ mod tests {
 
     #[test]
     fn first_hit_visits_fewer_pairs_than_all() {
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
-        let first = interference_check(&a, &b, &tol(), InterferenceMode::FirstHit);
-        let all = interference_check(&a, &b, &tol(), InterferenceMode::AllPairs);
+        let first = interference_check(&a, &b, InterferenceMode::FirstHit);
+        let all = interference_check(&a, &b, InterferenceMode::AllPairs);
         assert!(first.interfering && all.interfering);
         // FirstHit visits at most as many pairs as AllPairs.
         assert!(first.pairs_tested <= all.pairs_tested);
@@ -265,12 +256,12 @@ mod tests {
     #[test]
     fn touching_cubes_report_interference() {
         // Two unit cubes sharing a single face.
-        let a = BRep::unit_cube(tol()).unwrap();
-        let b = BRep::unit_cube(tol())
+        let a = BRep::unit_cube().unwrap();
+        let b = BRep::unit_cube()
             .unwrap()
             .transform(&Transform3::translation(1.0, 0.0, 0.0))
             .unwrap();
-        let report = interference_check(&a, &b, &tol(), InterferenceMode::AllPairs);
+        let report = interference_check(&a, &b, InterferenceMode::AllPairs);
         // Touching cubes should be detected as interfering (within tolerance).
         assert!(
             report.interfering,

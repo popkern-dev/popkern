@@ -178,7 +178,6 @@ fn classify_shell(
             &probe,
             input.operands[operand],
             input.boxes[operand],
-            input.tolerance,
         ) {
             Ok(PointClassification::Inside) => return Some(true),
             Ok(PointClassification::Outside) => return Some(false),

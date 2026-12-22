@@ -1,7 +1,6 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::uv_projection::project_point_to_uv;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Count faces whose surface fit is bad based on the **median**
@@ -70,8 +69,7 @@ fn count_bad_faces(brep: &BRep, threshold: f64) -> (usize, Vec<String>) {
 /// indicates a real bug).
 #[test]
 fn twelve_edge_fillet_surface_correctness() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -80,7 +78,7 @@ fn twelve_edge_fillet_surface_correctness() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     // Threshold 0.5 catches truly broken surface assignments
     // (e.g. a torus assigned to a face whose vertices are 1.0
     // away from it) while tolerating the known classes of
@@ -103,8 +101,7 @@ fn twelve_edge_fillet_surface_correctness() {
 /// All faces should have a surface assigned (no None surfaces).
 #[test]
 fn twelve_edge_fillet_no_missing_surfaces() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -113,7 +110,7 @@ fn twelve_edge_fillet_no_missing_surfaces() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let missing: Vec<_> = result
         .brep
         .faces

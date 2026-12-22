@@ -2,17 +2,15 @@
 
 use popkern_bool::{FaceClass, SetExpr};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::part::Part;
 
 fn cube_part(x: f64, y: f64, z: f64) -> Part {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol)
+    let brep = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(x, y, z)))
         .expect("cube");
-    Part::from_brep(brep, tol, "cube").expect("part")
+    Part::from_brep(brep, "cube").expect("part")
 }
 
 /// Two unit cubes overlapping in a 0.5 × 0.7 × 0.8 box: the overlap's
@@ -36,7 +34,7 @@ fn two_overlapping_cubes_partition_by_volume() {
     let overlap = p
         .select(&SetExpr::All, &popkern_bool::BoolOptions::default())
         .expect("overlap");
-    let v = popkern_measure::body_volume(overlap.brep(), &Tolerance::default()).expect("volume");
+    let v = popkern_measure::body_volume(overlap.brep()).expect("volume");
     assert!((v - 0.28).abs() < 1e-9, "{v}");
     assert_eq!(p.region_parts(&SetExpr::Any).expect("parts").len(), 3);
 }

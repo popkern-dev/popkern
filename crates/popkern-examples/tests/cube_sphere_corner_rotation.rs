@@ -40,7 +40,7 @@ fn mesh_volume(brep: &BRep) -> f64 {
 
 #[test]
 fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     let octant = pi / 6.0 / 8.0; // an eighth of the radius-0.5 sphere
     let rotations = [
@@ -62,21 +62,21 @@ fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
         (BoolOperation::Intersection, octant, 4),
     ];
     for (name, r) in rotations {
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&r))
             .expect("box");
-        let sphere = BRep::sphere(0.5, tol)
+        let sphere = BRep::sphere(0.5)
             .and_then(|s| s.transform(&Transform3::translation(1.0, 1.0, 1.0)))
             .and_then(|s| s.transform(&r))
             .expect("sphere");
         for (op, want, faces) in ops {
             let tag = format!("{op:?}, {name}");
-            let body = boolean(op, cube.clone(), sphere.clone(), tol, None)
+            let body = boolean(op, cube.clone(), sphere.clone(), None)
                 .unwrap_or_else(|e| panic!("{tag}: {e}"));
             let errors = body.validate_all();
             assert!(errors.is_empty(), "{tag}: {errors:?}");
             assert_eq!(body.faces.len(), faces, "{tag}: face count");
-            let exact = body_volume(&body, &tol).expect("volume");
+            let exact = body_volume(&body).expect("volume");
             assert!(
                 (exact - want).abs() < 1e-9 * want,
                 "{tag}: volume {exact} vs {want}"

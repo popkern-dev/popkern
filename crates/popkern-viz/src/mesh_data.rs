@@ -162,13 +162,13 @@ pub fn extract_edge_pairs(brep: &BRep) -> Vec<([f32; 3], [f32; 3])> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
     use popkern_mesh::{TessellationOptions, tessellate};
 
     #[test]
     fn build_vertices_from_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
         let (vertices, indices) = build_mesh_vertices(&brep, &mesh);
         assert!(!vertices.is_empty());
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn extract_edges_from_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let edges = extract_edge_pairs(&brep);
         assert_eq!(edges.len(), 12);
         for (p0, p1) in &edges {
@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn empty_brep_produces_no_vertices() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let mesh = popkern_mesh::TriMesh::default();
         let (vertices, indices) = build_mesh_vertices(&brep, &mesh);
         assert!(vertices.is_empty());
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn empty_brep_produces_no_edges() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let edges = extract_edge_pairs(&brep);
         assert!(edges.is_empty());
     }

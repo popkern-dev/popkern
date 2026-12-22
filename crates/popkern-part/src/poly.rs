@@ -17,7 +17,6 @@ use popkern_math::hash::FastHashMap as HashMap;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, SurfaceOnFace, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::*;
 
 use crate::error::PartError;
@@ -202,16 +201,12 @@ pub fn truncate_vertices(
 /// [`PartError::NotApplicable`] for non-manifold input (a directed
 /// edge used twice, or an unpaired edge);
 /// [`PartError::Core`]/validation errors from geometry attachment.
-pub fn build_polyhedron_brep(
-    points: &[Point3],
-    faces: &[PolyFace],
-    tolerance: Tolerance,
-) -> Result<BRep, PartError> {
+pub fn build_polyhedron_brep(points: &[Point3], faces: &[PolyFace]) -> Result<BRep, PartError> {
     let core = |e: popkern_core::error::CoreError| PartError::Core {
         feature: "polyhedron".into(),
         source: e,
     };
-    let mut brep = BRep::new(tolerance);
+    let mut brep = BRep::new();
 
     let vhs: Vec<VertexHandle> = points
         .iter()

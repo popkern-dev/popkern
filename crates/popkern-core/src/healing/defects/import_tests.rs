@@ -22,7 +22,7 @@ fn only(brep: &BRep, set: impl Fn(&mut crate::healing::options::CheckSet)) -> He
 
 #[test]
 fn valid_cube_no_import_defects() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = only(&brep, |c| c.import = true);
     // The unit cube has planar faces (non-periodic), so no lost
     // periodic topology, and valid orientation.
@@ -38,7 +38,7 @@ fn healing_reads_the_orientation_finding_from_validation() {
     use crate::geometry::Point3;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
     // Attach a degenerate surface to trigger orientation failure.
     brep.faces[face_handle].surface = Some(SurfaceOnFace {
@@ -67,7 +67,7 @@ fn healing_reads_the_orientation_finding_from_validation() {
 
 #[test]
 fn empty_brep_no_import_defects() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let report = only(&brep, |c| c.import = true);
     assert!(report.is_empty());
 }
@@ -75,7 +75,7 @@ fn empty_brep_no_import_defects() {
 #[test]
 fn non_periodic_face_skipped() {
     // A cube has only planar faces; none should trigger periodic checks.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut report = HealingReport::new();
     check_lost_periodic_topology(&brep, &mut report);
     assert!(report.is_empty());
@@ -84,7 +84,7 @@ fn non_periodic_face_skipped() {
 #[test]
 fn lost_singularity_topology_on_cube_produces_no_defect() {
     // A cube has planar faces; no sphere/cone surfaces.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut report = HealingReport::new();
     check_lost_singularity_topology(&brep, &mut report);
     assert!(
@@ -95,7 +95,7 @@ fn lost_singularity_topology_on_cube_produces_no_defect() {
 
 #[test]
 fn coordinate_artifacts_on_valid_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let mut report = HealingReport::new();
     check_coordinate_artifacts(&brep, &tol, &mut report);
@@ -108,7 +108,7 @@ fn coordinate_artifacts_on_valid_cube() {
 
 #[test]
 fn empty_brep_no_singularity_or_artifact_defects() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tol = Tolerance::default();
     let mut report = HealingReport::new();
     check_lost_singularity_topology(&brep, &mut report);
@@ -158,10 +158,9 @@ fn knot_multiplicities_single_interior() {
 /// Cube with no NURBS geometry produces no representation discontinuities.
 #[test]
 fn cube_no_representation_discontinuities() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
-    let tol = Tolerance::default();
+    let brep = BRep::unit_cube().unwrap();
     let mut report = HealingReport::new();
-    check_representation_discontinuities(&brep, &tol, &mut report);
+    check_representation_discontinuities(&brep, &mut report);
     assert!(
         report.is_empty(),
         "Cube with analytic geometry should have no representation discontinuities"
@@ -172,7 +171,7 @@ fn cube_no_representation_discontinuities() {
 
 #[test]
 fn tolerance_mismatch_large_vertex_tolerance() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     // 1.0 >> default linear 1e-6 => triggers "much larger" branch
     brep.vertices[vh].tolerance = Some(1.0);
@@ -187,7 +186,7 @@ fn tolerance_mismatch_large_vertex_tolerance() {
 
 #[test]
 fn tolerance_mismatch_tiny_edge_tolerance() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let eh = brep.edges.keys().next().unwrap();
     // 1e-15 << default linear 1e-6 * 0.01 => triggers "much tighter" branch
     brep.edges[eh].tolerance = Some(1e-15);
@@ -200,7 +199,7 @@ fn tolerance_mismatch_tiny_edge_tolerance() {
 
 #[test]
 fn tolerance_mismatch_large_face_tolerance() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     brep.faces[fh].tolerance = Some(1.0);
     let tol = Tolerance::default();
@@ -213,7 +212,7 @@ fn tolerance_mismatch_large_face_tolerance() {
 fn coordinate_artifacts_detected_near_origin() {
     use crate::geometry::Point3;
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     // Place vertex in the suspicious range: (0, linear_tol) in all axes
     // Default linear tolerance is 1e-6, so put coords in (1e-15, 1e-6).
@@ -237,7 +236,7 @@ fn lost_periodic_topology_on_cylinder_face() {
     use crate::geometry::Vec3;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Replace with a cylindrical surface (periodic in u).
     // No seam edge exists in the cube topology, so the check will flag it.
@@ -267,7 +266,7 @@ fn lost_singularity_topology_on_sphere_face() {
     use crate::geometry::Point3;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Place a sphere centered at origin with radius 1.
     brep.faces[fh].surface = Some(SurfaceOnFace {
@@ -303,7 +302,7 @@ fn lost_singularity_topology_on_cone_face() {
     use crate::geometry::Vec3;
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Use a non-vertex-coincident apex so that moving one vertex there
     // doesn't accidentally create a zero-length edge with a neighbor.
@@ -335,7 +334,7 @@ fn representation_discontinuity_c0_on_nurbs_edge() {
     use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
     use crate::geometry::nurbs_curve::NurbsCurve;
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let eh = brep.edges.keys().next().unwrap();
     // Degree 3 NURBS with a C0 break (multiplicity 3 at interior knot 0.5).
     // Knots: [0,0,0,0, 0.5,0.5,0.5, 1,1,1,1]  (11 knots)
@@ -359,9 +358,8 @@ fn representation_discontinuity_c0_on_nurbs_edge() {
         t_start: 0.0,
         t_end: 1.0,
     });
-    let tol = Tolerance::default();
     let mut report = HealingReport::new();
-    check_representation_discontinuities(&brep, &tol, &mut report);
+    check_representation_discontinuities(&brep, &mut report);
     assert!(
         !report.is_empty(),
         "Should detect C0 discontinuity in NURBS edge"
@@ -375,7 +373,7 @@ fn representation_discontinuity_c1_on_nurbs_edge() {
     use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
     use crate::geometry::nurbs_curve::NurbsCurve;
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let eh = brep.edges.keys().next().unwrap();
     // Degree 3, multiplicity 2 at interior knot => C1 discontinuity.
     // Knots: [0,0,0,0, 0.5,0.5, 1,1,1,1]  (10 knots)
@@ -398,9 +396,8 @@ fn representation_discontinuity_c1_on_nurbs_edge() {
         t_start: 0.0,
         t_end: 1.0,
     });
-    let tol = Tolerance::default();
     let mut report = HealingReport::new();
-    check_representation_discontinuities(&brep, &tol, &mut report);
+    check_representation_discontinuities(&brep, &mut report);
     assert!(
         !report.is_empty(),
         "Should detect C1 discontinuity in NURBS edge"

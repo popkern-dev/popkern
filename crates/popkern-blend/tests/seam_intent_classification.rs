@@ -15,7 +15,6 @@ use popkern_blend::blend_continuity_evidence::{
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn evidence(
@@ -38,8 +37,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
     // the ends). The gated/sharp census is pinned beside the verdict: a
     // rail collapsing into "sharp" trips it.
     for (n, gated, sharp) in [(3usize, 36usize, 5usize), (5, 60, 9)] {
-        let tol = Tolerance::default();
-        let body = BRep::n_gonal_pyramid(n, 1.0, 0.25, tol).expect("pyramid");
+        let body = BRep::n_gonal_pyramid(n, 1.0, 0.25).expect("pyramid");
         let apex = body
             .vertices
             .iter()
@@ -66,7 +64,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
             continuity: ContinuityLevel::G2,
             ..Default::default()
         };
-        let result = fillet_edges(&body, &specs, &options, tol, None).expect("fillet");
+        let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
         let ev = evidence(&result.brep, &pre, ContinuityLevel::G2);
         assert_eq!(ev.achieved, ContinuityLevel::G2, "n={n}: {ev:?}");
         assert_eq!(census(&ev), (gated, sharp), "n={n}: gated/sharp census");
@@ -85,8 +83,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
 /// A cube-edge fillet at `continuity`, its pre-fillet face set, and the
 /// strip face.
 fn filleted_cube_edge(continuity: ContinuityLevel) -> (BRep, BTreeSet<FaceHandle>, FaceHandle) {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edge = cube.edges.keys().next().expect("edge");
     let pre: BTreeSet<FaceHandle> = cube.faces.keys().collect();
     let specs = [FilletSpec {
@@ -97,7 +94,7 @@ fn filleted_cube_edge(continuity: ContinuityLevel) -> (BRep, BTreeSet<FaceHandle
         continuity,
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&cube, &specs, &options, None).expect("fillet");
     // The fillet makes the strip and a support plane anew; the strip is
     // the new face that is not a plane.
     let strip = result

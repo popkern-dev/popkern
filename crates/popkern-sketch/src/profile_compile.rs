@@ -26,7 +26,6 @@
 use popkern_constraint::Sketch;
 use popkern_core::geometry::{NurbsCurve, Point3};
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_math::PortableMath;
 
 use crate::error::SketchError;
@@ -326,7 +325,6 @@ impl AnalyticProfile<f64> {
     pub fn to_brep(
         &self,
         plane: SketchPlane,
-        tolerance: Tolerance,
         tracking: Option<&mut TrackingContext>,
     ) -> Result<SketchBrepResult, SketchError> {
         let mut on_plane = SketchOnPlane {
@@ -337,9 +335,9 @@ impl AnalyticProfile<f64> {
         match tracking {
             Some(ctx) => {
                 on_plane.assign_element_names(ctx.operation);
-                on_plane.to_brep(tolerance, Some(ctx))
+                on_plane.to_brep(Some(ctx))
             }
-            None => on_plane.to_brep(tolerance, None),
+            None => on_plane.to_brep(None),
         }
     }
 }

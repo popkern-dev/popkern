@@ -5,16 +5,11 @@
 
 use popkern_core::cancellation::CancellationToken;
 use popkern_core::progress::{CaptureReporter, OperationControl};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{
     ShellDirection, ShellError, ShellOptions, offset_solid_with_control, shell,
     shell_variable_with_control, shell_with_control, thicken_with_control,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// FNV-1a over the serialized body — the workspace-standard
 /// whole-body fingerprint (identity pin, PK-276 row 457).
@@ -30,7 +25,7 @@ fn body_fingerprint(brep: &BRep) -> u64 {
 
 #[test]
 fn pre_signalled_token_cancels_every_shell_entry_point() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let token = CancellationToken::new();
     token.cancel();
     let opts = ShellOptions::default();
@@ -42,7 +37,6 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
         &[],
         &[],
         &opts,
-        tol(),
         None,
         OperationControl::with_cancel(&token),
     );
@@ -55,28 +49,17 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
         ShellDirection::Inward,
         &[],
         &opts,
-        tol(),
         None,
         OperationControl::with_cancel(&token),
     );
     assert!(matches!(variable_result, Err(ShellError::Cancelled)));
 
-    let offset_result = offset_solid_with_control(
-        &cube,
-        0.1,
-        &opts,
-        tol(),
-        OperationControl::with_cancel(&token),
-    );
+    let offset_result =
+        offset_solid_with_control(&cube, 0.1, &opts, OperationControl::with_cancel(&token));
     assert!(matches!(offset_result, Err(ShellError::Cancelled)));
 
-    let thicken_result = thicken_with_control(
-        &cube,
-        0.1,
-        &opts,
-        tol(),
-        OperationControl::with_cancel(&token),
-    );
+    let thicken_result =
+        thicken_with_control(&cube, 0.1, &opts, OperationControl::with_cancel(&token));
     assert!(matches!(thicken_result, Err(ShellError::Cancelled)));
 
     assert!(cube.validate().is_ok(), "input untouched by cancelled runs");
@@ -86,19 +69,10 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
 /// plain call and the progress stream has the promised shape.
 #[test]
 fn never_fired_token_matches_plain_shell_and_reports_stages() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let opts = ShellOptions::default();
-    let plain = shell(
-        &cube,
-        0.1,
-        ShellDirection::Inward,
-        &[],
-        &[],
-        &opts,
-        tol(),
-        None,
-    )
-    .expect("plain shell serves");
+    let plain = shell(&cube, 0.1, ShellDirection::Inward, &[], &[], &opts, None)
+        .expect("plain shell serves");
 
     let token = CancellationToken::new();
     let mut reporter = CaptureReporter::default();
@@ -109,7 +83,6 @@ fn never_fired_token_matches_plain_shell_and_reports_stages() {
         &[],
         &[],
         &opts,
-        tol(),
         None,
         OperationControl::new(&token, &mut reporter),
     )

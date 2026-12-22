@@ -8,17 +8,12 @@ use popkern_core::cancellation::CancellationToken;
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
 use popkern_core::progress::OperationControl;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell, shell_with_control};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// A unit cube with every face carrying a distinct input name.
 fn named_cube() -> (BRep, Vec<EntityName>) {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let mut names = Vec::new();
     for (i, fh) in face_handles.iter().enumerate() {
@@ -82,7 +77,6 @@ fn moved_skin_faces_carry_source_face_ancestor() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         Some(&mut ctx),
     )
     .unwrap();
@@ -106,7 +100,6 @@ fn midplane_names_both_skins_from_their_source_faces() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         Some(&mut ctx),
     )
     .unwrap();
@@ -171,7 +164,6 @@ fn interactive_path_names_identically_to_plain_path() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         Some(&mut ctx_plain),
     )
     .unwrap();
@@ -185,7 +177,6 @@ fn interactive_path_names_identically_to_plain_path() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         Some(&mut ctx_ctl),
         OperationControl::with_cancel(&token),
     )

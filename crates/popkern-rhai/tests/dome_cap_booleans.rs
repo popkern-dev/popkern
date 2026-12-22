@@ -37,7 +37,7 @@ fn volume(op: &str) -> Option<f64> {
     let brep = parts.last().expect("a part").brep();
     let issues = brep.validate_all();
     assert!(issues.is_empty(), "{op}: {issues:?}");
-    let v = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+    let v = popkern_measure::body_volume(brep).expect("volume");
     Some(v * 1e9)
 }
 

@@ -11,6 +11,7 @@
 //! declines, or a glued body that does not validate, keeps the pieces as
 //! separate bodies and says why.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::step::diagnostics::{DiagnosticLog, Phase};
@@ -111,7 +112,7 @@ pub(crate) fn merge_touching_items(items: &[BRep], log: &mut DiagnosticLog) -> O
     // Coincident vertices, bucketed on a grid of the largest tolerance.
     let tolerance = items
         .iter()
-        .map(|b| b.tolerance.linear())
+        .map(|_b| Tolerance::default().linear())
         .fold(1e-9, f64::max);
     let cell = |p: popkern_core::geometry::Point3| {
         let k = |x: f64| (x / tolerance).floor() as i64;
@@ -285,7 +286,7 @@ fn pieces_touch(brep: &BRep) -> bool {
             }
         }
     }
-    let tolerance = brep.tolerance.linear();
+    let tolerance = Tolerance::default().linear();
     let cell = |p: popkern_core::geometry::Point3| {
         let k = |x: f64| (x / tolerance.max(1e-12)).floor() as i64;
         (k(p.x), k(p.y), k(p.z))

@@ -82,9 +82,7 @@ pub fn third_body(
             matrix: third.place,
         })
         .compose(&Transform3::scale_uniform(third.scale));
-    let mut at_resolution = c.brep.clone();
-    at_resolution.tolerance = popkern_core::tolerance::Tolerance::default();
-    let brep = at_resolution.transform(&t).expect("place C");
+    let brep = c.brep.transform(&t).expect("place C");
     let mut mesh = c.mesh.clone();
     for v in &mut mesh.vertices {
         v.position = t.apply_point(&v.position);
@@ -107,8 +105,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
             detail,
         })
     };
-    let fold =
-        |op: BoolOperation, x: BRep, y: BRep| boolean_with_options(op, x, y, tol, None, &opts);
+    let fold = |op: BoolOperation, x: BRep, y: BRep| boolean_with_options(op, x, y, None, &opts);
     let cases: [(&str, SetExpr, Result<BRep, BoolError>); 3] = [
         (
             "union",
@@ -132,7 +129,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
         ),
     ];
     for (name, expr, folded) in cases {
-        let nary = nary_boolean(&[a, b, c], &expr, tol, &opts);
+        let nary = nary_boolean(&[a, b, c], &expr, &opts);
         super::checks::checks_line((name, "nary"), &nary);
         super::checks::checks_line((name, "folded"), &folded);
         let check = |r: &Result<BRep, BoolError>,
@@ -182,7 +179,6 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
                     .or(SetExpr::body(1))
                     .minus(SetExpr::body(2)),
             },
-            tol,
             &opts,
         );
         let sig = |r: &Result<BRep, BoolError>| match r {

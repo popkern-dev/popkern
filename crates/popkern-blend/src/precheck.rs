@@ -20,7 +20,6 @@
 //! and can be called concurrently.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 use crate::analysis::{self, Convexity};
@@ -127,12 +126,8 @@ pub enum FilletIssue {
 /// Returns a [`FilletFeasibility`] record whose `can_succeed` is
 /// `true` iff no error-level issues were found. Warnings do not
 /// flip `can_succeed` — they are informational.
-pub fn precheck_fillet(
-    brep: &BRep,
-    edge: EdgeHandle,
-    radius: &FilletRadius,
-    tolerance: Tolerance,
-) -> FilletFeasibility {
+pub fn precheck_fillet(brep: &BRep, edge: EdgeHandle, radius: &FilletRadius) -> FilletFeasibility {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     let mut issues = Vec::new();
 
     // 1. Analyse the edge.
@@ -295,16 +290,11 @@ pub fn precheck_fillet(
 pub fn feasible_radius_bounds(
     brep: &BRep,
     edge: EdgeHandle,
-    tolerance: Tolerance,
 ) -> Result<FilletRadiusBounds, BlendError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     // Reuse the pre-check with a sentinel radius so we can pull the
     // analysis + curvature estimate.
-    let pre = precheck_fillet(
-        brep,
-        edge,
-        &FilletRadius::Constant(tolerance.linear()),
-        tolerance,
-    );
+    let pre = precheck_fillet(brep, edge, &FilletRadius::Constant(tolerance.linear()));
 
     // Hard-fail on structural problems.
     for issue in &pre.issues {

@@ -300,10 +300,10 @@ pub(super) fn corner_ball(
         PathSegment::Line { to: [0.0, 0.0] },
     ];
     let cube = extrude_section([0.0, 0.0], square, (0.0, radius), &frame, tolerance)?;
-    let ball = BRep::sphere(radius, tolerance)
+    let ball = BRep::sphere(radius)
         .and_then(|b| b.transform(&Transform3::translation(centre.x, centre.y, centre.z)))
         .map_err(|er| failed(er.to_string()))?;
-    let region = popkern_bool::subtraction(cube, ball, tolerance, None)
+    let region = popkern_bool::subtraction(cube, ball, None)
         .map_err(|er| failed(format!("the corner ball's region: {er}")))?;
     let out = e[0] + e[1] + e[2];
     let mid = centre + out.normalized().unwrap_or(out) * radius;
@@ -394,7 +394,6 @@ pub(super) fn face_sweep(
                 },
                 &path,
                 &popkern_sweep::SweepOptions::default(),
-                tolerance,
                 None,
             )
             .map_err(|e| failed(format!("the face's sweep: {e}")))?;
@@ -436,11 +435,11 @@ pub(super) fn face_sweep(
             let base = *origin + a * h0;
             let (_, _, frame) = frame_of(base, a).ok_or_else(|| failed("degenerate axis"))?;
             let solid = |r: f64| {
-                BRep::cylinder(r, h1 - h0, tolerance)
+                BRep::cylinder(r, h1 - h0)
                     .and_then(|c| c.transform(&frame))
                     .map_err(|e| failed(e.to_string()))
             };
-            popkern_bool::subtraction(solid(outer)?, solid(inner)?, tolerance, None)
+            popkern_bool::subtraction(solid(outer)?, solid(inner)?, None)
                 .map_err(|e| failed(format!("the wall's ring: {e}")))
         }
         _ => Err(failed("only flat faces and cylinders move")),

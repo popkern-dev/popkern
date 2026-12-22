@@ -7,7 +7,6 @@ use std::path::Path;
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 use popkern_live::{HostOptions, Session};
 
@@ -204,7 +203,7 @@ fn patterned_document() -> Vec<u8> {
         second_direction: None,
     };
     tree.add_feature(extrude(generated(1), d1, OperationMode::NewBody), "base");
-    tree.replay(Tolerance::default()).expect("box");
+    tree.replay().expect("box");
     let brep = tree.current_brep().expect("box").clone();
     let cap = brep
         .faces
@@ -220,13 +219,13 @@ fn patterned_document() -> Vec<u8> {
         },
         "boss_sketch",
     );
-    tree.replay(Tolerance::default()).expect("sketch");
+    tree.replay().expect("sketch");
     let d2 = tree
         .parameters_mut()
         .add_global("d2", 0.3, Unit::Meters)
         .expect("p");
     let boss = tree.add_feature(extrude(generated(3), d2, OperationMode::Boss), "boss");
-    tree.replay(Tolerance::default()).expect("boss");
+    tree.replay().expect("boss");
     tree.add_linear_pattern_with_pitch(
         vec![sk, boss],
         Vec3Desc::Literal([1.0, 0.0, 0.0]),
@@ -238,7 +237,7 @@ fn patterned_document() -> Vec<u8> {
         "bosses",
     )
     .expect("pattern");
-    tree.replay(Tolerance::default()).expect("pattern replay");
+    tree.replay().expect("pattern replay");
     tree.save().expect("bytes")
 }
 

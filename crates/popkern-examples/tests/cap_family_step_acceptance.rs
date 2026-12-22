@@ -292,7 +292,7 @@ fn surface_kind(surface: &popkern_core::geometry::SurfaceGeometry) -> &'static s
 }
 
 fn mixed_radius_gregory_cube() -> popkern_blend::BlendResult {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -314,6 +314,5 @@ fn mixed_radius_gregory_cube() -> popkern_blend::BlendResult {
         use_direct_apex_construction: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, Tolerance::default(), None)
-        .expect("mixed-radius Gregory cube must build")
+    fillet_edges(&cube, &specs, &options, None).expect("mixed-radius Gregory cube must build")
 }

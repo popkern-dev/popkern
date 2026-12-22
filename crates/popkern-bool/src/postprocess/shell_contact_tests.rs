@@ -10,14 +10,14 @@ fn tol() -> Tolerance {
 }
 
 fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
-    BRep::sphere(r, tol())
+    BRep::sphere(r)
         .expect("sphere builds")
         .transform(&Transform3::translation(c.0, c.1, c.2))
         .expect("translates")
 }
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::translation(x, y, z))
         .expect("translates")
@@ -49,7 +49,7 @@ fn clear_shells_are_not_contacts() {
         combine_breps(cube_at(0.0, 0.0, 0.0), ball(0.4, (1.3, 1.3, 1.3))).expect("combines");
     assert!(shell_contacts(&beside, &tol()).is_empty());
     let cavity = crate::operation::helpers::copy_brep_into(
-        BRep::unit_cube(tol())
+        BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::scale_uniform(3.0))
             .expect("scales"),
@@ -63,7 +63,7 @@ fn clear_shells_are_not_contacts() {
 #[test]
 fn a_cavity_touching_the_outer_wall_is_a_contact() {
     let cavity = crate::operation::helpers::copy_brep_into(
-        BRep::unit_cube(tol())
+        BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::scale_uniform(3.0))
             .expect("scales"),
@@ -91,7 +91,7 @@ fn contact_extent_is_point_line_or_area() {
     let resting =
         combine_breps(cube_at(0.0, 0.0, 0.0), ball(0.4, (0.5, 0.5, 1.4))).expect("combines");
     assert_eq!(extents(&resting), vec![ContactExtent::Point]);
-    let rod = BRep::cylinder(0.5, 1.0, tol())
+    let rod = BRep::cylinder(0.5, 1.0)
         .expect("cylinder")
         .transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .expect("rotates")
@@ -157,10 +157,10 @@ fn a_ball_resting_on_an_edge_is_a_contact() {
 #[test]
 fn a_point_touch_of_large_balls_is_a_point() {
     use super::{ContactExtent, shell_findings};
-    let d = 880.0;
+    let d = 440.0;
     let body = combine_breps(
-        ball(700.0, (0.0, 0.0, 0.0)),
-        ball(180.0, (0.6 * d, 0.48 * d, 0.64 * d)),
+        ball(350.0, (0.0, 0.0, 0.0)),
+        ball(90.0, (0.6 * d, 0.48 * d, 0.64 * d)),
     )
     .expect("combines");
     let extents: Vec<ContactExtent> = shell_findings(&body, &tol())

@@ -194,7 +194,7 @@ pub(crate) fn run_trim_stage(
         });
     }
 
-    let scan = find_self_intersections(result, tolerance)
+    let scan = find_self_intersections(result)
         .map_err(|e| ShellError::Topology(format!("self-intersection scan failed: {e}")))?;
     if scan.is_clean() {
         return match deferred {
@@ -232,7 +232,7 @@ pub(crate) fn run_trim_stage(
         face_realizes_distance(brep, fh, expected, &index, &band_tol)
     };
 
-    match trim_self_intersections(result, &scan, &keep, tolerance) {
+    match trim_self_intersections(result, &scan, &keep) {
         Ok(outcome) => {
             warnings.push(ShellWarning::RegionTrimmed {
                 removed_faces: outcome.removed_faces,

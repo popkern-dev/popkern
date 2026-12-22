@@ -18,7 +18,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn block(x0: f64, tol: Tolerance, place: &Transform3) -> BRep {
+fn block(x0: f64, _tol: Tolerance, place: &Transform3) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(x0, 0.0, z),
@@ -27,7 +27,7 @@ fn block(x0: f64, tol: Tolerance, place: &Transform3) -> BRep {
             Point3::new(x0, 10.0, z),
         ]
     };
-    BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol)
+    BRep::polygon_frustum(&rect(0.0), &rect(10.0))
         .and_then(|b| b.transform(place))
         .expect("block")
 }
@@ -70,7 +70,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
             for (expr_name, expr, kept) in cases {
                 let name = format!("{place_name} gap {gap:e} {expr_name}");
                 let _ = slots(&mut decisions);
-                match nary_boolean(&refs, &expr, tol, &options) {
+                match nary_boolean(&refs, &expr, &options) {
                     Ok(body) => {
                         if let Some(first) = body.validate_all().first() {
                             problems.push(format!("{name}: {first}"));
@@ -86,7 +86,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
             }
             // The predicate form and a partition selected directly.
             let _ = slots(&mut decisions);
-            let any = nary_boolean_where(&refs, |m| !m.is_empty(), tol, &options);
+            let any = nary_boolean_where(&refs, |m| !m.is_empty(), &options);
             let want = if closes { 2 } else { 0 };
             let got = slots(&mut decisions);
             if any.is_err() || got.len() != want {
@@ -95,7 +95,7 @@ fn an_nary_selection_reports_each_gap_it_closes() {
                     any.err()
                 ));
             }
-            let selected = partition(&refs, tol).and_then(|p| p.select(&SetExpr::Any, &options));
+            let selected = partition(&refs).and_then(|p| p.select(&SetExpr::Any, &options));
             let got = slots(&mut decisions);
             if selected.is_err() || got.len() != want {
                 problems.push(format!(

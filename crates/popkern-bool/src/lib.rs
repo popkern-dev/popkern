@@ -192,10 +192,10 @@ pub fn boolean(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
             .map(|pieces| pieces.body)
     })
@@ -243,11 +243,13 @@ pub fn boolean_with_options(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ bool_api_core::boolean_one(op, a, b, tol, tracking, options) })
+    popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
+        bool_api_core::boolean_one(op, a, b, tol, tracking, options)
+    })
 }
 
 /// Concatenate two solids into ONE multi-solid [`BRep`] with NO
@@ -301,38 +303,31 @@ pub fn name_from_operands(
 
 /// Compute the union of two solids (A ∪ B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Union, a, b, tol, tracking)`.
-pub fn union(
-    a: BRep,
-    b: BRep,
-    tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Union, a, b, tol, tracking) })
+/// Equivalent to `boolean(BoolOperation::Union, a, b, tracking)`.
+pub fn union(a: BRep, b: BRep, tracking: Option<&mut TrackingContext>) -> Result<BRep, BoolError> {
+    popkern_core::kept_report!({ boolean(BoolOperation::Union, a, b, tracking) })
 }
 
 /// Compute the intersection of two solids (A ∩ B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Intersection, a, b, tol, tracking)`.
+/// Equivalent to `boolean(BoolOperation::Intersection, a, b, tracking)`.
 pub fn intersection(
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Intersection, a, b, tol, tracking) })
+    popkern_core::kept_report!({ boolean(BoolOperation::Intersection, a, b, tracking) })
 }
 
 /// Subtract `b` from `a` (A − B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Subtraction, a, b, tol, tracking)`.
+/// Equivalent to `boolean(BoolOperation::Subtraction, a, b, tracking)`.
 pub fn subtraction(
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Subtraction, a, b, tol, tracking) })
+    popkern_core::kept_report!({ boolean(BoolOperation::Subtraction, a, b, tracking) })
 }
 
 /// Perform a boolean operation and return per-phase telemetry alongside the result.
@@ -352,9 +347,9 @@ pub fn boolean_with_diagnostics(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
 ) -> Result<(BRep, BoolDiagnostics), BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         let mut metrics = Vec::new();
         let result = operation::execute_boolean_with_metrics(op, a, b, &tol, &mut metrics)?;
         let diagnostics = BoolDiagnostics {
@@ -388,10 +383,10 @@ pub fn boolean_cancellable(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     cancel: &cancellation::CancellationToken,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         let (worker_a, worker_b, worker_token) = (a.clone(), b.clone(), cancel.clone());
         match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
             let mut metrics = Vec::new();
@@ -421,10 +416,10 @@ pub fn boolean_with_progress(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tol: Tolerance,
     reporter: &mut dyn progress::ProgressReporter,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         let mut metrics = Vec::new();
         operation::execute_boolean_observed(op, a, b, &tol, &mut metrics, None, Some(reporter))
     })

@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn split_face_with_split_edges() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -42,7 +42,7 @@ fn split_face_with_split_edges() {
 
 #[test]
 fn split_face_vertex_not_found_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -69,7 +69,7 @@ fn split_face_vertex_not_found_fails() {
 
 #[test]
 fn split_face_preserves_surface() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let had_surface = brep.faces[face].surface.is_some();
 
@@ -103,7 +103,7 @@ fn split_face_preserves_surface() {
 
 #[test]
 fn split_face_invalid_face_handle() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let trim = NurbsCurve {
         degree: 1,
         knots: vec![0.0, 0.0, 1.0, 1.0],
@@ -118,7 +118,7 @@ fn split_face_invalid_face_handle() {
 
 #[test]
 fn split_face_reversed_endpoint_order() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(2.0, 0.0, 0.0))
@@ -153,7 +153,7 @@ fn split_face_reversed_endpoint_order() {
 
 #[test]
 fn split_face_no_entry_no_exit_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -178,7 +178,7 @@ fn split_face_no_entry_no_exit_fails() {
 
 #[test]
 fn split_face_exit_found_entry_second_pass() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(2.0, 0.0, 0.0))
@@ -210,7 +210,7 @@ fn split_face_exit_found_entry_second_pass() {
 
 #[test]
 fn split_edge_with_curve_geometry() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge_h = brep
         .edges
         .keys()
@@ -224,7 +224,7 @@ fn split_edge_with_curve_geometry() {
 
 #[test]
 fn split_edge_preserves_pcurves() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let he = cube.edges[edge].half_edge;
     assert!(cube.half_edges[he].pcurve.is_some());
@@ -243,7 +243,7 @@ fn split_edge_preserves_pcurves() {
 
 #[test]
 fn split_edge_pcurve_endpoints_consistent() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let he = cube.edges[edge].half_edge;
     let original_pcurve = cube.half_edges[he].pcurve.clone().unwrap();
@@ -275,7 +275,7 @@ fn split_edge_pcurve_endpoints_consistent() {
 
 #[test]
 fn split_face_assigns_pcurves_to_new_edge() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
 
     let loop_handle = brep.faces[face].outer_loop;
@@ -308,7 +308,7 @@ fn split_face_assigns_pcurves_to_new_edge() {
 
 #[test]
 fn split_edge_no_pcurve_stays_none() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -367,7 +367,7 @@ fn split_face_inner_loop_cut_pcurves_follow_half_edge_direction() {
     // outer loop CCW, plus a square hole (CW) built from four pieces
     // so its corners are real loop vertices.
     let build = || -> (BRep, FaceHandle) {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

@@ -1,5 +1,6 @@
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::partition_cylinder_geometry::point_lies_on_cylinder_face;
@@ -9,7 +10,7 @@ pub(super) fn support_plane_faces_containing_point(
     cylinder_face: FaceHandle,
     point: Point3,
 ) -> Vec<FaceHandle> {
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     brep.faces
         .iter()
         .filter_map(|(face, face_data)| {
@@ -37,10 +38,10 @@ pub(super) fn line_segment_lies_on_cylinder_and_plane(
     plane_normal: Vec3,
 ) -> bool {
     let direction = end - start;
-    if direction.length() <= brep.tolerance.linear().max(1.0e-12) {
+    if direction.length() <= Tolerance::default().linear().max(1.0e-12) {
         return false;
     }
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
         let point = start + direction * t;
         if (point - plane_origin).dot(&plane_normal).abs() > tol {
@@ -110,7 +111,7 @@ pub(super) fn plane_plane_cylinder_joint_points(
         .into_iter()
         .filter(|point| point_lies_on_cylinder_face(brep, cylinder_face, *point))
         .filter(|point| {
-            let tol = brep.tolerance.linear_at_least(1.0e-9);
+            let tol = Tolerance::default().linear_at_least(1.0e-9);
             ((*point - *plane_a_origin).dot(plane_a_normal)).abs() <= tol
                 && ((*point - *plane_b_origin).dot(plane_b_normal)).abs() <= tol
         })

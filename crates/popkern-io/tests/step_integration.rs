@@ -149,7 +149,6 @@ fn first_solid(
 
 #[test]
 fn export_programmatic_cube() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
     use popkern_io::{
         OpaqueBag, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument, StepProductNode,
@@ -157,7 +156,7 @@ fn export_programmatic_cube() {
     };
     use std::sync::Arc;
 
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     let doc = StepDocument {
         products: vec![StepProductNode {
@@ -280,7 +279,6 @@ fn export_empty_document() {
 /// the topology counts and vertex positions survive the round-trip.
 #[test]
 fn round_trip_programmatic_cube_topology_and_positions() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
     use popkern_io::{
         OpaqueBag, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument, StepProductNode,
@@ -288,8 +286,7 @@ fn round_trip_programmatic_cube_topology_and_positions() {
     };
     use std::sync::Arc;
 
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Collect vertex positions from the original BRep.
     let mut original_positions: Vec<[f64; 3]> = brep
@@ -409,7 +406,6 @@ fn round_trip_programmatic_cube_topology_and_positions() {
 /// Verifies that a second round-trip through STEP preserves topology.
 #[test]
 fn double_round_trip_preserves_topology() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
     use popkern_io::{
         OpaqueBag, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument, StepProductNode,
@@ -417,7 +413,7 @@ fn double_round_trip_preserves_topology() {
     };
     use std::sync::Arc;
 
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let original_vertices = brep.vertices.len();
     let original_edges = brep.edges.len();
     let original_faces = brep.faces.len();

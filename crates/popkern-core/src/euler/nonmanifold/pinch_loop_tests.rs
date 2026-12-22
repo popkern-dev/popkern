@@ -1,4 +1,3 @@
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// A cylinder's lateral loop passes its bottom seam vertex twice (along
@@ -7,7 +6,7 @@ use crate::topology::BRep;
 /// ways and the face's loop count restored.
 #[test]
 fn a_loop_parted_and_joined_at_a_vertex_is_restored() {
-    let mut c = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let mut c = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (face, l, v) = c
         .faces
         .iter()
@@ -52,7 +51,7 @@ fn a_loop_parted_and_joined_at_a_vertex_is_restored() {
 /// Joining declines, changing nothing, when a loop misses the vertex.
 #[test]
 fn joining_declines_when_a_loop_misses_the_vertex() {
-    let mut c = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut c = BRep::unit_cube().expect("cube");
     let (f, face) = c
         .faces
         .iter()
@@ -78,7 +77,7 @@ fn joining_declines_when_a_loop_misses_the_vertex() {
 /// and joins them back, once; a body with no such face is untouched.
 #[test]
 fn the_pass_joins_loops_sharing_a_vertex() {
-    let mut c = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let mut c = BRep::cylinder(1.0, 2.0).expect("cylinder");
     assert_eq!(c.join_loops_sharing_vertices(), 0);
     let (face, l, v) = c
         .faces

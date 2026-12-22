@@ -12,7 +12,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn cube_vertices_shift_by_thickness() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let thickness = 0.1;
     let classification =
         classify_faces(&brep, thickness, &[], ShellDirection::Inward, &[]).unwrap();

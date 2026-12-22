@@ -2,6 +2,7 @@
 
 use crate::error::CoreError;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle};
 
 /// Result of merging two adjacent faces across one shared edge.
@@ -79,7 +80,7 @@ impl BRep {
         if !merge_surfaces_are_compatible(
             self.faces[retained_face].surface.as_ref(),
             self.faces[removed_face].surface.as_ref(),
-            self.tolerance.linear(),
+            Tolerance::default().linear(),
         ) {
             return Err(CoreError::PreconditionFailed(
                 "merge faces require compatible coplanar surfaces".into(),
@@ -192,12 +193,12 @@ impl MergeCounts {
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{BRep, FaceHandle};
 
     #[test]
     fn merge_faces_across_edge_commits_for_compatible_adjacent_faces() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has a face");
         let half_edge = brep.loops[brep.faces[face].outer_loop].half_edge;
         let shared = brep.half_edges[half_edge].mate().unwrap_or_default();
@@ -233,7 +234,7 @@ mod tests {
 
     #[test]
     fn merge_faces_across_edge_rolls_back_for_incompatible_cube_planes() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let (first, second) = adjacent_face_pair(&brep);
         let half_edge = shared_half_edge(&brep, first, second);
         let before = (brep.edges.len(), brep.faces.len(), brep.loops.len());

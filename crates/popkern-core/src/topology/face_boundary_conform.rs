@@ -18,6 +18,7 @@ use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::nurbs_surface::boundary_conform::{BoundarySide, conform_boundary};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{CurveEval, Point3};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 /// Samples along a side where a miss is measured.
@@ -59,7 +60,7 @@ impl BRep {
             }
             _ => return Vec::new(),
         };
-        let linear = self.tolerance.linear();
+        let linear = Tolerance::default().linear();
         // A side within half the tolerance already meets its edge; one
         // within the allowance is the stamp's to cover.
         let half = (0.5 * linear).max(allowance);

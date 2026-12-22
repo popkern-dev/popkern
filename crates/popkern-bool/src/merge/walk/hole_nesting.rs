@@ -15,7 +15,6 @@ use popkern_math::hash::FastHashSet as HashSet;
 
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::super::graph::IntersectionGraph;
@@ -289,7 +288,6 @@ pub(super) fn promote_exterior_disjoint_holes(
     outer_loop: &[usize],
     operand: super::super::graph::Operand,
     opposite: &OppositeAabbs,
-    tolerance: &Tolerance,
 ) -> Vec<Vec<usize>> {
     let (opp_brep, opp_aabbs) = opposite.opposite(operand);
     use popkern_core::geometry::curve::CurveEval as _;
@@ -334,7 +332,7 @@ pub(super) fn promote_exterior_disjoint_holes(
     // surface (a tapered or non-convex face) fails safe as a kept hole.
     let outer_inside = loop_centroid(outer_loop).is_some_and(|c| {
         matches!(
-            crate::classify::point_in_solid(&c, opp_brep, opp_aabbs, tolerance),
+            crate::classify::point_in_solid(&c, opp_brep, opp_aabbs),
             Ok(crate::error::PointClassification::Inside)
         )
     });
@@ -362,7 +360,7 @@ pub(super) fn promote_exterior_disjoint_holes(
         let Some(centroid) = loop_centroid(hole) else {
             return true;
         };
-        let pc = crate::classify::point_in_solid(&centroid, opp_brep, opp_aabbs, tolerance);
+        let pc = crate::classify::point_in_solid(&centroid, opp_brep, opp_aabbs);
         let outside = matches!(pc, Ok(crate::error::PointClassification::Outside));
         if outside {
             promoted.push(hole.clone());

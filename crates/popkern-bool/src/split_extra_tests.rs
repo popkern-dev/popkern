@@ -16,7 +16,7 @@ fn tol() -> Tolerance {
 fn build_splittable_square(
     origin: Point3,
 ) -> (BRep, popkern_core::topology::FaceHandle, Point3, Point3) {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(origin).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, origin + Vec3::new(1.0, 0.0, 0.0))
@@ -39,7 +39,7 @@ fn build_splittable_square(
 fn split_a_side_failure_returns_diagnostics() {
     // Similar but for the A-side error path — use a valid face in brep_a
     // and a non-existent face for B, with a degenerate curve.
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_a
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -55,7 +55,7 @@ fn split_a_side_failure_returns_diagnostics() {
         .expect("mef");
     let face_a_h = mef_r.face;
 
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
 
     let degenerate_curve = NurbsCurve {
         degree: 1,
@@ -97,8 +97,8 @@ fn split_a_side_failure_returns_diagnostics() {
 
 #[test]
 fn fragment_map_covers_all_faces() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = BRep::unit_cube(tol()).expect("cube b");
+    let a = BRep::unit_cube().expect("cube a");
+    let b = BRep::unit_cube().expect("cube b");
     let a_face_count = a.faces.len();
     let b_face_count = b.faces.len();
 
@@ -113,10 +113,10 @@ fn split_with_overlapping_cubes_intersection() {
     // Use find_intersections to get real intersection records, then split.
     use crate::intersect::find_intersections;
 
-    let cube_a = BRep::unit_cube(tol()).expect("cube a");
+    let cube_a = BRep::unit_cube().expect("cube a");
     let cube_b = {
         use popkern_core::geometry::{curve::CurveGeometry, surface::SurfaceGeometry};
-        let mut b = BRep::unit_cube(tol()).expect("cube b");
+        let mut b = BRep::unit_cube().expect("cube b");
         let offset = Vec3::new(0.5, 0.3, 0.2);
         for (_, vertex) in &mut b.vertices {
             vertex.position = vertex.position + offset;
@@ -215,7 +215,7 @@ fn non_planar_face_is_skipped_during_split() {
         end_boundary: Default::default(),
     };
 
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
     let result = split_along_curves(brep_a, brep_b, &[record], &tol())
         .expect("non-planar face should be skipped, not error");
 
@@ -272,7 +272,7 @@ fn point_on_segment_degenerate_edge_does_not_panic() {
         end_boundary: Default::default(),
     };
 
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
     // Should not panic even with a degenerate edge on the face boundary.
     let _result = split_along_curves(brep_a, brep_b, &[record], &tol());
 }
@@ -287,7 +287,7 @@ fn split_a_face_failure_via_tight_tolerance_is_handled() {
     use popkern_core::tolerance::Tolerance;
 
     // Build a square face.
-    let mut brep_a = BRep::new(Tolerance::default());
+    let mut brep_a = BRep::new();
     let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_a
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -330,7 +330,7 @@ fn split_a_face_failure_via_tight_tolerance_is_handled() {
         end_boundary: Default::default(),
     };
 
-    let brep_b = BRep::new(Tolerance::default());
+    let brep_b = BRep::new();
     // Either split succeeds or returns SplitFailed — both are acceptable.
     let result = split_along_curves(brep_a, brep_b, &[record], &Tolerance::default());
     match result {
@@ -354,10 +354,10 @@ fn split_a_face_failure_via_tight_tolerance_is_handled() {
 fn split_cube_face_via_uv_path() {
     use crate::intersect::find_intersections;
 
-    let cube_a = BRep::unit_cube(tol()).expect("cube a");
+    let cube_a = BRep::unit_cube().expect("cube a");
     let cube_b = {
         use popkern_core::geometry::{curve::CurveGeometry, surface::SurfaceGeometry};
-        let mut b = BRep::unit_cube(tol()).expect("cube b");
+        let mut b = BRep::unit_cube().expect("cube b");
         let offset = Vec3::new(0.5, 0.3, 0.2);
         for (_, vertex) in &mut b.vertices {
             vertex.position = vertex.position + offset;

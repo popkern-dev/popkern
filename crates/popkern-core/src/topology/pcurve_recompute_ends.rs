@@ -14,9 +14,9 @@ use crate::tolerance::Tolerance;
 /// 1e-4 off its pole kept an arbitrary azimuth and the loop tore.
 pub(super) fn end_at_singular_row(
     surface: &SurfaceGeometry,
-    tolerance: &Tolerance,
     quarter_samples: &[(f64, f64, f64)],
 ) -> impl Fn(f64, f64) -> bool {
+    let tolerance = &Tolerance::default();
     let du_in = quarter_samples
         .iter()
         .map(|&(_, u, v)| surface.partial_u(u, v).length())

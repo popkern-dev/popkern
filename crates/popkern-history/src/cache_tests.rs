@@ -72,7 +72,7 @@ fn build_sketch_extrude_tree() -> (FeatureTree, FeatureId, FeatureId) {
     );
 
     // Replay sketch first to discover what entity names it produced.
-    tree.replay(Tolerance::default()).expect("sketch replay");
+    tree.replay().expect("sketch replay");
 
     let dist_param = add_param(&mut tree, "_extrude1_distance", 1.0, Unit::Meters);
 
@@ -104,7 +104,7 @@ fn every_step_caches_all_features() {
     // EveryStep is the default — ensure it is set.
     tree.set_cache_strategy(CacheStrategy::EveryStep);
 
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     // Both feature positions should be cached now.
     assert!(cached(&tree, sketch_id), "sketch BRep should be cached");
@@ -119,13 +119,11 @@ fn every_step_caches_all_features() {
 fn brep_at_returns_from_cache() {
     let (mut tree, _sketch_id, _extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     // brep_at(2) → position of extrude (index 1, so index arg = 2 for
     // "after second feature").
-    let brep = tree
-        .brep_at(2, Tolerance::default())
-        .expect("brep_at should succeed");
+    let brep = tree.brep_at(2).expect("brep_at should succeed");
     assert!(brep.faces.len() == 6, "extruded box should have 6 faces");
 }
 
@@ -147,7 +145,7 @@ fn memory_budget_evicts_oldest() {
         "Sketch 1",
     );
 
-    tree.replay(Tolerance::default()).expect("sketch replay");
+    tree.replay().expect("sketch replay");
 
     let dist_param = add_param(&mut tree, "_extrude1_distance", 1.0, Unit::Meters);
 
@@ -179,7 +177,7 @@ fn memory_budget_evicts_oldest() {
     // second insert, evicting the first.
     tree.set_cache_strategy(CacheStrategy::MemoryBudget { max_bytes: 2_000 });
 
-    tree.replay(Tolerance::default()).expect("full replay");
+    tree.replay().expect("full replay");
 
     // At most one of the first two features should still be cached — the
     // combined memory should be at or below the budget.
@@ -205,7 +203,7 @@ fn memory_budget_evicts_oldest() {
 fn parameter_edit_rekeys_downstream_keeps_upstream() {
     let (mut tree, _sketch_id, extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     let before = tree.step_keys(2, &Tolerance::default());
 
     let Some(Feature::Extrude {
@@ -222,7 +220,7 @@ fn parameter_edit_rekeys_downstream_keeps_upstream() {
     assert_ne!(before[1], after[1], "the extrude's distance changed");
 
     // The stale extrude state is never served: brep_at re-executes it.
-    let brep = tree.brep_at(2, Tolerance::default()).expect("brep_at");
+    let brep = tree.brep_at(2).expect("brep_at");
     let top = brep
         .vertices
         .values()
@@ -250,7 +248,7 @@ fn every_nth_caches_only_matching_indices() {
         "Sketch 1",
     );
 
-    tree.replay(Tolerance::default()).expect("replay s1");
+    tree.replay().expect("replay s1");
 
     let dist_param = add_param(&mut tree, "_extrude1_distance", 1.0, Unit::Meters);
 
@@ -285,7 +283,7 @@ fn every_nth_caches_only_matching_indices() {
     );
 
     tree.set_cache_strategy(CacheStrategy::EveryNth(2));
-    tree.replay(Tolerance::default()).expect("replay all");
+    tree.replay().expect("replay all");
 
     // Indices 0 and 2 should be cached (0 % 2 == 0, 2 % 2 == 0).
     // Indices 1 and 3 should not be cached.
@@ -303,7 +301,7 @@ fn every_nth_caches_only_matching_indices() {
 fn on_demand_does_not_cache_automatically() {
     let (mut tree, sketch_id, extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::OnDemand);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     assert!(
         !cached(&tree, sketch_id),
@@ -353,7 +351,7 @@ fn rollback_to_end_clears_rollback() {
 fn clear_cache_removes_all_entries() {
     let (mut tree, sketch_id, extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     assert!(cached(&tree, sketch_id));
     assert!(cached(&tree, extrude_id));
@@ -378,7 +376,7 @@ fn clear_cache_removes_all_entries() {
 fn set_strategy_clears_cache() {
     let (mut tree, sketch_id, _extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     assert!(cached(&tree, sketch_id));
 
@@ -399,7 +397,7 @@ fn set_strategy_clears_cache() {
 fn rollback_to_returns_preceding_cached_brep() {
     let (mut tree, sketch_id, _extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     // rollback_to(1) should return the BRep cached after sketch (index 0).
     let brep = tree.rollback_to(1);
@@ -424,7 +422,7 @@ fn replay_with_rollback_index_stops_early() {
 
     // Stop after the first feature (sketch only).
     tree.rollback_to(1);
-    let result = tree.replay(Tolerance::default()).expect("rollback replay");
+    let result = tree.replay().expect("rollback replay");
 
     // Should have replayed only 1 feature.
     assert_eq!(result.feature_results.len(), 1, "only sketch should run");
@@ -444,7 +442,7 @@ fn brep_at_without_prior_cache_replays() {
     tree.set_cache_strategy(CacheStrategy::EveryStep);
 
     let brep = tree
-        .brep_at(2, Tolerance::default())
+        .brep_at(2)
         .expect("brep_at should succeed via fallback replay");
 
     assert_eq!(
@@ -462,7 +460,7 @@ fn brep_at_without_prior_cache_replays() {
 fn replay_records_success_results() {
     let (mut tree, sketch_id, extrude_id) = build_sketch_extrude_tree();
     tree.set_cache_strategy(CacheStrategy::EveryStep);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
 
     assert!(
         matches!(

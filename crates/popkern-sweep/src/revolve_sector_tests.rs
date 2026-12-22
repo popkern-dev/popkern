@@ -4,7 +4,6 @@
 
 use super::*;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::f64::consts::{FRAC_PI_2, PI};
 
@@ -34,7 +33,6 @@ fn turn(profile: &SweepProfile, angle: f64) -> Result<SweepResult, SweepError> {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         angle,
-        Tolerance::default(),
         None,
     )
 }

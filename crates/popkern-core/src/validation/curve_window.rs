@@ -8,6 +8,7 @@
 //! the edge lands on the wrong end (measured by the PK-505 chordal
 //! certificate on the pocketed tray's fillet end arcs).
 
+use crate::tolerance::Tolerance;
 use std::f64::consts::TAU;
 
 use crate::error::ValidationError;
@@ -19,7 +20,7 @@ impl BRep {
     /// declared span by more than the body's linear tolerance (as an
     /// angle at the curve's smallest radius).
     pub fn validate_curve_window_all(&self) -> Vec<ValidationError> {
-        let linear = self.tolerance.linear();
+        let linear = Tolerance::default().linear();
         let mut errors = Vec::new();
         for (edge, e) in self.edges.iter() {
             let Some(curve) = e.curve.as_ref() else {

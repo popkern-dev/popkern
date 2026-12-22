@@ -8,7 +8,6 @@
 //! disjunctive form (recorded), for at most
 //! [`crate::FALLBACK_COUNTING_LIMIT`] bodies.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::BoolError;
@@ -24,7 +23,6 @@ use crate::partition::BodySet;
 pub fn multi_body_boolean(
     bodies: &[BRep],
     predicate: impl Fn(&BodySet) -> bool,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         if bodies.len() < 2 {
@@ -33,11 +31,6 @@ pub fn multi_body_boolean(
             ));
         }
         let refs: Vec<&BRep> = bodies.iter().collect();
-        crate::partition::nary_boolean_where(
-            &refs,
-            predicate,
-            *tolerance,
-            &crate::BoolOptions::default(),
-        )
+        crate::partition::nary_boolean_where(&refs, predicate, &crate::BoolOptions::default())
     })
 }

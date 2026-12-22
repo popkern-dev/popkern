@@ -16,12 +16,12 @@ fn tol() -> Tolerance {
     Tolerance::default()
 }
 
-fn curved_bodies(t: Tolerance) -> Vec<(&'static str, BRep)> {
+fn curved_bodies(_t: Tolerance) -> Vec<(&'static str, BRep)> {
     vec![
-        ("cylinder", BRep::cylinder(0.5, 1.0, t).unwrap()),
-        ("cone", BRep::cone(0.5, 1.0, t).unwrap()),
-        ("sphere", BRep::sphere(0.5, t).unwrap()),
-        ("torus", BRep::torus(0.6, 0.25, t).unwrap()),
+        ("cylinder", BRep::cylinder(0.5, 1.0).unwrap()),
+        ("cone", BRep::cone(0.5, 1.0).unwrap()),
+        ("sphere", BRep::sphere(0.5).unwrap()),
+        ("torus", BRep::torus(0.6, 0.25).unwrap()),
     ]
 }
 
@@ -95,8 +95,8 @@ fn no_clone_curve_survives_curved_recompute() {
 #[test]
 fn valence_gt3_vertex_recompute_is_bit_identical_across_runs() {
     let build = || {
-        let pyramid = BRep::n_gonal_pyramid(6, 1.0, 1.2, tol()).unwrap();
-        let result = thicken(&pyramid, 0.04, &ShellOptions::default(), tol()).unwrap();
+        let pyramid = BRep::n_gonal_pyramid(6, 1.0, 1.2).unwrap();
+        let result = thicken(&pyramid, 0.04, &ShellOptions::default()).unwrap();
         let mut keys: Vec<_> = result.brep.vertices.keys().collect();
         keys.sort();
         keys.iter()
@@ -119,7 +119,7 @@ fn valence_gt3_vertex_recompute_is_bit_identical_across_runs() {
 /// are consistent for a pyramid apex, so least-squares must be exact.
 #[test]
 fn pyramid_apex_least_squares_hits_all_planes() {
-    let pyramid = BRep::n_gonal_pyramid(6, 1.0, 1.2, tol()).unwrap();
+    let pyramid = BRep::n_gonal_pyramid(6, 1.0, 1.2).unwrap();
     let thickness = 0.04;
     let classification =
         classify_faces(&pyramid, thickness, &[], ShellDirection::Inward, &[]).unwrap();

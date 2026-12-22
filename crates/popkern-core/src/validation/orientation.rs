@@ -84,11 +84,11 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     fn make_cube() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -113,8 +113,7 @@ mod tests {
 
     #[test]
     fn cube_with_surface_geometry_passes_orientation() {
-        let cube =
-            crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+        let cube = crate::topology::BRep::unit_cube().unwrap();
         assert!(cube.validate_face_orientation().is_ok());
     }
 

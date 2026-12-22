@@ -10,9 +10,9 @@ use popkern_core::topology::BRep;
 
 fn main() {
     println!("=== Fillet Showcase ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     println!(
         "  Cube: {} faces, {} edges",
         cube.faces.len(),
@@ -34,7 +34,7 @@ fn main() {
 
     let options = FilletOptions::default();
 
-    match fillet_edges(&cube, &specs, &options, tol, None) {
+    match fillet_edges(&cube, &specs, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -62,7 +62,7 @@ fn main() {
                 edge: edge_handles[0],
                 radius: FilletRadius::Constant(0.1),
             }];
-            match fillet_edges(&cube, &single_spec, &options, tol, None) {
+            match fillet_edges(&cube, &single_spec, &options, None) {
                 Ok(result) => {
                     let brep = &result.brep;
                     println!(

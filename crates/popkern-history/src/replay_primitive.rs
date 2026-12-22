@@ -114,13 +114,13 @@ pub(super) fn execute(
                     let profile = AnalyticProfile::new(ProfileShape::Polygon {
                         points: vec![[x0, y0], [x0 + x, y0], [x0 + x, y0 + y], [x0, y0 + y]],
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetDisc { radius } => {
                     let profile = AnalyticProfile::new(ProfileShape::Circle {
                         radius: positive("radius", *radius)?,
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetPolygon { points } => {
                     if points.len() < 3 {
@@ -134,7 +134,7 @@ pub(super) fn execute(
                     let profile = AnalyticProfile::new(ProfileShape::Polygon {
                         points: points.clone(),
                     });
-                    replay_primitive_sheet::profile_sheet(shape, &profile, xy, *tolerance)?
+                    replay_primitive_sheet::profile_sheet(shape, &profile, xy)?
                 }
                 PrimitiveShape::SheetNurbs {
                     points,
@@ -321,10 +321,9 @@ fn wire(
         PrimitiveShape::WireArc { start, via, end } => {
             replay_primitive_wire::three_point_arc(shape, [*start, *via, *end], tolerance)
         }
-        PrimitiveShape::WireCircle { radius } => Ok(replay_primitive_wire::circle(
-            positive("radius", *radius)?,
-            tolerance,
-        )),
+        PrimitiveShape::WireCircle { radius } => {
+            Ok(replay_primitive_wire::circle(positive("radius", *radius)?))
+        }
         PrimitiveShape::WireHelix {
             radius,
             pitch,
@@ -358,7 +357,7 @@ fn extruded(
     profile: &AnalyticProfile<f64>,
     z0: f64,
     h: f64,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let wire = profile
         .placed_wire(&SketchPlane::xy())
@@ -389,7 +388,6 @@ fn extruded(
         &popkern_sweep::SweepProfile::Wire(wire),
         &path,
         &popkern_sweep::SweepOptions::default(),
-        tolerance,
         None,
     )
     .map(|r| r.brep)
@@ -401,7 +399,7 @@ fn revolved(
     shape: &str,
     profile: &AnalyticProfile<f64>,
     angle: Option<f64>,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let wire = profile
         .placed_wire(&SketchPlane::xz())
@@ -411,7 +409,6 @@ fn revolved(
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         angle.unwrap_or(std::f64::consts::TAU),
-        tolerance,
         None,
     )
     .map(|r| r.brep)

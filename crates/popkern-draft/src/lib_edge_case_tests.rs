@@ -1,12 +1,7 @@
 use super::*;
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Helper: find a side face on a unit cube (normal perpendicular to Z).
 fn side_face(brep: &BRep) -> popkern_core::topology::FaceHandle {
@@ -26,7 +21,7 @@ fn side_face(brep: &BRep) -> popkern_core::topology::FaceHandle {
 #[test]
 fn draft_angle_exactly_at_max_boundary_succeeds() {
     // The check is `angle.abs() > max_angle`, so angle == max should pass.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -36,7 +31,7 @@ fn draft_angle_exactly_at_max_boundary_succeeds() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "angle == max_angle should succeed, got: {:?}",
@@ -46,7 +41,7 @@ fn draft_angle_exactly_at_max_boundary_succeeds() {
 
 #[test]
 fn draft_angle_just_above_max_boundary_fails() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -56,14 +51,14 @@ fn draft_angle_just_above_max_boundary_fails() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(matches!(result, Err(DraftError::AngleTooLarge { .. })));
 }
 
 #[test]
 fn draft_negative_angle_at_max_boundary_succeeds() {
     // Negative angle should also be checked via abs(), so -max_angle passes.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let max = std::f64::consts::FRAC_PI_4;
     let specs = vec![DraftSpec {
@@ -73,7 +68,7 @@ fn draft_negative_angle_at_max_boundary_succeeds() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "negative angle at boundary should succeed, got: {:?}",
@@ -83,7 +78,7 @@ fn draft_negative_angle_at_max_boundary_succeeds() {
 
 #[test]
 fn draft_with_custom_max_angle() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let custom_max = 0.05; // very small max
     let specs = vec![DraftSpec {
@@ -97,7 +92,7 @@ fn draft_with_custom_max_angle() {
         max_angle: custom_max,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(result.is_ok(), "within custom max should succeed");
 
     // Now exceed the custom max.
@@ -108,13 +103,13 @@ fn draft_with_custom_max_angle() {
         neutral: NeutralReference::Auto,
         angle_variation: AngleVariation::Constant,
     }];
-    let result_over = draft_faces(&brep, &specs_over, &opts, tol(), None);
+    let result_over = draft_faces(&brep, &specs_over, &opts, None);
     assert!(matches!(result_over, Err(DraftError::AngleTooLarge { .. })));
 }
 
 #[test]
 fn draft_with_adjacent_mode_extend_trim() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -127,7 +122,7 @@ fn draft_with_adjacent_mode_extend_trim() {
         adjacent_mode: AdjacentMode::ExtendTrim,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(result.is_ok(), "ExtendTrim mode failed: {:?}", result.err());
     let dr = result.unwrap();
     // Cube should still have 6 faces with ExtendTrim.
@@ -136,7 +131,7 @@ fn draft_with_adjacent_mode_extend_trim() {
 
 #[test]
 fn draft_with_adjacent_mode_transition_faces() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -149,7 +144,7 @@ fn draft_with_adjacent_mode_transition_faces() {
         adjacent_mode: AdjacentMode::TransitionFaces,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "TransitionFaces mode failed: {:?}",
@@ -166,7 +161,7 @@ fn draft_with_adjacent_mode_transition_faces() {
 
 #[test]
 fn draft_with_adjacent_mode_extend_trim_with_fallback() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -179,7 +174,7 @@ fn draft_with_adjacent_mode_extend_trim_with_fallback() {
         adjacent_mode: AdjacentMode::ExtendTrimWithFallback,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "ExtendTrimWithFallback mode failed: {:?}",
@@ -190,7 +185,7 @@ fn draft_with_adjacent_mode_extend_trim_with_fallback() {
 #[test]
 fn draft_variable_angle_through_full_api() {
     // Exercise AngleVariation::Variable through the full draft_faces pipeline.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let variation = AngleVariation::Variable(vec![(0.0, 0.03), (0.5, 0.06), (1.0, 0.09)]);
     let specs = vec![DraftSpec {
@@ -200,7 +195,7 @@ fn draft_variable_angle_through_full_api() {
         neutral: NeutralReference::Auto,
         angle_variation: variation,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "variable angle draft failed: {:?}",
@@ -213,7 +208,7 @@ fn draft_variable_angle_through_full_api() {
 #[test]
 fn draft_variable_angle_two_point_linear() {
     // Two-point variable angle: linear variation from 2 deg to 8 deg.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let variation = AngleVariation::Variable(vec![(0.0, 0.035), (1.0, 0.14)]);
     let specs = vec![DraftSpec {
@@ -223,7 +218,7 @@ fn draft_variable_angle_two_point_linear() {
         neutral: NeutralReference::Auto,
         angle_variation: variation,
     }];
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "two-point variable draft failed: {:?}",
@@ -235,7 +230,7 @@ fn draft_variable_angle_two_point_linear() {
 fn draft_cylinder_euler_characteristic_preserved() {
     // A proper cylinder has V=2, E=3, F=3 → V-E+F=2.
     // After drafting a cap face, Euler should still hold.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
 
     // Find a cap face (planar) to draft.
     let cap_face = brep
@@ -256,7 +251,7 @@ fn draft_cylinder_euler_characteristic_preserved() {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         assert!(
             result.is_ok(),
             "cylinder cap draft failed: {:?}",
@@ -273,7 +268,7 @@ fn draft_cylinder_euler_characteristic_preserved() {
 #[test]
 fn draft_cylinder_lateral_face_euler_preserved() {
     // Draft the lateral (cylindrical) face and verify Euler.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
 
     let cyl_face = brep
         .faces
@@ -300,7 +295,7 @@ fn draft_cylinder_lateral_face_euler_preserved() {
             neutral: NeutralReference::Edge(edge_h),
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
         if let Ok(dr) = result {
             let v = dr.brep.vertices.len() as i64;
             let e = dr.brep.edges.len() as i64;
@@ -313,7 +308,7 @@ fn draft_cylinder_lateral_face_euler_preserved() {
 
 #[test]
 fn draft_multiple_faces_simultaneously() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Collect two side faces.
     let mut side_faces = Vec::new();
     for (fh, fd) in &brep.faces {
@@ -341,7 +336,7 @@ fn draft_multiple_faces_simultaneously() {
         })
         .collect();
 
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
     assert!(
         result.is_ok(),
         "multi-face draft failed: {:?}",
@@ -357,7 +352,7 @@ fn draft_multiple_faces_simultaneously() {
 
 #[test]
 fn draft_with_custom_nurbs_samples() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = side_face(&brep);
     let specs = vec![DraftSpec {
         face,
@@ -370,7 +365,7 @@ fn draft_with_custom_nurbs_samples() {
         nurbs_samples: 50,
         ..DraftOptions::default()
     };
-    let result = draft_faces(&brep, &specs, &opts, tol(), None);
+    let result = draft_faces(&brep, &specs, &opts, None);
     assert!(
         result.is_ok(),
         "custom nurbs_samples failed: {:?}",

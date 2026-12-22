@@ -1,6 +1,7 @@
 //! Sector-face topology materialization for exact-boundary apex caps.
 
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, FaceHandle, HalfEdgeHandle, TopologyRole, Vertex, VertexHandle,
 };
@@ -172,7 +173,7 @@ fn materialize_validated_sector_topology(
         // pcurves have been fitted to the NURBS parameterization.
         let spoke_geometry = CurveGeometry::Nurbs(sector.face_inner_spoke.curve.clone());
         let spoke_geometry = spoke_geometry
-            .canonical_line_in_range((0.0, 1.0), brep.tolerance.linear_at_least(1.0e-8))
+            .canonical_line_in_range((0.0, 1.0), Tolerance::default().linear_at_least(1.0e-8))
             .unwrap_or(spoke_geometry);
         brep.set_edge_curve(
             edge,
@@ -256,7 +257,7 @@ fn vertex_for_spoke_anchor(
     index: usize,
     boundary: &PreparedExactBoundarySectorBoundary,
 ) -> Result<VertexHandle, ExactBoundaryTopologyDiagnostic> {
-    let tolerance = brep.tolerance.linear_at_least(1.0e-7);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-7);
     let anchor = boundary.face_inner_spoke.anchor;
     let on_anchor = |vertex: VertexHandle| {
         brep.vertices
@@ -398,7 +399,7 @@ fn half_edges_connect(brep: &BRep, left: HalfEdgeHandle, right: HalfEdgeHandle) 
         .zip(brep.vertices.get(right_start))
         .is_some_and(|(left_vertex, right_vertex)| {
             left_vertex.position.distance_to(&right_vertex.position)
-                <= brep.tolerance.linear_at_least(1.0e-9)
+                <= Tolerance::default().linear_at_least(1.0e-9)
         })
 }
 

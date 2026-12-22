@@ -13,12 +13,7 @@ mod helpers;
 
 use popkern_bool::{intersection, subtraction, subtraction_ref, union};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn validate_result(name: &str, result: &BRep) -> bool {
     let v = result.vertices.len();
@@ -59,12 +54,12 @@ fn main() {
 
     // --- Test 1: Cube-cube union (offset) ---
     print!("Test 1: Cube-cube union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    match union(a, b, tol(), None) {
+    match union(a, b, None) {
         Ok(result) => {
             println!();
             if validate_result("cube-cube union", &result) {
@@ -82,12 +77,12 @@ fn main() {
 
     // --- Test 2: Cube with cylindrical hole ---
     print!("Test 2: Cube with hole... ");
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, cyl, tol(), None) {
+    match subtraction(cube, cyl, None) {
         Ok(result) => {
             println!();
             if validate_result("cube with hole", &result) {
@@ -105,12 +100,12 @@ fn main() {
 
     // --- Test 3: Overlapping cubes subtraction ---
     print!("Test 3: Overlapping cubes subtraction... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    match subtraction(a, b, tol(), None) {
+    match subtraction(a, b, None) {
         Ok(result) => {
             println!();
             if validate_result("overlap subtraction", &result) {
@@ -128,12 +123,12 @@ fn main() {
 
     // --- Test 4: Sphere-cube intersection ---
     print!("Test 4: Sphere-cube intersection... ");
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let sphere = BRep::sphere(0.8, tol())
+    let cube = BRep::unit_cube().unwrap();
+    let sphere = BRep::sphere(0.8)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match intersection(cube, sphere, tol(), None) {
+    match intersection(cube, sphere, None) {
         Ok(result) => {
             println!();
             if validate_result("sphere-cube intersection", &result) {
@@ -151,8 +146,8 @@ fn main() {
 
     // --- Test 5: Multiple holes in a plate ---
     print!("Test 5: Multiple holes in plate... ");
-    let plate = BRep::unit_cube(tol()).unwrap();
-    let hole_template = BRep::cylinder(0.1, 2.0, tol()).unwrap();
+    let plate = BRep::unit_cube().unwrap();
+    let hole_template = BRep::cylinder(0.1, 2.0).unwrap();
     let positions = [
         (0.25, 0.25),
         (0.25, 0.75),
@@ -166,7 +161,7 @@ fn main() {
         let hole = hole_template
             .transform(&Transform3::translation(*x, *y, -0.5))
             .unwrap();
-        match subtraction_ref(&plate_result, &hole, tol(), None) {
+        match subtraction_ref(&plate_result, &hole, None) {
             Ok(r) => plate_result = r,
             Err(e) => {
                 println!("\n  Hole at ({x},{y}) failed: {e}");
@@ -189,9 +184,9 @@ fn main() {
 
     // --- Test 6: Identical cubes union (coincidence) ---
     print!("Test 6: Identical cubes union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
-    match union(a, b, tol(), None) {
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
+    match union(a, b, None) {
         Ok(result) => {
             println!();
             if validate_result("identical union", &result) {
@@ -208,12 +203,12 @@ fn main() {
 
     // --- Test 7: Touching cubes union (shared face) ---
     print!("Test 7: Touching cubes union... ");
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(1.0, 0.0, 0.0))
         .unwrap();
-    match union(a, b, tol(), None) {
+    match union(a, b, None) {
         Ok(result) => {
             println!();
             if validate_result("touching union", &result) {

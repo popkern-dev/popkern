@@ -68,18 +68,18 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 /// split gate removed, the second curve should now be processed.
 #[test]
 fn two_cubes_subtracted_from_center_cube() {
-    let t = coarse_tol();
-    let center = BRep::unit_cube(t).expect("center cube");
+    let _t = coarse_tol();
+    let center = BRep::unit_cube().expect("center cube");
 
     // First small cube overlapping the left side of the center cube.
     // Offset by 0.25 in Y and Z so faces don't coincide.
     let left = translate(
-        BRep::unit_cube(t).expect("left cube"),
+        BRep::unit_cube().expect("left cube"),
         Vec3::new(-0.7, 0.25, 0.25),
     );
 
     // Subtract left cube from center.
-    let result1 = crate::subtraction(center, left, t, None);
+    let result1 = crate::subtraction(center, left, None);
     assert!(
         result1.is_ok(),
         "first subtraction should succeed: {:?}",
@@ -90,12 +90,12 @@ fn two_cubes_subtracted_from_center_cube() {
     // Second small cube overlapping the right side.
     // Offset so no coincident faces with the intermediate result.
     let right = translate(
-        BRep::unit_cube(t).expect("right cube"),
+        BRep::unit_cube().expect("right cube"),
         Vec3::new(0.7, 0.25, 0.25),
     );
 
     // Subtract right cube from the intermediate result.
-    let result2 = crate::subtraction(intermediate, right, t, None);
+    let result2 = crate::subtraction(intermediate, right, None);
     assert!(
         result2.is_ok(),
         "second subtraction should succeed: {:?}",
@@ -119,14 +119,14 @@ fn two_cubes_subtracted_from_center_cube() {
 /// 3. Every half-edge in a loop has the correct loop_ assignment
 #[test]
 fn subtraction_result_has_valid_half_edge_loops() {
-    let t = coarse_tol();
-    let a = BRep::unit_cube(t).expect("cube a");
+    let _t = coarse_tol();
+    let a = BRep::unit_cube().expect("cube a");
     let b = translate(
-        BRep::unit_cube(t).expect("cube b"),
+        BRep::unit_cube().expect("cube b"),
         Vec3::new(-0.7, 0.25, 0.25),
     );
 
-    let result = crate::subtraction(a, b, t, None);
+    let result = crate::subtraction(a, b, None);
     assert!(
         result.is_ok(),
         "subtraction should succeed: {:?}",
@@ -222,14 +222,14 @@ fn subtraction_result_has_valid_half_edge_loops() {
 /// walks those chains and hangs.
 #[test]
 fn chained_subtraction_result_validates() {
-    let t = coarse_tol();
-    let center = BRep::unit_cube(t).expect("center cube");
+    let _t = coarse_tol();
+    let center = BRep::unit_cube().expect("center cube");
     let left = translate(
-        BRep::unit_cube(t).expect("left cube"),
+        BRep::unit_cube().expect("left cube"),
         Vec3::new(-0.7, 0.25, 0.25),
     );
 
-    let intermediate = crate::subtraction(center, left, t, None).expect("first subtraction");
+    let intermediate = crate::subtraction(center, left, None).expect("first subtraction");
 
     // Check intermediate result's loop integrity.
     let mut broken = Vec::new();
@@ -289,10 +289,10 @@ fn chained_subtraction_result_validates() {
 
     // Now do the second subtraction.
     let right = translate(
-        BRep::unit_cube(t).expect("right cube"),
+        BRep::unit_cube().expect("right cube"),
         Vec3::new(0.7, 0.25, 0.25),
     );
-    let result2 = crate::subtraction(intermediate, right, t, None);
+    let result2 = crate::subtraction(intermediate, right, None);
     assert!(
         result2.is_ok(),
         "second subtraction should succeed: {:?}",
@@ -329,19 +329,19 @@ fn chained_subtraction_result_validates() {
 /// scenario where the same solid has multiple faces being split.
 #[test]
 fn cylinder_through_plate_creates_hole() {
-    let t = coarse_tol();
+    let _t = coarse_tol();
 
     // Thin plate: unit cube is already 1x1x1; use it as-is.
     // The cylinder will pass through the Z=0 and Z=1 faces.
-    let plate = BRep::unit_cube(t).expect("plate");
+    let plate = BRep::unit_cube().expect("plate");
 
     // Cylinder centered on the plate, radius 0.3, tall enough to pass through.
     let cyl = translate(
-        BRep::cylinder(0.3, 2.0, t).expect("cylinder"),
+        BRep::cylinder(0.3, 2.0).expect("cylinder"),
         Vec3::new(0.5, 0.5, -0.5),
     );
 
-    let result = crate::subtraction(plate, cyl, t, None);
+    let result = crate::subtraction(plate, cyl, None);
     assert!(
         result.is_ok(),
         "plate-cylinder subtraction should succeed: {:?}",

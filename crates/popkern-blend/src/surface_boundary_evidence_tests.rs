@@ -2,7 +2,6 @@ use super::*;
 use popkern_core::geometry::curve::CurveOnEdge;
 use popkern_core::geometry::gregory::{GregoryPatch, RectangularGregory};
 use popkern_core::geometry::{Point3, SurfaceOnFace, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     Edge, Face, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, SurfaceBoundaryAuditOutcome, Vertex,
@@ -33,7 +32,7 @@ fn audit_authors_exact_triple_for_canonical_gregory_boundary() {
 }
 
 fn gregory_plane_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
     let start = Point3::new(0.0, 0.0, 0.0);
     let end = Point3::new(0.0, 1.0, 0.0);

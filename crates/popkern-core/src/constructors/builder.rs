@@ -5,7 +5,6 @@
 
 use crate::error::CoreError;
 use crate::geometry::point::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::*;
 
@@ -20,11 +19,17 @@ pub struct BRepBuilder {
     sides: popkern_math::hash::FastHashMap<ShellHandle, FaceSides>,
 }
 
+impl Default for BRepBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BRepBuilder {
     /// Create a new empty builder with the given tolerance.
-    pub fn new(tolerance: Tolerance) -> Self {
+    pub fn new() -> Self {
         Self {
-            brep: BRep::new(tolerance),
+            brep: BRep::new(),
             sides: popkern_math::hash::FastHashMap::default(),
         }
     }
@@ -259,11 +264,10 @@ impl BRepBuilder {
 mod tests {
     use super::*;
     use crate::geometry::Point3;
-    use crate::tolerance::Tolerance;
 
     #[test]
     fn builder_add_vertices() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let v1 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
         let v2 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
         assert_ne!(v1, v2);
@@ -272,7 +276,7 @@ mod tests {
 
     #[test]
     fn builder_add_solid_and_shell() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let solid = b.add_solid();
         let shell = b.add_shell(solid);
         assert_eq!(b.brep.regions[solid].shell, shell);
@@ -281,7 +285,7 @@ mod tests {
 
     #[test]
     fn builder_add_edge_creates_twin_pair() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let v1 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
         let v2 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
         let (edge, he1, he2) = b.add_edge(v1, v2);
@@ -296,7 +300,7 @@ mod tests {
 
     #[test]
     fn builder_add_loop_wires_chain() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
         let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
         let v2 = b.add_vertex(Point3::new(0.5, 1.0, 0.0));
@@ -326,7 +330,7 @@ mod tests {
     #[test]
     fn builder_set_edge_curve() {
         use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
         let v1 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
         let v2 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
         let (edge, _, _) = b.add_edge(v1, v2);
@@ -346,7 +350,7 @@ mod tests {
 
     #[test]
     fn builder_constructs_valid_cube() {
-        let mut b = BRepBuilder::new(Tolerance::default());
+        let mut b = BRepBuilder::new();
 
         // 8 vertices
         let v = [

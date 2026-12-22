@@ -11,7 +11,6 @@ use popkern_blend::{
     BlendResult, ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::edge_seam_certificate::{certify_edge_seam, seam_certify_options};
 use popkern_core::topology::{BRep, VertexHandle};
 
@@ -36,7 +35,7 @@ fn fillet(body: &BRep, vertex: VertexHandle, radii: &[f64]) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(body, &specs, &options, Tolerance::default(), None).expect("fillet")
+    fillet_edges(body, &specs, &options, None).expect("fillet")
 }
 
 /// Worst certified bounds `(g0, g1, g2)` over the cap's rim and spoke seams.
@@ -110,7 +109,7 @@ fn assert_same_claims(name: &str, build: &dyn Fn() -> BlendResult) {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_cube_corner() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let corner = cube
         .vertices
         .iter()
@@ -122,7 +121,7 @@ fn bi9_cap_keeps_the_certified_claims_on_the_cube_corner() {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_variable_pentagon() {
-    let body = BRep::n_gonal_pyramid(5, 1.0, 0.8, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(5, 1.0, 0.8).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -136,7 +135,7 @@ fn bi9_cap_keeps_the_certified_claims_on_the_variable_pentagon() {
 
 #[test]
 fn bi9_cap_keeps_the_certified_claims_on_the_blunt_pentagon() {
-    let body = BRep::n_gonal_pyramid(5, 1.0, 3.0, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(5, 1.0, 3.0).expect("pyramid");
     let apex = body
         .vertices
         .iter()

@@ -1,6 +1,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve_inversion::invert_curve_at_point;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use super::super::constructive_topology;
@@ -23,7 +24,7 @@ pub(super) fn materialize_support_boundary_generator_anchor(
         brep,
         anchor.support_face,
         anchor.point,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     ) {
         if !point_lies_on_cylinder_face(
             brep,
@@ -57,7 +58,8 @@ pub(super) fn materialize_support_boundary_generator_anchor(
         else {
             continue;
         };
-        if (anchor.point - *origin).dot(normal).abs() > brep.tolerance.linear_at_least(1.0e-9) {
+        if (anchor.point - *origin).dot(normal).abs() > Tolerance::default().linear_at_least(1.0e-9)
+        {
             continue;
         }
         if let Some(edge) = containing_outer_loop_edge_by_curve(brep, *support_face, anchor.point) {
@@ -84,7 +86,7 @@ pub(super) fn materialize_support_boundary_generator_anchor(
             target_cylinder_face, support_edges
         );
     }
-    let tolerance = brep.tolerance;
+    let tolerance = Tolerance::default();
     let mut primary_vertex = None;
     for (support_face, edge) in support_edges {
         let split = brep
@@ -197,7 +199,7 @@ fn support_topology_anchor_candidates(
     let Some(radial) = cylinder_radial_vector(endpoint, origin, axis) else {
         return Vec::new();
     };
-    if (radial.length() - radius).abs() > brep.tolerance.linear().max(radius.abs() * 1.0e-6) {
+    if (radial.length() - radius).abs() > Tolerance::default().linear().max(radius.abs() * 1.0e-6) {
         return Vec::new();
     }
     let Some(radial_unit) = radial.normalized() else {
@@ -207,7 +209,7 @@ fn support_topology_anchor_candidates(
     if axis_len2 <= 1.0e-24 {
         return Vec::new();
     }
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     let line_origin = origin + radial_unit * radius;
     let mut candidates = Vec::new();
     for (support_face, face_data) in brep.faces.iter() {
@@ -350,7 +352,7 @@ pub(super) fn containing_outer_loop_edge_by_curve(
         let half_edge = brep.half_edges.get(cursor)?;
         let edge = brep.edges.get(half_edge.edge)?;
         if let Some(curve) = edge.curve.as_ref()
-            && invert_curve_at_point(curve, point, &brep.tolerance).is_ok()
+            && invert_curve_at_point(curve, point, &Tolerance::default()).is_ok()
             && point_is_not_edge_endpoint(brep, half_edge.edge, point)
         {
             return Some(half_edge.edge);
@@ -379,7 +381,7 @@ pub(super) fn generator_anchor_on_cylinder_loop(
     };
     let endpoint_radial = cylinder_radial_vector(endpoint, origin, axis)?;
     if (endpoint_radial.length() - radius).abs()
-        > brep.tolerance.linear().max(radius.abs() * 1.0e-6)
+        > Tolerance::default().linear().max(radius.abs() * 1.0e-6)
     {
         return None;
     }
@@ -397,7 +399,7 @@ pub(super) fn generator_anchor_on_cylinder_loop(
         .collect::<Vec<_>>();
     let on_ruling = |vertex: &VertexHandle| -> Option<(VertexHandle, f64)> {
         let point = brep.vertices.get(*vertex)?.position;
-        if point.distance_to(&endpoint) <= brep.tolerance.linear() {
+        if point.distance_to(&endpoint) <= Tolerance::default().linear() {
             return None;
         }
         if !point_lies_on_cylinder_face(brep, face, point) {

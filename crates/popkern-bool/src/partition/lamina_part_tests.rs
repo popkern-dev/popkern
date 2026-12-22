@@ -1,6 +1,5 @@
 //! Sheet ∩ solid and sheet − solid through the partition.
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use super::super::partition;
@@ -8,7 +7,7 @@ use super::super::partition;
 /// The core's two-face quad over x in [x0, x1], y in [y0, y1] at
 /// height `z`, in the one-face sheet form.
 fn sheet(x0: f64, x1: f64, y0: f64, y1: f64, z: f64) -> BRep {
-    let quad = BRep::sheet_quad(x0, x1, y0, y1, z, Tolerance::default()).expect("quad");
+    let quad = BRep::sheet_quad(x0, x1, y0, y1, z).expect("quad");
     crate::sheet::lamina::single_face_sheet(&quad).expect("one-face sheet")
 }
 
@@ -48,9 +47,8 @@ fn area(b: &BRep) -> f64 {
 /// (area inside, area outside) of `s` against the unit cube, each
 /// result a valid sheet facing the input's way.
 fn parts(s: &BRep) -> (f64, f64) {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let p = partition(&[&cube, s], tol).expect("partition");
+    let cube = BRep::unit_cube().expect("cube");
+    let p = partition(&[&cube, s]).expect("partition");
     let mut out = [0.0; 2];
     for (k, inside) in [true, false].into_iter().enumerate() {
         let part = p
@@ -104,10 +102,9 @@ fn a_sheet_missing_a_box_is_all_outside() {
 
 #[test]
 fn a_solid_is_no_sheet_part() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let s = sheet(-1.0, 2.0, -1.0, 2.0, 0.5);
-    let p = partition(&[&cube, &s], tol).expect("partition");
+    let p = partition(&[&cube, &s]).expect("partition");
     assert!(matches!(
         p.lamina_part(0, |_| true),
         Err(crate::BoolError::DegenerateInput(_))

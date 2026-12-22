@@ -15,12 +15,10 @@
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn served_g2_cube() -> BRep {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube builds");
+    let cube = BRep::unit_cube().expect("unit cube builds");
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -34,7 +32,7 @@ fn served_g2_cube() -> BRep {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, tol, None)
+    fillet_edges(&cube, &specs, &options, None)
         .expect("12-edge G2 cube fillet serves")
         .brep
 }

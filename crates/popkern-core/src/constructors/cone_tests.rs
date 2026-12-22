@@ -2,11 +2,10 @@
 
 use super::*;
 use crate::geometry::surface::SurfaceGeometry;
-use crate::tolerance::Tolerance;
 
 #[test]
 fn cone_topology() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     assert_eq!(cone.vertices.len(), 2);
     assert_eq!(cone.edges.len(), 2);
     assert_eq!(cone.faces.len(), 2);
@@ -14,13 +13,13 @@ fn cone_topology() {
 
 #[test]
 fn cone_passes_validation() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     assert!(cone.validate().is_ok(), "Cone should pass validation");
 }
 
 #[test]
 fn cone_has_edge_geometry() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     for edge in cone.edges.values() {
         assert!(
             edge.curve.is_some(),
@@ -31,7 +30,7 @@ fn cone_has_edge_geometry() {
 
 #[test]
 fn cone_vertex_positions() {
-    let cone = BRep::cone(1.0, 3.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 3.0).unwrap();
     let positions: Vec<_> = cone.vertices.values().map(|v| v.position).collect();
     let has_base = positions
         .iter()
@@ -45,15 +44,15 @@ fn cone_vertex_positions() {
 
 #[test]
 fn cone_invalid_params() {
-    assert!(BRep::cone(0.0, 1.0, Tolerance::default()).is_err());
-    assert!(BRep::cone(-1.0, 1.0, Tolerance::default()).is_err());
-    assert!(BRep::cone(1.0, 0.0, Tolerance::default()).is_err());
-    assert!(BRep::cone(1.0, -1.0, Tolerance::default()).is_err());
+    assert!(BRep::cone(0.0, 1.0).is_err());
+    assert!(BRep::cone(-1.0, 1.0).is_err());
+    assert!(BRep::cone(1.0, 0.0).is_err());
+    assert!(BRep::cone(1.0, -1.0).is_err());
 }
 
 #[test]
 fn cone_all_faces_have_surface_geometry() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     for face in cone.faces.values() {
         assert!(
             face.surface.is_some(),
@@ -64,7 +63,7 @@ fn cone_all_faces_have_surface_geometry() {
 
 #[test]
 fn cone_has_surface_types() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let expected_half_angle = (1.0_f64 / 2.0_f64).atan();
     let mut cone_faces = 0;
     let mut plane_faces = 0;
@@ -114,7 +113,7 @@ fn cone_has_surface_types() {
 fn cone_surface_geometry_matches_params() {
     let radius = 3.0_f64;
     let height = 4.0_f64;
-    let cone = BRep::cone(radius, height, Tolerance::default()).unwrap();
+    let cone = BRep::cone(radius, height).unwrap();
     let expected_half_angle = (radius / height).atan();
     for face in cone.faces.values() {
         if let Some(ref sof) = face.surface
@@ -130,7 +129,7 @@ fn cone_surface_geometry_matches_params() {
 
 #[test]
 fn cone_seam_edge_both_half_edges_on_lateral_face() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let mut found_seam = false;
     for edge in cone.edges.values() {
         let he = &cone.half_edges[edge.half_edge];
@@ -149,7 +148,7 @@ fn cone_seam_edge_both_half_edges_on_lateral_face() {
 
 #[test]
 fn cone_cap_loop_is_self_loop() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let mut single_he_loops = 0;
     for loop_ in cone.loops.values() {
         let he = &cone.half_edges[loop_.half_edge];
@@ -173,7 +172,7 @@ fn cone_cap_loop_is_self_loop() {
 fn cone_base_rim_uses_keep_their_faces_on_the_left() {
     use crate::geometry::curve::CurveEval;
     use crate::geometry::surface::SurfaceEval;
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let inside = Point3::new(0.0, 0.0, 0.5);
     let mut checked = 0;
     for (he, h) in &cone.half_edges {

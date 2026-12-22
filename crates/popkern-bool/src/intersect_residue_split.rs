@@ -79,7 +79,7 @@ impl OtherOperand<'_> {
             return None;
         }
         // A FINAL operand: final-body gates (see drop_kept_flank_residues).
-        match crate::classify::point_in_solid_final(point, brep, aabbs, tolerance) {
+        match crate::classify::point_in_solid_final(point, brep, aabbs) {
             Ok(PointClassification::Inside) => Some(true),
             Ok(PointClassification::Outside) => Some(false),
             _ => None,

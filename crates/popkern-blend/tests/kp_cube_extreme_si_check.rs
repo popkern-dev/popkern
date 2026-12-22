@@ -6,7 +6,6 @@
 //! different tolerance. Sanity-check.
 
 use popkern_core::geometry::gregory::GregoryPatch;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -15,7 +14,7 @@ use helpers::{collect_patches, fillet_corner, incident_edges};
 
 #[test]
 fn cube_extreme_binonic_is_not_self_intersecting() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let (brep, faces) = fillet_corner(&cube, &edges, &[0.02, 0.10, 0.20], true);

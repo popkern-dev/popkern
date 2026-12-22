@@ -88,7 +88,7 @@ pub fn render_assembly_png(
         for (i, part) in bodies.iter().enumerate() {
             let mesh = popkern_mesh::tessellate(
                 part.brep(),
-                &popkern_mesh::TessellationOptions::display(),
+                &popkern_mesh::TessellationOptions::display_of(part.brep()),
             )
             .map_err(|e| format!("tessellation failed: {e}"))?;
             meshes.insert((*id, i), mesh);
@@ -176,7 +176,7 @@ pub fn render_zebra_png(
     create_parent(path)?;
     let tessellation = popkern_mesh::TessellationOptions {
         max_facet_angle: facet_angle_deg.to_radians(),
-        ..popkern_mesh::TessellationOptions::display()
+        ..popkern_mesh::TessellationOptions::display_of(brep)
     };
     let report = popkern_viz::surface_analysis::render_zebra_to_png(
         brep,

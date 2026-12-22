@@ -1,7 +1,6 @@
 //! PK-554: an exact edge curve stored opposite its edge exports as
 //! itself, not as a polyline sampled from a surface trim.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::*;
@@ -35,8 +34,7 @@ fn a_reversed_edge_curve_agrees_with_its_trims() {
     // Co-parameterized edges (the cube's lines): before PK-554 a line
     // stored opposite its edge read its full length off its trims (40
     // on pocketed_tray) and was replaced by a sampled polyline.
-    let reversed =
-        reversed_curves(BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("{e}")));
+    let reversed = reversed_curves(BRep::unit_cube().unwrap_or_else(|e| panic!("{e}")));
     let mut measured = 0;
     for (edge, data) in reversed.edges.iter() {
         let Some(curve) = data.curve.as_ref() else {
@@ -55,8 +53,8 @@ fn a_reversed_edge_curve_agrees_with_its_trims() {
 
 #[test]
 fn reversed_exact_curves_export_as_lines_and_circles() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
-    let cylinder = BRep::cylinder(1.5, 2.0, Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
+    let cylinder = BRep::cylinder(1.5, 2.0).unwrap_or_else(|e| panic!("{e}"));
     for body in [cube, cylinder] {
         let native = entity_counts(&body);
         let reversed = entity_counts(&reversed_curves(body));
@@ -87,7 +85,7 @@ fn a_rim_parameterized_differently_from_its_trim_keeps_its_exact_curve() {
     // are linear in angle, so they disagree at equal fractions by
     // 2.4e-2 while agreeing as point sets. Before PK-554 each rim was
     // rewritten as a 17-sample polyline (2.9e-2 sagitta).
-    let cylinder = BRep::cylinder(1.5, 2.0, Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let cylinder = BRep::cylinder(1.5, 2.0).unwrap_or_else(|e| panic!("{e}"));
     for (edge, data) in cylinder.edges.iter() {
         let Some(curve) = data.curve.as_ref() else {
             continue;

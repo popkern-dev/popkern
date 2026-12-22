@@ -9,8 +9,7 @@ use crate::topology::BRep;
 
 #[test]
 fn heal_with_constraints_empty_set_same_as_regular() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let options = HealOptions::new(Tolerance::default());
     let constraints = ConstraintSet::new();
 
@@ -23,8 +22,7 @@ fn heal_with_constraints_empty_set_same_as_regular() {
 
 #[test]
 fn heal_with_constraints_fixed_point_preserved() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let (vh, v) = brep.vertices.iter().next().unwrap();
     let original_pos = v.position;
@@ -50,7 +48,7 @@ fn heal_with_constraints_fixed_point_preserved() {
 
 #[test]
 fn heal_with_constraints_on_empty_brep() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let cs = ConstraintSet::new();
     let options = HealOptions::new(Tolerance::default());
 
@@ -62,8 +60,7 @@ fn heal_with_constraints_on_empty_brep() {
 
 #[test]
 fn heal_with_constraints_satisfied_before_remain_satisfied() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     // Coplanarity of a single face — trivially satisfied.
     let fh = brep.faces.iter().next().unwrap().0;
@@ -84,8 +81,7 @@ fn heal_with_constraints_satisfied_before_remain_satisfied() {
 
 #[test]
 fn constrained_repair_result_fields() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let (vh, v) = brep.vertices.iter().next().unwrap();
 
@@ -107,8 +103,7 @@ fn constrained_repair_result_fields() {
 
 #[test]
 fn heal_with_multiple_constraints() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let mut verts = brep.vertices.iter();
     let (v1, vd1) = verts.next().unwrap();
@@ -135,8 +130,7 @@ fn heal_with_multiple_constraints() {
 
 #[test]
 fn heal_with_pre_violated_constraint_not_blamed() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let (vh, _) = brep.vertices.iter().next().unwrap();
 
@@ -171,8 +165,7 @@ use crate::healing::diagnostics::EntityRef;
 
 #[test]
 fn heal_with_coplanarity_constraint_on_cube_face() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let mut cs = ConstraintSet::new();
@@ -188,8 +181,7 @@ fn heal_with_coplanarity_constraint_on_cube_face() {
 
 #[test]
 fn heal_with_distance_constraint_between_vertices() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let verts: Vec<_> = brep.vertices.iter().collect();
     let (va, _) = verts[0];
@@ -216,8 +208,7 @@ fn heal_with_distance_constraint_between_vertices() {
 
 #[test]
 fn heal_with_symmetry_constraint_on_cube() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let mut cs = ConstraintSet::new();
@@ -235,8 +226,7 @@ fn heal_with_symmetry_constraint_on_cube() {
 
 #[test]
 fn heal_with_tangency_constraint_on_cube() {
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
 
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let mut cs = ConstraintSet::new();
@@ -254,7 +244,7 @@ fn heal_with_tangency_constraint_on_cube() {
 
 #[test]
 fn project_fixed_point_moves_vertex_back() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     let original = brep.vertices[vh].position;
 
@@ -265,7 +255,7 @@ fn project_fixed_point_moves_vertex_back() {
 
 #[test]
 fn project_coplanarity_flattens_vertices() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
 
     let face_verts = collect_face_vertices(&brep, face);
@@ -291,7 +281,7 @@ fn project_coplanarity_flattens_vertices() {
 
 #[test]
 fn collect_face_vertices_returns_correct_count() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     for (fh, _) in &brep.faces {
         let verts = collect_face_vertices(&brep, fh);
         assert_eq!(verts.len(), 4);
@@ -300,7 +290,7 @@ fn collect_face_vertices_returns_correct_count() {
 
 #[test]
 fn heal_with_displaced_vertex_and_fixed_constraint() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let vh = brep.vertices.keys().next().unwrap();
     let original_pos = brep.vertices[vh].position;
 
@@ -327,7 +317,7 @@ fn heal_with_displaced_vertex_and_fixed_constraint() {
 
 #[test]
 fn heal_with_violated_symmetry_projects_back() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Set up symmetry constraint across YZ plane (x=0.5).
     let faces: Vec<_> = brep.faces.keys().collect();
     let plane_point = Point3::new(0.5, 0.5, 0.5);
@@ -351,7 +341,7 @@ fn heal_with_violated_symmetry_projects_back() {
 #[test]
 fn heal_with_violated_distance_projects_back() {
     // Create distance constraint between two vertices, violate it, heal.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let verts: Vec<_> = brep.vertices.keys().collect();
     let va = verts[0];
     let vb = verts[1];
@@ -379,7 +369,7 @@ fn heal_with_violated_distance_projects_back() {
 #[test]
 fn heal_with_multiple_constraint_types_combined() {
     // Combine FixedPoint + Tangency + Coplanarity.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handles: Vec<_> = brep.faces.keys().collect();
     let (vh, vd) = brep.vertices.iter().next().unwrap();
 
@@ -406,7 +396,7 @@ fn heal_with_multiple_constraint_types_combined() {
 
 #[test]
 fn project_symmetry_averages_positions() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
 
     // Displace a vertex to break symmetry, then project.
@@ -426,7 +416,7 @@ fn project_symmetry_averages_positions() {
 
 #[test]
 fn project_distance_adjusts_vertex_positions() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let verts: Vec<_> = brep.vertices.keys().collect();
     let va = verts[0];
     let vb = verts[1];

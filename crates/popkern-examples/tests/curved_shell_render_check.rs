@@ -33,7 +33,7 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32)) {
 #[test]
 fn render_pk324_serving_bodies() {
     // Hollow shelled sphere and torus (validate_all-clean since PK-324).
-    let sphere = BRep::sphere(0.5, tol()).unwrap();
+    let sphere = BRep::sphere(0.5).unwrap();
     let shelled_sphere = shell(
         &sphere,
         0.06,
@@ -41,13 +41,12 @@ fn render_pk324_serving_bodies() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
     render(&shelled_sphere.brep, "shelled_sphere", (1.4, 1.0, 0.9));
 
-    let torus = BRep::torus(0.6, 0.25, tol()).unwrap();
+    let torus = BRep::torus(0.6, 0.25).unwrap();
     let shelled_torus = shell(
         &torus,
         0.06,
@@ -55,21 +54,20 @@ fn render_pk324_serving_bodies() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
     render(&shelled_torus.brep, "shelled_torus", (1.8, 1.4, 1.2));
 
     let fc = filleted_cube(tol()).unwrap().brep;
-    let thick_fc = thicken(&fc, 0.05, &ShellOptions::default(), tol()).unwrap();
+    let thick_fc = thicken(&fc, 0.05, &ShellOptions::default()).unwrap();
     render(&thick_fc.brep, "thick_filleted_cube", (2.2, 1.7, 1.5));
 
-    let bracket = bracket_bore_countersink(tol()).unwrap().brep;
-    let thick_bracket = thicken(&bracket, 0.02, &ShellOptions::default(), tol()).unwrap();
+    let bracket = bracket_bore_countersink().unwrap().brep;
+    let thick_bracket = thicken(&bracket, 0.02, &ShellOptions::default()).unwrap();
     render(&thick_bracket.brep, "thick_bracket", (3.2, 2.4, 2.0));
 
-    let open = BRep::open_box(tol()).unwrap();
-    let thick_open = thicken(&open, 0.06, &ShellOptions::default(), tol()).unwrap();
+    let open = BRep::open_box().unwrap();
+    let thick_open = thicken(&open, 0.06, &ShellOptions::default()).unwrap();
     render(&thick_open.brep, "thick_open_box", (2.0, 1.5, -1.8));
 }

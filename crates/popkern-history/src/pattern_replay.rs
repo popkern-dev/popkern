@@ -50,7 +50,7 @@ pub(crate) fn replay_seed_chain(
     body_breps: &mut WorkingBodies,
     naming_scheme: u32,
 ) -> Result<BRep, ReplayError> {
-    let mut brep = BRep::new(*tolerance);
+    let mut brep = BRep::new();
     // The chain's on-face sketch names its host; the chain replays into
     // a fresh tool body, so the host is where planes, exact profiles and
     // up-to targets resolve.

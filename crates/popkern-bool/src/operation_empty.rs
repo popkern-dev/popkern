@@ -7,6 +7,7 @@
 //! fragment away looks exactly like disjointness — so the certificate
 //! probes the ORIGINAL operands directly.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Verify a claimed whole-body containment directly against the
@@ -23,7 +24,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
     use crate::error::PointClassification;
     use crate::intersect::compute_face_aabbs;
     let aabbs = compute_face_aabbs(outer);
-    let tolerance = outer.tolerance;
+    let tolerance = Tolerance::default();
     // Vertices alone under-cover analytic bodies (a plain cylinder
     // has only its two seam vertices — both can sit inside a partial
     // tool while most of the body is outside), so every face's
@@ -46,7 +47,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
         if crate::postprocess::zero_thickness::on_body_boundary(probe, outer, &aabbs, &tolerance) {
             continue;
         }
-        match point_in_solid_final(probe, outer, &aabbs, &tolerance) {
+        match point_in_solid_final(probe, outer, &aabbs) {
             Ok(PointClassification::Inside) | Ok(PointClassification::OnBoundary) => {}
             _ => return false,
         }
@@ -69,7 +70,7 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
     let mut outside = false;
     for (inner, outer) in [(a, b), (b, a)] {
         let aabbs = compute_face_aabbs(outer);
-        let tolerance = outer.tolerance;
+        let tolerance = Tolerance::default();
         let mut probes: Vec<popkern_core::geometry::Point3> =
             inner.vertices.values().map(|v| v.position).collect();
         for face in inner.faces.keys() {
@@ -85,7 +86,7 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
             ) {
                 continue;
             }
-            match point_in_solid_final(probe, outer, &aabbs, &tolerance) {
+            match point_in_solid_final(probe, outer, &aabbs) {
                 Ok(PointClassification::Outside) => outside = true,
                 Ok(PointClassification::OnBoundary) => {}
                 _ => return false,
@@ -113,10 +114,10 @@ fn interiors_meet(a: &BRep, b: &BRep) -> bool {
     use popkern_core::geometry::surface::SurfaceEval as _;
     let (aabbs_a, aabbs_b) = (compute_face_aabbs(a), compute_face_aabbs(b));
     let strictly_inside = |p: &popkern_core::geometry::Point3, body: &BRep, aabbs| {
-        let tol = body.tolerance;
+        let tol = Tolerance::default();
         !crate::postprocess::zero_thickness::on_body_boundary(p, body, aabbs, &tol)
             && matches!(
-                point_in_solid_final(p, body, aabbs, &tol),
+                point_in_solid_final(p, body, aabbs),
                 Ok(PointClassification::Inside)
             )
     };
@@ -126,7 +127,7 @@ fn interiors_meet(a: &BRep, b: &BRep) -> bool {
         else {
             continue;
         };
-        let step = (1e-3 * size).max(100.0 * body.tolerance.linear());
+        let step = (1e-3 * size).max(100.0 * Tolerance::default().linear());
         for face in body.faces.keys() {
             let Some(surface) = body.faces[face].surface.as_ref() else {
                 continue;

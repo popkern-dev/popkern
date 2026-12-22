@@ -385,7 +385,7 @@ fn trimmed_distance(brep: &BRep, g: FaceHandle, p: &Point3, tolerance: &Toleranc
 /// The result of `op` when operand `thin` (0 = a, 1 = b) has no inside:
 /// the other operand for a union or a cut tool, empty otherwise.
 pub(crate) fn resolve(op: BoolOperation, a: &BRep, b: &BRep, thin: usize) -> BRep {
-    let empty = || BRep::new(a.tolerance);
+    let empty = || BRep::new();
     match (op, thin) {
         (BoolOperation::Union, 0) => b.clone(),
         (BoolOperation::Union, _) | (BoolOperation::Subtraction, 1) => a.clone(),

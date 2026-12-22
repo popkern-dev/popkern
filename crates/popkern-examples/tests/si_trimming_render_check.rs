@@ -3,15 +3,10 @@
 //! its sub-reach sibling. Artifacts land in the target tmpdir (path printed).
 
 use glam::Vec3 as GVec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{grooved_cylinder, torus_lens};
 use popkern_shell::{ShellOptions, offset::offset_solid};
 use popkern_viz::camera::Camera;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)) {
     let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
@@ -32,7 +27,7 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)
 
 #[test]
 fn render_pk327_trimmed_grow_bodies() {
-    let fixture = grooved_cylinder(tol()).unwrap().brep;
+    let fixture = grooved_cylinder().unwrap().brep;
     render(
         &fixture,
         "grooved_cylinder_source",
@@ -40,7 +35,7 @@ fn render_pk327_trimmed_grow_bodies() {
         (0.0, 0.0, 0.5),
     );
     // Sub-reach grow: the groove survives, narrowed, with mouth tori.
-    let sub = offset_solid(&fixture, 0.03, &ShellOptions::default(), tol()).unwrap();
+    let sub = offset_solid(&fixture, 0.03, &ShellOptions::default()).unwrap();
     render(
         &sub.brep,
         "grooved_cylinder_grow_sub_reach",
@@ -49,7 +44,7 @@ fn render_pk327_trimmed_grow_bodies() {
     );
     // Past-reach grow: the groove closes into a shallow V-crease where
     // the two mouth tori weld along their exact crossing circle.
-    let over = offset_solid(&fixture, 0.08, &ShellOptions::default(), tol()).unwrap();
+    let over = offset_solid(&fixture, 0.08, &ShellOptions::default()).unwrap();
     render(
         &over.brep,
         "grooved_cylinder_grow_trimmed",
@@ -60,14 +55,14 @@ fn render_pk327_trimmed_grow_bodies() {
 
 #[test]
 fn render_pk327_torus_lens_apple() {
-    let fixture = torus_lens(tol()).unwrap().brep;
+    let fixture = torus_lens().unwrap().brep;
     render(
         &fixture,
         "torus_lens_source",
         (2.6, 2.2, 1.8),
         (0.0, 0.0, 0.0),
     );
-    let apple = offset_solid(&fixture, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let apple = offset_solid(&fixture, 0.2, &ShellOptions::default()).unwrap();
     render(
         &apple.brep,
         "torus_lens_apple",

@@ -8,7 +8,6 @@
 //! the dishonest faces with their surface class.
 
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_draft::{DraftOptions, DraftSpec, NeutralReference, draft_face, draft_faces};
 
@@ -41,14 +40,10 @@ fn assert_honest(brep: &BRep, fixture: &str) {
     );
 }
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Single drafted cube face (auto neutral line).
 #[test]
 fn draft_single_face_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = draft_face(
         &brep,
@@ -56,7 +51,6 @@ fn draft_single_face_is_winding_honest() {
         5.0_f64.to_radians(),
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        tol(),
         None,
     )
     .expect("draft");
@@ -66,7 +60,7 @@ fn draft_single_face_is_winding_honest() {
 /// All four cube side faces drafted together (mold-taper shape).
 #[test]
 fn draft_four_sides_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let specs: Vec<DraftSpec> = brep
         .faces
@@ -86,7 +80,6 @@ fn draft_four_sides_is_winding_honest() {
         })
         .collect();
     assert_eq!(specs.len(), 4, "cube has four side faces");
-    let result =
-        draft_faces(&brep, &specs, &DraftOptions::default(), tol(), None).expect("draft sides");
+    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None).expect("draft sides");
     assert_honest(&result.brep, "draft_four_sides");
 }

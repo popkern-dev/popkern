@@ -10,7 +10,7 @@ use popkern_math::PortableMath;
 /// (0, cos θ, sin θ): a lamina on a wire square, its loop running the
 /// hinge along +x when `forward`. Returns the sheet and its hinge edge.
 fn page(theta: f64, forward: bool) -> (BRep, EdgeHandle) {
-    let mut b = BRep::new(Tolerance::default());
+    let mut b = BRep::new();
     let out = b.outside;
     let w = Vec3::new(0.0, theta.pcos(), theta.psin());
     let x = Vec3::new(1.0, 0.0, 0.0);
@@ -71,7 +71,7 @@ fn provenance() -> BrepSewingProvenance {
 /// general body that validates.
 #[test]
 fn three_sheets_sew_onto_one_hinge_edge() {
-    let mut body = BRep::new(Tolerance::default());
+    let mut body = BRep::new();
     let mut hinges = Vec::new();
     for (theta, forward) in [
         (0.0, true),
@@ -104,7 +104,8 @@ fn three_sheets_sew_onto_one_hinge_edge() {
     assert_eq!(b.radial_fins(hinges[0]).len(), 3);
     assert_eq!(b.body_kind(), BodyKind::General);
     assert_eq!(
-        b.radial_order(hinges[0], &b.tolerance).expect("order"),
+        b.radial_order(hinges[0], &Tolerance::default())
+            .expect("order"),
         b.radial_fins(hinges[0])
     );
     let errors = b.validate_all();
@@ -114,7 +115,7 @@ fn three_sheets_sew_onto_one_hinge_edge() {
 /// Without the non-manifold option the third sheet declines as before.
 #[test]
 fn manifold_sewing_still_declines_the_third_sheet() {
-    let mut body = BRep::new(Tolerance::default());
+    let mut body = BRep::new();
     let mut hinges = Vec::new();
     for (theta, forward) in [
         (0.0, true),

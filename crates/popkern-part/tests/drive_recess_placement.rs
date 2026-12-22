@@ -3,7 +3,6 @@
 #![allow(clippy::result_large_err)]
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_part::Part;
 use popkern_part::fastener::{DriveRecessOptions, DriveSpec, FastenerError};
@@ -27,8 +26,7 @@ fn top() -> Point3 {
 }
 
 fn ball(r: f64) -> Part {
-    let tol = Tolerance::default();
-    Part::from_brep(BRep::sphere(r, tol).expect("ball"), tol, "ball").expect("ball")
+    Part::from_brep(BRep::sphere(r).expect("ball"), "ball").expect("ball")
 }
 
 fn deep(depth: f64, clearance: f64) -> DriveRecessOptions {
@@ -69,7 +67,6 @@ fn bounds(part: &Part) -> ([f64; 3], [f64; 3]) {
 /// however far off that is.
 #[test]
 fn a_face_is_entered_square_at_its_middle_or_a_point() {
-    let tol = Tolerance::default();
     let host = Profile::on(Plane::XY)
         .polygon(&[
             (0.0, 0.0),
@@ -82,7 +79,7 @@ fn a_face_is_entered_square_at_its_middle_or_a_point() {
         .extrude(30.0)
         .expect("an L");
     let face = face_up(&host);
-    let axis = |near| popkern_fastener::drive::drive_axis_on_face(host.brep(), face, near, tol);
+    let axis = |near| popkern_fastener::drive::drive_axis_on_face(host.brep(), face, near);
     // A 30 x 16 and a 16 x 24 rectangle, centred on (15, 8) and (8, 28).
     let (a, b) = (480.0, 384.0);
     let middle = Point3::new(
@@ -112,7 +109,6 @@ fn a_face_is_entered_square_at_its_middle_or_a_point() {
 /// as near to every point of it as to the pole.
 #[test]
 fn a_dome_is_entered_at_its_pole() {
-    let tol = Tolerance::default();
     let half = ball(9.0)
         .intersect(
             &Profile::on(Plane::XY)
@@ -136,7 +132,7 @@ fn a_dome_is_entered_at_its_pole() {
         .map(|(h, _)| h)
         .expect("the dome");
     let (o, d) =
-        popkern_fastener::drive::drive_axis_on_face(half.brep(), dome, None, tol).expect("pole");
+        popkern_fastener::drive::drive_axis_on_face(half.brep(), dome, None).expect("pole");
     assert!(o.distance_to(&Point3::new(0.0, 0.0, 9.0)) < 1e-9, "{o:?}");
     assert!((d - DOWN).length() < 1e-9, "{d:?}");
 }
@@ -144,7 +140,6 @@ fn a_dome_is_entered_at_its_pole() {
 /// A cylinder's wall has no middle: it asks for a point.
 #[test]
 fn a_wrapped_face_asks_for_a_point() {
-    let tol = Tolerance::default();
     let rod = Profile::on(Plane::XY)
         .circle(10.0)
         .extrude(30.0)
@@ -158,7 +153,7 @@ fn a_wrapped_face_asks_for_a_point() {
             zs.iter().any(|p| p.z < 1.0) && zs.iter().any(|p| p.z > 29.0)
         })
         .expect("the wall");
-    let axis = |near| popkern_fastener::drive::drive_axis_on_face(rod.brep(), wall, near, tol);
+    let axis = |near| popkern_fastener::drive::drive_axis_on_face(rod.brep(), wall, near);
     let Err(FastenerError::DrivePlacement { detail }) = axis(None) else {
         panic!("no middle");
     };

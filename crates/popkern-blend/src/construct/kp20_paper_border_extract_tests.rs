@@ -12,7 +12,7 @@ use popkern_core::tolerance::Tolerance;
 #[test]
 fn pyramid_apex_extraction_is_closed_and_exact() {
     let tol = Tolerance::default();
-    let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()
@@ -37,7 +37,7 @@ fn pyramid_apex_extraction_is_closed_and_exact() {
             radius: FilletRadius::Constant(0.12),
         })
         .collect();
-    let preview = preview_fillet(&pyramid, &specs, tol).expect("preview");
+    let preview = preview_fillet(&pyramid, &specs).expect("preview");
     let fillet_surfaces: Vec<FilletSurfaceResult> = preview
         .per_edge
         .iter()
@@ -97,14 +97,12 @@ fn pyramid_apex_extraction_is_closed_and_exact() {
 fn blunt_pyramid_setback_corners_are_exact_trim_crossings() {
     use popkern_core::geometry::surface::SurfaceEval;
     use popkern_core::geometry::uv_projection::project_point_to_uv;
-    let tol = Tolerance::default();
     for (n, continuity) in [
         (5_usize, crate::types::ContinuityLevel::G2),
         (6, crate::types::ContinuityLevel::G2),
         (5, crate::types::ContinuityLevel::G1),
     ] {
-        let pyramid =
-            popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, 3.0, tol).expect("pyramid");
+        let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, 3.0).expect("pyramid");
         let apex = pyramid
             .vertices
             .iter()
@@ -132,8 +130,8 @@ fn blunt_pyramid_setback_corners_are_exact_trim_crossings() {
                 radius: FilletRadius::Constant(0.05),
             })
             .collect();
-        let preview = crate::preview_fillet_with_continuity(&pyramid, &specs, tol, continuity)
-            .expect("preview");
+        let preview =
+            crate::preview_fillet_with_continuity(&pyramid, &specs, continuity).expect("preview");
         let fillet_surfaces: Vec<FilletSurfaceResult> = preview
             .per_edge
             .iter()
@@ -226,13 +224,11 @@ fn assert_turns_are_the_face_angle(label: &str, n: usize, h: f64, turns: &[f64])
 /// at every corner carry one block.
 #[test]
 fn mixed_radius_setback_corners_are_convex_face_angle_turns() {
-    let tol = Tolerance::default();
     for (n, radii) in [
         (6_usize, vec![0.02, 0.04, 0.06, 0.06, 0.04, 0.02]),
         (5, vec![0.02, 0.04, 0.06, 0.04, 0.02]),
     ] {
-        let pyramid =
-            popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, 0.8, tol).expect("pyramid");
+        let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(n, 1.0, 0.8).expect("pyramid");
         let apex = pyramid
             .vertices
             .iter()
@@ -262,7 +258,7 @@ fn mixed_radius_setback_corners_are_convex_face_angle_turns() {
                 radius: FilletRadius::Constant(radius),
             })
             .collect();
-        let preview = preview_fillet(&pyramid, &specs, tol).expect("preview");
+        let preview = preview_fillet(&pyramid, &specs).expect("preview");
         let fillet_surfaces: Vec<FilletSurfaceResult> = preview
             .per_edge
             .iter()

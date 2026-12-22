@@ -19,21 +19,21 @@ fn lens_area() -> f64 {
     2.0 * R * R * (d / (2.0 * R)).acos() - 0.5 * d * (4.0 * R * R - d * d).sqrt()
 }
 
-fn operands(tol: Tolerance) -> (BRep, BRep) {
-    let Ok(a) = BRep::cylinder(R, H, tol) else {
+fn operands() -> (BRep, BRep) {
+    let Ok(a) = BRep::cylinder(R, H) else {
         panic!("cylinder A");
     };
-    let Ok(b) = BRep::cylinder(R, H, tol)
-        .and_then(|b| b.transform(&Transform3::translation(OFFSET, 0.0, 0.0)))
+    let Ok(b) =
+        BRep::cylinder(R, H).and_then(|b| b.transform(&Transform3::translation(OFFSET, 0.0, 0.0)))
     else {
         panic!("cylinder B");
     };
     (a, b)
 }
 
-fn served_volume(body: &BRep, tol: &Tolerance) -> f64 {
+fn served_volume(body: &BRep, _tol: &Tolerance) -> f64 {
     assert!(body.validate().is_ok(), "served body must validate");
-    match popkern_measure::body_volume(body, tol) {
+    match popkern_measure::body_volume(body) {
         Ok(v) => v,
         Err(e) => panic!("volume: {e}"),
     }
@@ -54,8 +54,8 @@ fn flush_cylinder_subtraction_serves_the_crescent_prism() {
     let disk = std::f64::consts::PI * R * R;
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
-        let (a, b) = operands(tol);
-        match subtraction(a, b, tol, None) {
+        let (a, b) = operands();
+        match subtraction(a, b, None) {
             Ok(r) => assert_volume(
                 "subtraction",
                 served_volume(&r, &tol),
@@ -70,8 +70,8 @@ fn flush_cylinder_subtraction_serves_the_crescent_prism() {
 fn flush_cylinder_intersection_serves_the_lens_prism() {
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
-        let (a, b) = operands(tol);
-        match intersection(a, b, tol, None) {
+        let (a, b) = operands();
+        match intersection(a, b, None) {
             Ok(r) => assert_volume("intersection", served_volume(&r, &tol), lens_area() * H),
             Err(e) => panic!("intersection declined at {linear:e}: {e}"),
         }
@@ -83,8 +83,8 @@ fn flush_cylinder_union_serves_both_disks_minus_one_lens() {
     let disk = std::f64::consts::PI * R * R;
     for linear in [1e-4, 1e-6] {
         let tol = Tolerance::default().with_linear(linear);
-        let (a, b) = operands(tol);
-        match union(a, b, tol, None) {
+        let (a, b) = operands();
+        match union(a, b, None) {
             Ok(r) => assert_volume(
                 "union",
                 served_volume(&r, &tol),

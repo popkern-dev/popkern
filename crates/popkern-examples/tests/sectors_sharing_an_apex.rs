@@ -16,19 +16,17 @@ use std::f64::consts::{FRAC_1_SQRT_2, PI};
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Transform3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// The sector of the ball of radius 10 inside the cone of half-angle
 /// 45 degrees about z from its centre, turned `spin` about z.
 fn sector(spin: f64) -> BRep {
-    let tol = Tolerance::default();
-    let ball = BRep::sphere(10.0, tol).expect("ball");
-    let cone = BRep::cone(10.0, 10.0, tol)
+    let ball = BRep::sphere(10.0).expect("ball");
+    let cone = BRep::cone(10.0, 10.0)
         .and_then(|c| c.transform(&Transform3::rotation_x(PI)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 10.0)))
         .expect("cone");
-    boolean(BoolOperation::Intersection, ball, cone, tol, None)
+    boolean(BoolOperation::Intersection, ball, cone, None)
         .and_then(|s| Ok(s.transform(&Transform3::rotation_z(spin))?))
         .expect("sector")
 }
@@ -36,8 +34,6 @@ fn sector(spin: f64) -> BRep {
 /// Each operation of the sector turned `spin_a` and the one turned
 /// `spin_b` then tilted 60 degrees about y, at `scale`: its volume.
 fn assert_sectors(spin_a: f64, spin_b: f64, scale: f64) {
-    let base = Tolerance::default();
-    let tol = base.with_linear(base.linear() * scale);
     let tilt = Transform3::rotation_around_axis(
         Point3::new(0.0, 0.0, 0.0),
         Vec3::new(0.0, 1.0, 0.0),
@@ -54,19 +50,23 @@ fn assert_sectors(spin_a: f64, spin_b: f64, scale: f64) {
         (BoolOperation::Union, 2.0 * sector_v - common),
         (BoolOperation::Subtraction, sector_v - common),
     ] {
-        let a = sector(spin_a).transform(&place).expect("place");
-        let b = sector(spin_b)
-            .transform(&tilt)
-            .and_then(|b| b.transform(&place))
-            .expect("place");
-        let body = boolean(op, a, b, tol, None)
-            .unwrap_or_else(|e| panic!("{op:?} at {spin_a}, {spin_b}, x{scale}: {e:?}"));
-        assert!(
-            body.validate_all().is_empty(),
-            "{op:?}: {:?}",
-            body.validate_all()
-        );
-        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+        let (a, b) = (sector(spin_a), sector(spin_b));
+        // A body has no resolution of its own (FD3): the larger part is
+        // read at a resolution as much coarser, through the covariance
+        // probe (a power of two).
+        let probe = scale.log2().round() as i32;
+        let (defects, v) = popkern_core::resolution::with_scale(probe, || {
+            let a = a.transform(&place).expect("place");
+            let b = b
+                .transform(&tilt)
+                .and_then(|b| b.transform(&place))
+                .expect("place");
+            let body = boolean(op, a, b, None)
+                .unwrap_or_else(|e| panic!("{op:?} at {spin_a}, {spin_b}, x{scale}: {e:?}"));
+            let v = popkern_measure::body_volume(&body).expect("volume");
+            (body.validate_all(), v)
+        });
+        assert!(defects.is_empty(), "{op:?}: {defects:?}");
         let want = want * scale.powi(3);
         assert!(
             (v - want).abs() < 1e-6 * want,
@@ -82,8 +82,10 @@ fn sectors_sharing_an_apex_cut_unite_and_meet() {
     }
 }
 
+/// A kilometre-size part (2^10) at a resolution as much coarser: the
+/// covariance probe, the size box being for parts at the resolution.
 #[test]
 fn kilometre_sectors_sharing_an_apex() {
-    assert_sectors(0.0, 0.0, 1e3);
-    assert_sectors(PI, 0.0, 1e3);
+    assert_sectors(0.0, 0.0, 1024.0);
+    assert_sectors(PI, 0.0, 1024.0);
 }

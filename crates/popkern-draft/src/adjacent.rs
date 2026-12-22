@@ -39,7 +39,7 @@ pub fn handle_adjacent_faces(
     for (edge_h, drafted_fh, undrafted_fh) in &boundary_edges {
         match mode {
             AdjacentMode::ExtendTrim => {
-                extend_trim_adjacent(brep, *edge_h, *undrafted_fh, tolerance)?;
+                extend_trim_adjacent(brep, *edge_h, *undrafted_fh)?;
             }
             AdjacentMode::TransitionFaces => {
                 transition::insert_transition_face(
@@ -52,7 +52,7 @@ pub fn handle_adjacent_faces(
                 )?;
             }
             AdjacentMode::ExtendTrimWithFallback => {
-                let extend_result = extend_trim_adjacent(brep, *edge_h, *undrafted_fh, tolerance);
+                let extend_result = extend_trim_adjacent(brep, *edge_h, *undrafted_fh);
                 if extend_result.is_err() {
                     transition::insert_transition_face(
                         brep,
@@ -125,7 +125,6 @@ fn extend_trim_adjacent(
     brep: &BRep,
     edge_h: EdgeHandle,
     undrafted_face: FaceHandle,
-    tolerance: &Tolerance,
 ) -> Result<(), DraftError> {
     let face = brep
         .faces
@@ -162,9 +161,7 @@ fn extend_trim_adjacent(
 
             // Check if endpoint projections are within 2x range.
             for pos in [start_pos, end_pos] {
-                if !point_within_extended_range(
-                    &pos, surface, u_range, v_range, u_span, v_span, tolerance,
-                ) {
+                if !point_within_extended_range(&pos, surface, u_range, v_range, u_span, v_span) {
                     return Err(DraftError::ExtensionFailed(format!(
                         "NURBS surface extension exceeds 2x limit for face {:?}",
                         undrafted_face
@@ -184,7 +181,6 @@ fn point_within_extended_range(
     v_range: (f64, f64),
     u_span: f64,
     v_span: f64,
-    _tolerance: &Tolerance,
 ) -> bool {
     // Simple projection: evaluate surface at grid points and find closest.
     // For production code this would be a proper Newton projection.
@@ -238,7 +234,7 @@ mod tests {
 
     #[test]
     fn extend_trim_on_cube_no_extra_faces() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let original_face_count = brep.faces.len();
         let orig = original_pos(&brep);
@@ -262,7 +258,7 @@ mod tests {
 
     #[test]
     fn transition_faces_mode_no_error() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let orig = original_pos(&brep);
 
@@ -288,7 +284,7 @@ mod tests {
 
     #[test]
     fn fallback_on_analytic_faces_no_fallback_needed() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let orig = original_pos(&brep);
 
@@ -317,7 +313,7 @@ mod tests {
 
     #[test]
     fn empty_drafted_faces_is_noop() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let drafted = HashMap::default();
         let orig = original_pos(&brep);
 
@@ -329,7 +325,7 @@ mod tests {
 
     #[test]
     fn find_boundary_edges_identifies_drafted_undrafted() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         let tilted = SurfaceGeometry::Plane {
@@ -349,7 +345,7 @@ mod tests {
 
     #[test]
     fn transition_face_created_when_vertices_move() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         // Capture positions before any modifications.
@@ -389,7 +385,7 @@ mod tests {
     #[test]
     fn extend_trim_mode_explicit_returns_ok() {
         // Explicitly exercise the ExtendTrim arm (not fallback) on a planar cube.
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let orig = original_pos(&brep);
 
@@ -415,7 +411,7 @@ mod tests {
         // A face with no surface geometry should return Ok from extend_trim_adjacent.
         // We test this indirectly: if a drafted face has no surface, no boundary
         // edges are found, so the result is Ok with no warnings.
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let orig = original_pos(&brep);
         let drafted = HashMap::default(); // nothing drafted
 
@@ -427,7 +423,7 @@ mod tests {
 
     #[test]
     fn multiple_drafted_faces_boundary_edges_found() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
 
         // Draft two faces and verify boundary edges are found.
         let mut face_iter = brep.faces.keys();
@@ -461,7 +457,7 @@ mod tests {
     fn fallback_emits_warning_when_extend_fails() {
         use crate::surface::skinning;
 
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let orig = original_pos(&brep);
 

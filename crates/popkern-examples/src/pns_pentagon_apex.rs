@@ -14,9 +14,9 @@ use popkern_examples::repair_artifacts::write_whole_brep_repair_knowledge_artifa
 
 fn main() {
     println!("=== PnS Pentagonal Pyramid Apex ===");
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
 
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pentagonal pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pentagonal pyramid");
     println!(
         "  Pyramid: {} faces, {} edges, {} vertices",
         pyramid.faces.len(),
@@ -58,7 +58,7 @@ fn main() {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&pyramid, &specs, &options, tol, None) {
+    match fillet_edges(&pyramid, &specs, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

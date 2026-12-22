@@ -5,8 +5,6 @@
 //! wall's vertical on the sphere is its great-circle arc. Volume
 //! 1000π/3 − (16π·12 + π·2²(3·5 − 2)/3) = 124π.
 
-use popkern_core::tolerance::Tolerance;
-
 #[test]
 fn a_capsule_shelled_open_at_its_dome_reads_its_closed_form() {
     let source = "let m = model(#{ unit: `m` });\n\
@@ -23,7 +21,7 @@ fn a_capsule_shelled_open_at_its_dome_reads_its_closed_form() {
         .clone();
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
-    let v = popkern_measure::body_volume(&body, &Tolerance::default()).unwrap();
+    let v = popkern_measure::body_volume(&body).unwrap();
     let want = 124.0 * std::f64::consts::PI;
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

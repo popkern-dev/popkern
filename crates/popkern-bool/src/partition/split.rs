@@ -1,6 +1,5 @@
 //! A body cut into its pieces by tools, every piece kept (design 6).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, Interface, SetExpr, partition};
@@ -45,15 +44,11 @@ impl popkern_core::validation::report::CarriesBodies for SplitResult {
 /// # Errors
 ///
 /// The partition's and extraction's errors (see [`partition`]).
-pub fn split(
-    target: &BRep,
-    tools: &[&BRep],
-    tolerance: Tolerance,
-) -> Result<SplitResult, BoolError> {
+pub fn split(target: &BRep, tools: &[&BRep]) -> Result<SplitResult, BoolError> {
     popkern_core::kept_report!({
         let mut bodies = vec![target];
         bodies.extend_from_slice(tools);
-        let p = partition(&bodies, tolerance)?;
+        let p = partition(&bodies)?;
         let cells = p.region_solids(&SetExpr::body(0))?;
         let pieces = cells
             .solids

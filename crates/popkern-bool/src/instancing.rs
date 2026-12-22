@@ -6,7 +6,6 @@
 
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::{BoolError, BoolOperation};
@@ -58,14 +57,13 @@ pub fn boolean_pattern(
     tool: &ToolInstance,
     transforms: &[Transform3],
     op: BoolOperation,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         let mut result = target.clone();
 
         for transform in transforms {
             let instance = tool.at_transform(transform)?;
-            result = crate::boolean(op, result, instance.tool, *tolerance, None)?;
+            result = crate::boolean(op, result, instance.tool, None)?;
         }
 
         Ok(result)
@@ -76,20 +74,16 @@ pub fn boolean_pattern(
 mod tests {
     use super::*;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
-
     #[test]
     fn tool_instance_creation() {
-        let tool = BRep::unit_cube(tol()).unwrap();
+        let tool = BRep::unit_cube().unwrap();
         let instance = ToolInstance::new(tool);
         assert!(!instance.aabbs.is_empty());
     }
 
     #[test]
     fn tool_instance_transform() {
-        let tool = BRep::unit_cube(tol()).unwrap();
+        let tool = BRep::unit_cube().unwrap();
         let instance = ToolInstance::new(tool);
         let transform = Transform3::translation(5.0, 0.0, 0.0);
         let moved = instance.at_transform(&transform).unwrap();
@@ -98,20 +92,14 @@ mod tests {
 
     #[test]
     fn pattern_api_does_not_panic() {
-        let target = BRep::unit_cube(tol()).unwrap();
-        let tool_brep = BRep::cylinder(0.1, 2.0, tol()).unwrap();
+        let target = BRep::unit_cube().unwrap();
+        let tool_brep = BRep::cylinder(0.1, 2.0).unwrap();
         let tool = ToolInstance::new(tool_brep);
         let transforms = vec![
             Transform3::translation(0.3, 0.3, -0.5),
             Transform3::translation(0.7, 0.7, -0.5),
         ];
         // This may fail (cylinder through cube boolean), but should not panic
-        let _result = boolean_pattern(
-            &target,
-            &tool,
-            &transforms,
-            BoolOperation::Subtraction,
-            &tol(),
-        );
+        let _result = boolean_pattern(&target, &tool, &transforms, BoolOperation::Subtraction);
     }
 }

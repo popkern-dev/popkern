@@ -3,7 +3,6 @@ use crate::euler::{
     ConstructionFamily, DiagnosticOperationPurpose,
 };
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, Loop, Vertex};
 
@@ -122,7 +121,7 @@ fn cross_loop_report() -> crate::euler::BridgeDiagnosticReport {
 }
 
 fn two_boundary_loop_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let first = add_boundary_polygon(
         &mut brep,

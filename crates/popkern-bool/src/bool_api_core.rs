@@ -19,6 +19,7 @@ pub(crate) fn boolean_under(
     tracking: Option<&mut TrackingContext>,
     policy: options::NonManifoldPolicy,
 ) -> Result<crate::split_serve::Pieces, BoolError> {
+    crate::kind_gate::require_size_box(&[&a, &b])?;
     // A boolean of solids (empty operands go on to the pre-check's
     // "no faces" finding). A sheet is refused with its own error, whose
     // remediation names the sheet booleans (§2.3); any other kind (a
@@ -60,13 +61,6 @@ pub(crate) fn boolean_under(
             });
         }
     }
-
-    // Entities carried from an operand coarser than the operation keep
-    // their effective tolerance (tolerance policy): nothing in the result
-    // is stamped that the boolean did not touch.
-    let (mut a, mut b) = (a, b);
-    a.keep_effective_tolerances_at(tol.linear());
-    b.keep_effective_tolerances_at(tol.linear());
 
     // An operand thinner than the tolerance has no inside at its
     // resolution: the result is the other operand or empty (PK-1131),
@@ -124,7 +118,7 @@ pub(crate) fn boolean_under(
             measured_width: thin.width,
             tolerance: tol.linear(),
         });
-        return Ok(crate::split_serve::Pieces::whole(BRep::new(tol)));
+        return Ok(crate::split_serve::Pieces::whole(BRep::new()));
     }
     if op == BoolOperation::Union
         && let Some(slot) =
@@ -153,11 +147,11 @@ pub fn boolean_bodies(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
     tracking: Option<&mut TrackingContext>,
     options: &crate::BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         if names_after_glue(options, tracking.as_deref()) {
             return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
         }

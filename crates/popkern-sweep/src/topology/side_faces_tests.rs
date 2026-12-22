@@ -35,9 +35,8 @@ fn single_span_closed_produces_solid() {
     let surface = bilinear_patch(0.0, 5.0);
     let start_cap = vec![cap_curve(0.0)];
     let end_cap = vec![cap_curve(5.0)];
-    let tol = Tolerance::default();
 
-    let result = build_sweep_topology(&[surface], &start_cap, &end_cap, true, tol, None);
+    let result = build_sweep_topology(&[surface], &start_cap, &end_cap, true, None);
     assert!(result.is_ok(), "topology failed: {:?}", result.err());
 
     let brep = result.unwrap(); // ok in tests
@@ -57,9 +56,8 @@ fn single_span_closed_produces_solid() {
 #[test]
 fn open_profile_produces_sheet() {
     let surface = bilinear_patch(0.0, 5.0);
-    let tol = Tolerance::default();
 
-    let result = build_sweep_topology(&[surface], &[], &[], false, tol, None);
+    let result = build_sweep_topology(&[surface], &[], &[], false, None);
     assert!(result.is_ok(), "topology failed: {:?}", result.err());
 
     let brep = result.unwrap(); // ok in tests
@@ -70,8 +68,7 @@ fn open_profile_produces_sheet() {
 
 #[test]
 fn empty_surfaces_returns_error() {
-    let tol = Tolerance::default();
-    let result = build_sweep_topology(&[], &[], &[], true, tol, None);
+    let result = build_sweep_topology(&[], &[], &[], true, None);
     assert!(result.is_err());
 }
 
@@ -81,9 +78,8 @@ fn multi_span_closed_topology() {
     let s2 = bilinear_patch(0.0, 5.0);
     let start_caps = vec![cap_curve(0.0), cap_curve(0.0)];
     let end_caps = vec![cap_curve(5.0), cap_curve(5.0)];
-    let tol = Tolerance::default();
 
-    let result = build_sweep_topology(&[s1, s2], &start_caps, &end_caps, true, tol, None);
+    let result = build_sweep_topology(&[s1, s2], &start_caps, &end_caps, true, None);
     assert!(result.is_ok(), "topology failed: {:?}", result.err());
 
     let brep = result.unwrap(); // ok in tests

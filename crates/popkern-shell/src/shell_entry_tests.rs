@@ -2,11 +2,10 @@
 //! (split from `lib.rs`, 500-line ratchet).
 
 use crate::*;
-use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn shell_empty_brep_returns_no_faces() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let result = shell(
         &brep,
         0.1,
@@ -14,7 +13,6 @@ fn shell_empty_brep_returns_no_faces() {
         &[],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     );
     assert!(matches!(result, Err(ShellError::NoFaces)));
@@ -22,7 +20,7 @@ fn shell_empty_brep_returns_no_faces() {
 
 #[test]
 fn shell_cube_no_removal_produces_result() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         0.1,
@@ -30,7 +28,6 @@ fn shell_cube_no_removal_produces_result() {
         &[],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();
@@ -40,7 +37,7 @@ fn shell_cube_no_removal_produces_result() {
 
 #[test]
 fn shell_cube_one_face_removed() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let result = shell(
         &brep,
@@ -49,7 +46,6 @@ fn shell_cube_one_face_removed() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();
@@ -59,7 +55,7 @@ fn shell_cube_one_face_removed() {
 
 #[test]
 fn shell_variable_produces_result() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let result = shell_variable(
         &brep,
@@ -68,7 +64,6 @@ fn shell_variable_produces_result() {
         ShellDirection::Inward,
         &[],
         &ShellOptions::default(),
-        Tolerance::default(),
         None,
     )
     .unwrap();

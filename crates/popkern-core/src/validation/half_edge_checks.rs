@@ -139,11 +139,11 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::{Point3, Vec3};
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     fn make_cube() -> BRep {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn corrupted_twin_fails_pairing() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn corrupted_next_fails_cycle() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn corrupted_outgoing_fails_vertex_consistency() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -222,7 +222,7 @@ mod tests {
     /// half-edges originate at.
     #[test]
     fn dangling_and_never_set_anchors_fail_vertex_consistency() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -245,7 +245,7 @@ mod tests {
 
     #[test]
     fn broken_cycle_next_points_to_invalid() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn twin_twin_mismatch_fails_pairing() {
         // Create a valid structure, then corrupt twin's twin to NOT point back
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
         let mev1 = brep
             .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

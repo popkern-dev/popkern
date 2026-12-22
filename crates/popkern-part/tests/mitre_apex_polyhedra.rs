@@ -124,7 +124,7 @@ fn half_space_oracle(planes: &[HalfSpace]) -> Part {
             }
         }
     }
-    Part::polyhedron(&points, Tolerance::default()).expect("oracle hull")
+    Part::polyhedron(&points).expect("oracle hull")
 }
 
 fn assert_exact_chamfer(solid: &Part, d: f64, faces: usize, what: &str) {
@@ -163,17 +163,14 @@ fn assert_exact_chamfer(solid: &Part, d: f64, faces: usize, what: &str) {
 
 fn octahedron() -> Part {
     let p = |x, y, z| Point3::new(x, y, z);
-    Part::polyhedron(
-        &[
-            p(1.0, 0.0, 0.0),
-            p(-1.0, 0.0, 0.0),
-            p(0.0, 1.0, 0.0),
-            p(0.0, -1.0, 0.0),
-            p(0.0, 0.0, 1.0),
-            p(0.0, 0.0, -1.0),
-        ],
-        Tolerance::default(),
-    )
+    Part::polyhedron(&[
+        p(1.0, 0.0, 0.0),
+        p(-1.0, 0.0, 0.0),
+        p(0.0, 1.0, 0.0),
+        p(0.0, -1.0, 0.0),
+        p(0.0, 0.0, 1.0),
+        p(0.0, 0.0, -1.0),
+    ])
     .expect("octahedron")
 }
 
@@ -187,7 +184,7 @@ fn icosahedron() -> Part {
             points.push(Point3::new(b, 0.0, a));
         }
     }
-    Part::polyhedron(&points, Tolerance::default()).expect("icosahedron")
+    Part::polyhedron(&points).expect("icosahedron")
 }
 
 /// Octahedron stretched along x: the x-axis vertices keep a four-fold
@@ -195,17 +192,14 @@ fn icosahedron() -> Part {
 /// vertices do not.
 fn stretched_octahedron(a: f64) -> Part {
     let p = |x, y, z| Point3::new(x, y, z);
-    Part::polyhedron(
-        &[
-            p(a, 0.0, 0.0),
-            p(-a, 0.0, 0.0),
-            p(0.0, 1.0, 0.0),
-            p(0.0, -1.0, 0.0),
-            p(0.0, 0.0, 1.0),
-            p(0.0, 0.0, -1.0),
-        ],
-        Tolerance::default(),
-    )
+    Part::polyhedron(&[
+        p(a, 0.0, 0.0),
+        p(-a, 0.0, 0.0),
+        p(0.0, 1.0, 0.0),
+        p(0.0, -1.0, 0.0),
+        p(0.0, 0.0, 1.0),
+        p(0.0, 0.0, -1.0),
+    ])
     .expect("stretched octahedron")
 }
 
@@ -213,16 +207,13 @@ fn stretched_octahedron(a: f64) -> Part {
 /// corners whose face angles differ (90° base, oblique sides).
 fn square_pyramid() -> Part {
     let p = |x, y, z| Point3::new(x, y, z);
-    Part::polyhedron(
-        &[
-            p(-0.5, -0.5, 0.0),
-            p(0.5, -0.5, 0.0),
-            p(0.5, 0.5, 0.0),
-            p(-0.5, 0.5, 0.0),
-            p(0.0, 0.0, 1.0),
-        ],
-        Tolerance::default(),
-    )
+    Part::polyhedron(&[
+        p(-0.5, -0.5, 0.0),
+        p(0.5, -0.5, 0.0),
+        p(0.5, 0.5, 0.0),
+        p(-0.5, 0.5, 0.0),
+        p(0.0, 0.0, 1.0),
+    ])
     .expect("square pyramid")
 }
 
@@ -238,7 +229,7 @@ fn trapezohedron() -> Part {
         let z = if k % 2 == 0 { z0 } else { -z0 };
         points.push(Point3::new(a.cos(), a.sin(), z));
     }
-    Part::polyhedron(&points, Tolerance::default()).expect("trapezohedron")
+    Part::polyhedron(&points).expect("trapezohedron")
 }
 
 #[test]
@@ -293,16 +284,13 @@ fn non_concurrent_valence_four_bevels_meet_along_a_mitre_ridge() {
 /// short sides, so they meet along a ridge too.
 fn rectangular_pyramid() -> Part {
     let p = |x, y, z| Point3::new(x, y, z);
-    Part::polyhedron(
-        &[
-            p(-0.6, -0.35, 0.0),
-            p(0.6, -0.35, 0.0),
-            p(0.6, 0.35, 0.0),
-            p(-0.6, 0.35, 0.0),
-            p(0.0, 0.0, 0.8),
-        ],
-        Tolerance::default(),
-    )
+    Part::polyhedron(&[
+        p(-0.6, -0.35, 0.0),
+        p(0.6, -0.35, 0.0),
+        p(0.6, 0.35, 0.0),
+        p(-0.6, 0.35, 0.0),
+        p(0.0, 0.0, 0.8),
+    ])
     .expect("rectangular pyramid")
 }
 

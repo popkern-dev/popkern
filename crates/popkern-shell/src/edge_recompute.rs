@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn cube_edges_recomputed_as_lines() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let thickness = 0.1;
         let classification =
             classify_faces(&brep, thickness, &[], ShellDirection::Inward, &[]).unwrap();
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn cube_edge_endpoints_match_vertices() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let thickness = 0.1;
         let classification =
             classify_faces(&brep, thickness, &[], ShellDirection::Inward, &[]).unwrap();

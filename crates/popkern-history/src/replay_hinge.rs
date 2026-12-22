@@ -128,7 +128,7 @@ fn living_params(
 pub(super) fn execute_any(
     feature: &Feature,
     brep: &mut BRep,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let built = match feature {
@@ -148,7 +148,7 @@ pub(super) fn execute_any(
                 HingeComponentDesc::Pin => HingeComponent::Pin,
             };
             let params = hinge_params(spec, param_table)?;
-            popkern_hinge::hinge_component(kind, part, &params, *tolerance)
+            popkern_hinge::hinge_component(kind, part, &params)
                 .map_err(|e| failed(&format!("hinge {}", component.spelling()), e.to_string()))?
         }
         Feature::SeamHinge {
@@ -180,17 +180,16 @@ pub(super) fn execute_any(
                 up: v(seam.up),
             };
             let host = (part != HingeComponent::Pin).then_some(&*brep);
-            popkern_hinge::seam_hinge_component(kind, part, &seam, &params, host, *tolerance)
-                .map_err(|e| {
-                    failed(
-                        &format!("seam hinge {}", component.spelling()),
-                        e.to_string(),
-                    )
-                })?
+            popkern_hinge::seam_hinge_component(kind, part, &seam, &params, host).map_err(|e| {
+                failed(
+                    &format!("seam hinge {}", component.spelling()),
+                    e.to_string(),
+                )
+            })?
         }
         Feature::LivingHinge { style, spec } => {
             let params = living_params(*style, spec, param_table)?;
-            popkern_hinge::living_hinge(&params, *tolerance)
+            popkern_hinge::living_hinge(&params)
                 .map_err(|e| failed("living_hinge", e.to_string()))?
         }
         _ => {

@@ -1,7 +1,6 @@
 //! Curvature maps with a stated range (PK-504).
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 
 fn map(brep: &BRep, kind: CurvatureKind, range: CurvatureRange) -> (Vec<u8>, CurvatureMapReport) {
     let mesh = popkern_mesh::tessellate(brep, &popkern_mesh::TessellationOptions::display())
@@ -25,7 +24,7 @@ fn map(brep: &BRep, kind: CurvatureKind, range: CurvatureRange) -> (Vec<u8>, Cur
 #[test]
 fn a_spheres_map_reads_its_curvature_on_every_pixel_and_clips_nothing() {
     let r = 0.8;
-    let sphere = BRep::sphere(r, Tolerance::default()).expect("sphere");
+    let sphere = BRep::sphere(r).expect("sphere");
     let (_, report) = map(&sphere, CurvatureKind::Gaussian, CurvatureRange::default());
     let k = 1.0 / (r * r);
     assert!(report.pixels > 2000, "{report:?}");
@@ -46,11 +45,11 @@ fn mean_curvature_is_signed_against_the_outward_normal() {
     // Convex surfaces bend away from their outward normal: H < 0 on a
     // sphere (-1/r) and on a cylinder's wall (-1/(2r)), whatever way
     // their charts face.
-    let sphere = BRep::sphere(0.8, Tolerance::default()).expect("sphere");
+    let sphere = BRep::sphere(0.8).expect("sphere");
     let (_, s) = map(&sphere, CurvatureKind::Mean, CurvatureRange::default());
     assert!((s.sampled_max + 1.0 / 0.8).abs() < 1e-6, "{s:?}");
     assert!((s.sampled_min + 1.0 / 0.8).abs() < 1e-6, "{s:?}");
-    let cylinder = BRep::cylinder(0.5, 1.0, Tolerance::default()).expect("cylinder");
+    let cylinder = BRep::cylinder(0.5, 1.0).expect("cylinder");
     let (_, c) = map(&cylinder, CurvatureKind::Mean, CurvatureRange::default());
     // Caps are flat (0); the wall reads -1/(2r) = -1.
     assert!((c.sampled_min + 1.0).abs() < 1e-6, "{c:?}");
@@ -59,7 +58,7 @@ fn mean_curvature_is_signed_against_the_outward_normal() {
 
 #[test]
 fn the_legend_draws_the_bar_from_blue_to_red() {
-    let sphere = BRep::sphere(0.8, Tolerance::default()).expect("sphere");
+    let sphere = BRep::sphere(0.8).expect("sphere");
     let mesh = popkern_mesh::tessellate(&sphere, &popkern_mesh::TessellationOptions::display())
         .expect("mesh");
     let mut camera = Camera::default_iso();

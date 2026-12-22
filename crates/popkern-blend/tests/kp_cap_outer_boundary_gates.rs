@@ -34,7 +34,6 @@
 //! Historical strict targets (retired with the flag-gated stack):
 //! G0 ≤ 1e-10, G1 ≤ 5e-2.
 use popkern_blend::{BlendWarning, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
@@ -54,7 +53,7 @@ const MIXED_G0_BAR: f64 = 1.0e-9;
 const MIXED_G1_BAR: f64 = 1.0e-3;
 
 fn run_cube(radii: &[f64]) -> helpers::CapOuterMetrics {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let (brep, faces) = fillet_corner(&cube, &edges, radii, true);
@@ -62,7 +61,7 @@ fn run_cube(radii: &[f64]) -> helpers::CapOuterMetrics {
 }
 
 fn run_n_pyramid(n: usize, h: f64, radii: &[f64]) -> helpers::CapOuterMetrics {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, h, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, h).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).unwrap();
     let edges = incident_edges(&pyr, vertex);
     let (brep, faces) = fillet_corner(&pyr, &edges, radii, true);
@@ -150,7 +149,7 @@ fn run_n_pyramid_cap_outer_result(
     h: f64,
     radii: &[f64],
 ) -> (popkern_blend::BlendResult, helpers::CapOuterMetrics) {
-    let pyr = BRep::n_gonal_pyramid(n, 1.0, h, Tolerance::default()).unwrap();
+    let pyr = BRep::n_gonal_pyramid(n, 1.0, h).unwrap();
     let vertex = pick_vertex_with_valence(&pyr, n).unwrap();
     let edges = incident_edges(&pyr, vertex);
     let specs = edges
@@ -171,7 +170,7 @@ fn run_n_pyramid_cap_outer_result(
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyr, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&pyr, &specs, &opts, None).unwrap();
     let faces = cap_outer_faces_from_result(&result);
     let metrics = measure_cap_outer_boundary(&result.brep, &faces, N_SAMPLES);
     (result, metrics)

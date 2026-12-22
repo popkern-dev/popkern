@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn build_quad_face_on_empty_brep_fails() {
-        let mut brep = BRep::new(tol());
+        let mut brep = BRep::new();
         let surface = SurfaceGeometry::Plane {
             origin: Point3::new(0.0, 0.0, 0.0),
             normal: Vec3::new(0.0, 0.0, 1.0),
@@ -319,7 +319,7 @@ mod tests {
 
     #[test]
     fn build_quad_face_on_cube() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let original_faces = brep.faces.len();
         let surface = SurfaceGeometry::Plane {
             origin: Point3::new(0.5, 0.5, 0.0),

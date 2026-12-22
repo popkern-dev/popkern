@@ -7,7 +7,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn ball(r: f64, c: (f64, f64, f64)) -> BRep {
-    BRep::sphere(r, Tolerance::default())
+    BRep::sphere(r)
         .and_then(|b| b.transform(&Transform3::translation(c.0, c.1, c.2)))
         .expect("ball")
 }

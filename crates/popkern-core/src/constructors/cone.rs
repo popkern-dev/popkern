@@ -8,7 +8,6 @@ use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, Edge, Face, HalfEdge, Loop, Vertex};
 
 /// Build a degree-2 NURBS full-circle in the XY plane at height `z`.
@@ -101,7 +100,7 @@ impl BRep {
     ///
     /// Returns [`CoreError`] if `radius` or `height` is not positive,
     /// or if validation fails.
-    pub fn cone(radius: f64, height: f64, tolerance: Tolerance) -> Result<Self, CoreError> {
+    pub fn cone(radius: f64, height: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
@@ -114,7 +113,7 @@ impl BRep {
                 ));
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
             let h = height;
 
             // -- Vertices --

@@ -1,14 +1,9 @@
 use super::*;
 use crate::types::{ChamferKind, FilletRadius};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -22,7 +17,7 @@ fn preview_fillet_single_edge_returns_one_entry() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let preview = preview_fillet(&brep, &specs, tol()).unwrap();
+    let preview = preview_fillet(&brep, &specs).unwrap();
 
     assert_eq!(preview.per_edge.len(), 1);
     assert!(preview.all_succeeded());
@@ -37,7 +32,7 @@ fn preview_fillet_returns_blend_surface_and_trim_curves() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let preview = preview_fillet(&brep, &specs, tol()).unwrap();
+    let preview = preview_fillet(&brep, &specs).unwrap();
     let pe = &preview.per_edge[0];
     assert!((pe.effective_radius - 0.1).abs() < 1e-12);
     assert_eq!(pe.edge, edge);
@@ -55,16 +50,16 @@ fn preview_fillet_rejects_nan_radius() {
         radius: FilletRadius::Constant(f64::NAN),
     }];
     assert!(matches!(
-        preview_fillet(&brep, &specs, tol()),
+        preview_fillet(&brep, &specs),
         Err(BlendError::InvalidParameter { .. })
     ));
 }
 
 #[test]
 fn preview_fillet_empty_specs_rejected() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert!(matches!(
-        preview_fillet(&brep, &[], tol()),
+        preview_fillet(&brep, &[]),
         Err(BlendError::InvalidParameter { .. })
     ));
 }
@@ -76,7 +71,7 @@ fn preview_chamfer_returns_ruled_surface_preview() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let preview = preview_chamfer(&brep, &specs, tol()).unwrap();
+    let preview = preview_chamfer(&brep, &specs).unwrap();
     assert_eq!(preview.per_edge.len(), 1);
     assert!(preview.all_succeeded());
     assert!((preview.per_edge[0].effective_radius - 0.1).abs() < 1e-12);
@@ -90,7 +85,7 @@ fn preview_chamfer_rejects_negative_distance() {
         kind: ChamferKind::Equal(-0.1),
     }];
     assert!(matches!(
-        preview_chamfer(&brep, &specs, tol()),
+        preview_chamfer(&brep, &specs),
         Err(BlendError::InvalidParameter { .. })
     ));
 }
@@ -106,7 +101,7 @@ fn preview_is_pure_and_does_not_mutate_input_brep() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let _ = preview_fillet(&brep, &specs, tol()).unwrap();
+    let _ = preview_fillet(&brep, &specs).unwrap();
 
     assert_eq!(brep.faces.len(), snapshot_faces);
     assert_eq!(brep.edges.len(), snapshot_edges);
@@ -118,7 +113,7 @@ fn preview_is_pure_and_does_not_mutate_input_brep() {
 /// classification + method + continuity without mutating the BRep.
 #[test]
 fn preview_corner_patches_on_full_cube_reports_one_per_corner() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pre_face_count = cube.faces.len();
     let specs: Vec<FilletSpec> = cube
         .edges
@@ -129,7 +124,7 @@ fn preview_corner_patches_on_full_cube_reports_one_per_corner() {
         })
         .collect();
 
-    let previews = preview_corner_patches(&cube, &specs, tol()).unwrap();
+    let previews = preview_corner_patches(&cube, &specs).unwrap();
     assert_eq!(previews.len(), 8, "cube has 8 multi-fillet vertices");
     for p in &previews {
         assert_eq!(p.n_sides, 3, "cube corner is trihedral");
@@ -151,7 +146,7 @@ fn preview_corner_patches_empty_for_single_edge_spec() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let previews = preview_corner_patches(&brep, &specs, tol()).unwrap();
+    let previews = preview_corner_patches(&brep, &specs).unwrap();
     assert!(previews.is_empty());
 }
 
@@ -162,7 +157,7 @@ fn preview_corner_patches_empty_for_single_edge_spec() {
 /// would change behaviour when `use_rational_gregory=true`.
 #[test]
 fn preview_corner_patches_flags_trihedral_cube_corners_as_gregory_eligible() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     // Fillet all 3 edges incident to a single vertex.
     let vertex = brep.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = brep
@@ -180,7 +175,7 @@ fn preview_corner_patches_flags_trihedral_cube_corners_as_gregory_eligible() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let previews = preview_corner_patches(&brep, &specs, tol()).unwrap();
+    let previews = preview_corner_patches(&brep, &specs).unwrap();
     let target = previews
         .iter()
         .find(|p| p.vertex == vertex)
@@ -202,7 +197,7 @@ fn preview_corner_patches_flags_trihedral_cube_corners_as_gregory_eligible() {
 /// ineligible even though planar.
 #[test]
 fn preview_corner_patches_does_not_flag_two_edge_corner_as_gregory_eligible() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = brep
         .half_edges
@@ -219,7 +214,7 @@ fn preview_corner_patches_does_not_flag_two_edge_corner_as_gregory_eligible() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let previews = preview_corner_patches(&brep, &specs, tol()).unwrap();
+    let previews = preview_corner_patches(&brep, &specs).unwrap();
     if let Some(p) = previews.iter().find(|p| p.vertex == vertex) {
         assert_eq!(p.n_sides, 2);
         assert!(

@@ -6,6 +6,7 @@
 //! endpoint preservation).
 
 use popkern_core::geometry::curve::CurveGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 /// Refit a SAME-FACE (seam/slit) edge's curve by direct projection
@@ -47,7 +48,7 @@ pub(in crate::construct) fn try_same_face_seam_fit(brep: &mut BRep, edge: EdgeHa
         .edges
         .get(edge)
         .and_then(|e| e.tolerance)
-        .unwrap_or_else(|| brep.tolerance.linear())
+        .unwrap_or_else(|| Tolerance::default().linear())
         .max(1e-9 * popkern_core::tuned_scale())
         * 10.0;
     let measure = |c: &popkern_core::geometry::curve::CurveOnEdge| -> f64 {

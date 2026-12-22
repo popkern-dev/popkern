@@ -36,8 +36,8 @@ pub fn drive_axis_on_face(
     body: &BRep,
     face: FaceHandle,
     near: Option<Point3>,
-    tolerance: Tolerance,
 ) -> Result<(Point3, Vec3), FastenerError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     let fail = |detail: &str| FastenerError::DrivePlacement {
         detail: detail.to_string(),
     };
@@ -56,8 +56,7 @@ pub fn drive_axis_on_face(
     let step = probe_step(body, tolerance);
     let boxes = face_bounding_boxes(body);
     let inside = |p: Point3| {
-        point_in_solid_final(&p, body, &boxes, &tolerance)
-            .is_ok_and(|c| c == PointClassification::Inside)
+        point_in_solid_final(&p, body, &boxes).is_ok_and(|c| c == PointClassification::Inside)
     };
     let chart = ChartDescriptor::of(surface, &tolerance);
     for (u, v) in candidates {

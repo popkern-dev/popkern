@@ -20,7 +20,7 @@ fn only(brep: &BRep, set: impl Fn(&mut crate::healing::options::CheckSet)) -> He
 
 #[test]
 fn valid_cube_no_degenerate_defects() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let mut report = HealingReport::new();
     // Only run small edges, small faces (not missing geometry, since
@@ -36,7 +36,7 @@ fn valid_cube_no_degenerate_defects() {
 
 #[test]
 fn cube_with_geometry_has_no_missing_geometry() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut report = HealingReport::new();
     check_missing_edge_geometry(&brep, &mut report);
     assert!(
@@ -49,7 +49,7 @@ fn cube_with_geometry_has_no_missing_geometry() {
 fn topology_only_cube_reports_missing_geometry() {
     use crate::geometry::{Point3, Vec3};
 
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -84,7 +84,7 @@ fn small_face_kind_display() {
 
 #[test]
 fn zero_length_singularity_edges_on_valid_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let mut report = HealingReport::new();
     check_zero_length_singularity_edges(&brep, &tol, &mut report);
@@ -97,7 +97,7 @@ fn zero_length_singularity_edges_on_valid_cube() {
 
 #[test]
 fn empty_brep_no_degenerate_defects() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let report = only(&brep, |c| c.degenerate = true);
     assert!(report.is_empty());
 }
@@ -106,7 +106,7 @@ fn empty_brep_no_degenerate_defects() {
 
 #[test]
 fn small_edge_detected_via_vertex_fallback() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Remove curve and move vertices close together so the fallback
     // vertex-to-vertex distance path detects a small edge.
     let edge_h = brep.edges.keys().next().unwrap();
@@ -133,7 +133,7 @@ fn small_edge_detected_without_curve() {
     use crate::geometry::{Point3, Vec3};
 
     // Build a topology-only BRep (no curves) with a very short edge.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1e-8, 0.0, 0.0))
@@ -158,7 +158,7 @@ fn small_edge_detected_without_curve() {
 
 #[test]
 fn missing_edge_geometry_detected() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge_h = brep.edges.keys().next().unwrap();
     brep.edges[edge_h].curve = None;
     let mut report = HealingReport::new();
@@ -169,7 +169,7 @@ fn missing_edge_geometry_detected() {
 
 #[test]
 fn missing_face_geometry_detected() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     brep.faces[fh].surface = None;
     // A face without a surface is invalid (FD2 S2, decided with the
@@ -190,7 +190,7 @@ fn missing_face_geometry_detected() {
 
 #[test]
 fn small_face_detected_when_vertices_collapsed() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Collapse all outer loop vertices to nearly the same point.
     let target = crate::geometry::Point3::new(0.5, 0.5, 0.5);
@@ -232,7 +232,7 @@ fn small_face_detected_when_vertices_collapsed() {
 
 #[test]
 fn zero_length_singularity_edge_detected() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Make an edge zero-length by moving both endpoint vertices to the same point.
     let edge_h = brep.edges.keys().next().unwrap();
     let he_h = brep.edges[edge_h].half_edge;

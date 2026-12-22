@@ -29,7 +29,7 @@ use super::telemetry::ConstructionRung;
 fn cancellation_token_short_circuits_planning() {
     use crate::cancellation::CancellationToken;
 
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -63,7 +63,7 @@ fn cancellation_token_short_circuits_planning() {
 
 #[test]
 fn preview_affordances_describe_direct_rung_plan() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -105,7 +105,7 @@ fn preview_affordances_describe_direct_rung_plan() {
 
 #[test]
 fn preview_affordances_describe_open_rung_plan() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let mut surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -142,7 +142,7 @@ fn preview_affordances_describe_open_rung_plan() {
 
 #[test]
 fn plan_round_trips_through_json() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -202,7 +202,7 @@ fn plan_round_trips_through_json() {
 
 #[test]
 fn open_rung_plan_round_trips_through_json() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let mut surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -232,7 +232,7 @@ fn open_rung_plan_round_trips_through_json() {
 
 #[test]
 fn variable_radii_on_cube_dispatches_to_gregory() {
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     assert_eq!(edges.len(), 3);
     // Three distinct radii spanning ~10× — well outside any

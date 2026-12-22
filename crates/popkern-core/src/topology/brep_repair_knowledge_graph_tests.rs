@@ -3,7 +3,7 @@ use crate::tolerance::Tolerance;
 
 #[test]
 fn builds_queryable_graph_from_face_scope() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has face");
     let scope = BrepRepairKnowledgeScope::seeds_only(vec![BrepRepairScopeSeed::Face(face)]);
 
@@ -26,7 +26,7 @@ fn builds_queryable_graph_from_face_scope() {
 
 #[test]
 fn adjacent_face_scope_exposes_endpoint_and_trim_queries() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has face");
     let mut scope = BrepRepairKnowledgeScope::seeds_only(vec![BrepRepairScopeSeed::Face(face)]);
     scope.expansion = BrepRepairScopeExpansion::AdjacentFaces;
@@ -103,7 +103,7 @@ fn adjacent_face_scope_exposes_endpoint_and_trim_queries() {
 
 #[test]
 fn explicit_local_tolerance_controls_trim_agreement_state() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has face");
     let mut scope = BrepRepairKnowledgeScope::seeds_only(vec![BrepRepairScopeSeed::Face(face)]);
     scope.expansion = BrepRepairScopeExpansion::AdjacentFaces;
@@ -154,7 +154,7 @@ fn explicit_local_tolerance_controls_trim_agreement_state() {
 
 #[test]
 fn surface_boundary_audit_events_are_promoted_to_queryable_facts() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let mut brep = BRep::unit_cube().expect("cube builds");
     let face = brep.faces.keys().next().expect("cube has face");
     let mut scope = BrepRepairKnowledgeScope::seeds_only(vec![BrepRepairScopeSeed::Face(face)]);
     scope.expansion = BrepRepairScopeExpansion::AdjacentFaces;

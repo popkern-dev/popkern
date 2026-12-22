@@ -138,8 +138,9 @@ pub struct RodParams {
 ///
 /// [`FastenerError`] for spec problems or kernel sweep / boolean /
 /// blend declines, with the failing stage named.
-pub fn threaded_rod(params: &RodParams, tolerance: Tolerance) -> Result<BRep, FastenerError> {
+pub fn threaded_rod(params: &RodParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "threaded rod";
         params.spec.validate()?;
         positive(stage, "length", params.length)?;
@@ -201,8 +202,9 @@ pub struct HexBoltParams {
 /// # Errors
 ///
 /// As [`threaded_rod`].
-pub fn hex_bolt(params: &HexBoltParams, tolerance: Tolerance) -> Result<BRep, FastenerError> {
+pub fn hex_bolt(params: &HexBoltParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "hex bolt";
         params.spec.validate()?;
         positive(stage, "length", params.length)?;
@@ -251,11 +253,9 @@ pub struct SocketCapParams {
 /// # Errors
 ///
 /// As [`threaded_rod`].
-pub fn socket_cap_screw(
-    params: &SocketCapParams,
-    tolerance: Tolerance,
-) -> Result<BRep, FastenerError> {
+pub fn socket_cap_screw(params: &SocketCapParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "socket cap screw";
         params.spec.validate()?;
         positive(stage, "length", params.length)?;
@@ -320,11 +320,9 @@ pub struct CountersunkParams {
 /// # Errors
 ///
 /// As [`threaded_rod`].
-pub fn countersunk_screw(
-    params: &CountersunkParams,
-    tolerance: Tolerance,
-) -> Result<BRep, FastenerError> {
+pub fn countersunk_screw(params: &CountersunkParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "countersunk screw";
         params.spec.validate()?;
         positive(stage, "length", params.length)?;
@@ -389,8 +387,9 @@ pub struct NutParams {
 /// As [`threaded_rod`]; additionally
 /// [`FastenerError::ProfileOverlap`] when the clearance consumes the
 /// thread form.
-pub fn hex_nut(params: &NutParams, tolerance: Tolerance) -> Result<BRep, FastenerError> {
+pub fn hex_nut(params: &NutParams) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "hex nut";
         params.spec.validate()?;
         let m = params

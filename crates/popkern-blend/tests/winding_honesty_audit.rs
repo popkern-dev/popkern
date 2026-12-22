@@ -10,16 +10,11 @@
 //! record for the author behind them.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges, vertex_blend_3d};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "kp_gate_helpers.rs"]
 mod helpers;
 use helpers::{fillet_corner_full, incident_edges, pick_vertex_with_valence};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Format every dishonest face with its surface class for the
 /// assertion message; empty = the fixture's authors are honest.
@@ -55,7 +50,7 @@ fn assert_honest(brep: &BRep, fixture: &str) {
 /// Cube corner, uniform radii: setback/sphere-promotion cap family.
 #[test]
 fn cube_corner_uniform_caps_are_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = pick_vertex_with_valence(&brep, 3).unwrap();
     let edges = incident_edges(&brep, vertex);
     let (out, _) = fillet_corner_full(&brep, &edges, &[0.2, 0.2, 0.2], true, false);
@@ -65,7 +60,7 @@ fn cube_corner_uniform_caps_are_winding_honest() {
 /// Cube corner, mixed radii: variable-radius setback caps.
 #[test]
 fn cube_corner_mixed_caps_are_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = pick_vertex_with_valence(&brep, 3).unwrap();
     let edges = incident_edges(&brep, vertex);
     let (out, _) = fillet_corner_full(&brep, &edges, &[0.2, 0.3, 0.25], true, false);
@@ -75,7 +70,7 @@ fn cube_corner_mixed_caps_are_winding_honest() {
 /// Square pyramid apex (N=4): direct-apex partition cap family.
 #[test]
 fn pyramid4_apex_caps_are_winding_honest() {
-    let brep = BRep::square_pyramid(1.0, 0.8, tol()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let vertex = pick_vertex_with_valence(&brep, 4).unwrap();
     let edges = incident_edges(&brep, vertex);
     let (out, _) = fillet_corner_full(&brep, &edges, &[0.15; 4], true, false);
@@ -85,7 +80,7 @@ fn pyramid4_apex_caps_are_winding_honest() {
 /// Pentagonal pyramid apex (N=5): KP20 polar cap family.
 #[test]
 fn pentagon5_apex_caps_are_winding_honest() {
-    let brep = BRep::n_gonal_pyramid(5, 0.6, 0.8, tol()).unwrap();
+    let brep = BRep::n_gonal_pyramid(5, 0.6, 0.8).unwrap();
     let vertex = pick_vertex_with_valence(&brep, 5).unwrap();
     let edges = incident_edges(&brep, vertex);
     let (out, _) = fillet_corner_full(&brep, &edges, &[0.1; 5], true, true);
@@ -95,20 +90,20 @@ fn pentagon5_apex_caps_are_winding_honest() {
 /// Single open-edge fillet: terminal strip-end treatment authors.
 #[test]
 fn single_edge_open_strip_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let specs = [FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.2),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "single_edge_open_strip");
 }
 
 /// Closed-rim fillet on a cylinder top edge: closed-annulus author.
 #[test]
 fn cylinder_rim_closed_annulus_is_winding_honest() {
-    let brep = BRep::cylinder(0.5, 1.0, tol()).unwrap();
+    let brep = BRep::cylinder(0.5, 1.0).unwrap();
     // The top rim: the non-seam (non-Line) edge whose vertices sit on
     // the top cap (the constructor authors rim circles as Nurbs).
     let mut rim = None;
@@ -132,7 +127,7 @@ fn cylinder_rim_closed_annulus_is_winding_honest() {
         edge: rim,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "cylinder_rim_closed_annulus");
 }
 
@@ -141,9 +136,9 @@ fn cylinder_rim_closed_annulus_is_winding_honest() {
 /// template author) plus the sphere/cylinder vertex-blend authors.
 #[test]
 fn blend_on_blend_chain_is_winding_honest() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = pick_vertex_with_valence(&cube, 3).unwrap();
-    let blended = vertex_blend_3d(&cube, vertex, 0.3, &FilletOptions::default(), tol(), None)
+    let blended = vertex_blend_3d(&cube, vertex, 0.3, &FilletOptions::default(), None)
         .unwrap()
         .brep;
     assert_honest(&blended, "vertex_blend_3d");
@@ -178,6 +173,6 @@ fn blend_on_blend_chain_is_winding_honest() {
         edge,
         radius: FilletRadius::Constant(0.02),
     }];
-    let result = fillet_edges(&blended, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&blended, &specs, &FilletOptions::default(), None).unwrap();
     assert_honest(&result.brep, "blend_on_blend_chain");
 }

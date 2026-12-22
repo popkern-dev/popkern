@@ -4,7 +4,6 @@
 //! topology paths; torn-mesh serves are a measured failure class).
 
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_sweep::{SweepOptions, SweepProfile, sweep};
 
 fn square_wire(h: f64) -> NurbsCurve {
@@ -37,14 +36,8 @@ fn z_path(length: f64) -> NurbsCurve {
 #[test]
 fn square_tube_sweep_meshes_watertight_with_exact_volume() {
     let profile = SweepProfile::MultiWire(vec![square_wire(2.0), square_wire(1.0)]);
-    let result = sweep(
-        &profile,
-        &z_path(5.0),
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("multi-wire sweep");
+    let result =
+        sweep(&profile, &z_path(5.0), &SweepOptions::default(), None).expect("multi-wire sweep");
     let brep = &result.brep;
     brep.validate().expect("valid tube");
 
@@ -145,14 +138,8 @@ fn face_profile_with_hole_sweeps_valid() {
         brep: Box::new(brep.clone()),
         face,
     };
-    let result = sweep(
-        &profile,
-        &z_path(3.0),
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("face-with-hole sweep");
+    let result = sweep(&profile, &z_path(3.0), &SweepOptions::default(), None)
+        .expect("face-with-hole sweep");
     result.brep.validate().expect("valid swept ring solid");
 }
 
@@ -186,14 +173,8 @@ fn face_profile_with_circular_hole_sweeps_valid() {
         brep: Box::new(brep.clone()),
         face,
     };
-    let result = sweep(
-        &profile,
-        &z_path(3.0),
-        &SweepOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("circular-hole face sweep");
+    let result = sweep(&profile, &z_path(3.0), &SweepOptions::default(), None)
+        .expect("circular-hole face sweep");
     let out = &result.brep;
     out.validate().expect("valid swept ring solid");
     // The hole wall must be curved (a recognized cylinder or a NURBS

@@ -147,7 +147,6 @@ fn a_straight_nurbs_is_a_segment() {
 /// of their surfaces.
 #[test]
 fn whole_surface_boxes_hold_their_surfaces() {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let turn = Transform3::rotation_around_axis(
         Point3::new(1.0, -2.0, 0.5),
         Vec3::new(0.4, 1.0, -0.7),
@@ -155,8 +154,8 @@ fn whole_surface_boxes_hold_their_surfaces() {
     )
     .expect("axis");
     for body in [
-        BRep::torus(5.0, 1.5, tol).expect("torus"),
-        BRep::sphere(3.0, tol).expect("ball"),
+        BRep::torus(5.0, 1.5).expect("torus"),
+        BRep::sphere(3.0).expect("ball"),
     ] {
         let body = body.transform(&turn).expect("turn");
         for f in body.faces.keys() {
@@ -201,17 +200,15 @@ fn side_by_side(parts: &[BRep]) -> BRep {
 }
 
 fn prism_z(profile: &[(f64, f64)], z0: f64, height: f64) -> BRep {
-    let tol = popkern_core::tolerance::Tolerance::default();
     let points: Vec<Point3> = profile
         .iter()
         .map(|&(x, y)| Point3::new(x, y, z0))
         .collect();
-    BRep::prism(&points, Vec3::new(0.0, 0.0, 1.0), height, tol).expect("prism")
+    BRep::prism(&points, Vec3::new(0.0, 0.0, 1.0), height).expect("prism")
 }
 
 fn cylinder_at(radius: f64, height: f64, turn: Option<Transform3>, at: Vec3) -> BRep {
-    let tol = popkern_core::tolerance::Tolerance::default();
-    let mut c = BRep::cylinder(radius, height, tol).expect("cylinder");
+    let mut c = BRep::cylinder(radius, height).expect("cylinder");
     if let Some(t) = turn {
         c = c.transform(&t).expect("turn");
     }

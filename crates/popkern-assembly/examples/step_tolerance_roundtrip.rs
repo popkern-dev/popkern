@@ -14,6 +14,7 @@
 //! the entities matched, unmatched and the worst ratio, and exits
 //! nonzero when a ratio passes 2.
 
+use popkern_core::tolerance::Tolerance;
 use std::path::Path;
 
 use popkern_core::geometry::Point3;
@@ -80,7 +81,9 @@ impl Tally {
 }
 
 fn compare(first: &BRep, second: &BRep, tally: &mut Tally) {
-    let reach = first.tolerance.linear().max(second.tolerance.linear());
+    let reach = Tolerance::default()
+        .linear()
+        .max(Tolerance::default().linear());
     let near = |p: &Point3, q: &Point3| p.distance_to(q) <= 10.0 * reach;
     let (v1, e1) = entities(first);
     let (v2, e2) = entities(second);

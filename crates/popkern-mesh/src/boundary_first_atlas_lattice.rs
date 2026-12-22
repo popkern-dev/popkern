@@ -10,6 +10,7 @@
 //! mesh path.
 
 use super::*;
+use popkern_core::tolerance::Tolerance;
 #[path = "boundary_first_atlas_lattice_band.rs"]
 mod band;
 pub(super) use band::mesh_band;
@@ -31,7 +32,7 @@ pub(in crate::boundary_first) fn tessellate_on_atlas_lattice(
     let face = brep.faces.get(face_handle)?;
     let surface_on_face = face.surface.as_ref()?;
     let (surface, orientation) = (&surface_on_face.geometry, surface_on_face.orientation);
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     if !descriptor
         .singular_rows
         .iter()

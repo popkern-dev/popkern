@@ -151,7 +151,7 @@ fn cosmetic_threads_serve_at_the_root_diameter_and_emit() {
                 Some(SurfaceGeometry::Cylinder { radius, .. }) if (radius - d3 / 2.0 * 1e-3).abs() < 1e-12)
         });
         assert!(root, "no root-diameter cylinder");
-        popkern_measure::body_volume(brep, &brep.tolerance).expect("volume")
+        popkern_measure::body_volume(brep).expect("volume")
     };
     // A rod is the root cylinder exactly.
     let mut rod = run(r#"

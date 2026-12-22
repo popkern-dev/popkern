@@ -56,7 +56,6 @@ pub fn save_brep_json(brep: &BRep, path: &Path) -> Result<(), VizError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
 
     #[test]
     fn load_unsupported_extension_is_error() {
@@ -100,7 +99,7 @@ mod tests {
 
     #[test]
     fn save_and_load_roundtrip() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
 
         let dir = std::env::temp_dir();
         let path = dir.join("popkern_loader_test.json");
@@ -117,7 +116,7 @@ mod tests {
 
     #[test]
     fn load_model_json_roundtrip() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let dir = std::env::temp_dir();
         let path = dir.join("popkern_loader_model_test.json");
 
@@ -131,7 +130,7 @@ mod tests {
 
     #[test]
     fn save_brep_json_creates_file() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let dir = std::env::temp_dir();
         let path = dir.join("popkern_save_test.json");
 

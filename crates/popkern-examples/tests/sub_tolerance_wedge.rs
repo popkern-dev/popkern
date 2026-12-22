@@ -16,7 +16,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -25,7 +25,7 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("block")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("block")
 }
 
 #[test]
@@ -51,15 +51,9 @@ fn a_wedge_a_millionth_steep_serves_its_volume() {
             .transform(&tilt)
             .and_then(|b| b.transform(&place))
             .expect("place");
-        match popkern_bool::boolean(
-            popkern_bool::BoolOperation::Intersection,
-            cube,
-            above,
-            tol,
-            None,
-        ) {
+        match popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, cube, above, None) {
             Ok(r) => {
-                let v = popkern_measure::body_volume(&r, &tol).expect("volume");
+                let v = popkern_measure::body_volume(&r).expect("volume");
                 if let Some(first) = r.validate_all().first() {
                     problems.push(format!("{name}: {first}"));
                 } else if (v - want).abs() > 1e-9 + 1e-6 * want {

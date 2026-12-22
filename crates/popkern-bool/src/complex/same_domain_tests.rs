@@ -12,14 +12,14 @@ use popkern_core::topology::BRep;
 
 use crate::BoolOperation;
 
-fn tube_and_d(tol: Tolerance) -> (BRep, BRep) {
-    let outer = BRep::cylinder(1.0, 1.0, tol).expect("outer");
-    let bore = BRep::cylinder(0.9, 1.6, tol)
+fn tube_and_d() -> (BRep, BRep) {
+    let outer = BRep::cylinder(1.0, 1.0).expect("outer");
+    let bore = BRep::cylinder(0.9, 1.6)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("placed");
-    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore, tol, None).expect("tube");
-    let disc = BRep::cylinder(1.0, 1.0, tol)
+    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore, None).expect("tube");
+    let disc = BRep::cylinder(1.0, 1.0)
         .expect("disc")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
         .expect("placed");
@@ -29,16 +29,16 @@ fn tube_and_d(tol: Tolerance) -> (BRep, BRep) {
         Point3::new(2.0, 2.0, -1.0),
         Point3::new(-2.0, 2.0, -1.0),
     ];
-    let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("slab");
+    let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("slab");
     slab.reverse_body_orientation();
-    let d = crate::boolean(BoolOperation::Intersection, disc, slab, tol, None).expect("D");
+    let d = crate::boolean(BoolOperation::Intersection, disc, slab, None).expect("D");
     (tube, d)
 }
 
 #[test]
 fn a_seam_split_copy_joins_its_coincident_partner() {
     let tol = Tolerance::default();
-    let (tube, d) = tube_and_d(tol);
+    let (tube, d) = tube_and_d();
     // (point, in tube, in D)
     let probes = [
         (Point3::new(0.0, 0.95, 0.25), true, true),
@@ -72,8 +72,8 @@ fn a_seam_split_copy_joins_its_coincident_partner() {
                     BoolOperation::Intersection => in_a && in_b,
                     BoolOperation::Subtraction => in_a && !in_b,
                 };
-                let got = crate::classify::point_in_solid_final(&p, &body, &boxes, &tol)
-                    .expect("classifies");
+                let got =
+                    crate::classify::point_in_solid_final(&p, &body, &boxes).expect("classifies");
                 assert_eq!(
                     got == crate::PointClassification::Inside,
                     want,
@@ -100,19 +100,19 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
         Point3::new(5.0, 5.0, 0.0),
         Point3::new(-5.0, 5.0, 0.0),
     ];
-    let plate = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.0, tol).expect("plate");
-    let bore = BRep::cylinder(4.5, 3.0, tol)
+    let plate = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("plate");
+    let bore = BRep::cylinder(4.5, 3.0)
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, tol, None).expect("ring");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, None).expect("ring");
     let foot = [
         Point3::new(4.0, -0.5, 0.0),
         Point3::new(4.8, -0.5, 0.0),
         Point3::new(4.8, 0.5, 0.0),
         Point3::new(4.0, 0.5, 0.0),
     ];
-    let block = BRep::prism(&foot, Vec3::new(0.0, 0.0, 1.0), 1.0, tol).expect("block");
+    let block = BRep::prism(&foot, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("block");
     // (point, in block, in plate): the block inside the hole, the
     // block over the plate, the plate beside the block.
     let probes = [
@@ -149,8 +149,8 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
                     BoolOperation::Intersection => in_a && in_b,
                     BoolOperation::Subtraction => in_a && !in_b,
                 };
-                let got = crate::classify::point_in_solid_final(&p, &body, &boxes, &tol)
-                    .expect("classifies");
+                let got =
+                    crate::classify::point_in_solid_final(&p, &body, &boxes).expect("classifies");
                 assert_eq!(
                     got == crate::PointClassification::Inside,
                     want,

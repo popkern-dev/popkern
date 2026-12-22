@@ -6,7 +6,7 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_sketch::{AnalyticProfile, PathSegment, ProfileShape, SketchPlane, Tolerance};
+use popkern_sketch::{AnalyticProfile, PathSegment, ProfileShape, SketchPlane};
 use popkern_sweep::{SweepOptions, SweepProfile, sweep};
 
 fn z_path(z0: f64, z1: f64) -> NurbsCurve {
@@ -41,7 +41,6 @@ fn circle_wire_sweeps_to_a_true_cylinder() {
         &SweepProfile::Wire(wire),
         &z_path(0.0, 0.5),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("circle sweeps");
@@ -81,7 +80,6 @@ fn mixed_path_wire_sweeps_to_true_cylinder_wall() {
         &SweepProfile::Wire(wire),
         &z_path(0.0, 20.0),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("mixed sweep");
@@ -110,9 +108,7 @@ fn circle_face_extrudes_to_the_same_cylinder_as_the_wire() {
         shape: ProfileShape::Circle { radius: 0.25 },
         center: [1.0, 0.0],
     };
-    let result = profile
-        .to_brep(SketchPlane::xy(), Tolerance::default(), None)
-        .unwrap();
+    let result = profile.to_brep(SketchPlane::xy(), None).unwrap();
     let mut b = result.brep;
     b.extrude(result.regions[0].face, Vec3::new(0.0, 0.0, 1.0), 0.5, None)
         .unwrap();

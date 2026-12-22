@@ -69,7 +69,7 @@ pub fn resolve_name(name: &EntityName, brep: &BRep) -> Resolution {
         0 => {
             // Try geometric fallback if criteria are available.
             if let Some(criteria) = brep.name_pool.get_criteria(name_id) {
-                resolve_with_criteria(criteria, brep, &brep.tolerance)
+                resolve_with_criteria(criteria, brep, &Tolerance::default())
             } else {
                 Resolution::NotFound
             }
@@ -337,7 +337,7 @@ mod tests {
 
     #[test]
     fn resolve_named_vertex_exact() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let mut brep = BRep::unit_cube().expect("cube");
         let vh = brep.vertices.keys().next().expect("vertex");
         let name = make_name(1, RoleCategory::Generated, 0);
         let criteria = capture_vertex(&brep, vh).map(GeometricCriteria::Vertex);
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn resolve_named_face_exact() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let mut brep = BRep::unit_cube().expect("cube");
         let fh = brep.faces.keys().next().expect("face");
         let name = make_name(1, RoleCategory::Generated, 1);
         let criteria = capture_face(&brep, fh).map(GeometricCriteria::Face);
@@ -367,7 +367,7 @@ mod tests {
         // as ancestor (blend/boolean/shell naming): the original name
         // resolves to the successor without geometric fallback, and two
         // successors resolve as a split.
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let mut brep = BRep::unit_cube().expect("cube");
         let faces: Vec<FaceHandle> = brep.faces.keys().collect();
         let original = make_name(1, RoleCategory::Generated, 0);
         let original_id = brep.name_pool.intern(original.clone(), None);
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn resolve_unknown_name_not_found() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let brep = BRep::unit_cube().expect("cube");
         let name = make_name(99, RoleCategory::Cap, 0);
         let resolution = resolve_name(&name, &brep);
         assert!(matches!(resolution, Resolution::NotFound));
@@ -412,7 +412,7 @@ mod tests {
 
     #[test]
     fn resolve_split_two_entities_same_name() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let mut brep = BRep::unit_cube().expect("cube");
         let name = make_name(1, RoleCategory::Generated, 0);
         let nid = brep.name_pool.intern(name.clone(), None);
 
@@ -433,7 +433,7 @@ mod tests {
 
     #[test]
     fn resolve_face_geometric_fallback() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let mut brep = BRep::unit_cube().expect("cube");
         let fh = brep.faces.keys().next().expect("face");
 
         // Capture criteria, then name the face.
@@ -457,12 +457,12 @@ mod tests {
 
     #[test]
     fn resolve_vertex_by_criteria_finds_by_position() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let brep = BRep::unit_cube().expect("cube");
         let vh = brep.vertices.keys().next().expect("vertex");
         let vc = capture_vertex(&brep, vh).expect("vertex criteria");
 
         let resolution =
-            resolve_with_criteria(&GeometricCriteria::Vertex(vc), &brep, &brep.tolerance);
+            resolve_with_criteria(&GeometricCriteria::Vertex(vc), &brep, &Tolerance::default());
         assert!(matches!(
             resolution,
             Resolution::Exact(ResolvedEntity::Vertex(_))
@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn resolve_edge_by_criteria_finds_edge() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+        let brep = BRep::unit_cube().expect("cube");
         let eh = brep
             .edges
             .iter()
@@ -481,7 +481,7 @@ mod tests {
         let ec = capture_edge(&brep, eh).expect("edge criteria");
 
         let resolution =
-            resolve_with_criteria(&GeometricCriteria::Edge(ec), &brep, &brep.tolerance);
+            resolve_with_criteria(&GeometricCriteria::Edge(ec), &brep, &Tolerance::default());
         // Should find at least one matching edge (several cube edges
         // share the same geometric profile, so Split is acceptable too).
         assert!(!matches!(resolution, Resolution::NotFound));

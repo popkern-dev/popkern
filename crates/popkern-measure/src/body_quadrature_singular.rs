@@ -23,6 +23,7 @@ use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::chart::ops::{
     SINGULAR_EXACT, SINGULAR_RESOLVED, corner_on_singular_row, row_resolutions,
 };
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// A face's singular-row context: its loops' vertices, and per singular row of
@@ -57,7 +58,7 @@ fn face_vertices(brep: &BRep, face: FaceHandle) -> Vec<FaceVertex> {
     let Some(data) = brep.faces.get(face) else {
         return Vec::new();
     };
-    let linear = brep.tolerance.linear();
+    let linear = Tolerance::default().linear();
     let mut out = Vec::new();
     for &lp in std::iter::once(&data.outer_loop).chain(&data.inner_loops) {
         let Some(start) = brep.loops.get(lp).map(|l| l.half_edge) else {

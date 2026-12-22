@@ -3,7 +3,6 @@
 use crate::geometry::Point3;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn line(u0: f64, v0: f64, u1: f64, v1: f64) -> crate::geometry::pcurve::Pcurve {
@@ -20,7 +19,7 @@ fn line(u0: f64, v0: f64, u1: f64, v1: f64) -> crate::geometry::pcurve::Pcurve {
 /// the base circle, the lateral pcurves laid for it, the cap chart
 /// (x, y) — both base uses ran the rim backwards.
 fn pre_pk881_cone() -> BRep {
-    let mut cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut cone = BRep::cone(1.0, 2.0).unwrap();
     let tau = std::f64::consts::TAU;
     let h = 2.0;
     let base = cone
@@ -65,7 +64,7 @@ fn lateral_verdict(cone: &BRep) -> (Option<bool>, &'static str) {
 
 #[test]
 fn the_pole_side_witness_reads_the_cone_lateral() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     assert_eq!(
         lateral_verdict(&cone),
         (Some(true), "singular-side-witness")
@@ -98,7 +97,7 @@ fn the_left_step_decides_only_across_v() {
         radius: 1.0,
         axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
     };
-    let body = BRep::new(Tolerance::default());
+    let body = BRep::new();
     let chord = |a: Point3, b: Point3| CurveGeometry::Line {
         origin: a,
         direction: b - a,

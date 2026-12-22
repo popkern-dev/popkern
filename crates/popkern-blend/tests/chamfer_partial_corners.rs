@@ -31,7 +31,6 @@ use chamfer_fixtures::*;
 use popkern_blend::{ChamferKind, ChamferOptions, ChamferSpec, chamfer_edges};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
@@ -68,15 +67,9 @@ fn pocket_rim_edge_two_distance_reflex_ends() {
             dist_2: 0.2,
         },
     };
-    let out = chamfer_edges(
-        &body,
-        &[spec],
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("serves")
-    .brep;
+    let out = chamfer_edges(&body, &[spec], &ChamferOptions::default(), None)
+        .expect("serves")
+        .brep;
     assert_exact("pocket rim two-distance", &out, 3.5 - 0.5 * 0.1 * 0.2);
 }
 
@@ -197,13 +190,7 @@ fn slanted_ramp_top_edges_non_concurrent() {
         p(1.6, 0.0, 1.0),
         p(0.4, 0.0, 1.0),
     ];
-    let ramp = BRep::prism(
-        &section,
-        Vec3::new(0.0, -1.0, 0.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .expect("ramp");
+    let ramp = BRep::prism(&section, Vec3::new(0.0, -1.0, 0.0), 1.0).expect("ramp");
     for edges in [
         [
             (p(0.4, 0.0, 1.0), p(1.6, 0.0, 1.0)),

@@ -32,8 +32,8 @@ fn main() {
 }
 
 fn run() -> Result<(), String> {
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).map_err(|e| format!("pyramid: {e}"))?;
+    let _tol = Tolerance::default();
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).map_err(|e| format!("pyramid: {e}"))?;
 
     let apex = pyramid
         .vertices
@@ -85,7 +85,7 @@ fn run() -> Result<(), String> {
 
     // The production pipeline: G² edge fillets + the KP20 setback
     // vertex blend (on by default for eligible apexes).
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None)
+    let result = fillet_edges(&pyramid, &specs, &options, None)
         .map_err(|e| format!("fillet_edges: {e:?}"))?;
     let brep = &result.brep;
     brep.validate()

@@ -6,7 +6,6 @@
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{AnalyticProfile, ProfileShape, SketchPlane};
 
@@ -18,16 +17,12 @@ type Teeth = [(f64, f64)];
 const TOOTH: f64 = 3.0;
 const PLATE: f64 = 15.0;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn extrude(shape: ProfileShape<f64>, plane: SketchPlane, depth: f64) -> BRep {
     let sheet = AnalyticProfile {
         shape,
         center: [0.0, 0.0],
     }
-    .to_brep(plane, tol(), None)
+    .to_brep(plane, None)
     .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;
@@ -119,7 +114,7 @@ fn a_pin_through_several_disjoint_teeth_unions_watertight() {
     ];
     for (teeth, z0, z1) in cases {
         let label = format!("{} teeth, pin z [{z0}, {z1}]", teeth.len());
-        let result = boolean(BoolOperation::Union, comb(teeth), pin(z0, z1), tol(), None)
+        let result = boolean(BoolOperation::Union, comb(teeth), pin(z0, z1), None)
             .unwrap_or_else(|e| panic!("{label}: {e}"));
         result
             .validate()

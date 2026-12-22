@@ -6,16 +6,11 @@
 //! `docs/architecture/blend-blend-intersection-trimming.md`.
 
 use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 #[path = "support/mesh_gauges.rs"]
 mod mesh_gauges;
 use mesh_gauges::welded_open_edges;
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Two cube edges sharing exactly one vertex.
 fn adjacent_edge_pair(brep: &BRep) -> (EdgeHandle, EdgeHandle) {
@@ -42,7 +37,7 @@ fn adjacent_edge_pair(brep: &BRep) -> (EdgeHandle, EdgeHandle) {
 }
 
 fn pair_result(r1: f64, r2: f64) -> BlendResult {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let (e1, e2) = adjacent_edge_pair(&brep);
     fillet_edges(
         &brep,
@@ -57,7 +52,6 @@ fn pair_result(r1: f64, r2: f64) -> BlendResult {
             },
         ],
         &FilletOptions::default(),
-        default_tol(),
         None,
     )
     .expect("adjacent pair completes")

@@ -4,6 +4,7 @@
 //! body recording `Feature::Primitive`. Lengths bind in the model unit,
 //! angles in degrees, so every dimension is a parameter.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_history::feature::Feature;
 use popkern_history::feature_primitive::{PrimitiveDesc, PrimitiveFrame, PrimitiveShape};
 use popkern_history::parameter::ParameterId;
@@ -95,7 +96,7 @@ impl Model {
         let feature = Feature::Primitive(PrimitiveDesc { shape, frame });
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             label,
             None,

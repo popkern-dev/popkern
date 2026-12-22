@@ -20,7 +20,7 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn full_naming_lifecycle() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
 
     let op = OperationId(1);
     let mut ctx = TrackingContext::new(op);
@@ -69,7 +69,7 @@ fn full_naming_lifecycle() {
 
 #[test]
 fn zero_overhead_no_naming() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
 
     // All name fields should be None.
     for (_, vertex) in &cube.vertices {
@@ -92,7 +92,7 @@ fn zero_overhead_no_naming() {
 
 #[test]
 fn serialization_round_trip() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
 
     // Name all faces.
     let op = OperationId(10);
@@ -137,8 +137,8 @@ fn serialization_round_trip() {
 
 #[test]
 fn merge_pools() {
-    let mut cube_a = BRep::unit_cube(Tolerance::default()).expect("cube A");
-    let mut cube_b = BRep::unit_cube(Tolerance::default()).expect("cube B");
+    let mut cube_a = BRep::unit_cube().expect("cube A");
+    let mut cube_b = BRep::unit_cube().expect("cube B");
 
     // Name faces in cube A with op 1.
     let op_a = OperationId(1);
@@ -212,7 +212,7 @@ fn merge_pools() {
 
 #[test]
 fn compact_removes_dead_names() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
 
     // Name all 6 faces.
     let op = OperationId(5);
@@ -277,7 +277,7 @@ fn compact_removes_dead_names() {
 
 #[test]
 fn geometric_fallback_finds_face_after_pool_clear() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let fh = cube.faces.keys().next().expect("face");
 
     // Capture criteria before anything else.
@@ -302,7 +302,8 @@ fn geometric_fallback_finds_face_after_pool_clear() {
     cube.faces[fh].name = None;
 
     // Use resolve_with_criteria directly — no pool lookup needed.
-    let resolution = resolve_with_criteria(&GeometricCriteria::Face(fc), &cube, &cube.tolerance);
+    let resolution =
+        resolve_with_criteria(&GeometricCriteria::Face(fc), &cube, &Tolerance::default());
     assert!(
         matches!(resolution, Resolution::Exact(ResolvedEntity::Face(_))),
         "geometric fallback should find the face, got {:?}",
@@ -312,12 +313,13 @@ fn geometric_fallback_finds_face_after_pool_clear() {
 
 #[test]
 fn geometric_fallback_finds_vertex_by_position() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vh = cube.vertices.keys().next().expect("vertex");
 
     let vc = capture_vertex(&cube, vh).expect("vertex criteria");
 
-    let resolution = resolve_with_criteria(&GeometricCriteria::Vertex(vc), &cube, &cube.tolerance);
+    let resolution =
+        resolve_with_criteria(&GeometricCriteria::Vertex(vc), &cube, &Tolerance::default());
     assert!(
         matches!(resolution, Resolution::Exact(ResolvedEntity::Vertex(_))),
         "geometric fallback should find vertex by position, got {:?}",

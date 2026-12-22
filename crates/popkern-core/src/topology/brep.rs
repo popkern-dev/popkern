@@ -35,8 +35,6 @@ pub struct BRep {
     pub regions: SlotMap<RegionHandle, Region>,
     /// The one unbounded void region, outside everything.
     pub outside: RegionHandle,
-    /// Geometric tolerance for this model.
-    pub tolerance: Tolerance,
     /// Pool of stable topological names for entities in this model.
     #[serde(default)]
     pub name_pool: NamePool,
@@ -97,14 +95,24 @@ pub struct BRep {
     pub(crate) kept_check: Option<Box<crate::validation::report::KeptReport>>,
 }
 
+impl Default for BRep {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BRep {
-    pub(super) fn default_max_imprecision() -> f64 {
+    /// The ceiling a new body's stamps may reach before it is reported
+    /// imprecise: a hundred resolutions.
+    pub fn default_max_imprecision() -> f64 {
         Tolerance::default().linear() * 100.0
     }
 
-    /// Create a new empty BRep with the given tolerance.
-    pub fn new(tolerance: Tolerance) -> Self {
-        let max_imprecision = tolerance.linear() * 100.0;
+    /// Create a new empty BRep. A body has no resolution of its own:
+    /// it is modelled at the kernel's (`crate::resolution::linear()`,
+    /// FD3), its sloppiness only in its entities' stamps.
+    pub fn new() -> Self {
+        let max_imprecision = Self::default_max_imprecision();
         let mut regions = SlotMap::with_key();
         let outside = regions.insert(Region {
             kind: RegionKind::Void,
@@ -119,7 +127,6 @@ impl BRep {
             shells: SlotMap::with_key(),
             regions,
             outside,
-            tolerance,
             name_pool: NamePool::new(),
             operation_labels: OperationLabels::default(),
             max_imprecision,
@@ -356,17 +363,21 @@ impl BRep {
     pub fn vertex_tolerance(&self, vh: VertexHandle) -> f64 {
         self.vertices[vh]
             .tolerance
-            .unwrap_or(self.tolerance.linear())
+            .unwrap_or(Tolerance::default().linear())
     }
 
     /// Get the effective tolerance for an edge (entity-level or BRep default).
     pub fn edge_tolerance(&self, eh: EdgeHandle) -> f64 {
-        self.edges[eh].tolerance.unwrap_or(self.tolerance.linear())
+        self.edges[eh]
+            .tolerance
+            .unwrap_or(Tolerance::default().linear())
     }
 
     /// Get the effective tolerance for a face (entity-level or BRep default).
     pub fn face_tolerance(&self, fh: FaceHandle) -> f64 {
-        self.faces[fh].tolerance.unwrap_or(self.tolerance.linear())
+        self.faces[fh]
+            .tolerance
+            .unwrap_or(Tolerance::default().linear())
     }
 
     /// Enable degradation tracking.

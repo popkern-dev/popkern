@@ -18,6 +18,7 @@
 //! Part boundaries and in corpus CI. See
 //! docs/architecture/region-scoped-validation.md.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeSet;
 
 use crate::error::ValidationError;
@@ -86,7 +87,7 @@ impl BRep {
     ) -> Result<(), ValidationError> {
         use crate::geometry::surface::SurfaceGeometry;
 
-        let tol_linear = self.tolerance.linear_at_least(1e-6);
+        let tol_linear = Tolerance::default().linear_at_least(1e-6);
         let mut seen = BTreeSet::new();
         for &fh in faces {
             if !seen.insert(fh) {

@@ -8,12 +8,11 @@
 //! The plain cylinder carries the whole structure: a periodic wall
 //! loop with two full-period rims, each shared with a planar cap.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 use popkern_core::validation::CanonicalForwardState;
 
 fn cylinder() -> BRep {
-    BRep::cylinder(2.0, 3.0, Tolerance::default()).expect("cylinder")
+    BRep::cylinder(2.0, 3.0).expect("cylinder")
 }
 
 fn wall(b: &BRep) -> FaceHandle {

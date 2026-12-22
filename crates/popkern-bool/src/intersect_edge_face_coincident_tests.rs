@@ -24,7 +24,6 @@ fn sketch_rod() -> BRep {
             v_axis: Vec3::new(-1.0, 0.0, 0.0),
             normal: Vec3::new(0.0, 0.0, 1.0),
         },
-        Tolerance::default(),
         None,
     )
     .expect("sheet");
@@ -52,13 +51,7 @@ fn reversed_rim_arcs_are_crossed_where_a_slab_cuts_them() {
         Point3::new(1.0, 10.0, 10.0),
         Point3::new(-1.0, 10.0, 10.0),
     ];
-    let slab = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        10.0,
-        Tolerance::default(),
-    )
-    .expect("slab");
+    let slab = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 10.0).expect("slab");
     let tol = Tolerance::default();
     let hits = detect_edge_face_intersections(
         &rod,

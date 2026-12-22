@@ -29,6 +29,16 @@ pub enum RegionDefect {
 /// Errors from geometric/topological validation checks.
 #[derive(Debug, Clone, Error)]
 pub enum ValidationError {
+    /// The body reaches past the size box, where doubles no longer hold
+    /// the kernel's resolution.
+    #[error(
+        "the body reaches past the kernel's size box, {} m either side of the origin: its extent is {:?} to {:?}",
+        crate::resolution::size_box_half(), .extent.min, .extent.max
+    )]
+    OutsideSizeBox {
+        /// The body's extent.
+        extent: crate::geometry::intersection::surface_subdivision::Aabb,
+    },
     /// A topology entity references another that no longer exists or
     /// does not own it (loop→face, half-edge→loop).
     #[error("dangling topology reference: {what}")]

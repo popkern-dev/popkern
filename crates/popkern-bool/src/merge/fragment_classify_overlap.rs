@@ -4,6 +4,7 @@
 //! Split out of `fragment_classify.rs` to keep the parent under the
 //! 500-line structural cap.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::fragment_sample::compute_centroid;
@@ -110,5 +111,5 @@ fn point_in_face_plane(
     };
     let d = point - *origin;
     let uv = Point3::new(d.dot(u_axis), d.dot(v_axis), 0.0);
-    crate::split_inner_loop::point_inside_face_uv(brep, face, uv, &brep.tolerance)
+    crate::split_inner_loop::point_inside_face_uv(brep, face, uv, &Tolerance::default())
 }

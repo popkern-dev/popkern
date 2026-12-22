@@ -28,12 +28,7 @@ use popkern_blend::fillet_surface::build_fillet_surface;
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ===========================================================================
 // §11.1 analytic fast paths vs NURBS sweep (the §18 load-bearing ratio)
@@ -122,19 +117,19 @@ fn bench_plane_plane_analytic_vs_nurbs(c: &mut Criterion) {
 // ===========================================================================
 
 fn bench_single_edge_cube_fillet(c: &mut Criterion) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
     c.bench_function("§18 single-edge cube fillet", |b| {
-        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).ok())
+        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), None).ok())
     });
 }
 
 fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
@@ -144,7 +139,7 @@ fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
         })
         .collect();
     c.bench_function("§18 12-edge cube fillet (full pipeline)", |b| {
-        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).ok())
+        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), None).ok())
     });
 }
 
@@ -162,7 +157,7 @@ fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
 // loudly if either op ever stops serving.
 
 fn bench_cylinder_base_fillet(c: &mut Criterion) {
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).expect("cylinder BRep should build");
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder BRep should build");
     // Pick an edge with distinct adjacent faces (a base circle).
     let chosen = cyl
         .edges
@@ -181,14 +176,14 @@ fn bench_cylinder_base_fillet(c: &mut Criterion) {
     }];
     c.bench_function("§18 cylinder base fillet (curved support)", |b| {
         b.iter(|| {
-            fillet_edges(&cyl, &specs, &FilletOptions::default(), tol(), None)
+            fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
                 .expect("cylinder base fillet must keep serving")
         })
     });
 }
 
 fn bench_cone_base_fillet(c: &mut Criterion) {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone BRep should build");
+    let cone = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let chosen = cone
         .edges
         .keys()
@@ -206,7 +201,7 @@ fn bench_cone_base_fillet(c: &mut Criterion) {
     }];
     c.bench_function("§18 cone base fillet (walker path)", |b| {
         b.iter(|| {
-            fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None)
+            fillet_edges(&cone, &specs, &FilletOptions::default(), None)
                 .expect("cone base fillet must keep serving (PK-264)")
         })
     });

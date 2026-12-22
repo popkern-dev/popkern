@@ -45,8 +45,12 @@ pub(super) fn row_in_face_by_parity(
     let coordinate_of =
         |uv: (f64, f64), p: &Point3| cut.coordinate(surface.closest_point(p).unwrap_or(uv));
     let in_band = |c: f64| (c - cut.cap.at) * cut.toward_band > cut.eps;
-    // The reference: the longest ring segment in the band (a
-    // well-conditioned left side), offset a thousandth of its length; a
+    // The reference: the ring segment longest in space in the band (a
+    // well-conditioned left side), offset a thousandth of its chart
+    // length; a segment beside a pole is long in the chart alone (a rim
+    // passing 1e-5 from the pole turned 2 rad in 1e-5: offset by a
+    // thousandth of that, the reference stepped over the next segment and
+    // the far pole's row read as in the face); a
     // ring wholly inside the cap has none there, and its longest segment
     // in the cap serves (the path from it to the row runs away from the
     // pole, so parity reads the same).
@@ -60,15 +64,20 @@ pub(super) fn row_in_face_by_parity(
                 // its left the wrong pole).
                 let (a, b) = (uv[i], along_step(cut, uv[i], uv[(i + 1) % n]));
                 let len = (b.0 - a.0).phypot(b.1 - a.1);
+                let in_space = pos[i].distance_to(&pos[(i + 1) % n]);
                 if len > 0.0
-                    && best.is_none_or(|(_, l)| len > l)
+                    && in_space > 0.0
+                    && best.is_none_or(|(_, l)| in_space > l)
                     && admits(coordinate_of(a, &pos[i]))
                     && admits(coordinate_of(b, &pos[(i + 1) % n]))
                 {
                     let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
                     let side = if orientation { 1.0 } else { -1.0 };
                     let left = (-(b.1 - a.1) / len * side, (b.0 - a.0) / len * side);
-                    best = Some(((m.0 + 1e-3 * len * left.0, m.1 + 1e-3 * len * left.1), len));
+                    best = Some((
+                        (m.0 + 1e-3 * len * left.0, m.1 + 1e-3 * len * left.1),
+                        in_space,
+                    ));
                 }
             }
         }

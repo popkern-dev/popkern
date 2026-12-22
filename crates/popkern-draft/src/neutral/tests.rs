@@ -8,7 +8,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn plane_neutral_on_cube_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let nl = compute_neutral_line(
         &brep,
@@ -25,7 +25,7 @@ fn plane_neutral_on_cube_face() {
 
 #[test]
 fn auto_neutral_on_cube_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let nl = compute_neutral_line(
         &brep,
@@ -39,7 +39,7 @@ fn auto_neutral_on_cube_face() {
 
 #[test]
 fn edge_neutral_on_cube_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let face_data = &brep.faces[face];
     let outer_loop = &brep.loops[face_data.outer_loop];
@@ -60,7 +60,7 @@ fn edge_neutral_on_cube_face() {
 
 #[test]
 fn invalid_edge_handle_returns_error() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let nl = compute_neutral_line(
         &brep,
@@ -76,7 +76,7 @@ fn invalid_edge_handle_returns_error() {
 fn plane_neutral_parallel_to_face_returns_error() {
     // For a cube's Z-normal face, a neutral plane also with Z normal is parallel →
     // the cross product is zero → InvalidNeutral error.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Find the face whose surface normal is Z (top or bottom face).
     use popkern_core::geometry::surface::SurfaceEval;
@@ -109,7 +109,7 @@ fn plane_neutral_parallel_to_face_returns_error() {
 
 #[test]
 fn edge_neutral_edge_not_on_face_returns_error() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut face_iter = brep.faces.keys();
     let face_a = face_iter.next().unwrap();
     let face_b = face_iter.next().unwrap();
@@ -155,7 +155,7 @@ fn auto_neutral_with_pull_parallel_to_face_normal_uses_edge_fallback() {
     // Find a Z-normal cube face, then pull in Z direction.
     // The neutral plane (Z-normal through centroid) is parallel to the face
     // → compute_plane_neutral fails → auto falls back to find_best_edge_neutral.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     use popkern_core::geometry::surface::SurfaceEval;
     let z_face = brep.faces.iter().find(|(_, fd)| {
         fd.surface.as_ref().is_some_and(|sof| {
@@ -182,7 +182,7 @@ fn auto_neutral_with_pull_parallel_to_face_normal_uses_edge_fallback() {
 #[test]
 fn plane_neutral_succeeds_for_side_face() {
     // A side face (X-normal) with a Z-normal neutral plane should intersect.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     use popkern_core::geometry::surface::SurfaceEval;
     let x_face = brep.faces.iter().find(|(_, fd)| {
         fd.surface.as_ref().is_some_and(|sof| {
@@ -212,7 +212,7 @@ fn plane_neutral_succeeds_for_side_face() {
 
 #[test]
 fn edge_neutral_direction_is_unit() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let face_data = &brep.faces[face];
     let outer_loop = &brep.loops[face_data.outer_loop];

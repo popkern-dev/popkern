@@ -3,7 +3,6 @@
 use std::f64::consts::PI;
 use std::time::Instant;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::HingeError;
@@ -13,7 +12,7 @@ use crate::living::{LivingHingeParams, LivingHingeStyle, living_hinge};
 const VOLUME_REL_TOL: f64 = 1.0e-3;
 
 fn build(p: &LivingHingeParams) -> BRep {
-    let body = living_hinge(p, Tolerance::default()).unwrap_or_else(|e| panic!("{p:?}: {e}"));
+    let body = living_hinge(p).unwrap_or_else(|e| panic!("{p:?}: {e}"));
     let mesh = popkern_mesh::tessellate(&body, &popkern_mesh::TessellationOptions::display())
         .expect("mesh");
     assert_eq!(
@@ -25,7 +24,7 @@ fn build(p: &LivingHingeParams) -> BRep {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 /// Profile area × length: panels and the zone at full thickness, minus
@@ -126,10 +125,10 @@ fn two_hundred_slots_build_in_one_extrusion() {
         let (mut s, mut l) = (f64::MAX, f64::MAX);
         for _ in 0..3 {
             let start = Instant::now();
-            living_hinge(&p50, Tolerance::default()).expect("50 slots");
+            living_hinge(&p50).expect("50 slots");
             s = s.min(start.elapsed().as_secs_f64());
             let start = Instant::now();
-            body = Some(living_hinge(&p200, Tolerance::default()).expect("200 slots"));
+            body = Some(living_hinge(&p200).expect("200 slots"));
             l = l.min(start.elapsed().as_secs_f64());
         }
         if l / s.max(1e-9) < ratio {
@@ -158,8 +157,8 @@ fn builds_are_deterministic() {
         LivingHingeParams::straight(10.0, 40.0),
         LivingHingeParams::slotted(10.0, 40.0),
     ] {
-        let a = living_hinge(&p, Tolerance::default()).expect("a");
-        let b = living_hinge(&p, Tolerance::default()).expect("b");
+        let a = living_hinge(&p).expect("a");
+        let b = living_hinge(&p).expect("b");
         let pa: Vec<_> = a.vertices.values().map(|v| v.position).collect();
         let pb: Vec<_> = b.vertices.values().map(|v| v.position).collect();
         assert_eq!(pa, pb);
@@ -168,7 +167,7 @@ fn builds_are_deterministic() {
 
 #[test]
 fn declines_name_the_field() {
-    let decline = |p: LivingHingeParams| living_hinge(&p, Tolerance::default()).expect_err("no");
+    let decline = |p: LivingHingeParams| living_hinge(&p).expect_err("no");
     let s = LivingHingeParams::straight(10.0, 40.0);
     assert!(matches!(
         decline(LivingHingeParams {

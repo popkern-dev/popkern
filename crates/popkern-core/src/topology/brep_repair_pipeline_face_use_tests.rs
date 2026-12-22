@@ -1,5 +1,4 @@
 use super::*;
-use crate::tolerance::Tolerance;
 use crate::topology::{
     BRep, BrepRepairActionOutcome, BrepRepairTopologyHandle, BrepSewingOptions,
     analyze_brep_face_use_trim_authority, build_brep_repair_action_artifact,
@@ -75,7 +74,7 @@ fn face_use_options() -> BrepRepairPipelineOptions {
 
 #[test]
 fn pipeline_materializes_face_use_trim_authority_transactionally() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let faces = brep.faces.keys().take(2).collect::<Vec<_>>();
     let reused_loop = brep.faces[faces[0]].outer_loop;
     brep.faces[faces[1]].outer_loop = reused_loop;

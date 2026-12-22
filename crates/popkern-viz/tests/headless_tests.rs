@@ -5,7 +5,6 @@
 
 use std::path::Path;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_viz::commands::{Command, execute_command, run_command_loop};
 use popkern_viz::loader::{load_model, save_brep_json};
@@ -21,7 +20,7 @@ use slotmap::Key;
 
 #[test]
 fn brep_json_roundtrip_preserves_topology() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
 
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_viz_roundtrip_test.json");
@@ -42,7 +41,7 @@ fn brep_json_roundtrip_preserves_topology() {
 
 #[test]
 fn brep_json_roundtrip_through_viz_server() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let original_faces = brep.faces.len();
     let original_edges = brep.edges.len();
     let original_verts = brep.vertices.len();
@@ -72,7 +71,7 @@ fn brep_json_roundtrip_through_viz_server() {
 #[test]
 fn command_protocol_select_and_inspect_via_api() {
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     // Get a real face handle from the loaded BRep to use as the inspect target.
@@ -121,7 +120,7 @@ fn command_protocol_select_and_inspect_via_api() {
 #[test]
 fn command_protocol_validate_valid_cube() {
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     let input = "validate\nquit\n";
@@ -174,7 +173,7 @@ fn load_nonexistent_non_json_graceful_error() {
 #[test]
 fn camera_fit_to_bounds_reasonable_distance() {
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     // After loading, camera should have been fitted to the model
@@ -205,7 +204,7 @@ fn camera_fit_to_bounds_reasonable_distance() {
 #[test]
 fn fit_command_updates_camera() {
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     // Move camera far away
@@ -231,7 +230,7 @@ fn fit_command_updates_camera() {
 #[test]
 fn full_agent_session() {
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     let input = "\
@@ -274,7 +273,7 @@ fn full_agent_session() {
 
 #[test]
 fn software_render_cube_to_png() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let mut camera = popkern_viz::camera::Camera::default_iso();
     camera.aspect = 1.0;
     let tmp = std::env::temp_dir().join("test_sw_cube_integ.png");
@@ -296,7 +295,7 @@ fn software_render_cube_to_png() {
 
 #[test]
 fn software_render_no_wireframe() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = popkern_viz::camera::Camera::default_iso();
     let tmp = std::env::temp_dir().join("test_sw_no_wire.png");
     popkern_viz::headless::render_to_png_software(&brep, &camera, 128, 128, &tmp, false).unwrap();
@@ -315,7 +314,7 @@ fn backend_software_flag_forces_software() {
 
 #[test]
 fn render_to_png_auto_fallback_works() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = popkern_viz::camera::Camera::default_iso();
     let tmp = std::env::temp_dir().join("test_auto_fallback.png");
     popkern_viz::headless::render_to_png(&brep, &camera, 64, 64, &tmp, false).unwrap();
@@ -334,7 +333,7 @@ fn render_to_png_auto_fallback_works() {
 #[test]
 #[ignore = "env: requires a physical GPU adapter — this test deliberately bypasses the CPU fallback to prove the wgpu path; the fallback and software renderer are live-gated by render_to_png_auto_fallback_works and software_render_* in this file"]
 fn headless_render_unit_cube_to_png() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let camera = popkern_viz::camera::Camera::default_iso();
     let dir = std::env::temp_dir();
     let path = dir.join("popkern_headless_test.png");

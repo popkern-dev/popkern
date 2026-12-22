@@ -169,12 +169,11 @@ fn build(
     Ok(tool)
 }
 
-fn union(a: &BRep, b: &BRep, stage: &str, tolerance: Tolerance) -> Result<BRep, FastenerError> {
+fn union(a: &BRep, b: &BRep, stage: &str, _tolerance: Tolerance) -> Result<BRep, FastenerError> {
     popkern_bool::boolean(
         popkern_bool::BoolOperation::Union,
         a.clone(),
         b.clone(),
-        tolerance,
         None,
     )
     .map_err(|e| FastenerError::Construction {

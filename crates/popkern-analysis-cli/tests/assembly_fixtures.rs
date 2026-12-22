@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use popkern_analysis_cli::step_model::{StepModelError, breps_from_document, model_from_step_file};
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     AssemblyChild, OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind,
@@ -89,7 +88,7 @@ fn each_solid_of_one_body_has_its_own_exact_volume() {
 
 #[test]
 fn a_non_rigid_placement_is_declined_by_name() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("{e}"));
+    let cube = BRep::unit_cube().unwrap_or_else(|e| panic!("{e}"));
     let node = |name: &str, children, solids: Vec<BRep>| StepProductNode {
         name: name.to_string(),
         id: name.to_string(),

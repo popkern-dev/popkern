@@ -9,15 +9,13 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn capped_corner_record() -> (
     popkern_blend::FilletOperationRecord,
     popkern_core::topology::FaceHandle,
 ) {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let corner = brep
         .vertices
         .iter()
@@ -45,7 +43,7 @@ fn capped_corner_record() -> (
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let record = popkern_blend::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol)
+    let record = popkern_blend::fillet_recorded(&brep, &specs, &FilletOptions::default())
         .expect("capped-corner fillet");
     let strip = record
         .result
@@ -88,9 +86,8 @@ fn record_modify_capped_corner_re_dispatches() {
     // PK-174: the local (recordless) path now COMPLETES on the
     // trihedral capped corner through the corner-group restore —
     // hold it to the same pinned frontier as the record path.
-    let local =
-        popkern_blend::modify_fillet_radius(&record.result, strip, 0.15, Tolerance::default())
-            .expect("recordless corner-group modify completes on the trihedral class");
+    let local = popkern_blend::modify_fillet_radius(&record.result, strip, 0.15)
+        .expect("recordless corner-group modify completes on the trihedral class");
     let local_errors = local.validate_all();
     assert!(
         local_errors.len() <= 1,

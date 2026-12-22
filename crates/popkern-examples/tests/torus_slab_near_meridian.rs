@@ -54,9 +54,9 @@ fn section_area(x: f64) -> f64 {
 /// The torus less the slab `x0 ≤ x ≤ x1` (|y| ≤ 10, |z| ≤ 5), both
 /// turned `turn` about the axis, and the volume the slab removes.
 fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let spin = Transform3::rotation_z(turn);
-    let ring = BRep::torus(BIG_R, SMALL_R, tol)
+    let ring = BRep::torus(BIG_R, SMALL_R)
         .and_then(|b| b.transform(&spin))
         .expect("torus");
     let slab = BRep::prism(
@@ -68,11 +68,10 @@ fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .and_then(|b| b.transform(&spin))
     .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ring, slab, tol, None).expect("served");
+    let body = boolean(BoolOperation::Subtraction, ring, slab, None).expect("served");
     (body, integrate(x0, x1, 4, section_area))
 }
 
@@ -82,7 +81,6 @@ fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
 /// slab's volume gone to 1e-9 of the torus.
 #[test]
 fn a_slab_beside_the_meridian_edges_is_subtracted() {
-    let tol = Tolerance::default();
     let torus = 2.0 * std::f64::consts::PI.powi(2) * BIG_R * SMALL_R * SMALL_R;
     let slabs = [
         (-0.005, 0.005),
@@ -98,7 +96,7 @@ fn a_slab_beside_the_meridian_edges_is_subtracted() {
             let (body, removed) = cut(x0, x1, turn);
             let issues = body.validate_all();
             assert!(issues.is_empty(), "[{x0}, {x1}] turn {turn}: {issues:?}");
-            let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+            let v = popkern_measure::body_volume(&body).expect("volume");
             let gone = torus - v;
             assert!(
                 (gone - removed).abs() < 1e-9 * torus,

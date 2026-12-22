@@ -323,8 +323,8 @@ mod tests {
             u_axis: Vec3::new(1.0, 0.0, 0.0),
             v_axis: Vec3::new(0.0, 1.0, 0.0),
         };
-        let brep = BRep::new(Tolerance::default());
-        let descriptor = ChartDescriptor::of(&plane, &brep.tolerance);
+        let brep = BRep::new();
+        let descriptor = ChartDescriptor::of(&plane, &Tolerance::default());
         let uv = vec![(0.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0)];
         let mut ring = BoundaryRing {
             pos: uv.iter().map(|&(u, v)| Point3::new(u, v, 0.0)).collect(),

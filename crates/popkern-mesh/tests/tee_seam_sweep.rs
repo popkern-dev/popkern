@@ -9,7 +9,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 const RF: f64 = 50.0;
@@ -21,7 +20,7 @@ const YB: f64 = -45.0;
 fn disc(seam_deg: f64) -> BRep {
     // BRep::cylinder runs along +z with its seam at +x: turn z to -y
     // (rotation about x by +90°), then spin the seam about y.
-    let rod = BRep::cylinder(RF, 12.0, Tolerance::default()).expect("disc");
+    let rod = BRep::cylinder(RF, 12.0).expect("disc");
     let t = Transform3::translation(0.0, -1.0, 0.0)
         .compose(&Transform3::rotation_y(-seam_deg.to_radians()))
         .compose(&Transform3::rotation_x(std::f64::consts::FRAC_PI_2));
@@ -31,7 +30,7 @@ fn disc(seam_deg: f64) -> BRep {
 /// The boss: radius RB, axis through (0, YB, 0), entering from azimuth
 /// `deg` and ending on the disc's axis.
 fn boss(deg: f64) -> BRep {
-    let rod = BRep::cylinder(RB, 90.0, Tolerance::default()).expect("boss");
+    let rod = BRep::cylinder(RB, 90.0).expect("boss");
     // Along +z from z = 0..90; turn +z to point from azimuth `deg`
     // toward the axis, then lift to y = YB.
     let t = Transform3::translation(0.0, YB, 0.0)
@@ -79,13 +78,7 @@ fn the_boss_unions_from_every_azimuth_across_the_disc_seam() {
     for k in 0..12 {
         let seam = 180.0 + 30.0 * k as f64;
         let decisions = popkern_core::decision::Recording::start();
-        let body = match boolean(
-            BoolOperation::Union,
-            disc(seam),
-            boss(180.0),
-            Tolerance::default(),
-            None,
-        ) {
+        let body = match boolean(BoolOperation::Union, disc(seam), boss(180.0), None) {
             Ok(b) => b,
             Err(e) => {
                 failures.push(format!("seam {seam}°: {e}"));

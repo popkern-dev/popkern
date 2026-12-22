@@ -38,7 +38,7 @@ fn a_coil_springs_wall_is_periodic_and_its_volume_exact() {
     assert_eq!(walls[0].u_period(), Some(1.0), "the wall is a ring in u");
     let length = turns * ((std::f64::consts::TAU * big_r).powi(2) + pitch * pitch).sqrt();
     let exact = std::f64::consts::PI * wire_r * wire_r * length;
-    let measured = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let measured = popkern_measure::body_volume(&brep).expect("volume");
     assert!(
         ((measured - exact) / exact).abs() < 1e-4,
         "volume {measured} vs exact {exact}"

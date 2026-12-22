@@ -2,6 +2,7 @@
 
 use popkern_core::geometry::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 pub(super) fn same_oriented_cylinder_support_side(
@@ -170,7 +171,7 @@ fn half_edge_destination_vertex(brep: &BRep, half_edge: HalfEdgeHandle) -> Optio
     } else {
         p0
     };
-    let tolerance = brep.tolerance.linear_at_least(1.0e-9);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-9);
     brep.vertices
         .iter()
         .filter_map(|(vertex, data)| {

@@ -90,7 +90,7 @@ impl VizServer {
     /// Replaces any previously loaded model and resets the selection.
     /// The camera is fitted to the bounding box of the resulting mesh.
     pub fn load_brep(&mut self, brep: BRep) -> Result<(), VizError> {
-        let options = popkern_mesh::TessellationOptions::display();
+        let options = popkern_mesh::TessellationOptions::display_of(&brep);
         let mesh =
             popkern_mesh::tessellate(&brep, &options).map_err(|e| VizError::Load(e.to_string()))?;
 
@@ -242,9 +242,8 @@ mod tests {
 
     #[test]
     fn load_brep_tessellates_unit_cube() {
-        use popkern_core::tolerance::Tolerance;
         let mut server = VizServer::new();
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube should build");
+        let brep = BRep::unit_cube().expect("cube should build");
         let result = server.load_brep(brep);
         assert!(result.is_ok());
         assert!(server.brep.is_some());

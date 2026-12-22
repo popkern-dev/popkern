@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn materialized_far_side_trim_sides(
     brep: &mut BRep,
@@ -111,7 +112,7 @@ pub(super) fn materialized_far_side_trim_sides(
             position: joint_point,
             outgoing: HalfEdgeHandle::default(),
             name: None,
-            tolerance: Some(brep.tolerance.linear()),
+            tolerance: Some(Tolerance::default().linear()),
         });
         let (edge_a, half_edge_a, _twin_a) = insert_unwired_edge_pair(brep, start, joint);
         let (edge_b, half_edge_b, _twin_b) = insert_unwired_edge_pair(brep, joint, end);
@@ -257,7 +258,7 @@ fn unique_support_face_for_trim_endpoints(
                  owner for {label}: stale end vertex {end:?}"
             ),
         })?;
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     let mut candidates = brep
         .faces
         .iter()

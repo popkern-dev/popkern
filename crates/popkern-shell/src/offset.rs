@@ -29,9 +29,9 @@ pub fn offset_solid(
     brep: &BRep,
     distance: f64,
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         offset_solid_impl(
             brep,
             distance,
@@ -50,7 +50,6 @@ pub fn offset_solid(
                 brep,
                 direction,
                 distance.abs(),
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -70,9 +69,9 @@ pub fn offset_solid_variable(
     default_distance: f64,
     face_distances: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         offset_solid_impl(
             brep,
             default_distance,
@@ -290,14 +289,7 @@ pub(crate) fn offset_solid_impl(
         &tolerance,
     )
     .map_err(|e| {
-        crate::max_safe::upgrade_trim_decline(
-            brep,
-            direction,
-            abs_default,
-            tolerance,
-            options.trim_policy,
-            e,
-        )
+        crate::max_safe::upgrade_trim_decline(brep, direction, abs_default, options.trim_policy, e)
     })?;
     tracker.finish_stage("offset.global_si_trim", t0, result.faces.len());
 

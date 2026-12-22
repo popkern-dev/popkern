@@ -19,7 +19,6 @@ use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
@@ -27,21 +26,20 @@ fn two_offset_bosses_fillet_watertight() {
     // The double-boss class: two closed base-seam fillets in ONE
     // operation, boss centers OFFSET from the support's chart origin
     // (the corpus double_boss_plate regression class).
-    let tol = Tolerance::default();
-    let plate = BRep::unit_cube(tol).expect("cube");
+    let plate = BRep::unit_cube().expect("cube");
     let plate = plate
         .transform(&Transform3::scale_uniform(80.0))
         .expect("scale");
-    let boss_a = BRep::cylinder(8.0, 12.0, tol)
+    let boss_a = BRep::cylinder(8.0, 12.0)
         .expect("boss a")
         .transform(&Transform3::translation(20.0, 40.0, 80.0))
         .expect("translate a");
-    let boss_b = BRep::cylinder(6.0, 15.0, tol)
+    let boss_b = BRep::cylinder(6.0, 15.0)
         .expect("boss b")
         .transform(&Transform3::translation(60.0, 40.0, 80.0))
         .expect("translate b");
-    let body = boolean(BoolOperation::Union, plate, boss_a, tol, None).expect("union a");
-    let body = boolean(BoolOperation::Union, body, boss_b, tol, None).expect("union b");
+    let body = boolean(BoolOperation::Union, plate, boss_a, None).expect("union a");
+    let body = boolean(BoolOperation::Union, body, boss_b, None).expect("union b");
 
     let specs: Vec<FilletSpec> = body
         .edges
@@ -75,7 +73,7 @@ fn two_offset_bosses_fillet_watertight() {
         .collect();
     assert_eq!(specs.len(), 2, "two base seams expected");
 
-    let result = fillet_edges(&body, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&body, &specs, &FilletOptions::default(), None)
         .expect("double boss fillets succeed");
     let deviations = result.brep.validate_curve_surface_all();
     assert!(
@@ -90,16 +88,15 @@ fn two_offset_bosses_fillet_watertight() {
 
 #[test]
 fn closed_rim_fillets_keep_seam_edges_on_surface() {
-    let tol = Tolerance::default();
-    let block = BRep::unit_cube(tol).expect("cube");
+    let block = BRep::unit_cube().expect("cube");
     let block = block
         .transform(&Transform3::scale_uniform(50.0))
         .expect("scale");
-    let boss = BRep::cylinder(10.0, 15.0, tol).expect("cylinder");
+    let boss = BRep::cylinder(10.0, 15.0).expect("cylinder");
     let boss = boss
         .transform(&Transform3::translation(25.0, 25.0, 50.0))
         .expect("translate");
-    let body = boolean(BoolOperation::Union, block, boss, tol, None).expect("union");
+    let body = boolean(BoolOperation::Union, block, boss, None).expect("union");
 
     let specs: Vec<FilletSpec> = body
         .edges
@@ -129,7 +126,7 @@ fn closed_rim_fillets_keep_seam_edges_on_surface() {
         .collect();
     assert_eq!(specs.len(), 2, "base seam + top rim expected");
 
-    let result = fillet_edges(&body, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&body, &specs, &FilletOptions::default(), None)
         .expect("closed rim fillets succeed");
 
     // Check 9 across the whole result: no edge curve off its face

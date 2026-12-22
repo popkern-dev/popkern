@@ -41,7 +41,6 @@
 use crate::constructors::sheet_helpers::rewrite_edge_as_arc;
 use crate::error::CoreError;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -65,7 +64,6 @@ impl BRep {
         y_min: f64,
         y_max: f64,
         z_plane: f64,
-        tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
         crate::kept_report!({
             if x_min >= x_max || y_min >= y_max {
@@ -79,7 +77,7 @@ impl BRep {
                 Point3::new(x_max, y_max, z_plane),
                 Point3::new(x_min, y_max, z_plane),
             ];
-            Self::sheet_polygon(&corners, tolerance)
+            Self::sheet_polygon(&corners)
         })
     }
 
@@ -98,13 +96,9 @@ impl BRep {
     ///   linear threshold).
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
-    pub fn sheet_triangle(
-        p0: Point3,
-        p1: Point3,
-        p2: Point3,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn sheet_triangle(p0: Point3, p1: Point3, p2: Point3) -> Result<Self, CoreError> {
         crate::kept_report!({
+            let tolerance = crate::tolerance::Tolerance::default();
             let e1 = p1 - p0;
             let e2 = p2 - p0;
             let cross = e1.cross(&e2);
@@ -113,7 +107,7 @@ impl BRep {
                     "sheet_triangle: three points are colinear".into(),
                 ));
             }
-            Self::sheet_polygon(&[p0, p1, p2], tolerance)
+            Self::sheet_polygon(&[p0, p1, p2])
         })
     }
 
@@ -130,7 +124,7 @@ impl BRep {
     /// - [`CoreError::PreconditionFailed`] if `vertices.len() < 3`.
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
-    pub fn sheet_polygon(vertices: &[Point3], tolerance: Tolerance) -> Result<Self, CoreError> {
+    pub fn sheet_polygon(vertices: &[Point3]) -> Result<Self, CoreError> {
         crate::kept_report!({
             if vertices.len() < 3 {
                 return Err(CoreError::PreconditionFailed(format!(
@@ -139,7 +133,7 @@ impl BRep {
                 )));
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // 1. mvfs at the first vertex.
             let mvfs = brep.mvfs(vertices[0])?;
@@ -215,11 +209,7 @@ impl BRep {
     /// - [`CoreError::PreconditionFailed`] if `radius ≤ 0`.
     /// - [`CoreError::Validation`] if any downstream Euler
     ///   operator or validation pass fails.
-    pub fn sheet_arched_triangle(
-        radius: f64,
-        z_plane: f64,
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn sheet_arched_triangle(radius: f64, z_plane: f64) -> Result<Self, CoreError> {
         crate::kept_report!({
             if radius <= 0.0 || !radius.is_finite() {
                 return Err(CoreError::PreconditionFailed(format!(
@@ -233,7 +223,7 @@ impl BRep {
             let v0 = Point3::new(-radius, 0.0, z_plane);
             let v1 = Point3::new(0.0, radius, z_plane);
             let v2 = Point3::new(radius, 0.0, z_plane);
-            let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
+            let mut brep = Self::sheet_polygon(&[v0, v1, v2])?;
 
             // Now rewrite two of the edges' curves from Line to Arc.
             // We need to locate the edges `v0 → v1` and `v1 → v2`.
@@ -313,7 +303,6 @@ impl BRep {
         radius_left: f64,
         radius_right: f64,
         z_plane: f64,
-        tolerance: Tolerance,
     ) -> Result<Self, CoreError> {
         crate::kept_report!({
             const APEX_Y: f64 = 1.5;
@@ -335,7 +324,7 @@ impl BRep {
             let v0 = Point3::new(-1.0, 0.0, z_plane);
             let v1 = Point3::new(0.0, APEX_Y, z_plane);
             let v2 = Point3::new(1.0, 0.0, z_plane);
-            let mut brep = Self::sheet_polygon(&[v0, v1, v2], tolerance)?;
+            let mut brep = Self::sheet_polygon(&[v0, v1, v2])?;
 
             // Compute arc centres. The perpendicular bisector of each
             // chord carries the centre at distance

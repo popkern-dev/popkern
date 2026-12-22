@@ -1,4 +1,3 @@
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, LoopHandle, VertexHandle};
 
 /// The cylinder's lateral face, its loop and the bottom seam vertex the
@@ -25,7 +24,7 @@ fn lateral_twice(c: &BRep) -> (FaceHandle, LoopHandle, VertexHandle) {
 /// Right corners are read as such and left alone.
 #[test]
 fn a_face_met_twice_with_its_corners_right_is_untouched() {
-    let mut c = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let mut c = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (face, _, v) = lateral_twice(&c);
     assert!(c.vertex_neighbourhood(v).is_manifold());
     assert_eq!(c.wedges_hold_no_fin(face, v), Some(true));
@@ -38,7 +37,7 @@ fn a_face_met_twice_with_its_corners_right_is_untouched() {
 /// and the vertex is a manifold again.
 #[test]
 fn crossed_corners_are_swapped_back() {
-    let mut c = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let mut c = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (face, l, v) = lateral_twice(&c);
     c.split_loop_at_vertex(face, l, v).expect("parts");
     assert!(

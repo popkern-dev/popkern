@@ -1,7 +1,6 @@
 //! Tests for the SketchPlane type.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::SketchPlane;
 
@@ -66,8 +65,7 @@ fn tilted_plane_from_normal_round_trip() {
 
 #[test]
 fn from_face_on_unit_cube() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
 
     // Pick the first face and try to extract a plane
     let face_handle = cube.faces.keys().next().unwrap();
@@ -82,8 +80,7 @@ fn from_face_on_unit_cube() {
 
 #[test]
 fn from_face_offset_shifts_origin() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let cube = BRep::unit_cube().unwrap();
 
     let face_handle = cube.faces.keys().next().unwrap();
     let base_plane = SketchPlane::from_face(&cube, face_handle).unwrap();

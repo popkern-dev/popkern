@@ -65,22 +65,22 @@ fn import(data: &[u8]) -> (StepDocument, BRep) {
 }
 
 fn serves(file: &str, seams: (usize, usize), volume: f64, cutter_radius: f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let near = |v: f64, want: f64| (v - want).abs() <= 1e-9 * want;
     let (document, body) = import(file.as_bytes());
     assert_eq!((body.vertices.len(), body.edges.len()), seams);
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    assert!(near(body_volume(&body, &tol).expect("volume"), volume));
+    assert!(near(body_volume(&body).expect("volume"), volume));
 
     let written = export_step(&document, &StepExportOptions::default()).expect("export");
     let (_, back) = import(&written);
     assert_eq!((back.vertices.len(), back.edges.len()), seams);
-    assert!(near(body_volume(&back, &tol).expect("volume"), volume));
+    assert!(near(body_volume(&back).expect("volume"), volume));
 
-    let cutter = BRep::cylinder(cutter_radius, 10.0, tol).expect("cutter");
+    let cutter = BRep::cylinder(cutter_radius, 10.0).expect("cutter");
     let cut = |op| {
-        let piece = boolean(op, body.clone(), cutter.clone(), tol, None).expect("boolean");
-        body_volume(&piece, &tol).expect("volume")
+        let piece = boolean(op, body.clone(), cutter.clone(), None).expect("boolean");
+        body_volume(&piece).expect("volume")
     };
     let (inside, outside) = (
         cut(BoolOperation::Intersection),

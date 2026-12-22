@@ -8,8 +8,8 @@ fn tol() -> Tolerance {
 fn thicken_cube_produces_result() {
     // A cube is a closed solid, not a sheet, but thicken should still
     // work (producing outer + inner skins with no side walls).
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
     // Minkowski-faithful default (PK-325): rounded outer skin
     // (6 planes + 12 cylinder strips + 8 sphere caps) + sharp inner
     // skin (erosion keeps convex edges sharp) = 32 faces.
@@ -18,8 +18,8 @@ fn thicken_cube_produces_result() {
 
 #[test]
 fn thicken_empty_brep_errors() {
-    let brep = BRep::new(tol());
-    let result = thicken(&brep, 0.1, &ShellOptions::default(), tol());
+    let brep = BRep::new();
+    let result = thicken(&brep, 0.1, &ShellOptions::default());
     assert!(matches!(result, Err(ShellError::NoFaces)));
 }
 
@@ -32,8 +32,8 @@ fn thicken_cube_very_small_thickness() {
     // resolution floor (sub-tolerance rounding is indistinguishable from
     // the sharp join), so the skins stay sharp: outer (6) + inner (6) =
     // 12 faces.
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, tol().linear(), &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, tol().linear(), &ShellOptions::default()).unwrap();
     assert_eq!(result.brep.faces.len(), 12);
 }
 
@@ -42,8 +42,8 @@ fn thicken_cube_zero_thickness_produces_degenerate_or_error() {
     // Zero thickness means half = 0.0, so offset distance is zero.
     // This should either produce a degenerate result (outer and inner
     // coincide) or succeed trivially. Either way, no panic.
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 0.0, &ShellOptions::default(), tol());
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 0.0, &ShellOptions::default());
     // Accept either success (degenerate but topologically consistent)
     // or a well-typed error.
     match result {
@@ -62,8 +62,8 @@ fn thicken_cube_zero_thickness_produces_degenerate_or_error() {
 fn thicken_cube_negative_thickness() {
     // Negative thickness reverses the offset direction.
     // half = -0.1, so the "outward" skin goes inward and vice versa.
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, -0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, -0.2, &ShellOptions::default()).unwrap();
     // Topology should be the same as positive thickness.
     assert_eq!(result.brep.faces.len(), 32);
 }
@@ -73,9 +73,9 @@ fn thicken_cube_negative_vs_positive_symmetry() {
     // Thickening with positive and negative thickness should produce
     // topologically equivalent results (same number of faces, edges,
     // vertices).
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let pos = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
-    let neg = thicken(&brep, -0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let pos = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
+    let neg = thicken(&brep, -0.2, &ShellOptions::default()).unwrap();
     assert_eq!(pos.brep.faces.len(), neg.brep.faces.len());
     assert_eq!(pos.brep.edges.len(), neg.brep.edges.len());
     assert_eq!(pos.brep.vertices.len(), neg.brep.vertices.len());
@@ -87,8 +87,8 @@ fn thicken_cube_large_thickness_declines() {
     // (50.0) inverts the body. The old pipeline "succeeded" by serving
     // an inside-out inner skin; the collapse gate declines with the
     // caller's thickness units (max total wall just under 1.0).
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 100.0, &ShellOptions::default(), tol());
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 100.0, &ShellOptions::default());
     match result {
         Err(ShellError::OffsetTooLarge {
             requested,
@@ -113,8 +113,8 @@ fn thicken_cube_topology_counts() {
     //   outer skin = rounded box: F 26, E 48, V 24
     //   inner skin = sharp erosion: F 6, E 12, V 8
     //   Euler per shell: 24-48+26 = 2 and 8-12+6 = 2 (sum 4).
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
     let f = result.brep.faces.len();
     let e = result.brep.edges.len();
     let v = result.brep.vertices.len();
@@ -134,8 +134,8 @@ fn thicken_cylinder_serves_with_exact_curved_recompute() {
     // the stale-clone decline flips to a measured serving test.
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
 
     // Rounded outer skin (PK-325 arc joins): 3 offset faces + 2 torus
     // half-windows per rim = 7 faces; sharp inner skin = 3.
@@ -175,7 +175,7 @@ fn thicken_cylinder_serves_with_exact_curved_recompute() {
     }
 
     // Negative thickness mirrors the walls; still serves clean.
-    let neg = thicken(&brep, -0.2, &ShellOptions::default(), tol()).unwrap();
+    let neg = thicken(&brep, -0.2, &ShellOptions::default()).unwrap();
     assert!(neg.brep.validate_all().is_empty());
 }
 
@@ -185,8 +185,8 @@ fn thicken_cylinder_past_radius_declines_offset_too_large() {
     // exceeds the lateral face's curvature radius, so the offset surface
     // does not exist. Honest decline names the binding face; the old
     // dispatch silently NURBS-approximated inverted geometry.
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
-    let result = thicken(&brep, 50.0, &ShellOptions::default(), tol());
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
+    let result = thicken(&brep, 50.0, &ShellOptions::default());
     assert!(
         matches!(result, Err(ShellError::OffsetTooLarge { .. })),
         "expected OffsetTooLarge decline, got {result:?}"
@@ -196,8 +196,8 @@ fn thicken_cylinder_past_radius_declines_offset_too_large() {
 #[test]
 fn thicken_preserves_no_warnings_for_simple_cube() {
     // A simple cube thicken should produce no warnings.
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
     assert!(
         result.warnings.is_empty(),
         "expected no warnings for simple cube thicken, got: {:?}",
@@ -211,14 +211,14 @@ fn thicken_preserves_no_warnings_for_simple_cube() {
 /// so the extents are exact.
 #[test]
 fn a_sheet_thickened_to_one_side_moves_only_that_side() {
-    let sheet = BRep::open_box(tol()).unwrap();
+    let sheet = BRep::open_box().unwrap();
     let options = ShellOptions {
         join_style: crate::types::JoinStyle::Intersection,
         ..ShellOptions::default()
     };
     let extent = |side| {
-        let r = thicken_sided(&sheet, 0.2, side, &options, tol())
-            .unwrap_or_else(|e| panic!("{side:?}: {e}"));
+        let r =
+            thicken_sided(&sheet, 0.2, side, &options).unwrap_or_else(|e| panic!("{side:?}: {e}"));
         assert!(r.brep.validate().is_ok(), "{side:?}");
         let coords: Vec<f64> = r
             .brep

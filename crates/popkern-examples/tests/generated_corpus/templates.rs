@@ -29,9 +29,8 @@ fn judge(
             if let Some(first) = body.validate_all().first() {
                 return Err(format!("validate_all: {first}"));
             }
-            let v = popkern_measure::body_volume(body, tol).map_err(|e| format!("volume: {e}"))?;
-            let a =
-                popkern_measure::body_surface_area(body, tol).map_err(|e| format!("area: {e}"))?;
+            let v = popkern_measure::body_volume(body).map_err(|e| format!("volume: {e}"))?;
+            let a = popkern_measure::body_surface_area(body).map_err(|e| format!("area: {e}"))?;
             let (wv, wa) = (volume * scale.powi(3), area * scale * scale);
             let bv = super::judge::MEASURE_REL * wv + tol.linear() * wa;
             let ba = super::judge::MEASURE_REL * wa + 4.0 * tol.linear() * wa.sqrt();
@@ -95,7 +94,6 @@ pub fn run_templates(seed: u64, random: usize) -> (Vec<(String, String)>, usize,
                     case.op,
                     a,
                     b,
-                    tol,
                     None,
                     &BoolOptions {
                         non_manifold: policy,

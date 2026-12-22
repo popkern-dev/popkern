@@ -52,8 +52,18 @@ pub fn symmetric_eigen<const N: usize>(mut a: [[f64; N]; N]) -> ([f64; N], [[f64
     (values, vectors)
 }
 
+/// The least part of `b`'s largest diagonal a direction holds in
+/// [`max_generalized_eigenvalue_dense`]: far over the rounding `b` is
+/// assembled with (1e-16), far under what a real direction holds (1e-3 for
+/// a cell a quarter full).
+const NULL_FLOOR: f64 = 1e-13;
+
 /// The largest λ with a·x = λ b·x for symmetric n×n `a` and symmetric
-/// positive definite `b` (row-major; None when `b` does not factor), by
+/// positive semidefinite `b` (row-major; None when `b` does not factor).
+/// A direction neither form holds (a node no cell weighs beyond rounding)
+/// is no direction to read a ratio on: `b` is floored at [`NULL_FLOOR`] of
+/// its largest diagonal, or its pivot there would be rounding and λ one
+/// rounding over another. By
 /// `iterations` steps of power iteration on L⁻¹ a L⁻ᵀ from a fixed start
 /// (deterministic): the Rayleigh quotient, a lower estimate that
 /// approaches λ from below.
@@ -66,7 +76,17 @@ pub fn max_generalized_eigenvalue_dense(
     if n == 0 || a.len() != n * n {
         return None;
     }
-    let l = Cholesky::factor(b, n, 0.0).ok()?;
+    let mut b = b.to_vec();
+    let floor = NULL_FLOOR
+        * (0..n)
+            .filter_map(|i| b.get(i * n + i))
+            .fold(0.0, |m, x| x.max(m));
+    for i in 0..n {
+        if let Some(d) = b.get_mut(i * n + i) {
+            *d += floor;
+        }
+    }
+    let l = Cholesky::factor(&b, n, 0.0).ok()?;
     let l = l.factor_l();
     let forward = |x: &mut [f64]| {
         for i in 0..n {

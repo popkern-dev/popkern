@@ -13,15 +13,10 @@
 //! EXACTLY two triangles (c == 1 misses the ×4 pole-fan overlaps the
 //! uniform-grid path emitted).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, tessellate};
 use popkern_shell::ShellOptions;
 use popkern_shell::offset::offset_solid;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Welded edges not shared by exactly two triangles (quantized
 /// positions — the TriMesh never dedups vertices, PK-338 lesson).
@@ -47,14 +42,14 @@ fn non_manifold_welded_edges(brep: &BRep) -> usize {
 
 #[test]
 fn sphere_class_charts_weld_by_construction() {
-    let sphere = BRep::sphere(0.4, tol()).unwrap();
+    let sphere = BRep::sphere(0.4).unwrap();
     assert_eq!(
         non_manifold_welded_edges(&sphere),
         0,
         "full sphere (bipolar revolution arm)"
     );
 
-    let rod = popkern_examples::offset_corpus::sphere_capped_rod(tol())
+    let rod = popkern_examples::offset_corpus::sphere_capped_rod()
         .unwrap()
         .brep;
     assert_eq!(
@@ -63,8 +58,8 @@ fn sphere_class_charts_weld_by_construction() {
         "sphere_capped_rod caps (meridian-ladder arm)"
     );
 
-    let cone = BRep::cone(1.0, 1.5, tol()).unwrap();
-    let capped = offset_solid(&cone, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let cone = BRep::cone(1.0, 1.5).unwrap();
+    let capped = offset_solid(&cone, 0.1, &ShellOptions::default()).unwrap();
     assert_eq!(
         non_manifold_welded_edges(&capped.brep),
         0,
@@ -75,10 +70,10 @@ fn sphere_class_charts_weld_by_construction() {
 #[test]
 fn sphere_class_charts_need_no_zipper_repair() {
     for (name, brep) in [
-        ("sphere", BRep::sphere(0.4, tol()).unwrap()),
+        ("sphere", BRep::sphere(0.4).unwrap()),
         (
             "sphere_capped_rod",
-            popkern_examples::offset_corpus::sphere_capped_rod(tol())
+            popkern_examples::offset_corpus::sphere_capped_rod()
                 .unwrap()
                 .brep,
         ),

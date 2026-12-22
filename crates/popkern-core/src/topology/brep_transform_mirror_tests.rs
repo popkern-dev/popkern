@@ -4,7 +4,6 @@
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::transform::Transform3;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// A reflection keeps rotational faces honest: their derived chart
@@ -14,7 +13,6 @@ use crate::topology::BRep;
 /// folding its normal outward beside its inward-folded base.
 #[test]
 fn reflection_keeps_rotational_faces_honest() {
-    let tol = Tolerance::default();
     let mirror = Transform3::reflection(
         Point3::new(0.3, -0.2, 1.1),
         Vec3::new(0.2, -0.4, 1.0).normalized().unwrap(),
@@ -25,20 +23,20 @@ fn reflection_keeps_rotational_faces_honest() {
     let bodies = [
         (
             "cylinder",
-            BRep::cylinder(1.5, 2.0, tol).unwrap(),
+            BRep::cylinder(1.5, 2.0).unwrap(),
             Some(Point3::new(0.0, 0.0, 1.0)),
         ),
         (
             "cone",
-            BRep::cone(2.0, 3.0, tol).unwrap(),
+            BRep::cone(2.0, 3.0).unwrap(),
             Some(Point3::new(0.0, 0.0, 0.5)),
         ),
         (
             "sphere",
-            BRep::sphere(1.25, tol).unwrap(),
+            BRep::sphere(1.25).unwrap(),
             Some(Point3::new(0.0, 0.0, 0.0)),
         ),
-        ("torus", BRep::torus(3.0, 1.0, tol).unwrap(), None),
+        ("torus", BRep::torus(3.0, 1.0).unwrap(), None),
     ];
     for (name, body, inside) in bodies {
         let mirrored = body.transform(&mirror).unwrap();
@@ -90,8 +88,7 @@ fn reflection_keeps_rotational_faces_honest() {
 /// a cylinder sat 1.8 off its edge.
 #[test]
 fn a_rotated_and_scaled_cylinder_keeps_its_pcurves() {
-    let tol = Tolerance::default();
-    let cylinder = BRep::cylinder(0.3, 2.0, tol)
+    let cylinder = BRep::cylinder(0.3, 2.0)
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, -0.5)))
         .expect("cylinder");
     for scale in [10.0, 0.01] {

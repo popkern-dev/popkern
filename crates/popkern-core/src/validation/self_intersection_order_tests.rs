@@ -5,7 +5,6 @@ use crate::error::ValidationError;
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// Degree-1 bilinear NURBS quad (duplicated from the sibling test
@@ -34,7 +33,7 @@ fn crossing_cylinder_and_nurbs_fixture() -> (
     crate::topology::FaceHandle,
     crate::topology::FaceHandle,
 ) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
 
     // Face A — quarter cylinder wall, radius 0.5, axis +Z, z in [0,1].
     let mvfs_a = brep.mvfs(Point3::new(0.5, 0.0, 0.0)).unwrap();

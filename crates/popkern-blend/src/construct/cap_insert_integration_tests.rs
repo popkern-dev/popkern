@@ -8,12 +8,7 @@
 use super::*;
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
 use crate::{CapKind, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Return all interior edges of `open_box` with at least one
 /// endpoint on the boundary, sorted by handle for determinism.
@@ -61,12 +56,12 @@ fn open_box_specs(ob: &BRep, n: usize) -> Vec<FilletSpec> {
 }
 
 fn fillet_open_box(n_edges: usize, kind: CapKind) -> Result<crate::BlendResult, crate::BlendError> {
-    let ob = BRep::open_box(tol()).unwrap();
+    let ob = BRep::open_box().unwrap();
     let opts = FilletOptions {
         cap_kind: kind,
         ..FilletOptions::default()
     };
-    fillet_edges(&ob, &open_box_specs(&ob, n_edges), &opts, tol(), None)
+    fillet_edges(&ob, &open_box_specs(&ob, n_edges), &opts, None)
 }
 
 /// Open cap on open_box: the strip runs out at the sheet boundary and
@@ -103,7 +98,7 @@ fn fillet_open_box_interior_edge_with_open_cap_validates() {
 #[test]
 fn inserted_open_sheet_caps_serve_exact_boundaries() {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let ob = BRep::open_box(tol()).unwrap();
+    let ob = BRep::open_box().unwrap();
     let all = boundary_adjacent_interior_edges(&ob).len();
     for (kind, n) in [
         (CapKind::Flat, 1),

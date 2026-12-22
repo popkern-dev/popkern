@@ -15,6 +15,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::surface::SurfaceEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Samples of the record read for its extent and the chart's speeds.
@@ -36,7 +37,7 @@ impl UvBand {
     /// tolerances (record-fit slop), read by the chart's speeds over
     /// the record.
     pub(super) fn of(brep: &BRep, face: FaceHandle, curve_uv: &NurbsCurve) -> UvBand {
-        let floor = brep.tolerance.linear() * 10.0;
+        let floor = Tolerance::default().linear() * 10.0;
         let surface = brep
             .faces
             .get(face)

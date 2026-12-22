@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn surface_containment_on_valid_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let mut report = HealingReport::new();
         check_surface_containment(&brep, &mut report);
         // Cube faces use planes with infinite domains, so check is skipped.
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn surface_containment_on_empty_brep() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let mut report = HealingReport::new();
         check_surface_containment(&brep, &mut report);
         assert!(report.is_empty());
@@ -115,7 +115,7 @@ mod tests {
         use crate::geometry::Point3;
         use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let fh = brep.faces.keys().next().unwrap();
         // Sphere has a finite parameter range, so the check won't skip it.
         brep.faces[fh].surface = Some(SurfaceOnFace {
@@ -139,7 +139,7 @@ mod tests {
         use crate::geometry::Point3;
         use crate::geometry::nurbs_curve::NurbsCurve;
 
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         // Corrupt a pcurve so it maps to a wildly wrong 3D point.
         let he_h = brep.half_edges.keys().next().unwrap();
         // Replace pcurve with one that maps to (100, 100, 0) in UV space.
@@ -176,7 +176,7 @@ mod tests {
         use crate::geometry::nurbs_curve::NurbsCurve;
         use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let fh = brep.faces.keys().next().unwrap();
         // Sphere has finite parameter domain [0, 2PI] x [0, PI].
         brep.faces[fh].surface = Some(SurfaceOnFace {

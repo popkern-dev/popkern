@@ -12,6 +12,7 @@
 //! carry one, so the wrong-branch transplant would survive untouched)
 //! and rebuilt through the chart-coherent recompute (PK-286).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Detect and rebuild wrong-branch pcurves on doubly-periodic faces,
@@ -54,7 +55,7 @@ pub(super) fn recompute_incoherent_periodic_pcurves(result: &mut BRep) {
             continue;
         }
         let doubly = pu.is_some() && pv.is_some();
-        let image_gate = result.tolerance.linear_at_least(1.0e-9) * 100.0;
+        let image_gate = Tolerance::default().linear_at_least(1.0e-9) * 100.0;
         let mut loops = vec![fd.outer_loop];
         loops.extend(fd.inner_loops.iter().copied());
         'face: for lh in loops {
@@ -358,7 +359,7 @@ fn reregister_use_pcurve_anchored(
     let n = 17usize;
     let mut uvs: Vec<popkern_core::geometry::Point3> = Vec::with_capacity(n);
     let mut chain = (anchor.x, anchor.y);
-    let gate = result.tolerance.linear_at_least(1.0e-9) * 100.0;
+    let gate = Tolerance::default().linear_at_least(1.0e-9) * 100.0;
     for k in 0..n {
         let t = t_lo + (t_hi - t_lo) * k as f64 / (n - 1) as f64;
         let p = c.geometry.point_at(t);

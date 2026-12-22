@@ -13,6 +13,7 @@
 //! those two sides (a shell left in pieces separates; a bounded region
 //! left in pieces declines).
 
+use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::EulerError;
@@ -84,7 +85,7 @@ impl BRep {
                 return Err(EulerError::FacesDoNotMatch { keep, gone });
             }
             let pairs = self.pair_face_fins(keep, gone)?;
-            let tolerance = self.tolerance.linear();
+            let tolerance = Tolerance::default().linear();
             let bulge = self.surface_gap(keep, gone);
             // Within the tolerance with its rounding allowance (PK-1131).
             if bulge > tolerance * (1.0 + crate::tolerance::LINEAR_ROUNDING) {
@@ -124,7 +125,7 @@ impl BRep {
                     let mut ring = work.radial_fins(ek);
                     ring.extend(rest);
                     let order = work
-                        .radial_order_with_sense(ek, ring, &self.tolerance)
+                        .radial_order_with_sense(ek, ring, &Tolerance::default())
                         .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
                     let ring: Vec<_> = order.iter().map(|&(f, _)| f).collect();
                     work.link_ring(&ring);
@@ -151,7 +152,7 @@ impl BRep {
             let mut adopt = Vec::new();
             for &e in &edges {
                 let order = work
-                    .radial_order_with_sense(e, work.radial_fins(e), &self.tolerance)
+                    .radial_order_with_sense(e, work.radial_fins(e), &Tolerance::default())
                     .map_err(|err| EulerError::RadialOrder(Box::new(err)))?;
                 let wedge = work.wedge_joins(e, &order)?;
                 joins.extend(wedge.joins);
@@ -328,7 +329,7 @@ impl BRep {
         if kf.len() != gf.len() || kf.is_empty() {
             return Err(mismatch);
         }
-        let tolerance = self.tolerance.linear();
+        let tolerance = Tolerance::default().linear();
         let mut used = BTreeSet::new();
         let mut pairs = Vec::with_capacity(gf.len());
         for &g in &gf {

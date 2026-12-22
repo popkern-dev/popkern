@@ -54,9 +54,7 @@ fn pocket_rim_and_floor_fillets_serve_watertight() {
     // two convex rim removals and two concave floor additions are
     // (1 − π/4)·r²·40 each and cancel pairwise.
     let expected = 60.0 * 36.0 * 10.0 - 40.0 * 20.0 * 6.0 - 4.0 * (2.5 * 2.5 / 2.0) * 10.0;
-    let volume =
-        popkern_measure::body_volume(part.brep(), &popkern_core::tolerance::Tolerance::default())
-            .expect("volume");
+    let volume = popkern_measure::body_volume(part.brep()).expect("volume");
     // Mesh-integral volume: the ±quarter-prism cancellation leaves
     // only tessellation-chord residue. The pre-PK-218 gate of 1e-3
     // was an ACCIDENT: every strip was rail-chorded (each ~19 off)
@@ -99,9 +97,7 @@ fn through_hole_rim_fillet_exact_volume() {
     assert_watertight(&part, "through_hole_rim");
     let quarter = (1.0 - std::f64::consts::FRAC_PI_4) * 1.5 * 1.5;
     let expected = 30.0 * 20.0 * 6.0 - 10.0 * 6.0 * 6.0 - 2.0 * quarter * 10.0;
-    let volume =
-        popkern_measure::body_volume(part.brep(), &popkern_core::tolerance::Tolerance::default())
-            .expect("volume");
+    let volume = popkern_measure::body_volume(part.brep()).expect("volume");
     assert!(
         (volume - expected).abs() < 0.1,
         "through_hole_rim volume {volume} != {expected}"
@@ -153,9 +149,8 @@ fn rib_junction_fillets_serve_watertight() {
                 .allow_empty()
         })
         .unwrap();
-    let tol = popkern_core::tolerance::Tolerance::default();
-    let volume = popkern_measure::body_volume(part.brep(), &tol).expect("volume");
-    let rims_volume = popkern_measure::body_volume(rims_only.brep(), &tol).expect("volume");
+    let volume = popkern_measure::body_volume(part.brep()).expect("volume");
+    let rims_volume = popkern_measure::body_volume(rims_only.brep()).expect("volume");
     let junction_add = volume - rims_volume;
     assert!(
         (55.0..=100.0).contains(&junction_add),
@@ -211,11 +206,10 @@ fn interference_policy_drop_pair_serves_rest() {
         "expected the 4 long rims + 2 junction edges, found {}",
         specs.len()
     );
-    let tolerance = popkern_core::tolerance::Tolerance::default();
 
     // Default policy: transactional decline with the structured
     // interference error.
-    let declined = fillet_edges(brep, &specs, &FilletOptions::default(), tolerance, None);
+    let declined = fillet_edges(brep, &specs, &FilletOptions::default(), None);
     assert!(
         matches!(declined, Err(BlendError::FilletInterference { .. })),
         "default policy must decline: {declined:?}"
@@ -227,7 +221,7 @@ fn interference_policy_drop_pair_serves_rest() {
         interference_policy: InterferencePolicy::ServeNonInterfering,
         ..FilletOptions::default()
     };
-    let served = fillet_edges(brep, &specs, &options, tolerance, None)
+    let served = fillet_edges(brep, &specs, &options, None)
         .expect("ServeNonInterfering must serve the non-interfering fillets");
     let dropped: Vec<_> = served
         .edge_warnings

@@ -1,14 +1,9 @@
 use super::*;
 use crate::types::{ChamferKind, FilletRadius};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     (brep, edge)
 }
@@ -21,12 +16,11 @@ fn fillet_recorded_captures_inputs_and_result() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     assert_eq!(record.input.faces.len(), pre_face_count);
     assert!(record.result.faces.len() > pre_face_count);
     assert_eq!(record.specs.len(), 1);
-    assert!((record.tolerance.linear() - tol().linear()).abs() < 1e-15);
 }
 
 #[test]
@@ -37,7 +31,7 @@ fn fillet_recorded_undo_state_returns_input() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
     let undo = record.undo_state();
     assert_eq!(undo.faces.len(), pre_face_count);
 }
@@ -49,7 +43,7 @@ fn fillet_recorded_redo_state_returns_cached_result() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
     let redo = record.redo_state();
     assert_eq!(redo.faces.len(), record.result.faces.len());
 }
@@ -61,7 +55,7 @@ fn fillet_recorded_re_execute_produces_same_shape() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
     let replay = record.re_execute().unwrap();
     // Deterministic — same face/edge/vertex counts.
     assert_eq!(replay.faces.len(), record.result.faces.len());
@@ -76,7 +70,7 @@ fn fillet_record_is_clone_for_history_list_storage() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
     let cloned = record.clone();
     assert_eq!(cloned.input.faces.len(), record.input.faces.len());
     assert_eq!(cloned.result.faces.len(), record.result.faces.len());
@@ -89,7 +83,7 @@ fn fillet_recorded_propagates_validation_errors() {
         edge,
         radius: FilletRadius::Constant(f64::NAN),
     }];
-    let err = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap_err();
+    let err = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
 
@@ -100,7 +94,7 @@ fn fillet_record_input_clones_are_independent_of_originals() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
     // Mutate the original BRep — the record's input snapshot must
     // stay unchanged.
     brep.vertices.insert(popkern_core::topology::Vertex {
@@ -121,7 +115,7 @@ fn chamfer_recorded_captures_inputs_and_result() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default(), tol()).unwrap();
+    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default()).unwrap();
     assert_eq!(record.specs.len(), 1);
     assert!(record.result.faces.len() > brep.faces.len());
 }
@@ -133,7 +127,7 @@ fn chamfer_recorded_undo_redo_round_trip() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default(), tol()).unwrap();
+    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default()).unwrap();
     let undo = record.undo_state();
     let redo = record.redo_state();
     // Round trip: undo shape differs from redo shape.
@@ -147,7 +141,7 @@ fn chamfer_recorded_re_execute_is_deterministic() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default(), tol()).unwrap();
+    let record = chamfer_recorded(&brep, &specs, &ChamferOptions::default()).unwrap();
     let r1 = record.re_execute().unwrap();
     let r2 = record.re_execute().unwrap();
     assert_eq!(r1.faces.len(), r2.faces.len());
@@ -157,7 +151,7 @@ fn chamfer_recorded_re_execute_is_deterministic() {
 #[test]
 fn history_list_navigation_simulation() {
     // Simulate a small history list: fillet → chamfer → fillet.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edges: Vec<_> = brep.edges.keys().take(3).collect();
 
     // Step 1: fillet the first edge.
@@ -168,7 +162,6 @@ fn history_list_navigation_simulation() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        tol(),
     )
     .unwrap();
 

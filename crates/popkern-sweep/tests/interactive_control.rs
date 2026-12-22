@@ -6,16 +6,11 @@
 use popkern_core::cancellation::CancellationToken;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
 use popkern_core::progress::{CaptureReporter, OperationControl};
-use popkern_core::tolerance::Tolerance;
 use popkern_sweep::{
     LoftOptions, LoftSection, PipeRadius, SweepError, SweepOptions, SweepProfile,
     guided_sweep_with_control, loft_with_control, pipe_with_control, revolve_with_control, sweep,
     sweep_with_control, swept_blend_with_control,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// FNV-1a over the serialized body — the workspace-standard
 /// whole-body fingerprint (identity pin, PK-276 row 457).
@@ -95,7 +90,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
             &circle_profile(1.0),
             &z_path(5.0),
             &SweepOptions::default(),
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -105,7 +99,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
         loft_with_control(
             &loft_sections(),
             &LoftOptions::default(),
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -116,7 +109,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
             &z_path(5.0),
             &PipeRadius::Constant(0.4),
             &SweepOptions::default(),
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -128,7 +120,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
             &z_path(5.0),
             &[],
             &SweepOptions::default(),
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -139,7 +130,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
             &[(0.0, circle_profile(1.0)), (1.0, circle_profile(0.5))],
             &z_path(5.0),
             &SweepOptions::default(),
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -151,7 +141,6 @@ fn pre_signalled_token_cancels_every_sweep_entry_point() {
             &Point3::new(3.0, 0.0, 0.0),
             &Vec3::new(0.0, 1.0, 0.0),
             std::f64::consts::TAU,
-            tol(),
             None,
             OperationControl::with_cancel(&token),
         ),
@@ -166,7 +155,7 @@ fn never_fired_token_matches_plain_sweep_and_reports_stages() {
     let profile = circle_profile(1.0);
     let path = z_path(5.0);
     let options = SweepOptions::default();
-    let plain = sweep(&profile, &path, &options, tol(), None).expect("plain sweep serves");
+    let plain = sweep(&profile, &path, &options, None).expect("plain sweep serves");
 
     let token = CancellationToken::new();
     let mut reporter = CaptureReporter::default();
@@ -174,7 +163,6 @@ fn never_fired_token_matches_plain_sweep_and_reports_stages() {
         &profile,
         &path,
         &options,
-        tol(),
         None,
         OperationControl::new(&token, &mut reporter),
     )

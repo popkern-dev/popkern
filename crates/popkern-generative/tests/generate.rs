@@ -11,7 +11,6 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_generative::{
     DisplayMesh, GenerativeError, GenerativeRequest, LoadGroup, SupportGroup, SupportKind,
@@ -19,21 +18,22 @@ use popkern_generative::{
     name_design, observe_with,
 };
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
+/// Metres per millimetre: the kernel holds metres.
+const MM: f64 = 1.0e-3;
 
 /// The block, every face named `Generated/i` under operation 1.
 fn block() -> BRep {
     let corners: Vec<Point3> = [0.0, 12.0]
         .iter()
         .flat_map(|&x| {
-            [0.0, 4.0]
-                .into_iter()
-                .flat_map(move |y| [0.0, 4.0].into_iter().map(move |z| Point3::new(x, y, z)))
+            [0.0, 4.0].into_iter().flat_map(move |y| {
+                [0.0, 4.0]
+                    .into_iter()
+                    .map(move |z| Point3::new(x * MM, y * MM, z * MM))
+            })
         })
         .collect();
-    let part = popkern_part::Part::polyhedron(&corners, tol()).unwrap_or_else(|e| panic!("{e}"));
+    let part = popkern_part::Part::polyhedron(&corners).unwrap_or_else(|e| panic!("{e}"));
     let mut brep = part.brep().clone();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();
     for (i, f) in faces.into_iter().enumerate() {
@@ -53,7 +53,7 @@ fn block() -> BRep {
     brep
 }
 
-/// The planar face whose outward normal is ±x (`sense`) at x = `x`.
+/// The planar face whose outward normal is ±x (`sense`) at x = `x` mm.
 fn end_face(brep: &BRep, sense: f64, x: f64) -> FaceHandle {
     brep.faces
         .iter()
@@ -61,7 +61,7 @@ fn end_face(brep: &BRep, sense: f64, x: f64) -> FaceHandle {
             |(_, f)| match f.surface.as_ref().map(|s| (&s.geometry, s.orientation)) {
                 Some((SurfaceGeometry::Plane { origin, normal, .. }, o)) => {
                     let n = if o { normal.x } else { -normal.x };
-                    n * sense > 0.99 && (origin.x - x).abs() < 1e-9
+                    n * sense > 0.99 && (origin.x - x * MM).abs() < 1e-9 * MM
                 }
                 _ => false,
             },
@@ -86,19 +86,18 @@ fn request(brep: &BRep, volume_fraction: f64) -> GenerativeRequest {
         }],
         keep: vec![wall, tip],
         volume_fraction,
-        filter: 1.5,
-        keep_depth: Some(1.0),
-        cell: Some(1.0),
+        filter: 1.5 * MM,
+        keep_depth: Some(1.0 * MM),
+        cell: Some(1.0 * MM),
         build_direction: None,
         max_iterations: 150,
         robust: false,
         max_cells: None,
-        mm_per_unit: 1.0,
     }
 }
 
 fn volume(brep: &BRep) -> f64 {
-    popkern_measure::body_volume(brep, &tol()).unwrap_or_else(|e| panic!("{e}"))
+    popkern_measure::body_volume(brep).unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]
@@ -113,7 +112,7 @@ fn the_design_is_a_valid_body_that_encloses_its_mesh() {
     let mesh = result.report.facet.mesh_volume;
     assert!((v - mesh).abs() <= 1e-9 * mesh, "body {v} mesh {mesh}");
     // Thresholded at ½, the body holds about the design's material.
-    let space_volume = 12.0 * 4.0 * 4.0;
+    let space_volume = 12.0 * 4.0 * 4.0 * MM.powi(3);
     assert!(
         (v / space_volume - design.volume_fraction).abs() < 0.15,
         "body {} against design {}",
@@ -237,45 +236,43 @@ fn the_observer_sees_each_update_and_can_stop_the_solve() {
     }
 }
 
-/// A 50 × 16 × 36 mm block with a bore along x on grid lines (y = 0,
-/// z = 18): the rotated cylinder leaves the end faces' facets an ulp
-/// off the grid planes through them, and the solver's clipping reads the
-/// block short on the first grid (PK-963). Which facets land so is a
-/// matter of where the rims' vertices sit: the bore turned 1.0 about its
-/// axis puts its seam where the tie drops a piece (unturned, it read
-/// short only while the rims kept a vertex at their tracer's start,
-/// which the vertex table now closes away). The design (all of it, one
-/// update: the fallback is under test, not the optimiser) serves on the
-/// shifted grid and says so.
+/// A 50 × 16 × 36 mm block starting 3 mm along x, with a bore along x on
+/// grid lines (y = 0, z = 18): held in metres, the bore's rims read back
+/// in millimetres an ulp off the end faces' grid planes. The solver's
+/// clipping once lost those facets' pieces and read the block short, and
+/// the design was solved on a shifted grid instead (PK-963). It serves on
+/// the first grid, its wall exactly on its plane.
 #[test]
-fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
+fn a_design_space_an_ulp_off_the_grid_is_solved_on_it() {
     use popkern_core::geometry::Transform3;
-    let corners: Vec<Point3> = [0.0, 50.0]
+    const X0: f64 = 3.0;
+    let corners: Vec<Point3> = [X0, X0 + 50.0]
         .iter()
         .flat_map(|&x| {
-            [-8.0, 8.0]
-                .into_iter()
-                .flat_map(move |y| [0.0, 36.0].into_iter().map(move |z| Point3::new(x, y, z)))
+            [-8.0, 8.0].into_iter().flat_map(move |y| {
+                [0.0, 36.0]
+                    .into_iter()
+                    .map(move |z| Point3::new(x * MM, y * MM, z * MM))
+            })
         })
         .collect();
-    let block = popkern_part::Part::polyhedron(&corners, tol()).unwrap_or_else(|e| panic!("{e}"));
-    let bore = BRep::cylinder(3.0, 52.0, tol())
+    let block = popkern_part::Part::polyhedron(&corners).unwrap_or_else(|e| panic!("{e}"));
+    let bore = BRep::cylinder(3.0 * MM, 52.0 * MM)
         .and_then(|c| {
             c.transform(
-                &Transform3::translation(-1.0, 0.0, 18.0)
-                    .compose(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
-                    .compose(&Transform3::rotation_z(1.0)),
+                &Transform3::translation((X0 - 1.0) * MM, 0.0, 18.0 * MM)
+                    .compose(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)),
             )
         })
         .unwrap_or_else(|e| panic!("{e}"));
-    let bore = popkern_part::Part::from_brep(bore, tol(), "bore").unwrap_or_else(|e| panic!("{e}"));
+    let bore = popkern_part::Part::from_brep(bore, "bore").unwrap_or_else(|e| panic!("{e}"));
     let space = block
         .subtract(&bore)
         .unwrap_or_else(|e| panic!("{e}"))
         .brep()
         .clone();
-    let wall = end_face(&space, -1.0, 0.0);
-    let tip = end_face(&space, 1.0, 50.0);
+    let wall = end_face(&space, -1.0, X0);
+    let tip = end_face(&space, 1.0, X0 + 50.0);
     let request = GenerativeRequest {
         material: "PLA (FDM)".into(),
         supports: vec![SupportGroup {
@@ -289,30 +286,19 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
         }],
         keep: vec![wall, tip],
         volume_fraction: 1.0,
-        filter: 6.0,
-        keep_depth: Some(2.0),
-        cell: Some(2.0),
+        filter: 6.0 * MM,
+        keep_depth: Some(2.0 * MM),
+        cell: Some(2.0 * MM),
         build_direction: None,
         max_iterations: 1,
         robust: false,
         max_cells: None,
-        mm_per_unit: 1.0,
     };
     let (result, _) = generate(&space, &request, &mut |_| ControlFlow::Continue(()))
         .unwrap_or_else(|e| panic!("{} {e}", e.kind()));
     result.brep.validate().unwrap_or_else(|e| panic!("{e}"));
-    assert!(
-        result
-            .report
-            .warnings
-            .iter()
-            .any(|w| w.starts_with("AnalysisGridShifted")),
-        "{:?}",
-        result.report.warnings
-    );
     // The wall's main patch (the face that keeps the wall's name) stays
-    // on x = 0 within the shift, a thousandth of a 2 mm cell; patches
-    // beside the bore follow its cut cells' fill on either grid.
+    // on its plane; patches beside the bore follow its cut cells' fill.
     let area = |f| {
         let p = result.brep.face_outer_loop_positions(f);
         let mut n = [0.0f64; 3];
@@ -337,9 +323,9 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
         .brep
         .face_outer_loop_positions(main)
         .iter()
-        .map(|p| p.x.abs())
+        .map(|p| (p.x / MM - X0).abs())
         .fold(0.0f64, f64::max);
-    assert!(worst < 0.005, "the wall moved {worst} mm");
+    assert!(worst < 1e-9, "the wall moved {worst} mm");
 }
 
 fn mesh_volume(mesh: &DisplayMesh) -> f64 {
@@ -414,7 +400,7 @@ fn a_solved_design_keeps_its_history_under_its_id() {
         (volumes[2] / body - 1.0).abs() < 0.15,
         "{volumes:?} body {body}"
     );
-    assert!((mesh_volume(&history.space) - 12.0 * 4.0 * 4.0).abs() < 1e-6);
+    assert!((mesh_volume(&history.space) / MM.powi(3) - 12.0 * 4.0 * 4.0).abs() < 1e-4);
     // The same id from the uncached path; the history through bytes.
     let (uncached, _) =
         generate(&space, &r, &mut |_| ControlFlow::Continue(())).unwrap_or_else(|e| panic!("{e}"));

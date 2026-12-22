@@ -108,10 +108,10 @@ pub fn revolve(
     axis_origin: &Point3,
     axis_direction: &Vec3,
     angle: f64,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         revolve_impl(
             profile,
             axis_origin,
@@ -312,7 +312,6 @@ pub(crate) fn revolve_impl(
             &end_caps,
             use_closed_topology,
             crate::topology::side_faces::SideFaceGeometry::Nurbs,
-            tolerance,
             tracking,
         )?
     };

@@ -4,12 +4,7 @@ use super::*;
 use crate::fillet_edges;
 use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Locate the primary blend strip face in a fillet result — the
 /// degree-5 v-direction NURBS when G2 was achieved, or the analytic
@@ -40,7 +35,7 @@ fn find_blend_face(
 /// (across-spine). The comb along u-midline should read κ ≈ 1/r.
 #[test]
 fn comb_u_on_g1_cube_fillet_reads_ball_curvature() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let pre: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
     let radius = 0.15;
@@ -48,7 +43,7 @@ fn comb_u_on_g1_cube_fillet_reads_ball_curvature() {
         edge,
         radius: FilletRadius::Constant(radius),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let comb = blend_curvature_comb_u(&result.brep, blend, 12).expect("comb should build");
     assert_eq!(comb.samples.len(), 12);
@@ -71,7 +66,7 @@ fn comb_u_on_g1_cube_fillet_reads_ball_curvature() {
 /// (the cross-section bulges) across the width.
 #[test]
 fn comb_v_on_g2_cube_fillet_is_populated() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let pre: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
     let specs = vec![FilletSpec {
@@ -82,7 +77,7 @@ fn comb_v_on_g2_cube_fillet_is_populated() {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let comb = blend_curvature_comb_v(&result.brep, blend, 10).expect("comb builds");
     let max = comb.max_curvature().unwrap();
@@ -99,14 +94,14 @@ fn comb_v_on_g2_cube_fillet_is_populated() {
 /// assert the call returns a finite value.
 #[test]
 fn highlight_kink_max_returns_finite_on_cube_fillet() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let pre: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let blend = find_blend_face(&result.brep, &pre);
     let kink = blend_highlight_kink_max(
         &result.brep,
@@ -131,7 +126,7 @@ fn highlight_kink_max_returns_finite_on_cube_fillet() {
 /// Gregory NURBS). All combs have non-negative curvature samples.
 #[test]
 fn corner_curvature_comb_on_cube_corner_populates_bundle() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let pre: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
     let specs: Vec<FilletSpec> = cube
         .edges
@@ -141,7 +136,7 @@ fn corner_curvature_comb_on_cube_corner_populates_bundle() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     assert_eq!(result.corner_patches.len(), 8);
     let corner_face = result.corner_patches[0].face;
     // Skip if surface_fix assigned an analytic sphere — sphere
@@ -165,7 +160,7 @@ fn corner_curvature_comb_on_cube_corner_populates_bundle() {
 /// edge-facing comb helpers.
 #[test]
 fn corner_curvature_comb_returns_none_for_surfaceless_face() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     cube.faces[face].surface = None;
     assert!(blend_curvature_comb_for_corner(&cube, face, 6, 8).is_none());
@@ -175,7 +170,7 @@ fn corner_curvature_comb_returns_none_for_surfaceless_face() {
 /// surface geometry.
 #[test]
 fn comb_v_returns_none_for_surfaceless_face() {
-    let mut cube = BRep::unit_cube(tol()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     cube.faces[face].surface = None;
     assert!(blend_curvature_comb_v(&cube, face, 10).is_none());

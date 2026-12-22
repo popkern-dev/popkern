@@ -2,6 +2,7 @@ use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 use self_intersection_trim_touch::same_place;
 use self_intersection_trim_trace::{
@@ -159,7 +160,7 @@ impl BRep {
         points = self_intersection_trim_touch::region_samples_within(
             surface_b,
             &points,
-            self.tolerance.linear_reach(),
+            Tolerance::default().linear_reach(),
         );
         if points.is_empty() {
             return false;
@@ -377,9 +378,9 @@ impl BRep {
         // a dimensionless floor took over a plane's length band at small
         // scales (fixed-resolution.md S2). Unchanged at the tuned scale.
         let tuned = crate::tuned_scale();
-        let base = self.tolerance.parametric_base() * tuned;
+        let base = Tolerance::default().parametric_base() * tuned;
         crate::resolution::in_chart_units(
-            base.max(self.tolerance.linear()).max(1.0e-9 * tuned) * 10.0,
+            base.max(Tolerance::default().linear()).max(1.0e-9 * tuned) * 10.0,
             surface,
         )
     }

@@ -1,12 +1,10 @@
 use crate::geometry::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn two_disjoint_cubes_append_into_one_valid_body_of_two_regions() {
-    let tol = Tolerance::default();
-    let mut a = BRep::unit_cube(tol).expect("cube");
-    let b = BRep::unit_cube(tol)
+    let mut a = BRep::unit_cube().expect("cube");
+    let b = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("moved cube");
     let map = a.append_body(&b);
@@ -32,11 +30,10 @@ fn two_disjoint_cubes_append_into_one_valid_body_of_two_regions() {
 /// (the copy it replaces kept only a mate).
 #[test]
 fn a_ring_of_three_fins_survives_an_append() {
-    let tol = Tolerance::default();
-    let mut src = BRep::unit_cube(tol).expect("cube");
+    let mut src = BRep::unit_cube().expect("cube");
     let edge = src.edges.keys().next().expect("an edge");
     src.thread_test_third_fin(edge);
-    let mut into = BRep::new(tol);
+    let mut into = BRep::new();
     let map = into.append_body(&src);
     assert_eq!(into.edge_fin_count(map.edges[&edge]), 3);
 }

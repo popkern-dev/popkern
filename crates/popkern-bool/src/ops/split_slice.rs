@@ -4,7 +4,6 @@
 //! boolean intersection to extract each half.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::BoolError;
@@ -51,12 +50,9 @@ pub struct SplitPlane {
 /// or when its boolean declines. The cutter used to be a unit cube
 /// translated half a body-size off the plane, unscaled and axis-aligned:
 /// for any body larger than it, the cube missed the plane entirely.
-pub fn split_by_plane(
-    body: &BRep,
-    plane: &SplitPlane,
-    tolerance: &Tolerance,
-) -> Result<SplitResult, BoolError> {
+pub fn split_by_plane(body: &BRep, plane: &SplitPlane) -> Result<SplitResult, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = &popkern_core::tolerance::Tolerance::default();
         crate::kind_gate::require_operand(
             body,
             "split by plane",
@@ -69,9 +65,7 @@ pub fn split_by_plane(
         let half = |normal: Vec3| -> Result<Option<BRep>, BoolError> {
             Ok(
                 super::half_space::half_space(body, plane.origin, normal, *tolerance)?
-                    .and_then(|cutter| {
-                        crate::intersection_ref(body, &cutter, *tolerance, None).ok()
-                    })
+                    .and_then(|cutter| crate::intersection_ref(body, &cutter, None).ok())
                     .filter(|b| !b.faces.is_empty()),
             )
         };

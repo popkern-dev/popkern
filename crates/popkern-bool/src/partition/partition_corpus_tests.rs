@@ -3,7 +3,6 @@
 //! faces, and the same regions whatever order the bodies come in.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
@@ -20,7 +19,6 @@ fn block(lo: [f64; 3], hi: [f64; 3]) -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         hi[2] - lo[2],
-        Tolerance::default(),
     )
     .expect("block")
 }
@@ -60,7 +58,7 @@ fn octants() -> Vec<BRep> {
 fn eight_octant_cubes_meet_at_one_vertex() {
     let cubes = octants();
     let refs: Vec<&BRep> = cubes.iter().collect();
-    let p = partition(&refs, Tolerance::default()).expect("partition");
+    let p = partition(&refs).expect("partition");
     let mut got: Vec<BodySet> = p.regions().iter().map(|r| r.bodies).collect();
     got.sort();
     let mut want: Vec<BodySet> = (0..8).map(|k| BodySet::of(&[k])).collect();
@@ -90,7 +88,7 @@ fn eight_octant_cubes_meet_at_one_vertex() {
 fn opposite_octants_touch_at_one_vertex() {
     let cubes = octants();
     let refs: Vec<&BRep> = cubes.iter().collect();
-    let p = partition(&refs, Tolerance::default()).expect("partition");
+    let p = partition(&refs).expect("partition");
     let corners = SetExpr::Body(0).or(SetExpr::Body(7));
     match p.select(&corners, &BoolOptions::default()) {
         Err(BoolError::NonManifoldResult { contacts }) => {
@@ -115,7 +113,7 @@ fn nested_cubes_share_a_corner_and_its_faces() {
         .map(|&s| block([0.0; 3], [s; 3]))
         .collect();
     let refs: Vec<&BRep> = cubes.iter().collect();
-    let p = partition(&refs, Tolerance::default()).expect("partition");
+    let p = partition(&refs).expect("partition");
     let mut got: Vec<BodySet> = p.regions().iter().map(|r| r.bodies).collect();
     got.sort();
     let mut want = vec![
@@ -150,7 +148,7 @@ fn permutation_invariant(bodies: &[BRep]) {
     let n = bodies.len();
     let census = |order: &[usize]| {
         let refs: Vec<&BRep> = order.iter().map(|&i| &bodies[i]).collect();
-        let p = partition(&refs, Tolerance::default()).expect("partition");
+        let p = partition(&refs).expect("partition");
         let cells = p.region_solids(&SetExpr::Any).expect("region solids");
         let mut regions: Vec<(BodySet, i64)> = cells
             .solids

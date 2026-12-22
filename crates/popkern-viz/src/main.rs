@@ -60,17 +60,13 @@ fn run(args: &[String]) -> Result<(), String> {
                     Err(e) => {
                         eprintln!("Failed to load {file_arg}: {e}");
                         eprintln!("Falling back to unit cube.");
-                        popkern_core::topology::BRep::unit_cube(
-                            popkern_core::tolerance::Tolerance::default(),
-                        )
-                        .map_err(|e| format!("unit cube build failed: {e}"))?
+                        popkern_core::topology::BRep::unit_cube()
+                            .map_err(|e| format!("unit cube build failed: {e}"))?
                     }
                 }
             } else {
-                popkern_core::topology::BRep::unit_cube(
-                    popkern_core::tolerance::Tolerance::default(),
-                )
-                .map_err(|e| format!("unit cube build failed: {e}"))?
+                popkern_core::topology::BRep::unit_cube()
+                    .map_err(|e| format!("unit cube build failed: {e}"))?
             };
 
             let backend = popkern_viz::backend::resolve_backend(force_software);

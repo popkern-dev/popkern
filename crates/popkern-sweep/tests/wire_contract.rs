@@ -6,7 +6,6 @@
 //! to nothing because only `x` and `y` reach the frame).
 
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_sweep::{SweepError, SweepOptions, SweepProfile, sweep};
 
 fn rectangle(points: [Point3; 4]) -> NurbsCurve {
@@ -40,7 +39,6 @@ fn a_wire_with_a_z_extent_is_refused_with_the_measured_extent() {
         &SweepProfile::Wire(lifted),
         &path_x(),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect_err("a wire with a z extent must be refused");
@@ -66,7 +64,6 @@ fn the_same_outline_in_the_frame_plane_sweeps_to_a_box_with_live_normals() {
         &SweepProfile::Wire(flat),
         &path_x(),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("served");

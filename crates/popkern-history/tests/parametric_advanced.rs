@@ -5,7 +5,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // ---------------------------------------------------------------------------
@@ -94,7 +93,7 @@ fn save_load_with_expressions_round_trip() {
         "Extrude1",
     );
 
-    tree.replay(Tolerance::default()).expect("initial replay");
+    tree.replay().expect("initial replay");
 
     // Verify expression before save: dist should be 0.06m
     let dist_before = tree.parameters().get(dist).expect("dist").value;
@@ -123,7 +122,7 @@ fn save_load_with_expressions_round_trip() {
     );
 
     // Replay loaded tree
-    loaded.replay(Tolerance::default()).expect("loaded replay");
+    loaded.replay().expect("loaded replay");
 
     let brep = loaded.current_brep().expect("loaded brep");
     assert_eq!(
@@ -184,7 +183,7 @@ fn undo_parameter_expression_and_replay() {
         "Extrude1",
     );
 
-    tree.replay(Tolerance::default()).expect("initial replay");
+    tree.replay().expect("initial replay");
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
@@ -218,8 +217,7 @@ fn undo_parameter_expression_and_replay() {
     );
 
     // Replay with expression active — extrude distance becomes 0.03m
-    tree.replay(Tolerance::default())
-        .expect("replay after set expr");
+    tree.replay().expect("replay after set expr");
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
@@ -254,8 +252,7 @@ fn undo_parameter_expression_and_replay() {
     );
 
     // Replay without expression — uses the stored value (still 0.03m)
-    tree.replay(Tolerance::default())
-        .expect("replay after undo");
+    tree.replay().expect("replay after undo");
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
@@ -275,8 +272,7 @@ fn undo_parameter_expression_and_replay() {
         "expression should be restored after redo"
     );
 
-    tree.replay(Tolerance::default())
-        .expect("replay after redo");
+    tree.replay().expect("replay after redo");
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
@@ -333,7 +329,7 @@ fn delete_cleans_up_feature_parameters() {
         "Extrude1",
     );
 
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     assert_eq!(tree.current_brep().expect("brep").faces.len(), 6);
 
     // Delete extrude cascade
@@ -353,8 +349,7 @@ fn delete_cleans_up_feature_parameters() {
     );
 
     // Replay should succeed with just the sketch
-    tree.replay(Tolerance::default())
-        .expect("replay after delete");
+    tree.replay().expect("replay after delete");
     let face_count = tree.current_brep().expect("brep").faces.len();
     assert!(
         face_count < 6,
@@ -388,7 +383,7 @@ fn parameter_bounds_clamping() {
         },
         "Sketch1",
     );
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let val = tree.parameters().get(radius).expect("radius").value;
     assert!(

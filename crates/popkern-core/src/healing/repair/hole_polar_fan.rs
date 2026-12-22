@@ -30,6 +30,7 @@ use crate::geometry::curve::CurveGeometry;
 use crate::geometry::gregory::GregoryPatch;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{CurveOnEdge, NurbsCurve, Point3};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 use super::hole_commit_geometry::{HoleCapChart, HoleCapGeometry, HoleCapSectorGeometry};
@@ -186,7 +187,7 @@ pub fn polar_fan_g1_cap(
     for (wedge, surface) in surfaces.iter().enumerate() {
         crate::geometry::chart::authored_row(
             surface,
-            &brep.tolerance,
+            &Tolerance::default(),
             (crate::geometry::chart::Axis::U, 1.0),
             Some(crate::geometry::chart::SingularKind::Chart),
         )

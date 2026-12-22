@@ -11,7 +11,7 @@ fn tol() -> Tolerance {
 
 #[test]
 fn cube_has_no_redundant_edges() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = super::redundant_edge::find_redundant_edges(&cube, &tol());
     assert!(
         report.redundant_edges.is_empty(),
@@ -23,7 +23,7 @@ fn cube_has_no_redundant_edges() {
 
 #[test]
 fn cylinder_has_no_redundant_edges() {
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let report = super::redundant_edge::find_redundant_edges(&cyl, &tol());
     assert!(report.redundant_edges.is_empty());
     assert!(report.edges_analyzed > 0);
@@ -33,7 +33,7 @@ fn cylinder_has_no_redundant_edges() {
 
 #[test]
 fn cube_has_no_merge_candidates() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let report = super::face_simplify::find_merge_candidates(&cube, &tol());
     assert!(
         report.merge_groups.is_empty(),
@@ -56,12 +56,12 @@ fn face_simplify_report_metadata() {
 fn redundant_edges_on_boolean_result() {
     use popkern_core::geometry::Transform3;
 
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, tol(), None) {
+    if let Ok(result) = crate::union(a, b, None) {
         let report = super::redundant_edge::find_redundant_edges(&result, &tol());
         // Log for diagnostic — boolean result may or may not have redundant edges
         // depending on whether co-surfacial faces survive assembly
@@ -78,12 +78,12 @@ fn redundant_edges_on_boolean_result() {
 fn face_simplify_on_boolean_result() {
     use popkern_core::geometry::Transform3;
 
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol())
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, tol(), None) {
+    if let Ok(result) = crate::union(a, b, None) {
         let report = super::face_simplify::find_merge_candidates(&result, &tol());
         eprintln!(
             "[postprocess] boolean union: {} faces, {} merge groups, {} potential reduction",

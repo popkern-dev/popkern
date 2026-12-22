@@ -27,6 +27,7 @@ use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::chart::ops::aligned;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_mesh::TriMesh;
 
 #[path = "body_quadrature_analytic.rs"]
@@ -248,7 +249,7 @@ fn face_quadrature(
         .unwrap_or_default();
     let winding = surface.and_then(|s| face_winding(s, fm));
     // The face's chart artifacts, from the chart service.
-    let descriptor = surface.map(|s| ChartDescriptor::of(s, &brep.tolerance));
+    let descriptor = surface.map(|s| ChartDescriptor::of(s, &Tolerance::default()));
     // The face's vertices (where its loops meet a pole) and each pole's
     // resolution.
     let vertices = face_rows(brep, fm.face, descriptor.as_deref());

@@ -72,7 +72,7 @@ fn cube_tree() -> (FeatureTree, BRep) {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("cube replays");
+    tree.replay().expect("cube replays");
     let brep = tree.current_brep().expect("cube body").clone();
     assert_eq!(brep.faces.len(), 6);
     (tree, brep)
@@ -140,9 +140,9 @@ fn assert_same_body(label: &str, a: &BRep, b: &BRep, tol: f64) {
             assert!((p[k] - q[k]).abs() < tol, "{label}: vertex {p:?} vs {q:?}");
         }
     }
-    let t = Tolerance::default();
-    let va = popkern_measure::body_volume(a, &t).expect("volume a");
-    let vb = popkern_measure::body_volume(b, &t).expect("volume b");
+    let _t = Tolerance::default();
+    let va = popkern_measure::body_volume(a).expect("volume a");
+    let vb = popkern_measure::body_volume(b).expect("volume b");
     assert!(
         (va - vb).abs() < tol * va.abs().max(1.0),
         "{label}: volume {va} vs {vb}"
@@ -166,7 +166,7 @@ fn replay_fillet(recipe: FilletRecipeDesc, radius: f64) -> (BRep, BRep) {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let body = loaded.current_brep().expect("body").clone();
     body.validate().expect("replayed body validates");
@@ -177,7 +177,7 @@ fn part_fillet(
     cube: &BRep,
     recipe: impl FnOnce(popkern_part::dressup::FilletRecipe) -> popkern_part::dressup::FilletRecipe,
 ) -> Part {
-    let part = Part::from_brep(cube.clone(), Tolerance::default(), "cube").expect("part");
+    let part = Part::from_brep(cube.clone(), "cube").expect("part");
     part.fillet_with(recipe, |e| e.straight().direction(Dir::Z))
         .expect("part fillet serves")
 }
@@ -238,7 +238,7 @@ fn variable_radius_recipe_replays_to_part_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     replayed.validate().expect("validates");
@@ -249,9 +249,9 @@ fn variable_radius_recipe_replays_to_part_parity() {
     // The law is honoured, not collapsed to constant: a constant
     // 0.08 fillet is a different body.
     let (_, constant) = replay_fillet(FilletRecipeDesc::default(), 0.08);
-    let t = Tolerance::default();
-    let v_var = popkern_measure::body_volume(&replayed, &t).expect("v");
-    let v_const = popkern_measure::body_volume(&constant, &t).expect("v");
+    let _t = Tolerance::default();
+    let v_var = popkern_measure::body_volume(&replayed).expect("v");
+    let v_const = popkern_measure::body_volume(&constant).expect("v");
     assert!(
         (v_var - v_const).abs() > 1.0e-6,
         "variable law must change the body: {v_var} vs {v_const}"
@@ -269,9 +269,9 @@ fn conic_profile_recipe_replays_to_part_parity() {
     assert_same_body("conic fillet", &replayed, part.brep(), 1.0e-9);
 
     let (_, circular) = replay_fillet(FilletRecipeDesc::default(), 0.1);
-    let t = Tolerance::default();
-    let v_conic = popkern_measure::body_volume(&replayed, &t).expect("v");
-    let v_circ = popkern_measure::body_volume(&circular, &t).expect("v");
+    let _t = Tolerance::default();
+    let v_conic = popkern_measure::body_volume(&replayed).expect("v");
+    let v_circ = popkern_measure::body_volume(&circular).expect("v");
     assert!(
         (v_conic - v_circ).abs() > 1.0e-6,
         "rho=0.4 conic must differ from the circular section: {v_conic} vs {v_circ}"
@@ -298,10 +298,10 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
-    let part = Part::from_brep(cube.clone(), Tolerance::default(), "cube")
+    let part = Part::from_brep(cube.clone(), "cube")
         .expect("part")
         .chamfer(0.1, |e| e.straight().direction(Dir::Z))
         .expect("part chamfer");
@@ -356,7 +356,7 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     let edge_handle = cube
@@ -376,7 +376,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("direct chamfer")
@@ -390,14 +389,13 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             kind: popkern_blend::ChamferKind::Equal(0.1),
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("equal chamfer")
     .brep;
-    let t = Tolerance::default();
-    let v_two = popkern_measure::body_volume(&replayed, &t).expect("v");
-    let v_eq = popkern_measure::body_volume(&equal, &t).expect("v");
+    let _t = Tolerance::default();
+    let v_two = popkern_measure::body_volume(&replayed).expect("v");
+    let v_eq = popkern_measure::body_volume(&equal).expect("v");
     assert!(
         (v_two - v_eq).abs() > 1.0e-6,
         "two-distance must differ from equal"
@@ -421,7 +419,7 @@ fn chamfer_kinds_replay_to_kernel_parity() {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let replayed = loaded.current_brep().expect("body").clone();
     let direct = popkern_blend::chamfer_edges(
@@ -435,7 +433,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("direct chamfer")

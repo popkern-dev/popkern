@@ -16,7 +16,7 @@ pub(crate) fn topology_failure(brep: &BRep, vertex: VertexHandle, reason: String
     let location = brep.vertices.get(vertex).map(|v| v.position);
     BlendError::partial_failure(
         1,
-        BRep::new(popkern_core::tolerance::Tolerance::default()),
+        BRep::new(),
         vec![(
             popkern_core::topology::EdgeHandle::default(),
             BlendFailure::InvalidTopology {

@@ -33,8 +33,8 @@ fn render(brep: &BRep, name: &str, eye: (f32, f32, f32), target: (f32, f32, f32)
 #[test]
 fn render_pk325_arc_join_bodies() {
     // Rounded cube: 12 cylinder strips + 8 sphere octants.
-    let cube = BRep::unit_cube(tol()).unwrap();
-    let rounded = offset_solid(&cube, 0.15, &ShellOptions::default(), tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
+    let rounded = offset_solid(&cube, 0.15, &ShellOptions::default()).unwrap();
     render(
         &rounded.brep,
         "rounded_cube",
@@ -43,8 +43,8 @@ fn render_pk325_arc_join_bodies() {
     );
 
     // Cylinder thicken: torus quarter-round rims.
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
-    let tc = thicken(&cyl, 0.3, &ShellOptions::default(), tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
+    let tc = thicken(&cyl, 0.3, &ShellOptions::default()).unwrap();
     render(
         &tc.brep,
         "cylinder_arc_thicken",
@@ -53,8 +53,8 @@ fn render_pk325_arc_join_bodies() {
     );
 
     // Cone offset: torus base rim + (recorded) sharp apex.
-    let cone = BRep::cone(1.0, 2.0, tol()).unwrap();
-    let oc = offset_solid(&cone, 0.15, &ShellOptions::default(), tol()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
+    let oc = offset_solid(&cone, 0.15, &ShellOptions::default()).unwrap();
     render(
         &oc.brep,
         "cone_arc_offset",
@@ -66,7 +66,7 @@ fn render_pk325_arc_join_bodies() {
     // its straight boundary edges, sphere octant corners).
     let fixtures = corpus(tol()).unwrap();
     let wavy = fixtures.iter().find(|f| f.name == "wavy_plate").unwrap();
-    let tw = thicken(&wavy.brep, 0.06, &ShellOptions::default(), tol()).unwrap();
+    let tw = thicken(&wavy.brep, 0.06, &ShellOptions::default()).unwrap();
     render(
         &tw.brep,
         "wavy_plate_arc_thicken",

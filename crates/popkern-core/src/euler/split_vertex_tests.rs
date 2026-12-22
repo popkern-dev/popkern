@@ -1,11 +1,10 @@
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, HalfEdgeHandle, VertexHandle};
 
 /// A cube's topology with no geometry: `split_vertex` is a topological
 /// operator, and a moved vertex leaves any curve at its old position.
 fn make_cube() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

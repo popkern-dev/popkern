@@ -1,13 +1,11 @@
 use super::*;
 use popkern_core::geometry::Vec3;
 use popkern_core::resolution::LINEAR as L;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::VertexHandle;
 
 /// A unit cube with one corner moved `d` off its edges' ends, and the
 /// corner's handle and new place.
 fn cube_with_corner_off(d: f64) -> (BRep, VertexHandle, Point3) {
-    let tol = Tolerance::default();
     let mut cube = BRep::prism(
         &[
             Point3::new(0.0, 0.0, 0.0),
@@ -17,7 +15,6 @@ fn cube_with_corner_off(d: f64) -> (BRep, VertexHandle, Point3) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        tol,
     )
     .expect("cube");
     let v = cube.vertices.keys().next().expect("vertex");

@@ -30,11 +30,8 @@ pub fn thicken(
     brep: &BRep,
     thickness: f64,
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
-    popkern_core::kept_report!({
-        thicken_sided(brep, thickness, ThickenSide::Both, options, tolerance)
-    })
+    popkern_core::kept_report!({ thicken_sided(brep, thickness, ThickenSide::Both, options) })
 }
 
 /// [`thicken`] with the wall on one `side` of the faces: the whole
@@ -50,9 +47,9 @@ pub fn thicken_sided(
     thickness: f64,
     side: ThickenSide,
     options: &ShellOptions,
-    tolerance: Tolerance,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         thicken_impl(
             brep,
             thickness,
@@ -66,7 +63,6 @@ pub fn thicken_sided(
                 brep,
                 side.direction(),
                 thickness,
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -208,13 +204,8 @@ pub(crate) fn thicken_impl(
         return Err(ShellError::Cancelled);
     }
     let t0 = popkern_core::time::Stopwatch::start();
-    let (mut result, assembly_maps) = crate::assemble::assemble_shell_with_maps(
-        &outer,
-        &inner,
-        &[],
-        &combined_skin_map,
-        tolerance,
-    )?;
+    let (mut result, assembly_maps) =
+        crate::assemble::assemble_shell_with_maps(&outer, &inner, &[], &combined_skin_map)?;
     tracker.finish_stage("thicken.assemble", t0, result.faces.len());
 
     // Assembly copies topology without pcurves — re-author them all
@@ -308,7 +299,6 @@ pub(crate) fn thicken_impl(
             brep,
             side.direction(),
             thickness,
-            tolerance,
             options.trim_policy,
             e,
         )

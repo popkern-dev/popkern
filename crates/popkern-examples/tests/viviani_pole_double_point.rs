@@ -25,7 +25,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn operands(tol: Tolerance) -> (BRep, BRep) {
+fn operands() -> (BRep, BRep) {
     let pole_at_double_point = Transform3::rotation_around_axis(
         Point3::new(0.0, 0.0, 0.0),
         Vec3::new(0.0, 0.0, 1.0),
@@ -38,16 +38,14 @@ fn operands(tol: Tolerance) -> (BRep, BRep) {
         pole_at_double_point,
     ]
     .iter()
-    .try_fold(BRep::sphere(10.0, tol).expect("sphere"), |b, t| {
-        b.transform(t)
-    })
+    .try_fold(BRep::sphere(10.0).expect("sphere"), |b, t| b.transform(t))
     .expect("ball");
     let rod = [
         Transform3::rotation_z(PI),
         Transform3::translation(5.0, 0.0, -12.0),
     ]
     .iter()
-    .try_fold(BRep::cylinder(5.0, 24.0, tol).expect("cylinder"), |b, t| {
+    .try_fold(BRep::cylinder(5.0, 24.0).expect("cylinder"), |b, t| {
         b.transform(t)
     })
     .expect("rod");
@@ -55,13 +53,12 @@ fn operands(tol: Tolerance) -> (BRep, BRep) {
 }
 
 fn run(op: BoolOperation, policy: NonManifoldPolicy) -> Result<BRep, BoolError> {
-    let tol = Tolerance::default();
-    let (ball, rod) = operands(tol);
+    let _tol = Tolerance::default();
+    let (ball, rod) = operands();
     boolean_with_options(
         op,
         ball,
         rod,
-        tol,
         None,
         &BoolOptions {
             non_manifold: policy,
@@ -71,7 +68,7 @@ fn run(op: BoolOperation, policy: NonManifoldPolicy) -> Result<BRep, BoolError> 
 
 fn assert_volume(body: &BRep, want: f64) {
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let v = popkern_measure::body_volume(body, &Tolerance::default()).expect("volume");
+    let v = popkern_measure::body_volume(body).expect("volume");
     assert!((v - want).abs() < 1e-6 * want, "volume {v} for {want}");
 }
 
@@ -113,17 +110,14 @@ fn the_cut_touches_itself_at_the_double_point() {
 /// over it: the volume read 2.3e-4 high, its area exact (PK-1146).
 #[test]
 fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly() {
-    let base = Tolerance::default();
-    let tol = base.with_linear(base.linear() * 1e3);
+    // A kilometre part (2^10) at a resolution as much coarser: the
+    // covariance probe (a body has no resolution of its own, FD3).
     let ball = [
         Transform3::rotation_x(-FRAC_PI_2),
         Transform3::rotation_y(PI),
-        Transform3::scale_uniform(1e3),
     ]
     .iter()
-    .try_fold(BRep::sphere(10.0, base).expect("sphere"), |b, t| {
-        b.transform(t)
-    })
+    .try_fold(BRep::sphere(10.0).expect("sphere"), |b, t| b.transform(t))
     .expect("ball");
     let seam_at_double_point =
         Transform3::rotation_around_axis(Point3::new(5.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0), PI)
@@ -132,20 +126,23 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
         Transform3::rotation_z(PI),
         Transform3::translation(5.0, 0.0, -12.0),
         seam_at_double_point,
-        Transform3::scale_uniform(1e3),
     ]
     .iter()
-    .try_fold(
-        BRep::cylinder(5.0, 24.0, base).expect("cylinder"),
-        |b, t| b.transform(t),
-    )
+    .try_fold(BRep::cylinder(5.0, 24.0).expect("cylinder"), |b, t| {
+        b.transform(t)
+    })
     .expect("rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
     };
-    let common = boolean_with_options(BoolOperation::Intersection, ball, rod, tol, None, &options)
-        .expect("common");
-    let want = 1_205.506_213_504_306_5e9;
-    let v = popkern_measure::body_volume(&common, &tol).expect("volume");
+    let v = popkern_core::resolution::with_scale(10, || {
+        let larger = Transform3::scale_uniform(1024.0);
+        let ball = ball.transform(&larger).expect("ball");
+        let rod = rod.transform(&larger).expect("rod");
+        let common = boolean_with_options(BoolOperation::Intersection, ball, rod, None, &options)
+            .expect("common");
+        popkern_measure::body_volume(&common).expect("volume")
+    });
+    let want = 1_205.506_213_504_306_5 * 1024f64.powi(3);
     assert!((v - want).abs() < 1e-7 * want, "volume {v} for {want}");
 }

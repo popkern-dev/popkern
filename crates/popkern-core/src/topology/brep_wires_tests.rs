@@ -1,12 +1,11 @@
 use crate::constructors::BRepBuilder;
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, Vertex, VertexUse};
 
 /// A polyline wire through `points` (open), built by the builder.
 fn polyline(points: &[(f64, f64, f64)]) -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let vs: Vec<_> = points
         .iter()
         .map(|&(x, y, z)| b.add_vertex(Point3::new(x, y, z)))
@@ -93,7 +92,7 @@ fn a_wire_written_before_wire_shells_loads_held() {
 /// Every vertex of a cube has one use, a fan.
 #[test]
 fn a_cubes_vertices_each_have_one_fan() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for uses in cube.vertex_uses_all().values() {
         assert!(matches!(uses.as_slice(), [VertexUse::Fan(_)]), "{uses:?}");
     }
@@ -105,8 +104,8 @@ fn a_cubes_vertices_each_have_one_fan() {
 /// Two cubes sharing a corner vertex: that vertex has two fans.
 #[test]
 fn cubes_sharing_a_corner_make_a_two_fan_vertex() {
-    let mut a = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let b = BRep::unit_cube(Tolerance::default())
+    let mut a = BRep::unit_cube().expect("cube");
+    let b = BRep::unit_cube()
         .and_then(|b| b.transform(&Transform3::translation(1.0, 1.0, 1.0)))
         .expect("moved cube");
     a.append_body(&b);
@@ -136,7 +135,7 @@ fn cubes_sharing_a_corner_make_a_two_fan_vertex() {
 /// and fails validation.
 #[test]
 fn an_acorn_is_held_and_an_orphan_fails() {
-    let mut body = BRep::new(Tolerance::default());
+    let mut body = BRep::new();
     let v = body.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),

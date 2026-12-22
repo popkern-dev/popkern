@@ -248,73 +248,46 @@ fn si_prefix(prefix: &str) -> Option<f64> {
 /// units to millimetres, the kernel holds metres.
 pub(crate) const KERNEL_PER_MM: f64 = 1e-3;
 
-/// Convert a mapped document from the file's length unit to the kernel's
-/// (metres): every solid scaled by `kernel_per_length` (radii, pcurve
-/// lengths and tolerances with it) and every occurrence placement's
-/// translation scaled the same way (`S ∘ T ∘ S⁻¹`), so shared
-/// representations stay shared.
-pub(crate) fn convert_lengths_to_kernel(
+/// Convert a mapped document's occurrence placements from the file's
+/// length unit to the kernel's (metres): each translation scaled
+/// (`S ∘ T ∘ S⁻¹`), so shared representations stay shared. The solids
+/// are already in metres ([`solid_to_kernel`], right after mapping).
+pub(crate) fn convert_placements_to_kernel(
     products: &mut [crate::step::document::StepProductNode],
     mm_per_length: f64,
-    log: &mut DiagnosticLog,
 ) {
     use popkern_core::geometry::Transform3;
-    use popkern_math::hash::FastHashMap as HashMap;
-    use std::sync::Arc;
-
     let kernel_per_length = mm_per_length * KERNEL_PER_MM;
     if kernel_per_length == 1.0 {
         return;
     }
     let scale = Transform3::scale_uniform(kernel_per_length);
     let unscale = Transform3::scale_uniform(1.0 / kernel_per_length);
-    let mut converted: HashMap<
-        *const crate::step::document::ShapeRep,
-        Arc<crate::step::document::ShapeRep>,
-    > = HashMap::default();
     for product in products.iter_mut() {
-        for shape in product.shapes.iter_mut() {
-            let key = Arc::as_ptr(shape);
-            if let Some(done) = converted.get(&key) {
-                *shape = done.clone();
-                continue;
-            }
-            let mut rep = (**shape).clone();
-            for solid in rep.solids.iter_mut() {
-                match scale_solid(solid, &scale, kernel_per_length) {
-                    Ok(scaled) => *solid = scaled,
-                    Err(e) => log.error(
-                        Phase::MapGeometry,
-                        None,
-                        format!("length unit conversion failed for a solid: {e}"),
-                    ),
-                }
-            }
-            let rep = Arc::new(rep);
-            converted.insert(key, rep.clone());
-            *shape = rep;
-        }
         for child in product.children.iter_mut() {
             child.transform = scale.compose(&child.transform).compose(&unscale);
         }
     }
 }
 
-fn scale_solid(
+/// A solid mapped in the file's length unit, scaled into the kernel's by
+/// `k` (radii, pcurve lengths, stamps and ceiling with it), so healing,
+/// measurement and validation read the kernel's resolution in its own
+/// unit (FD3: a body has no resolution of its own to carry the file's).
+pub(crate) fn solid_to_kernel(
     solid: &popkern_core::topology::BRep,
-    scale: &popkern_core::geometry::Transform3,
     k: f64,
 ) -> Result<popkern_core::topology::BRep, popkern_core::error::CoreError> {
-    // The transform scales the body's stamps and ceiling with it
-    // (tolerance policy, contract item 8); the model tolerance is the
-    // file's, scaled here.
-    // The converted tolerance first: the transform keeps the stamps past
-    // the reach of the body's own tolerance, and the file's (a mm file's
-    // 1e-5) dropped every scaled stamp under it (a rim's 4.5e-6, FD3 S3).
-    let mut converted = solid.clone();
-    converted.tolerance = solid.tolerance.scale(k);
-    let mut out = converted.transform(scale)?;
-    out.max_imprecision = out.max_imprecision.max(solid.max_imprecision * k);
+    // The ceiling of a body built in the file's unit is the kernel's read
+    // in it; the transform scales stamps and ceiling (tolerance policy,
+    // contract item 8) and keeps stamps past the kernel's reach; those
+    // the scale brings to or under the default are dropped.
+    let mut file_unit = solid.clone();
+    file_unit.max_imprecision = file_unit
+        .max_imprecision
+        .max(popkern_core::topology::BRep::default_max_imprecision() / k);
+    let mut out = file_unit.transform(&popkern_core::geometry::Transform3::scale_uniform(k))?;
+    out.max_imprecision = out.max_imprecision.max(file_unit.max_imprecision * k);
     out.drop_default_stamps();
     Ok(out)
 }

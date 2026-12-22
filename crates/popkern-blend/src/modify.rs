@@ -64,9 +64,9 @@ pub fn modify_fillet_radius(
     brep: &BRep,
     fillet_face: FaceHandle,
     new_radius: impl Into<FilletRadius>,
-    tolerance: Tolerance,
 ) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         brep.require_kind("modify fillet", &[popkern_core::topology::BodyKind::Solid])?;
         let radius = new_radius.into();
         if is_closed_annulus(brep, fillet_face) {
@@ -160,13 +160,8 @@ fn modify_open_fillet_radius(
                     },
                 })
                 .collect();
-            let result = crate::fillet_edges(
-                &restore.brep,
-                &specs,
-                &FilletOptions::default(),
-                tolerance,
-                None,
-            )?;
+            let result =
+                crate::fillet_edges(&restore.brep, &specs, &FilletOptions::default(), None)?;
             return Ok(result.brep);
         }
     };
@@ -186,13 +181,7 @@ fn modify_open_fillet_radius(
         edge: restored_edge,
         radius: new_radius,
     }];
-    let result = crate::fillet_edges(
-        &unfilleted,
-        &specs,
-        &FilletOptions::default(),
-        tolerance,
-        None,
-    )?;
+    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
     Ok(result.brep)
 }
 
@@ -204,7 +193,7 @@ fn modify_closed_fillet_radius(
     brep: &BRep,
     fillet_face: FaceHandle,
     new_radius: FilletRadius,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, BlendError> {
     // `ByPoints` closed-fillet modify takes the true
     // around-the-rim NURBS-sweep fast path, interpreting each
@@ -272,13 +261,7 @@ fn modify_closed_fillet_radius(
         edge: restored_edge,
         radius: new_radius,
     }];
-    let result = crate::fillet_edges(
-        &unfilleted,
-        &specs,
-        &FilletOptions::default(),
-        tolerance,
-        None,
-    )?;
+    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
     Ok(result.brep)
 }
 

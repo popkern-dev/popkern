@@ -110,10 +110,7 @@ fn rounded_volume(planes: &[Plane], r: f64) -> f64 {
 fn block(half: f64) -> BRep {
     let t = Transform3::translation(-half, -half, -half);
     let t = t.compose(&Transform3::scale_uniform(2.0 * half));
-    BRep::unit_cube(Tolerance::default())
-        .unwrap()
-        .transform(&t)
-        .unwrap()
+    BRep::unit_cube().unwrap().transform(&t).unwrap()
 }
 
 /// The planes' solid, cut from a block.
@@ -131,14 +128,7 @@ fn solid(planes: &[Plane]) -> BRep {
             .unwrap()
             .transform(&Transform3::translation(n.x * d, n.y * d, n.z * d))
             .unwrap();
-        body = boolean(
-            BoolOperation::Subtraction,
-            body,
-            slab,
-            Tolerance::default(),
-            None,
-        )
-        .unwrap();
+        body = boolean(BoolOperation::Subtraction, body, slab, None).unwrap();
     }
     body
 }
@@ -166,7 +156,7 @@ fn on_the_ball() -> FilletOptions {
 fn check(what: &str, body: &BRep, want: f64) {
     let issues = body.validate_all();
     assert!(issues.is_empty(), "{what}: {issues:?}");
-    let volume = body_volume(body, &body.tolerance).unwrap();
+    let volume = body_volume(body).unwrap();
     assert!(
         ((volume - want) / want).abs() < 1e-8,
         "{what}: volume {volume}, exact {want}"
@@ -174,7 +164,7 @@ fn check(what: &str, body: &BRep, want: f64) {
 }
 
 fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let want = rounded_volume(planes, r);
     let drawn = solid(planes);
     let turn = Transform3::rotation_x(0.7)
@@ -183,7 +173,7 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
     let turned = drawn.transform(&turn).unwrap();
     for (how, body) in [("as drawn", &drawn), ("turned", &turned)] {
         let what = format!("{name} {how}");
-        let served = fillet_edges(body, &all_edges(body, r), &on_the_ball(), tol, None)
+        let served = fillet_edges(body, &all_edges(body, r), &on_the_ball(), None)
             .unwrap_or_else(|e| panic!("{what}: {e:?}"));
         check(&what, &served.brep, want);
         let rolled = served
@@ -194,7 +184,7 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
         assert_eq!(rolled, ridges, "{what}: ridges");
     }
     let half = 25.0;
-    let hollow = boolean(BoolOperation::Subtraction, block(half), drawn, tol, None).unwrap();
+    let hollow = boolean(BoolOperation::Subtraction, block(half), drawn, None).unwrap();
     let inner: Vec<FilletSpec> = all_edges(&hollow, r)
         .into_iter()
         .filter(|s| {
@@ -207,7 +197,7 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
         })
         .collect();
     let what = format!("{name} as a cavity");
-    let served = fillet_edges(&hollow, &inner, &on_the_ball(), tol, None)
+    let served = fillet_edges(&hollow, &inner, &on_the_ball(), None)
         .unwrap_or_else(|e| panic!("{what}: {e:?}"));
     check(&what, &served.brep, (2.0 * half).powi(3) - want);
 }
@@ -300,8 +290,8 @@ fn the_default_corners_lose_no_more_than_the_ball() {
         let planes = cone(h, &slopes);
         let body = solid(&planes);
         let options = FilletOptions::default();
-        let tol = Tolerance::default();
-        let served = fillet_edges(&body, &all_edges(&body, r), &options, tol, None).unwrap();
+        let _tol = Tolerance::default();
+        let served = fillet_edges(&body, &all_edges(&body, r), &options, None).unwrap();
         check("default", &served.brep, rounded_volume(&planes, r));
     }
 }

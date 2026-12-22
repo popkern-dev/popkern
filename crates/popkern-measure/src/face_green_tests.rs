@@ -13,16 +13,11 @@ fn curved_area(body: &BRep) -> f64 {
 
 #[test]
 fn primitive_walls_match_their_closed_forms() {
-    let tol = Tolerance::default();
     let tilt = Transform3::rotation_x(1.1).compose(&Transform3::rotation_z(0.7));
     let cases = [
-        (
-            "cylinder",
-            BRep::cylinder(0.7, 1.3, tol),
-            2.0 * PI * 0.7 * 1.3,
-        ),
-        ("cone", BRep::cone(1.0, 2.0, tol), PI * 5.0_f64.sqrt()),
-        ("sphere", BRep::sphere(0.5, tol), PI),
+        ("cylinder", BRep::cylinder(0.7, 1.3), 2.0 * PI * 0.7 * 1.3),
+        ("cone", BRep::cone(1.0, 2.0), PI * 5.0_f64.sqrt()),
+        ("sphere", BRep::sphere(0.5), PI),
     ];
     for (name, body, want) in cases {
         let body = body.expect("primitive");
@@ -41,8 +36,7 @@ fn primitive_walls_match_their_closed_forms() {
 
 #[test]
 fn a_reversed_face_flag_reads_the_same_area() {
-    let tol = Tolerance::default();
-    let mut ball = BRep::sphere(0.5, tol).expect("sphere");
+    let mut ball = BRep::sphere(0.5).expect("sphere");
     // Turning the body inside out flips every flag and loop together.
     ball.reverse_body_orientation();
     let got = curved_area(&ball);
@@ -51,7 +45,7 @@ fn a_reversed_face_flag_reads_the_same_area() {
 
 #[test]
 fn planes_have_no_boundary_integral_here() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     assert!(
         cube.faces
             .keys()
@@ -63,7 +57,7 @@ fn planes_have_no_boundary_integral_here() {
 /// bound, each loop one half-edge carrying `pcurves[i]` and no 3D
 /// curve.
 fn torus_band(pcurves: [Pcurve; 2]) -> (BRep, FaceHandle) {
-    let mut body = BRep::torus(1.0, 0.3, Tolerance::default()).expect("torus");
+    let mut body = BRep::torus(1.0, 0.3).expect("torus");
     let face = body.faces.keys().next().expect("a face");
     let template = body.loops[body.faces[face].outer_loop].half_edge;
     let mut loops = Vec::new();
@@ -137,22 +131,16 @@ fn torus_bands_measure_their_winding_loops() {
 /// z: the poles stay on the curve, the rims of both caps running
 /// through them.
 fn viviani_common_poles_on_the_rim(turn: f64) -> BRep {
-    let tol = Tolerance::default();
-    let ball = BRep::sphere(10.0, tol)
+    let _tol = Tolerance::default();
+    let ball = BRep::sphere(10.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(turn)))
         .expect("ball");
-    let rod = BRep::cylinder(5.0, 24.0, tol)
+    let rod = BRep::cylinder(5.0, 24.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(PI)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
         .expect("rod");
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Intersection,
-        ball,
-        rod,
-        tol,
-        None,
-    )
-    .expect("Viviani's common")
+    popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod, None)
+        .expect("Viviani's common")
 }
 
 /// Each cap of Viviani's common has the area R²(π − 2) with its rim

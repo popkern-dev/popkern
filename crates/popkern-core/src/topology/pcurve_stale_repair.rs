@@ -3,6 +3,7 @@
 //! Nested inside `pcurve_recompute` (shares its module context);
 //! extracted to hold the parent under its frozen file-size ratchet.
 
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -238,7 +239,7 @@ impl BRep {
             let trace_error = self
                 .measure_half_edge_pcurve_deviation(heh)
                 .map_or(0.0, |report| report.max_deviation);
-            let stale_tolerance = self.max_imprecision.max(self.tolerance.linear());
+            let stale_tolerance = self.max_imprecision.max(Tolerance::default().linear());
             (endpoint_error > stale_tolerance || trace_error > stale_tolerance)
                 .then(|| (heh, pcurve, endpoint_error.max(trace_error)))
         };

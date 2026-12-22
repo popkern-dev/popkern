@@ -267,11 +267,12 @@ fn top_row_crossings(
     // chart service in space (it compared the partials at 1e-9).
     use popkern_core::geometry::surface::SurfaceEval;
     let at = 0.5 * (u_lo + u_hi);
-    let descriptor = popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor =
+        popkern_core::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
     let collapsed = popkern_core::geometry::chart::ops::singular_point_near(
         &descriptor,
         &surface.point_at(at, v_top),
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )
     .is_some_and(|(_, collapses_u)| collapses_u);
     if !collapsed {

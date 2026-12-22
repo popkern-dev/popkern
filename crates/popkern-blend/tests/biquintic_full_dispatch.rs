@@ -30,7 +30,6 @@
 use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn incident_edges(
@@ -47,7 +46,7 @@ fn incident_edges(
 }
 
 fn fillet_pyramid4_uniform(use_biquintic_full: bool) -> BlendResult {
-    let brep = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let vertex = brep
         .vertices
         .keys()
@@ -67,7 +66,7 @@ fn fillet_pyramid4_uniform(use_biquintic_full: bool) -> BlendResult {
         use_biquintic_full_gregory: use_biquintic_full,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, Tolerance::default(), None)
+    fillet_edges(&brep, &specs, &opts, None)
         .expect("fillet_edges should succeed on the uniform pyramid4 apex")
 }
 

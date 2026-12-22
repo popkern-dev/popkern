@@ -17,15 +17,10 @@
 use popkern_bool::merge_fallback::MergeFallbackReason;
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn shifted_cube(dx: f64, dy: f64, dz: f64, scale: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(scale))
         .expect("scales")
@@ -38,11 +33,11 @@ fn cellular_serves_the_corpus_without_fallback() {
     let decisions = popkern_core::decision::Recording::start();
     let cube = shifted_cube(0.0, 0.0, 0.0, 1.0);
     let offset_cube = shifted_cube(0.5, 0.5, 0.5, 1.0);
-    let cylinder = BRep::cylinder(0.4, 2.0, tol()).expect("cylinder builds");
+    let cylinder = BRep::cylinder(0.4, 2.0).expect("cylinder builds");
     // Sphere at the cube's CENTER — the generic curved-surface case.
     // (A sphere centered exactly ON a cube vertex is the recorded
     // degeneracy pinned separately below.)
-    let sphere = BRep::sphere(0.7, tol())
+    let sphere = BRep::sphere(0.7)
         .expect("sphere builds")
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .expect("translates");
@@ -70,8 +65,8 @@ fn cellular_serves_the_corpus_without_fallback() {
         ("cube-sphere", BoolOperation::Union, &cube, &sphere),
     ];
     for (label, op, a, b) in cases {
-        let result = boolean(op, a.clone(), b.clone(), tol(), None)
-            .unwrap_or_else(|e| panic!("{label}: {e}"));
+        let result =
+            boolean(op, a.clone(), b.clone(), None).unwrap_or_else(|e| panic!("{label}: {e}"));
         assert!(result.validate().is_ok(), "{label}: result must validate");
     }
 
@@ -93,8 +88,8 @@ fn cellular_serves_the_corpus_without_fallback() {
 fn corner_centered_sphere_union_records_fallback_and_declines() {
     let decisions = popkern_core::decision::Recording::start();
     let cube = shifted_cube(0.0, 0.0, 0.0, 1.0);
-    let sphere = BRep::sphere(0.7, tol()).expect("sphere builds");
-    let result = boolean(BoolOperation::Union, cube, sphere, tol(), None);
+    let sphere = BRep::sphere(0.7).expect("sphere builds");
+    let result = boolean(BoolOperation::Union, cube, sphere, None);
     let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     match result {
         Err(_) => {

@@ -10,7 +10,6 @@
 
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{CurveEval, NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sweep::{LoftOptions, LoftSection, SweepOptions, SweepProfile};
 
@@ -54,7 +53,6 @@ fn sweep(profile: SweepProfile, end: Point3) -> BRep {
         &profile,
         &line(Point3::new(0.0, 0.0, 0.0), end),
         &SweepOptions::default(),
-        Tolerance::default(),
         None,
     )
     .expect("sweep")
@@ -198,13 +196,8 @@ fn circular_loft_caps_face_out() {
             position: None,
         },
     ];
-    let b = popkern_sweep::loft(
-        &sections,
-        &LoftOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("loft")
-    .brep;
+    let b = popkern_sweep::loft(&sections, &LoftOptions::default(), None)
+        .expect("loft")
+        .brep;
     assert_cap_contract(&b, "circular loft");
 }

@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn fingerprint_label_matches_compact_apex_format() {
-        let brep = BRep::new(crate::tolerance::Tolerance::default());
+        let brep = BRep::new();
         let fingerprint = BrepKnowledgeFingerprint::from_brep(&brep);
 
         assert_eq!(fingerprint.diagnostic_label(), "V=0 E=0 HE=0 L=0 F=0 S=0");

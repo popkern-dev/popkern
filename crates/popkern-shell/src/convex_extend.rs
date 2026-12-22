@@ -19,7 +19,6 @@
 //! this sense or a boolean that declines.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::convex_cavity::{body_samples, consumed_convex_blend, region_of};
@@ -27,12 +26,9 @@ use crate::convex_cavity::{body_samples, consumed_convex_blend, region_of};
 /// `body` with `deleted` faces taken away and its other faces extended
 /// until they meet, when the body is convex and every deleted face a
 /// convex blend; `None` otherwise.
-pub fn extend_convex_faces(
-    body: &BRep,
-    deleted: &[FaceHandle],
-    tolerance: Tolerance,
-) -> Option<BRep> {
+pub fn extend_convex_faces(body: &BRep, deleted: &[FaceHandle]) -> Option<BRep> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         use popkern_bool::error::BoolOperation;
         let lin = tolerance.linear();
         if deleted.is_empty() {
@@ -62,12 +58,11 @@ pub fn extend_convex_faces(
                 }
                 continue;
             }
-            let solid = region_of(surface, &samples, band)?.solid(centre, reach, tolerance)?;
+            let solid = region_of(surface, &samples, band)?.solid(centre, reach)?;
             healed = Some(match healed {
                 None => solid,
                 Some(h) => {
-                    popkern_bool::boolean(BoolOperation::Intersection, h, solid, tolerance, None)
-                        .ok()?
+                    popkern_bool::boolean(BoolOperation::Intersection, h, solid, None).ok()?
                 }
             });
         }

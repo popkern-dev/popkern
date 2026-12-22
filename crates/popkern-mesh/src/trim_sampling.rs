@@ -6,6 +6,7 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::project_point_to_uv;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, LoopHandle};
 
 /// Sample a loop; canonical stations first (PK-299), adaptive
@@ -113,7 +114,7 @@ pub(crate) fn sample_loop_with_samples(
                 let samples = 32_usize;
                 let curve_start = curve_on_edge.geometry.point_at(curve_on_edge.t_start);
                 let he_origin = brep.vertices[he.origin].position;
-                let forward = brep.tolerance.points_coincident(&curve_start, &he_origin);
+                let forward = Tolerance::default().points_coincident(&curve_start, &he_origin);
                 let (t_lo, t_hi) = if forward {
                     (curve_on_edge.t_start, curve_on_edge.t_end)
                 } else {

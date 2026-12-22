@@ -23,6 +23,7 @@
 //! policy stamps both.
 
 use crate::geometry::curve::CurveEval;
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 use crate::topology::tolerance_policy::Touched;
 
@@ -51,7 +52,7 @@ impl BRep {
             };
             let own = edge
                 .tolerance
-                .unwrap_or_else(|| self.tolerance.linear())
+                .unwrap_or_else(|| Tolerance::default().linear())
                 .max(1.0e-9 * crate::tuned_scale());
             // The validator's own reading (`pcurve_band_deviation`): the
             // directional trace read lower than the fin measure, and a

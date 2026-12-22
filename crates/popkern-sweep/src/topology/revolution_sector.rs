@@ -93,7 +93,7 @@ pub(crate) fn build_sector_topology(
         })
         .collect();
     let sense = sweep_sense(&surfaces[0], &axis_origin, &axis_dir);
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 

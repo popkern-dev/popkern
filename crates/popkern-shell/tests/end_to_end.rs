@@ -1,11 +1,6 @@
 //! End-to-end integration tests for popkern-shell.
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::*;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Assert the Euler characteristic V - E + F = 2 for a simple solid (one shell,
 /// genus 0, no inner loops beyond faces).
@@ -49,7 +44,7 @@ fn assert_structurally_valid(brep: &BRep) {
 }
 #[test]
 fn shell_cube_no_removal() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         0.1,
@@ -57,7 +52,6 @@ fn shell_cube_no_removal() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -69,7 +63,7 @@ fn shell_cube_no_removal() {
 
 #[test]
 fn shell_cube_one_face_removed() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let result = shell(
         &brep,
@@ -78,7 +72,6 @@ fn shell_cube_one_face_removed() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -89,7 +82,7 @@ fn shell_cube_one_face_removed() {
 
 #[test]
 fn shell_cube_two_adjacent_removed() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces: Vec<_> = brep.faces.keys().collect();
     let result = shell(
         &brep,
@@ -98,7 +91,6 @@ fn shell_cube_two_adjacent_removed() {
         &[faces[0], faces[1]],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -110,7 +102,7 @@ fn shell_cube_two_adjacent_removed() {
 
 #[test]
 fn shell_variable_thickness() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let result = shell_variable(
         &brep,
@@ -119,7 +111,6 @@ fn shell_variable_thickness() {
         ShellDirection::Inward,
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -130,7 +121,7 @@ fn shell_variable_thickness() {
 
 #[test]
 fn shell_inward_outward_midplane() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     let r_in = shell(
         &brep,
@@ -139,7 +130,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -154,7 +144,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -174,7 +163,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -212,7 +200,7 @@ fn shell_inward_outward_midplane() {
 fn shell_midplane_with_removed_face_serves_rim_walls() {
     // Midplane with an opening: walls span the two MOVED skins and the
     // rim stays flush with the removed face's original plane.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let result = shell(
         &brep,
@@ -221,7 +209,6 @@ fn shell_midplane_with_removed_face_serves_rim_walls() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -243,9 +230,8 @@ fn shell_midplane_with_removed_face_serves_rim_walls() {
 
 #[test]
 fn offset_solid_outward() {
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result =
-        popkern_shell::offset::offset_solid(&brep, 0.1, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = popkern_shell::offset::offset_solid(&brep, 0.1, &ShellOptions::default()).unwrap();
     // Minkowski-faithful default (PK-325): outward offset of a convex
     // cube is the ROUNDED box — 6 planes + 12 cylinder strips + 8
     // sphere octant caps.
@@ -269,9 +255,9 @@ fn offset_solid_outward() {
 
 #[test]
 fn offset_solid_negative() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result =
-        popkern_shell::offset::offset_solid(&brep, -0.1, &ShellOptions::default(), tol()).unwrap();
+        popkern_shell::offset::offset_solid(&brep, -0.1, &ShellOptions::default()).unwrap();
     // Topology counts must be preserved: 6 faces, 12 edges, 8 vertices.
     assert_eq!(result.brep.faces.len(), 6);
     assert_eq!(result.brep.edges.len(), 12);
@@ -292,9 +278,8 @@ fn offset_solid_negative() {
 
 #[test]
 fn thicken_cube() {
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result =
-        popkern_shell::thicken::thicken(&brep, 0.2, &ShellOptions::default(), tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
+    let result = popkern_shell::thicken::thicken(&brep, 0.2, &ShellOptions::default()).unwrap();
     // Rounded outer (26) + sharp inner (6) under the arc default
     // (no side walls for a closed solid).
     assert_eq!(result.brep.faces.len(), 32);
@@ -304,7 +289,7 @@ fn thicken_cube() {
 
 #[test]
 fn shell_empty_brep_error() {
-    let brep = BRep::new(tol());
+    let brep = BRep::new();
     let result = shell(
         &brep,
         0.1,
@@ -312,7 +297,6 @@ fn shell_empty_brep_error() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     assert!(matches!(result, Err(ShellError::NoFaces)));
@@ -322,14 +306,13 @@ fn shell_empty_brep_error() {
 
 #[test]
 fn offset_solid_variable_per_face() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let first_face = brep.faces.keys().next().unwrap();
     let result = popkern_shell::offset::offset_solid_variable(
         &brep,
         0.1,
         &[(first_face, 0.3)],
         &ShellOptions::default(),
-        tol(),
     )
     .unwrap();
     assert_eq!(result.brep.faces.len(), 6);
@@ -349,10 +332,9 @@ fn thicken_prism_slab() {
         Point3::new(2.0, 1.0, 0.0),
         Point3::new(0.0, 1.0, 0.0),
     ];
-    let brep = BRep::prism(profile, Vec3::new(0.0, 0.0, 1.0), 0.05, tol()).unwrap();
+    let brep = BRep::prism(profile, Vec3::new(0.0, 0.0, 1.0), 0.05).unwrap();
     // A 0.02 wall fits inside the 0.05-thick slab (0.01 inward per side).
-    let result =
-        popkern_shell::thicken::thicken(&brep, 0.02, &ShellOptions::default(), tol()).unwrap();
+    let result = popkern_shell::thicken::thicken(&brep, 0.02, &ShellOptions::default()).unwrap();
     // Thicken a closed solid: rounded outer (26) + sharp inner (6).
     assert_eq!(result.brep.faces.len(), 32);
     assert_euler_compound(&result.brep, 2);
@@ -360,7 +342,7 @@ fn thicken_prism_slab() {
 
     // A 0.2 wall does NOT fit: the inward half-offset (0.1) inverts the
     // 0.05-thick slab. This used to serve an inverted "hollow" body.
-    let too_thick = popkern_shell::thicken::thicken(&brep, 0.2, &ShellOptions::default(), tol());
+    let too_thick = popkern_shell::thicken::thicken(&brep, 0.2, &ShellOptions::default());
     assert!(
         matches!(too_thick, Err(ShellError::OffsetTooLarge { .. })),
         "expected OffsetTooLarge decline, got {too_thick:?}"
@@ -376,7 +358,7 @@ fn shell_cone_serves_with_exact_offset_arm() {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
     let (radius, height, d) = (1.0_f64, 2.0_f64, 0.1_f64);
-    let brep = BRep::cone(radius, height, tol()).unwrap();
+    let brep = BRep::cone(radius, height).unwrap();
     let base_cap = brep
         .faces
         .iter()
@@ -396,7 +378,6 @@ fn shell_cone_serves_with_exact_offset_arm() {
         &[base_cap],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

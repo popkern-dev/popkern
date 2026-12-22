@@ -18,7 +18,6 @@
 
 use popkern_blend::types::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_blend::{CornerMethod, ExactBoundaryCandidateOutcome, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// With the setback rung disabled and `use_rational_gregory` on, the
@@ -30,7 +29,7 @@ use popkern_core::topology::BRep;
 fn setback_disabled_corner_commits_direct_apex_coons_partition() {
     let _guard = popkern_blend::dispatch_overrides::SETBACK_DISABLE.set_guard(true);
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -58,7 +57,7 @@ fn setback_disabled_corner_commits_direct_apex_coons_partition() {
         use_rational_gregory: false,
         ..FilletOptions::default()
     };
-    let baseline = fillet_edges(&cube, &specs, &baseline_opts, Tolerance::default(), None);
+    let baseline = fillet_edges(&cube, &specs, &baseline_opts, None);
     let Err(popkern_blend::error::BlendError::PartialFailure { failures, .. }) = baseline else {
         panic!("the chord-bounded single-patch corner must not serve");
     };
@@ -75,7 +74,7 @@ fn setback_disabled_corner_commits_direct_apex_coons_partition() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
 
     let corners: Vec<_> = result
         .corner_patches

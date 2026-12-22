@@ -7,6 +7,7 @@ use super::touch::TouchGlue;
 use super::touch_detect::TouchPlan;
 use crate::geometry::Point3;
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -47,7 +48,7 @@ impl BRep {
         points: &[Point3],
         curves: &[CurveOnEdge],
     ) -> Result<TouchGlue, EulerError> {
-        let tol = self.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let mut plan = self.given_plan(points, curves);
         let found = self.touch_plan();
         let ends = |c: &CurveOnEdge| [c.geometry.point_at(c.t_start), c.geometry.point_at(c.t_end)];
@@ -85,7 +86,7 @@ impl BRep {
     /// The plan of the given contacts: each point, each curve with its
     /// ends among the points, a closed curve in two halves.
     fn given_plan(&self, points: &[Point3], curves: &[CurveOnEdge]) -> TouchPlan {
-        let tol = self.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let mut plan = TouchPlan {
             points: points.to_vec(),
             curves: Vec::new(),

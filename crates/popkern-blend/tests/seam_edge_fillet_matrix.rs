@@ -8,21 +8,16 @@
 //! the decline shape.
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "support/mesh_gauges.rs"]
 mod mesh_gauges;
 
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Fillet the full top rim of a plain cylinder (the rim chain runs
 /// through the seam vertex). Measures completion or decline.
 #[test]
 fn cylinder_top_rim_through_seam_vertex() {
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     // Rim edges: endpoints both at z = top.
     let mut rim = Vec::new();
     let mut seam = Vec::new();
@@ -53,14 +48,8 @@ fn cylinder_top_rim_through_seam_vertex() {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let r = fillet_edges(
-        &brep,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    )
-    .expect("periodic rim fillet must complete (closed-ring path)");
+    let r = fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+        .expect("periodic rim fillet must complete (closed-ring path)");
     let (structural, open, other) = mesh_gauges::brep_open_defects(&r.brep);
     assert_eq!(
         (structural, open, other),
@@ -76,7 +65,7 @@ fn cylinder_top_rim_through_seam_vertex() {
 /// structured reason, never panic.
 #[test]
 fn direct_seam_edge_spec_declines_structured() {
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let seam = brep.edges.iter().find(|(_, d)| {
         let he = &brep.half_edges[d.half_edge];
         let f1 = brep.loops[he.loop_].face;
@@ -94,7 +83,6 @@ fn direct_seam_edge_spec_declines_structured() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     );
     match result {
@@ -118,8 +106,7 @@ fn direct_seam_edge_spec_declines_structured() {
 /// edge); returns `None` when the union itself declines.
 fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
     use popkern_core::geometry::{Point3, Vec3};
-    let tol = default_tol();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     // Locate the seam direction: sample the seam edge's midpoint.
     let seam_dir = cyl
         .edges
@@ -155,8 +142,8 @@ fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
         Point3::new(1.3, 0.25, boss_base_z),
         Point3::new(0.6, 0.25, boss_base_z),
     ];
-    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).unwrap();
-    let united = match popkern_bool::union(cyl, boss, tol, None) {
+    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).unwrap();
+    let united = match popkern_bool::union(cyl, boss, None) {
         Ok(u) => u,
         Err(e) => {
             eprintln!("[seam-matrix] union DECLINED: {e:?}");
@@ -232,7 +219,6 @@ fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
 /// chains.
 #[test]
 fn boss_on_wall_seam_crossing_chain_measured() {
-    let tol = default_tol();
     let Some((united, specs)) = build_boss_chain_fixture() else {
         return;
     };
@@ -254,7 +240,7 @@ fn boss_on_wall_seam_crossing_chain_measured() {
     // cylinder strip. OCC reads the same body's STEP export (the
     // finned-housing script at this scale) as valid, 4.2e-8 relative
     // to OCC's own fillet of the six edges (6.3616551).
-    let r = fillet_edges(&united, &specs, &FilletOptions::default(), tol, None)
+    let r = fillet_edges(&united, &specs, &FilletOptions::default(), None)
         .unwrap_or_else(|e| panic!("boss chain must serve: {e:?}"));
     let (structural, open, other) = mesh_gauges::brep_open_defects(&r.brep);
     assert_eq!(
@@ -341,7 +327,7 @@ fn seam_fixtures_step_export_and_occ() {
     std::fs::create_dir_all(&out_dir).expect("seam fixture dir");
 
     // Rim fixture: full periodic rim chain through the seam vertex.
-    let brep = BRep::cylinder(1.0, 2.0, default_tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let rim: Vec<FilletSpec> = brep
         .edges
         .iter()
@@ -358,8 +344,8 @@ fn seam_fixtures_step_export_and_occ() {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let rim_fillet = fillet_edges(&brep, &rim, &FilletOptions::default(), default_tol(), None)
-        .expect("rim fillet completes");
+    let rim_fillet =
+        fillet_edges(&brep, &rim, &FilletOptions::default(), None).expect("rim fillet completes");
     let rim_path = out_dir.join("cylinder_rim_seam_fillet.step");
     export_step_solid(&rim_fillet.brep, &rim_path).expect("rim STEP export");
     match occ_oracle_passes(&rim_path) {
@@ -373,13 +359,7 @@ fn seam_fixtures_step_export_and_occ() {
     let Some((united, specs)) = build_boss_chain_fixture() else {
         return;
     };
-    let Ok(boss_fillet) = fillet_edges(
-        &united,
-        &specs,
-        &FilletOptions::default(),
-        default_tol(),
-        None,
-    ) else {
+    let Ok(boss_fillet) = fillet_edges(&united, &specs, &FilletOptions::default(), None) else {
         eprintln!("[seam-matrix] boss chain declined — STEP leg covers the rim fixture only");
         return;
     };

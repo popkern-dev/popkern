@@ -247,7 +247,6 @@ pub(crate) fn loft_impl(
         &start_caps,
         &end_caps,
         is_closed,
-        tolerance,
         tracking,
     )?;
     if is_closed {
@@ -287,8 +286,7 @@ pub(crate) fn pipe_impl(
         &surface_result.surfaces,
         &surface_result.start_cap,
         &surface_result.end_cap,
-        true, // pipes are always closed profiles
-        tolerance,
+        true,
         tracking,
     )?;
     tracker.finish_stage("pipe.topology", t0, brep.faces.len());
@@ -366,7 +364,6 @@ pub(crate) fn guided_sweep_impl(
         &surface_result.start_cap,
         &surface_result.end_cap,
         analyzed.is_closed,
-        tolerance,
         tracking,
     )?;
     tracker.finish_stage("guided_sweep.topology", t0, brep.faces.len());
@@ -404,8 +401,7 @@ pub(crate) fn swept_blend_impl(
         &[result.surface],
         std::slice::from_ref(&result.start_cap),
         std::slice::from_ref(&result.end_cap),
-        false, // swept blend sections may not be closed
-        tolerance,
+        false,
         tracking,
     )?;
     tracker.finish_stage("swept_blend.topology", t0, brep.faces.len());

@@ -38,6 +38,7 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::Point3;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle,
 };
@@ -240,7 +241,7 @@ fn author_poke_edge_line_curve(
 ) {
     use popkern_core::geometry::curve::CurveOnEdge;
     use popkern_core::topology::coherence::PendingCoherenceMarker;
-    let tol = brep.tolerance.linear().max(1.0e-12);
+    let tol = Tolerance::default().linear().max(1.0e-12);
     match CurveOnEdge::line_segment(start, end, tol) {
         Some(curve) => {
             brep.set_edge_curve(edge, Some(curve));

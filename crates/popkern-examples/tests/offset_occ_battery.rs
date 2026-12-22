@@ -95,10 +95,10 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
         }
     }
     // Served shell/offset results (the current serving envelope).
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     bodies.push((
         "thickened_cube".into(),
-        thicken(&cube, 0.1, &ShellOptions::default(), tol())
+        thicken(&cube, 0.1, &ShellOptions::default())
             .expect("thicken cube")
             .brep,
     ));
@@ -112,13 +112,12 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
             &[top],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .expect("shell cube")
         .brep,
     ));
-    let cyl = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let cyl_top = top_plane_face(&cyl, 2.0);
     bodies.push((
         "shelled_cylinder".into(),
@@ -129,31 +128,30 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
             &[cyl_top],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .expect("shell cylinder")
         .brep,
     ));
-    let cone = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     bodies.push((
         "offset_cone".into(),
-        offset_solid(&cone, 0.15, &ShellOptions::default(), tol())
+        offset_solid(&cone, 0.15, &ShellOptions::default())
             .expect("offset cone")
             .brep,
     ));
     // PK-324 serving envelope: curved recompute arms + open-sheet rims.
-    let sphere = BRep::sphere(0.5, tol()).unwrap();
+    let sphere = BRep::sphere(0.5).unwrap();
     bodies.push((
         "thickened_sphere".into(),
-        thicken(&sphere, 0.08, &ShellOptions::default(), tol())
+        thicken(&sphere, 0.08, &ShellOptions::default())
             .expect("thicken sphere")
             .brep,
     ));
-    let torus = BRep::torus(0.6, 0.25, tol()).unwrap();
+    let torus = BRep::torus(0.6, 0.25).unwrap();
     bodies.push((
         "thickened_torus".into(),
-        thicken(&torus, 0.08, &ShellOptions::default(), tol())
+        thicken(&torus, 0.08, &ShellOptions::default())
             .expect("thicken torus")
             .brep,
     ));
@@ -162,44 +160,44 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
         .brep;
     bodies.push((
         "thickened_filleted_cube".into(),
-        thicken(&filleted, 0.05, &ShellOptions::default(), tol())
+        thicken(&filleted, 0.05, &ShellOptions::default())
             .expect("thicken filleted cube")
             .brep,
     ));
     // PK-327 global-SI trims: the welded groove crease and the
     // pinch-pole apple are the riskiest interop classes the trim
     // stage produces.
-    let groove = popkern_examples::offset_corpus::grooved_cylinder(tol())
+    let groove = popkern_examples::offset_corpus::grooved_cylinder()
         .expect("grooved cylinder")
         .brep;
     bodies.push((
         "trimmed_grooved_cylinder_grow".into(),
-        offset_solid(&groove, 0.08, &ShellOptions::default(), tol())
+        offset_solid(&groove, 0.08, &ShellOptions::default())
             .expect("trimmed groove grow")
             .brep,
     ));
-    let lens = popkern_examples::offset_corpus::torus_lens(tol())
+    let lens = popkern_examples::offset_corpus::torus_lens()
         .expect("torus lens")
         .brep;
     bodies.push((
         "torus_lens_apple".into(),
-        offset_solid(&lens, 0.2, &ShellOptions::default(), tol())
+        offset_solid(&lens, 0.2, &ShellOptions::default())
             .expect("apple grow")
             .brep,
     ));
-    let open = BRep::open_box(tol()).unwrap();
+    let open = BRep::open_box().unwrap();
     bodies.push((
         "thickened_open_box".into(),
-        thicken(&open, 0.06, &ShellOptions::default(), tol())
+        thicken(&open, 0.06, &ShellOptions::default())
             .expect("thicken open box")
             .brep,
     ));
     // PK-325 arc joins: the rounded box (strips + sphere octants) and
     // the wavy-plate acceptance body under the Minkowski default.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     bodies.push((
         "rounded_cube_offset".into(),
-        offset_solid(&cube, 0.15, &ShellOptions::default(), tol())
+        offset_solid(&cube, 0.15, &ShellOptions::default())
             .expect("rounded cube offset")
             .brep,
     ));
@@ -209,7 +207,7 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
     {
         bodies.push((
             "thickened_wavy_plate_arc".into(),
-            thicken(&wavy.brep, 0.04, &ShellOptions::default(), tol())
+            thicken(&wavy.brep, 0.04, &ShellOptions::default())
                 .expect("thicken wavy plate")
                 .brep,
         ));

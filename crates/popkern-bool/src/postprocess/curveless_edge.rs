@@ -83,7 +83,7 @@ mod tests {
     #[test]
     fn a_planar_edge_gets_its_line_and_a_curved_one_is_refused() {
         let tol = Tolerance::default();
-        let mut cube = BRep::unit_cube(tol).expect("cube");
+        let mut cube = BRep::unit_cube().expect("cube");
         let edge = cube.edges.keys().next().expect("an edge");
         cube.edges[edge].curve = None;
         repair_or_decline_curveless_edges(&mut cube, &tol).expect("repaired");
@@ -91,7 +91,7 @@ mod tests {
             cube.edges[edge].curve.as_ref().map(|c| &c.geometry),
             Some(CurveGeometry::Line { .. })
         ));
-        let mut rod = BRep::cylinder(1.0, 2.0, tol).expect("rod");
+        let mut rod = BRep::cylinder(1.0, 2.0).expect("rod");
         // Any edge on the cylinder's curved wall.
         let rim = rod
             .edges

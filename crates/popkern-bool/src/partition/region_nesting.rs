@@ -58,10 +58,10 @@ fn declined(reason: String) -> BoolError {
 }
 
 /// Whether `p` lies inside `body`'s closed surface.
-fn encloses(body: &BRep, p: &Point3, tolerance: &popkern_core::tolerance::Tolerance) -> bool {
+fn encloses(body: &BRep, p: &Point3, _tolerance: &popkern_core::tolerance::Tolerance) -> bool {
     let boxes = crate::intersect::compute_face_aabbs(body);
     matches!(
-        crate::classify::point_in_solid_final(p, body, &boxes, tolerance),
+        crate::classify::point_in_solid_final(p, body, &boxes),
         Ok(PointClassification::Inside)
     )
 }

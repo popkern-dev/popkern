@@ -10,7 +10,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // ---------------------------------------------------------------------------
@@ -100,7 +99,7 @@ fn parametric_extrude_with_expression() {
         "Extrude1",
     );
 
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         matches!(
             result.feature_results.get(&extrude_id),
@@ -131,7 +130,7 @@ fn parametric_extrude_with_expression() {
     // Change width to 0.1 SI (100mm) — extrude should now be 0.2m
     tree.set_parameter_value(width, 0.1, Unit::Meters)
         .expect("set width");
-    tree.replay(Tolerance::default()).expect("second replay");
+    tree.replay().expect("second replay");
 
     let dist_val2 = tree.parameters().get(dist).expect("dist").value;
     assert!(
@@ -230,7 +229,7 @@ fn expression_chain_across_features() {
         "Fillet1",
     );
 
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     // Extrude should succeed
     assert!(
@@ -299,7 +298,7 @@ fn conditional_suppression_end_to_end() {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default()).expect("initial replay");
+    tree.replay().expect("initial replay");
     assert_eq!(tree.current_brep().expect("brep").faces.len(), 6);
 
     let fillet_radius = tree
@@ -352,9 +351,7 @@ fn conditional_suppression_end_to_end() {
     // suppress_if = Literal(1.0) → always suppressed
     tree.set_suppress_if(fillet_id, Some(Expression::Literal(1.0)))
         .expect("set suppress_if");
-    let result = tree
-        .replay(Tolerance::default())
-        .expect("replay suppressed");
+    let result = tree.replay().expect("replay suppressed");
 
     assert!(
         matches!(
@@ -368,9 +365,7 @@ fn conditional_suppression_end_to_end() {
     // Change suppress_if to Literal(0.0) → fillet should be attempted
     tree.set_suppress_if(fillet_id, Some(Expression::Literal(0.0)))
         .expect("set suppress_if");
-    let result2 = tree
-        .replay(Tolerance::default())
-        .expect("replay unsuppressed");
+    let result2 = tree.replay().expect("replay unsuppressed");
 
     let fillet_result = result2.feature_results.get(&fillet_id);
     assert!(

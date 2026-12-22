@@ -25,6 +25,7 @@
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{Point3, SurfaceGeometry, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, VertexHandle};
 use popkern_math::PortableMath;
 
@@ -308,7 +309,7 @@ fn runoff_one_corner(brep: &mut BRep, cand: &RunoffCandidate) -> Result<(), Stri
         anchors: ((ua, va), (ub, vb)),
         parameter_box: ((bu0, bu1), (bv0, bv1)),
     };
-    let linear = brep.tolerance.linear();
+    let linear = Tolerance::default().linear();
     let (runoff, deviation) =
         super::end_runoff_curve::build_runoff_curve(&crossing, p_prev, p_next, 0.1 * linear)?;
 

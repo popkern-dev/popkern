@@ -5,11 +5,10 @@
 use crate::geometry::CurveGeometry;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn make_cube() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -50,7 +49,7 @@ fn a_cube_with_an_unsurfaced_face_fails_surface_presence_alone() {
 
 #[test]
 fn corrupted_brep_validate_all_collects_errors() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -64,7 +63,7 @@ fn corrupted_brep_validate_all_collects_errors() {
 
 #[test]
 fn mvfs_only_passes_validation() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     assert!(brep.validate().is_ok());
 }
@@ -73,7 +72,7 @@ fn mvfs_only_passes_validation() {
 
 #[test]
 fn geometric_checks_pass_on_topology_only_brep() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -96,7 +95,7 @@ fn geometric_checks_pass_on_topology_only_brep() {
 
 #[test]
 fn full_validate_passes_for_cube() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -116,7 +115,7 @@ fn full_validate_passes_for_cube() {
 
 #[test]
 fn validate_all_collects_multiple_errors() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -138,7 +137,7 @@ fn validate_all_hits_all_check_branches() {
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
     // Build a cube with geometry, then corrupt it to fail many checks
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
 
     // Remove a face to break Euler-Poincare (check 1)
     let face_h = brep.faces.keys().next().unwrap();
@@ -170,7 +169,7 @@ fn validate_all_hits_all_check_branches() {
 
 #[test]
 fn validate_all_on_cube_with_surface_geometry() {
-    let cube = crate::topology::BRep::unit_cube(crate::tolerance::Tolerance::default()).unwrap();
+    let cube = crate::topology::BRep::unit_cube().unwrap();
     let errors = cube.validate_all();
     assert!(
         errors.is_empty(),
@@ -181,7 +180,7 @@ fn validate_all_on_cube_with_surface_geometry() {
 
 #[test]
 fn loop_closure_from_vertex_positions() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -196,7 +195,7 @@ fn loop_closure_from_vertex_positions() {
 
 #[test]
 fn validate_all_hits_vertex_consistency_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -212,7 +211,7 @@ fn validate_all_hits_vertex_valence_error() {
     // Build a single-edge topology then corrupt one half-edge's loop
     // so the twins are on *different* faces, making the seam exemption
     // inapplicable and triggering LowValence.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -248,7 +247,7 @@ fn validate_all_hits_vertex_valence_error() {
 #[test]
 fn validate_all_collects_loop_closure_error() {
     // Build a cube with geometry, then corrupt a vertex to cause loop closure failure
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let v_handle = brep.vertices.keys().next().unwrap();
     brep.vertices[v_handle].position = Point3::new(100.0, 100.0, 100.0);
     let errors = brep.validate_all();
@@ -258,7 +257,7 @@ fn validate_all_collects_loop_closure_error() {
 #[test]
 fn validate_early_return_on_first_error() {
     // validate() should return on the first failure (Euler-Poincare)
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -273,7 +272,7 @@ fn validate_early_return_on_first_error() {
 fn validate_all_skips_self_intersection_when_structural_errors() {
     // validate_all should skip self-intersection check (line 73-76)
     // when there are structural errors
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
 
     // Remove a face to break Euler formula — structural error
     let face_h = brep.faces.keys().next().unwrap();
@@ -294,7 +293,7 @@ fn validate_all_skips_self_intersection_when_structural_errors() {
 fn validate_all_runs_self_intersection_when_no_structural_errors() {
     // A valid cube should have no self-intersection
     // This test verifies the self_intersection branch of validate_all is reached.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let errors = brep.validate_all();
     // Valid cube: no errors (including self-intersection check ran successfully)
     assert!(
@@ -310,7 +309,7 @@ fn validate_all_collects_degenerate_surface_error() {
 
     // Build a cube with geometry, then set a face's surface to a degenerate
     // zero-radius sphere -- normal is zero everywhere, failing orientation.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_h = brep.faces.keys().next().unwrap();
 
     brep.faces[face_h].surface = Some(SurfaceOnFace {
@@ -329,7 +328,7 @@ fn validate_all_collects_degenerate_surface_error() {
 #[test]
 fn validate_all_collects_watertight_error() {
     // Build a cube with geometry, then corrupt an edge's vertex to trigger watertight failure
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Find an edge with curve geometry
     let edge_h = brep
         .edges
@@ -347,7 +346,7 @@ fn validate_all_collects_watertight_error() {
 
 #[test]
 fn validate_watertight_accepts_reversed_edge_curve_direction() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep
         .edges
         .keys()

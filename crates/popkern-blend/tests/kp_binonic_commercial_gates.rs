@@ -304,9 +304,8 @@ fn exact_boundary_route_matches_with_binonic_flag_on_cube_mixed() {
 fn cube_extreme_claims_its_measured_g1_without_downgrade() {
     use popkern_blend::error::BlendWarning;
     use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    use popkern_core::tolerance::Tolerance;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let edges = incident_edges(&cube, vertex);
     let radii = [0.02_f64, 0.10, 0.20];
@@ -330,7 +329,7 @@ fn cube_extreme_claims_its_measured_g1_without_downgrade() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
 
     // PK-544: the repaired exact ring serves at commercial G1, so the
     // corner claims G1 from its measurement and no downgrade is

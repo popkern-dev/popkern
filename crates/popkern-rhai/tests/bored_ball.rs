@@ -21,8 +21,8 @@ fn bored(ball: &str) -> (f64, f64) {
     let parts = model.to_parts_all().expect("parts");
     let brep = parts[0].brep();
     (
-        popkern_measure::body_volume(brep, &brep.tolerance).expect("volume"),
-        popkern_measure::body_surface_area(brep, &brep.tolerance).expect("area"),
+        popkern_measure::body_volume(brep).expect("volume"),
+        popkern_measure::body_surface_area(brep).expect("area"),
     )
 }
 

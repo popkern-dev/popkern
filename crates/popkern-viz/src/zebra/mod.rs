@@ -24,6 +24,7 @@
 //! tessellation's share of any image is a number, not a judgement.
 
 use popkern_core::geometry::surface::SurfaceEval as _;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::PortableMath;
 use popkern_mesh::TriMesh;
@@ -331,8 +332,9 @@ pub fn rasterize_zebra_frame(
                 .map(|sof| &sof.geometry);
             let uvs = locate::unwrapped_vertex_uvs(surface, &vs);
             let seed = locate::interpolate_uv(&uvs, c);
-            let chart = surface
-                .map(|s| popkern_core::geometry::chart::ChartDescriptor::of(s, &brep.tolerance));
+            let chart = surface.map(|s| {
+                popkern_core::geometry::chart::ChartDescriptor::of(s, &Tolerance::default())
+            });
             let (uv, hit, facet_uv) = match (surface, chart.as_deref()) {
                 (Some(s), Some(chart)) => {
                     let query = locate::PixelQuery {

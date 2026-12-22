@@ -4,6 +4,7 @@
 //! the UV centroid of the outer loop's pcurves and evaluating the surface at
 //! that parameter point.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::{
     geometry::{Point3, Vec3, surface::SurfaceEval},
     topology::{BRep, FaceHandle},
@@ -46,7 +47,12 @@ pub(super) fn uv_centroid_sample(brep: &BRep, face_handle: FaceHandle) -> Option
     let uv_pt = Point3::new(u_mid, v_mid, 0.0);
 
     // Verify the UV centroid is inside the face's outer boundary.
-    if !crate::split_inner_loop::point_inside_face_uv(brep, face_handle, uv_pt, &brep.tolerance) {
+    if !crate::split_inner_loop::point_inside_face_uv(
+        brep,
+        face_handle,
+        uv_pt,
+        &Tolerance::default(),
+    ) {
         return None;
     }
 
@@ -76,7 +82,7 @@ pub(super) fn uv_centroid_sample(brep: &BRep, face_handle: FaceHandle) -> Option
             .iter()
             .map(|p| p.distance_to(&centroid_pt))
             .fold(0.0f64, f64::max);
-        let threshold = (max_dist * 0.5).max(brep.tolerance.linear() * 10.0);
+        let threshold = (max_dist * 0.5).max(Tolerance::default().linear() * 10.0);
         if sample_3d.distance_to(&centroid_pt) > threshold {
             return None;
         }
@@ -119,7 +125,7 @@ pub(crate) fn face_grid_samples(brep: &BRep, face_handle: FaceHandle, k: usize) 
                 brep,
                 face_handle,
                 Point3::new(u, v, 0.0),
-                &brep.tolerance,
+                &Tolerance::default(),
             ) && !face
                 .inner_loops
                 .iter()

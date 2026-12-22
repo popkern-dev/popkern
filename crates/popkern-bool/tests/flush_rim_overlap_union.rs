@@ -14,7 +14,6 @@
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{AnalyticProfile, ProfileShape, SketchPlane};
 
@@ -27,7 +26,6 @@ fn extrude(shape: ProfileShape<f64>, center: [f64; 2], z: f64, height: f64) -> B
                 v_axis: Vec3::new(0.0, 1.0, 0.0),
                 normal: Vec3::new(0.0, 0.0, 1.0),
             },
-            Tolerance::default(),
             None,
         )
         .expect("sheet");
@@ -52,8 +50,7 @@ fn rect(w: f64, h: f64, center: [f64; 2], z: f64, height: f64) -> BRep {
 
 fn union_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
     let decisions = popkern_core::decision::Recording::start();
-    let out = boolean(BoolOperation::Union, a, b, Tolerance::default(), None)
-        .unwrap_or_else(|e| panic!("{name}: {e}"));
+    let out = boolean(BoolOperation::Union, a, b, None).unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate_curve_surface()
         .unwrap_or_else(|e| panic!("{name}: {e}"));

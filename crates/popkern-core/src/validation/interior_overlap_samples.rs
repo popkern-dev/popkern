@@ -6,6 +6,7 @@ use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 use super::self_intersection_uv_containment::{TrimContainment, UvPoint};
@@ -96,11 +97,11 @@ impl BRep {
         else {
             return Vec::new();
         };
-        let linear_tol = self.tolerance.linear();
+        let linear_tol = Tolerance::default().linear();
         let coarse_tol = crate::tolerance::Tolerance::default()
             .with_linear(linear_tol * 2.0)
-            .with_angular(self.tolerance.angular())
-            .with_parametric(self.tolerance.parametric_base());
+            .with_angular(Tolerance::default().angular())
+            .with_parametric(Tolerance::default().parametric_base());
         let positions_a = self.face_outer_loop_positions(face_a);
         let ((u0a, u1a), (v0a, v1a)) =
             crate::geometry::uv_projection::exact_bounded_parameter_range(&positions_a, &surface_a);

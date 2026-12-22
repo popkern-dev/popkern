@@ -15,7 +15,7 @@ fn tol() -> Tolerance {
 fn build_splittable_square(
     origin: Point3,
 ) -> (BRep, popkern_core::topology::FaceHandle, Point3, Point3) {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(origin).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, origin + Vec3::new(1.0, 0.0, 0.0))
@@ -147,7 +147,7 @@ fn split_same_face_with_two_records_uses_first() {
     };
 
     let faces_before = brep_a.faces.len();
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
     let result = split_along_curves(brep_a, brep_b, &[record1, record2], &tol());
 
     match result {

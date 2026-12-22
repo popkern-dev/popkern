@@ -20,7 +20,7 @@ fn pcurve_midpoint_gap(a: &Pcurve, b: &Pcurve) -> f64 {
 
 #[test]
 fn shared_trim_edge_commits_valid_cube_edge_atomically() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let mut brep = BRep::unit_cube().expect("unit cube");
     let (edge, half_edge_a, half_edge_b) = cube_edge_pair(&brep);
     let curve = brep.edges[edge].curve.clone().expect("edge curve");
     let pcurve_a = brep.half_edges[half_edge_a]
@@ -57,7 +57,7 @@ fn shared_trim_edge_commits_valid_cube_edge_atomically() {
 
 #[test]
 fn shared_trim_edge_rolls_back_invalid_side_pcurve() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let mut brep = BRep::unit_cube().expect("unit cube");
     let before = brep.clone();
     let (edge, half_edge_a, half_edge_b) = cube_edge_pair(&brep);
     let curve = brep.edges[edge].curve.clone().expect("edge curve");
@@ -110,7 +110,7 @@ fn shared_trim_edge_rolls_back_invalid_side_pcurve() {
 
 #[test]
 fn shared_trim_edge_rejects_non_twin_half_edges() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let mut brep = BRep::unit_cube().expect("unit cube");
     let (edge, half_edge_a, _) = cube_edge_pair(&brep);
     let half_edge_b = brep
         .half_edges

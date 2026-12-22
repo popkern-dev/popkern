@@ -28,7 +28,6 @@ const T: f64 = popkern_core::resolution::LINEAR;
 /// vertical axis (moving its seam off P), the scene turned `turn` about
 /// an axis through P.
 fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
-    let tol = Tolerance::default();
     let spin = Transform3::rotation_around_axis(
         Point3::new(5.0, 5.0, 10.0),
         Vec3::new(0.3, 1.0, 0.2),
@@ -44,13 +43,12 @@ fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .and_then(|b| b.transform(&spin))
     .expect("box");
     let d = 2.0 * 3f64.sqrt() + gap;
     let ball = |x: f64| {
-        BRep::sphere(2.0, tol)
+        BRep::sphere(2.0)
             .and_then(|b| b.transform(&Transform3::rotation_z(own)))
             .and_then(|b| b.transform(&Transform3::translation(x, 5.0, 11.0)))
             .and_then(|b| b.transform(&spin))
@@ -60,22 +58,22 @@ fn scene(gap: f64, own: f64, turn: f64) -> [BRep; 3] {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 /// The box united with one ball and then the other, and the three
 /// united at once, under `policy`.
 fn both_paths([cube, a, b]: &[BRep; 3], policy: NonManifoldPolicy) -> [Result<BRep, BoolError>; 2] {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let options = BoolOptions {
         non_manifold: policy,
     };
     let union = |x: BRep, y: &BRep| {
-        boolean_with_options(BoolOperation::Union, x, y.clone(), tol, None, &options)
+        boolean_with_options(BoolOperation::Union, x, y.clone(), None, &options)
     };
     [
         union(cube.clone(), a).and_then(|x| union(x, b)),
-        nary_boolean(&[cube, a, b], &SetExpr::Any, tol, &options),
+        nary_boolean(&[cube, a, b], &SetExpr::Any, &options),
     ]
 }
 
@@ -227,26 +225,18 @@ fn exactly_a_tolerance_apart_or_overlapping_the_unions_touch() {
 #[test]
 #[ignore = "known gap: PK-1428 two balls a resolution over a box decide their touch differently at 1e-8"]
 fn the_unions_serve_from_just_past_the_tolerance() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let gaps = [1.2, 1.5, 2.0, 3.0, 5.0, 10.0, 100.0].map(|g| g * T);
     for (own, turn) in [(0.0, 0.0), (0.9, 0.0), (0.0, 0.4)] {
         let mut volumes = Vec::new();
         for gap in gaps {
             let [cube, a, b] = scene(gap, own, turn);
             let what = format!("gap {gap:e} own {own} turn {turn}");
-            let two =
-                popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone(), tol, None)
-                    .and_then(|x| {
-                        popkern_bool::boolean(BoolOperation::Union, x, b.clone(), tol, None)
-                    })
-                    .unwrap_or_else(|e| panic!("{what}: two-body union declined: {e}"));
-            let all = nary_boolean(
-                &[&cube, &a, &b],
-                &SetExpr::Any,
-                tol,
-                &BoolOptions::default(),
-            )
-            .unwrap_or_else(|e| panic!("{what}: N-ary union declined: {e}"));
+            let two = popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone(), None)
+                .and_then(|x| popkern_bool::boolean(BoolOperation::Union, x, b.clone(), None))
+                .unwrap_or_else(|e| panic!("{what}: two-body union declined: {e}"));
+            let all = nary_boolean(&[&cube, &a, &b], &SetExpr::Any, &BoolOptions::default())
+                .unwrap_or_else(|e| panic!("{what}: N-ary union declined: {e}"));
             for (path, body) in [("two-body", &two), ("N-ary", &all)] {
                 let issues = body.validate_all();
                 assert!(issues.is_empty(), "{what}: {path} invalid: {issues:?}");

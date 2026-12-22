@@ -4,7 +4,6 @@
 //! sphere cap's rim solves where its plane meets the offset sphere at a
 //! shallow angle (Newton after projection). Each reads its closed form.
 
-use popkern_core::tolerance::Tolerance;
 use std::f64::consts::PI;
 
 fn volume(name: &str, body: &str) -> f64 {
@@ -20,7 +19,7 @@ fn volume(name: &str, body: &str) -> f64 {
             let b = p.brep();
             let errors = b.validate_all();
             assert!(errors.is_empty(), "{name}: {errors:?}");
-            popkern_measure::body_volume(b, &Tolerance::default()).unwrap()
+            popkern_measure::body_volume(b).unwrap()
         })
         .sum()
 }

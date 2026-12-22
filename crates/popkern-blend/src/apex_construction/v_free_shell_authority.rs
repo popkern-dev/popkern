@@ -1,5 +1,6 @@
 //! Face-use trim-authority hygiene for the V-free consolidation.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Face-use pcurve authorities can survive a weld with a stale
@@ -15,7 +16,7 @@ pub(super) fn retire_stale_face_use_pcurve_authorities(brep: &mut BRep) {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let gate = (brep.tolerance.linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
+    let gate = (Tolerance::default().linear() * 10.0).max(1e-9 * popkern_core::tuned_scale());
     let keys: Vec<popkern_core::topology::FaceUseTrimKey> =
         brep.face_use_pcurves.keys().copied().collect();
     for key in keys {

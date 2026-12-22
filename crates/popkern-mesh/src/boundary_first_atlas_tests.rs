@@ -11,12 +11,12 @@ use popkern_core::tolerance::Tolerance;
 /// row segment as a real-edge crossing.
 #[test]
 fn a_segment_along_a_row_carries_no_edge() {
-    let brep = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let brep = BRep::sphere(1.0).unwrap();
     let (_, face) = brep.faces.iter().next().unwrap();
     let on_face = face.surface.as_ref().unwrap();
     let (surface, orientation) = (&on_face.geometry, on_face.orientation);
     let (seam, _) = brep.edges.iter().next().unwrap();
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     let cuts: Vec<Cut> = descriptor
         .singular_rows
         .iter()
@@ -101,11 +101,11 @@ fn a_segment_along_a_row_carries_no_edge() {
 /// far row in the face.
 #[test]
 fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
-    let brep = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let brep = BRep::sphere(1.0).unwrap();
     let (_, face) = brep.faces.iter().next().unwrap();
     let on_face = face.surface.as_ref().unwrap();
     let (surface, orientation) = (&on_face.geometry, on_face.orientation);
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     let cuts: Vec<Cut> = descriptor
         .singular_rows
         .iter()
@@ -142,7 +142,7 @@ fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
         sources: Vec::new(),
         uv,
     };
-    let reach = brep.tolerance.linear();
+    let reach = Tolerance::default().linear();
     let sliver = [ring(uv.clone())];
     assert!(
         !parity::row_in_face_by_parity(
@@ -176,7 +176,7 @@ fn a_sliver_at_a_pole_holds_no_row_of_the_far_pole() {
         u_axis: popkern_core::geometry::Vec3::new(1.0, 0.0, 0.0),
         v_axis: popkern_core::geometry::Vec3::new(0.0, 1.0, 0.0),
     };
-    let flat = ChartDescriptor::of(&plane, &brep.tolerance);
+    let flat = ChartDescriptor::of(&plane, &Tolerance::default());
     assert!(
         parity::row_in_face_by_parity(&cuts[k_far], surface, (&sliver, &flat, reach), orientation),
         "with the chords as boundary the far row reads in the face"
@@ -226,14 +226,14 @@ fn small_ring(
 /// bounded by `ring`, its flag set so the face lies left of the ring seen
 /// from outside.
 fn atlas_area(surface: &SurfaceGeometry, ring: BoundaryRing) -> Option<f64> {
-    let brep = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let brep = BRep::sphere(1.0).unwrap();
     let (face, _) = brep.faces.iter().next().unwrap();
     let uv = surface.closest_point(&Point3::new(0.6, 0.0, 0.8)).unwrap();
     let outward = surface
         .normal_at(uv.0, uv.1)
         .dot(&popkern_core::geometry::Vec3::new(0.6, 0.0, 0.8))
         > 0.0;
-    let descriptor = ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
     let options = TessellationOptions {
         chord_height: 1e-3,
         ..TessellationOptions::default()

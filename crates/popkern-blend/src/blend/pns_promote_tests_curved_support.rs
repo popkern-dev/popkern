@@ -105,7 +105,7 @@ fn cap_boundary_g1_with_cube_corner_cylinder_supports() {
         hex_boundary_cps_deg9: Vec::new(),
         fillet_end_arcs: Vec::new(),
     };
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let surfaces = promote_blend_boundary_to_pns_surfaces(&boundary, &fillets, &brep)
         .expect("cube-corner promote");
     assert_eq!(surfaces.len(), 3);

@@ -10,19 +10,17 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn fixture() -> (BRep, BRep) {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let outline = [
         Point3::new(0.6, -0.25, 0.75),
         Point3::new(1.3, -0.25, 0.75),
         Point3::new(1.3, 0.25, 0.75),
         Point3::new(0.6, 0.25, 0.75),
     ];
-    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5, tol).unwrap();
+    let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).unwrap();
     (cyl, boss)
 }
 
@@ -31,7 +29,7 @@ fn fixture() -> (BRep, BRep) {
 #[test]
 fn union_preserves_boss_side_walls() {
     let (cyl, boss) = fixture();
-    let united = popkern_bool::union(cyl, boss, Tolerance::default(), None).expect("union");
+    let united = popkern_bool::union(cyl, boss, None).expect("union");
     // Boss side walls: planes with normal ±Y at y = ±0.25.
     let mut side_walls = 0usize;
     for (_, f) in united.faces.iter() {
@@ -88,7 +86,7 @@ fn union_preserves_boss_side_walls() {
 #[test]
 fn union_census_measured() {
     let (cyl, boss) = fixture();
-    let united = popkern_bool::union(cyl, boss, Tolerance::default(), None).expect("union");
+    let united = popkern_bool::union(cyl, boss, None).expect("union");
     let mut planes = 0usize;
     let mut cylinders = 0usize;
     for (_, f) in united.faces.iter() {

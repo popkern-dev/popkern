@@ -22,8 +22,8 @@ use popkern_viz::surface_analysis::{SurfaceAnalysisMode, render_surface_analysis
 
 fn main() {
     println!("=== Surface Analysis Showcase ===");
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let _tol = Tolerance::default();
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()
@@ -56,7 +56,7 @@ fn main() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("fillet");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("fillet");
     let brep = result.brep;
     println!(
         "  Flagship: {} faces, {} corner patches",

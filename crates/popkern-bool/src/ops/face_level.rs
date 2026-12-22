@@ -5,7 +5,6 @@
 
 use popkern_math::hash::FastHashSet as HashSet;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::error::{BoolError, BoolOperation};
@@ -52,7 +51,6 @@ pub fn face_level_boolean(
     b: &BRep,
     op: BoolOperation,
     face_pairs: &[FacePairSpec],
-    tolerance: &Tolerance,
 ) -> Result<FaceLevelResult, BoolError> {
     popkern_core::kept_report!({
         for (operand, body) in [a, b].into_iter().enumerate() {
@@ -76,7 +74,7 @@ pub fn face_level_boolean(
             face_pairs.iter().map(|fp| (fp.face_a, fp.face_b)).collect();
 
         // Use section to find curves only for allowed pairs
-        let section_result = crate::ops::section::section(a, b, tolerance)?;
+        let section_result = crate::ops::section::section(a, b)?;
 
         let filtered_curves: Vec<_> = section_result
             .curves
@@ -94,7 +92,7 @@ pub fn face_level_boolean(
         // them, but validates the result). If not, the bodies don't interact
         // at the specified pairs.
         let body = if curves_found > 0 {
-            crate::boolean_ref(op, a, b, *tolerance, None).ok()
+            crate::boolean_ref(op, a, b, None).ok()
         } else {
             None
         };

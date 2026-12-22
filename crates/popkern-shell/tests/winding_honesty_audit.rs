@@ -7,7 +7,6 @@
 //! high-risk authors for dishonest flags. A failure lists the
 //! dishonest faces with their surface class.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::offset::offset_solid;
 use popkern_shell::thicken::thicken;
@@ -42,14 +41,10 @@ fn assert_honest(brep: &BRep, fixture: &str) {
     );
 }
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Hollow cube (no removed faces): outer + mirrored inner skin.
 #[test]
 fn shell_hollow_cube_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         0.1,
@@ -57,7 +52,6 @@ fn shell_hollow_cube_is_winding_honest() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("hollow shell");
@@ -67,23 +61,23 @@ fn shell_hollow_cube_is_winding_honest() {
 /// Whole-body offset: same-orientation clone, no mirror expected.
 #[test]
 fn offset_solid_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = offset_solid(&brep, 0.2, &ShellOptions::default(), tol()).expect("offset solid");
+    let brep = BRep::unit_cube().unwrap();
+    let result = offset_solid(&brep, 0.2, &ShellOptions::default()).expect("offset solid");
     assert_honest(&result.brep, "offset_solid");
 }
 
 /// Thicken: outer skin same-orientation + mirrored inner skin.
 #[test]
 fn thicken_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = thicken(&brep, 0.2, &ShellOptions::default(), tol()).expect("thicken");
+    let brep = BRep::unit_cube().unwrap();
+    let result = thicken(&brep, 0.2, &ShellOptions::default()).expect("thicken");
     assert_honest(&result.brep, "thicken");
 }
 
 /// Open box (one face removed): inner skin + side-wall authors.
 #[test]
 fn shell_open_box_is_winding_honest() {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let removed = brep.faces.keys().next().unwrap();
     let result = shell(
         &brep,
@@ -92,7 +86,6 @@ fn shell_open_box_is_winding_honest() {
         &[removed],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("open-box shell");

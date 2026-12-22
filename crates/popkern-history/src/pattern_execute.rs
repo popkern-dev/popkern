@@ -361,11 +361,13 @@ fn try_feature_replay(
         })?;
 
     let mut ctx = TrackingContext::new(pattern_op_id).with_naming_scheme(naming_scheme);
-    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, *tolerance, Some(&mut ctx))
-        .map_err(|e| ReplayError::FeatureFailed {
-        label: "pattern".into(),
-        error: e.to_string().into(),
-    })?;
+    let result =
+        popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(&mut ctx)).map_err(|e| {
+            ReplayError::FeatureFailed {
+                label: "pattern".into(),
+                error: e.to_string().into(),
+            }
+        })?;
 
     body_breps.insert(host_body, result);
     Ok(())
@@ -382,7 +384,7 @@ fn try_geometry_fallback(
     host_body: BodyId,
     bool_op: popkern_bool::BoolOperation,
     mut ctx: TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let snapshot = tool_snapshot
         .as_ref()
@@ -405,11 +407,13 @@ fn try_geometry_fallback(
             error: format!("host body {host_body:?} has no BRep for geometry fallback").into(),
         })?;
 
-    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, *tolerance, Some(&mut ctx))
-        .map_err(|e| ReplayError::FeatureFailed {
-        label: "pattern".into(),
-        error: e.to_string().into(),
-    })?;
+    let result =
+        popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(&mut ctx)).map_err(|e| {
+            ReplayError::FeatureFailed {
+                label: "pattern".into(),
+                error: e.to_string().into(),
+            }
+        })?;
 
     body_breps.insert(host_body, result);
     Ok(())

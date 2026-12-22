@@ -11,18 +11,13 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveEval, SurfaceEval};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[path = "support/mesh_gauges.rs"]
 mod mesh_gauges;
 
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     fillet_edges(
         &brep,
@@ -31,7 +26,6 @@ fn single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
             radius: FilletRadius::Constant(radius),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     )
     .expect("single-edge fillet")
@@ -174,7 +168,6 @@ fn settlement_is_idempotent_across_second_fillet() {
             radius: FilletRadius::Constant(0.2),
         }],
         &FilletOptions::default(),
-        default_tol(),
         None,
     )
     .expect("second fillet");

@@ -4,6 +4,7 @@ use popkern_core::geometry::fitting::interpolate_curve;
 use popkern_core::geometry::intersection::{SurfaceSurfaceIntersection, intersect_surfaces};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveEval, CurveGeometry, CurveOnEdge, Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 use popkern_math::PortableMath;
 
@@ -44,7 +45,7 @@ pub(super) fn exact_cylinder_trim_curve_between(
         .validate_generator_segment(brep, fillet_index, start, end)
         .is_ok()
     {
-        return CurveOnEdge::line_segment(start_point, end_point, brep.tolerance.linear())
+        return CurveOnEdge::line_segment(start_point, end_point, Tolerance::default().linear())
             .ok_or_else(|| ApexBuildError::PlanMismatch {
                 reason: format!(
                     "planned repeated-apex partition FilletEnd[{fillet_index}] cannot author \
@@ -71,7 +72,7 @@ pub(super) fn exact_cylinder_trim_curve_between(
     {
         let start_axis = (start_point - *origin).dot(&axis_unit);
         let end_axis = (end_point - *origin).dot(&axis_unit);
-        if (start_axis - end_axis).abs() <= brep.tolerance.linear_at_least(1.0e-9) {
+        if (start_axis - end_axis).abs() <= Tolerance::default().linear_at_least(1.0e-9) {
             return exact_cylinder_arc_trim_curve_between(
                 brep,
                 cylinder_face,
@@ -145,7 +146,7 @@ pub(super) fn exact_cylinder_arc_trim_curve_between(
     };
     let start_axis = (start_point - *origin).dot(&axis_unit);
     let end_axis = (end_point - *origin).dot(&axis_unit);
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     if !point_lies_on_cylinder_face(brep, cylinder_face, start_point)
         || !point_lies_on_cylinder_face(brep, cylinder_face, end_point)
     {
@@ -197,7 +198,7 @@ pub(super) fn exact_cylinder_arc_trim_curve_between(
 
 #[allow(clippy::too_many_arguments)]
 fn cylinder_uv_line_trim_curve_between(
-    brep: &BRep,
+    _brep: &BRep,
     origin: Point3,
     axis_unit: Vec3,
     radius: f64,
@@ -245,7 +246,7 @@ fn cylinder_uv_line_trim_curve_between(
         t_start: 0.0,
         t_end: 1.0,
     };
-    let tolerance = brep.tolerance.linear_at_least(1.0e-7);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-7);
     for i in 0..=32 {
         let t = i as f64 / 32.0;
         let point = curve.geometry.point_at(t);
@@ -317,7 +318,7 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
         let SurfaceGeometry::Plane { origin, normal, .. } = support_surface else {
             continue;
         };
-        let tol = brep.tolerance.linear_at_least(1.0e-9);
+        let tol = Tolerance::default().linear_at_least(1.0e-9);
         let start_plane_distance = (start_point - *origin).dot(normal).abs();
         let end_plane_distance = (end_point - *origin).dot(normal).abs();
         if start_plane_distance > tol || end_plane_distance > tol {
@@ -335,14 +336,18 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
             *origin,
             *normal,
         ) {
-            return CurveOnEdge::line_segment(start_point, end_point, brep.tolerance.linear())
-                .ok_or_else(|| ApexBuildError::PlanMismatch {
-                    reason: format!(
-                        "planned repeated-apex partition FilletEnd[{fillet_index}] cannot author \
+            return CurveOnEdge::line_segment(
+                start_point,
+                end_point,
+                Tolerance::default().linear(),
+            )
+            .ok_or_else(|| ApexBuildError::PlanMismatch {
+                reason: format!(
+                    "planned repeated-apex partition FilletEnd[{fillet_index}] cannot author \
                          line support/cylinder trim for {label}: degenerate endpoints \
                          {start:?}->{end:?}"
-                    ),
-                });
+                ),
+            });
         }
         let anchors = EdgeAnchors::Open {
             start: start_point,
@@ -353,7 +358,7 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
             support_surface,
             anchors,
             None,
-            &brep.tolerance,
+            &Tolerance::default(),
             &EdgeTripleOptions::default(),
         ) {
             let trim_start = triple.curve_3d.point_at(triple.t_start);
@@ -361,7 +366,7 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
             if trim_start
                 .distance_to(&start_point)
                 .max(trim_end.distance_to(&end_point))
-                <= brep.tolerance.linear_at_least(1.0e-9)
+                <= Tolerance::default().linear_at_least(1.0e-9)
             {
                 return Ok(CurveOnEdge {
                     geometry: triple.curve_3d,
@@ -383,7 +388,7 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
             support_surface,
             (-10.0, 10.0),
             (-10.0, 10.0),
-            &brep.tolerance,
+            &Tolerance::default(),
         )
         .map_err(|err| ApexBuildError::PlanMismatch {
             reason: format!(
@@ -401,14 +406,15 @@ pub(super) fn exact_support_cylinder_intersection_curve_between(
                 t_start: range.0,
                 t_end: range.1,
             };
-            let Ok(t_start) = invert_curve_at_point(&candidate, start_point, &brep.tolerance)
+            let Ok(t_start) = invert_curve_at_point(&candidate, start_point, &Tolerance::default())
             else {
                 continue;
             };
-            let Ok(t_end) = invert_curve_at_point(&candidate, end_point, &brep.tolerance) else {
+            let Ok(t_end) = invert_curve_at_point(&candidate, end_point, &Tolerance::default())
+            else {
                 continue;
             };
-            if (t_start - t_end).abs() <= brep.tolerance.linear_at_least(1.0e-9) {
+            if (t_start - t_end).abs() <= Tolerance::default().linear_at_least(1.0e-9) {
                 continue;
             }
             return Ok(CurveOnEdge {

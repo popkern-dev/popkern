@@ -10,7 +10,7 @@ use crate::{FeatureResult, FeatureTree, ReplayOutcome};
 use popkern_core::naming::OperationId;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube")
+    BRep::unit_cube().expect("unit cube")
 }
 
 fn raw_body(snapshot: BRep) -> Feature {
@@ -58,7 +58,7 @@ fn snapshot_materialises_as_a_new_body_owning_every_name() {
     );
     let id = tree.add_feature(raw_body(snapshot), "");
     assert_eq!(tree.feature(id).expect("node").label, "raw_body-1");
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(result.report.is_clean(), "{:?}", result.report);
     let body = tree.current_brep().expect("body");
     assert_eq!(
@@ -94,13 +94,13 @@ fn snapshot_materialises_as_a_new_body_owning_every_name() {
 fn snapshot_names_are_identical_across_save_load_and_replay() {
     let mut tree = FeatureTree::new();
     tree.add_feature(raw_body(cube()), "Imported");
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
     let direct = tree.current_brep().expect("body").clone();
 
     let bytes = tree.save().expect("save");
     assert!(String::from_utf8_lossy(&bytes).contains("\"RawBody\""));
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    loaded.replay(Tolerance::default()).expect("replay");
+    loaded.replay().expect("replay");
     let replayed = loaded.current_brep().expect("body");
 
     assert_eq!(names_of(replayed), names_of(&direct));
@@ -158,7 +158,7 @@ fn downstream_features_address_snapshot_entities_by_name() {
         tree.feature(raw).expect("node").body
     );
     assert_eq!(tree.feature(reference).expect("node").depends_on, vec![raw]);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(result.report.is_clean(), "{:?}", result.report);
     let body = tree.current_brep().expect("body");
     let min_x = body
@@ -182,10 +182,8 @@ fn downstream_features_address_snapshot_entities_by_name() {
 #[test]
 fn empty_snapshot_declines_and_reports_failed() {
     let mut tree = FeatureTree::new();
-    let id = tree.add_feature(raw_body(BRep::new(Tolerance::default())), "Empty");
-    let result = tree
-        .replay(Tolerance::default())
-        .expect("replay is not fatal");
+    let id = tree.add_feature(raw_body(BRep::new()), "Empty");
+    let result = tree.replay().expect("replay is not fatal");
     match &result.report.feature(id).expect("report").outcome {
         ReplayOutcome::Failed { error } => assert!(error.contains("no faces"), "{error}"),
         other => panic!("expected Failed, got {other:?}"),

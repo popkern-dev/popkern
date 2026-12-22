@@ -28,11 +28,11 @@ fn main() {
     println!("=== Done ===");
 }
 
-fn showcase_pyramid(n: usize, tol: Tolerance) {
+fn showcase_pyramid(n: usize, _tol: Tolerance) {
     let name = format!("pyramid_n{n:02}");
     println!("\n--- {} ---", name);
 
-    let pyramid = match BRep::n_gonal_pyramid(n, 1.0, 1.2, tol) {
+    let pyramid = match BRep::n_gonal_pyramid(n, 1.0, 1.2) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");
@@ -72,7 +72,7 @@ fn showcase_pyramid(n: usize, tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&pyramid, &specs, &options, tol, None) {
+    match fillet_edges(&pyramid, &specs, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -116,7 +116,7 @@ fn showcase_pyramid(n: usize, tol: Tolerance) {
     }
 }
 
-fn showcase_hex_prism(tol: Tolerance) {
+fn showcase_hex_prism(_tol: Tolerance) {
     let name = "hex_prism";
     println!("\n--- {name} ---");
 
@@ -128,7 +128,7 @@ fn showcase_hex_prism(tol: Tolerance) {
             Point3::new(r * theta.cos(), r * theta.sin(), 0.0)
         })
         .collect();
-    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h, tol) {
+    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");
@@ -152,7 +152,7 @@ fn showcase_hex_prism(tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&prism, &specs, &options, tol, None) {
+    match fillet_edges(&prism, &specs, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -175,7 +175,7 @@ fn showcase_hex_prism(tol: Tolerance) {
     }
 }
 
-fn showcase_oct_prism(tol: Tolerance) {
+fn showcase_oct_prism(_tol: Tolerance) {
     let name = "oct_prism";
     println!("\n--- {name} ---");
 
@@ -191,7 +191,7 @@ fn showcase_oct_prism(tol: Tolerance) {
             Point3::new(r * theta.cos(), r * theta.sin(), 0.0)
         })
         .collect();
-    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h, tol) {
+    let prism = match BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), h) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("  build failed: {e}");
@@ -215,7 +215,7 @@ fn showcase_oct_prism(tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&prism, &specs, &options, tol, None) {
+    match fillet_edges(&prism, &specs, &options, None) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

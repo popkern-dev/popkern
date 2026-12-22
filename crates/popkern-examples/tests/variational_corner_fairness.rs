@@ -58,15 +58,15 @@ fn apex(body: &BRep) -> VertexHandle {
 }
 
 fn corners() -> Vec<Corner> {
-    let tol = Tolerance::default();
-    let pyramid = |n, h| BRep::n_gonal_pyramid(n, 1.0, h, tol).expect("pyramid");
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let _tol = Tolerance::default();
+    let pyramid = |n, h| BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
+    let cube = BRep::unit_cube().expect("cube");
     let notch = Transform3::translation(0.6, 0.6, 0.6).compose(&Transform3::scale_uniform(0.6));
-    let tool = BRep::unit_cube(tol)
+    let tool = BRep::unit_cube()
         .expect("cube")
         .transform(&notch)
         .expect("notch");
-    let notched = popkern_bool::subtraction(BRep::unit_cube(tol).expect("cube"), tool, tol, None)
+    let notched = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
         .expect("notched cube");
     let mut out = Vec::new();
     for (name, n, h, radii) in [
@@ -139,7 +139,7 @@ fn fillet(corner: &Corner) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(&corner.body, &specs, &options, Tolerance::default(), None).expect("fillet")
+    fillet_edges(&corner.body, &specs, &options, None).expect("fillet")
 }
 
 /// Fairness readings of one build's cap.

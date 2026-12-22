@@ -14,12 +14,7 @@ use super::*;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Find the edge of a `sheet_quad` whose two endpoints are
 /// `p_from` and `p_to` (or the reverse), and return its handle.
@@ -83,7 +78,7 @@ fn rewrite_edge_as_linear_nurbs(brep: &mut BRep, edge: EdgeHandle) {
 /// version.
 #[test]
 fn chamfer_corner_2d_with_both_edges_as_linear_nurbs() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     // Rewrite the two edges incident at (0, 0, 0) as degree-1 NURBS.
     let bottom = find_edge(
         &sheet,
@@ -124,7 +119,7 @@ fn chamfer_corner_2d_with_both_edges_as_linear_nurbs() {
 /// on NURBS with a non-unit walk.
 #[test]
 fn chamfer_corner_2d_asymmetric_with_linear_nurbs() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -154,7 +149,7 @@ fn chamfer_corner_2d_asymmetric_with_linear_nurbs() {
 /// by-angle chamfer.
 #[test]
 fn chamfer_corner_2d_by_angle_with_linear_nurbs_support() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -178,7 +173,7 @@ fn chamfer_corner_2d_by_angle_with_linear_nurbs_support() {
 /// plain-Line case (tangent points at (0.1, 0, 0) and (0, 0.1, 0)).
 #[test]
 fn chamfer_corner_2d_by_angle_with_both_edges_as_linear_nurbs() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),
@@ -281,7 +276,7 @@ fn rewrite_edge_as_s_curve_nurbs(
 /// `rebuild_edge_curve_clipped` on a real NURBS curve.
 #[test]
 fn chamfer_corner_2d_with_quadratic_nurbs_support() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     // Bulge the bottom edge downward (away from the interior).
     let bottom = find_edge(
         &sheet,
@@ -341,7 +336,7 @@ fn chamfer_corner_2d_with_quadratic_nurbs_support() {
 /// produces a valid chamfer on a non-trivial NURBS support.
 #[test]
 fn chamfer_corner_2d_by_angle_with_s_curve_nurbs_edge_b() {
-    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let mut sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let bottom = find_edge(
         &sheet,
         Point3::new(0.0, 0.0, 0.0),

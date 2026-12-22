@@ -1,12 +1,11 @@
 use crate::euler::{
     BridgeDiagnosticOperationRequest, BridgeDiagnosticRequest, DiagnosticOperationPurpose,
 };
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn empty_bridge_diagnostic_report_is_deterministic() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let request = BridgeDiagnosticRequest { operations: vec![] };
 
     let first = brep
@@ -53,7 +52,7 @@ fn empty_bridge_diagnostic_report_is_deterministic() {
 
 #[test]
 fn migration_matrix_bridge_diagnostic_contract() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let report = brep
         .bridge_diagnostic_report(BridgeDiagnosticRequest { operations: vec![] })
         .expect("empty report builds");
@@ -76,7 +75,7 @@ fn migration_matrix_bridge_diagnostic_contract() {
 
 #[test]
 fn bridge_diagnostic_fingerprint_tracks_scoped_request_membership() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let loop_ = brep.loops.keys().next().expect("cube has a loop");
     let half_edge = brep.loops[loop_].half_edge;
     let next = brep.half_edges[half_edge].next;

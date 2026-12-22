@@ -2,7 +2,6 @@ use super::*;
 use crate::geometry::Point3;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::nurbs_surface::NurbsSurface;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 // ---------------------------------------------------------------------------
@@ -156,8 +155,7 @@ fn surface_inserted_knots_are_removed() {
 #[test]
 fn reduce_all_curves_on_cube() {
     // Cube edges are lines, not NURBS — should produce no reductions.
-    let mut brep =
-        BRep::unit_cube(Tolerance::default()).unwrap_or_else(|_| BRep::new(Tolerance::default()));
+    let mut brep = BRep::unit_cube().unwrap_or_else(|_| BRep::new());
     let result = reduce_all_curves(&mut brep, 1e-6);
     assert_eq!(result.curves_reduced, 0);
     assert_eq!(result.total_knots_removed, 0);
@@ -165,7 +163,7 @@ fn reduce_all_curves_on_cube() {
 
 #[test]
 fn reduce_all_curves_on_empty_brep() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let result = reduce_all_curves(&mut brep, 1e-6);
     assert_eq!(result.curves_reduced, 0);
     assert_eq!(result.surfaces_reduced, 0);

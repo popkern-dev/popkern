@@ -9,6 +9,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 /// Approximate a NURBS-involving surface intersection by sampling
@@ -83,7 +84,7 @@ pub(super) fn try_curved_fit(
             .edges
             .get(edge)
             .and_then(|e| e.tolerance)
-            .unwrap_or_else(|| brep.tolerance.linear())
+            .unwrap_or_else(|| Tolerance::default().linear())
             .max(1e-9 * popkern_core::tuned_scale())
             * 10.0;
         if worst > band.max(3.3e-5) && popkern_core::trace::trace_enabled("edge-reconcile") {
@@ -101,7 +102,7 @@ pub(super) fn try_curved_fit(
             // above its 1e-6 record with nothing left to refit).
             // The tolerance policy measures it (the one measure, no gate
             // or cap: the relative ceiling admits honest growth).
-            if worst > brep.tolerance.linear() && brep.edges.contains_key(edge) {
+            if worst > Tolerance::default().linear() && brep.edges.contains_key(edge) {
                 expose_settle(brep, edge);
             }
             return false;
@@ -337,7 +338,7 @@ pub(super) fn try_curved_fit(
         .edges
         .get(edge)
         .and_then(|e| e.tolerance)
-        .unwrap_or_else(|| brep.tolerance.linear())
+        .unwrap_or_else(|| Tolerance::default().linear())
         .max(1e-9 * popkern_core::tuned_scale())
         * 10.0;
     if achieved > accept_band.max(5.0e-5) {
@@ -358,7 +359,7 @@ pub(super) fn try_curved_fit(
         // A fit leaving more than a hundredth of the body's size is a
         // defect the relative ceiling refuses (measured: 4.7e-2 corner
         // chords tripped Precision errors); less is honest growth.
-        let model_band = brep.tolerance.linear_at_least(1e-9);
+        let model_band = Tolerance::default().linear_at_least(1e-9);
         if popkern_core::trace::trace_enabled("edge-reconcile") {
             eprintln!("[fit-tol] {edge:?} achieved {achieved:.3e}");
         }

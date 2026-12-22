@@ -111,12 +111,12 @@ impl BRep {
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn removing_the_anchor_face_moves_the_shell_anchor() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let shell = brep.shells.keys().next().expect("a shell");
         let anchor = brep.shells[shell].face;
         assert!(!brep.remove_face_reanchored(anchor));
@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn removing_the_last_face_removes_the_shell_and_its_solid() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let faces: Vec<_> = brep.faces.keys().collect();
         let gone: Vec<bool> = faces
             .iter()

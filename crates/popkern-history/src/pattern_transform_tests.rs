@@ -8,7 +8,6 @@ use crate::parameter::ParameterTable;
 use crate::pattern::{MirrorPlaneDesc, PatternDirection};
 use crate::unit::Unit;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Build a minimal [`ParameterTable`] and return two parameter IDs:
@@ -33,7 +32,7 @@ fn make_params(
 
 #[test]
 fn linear_4_instances_along_x() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let (table, count_id, dist_id) = make_params(4.0, 30.0);
 
     let feature = Feature::LinearPattern {
@@ -67,7 +66,7 @@ fn linear_4_instances_along_x() {
 
 #[test]
 fn linear_1_instance_is_identity() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let (table, count_id, dist_id) = make_params(1.0, 10.0);
 
     let feature = Feature::LinearPattern {
@@ -89,7 +88,7 @@ fn linear_1_instance_is_identity() {
 
 #[test]
 fn linear_2d_grid_3x2() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mut table = ParameterTable::new();
     let count1_id = table.add_global("c1", 3.0, Unit::Ratio).unwrap();
     let dist1_id = table.add_global("d1", 20.0, Unit::Ratio).unwrap();
@@ -144,7 +143,7 @@ fn linear_2d_grid_3x2() {
 
 #[test]
 fn linear_count_zero_returns_error() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let (table, count_id, dist_id) = make_params(0.0, 10.0);
 
     let feature = Feature::LinearPattern {
@@ -171,7 +170,7 @@ fn linear_count_zero_returns_error() {
 fn circular_4_instances_full_circle() {
     // With count=4 and total_angle = 3π/2, step = total_angle/(count-1) = π/2.
     // Instances land at 0°, 90°, 180°, 270°.
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mut table = ParameterTable::new();
     let count_id = table.add_global("count", 4.0, Unit::Ratio).unwrap();
     // total_angle = (count-1) * π/2 = 3π/2 gives steps of exactly π/2.
@@ -222,7 +221,7 @@ fn circular_4_instances_full_circle() {
 
 #[test]
 fn circular_1_instance_is_identity() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mut table = ParameterTable::new();
     let count_id = table.add_global("count", 1.0, Unit::Ratio).unwrap();
     let angle_id = table
@@ -251,7 +250,7 @@ fn circular_1_instance_is_identity() {
 
 #[test]
 fn circular_count_zero_returns_error() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let mut table = ParameterTable::new();
     let count_id = table.add_global("count", 0.0, Unit::Ratio).unwrap();
     let angle_id = table.add_global("angle", 1.0, Unit::Ratio).unwrap();
@@ -278,7 +277,7 @@ fn circular_count_zero_returns_error() {
 
 #[test]
 fn mirror_yz_gives_identity_and_reflection() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
 
     let feature = Feature::Mirror {
         seed_features: vec![],
@@ -310,7 +309,7 @@ fn mirror_yz_gives_identity_and_reflection() {
 
 #[test]
 fn mirror_xy_gives_correct_reflection() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
 
     let feature = Feature::Mirror {
         seed_features: vec![],
@@ -335,7 +334,7 @@ fn mirror_xy_gives_correct_reflection() {
 
 #[test]
 fn mirror_custom_plane() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
 
     let feature = Feature::Mirror {
         seed_features: vec![],
@@ -367,7 +366,7 @@ fn mirror_custom_plane() {
 
 #[test]
 fn non_pattern_feature_returns_error() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let feature = Feature::Sketch {
         plane: crate::feature::SketchPlaneDesc::XY,
         sketch_data: crate::SketchPayload::Constraint(String::new()),

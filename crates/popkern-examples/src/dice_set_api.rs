@@ -153,7 +153,7 @@ fn build_die(sides: usize, font: &Font) -> Result<Part, PartError> {
         })
         .collect();
 
-    let solid = Part::polyhedron(&scaled, Tolerance::default())?;
+    let solid = Part::polyhedron(&scaled)?;
     let trimmed = solid.truncate_vertices(trim)?;
 
     // Numbered faces are the truncation's 2n-gons — one per original

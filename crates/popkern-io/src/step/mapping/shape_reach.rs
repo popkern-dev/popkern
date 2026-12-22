@@ -33,11 +33,14 @@ use crate::step::parser::types::{EntityId, Parameter};
 /// Plain shape-representation links, both directions.
 pub(crate) struct ShapeReach {
     links: HashMap<EntityId, Vec<EntityId>>,
+    /// Kernel lengths per file length: the solids are in metres, the
+    /// mapped-item placements in the file's unit.
+    kernel_per_length: f64,
 }
 
 impl ShapeReach {
     /// Index every plain `SHAPE_REPRESENTATION_RELATIONSHIP`.
-    pub(crate) fn build(graph: &EntityGraph) -> ShapeReach {
+    pub(crate) fn build(graph: &EntityGraph, kernel_per_length: f64) -> ShapeReach {
         let mut links: HashMap<EntityId, Vec<EntityId>> = HashMap::default();
         for (_, entity) in graph.iter() {
             let plain_srr = entity.type_name == "SHAPE_REPRESENTATION_RELATIONSHIP"
@@ -59,7 +62,10 @@ impl ShapeReach {
             v.sort_unstable();
             v.dedup();
         }
-        ShapeReach { links }
+        ShapeReach {
+            links,
+            kernel_per_length,
+        }
     }
 
     /// Every solid reachable from `start`, not entering `foreign`
@@ -117,7 +123,7 @@ impl ShapeReach {
         for item in items {
             if let Some(bodies) = brep_by_id.get(&item) {
                 for body in bodies {
-                    out.push(place(body, placed, item, log));
+                    out.push(place(body, &self.in_kernel(placed), item, log));
                 }
                 items_out.push(item);
                 continue;
@@ -139,6 +145,20 @@ impl ShapeReach {
                 );
             }
         }
+    }
+}
+
+impl ShapeReach {
+    /// A placement in the file's unit, conjugated into the kernel's
+    /// (`S ∘ T ∘ S⁻¹`): the solids it moves are in metres.
+    fn in_kernel(&self, placed: &Transform3) -> Transform3 {
+        let k = self.kernel_per_length;
+        if k == 1.0 {
+            return *placed;
+        }
+        Transform3::scale_uniform(k)
+            .compose(placed)
+            .compose(&Transform3::scale_uniform(1.0 / k))
     }
 }
 

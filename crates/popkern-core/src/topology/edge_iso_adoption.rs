@@ -18,6 +18,7 @@ use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::project_point_to_uv_multisheet;
 use crate::geometry::{CurveEval, CurveGeometry, CurveOnEdge, Point3, PortableMath, Vec3};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
 /// Rounding of an exact iso-line's held coordinate (relative), and of a
@@ -40,7 +41,7 @@ impl BRep {
     /// it on, where every face holds that curve. Returns the edges whose
     /// curve was replaced.
     pub fn adopt_exact_iso_curves(&mut self, edges: &[EdgeHandle]) -> Vec<EdgeHandle> {
-        let half = 0.5 * self.tolerance.linear();
+        let half = 0.5 * Tolerance::default().linear();
         let mut adopted = Vec::new();
         for &edge in edges {
             if self.measure_edge_deviation(edge) <= half {
@@ -118,7 +119,7 @@ impl BRep {
         // A point inside the edge, to tell a circle's arc from its rest.
         let mid_uv = pc.point_at(0.5 * (a + b));
         let mid = surface.point_at(mid_uv.x, mid_uv.y);
-        iso_curve(surface, iso, start, mid, end, self.tolerance.linear())
+        iso_curve(surface, iso, start, mid, end, Tolerance::default().linear())
     }
 
     /// Whether the face of `fin` holds `curve` within `band`.

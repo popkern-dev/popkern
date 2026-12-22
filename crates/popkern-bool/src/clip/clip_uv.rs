@@ -3,6 +3,7 @@ use super::clip_crossing_side::certified_clip;
 use super::clip_short_side::short_side_window;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// A crossing between a UV intersection curve and a face's UV boundary.
@@ -159,7 +160,8 @@ pub(super) fn uv_clip_one_face(
     open_windows_allowed: bool,
 ) -> UvClipResult {
     let trace = popkern_core::trace::trace_enabled("clip");
-    match super::clip_uv_crossings::find_uv_crossings(brep, face, curve_uv, &brep.tolerance) {
+    let tol = &Tolerance::default();
+    match super::clip_uv_crossings::find_uv_crossings(brep, face, curve_uv, tol) {
         None => UvClipResult::NoPcurves,
         Some(crossings) if crossings.is_empty() => {
             if trace {
@@ -176,7 +178,7 @@ pub(super) fn uv_clip_one_face(
                     p1.y,
                     mid.x,
                     mid.y,
-                    crate::split_inner_loop::point_inside_face_uv(brep, face, mid, &brep.tolerance)
+                    crate::split_inner_loop::point_inside_face_uv(brep, face, mid, tol)
                 );
                 let ring = crate::clip::face_uv_boundary(brep, face);
                 let mut lo = (f64::MAX, f64::MAX);
@@ -216,7 +218,6 @@ pub(super) fn uv_clip_one_face(
             use popkern_core::geometry::curve::CurveEval;
             let (t_min, t_max) = curve_uv.parameter_range();
             // A record crossing a hole goes whole to the hole machinery.
-            let tol = &brep.tolerance;
             if super::clip_inner_crossing::crosses_inner_loop(brep, face, curve_uv, tol) {
                 return UvClipResult::Windows(vec![(t_min, t_max)]);
             }
@@ -253,8 +254,7 @@ pub(super) fn uv_clip_one_face(
                     .map(|s| band.gap((s.x, s.y), (q.x, q.y)))
                     .fold(f64::INFINITY, f64::min)
             };
-            let probe =
-                crate::face_region_probe::FaceRegionProbe::new(brep, face, &brep.tolerance, 64);
+            let probe = crate::face_region_probe::FaceRegionProbe::new(brep, face, tol, 64);
             let mut inside_votes = 0usize;
             let mut counted = 0usize;
             for k in 1..=5 {
@@ -289,7 +289,7 @@ pub(super) fn uv_clip_one_face(
                         brep,
                         face,
                         curve_uv.point_at(t),
-                        &brep.tolerance,
+                        &Tolerance::default(),
                     ) {
                         inside += 1;
                     }
@@ -341,7 +341,7 @@ pub(super) fn uv_clip_one_face(
                     brep,
                     face,
                     q,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 ) || super::clip_uv_banded::banded_inside(brep, face, q, band) == Some(true)
             };
             let start_in = end_inside(curve_uv.point_at(start_at));
@@ -449,7 +449,7 @@ pub(super) fn uv_clip_one_face(
                         face,
                         curve_uv,
                         &crossings,
-                        &brep.tolerance,
+                        &Tolerance::default(),
                     );
                     if (t_last - t_first).abs() < span * 1e-6 || clustered {
                         let inset = span * 1e-3;

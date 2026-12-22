@@ -14,7 +14,7 @@ use super::plan::plan_apex_resolution;
 #[test]
 fn stub_returns_insufficient_fillets_for_n_lt_3() {
     // Build a minimal BRep with one vertex.
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep
         .mvfs(popkern_core::geometry::Point3::new(0.0, 0.0, 0.0))
         .unwrap();
@@ -68,7 +68,7 @@ fn stub_returns_insufficient_fillets_for_n_lt_3() {
 fn stub_returns_invalid_input_for_n_ge_3() {
     // 3 fillets passes the InsufficientFillets check but the stub
     // bails at "planner not yet implemented".
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep
         .mvfs(popkern_core::geometry::Point3::new(0.0, 0.0, 0.0))
         .unwrap();
@@ -116,7 +116,7 @@ fn build_apex_with_three_edges() -> (
     popkern_core::topology::VertexHandle,
     [popkern_core::topology::EdgeHandle; 3],
 ) {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex = cube.vertices.keys().next().unwrap();
     // Collect the 3 edges incident to this corner.
     let mut edge_set: std::collections::BTreeSet<popkern_core::topology::EdgeHandle> =

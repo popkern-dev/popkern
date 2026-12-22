@@ -29,7 +29,6 @@ use popkern_blend::fillet_edges;
 use popkern_blend::types::{
     ApexConstructionDiagnostic, BlendProfile, FilletOptions, FilletRadius, FilletSpec,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 use helpers::incident_edges;
@@ -38,8 +37,7 @@ fn cube_corner_result(
     profile: BlendProfile,
     radius_fn: impl Fn(usize) -> FilletRadius,
 ) -> popkern_blend::BlendResult {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges: Vec<EdgeHandle> = incident_edges(&brep, vertex);
     assert_eq!(edges.len(), 3);
@@ -55,7 +53,7 @@ fn cube_corner_result(
         profile,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, tol, None).expect("cube corner fillet succeeds")
+    fillet_edges(&brep, &specs, &options, None).expect("cube corner fillet succeeds")
 }
 
 fn exact_boundary_details(
@@ -233,8 +231,7 @@ fn without_cap_conformance_the_conic_corner_misses_its_edges() {
     use popkern_core::mechanism::{Mechanism, with_disabled};
     let declined = with_disabled(&[Mechanism::CapBoundaryConformance], || {
         popkern_blend::dispatch_overrides::with_setback_forced_to_decline(|| {
-            let tol = Tolerance::default();
-            let brep = BRep::unit_cube(tol).unwrap();
+            let brep = BRep::unit_cube().unwrap();
             let vertex = brep.vertices.keys().next().unwrap();
             let specs: Vec<FilletSpec> = incident_edges(&brep, vertex)
                 .into_iter()
@@ -247,7 +244,7 @@ fn without_cap_conformance_the_conic_corner_misses_its_edges() {
                 profile: BlendProfile::Conic { rho: 0.35 },
                 ..FilletOptions::default()
             };
-            fillet_edges(&brep, &specs, &options, tol, None)
+            fillet_edges(&brep, &specs, &options, None)
         })
     });
     let reason = format!(

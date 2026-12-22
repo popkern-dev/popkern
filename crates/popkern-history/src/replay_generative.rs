@@ -74,7 +74,6 @@ fn request(
         max_iterations: spec.max_iterations as usize,
         robust: spec.robust,
         max_cells: spec.max_cells.map(|c| c as usize),
-        mm_per_unit: spec.mm_per_unit,
     })
 }
 

@@ -46,28 +46,28 @@ fn signed_volume(brep: &BRep) -> f64 {
     volume
 }
 
-fn boss(z0: f64, tol: Tolerance) -> BRep {
+fn boss(z0: f64) -> BRep {
     let pts = [
         Point3::new(-2.0, -2.0, z0),
         Point3::new(2.0, -2.0, z0),
         Point3::new(2.0, 2.0, z0),
         Point3::new(-2.0, 2.0, z0),
     ];
-    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("boss");
+    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
     boss.reverse_body_orientation();
     boss
 }
 
 #[test]
 fn a_disc_intersected_with_an_inward_boss_validates_in_either_order() {
-    let tol = Tolerance::default();
-    let disc = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let _tol = Tolerance::default();
+    let disc = BRep::cylinder(30.0, 1.5).expect("disc");
     // A boss crossing the top plane by 0.1, and one by 1.0.
     for (z0, depth) in [(1.4, 0.1), (0.5, 1.0)] {
-        let boss = boss(z0, tol);
+        let boss = boss(z0);
         let want = 16.0 * depth;
         for (name, a, b) in [("disc ∩ boss", &disc, &boss), ("boss ∩ disc", &boss, &disc)] {
-            let r = boolean(BoolOperation::Intersection, a.clone(), b.clone(), tol, None)
+            let r = boolean(BoolOperation::Intersection, a.clone(), b.clone(), None)
                 .unwrap_or_else(|e| panic!("{name} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),
@@ -88,13 +88,13 @@ fn a_disc_intersected_with_an_inward_boss_validates_in_either_order() {
 /// the all-planar results hold their true volumes.
 #[test]
 fn every_operation_on_the_mixed_sense_pair_validates_in_either_order() {
-    let tol = Tolerance::default();
-    let disc = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let _tol = Tolerance::default();
+    let disc = BRep::cylinder(30.0, 1.5).expect("disc");
     let counts = |r: &BRep| (r.faces.len(), r.edges.len(), r.vertices.len());
     for (z0, depth) in [(1.4, 0.1), (0.5, 1.0)] {
-        let boss = boss(z0, tol);
+        let boss = boss(z0);
         let run = |op, a: &BRep, b: &BRep| {
-            let r = boolean(op, a.clone(), b.clone(), tol, None)
+            let r = boolean(op, a.clone(), b.clone(), None)
                 .unwrap_or_else(|e| panic!("{op:?} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),
@@ -126,14 +126,14 @@ fn every_operation_on_the_mixed_sense_pair_validates_in_either_order() {
 /// outward and the boss's inward (signed volume -606.7, true 617.9).
 #[test]
 fn a_scoped_mixed_sense_union_keeps_one_sense_in_either_order() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let square = [
         Point3::new(-1.0, -1.0, 0.0),
         Point3::new(1.0, -1.0, 0.0),
         Point3::new(1.0, 1.0, 0.0),
         Point3::new(-1.0, 1.0, 0.0),
     ];
-    let mut block = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.5, tol).expect("block");
+    let mut block = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.5).expect("block");
     block.reverse_body_orientation();
     let boss_area = 16.0 * 0.5 * 100.0 * (std::f64::consts::TAU / 16.0).sin();
     for z0 in [1.4, 0.5] {
@@ -143,13 +143,13 @@ fn a_scoped_mixed_sense_union_keeps_one_sense_in_either_order() {
                 Point3::new(10.0 * t.cos(), 10.0 * t.sin(), z0)
             })
             .collect();
-        let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("boss");
+        let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
         let want = 6.0 + 2.0 * boss_area - 4.0 * (1.5 - z0);
         for (name, a, b) in [
             ("block ∪ boss", &block, &boss),
             ("boss ∪ block", &boss, &block),
         ] {
-            let r = boolean(BoolOperation::Union, a.clone(), b.clone(), tol, None)
+            let r = boolean(BoolOperation::Union, a.clone(), b.clone(), None)
                 .unwrap_or_else(|e| panic!("{name} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),

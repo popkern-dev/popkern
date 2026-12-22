@@ -5,7 +5,6 @@
 
 use popkern_core::geometry::NurbsCurve;
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::SweepError;
@@ -17,13 +16,12 @@ pub fn sweep_add(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("sweep add", &[popkern_core::topology::BodyKind::Solid])?;
-        let swept = crate::sweep(profile, path, options, tolerance, tracking)?;
-        let result = popkern_bool::union(brep.clone(), swept.brep, tolerance, None)
+        let swept = crate::sweep(profile, path, options, tracking)?;
+        let result = popkern_bool::union(brep.clone(), swept.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -38,13 +36,12 @@ pub fn sweep_cut(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("sweep cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let swept = crate::sweep(profile, path, options, tolerance, tracking)?;
-        let result = popkern_bool::subtraction(brep.clone(), swept.brep, tolerance, None)
+        let swept = crate::sweep(profile, path, options, tracking)?;
+        let result = popkern_bool::subtraction(brep.clone(), swept.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -59,7 +56,6 @@ pub fn sweep_intersect(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
@@ -67,8 +63,8 @@ pub fn sweep_intersect(
             "sweep intersect",
             &[popkern_core::topology::BodyKind::Solid],
         )?;
-        let swept = crate::sweep(profile, path, options, tolerance, tracking)?;
-        let result = popkern_bool::intersection(brep.clone(), swept.brep, tolerance, None)
+        let swept = crate::sweep(profile, path, options, tracking)?;
+        let result = popkern_bool::intersection(brep.clone(), swept.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -82,13 +78,12 @@ pub fn loft_add(
     brep: &BRep,
     sections: &[LoftSection],
     options: &LoftOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("loft add", &[popkern_core::topology::BodyKind::Solid])?;
-        let lofted = crate::loft(sections, options, tolerance, tracking)?;
-        let result = popkern_bool::union(brep.clone(), lofted.brep, tolerance, None)
+        let lofted = crate::loft(sections, options, tracking)?;
+        let result = popkern_bool::union(brep.clone(), lofted.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -102,13 +97,12 @@ pub fn loft_cut(
     brep: &BRep,
     sections: &[LoftSection],
     options: &LoftOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("loft cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let lofted = crate::loft(sections, options, tolerance, tracking)?;
-        let result = popkern_bool::subtraction(brep.clone(), lofted.brep, tolerance, None)
+        let lofted = crate::loft(sections, options, tracking)?;
+        let result = popkern_bool::subtraction(brep.clone(), lofted.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -123,13 +117,12 @@ pub fn pipe_add(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("pipe add", &[popkern_core::topology::BodyKind::Solid])?;
-        let piped = crate::pipe(path, radius, options, tolerance, tracking)?;
-        let result = popkern_bool::union(brep.clone(), piped.brep, tolerance, None)
+        let piped = crate::pipe(path, radius, options, tracking)?;
+        let result = popkern_bool::union(brep.clone(), piped.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,
@@ -144,13 +137,12 @@ pub fn pipe_cut(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("pipe cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let piped = crate::pipe(path, radius, options, tolerance, tracking)?;
-        let result = popkern_bool::subtraction(brep.clone(), piped.brep, tolerance, None)
+        let piped = crate::pipe(path, radius, options, tracking)?;
+        let result = popkern_bool::subtraction(brep.clone(), piped.brep, None)
             .map_err(|e| SweepError::Boolean(format!("{e}")))?;
         Ok(SweepResult {
             brep: result,

@@ -15,12 +15,13 @@ use std::path::PathBuf;
 use popkern_analysis::Provenance;
 use popkern_analysis::structural::from_setup::solve_generative_setup;
 use popkern_analysis::structural::generative::body::design_model;
-use popkern_analysis_brep::{FeatureTolerances, model_from_breps, resolve_faces};
+use popkern_analysis_brep::{
+    FeatureTolerances, MM_PER_KERNEL_UNIT, analysis_tessellation, model_from_breps, resolve_faces,
+};
 use popkern_analysis_setup::parse_setup;
 use popkern_core::tolerance::Tolerance;
 use popkern_generative::facet::{FacetOptions, facet};
 use popkern_io::{StepImportOptions, import_step};
-use popkern_mesh::TessellationOptions;
 
 fn repo(path: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -43,7 +44,7 @@ fn model() -> popkern_analysis::AnalysisModel {
         .collect();
     model_from_breps(
         &breps,
-        &TessellationOptions::display(),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         Provenance::Step {
             file_sha256: String::new(),
@@ -64,7 +65,6 @@ fn plain_facet(
         triangles,
         owners,
         &FacetOptions::for_tolerance(&tolerance),
-        tolerance,
     )
     .unwrap_or_else(|e| panic!("{e}"))
 }
@@ -83,11 +83,16 @@ fn solve() -> Surface {
     let surface = popkern_generative::surface::body_surface(&design).mesh;
     let body = design_model(&model, &surface, design.cell_size);
     let owners = body.solids[0].triangle_face.iter().map(|f| f.0).collect();
-    (surface.vertices, surface.triangles, owners)
+    let vertices = surface
+        .vertices
+        .iter()
+        .map(|p| p.map(|c| c / MM_PER_KERNEL_UNIT))
+        .collect();
+    (vertices, surface.triangles, owners)
 }
 
 fn cached() -> Surface {
-    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("block_two_bores.design.txt");
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("block_two_bores.design_metres.txt");
     if let Ok(text) = std::fs::read_to_string(&path) {
         let mut lines = text.lines();
         let mut next = || lines.next().unwrap_or_default();
@@ -131,7 +136,6 @@ fn cached() -> Surface {
 
 fn faceted_part() -> (popkern_part::Part, [f64; 3], [f64; 3]) {
     let (vertices, triangles, owners) = cached();
-    let tolerance = Tolerance::default();
     let body = plain_facet(&vertices, &triangles, &owners);
     let mut lo = [f64::INFINITY; 3];
     let mut hi = [f64::NEG_INFINITY; 3];
@@ -141,18 +145,16 @@ fn faceted_part() -> (popkern_part::Part, [f64; 3], [f64; 3]) {
             hi[a] = hi[a].max(v[a]);
         }
     }
-    let part = popkern_part::Part::from_brep(body.brep, tolerance, "design")
-        .unwrap_or_else(|e| panic!("{e}"));
+    let part = popkern_part::Part::from_brep(body.brep, "design").unwrap_or_else(|e| panic!("{e}"));
     (part, lo, hi)
 }
 
 fn cylinder_at(x: f64, y: f64, z: f64, r: f64, h: f64) -> popkern_part::Part {
     use popkern_core::geometry::Transform3;
-    let tolerance = Tolerance::default();
-    let c = popkern_core::topology::BRep::cylinder(r, h, tolerance)
+    let c = popkern_core::topology::BRep::cylinder(r, h)
         .and_then(|b| b.transform(&Transform3::translation(x, y, z)))
         .unwrap_or_else(|e| panic!("{e}"));
-    popkern_part::Part::from_brep(c, tolerance, "cylinder").unwrap_or_else(|e| panic!("{e}"))
+    popkern_part::Part::from_brep(c, "cylinder").unwrap_or_else(|e| panic!("{e}"))
 }
 
 #[test]

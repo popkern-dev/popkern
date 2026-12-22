@@ -3,6 +3,7 @@
 
 use super::FaceHandle;
 use super::brep::BRep;
+use crate::tolerance::Tolerance;
 
 impl BRep {
     /// Force pcurve endpoints to match vertex UV projections exactly.
@@ -165,7 +166,7 @@ impl BRep {
             // atan2(0,0) u, tearing the tessellation chain ~3e-4 off
             // its neighbours (PK-325 wavy-plate corner caps, 23 open
             // welded mesh edges).
-            let pos_tol = self.tolerance.linear().max(1e-9_f64);
+            let pos_tol = Tolerance::default().linear().max(1e-9_f64);
             let start_3d_ok = eval_start_3d.distance_to(&origin_pos) < pos_tol;
             let end_3d_ok = eval_end_3d.distance_to(&dest_pos) < pos_tol;
             if start_3d_ok && end_3d_ok {
@@ -178,7 +179,7 @@ impl BRep {
             // (PK-553: the coarse `to_nurbs` cubic baked up to 1.3e-2
             // of trim error into the stored pcurve).
             let mut fixed = pcurve
-                .to_nurbs_on_surface(&surface, 1e-3 * self.tolerance.linear())
+                .to_nurbs_on_surface(&surface, 1e-3 * Tolerance::default().linear())
                 .0;
             let n_cp = fixed.control_points.len();
 
@@ -265,7 +266,7 @@ impl BRep {
         // the inherited pcurve stayed on the source circle (PK-819
         // pcurve-consistency census, grooved cylinder grow).
         if !is_periodic {
-            let gate = self.tolerance.linear_at_least(1.0e-9) * 10.0;
+            let gate = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
             if self.pcurve_image_within(heh, existing, surface, gate) {
                 return true;
             }
@@ -285,7 +286,7 @@ impl BRep {
             let mid_uv = existing.point_at(0.5 * (t0 + t1));
             let on_surface = surface.point_at(mid_uv.x, mid_uv.y);
             self.edges[edge_h].curve.as_ref().is_some_and(|c| {
-                let gate = self.tolerance.linear_at_least(1.0e-9) * 10.0;
+                let gate = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
                 let min_d = (0..=8)
                     .map(|i| {
                         let t = c.t_start + (c.t_end - c.t_start) * i as f64 / 8.0;

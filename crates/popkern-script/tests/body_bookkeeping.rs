@@ -156,9 +156,7 @@ fn the_receiver_is_the_body_the_op_is_called_on() {
 fn raw_bodies_are_bodies() {
     let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let plate = plate(&mut m);
-    let cube =
-        popkern_core::topology::BRep::unit_cube(popkern_core::tolerance::Tolerance::default())
-            .expect("cube");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
     let tool = m
         .raw_body(
             cube,

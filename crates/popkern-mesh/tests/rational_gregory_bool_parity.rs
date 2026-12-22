@@ -10,13 +10,12 @@
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_bool::{BoolOperation, boolean_ref};
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Fillet the mixed-radius cube corner with the given flag then
 /// subtract a small probe cube from it.
 fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
-    let cube = BRep::unit_cube(Tolerance::default()).map_err(|e| format!("{e:?}"))?;
+    let cube = BRep::unit_cube().map_err(|e| format!("{e:?}"))?;
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -38,7 +37,7 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    let filleted = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
+    let filleted = fillet_edges(&cube, &specs, &opts, None)
         .map_err(|e| format!("fillet failed: {e:?}"))?
         .brep;
 
@@ -46,19 +45,13 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
     // the filleted corner at V=(0,0,0). Translating by
     // (-0.5, -0.5, -0.5) places the probe cube's "far" corner at
     // V, so the overlap region straddles the Gregory blend.
-    let probe = BRep::unit_cube(Tolerance::default())
+    let probe = BRep::unit_cube()
         .map_err(|e| format!("probe cube build failed: {e:?}"))?
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .map_err(|e| format!("probe cube transform failed: {e:?}"))?;
 
-    boolean_ref(
-        BoolOperation::Intersection,
-        &filleted,
-        &probe,
-        Tolerance::default(),
-        None,
-    )
-    .map_err(|e| format!("bool intersection failed: {e:?}"))
+    boolean_ref(BoolOperation::Intersection, &filleted, &probe, None)
+        .map_err(|e| format!("bool intersection failed: {e:?}"))
 }
 
 /// R8 C8 equal-or-better: enabling `use_rational_gregory` must

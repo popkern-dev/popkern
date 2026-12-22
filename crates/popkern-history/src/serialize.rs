@@ -175,7 +175,13 @@ impl FeatureTree {
         // The envelope speaks for a tree written before the tree held
         // its own scheme.
         tree.naming_scheme = tree.naming_scheme.min(doc.naming_scheme);
+        let stored = tree.build_tolerance;
         tree.migrate_to_metres(doc.version)?;
+        tree.build_tolerance = None;
+        if let Some(t) = stored {
+            tree.load_warnings
+                .push(crate::document::DocumentWarning::ToleranceIgnored { stored: t.linear() });
+        }
         tree.rebuild_indices();
         tree.enforce_unique_feature_labels();
         // The body manager is not serialized: every feature node records

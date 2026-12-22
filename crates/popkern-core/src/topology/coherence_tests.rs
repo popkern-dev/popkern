@@ -1,16 +1,15 @@
 use super::*;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 
 #[test]
 fn new_brep_has_empty_pending_coherence() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     assert!(brep.pending_coherence.is_empty());
 }
 
 #[test]
 fn record_pending_authoring_stores_marker() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -26,7 +25,7 @@ fn record_pending_authoring_stores_marker() {
 
 #[test]
 fn record_pending_authoring_is_idempotent() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -47,7 +46,7 @@ fn record_pending_authoring_is_idempotent() {
 fn record_pending_authoring_distinguishes_owner_operator() {
     // Same edge, different owner_operator → two separate markers
     // (the operator label is part of the marker identity).
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -67,7 +66,7 @@ fn record_pending_authoring_distinguishes_owner_operator() {
 
 #[test]
 fn clear_pending_authoring_for_edge_removes_only_matching_markers() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

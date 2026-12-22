@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::{Point3, SurfaceGeometry, SurfaceOnFace, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{
     Edge, Face, FaceHandle, FaceSides, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, Vertex,
@@ -143,7 +142,7 @@ fn classifies_coherent_trim_endpoints_against_stale_topology_vertices() {
 }
 
 fn square_sheet(with_surface: bool, with_pcurves: bool) -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let face = add_square(&mut brep, shell, with_surface, with_pcurves);
     brep.set_sides_anchor(shell, face);

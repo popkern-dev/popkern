@@ -58,22 +58,22 @@ fn run(
     op: popkern_bool::BoolOperation,
     a: BRep,
     b: BRep,
-    tol: Tolerance,
+    _tol: Tolerance,
 ) -> Option<Result<BRep, BoolError>> {
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let options = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
         };
-        let _ = send.send(boolean_with_options(op, a, b, tol, None, &options));
+        let _ = send.send(boolean_with_options(op, a, b, None, &options));
     });
     receive
         .recv_timeout(std::time::Duration::from_secs(RUN_LIMIT_S))
         .ok()
 }
 
-fn area(b: &BRep, tol: &Tolerance) -> f64 {
-    popkern_measure::body_surface_area(b, tol).unwrap_or(0.0)
+fn area(b: &BRep) -> f64 {
+    popkern_measure::body_surface_area(b).unwrap_or(0.0)
 }
 
 /// One run's verdict.
@@ -93,7 +93,7 @@ fn judge(
             if let Some(first) = body.validate_all().first() {
                 return Err(format!("validate_all: {first}"));
             }
-            let v = popkern_measure::body_volume(body, tol).map_err(|e| e.to_string())?;
+            let v = popkern_measure::body_volume(body).map_err(|e| e.to_string())?;
             match expect {
                 Expect::Body { volume, area } => {
                     let bound = if within_band {
@@ -150,7 +150,7 @@ fn touches_moved_within_and_past_the_tolerance_band() {
                 } else {
                     (a, b.transform(&shift).expect("move"))
                 };
-                let reach = area(&a, &base) + area(&b, &base);
+                let reach = area(&a) + area(&b);
                 let (a, b) = (
                     a.transform(&place).expect("place"),
                     b.transform(&place).expect("place"),

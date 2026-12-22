@@ -3,12 +3,11 @@
 
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn unit_cube_topology() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert_eq!(cube.vertices.len(), 8);
     assert_eq!(cube.edges.len(), 12);
     assert_eq!(cube.faces.len(), 6);
@@ -16,13 +15,13 @@ fn unit_cube_topology() {
 
 #[test]
 fn unit_cube_passes_validation() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert!(cube.validate().is_ok(), "Cube should pass full validation");
 }
 
 #[test]
 fn unit_cube_has_geometry() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Every edge should have a curve
     for edge in cube.edges.values() {
         assert!(edge.curve.is_some(), "Every edge should have geometry");
@@ -40,13 +39,7 @@ fn prism_triangle_topology() {
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 1.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .unwrap();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).unwrap();
     // Triangular prism: V=6, E=9, F=5
     assert_eq!(prism.vertices.len(), 6);
     assert_eq!(prism.edges.len(), 9);
@@ -60,25 +53,14 @@ fn prism_passes_validation() {
         Point3::new(1.0, 0.0, 0.0),
         Point3::new(0.5, 1.0, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    )
-    .unwrap();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).unwrap();
     assert!(prism.validate().is_ok(), "Prism should pass validation");
 }
 
 #[test]
 fn prism_too_few_vertices_fails() {
     let profile = vec![Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
-    let result = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        1.0,
-        Tolerance::default(),
-    );
+    let result = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0);
     assert!(result.is_err());
 }
 
@@ -91,13 +73,7 @@ fn prism_pentagon_topology() {
         Point3::new(-0.809, -0.588, 0.0),
         Point3::new(0.309, -0.951, 0.0),
     ];
-    let prism = BRep::prism(
-        &profile,
-        Vec3::new(0.0, 0.0, 1.0),
-        2.0,
-        Tolerance::default(),
-    )
-    .unwrap();
+    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 2.0).unwrap();
     // Pentagonal prism: V=10, E=15, F=7
     assert_eq!(prism.vertices.len(), 10);
     assert_eq!(prism.edges.len(), 15);
@@ -108,7 +84,7 @@ fn prism_pentagon_topology() {
 
 #[test]
 fn cylinder_topology() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     // Proper 3-face cylinder: V=2, E=3, F=3
     assert_eq!(cyl.vertices.len(), 2);
     assert_eq!(cyl.edges.len(), 3);
@@ -117,13 +93,13 @@ fn cylinder_topology() {
 
 #[test]
 fn cylinder_passes_validation() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     assert!(cyl.validate().is_ok(), "Cylinder should pass validation");
 }
 
 #[test]
 fn cylinder_has_geometry() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     for edge in cyl.edges.values() {
         assert!(
             edge.curve.is_some(),
@@ -140,7 +116,7 @@ fn cylinder_has_geometry() {
 
 #[test]
 fn cylinder_has_surface_types() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let mut cylinder_faces = 0;
     let mut plane_faces = 0;
     for face in cyl.faces.values() {
@@ -158,23 +134,23 @@ fn cylinder_has_surface_types() {
 
 #[test]
 fn cylinder_invalid_radius() {
-    let result = BRep::cylinder(0.0, 1.0, Tolerance::default());
+    let result = BRep::cylinder(0.0, 1.0);
     assert!(result.is_err());
-    let result = BRep::cylinder(-1.0, 1.0, Tolerance::default());
+    let result = BRep::cylinder(-1.0, 1.0);
     assert!(result.is_err());
 }
 
 #[test]
 fn cylinder_invalid_height() {
-    let result = BRep::cylinder(1.0, 0.0, Tolerance::default());
+    let result = BRep::cylinder(1.0, 0.0);
     assert!(result.is_err());
-    let result = BRep::cylinder(1.0, -1.0, Tolerance::default());
+    let result = BRep::cylinder(1.0, -1.0);
     assert!(result.is_err());
 }
 
 #[test]
 fn cylinder_seam_edge_both_half_edges_on_lateral_face() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     // The seam edge has both half-edges on the same (lateral) face.
     // Find it: the edge whose two half-edges share the same face.
     let mut found_seam = false;
@@ -195,7 +171,7 @@ fn cylinder_seam_edge_both_half_edges_on_lateral_face() {
 
 #[test]
 fn cylinder_cap_loops_are_self_loops() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let mut single_he_loops = 0;
     for loop_ in cyl.loops.values() {
         let he = &cyl.half_edges[loop_.half_edge];
@@ -211,7 +187,7 @@ fn cylinder_cap_loops_are_self_loops() {
 
 #[test]
 fn cylinder_vertex_positions() {
-    let cyl = BRep::cylinder(2.5, 3.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(2.5, 3.0).unwrap();
     let positions: Vec<_> = cyl.vertices.values().map(|v| v.position).collect();
     let has_bot = positions
         .iter()
@@ -227,7 +203,7 @@ fn cylinder_vertex_positions() {
 
 #[test]
 fn sphere_topology() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     // Proper 1-face sphere: V=2, E=1, F=1
     assert_eq!(sph.vertices.len(), 2);
     assert_eq!(sph.edges.len(), 1);
@@ -236,13 +212,13 @@ fn sphere_topology() {
 
 #[test]
 fn sphere_passes_validation() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     assert!(sph.validate().is_ok(), "Sphere should pass validation");
 }
 
 #[test]
 fn sphere_has_edge_geometry() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for edge in sph.edges.values() {
         assert!(
             edge.curve.is_some(),
@@ -253,7 +229,7 @@ fn sphere_has_edge_geometry() {
 
 #[test]
 fn sphere_vertex_positions() {
-    let sph = BRep::sphere(2.5, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(2.5).unwrap();
     let positions: Vec<_> = sph.vertices.values().map(|v| v.position).collect();
     // One vertex at (0,0,-2.5) and one at (0,0,2.5)
     let has_south = positions
@@ -268,15 +244,15 @@ fn sphere_vertex_positions() {
 
 #[test]
 fn sphere_invalid_radius() {
-    let result = BRep::sphere(0.0, Tolerance::default());
+    let result = BRep::sphere(0.0);
     assert!(result.is_err());
-    let result = BRep::sphere(-1.0, Tolerance::default());
+    let result = BRep::sphere(-1.0);
     assert!(result.is_err());
 }
 
 #[test]
 fn sphere_faces_have_surface_geometry() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     assert_eq!(sph.faces.len(), 1, "Should have exactly 1 face");
     for (_, face) in &sph.faces {
         let surface = face
@@ -304,7 +280,7 @@ fn sphere_faces_have_surface_geometry() {
 
 #[test]
 fn sphere_seam_edge_both_half_edges_on_same_face() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for edge in sph.edges.values() {
         let he = &sph.half_edges[edge.half_edge];
         let twin = &sph.half_edges[he.mate().unwrap_or_default()];
@@ -319,7 +295,7 @@ fn sphere_seam_edge_both_half_edges_on_same_face() {
 
 #[test]
 fn sphere_loop_has_two_half_edges() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for loop_ in sph.loops.values() {
         let start = loop_.half_edge;
         let next = sph.half_edges[start].next;
@@ -331,7 +307,7 @@ fn sphere_loop_has_two_half_edges() {
 
 #[test]
 fn sphere_with_custom_radius_has_correct_surface() {
-    let sph = BRep::sphere(3.7, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(3.7).unwrap();
     for (_, face) in &sph.faces {
         let surface = face.surface.as_ref().unwrap();
         match &surface.geometry {
@@ -347,7 +323,7 @@ fn sphere_with_custom_radius_has_correct_surface() {
 
 #[test]
 fn sphere_all_half_edges_have_pcurves() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for (_, he) in &sph.half_edges {
         assert!(
             he.pcurve.is_some(),
@@ -358,7 +334,7 @@ fn sphere_all_half_edges_have_pcurves() {
 
 #[test]
 fn sphere_pcurves_are_degree_1() {
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for (_, he) in &sph.half_edges {
         let pcurve = he.pcurve.as_ref().unwrap().to_nurbs();
         assert_eq!(pcurve.degree, 1, "Sphere pcurves should be degree 1");
@@ -370,7 +346,7 @@ fn sphere_pcurves_are_degree_1() {
 #[test]
 fn sphere_pcurves_have_valid_v_range() {
     // Sphere v ranges from 0 (north) to PI (south).
-    let sph = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sph = BRep::sphere(1.0).unwrap();
     for (_, he) in &sph.half_edges {
         let pcurve = he.pcurve.as_ref().unwrap().to_nurbs();
         for cp in &pcurve.control_points {
@@ -385,7 +361,7 @@ fn sphere_pcurves_have_valid_v_range() {
 
 #[test]
 fn cylinder_all_half_edges_have_pcurves() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     for (_, he) in &cyl.half_edges {
         assert!(
             he.pcurve.is_some(),
@@ -396,7 +372,7 @@ fn cylinder_all_half_edges_have_pcurves() {
 
 #[test]
 fn cylinder_lateral_pcurves_are_degree_1() {
-    let cyl = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     // The lateral face has 4 half-edges with degree-1 pcurves.
     let mut deg1_count = 0;
     let mut deg2_count = 0;
@@ -414,7 +390,7 @@ fn cylinder_lateral_pcurves_are_degree_1() {
 
 #[test]
 fn cone_all_half_edges_have_pcurves() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     for (_, he) in &cone.half_edges {
         assert!(
             he.pcurve.is_some(),
@@ -425,7 +401,7 @@ fn cone_all_half_edges_have_pcurves() {
 
 #[test]
 fn cone_lateral_pcurves_are_degree_1() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     // The lateral face has 3 half-edges with degree-1 pcurves.
     // The cap face has 1 half-edge with degree-2 pcurve.
     let mut deg1_count = 0;
@@ -446,7 +422,7 @@ fn cone_lateral_pcurves_are_degree_1() {
 fn cone_pcurves_have_valid_v_range() {
     // Cone v ranges from 0 (apex) to height (base).
     let height = 2.0;
-    let cone = BRep::cone(1.0, height, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, height).unwrap();
     // Check only the degree-1 (lateral) pcurves for v-range.
     for (_, he) in &cone.half_edges {
         let pcurve = he.pcurve.as_ref().unwrap().to_nurbs();
@@ -464,7 +440,7 @@ fn cone_pcurves_have_valid_v_range() {
 
 #[test]
 fn cone_has_surface_types() {
-    let cone = BRep::cone(1.0, 2.0, Tolerance::default()).unwrap();
+    let cone = BRep::cone(1.0, 2.0).unwrap();
     let mut cone_faces = 0;
     let mut plane_faces = 0;
     for face in cone.faces.values() {
@@ -484,6 +460,6 @@ fn cone_has_surface_types() {
 
 #[test]
 fn torus_basic_succeeds() {
-    let result = BRep::torus(2.0, 0.5, Tolerance::default());
+    let result = BRep::torus(2.0, 0.5);
     assert!(result.is_ok(), "Torus constructor should succeed");
 }

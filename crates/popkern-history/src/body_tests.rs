@@ -64,14 +64,12 @@ fn consume_body_removes_it() {
 
 #[test]
 fn clear_breps_removes_snapshots() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
     let mut mgr = BodyManager::new();
     let body = mgr.create_body();
 
-    let tol = Tolerance::default();
-    mgr.set_brep(body, BRep::new(tol));
+    mgr.set_brep(body, BRep::new());
     assert!(mgr.get_brep(body).is_some());
 
     mgr.clear_breps();

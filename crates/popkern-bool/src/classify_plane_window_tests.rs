@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::classify::point_in_solid_final;
@@ -15,8 +14,7 @@ use crate::intersect::compute_face_aabbs;
 /// carries a few vertices while the rest of its rim bulges 110 away;
 /// the top face keeps its single-vertex rim.
 fn notched_disc() -> BRep {
-    let tol = Tolerance::default();
-    let disc = BRep::cylinder(60.0, 12.0, tol).expect("disc");
+    let disc = BRep::cylinder(60.0, 12.0).expect("disc");
     let block = BRep::prism(
         &[
             Point3::new(-70.0, -10.0, -20.0),
@@ -26,27 +24,25 @@ fn notched_disc() -> BRep {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         26.0,
-        tol,
     )
     .expect("block");
-    crate::union(disc, block, tol, None).expect("union")
+    crate::union(disc, block, None).expect("union")
 }
 
 #[test]
 fn a_point_below_a_notched_disc_far_from_its_vertices_is_outside() {
     let body = notched_disc();
     let aabbs = compute_face_aabbs(&body);
-    let tol = Tolerance::default();
     for p in [
         Point3::new(30.0, 0.0, -1.0),
         Point3::new(-20.0, 30.0, -1.0),
         Point3::new(10.0, -40.0, -0.5),
     ] {
-        let c = point_in_solid_final(&p, &body, &aabbs, &tol).expect("classified");
+        let c = point_in_solid_final(&p, &body, &aabbs).expect("classified");
         assert_eq!(c, PointClassification::Outside, "{p:?}");
     }
     let inside = Point3::new(30.0, 0.0, 6.0);
-    let c = point_in_solid_final(&inside, &body, &aabbs, &tol).expect("classified");
+    let c = point_in_solid_final(&inside, &body, &aabbs).expect("classified");
     assert_eq!(c, PointClassification::Inside);
     // The same scene turned: the window is the face's own, in any frame.
     let turned = body
@@ -58,7 +54,6 @@ fn a_point_below_a_notched_disc_far_from_its_vertices_is_outside() {
         &t.apply_point(&Point3::new(30.0, 0.0, -1.0)),
         &turned,
         &aabbs,
-        &tol,
     )
     .expect("classified");
     assert_eq!(c, PointClassification::Outside, "turned");

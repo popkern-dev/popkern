@@ -1,12 +1,7 @@
 use super::*;
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, VertexHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn at(body: &BRep, p: Point3) -> Vec<VertexHandle> {
     body.vertices
@@ -22,8 +17,8 @@ fn at(body: &BRep, p: Point3) -> Vec<VertexHandle> {
 /// `piece_bodies` keeps them one piece, as a general body must.
 #[test]
 fn a_cube_glued_at_a_corner_comes_out_leaving_the_other_whole() {
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
-    let other = BRep::unit_cube(tol())
+    let mut pair = BRep::unit_cube().expect("cube");
+    let other = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 1.0)))
         .expect("cube");
     let first: Vec<FaceHandle> = pair.faces.keys().collect();
@@ -48,7 +43,7 @@ fn a_cube_glued_at_a_corner_comes_out_leaving_the_other_whole() {
 /// A face sharing an edge with a kept face cannot come out alone.
 #[test]
 fn a_face_sharing_an_edge_declines() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let one = cube.faces.keys().next().expect("a face");
     assert!(matches!(
         cube.without_faces_touching_at_vertices(&[one]),

@@ -21,9 +21,9 @@ pub fn split_solid_by_plane(
     solid: &BRep,
     plane_origin: popkern_core::geometry::Point3,
     plane_normal: popkern_core::geometry::Vec3,
-    tol: popkern_core::tolerance::Tolerance,
 ) -> Result<Vec<BRep>, crate::BoolError> {
     popkern_core::kept_report!({
+        let tol = popkern_core::tolerance::Tolerance::default();
         crate::kind_gate::require_operand(
             solid,
             "split by plane",
@@ -45,12 +45,12 @@ pub fn split_solid_by_plane(
         // Each half by SUBTRACTING the opposite half-space: `solid - below`
         // leaves the positive half.
         let mut pieces = Vec::new();
-        if let Ok(positive) = crate::subtraction_ref(solid, &below, tol, None)
+        if let Ok(positive) = crate::subtraction_ref(solid, &below, None)
             && !positive.faces.is_empty()
         {
             pieces.push(positive);
         }
-        if let Ok(negative) = crate::subtraction_ref(solid, &above, tol, None)
+        if let Ok(negative) = crate::subtraction_ref(solid, &above, None)
             && !negative.faces.is_empty()
         {
             pieces.push(negative);

@@ -88,7 +88,7 @@ pub fn render_surface_analysis_to_png(
     mode: SurfaceAnalysisMode,
     output_path: &Path,
 ) -> Result<(), VizError> {
-    let mesh = popkern_mesh::tessellate(brep, &popkern_mesh::TessellationOptions::display())
+    let mesh = popkern_mesh::tessellate(brep, &popkern_mesh::TessellationOptions::display_of(brep))
         .map_err(|e| VizError::SoftwareRender(format!("tessellation failed: {e}")))?;
     let pixels = render_surface_analysis(brep, &mesh, camera, width, height, mode)?;
     crate::headless::write_png(output_path, width, height, &pixels)

@@ -35,27 +35,22 @@ use popkern_blend::reflection_line::blend_reflection_line_kink_max;
 use popkern_blend::zebra::blend_zebra_kink_max;
 use popkern_blend::{CornerMethod, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::Vec3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn single_edge_cube_fillet() -> BRep {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None)
+    fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .unwrap()
         .brep
 }
 
 fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -70,7 +65,7 @@ fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
     let corner_face = r
         .corner_patches
         .iter()
@@ -81,7 +76,7 @@ fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
 }
 
 fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -101,7 +96,7 @@ fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) 
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&cube, &specs, &opts, tol(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &opts, None).unwrap();
     // Exact-boundary commits author CornerPatchInfo per committed
     // sector face (PK-119), so corner_patches is the single source of
     // cap ownership for both the exact-boundary and Gregory routes.
@@ -117,7 +112,7 @@ fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) 
 }
 
 fn pyramid_apex_gregory() -> Option<(BRep, Vec<popkern_core::topology::FaceHandle>)> {
-    let pyramid = BRep::square_pyramid(1.0, 0.8, tol()).ok()?;
+    let pyramid = BRep::square_pyramid(1.0, 0.8).ok()?;
     let apex = pyramid
         .vertices
         .iter()
@@ -146,7 +141,7 @@ fn pyramid_apex_gregory() -> Option<(BRep, Vec<popkern_core::topology::FaceHandl
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&pyramid, &specs, &opts, tol(), None).ok()?;
+    let r = fillet_edges(&pyramid, &specs, &opts, None).ok()?;
     // Exact-boundary commits author CornerPatchInfo per committed
     // sector face (PK-119): the direct-apex partition route (method
     // Coons), rational-Gregory caps and the setback rung's fitted
@@ -315,7 +310,7 @@ fn reflection_and_zebra_within_bounds_cross_fixture() {
 /// failure mode.
 #[test]
 fn reflection_kink_returns_none_on_flat_cube_face() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = cube.faces.keys().next().unwrap();
     let result = blend_reflection_line_kink_max(&cube, face, VIEW, STRIPE, 0.15, 12, 0.01);
     // On a cube, every face abuts 4 perpendicular planar faces.

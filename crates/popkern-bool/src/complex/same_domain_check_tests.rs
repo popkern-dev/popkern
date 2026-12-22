@@ -4,7 +4,6 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::super::ids::FaceId;
@@ -40,9 +39,8 @@ fn face_at_x(brep: &BRep, x: f64) -> FaceHandle {
 }
 
 fn cubes(dy: f64) -> (BRep, BRep, FaceHandle, FaceHandle) {
-    let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).expect("cube");
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().expect("cube");
+    let b = BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(1.0, dy, 0.0))
         .expect("placed");
@@ -102,12 +100,11 @@ fn no_overlaps_no_mismatches() {
 /// and the thin top (not the block's) is no mismatch.
 #[test]
 fn a_sliver_face_s_inner_point_stays_on_the_sliver() {
-    let tol = Tolerance::default();
     let thin = 7.5e-4;
     let slab = |y0: f64, y1: f64| {
         let corners = [(0.0, y0), (1.0, y0), (1.0, y1), (0.0, y1)];
         let base = corners.map(|(x, y)| Point3::new(x, y, 0.0));
-        BRep::prism(&base, Vec3::new(0.0, 0.0, 1.0), 1.0, tol).expect("slab")
+        BRep::prism(&base, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("slab")
     };
     let (a, b) = (slab(0.0, thin), slab(thin, 1.0 + thin));
     let top = |brep: &BRep| {

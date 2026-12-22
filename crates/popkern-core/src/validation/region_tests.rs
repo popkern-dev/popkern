@@ -3,7 +3,6 @@
 use crate::geometry::Point3;
 use crate::geometry::gregory::{GregoryPatch, RectangularGregory};
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
 /// A folded rectangular Gregory (opposite corners swapped) — the
@@ -45,7 +44,7 @@ fn put_folded_gregory_on(brep: &mut BRep, face: FaceHandle) {
 /// except the opposite one.
 #[test]
 fn validation_region_dilates_by_shared_vertices() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let dirty = cube.faces.keys().next().unwrap();
     let region = cube.validation_region(&[dirty]);
     assert_eq!(
@@ -58,7 +57,7 @@ fn validation_region_dilates_by_shared_vertices() {
 
 #[test]
 fn validation_region_ignores_dead_handles_and_empty_input() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let dirty = cube.faces.keys().next().unwrap();
     cube.faces.remove(dirty);
     assert!(cube.validation_region(&[dirty]).is_empty());
@@ -69,7 +68,7 @@ fn validation_region_ignores_dead_handles_and_empty_input() {
 /// be caught — the one-ring dilation is what finds it.
 #[test]
 fn region_scoped_sweep_catches_boundary_straddling_defect() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let dirty = cube.faces.keys().next().unwrap();
     let region = cube.validation_region(&[dirty]);
     let neighbour = *region
@@ -95,7 +94,7 @@ fn region_scoped_sweep_catches_boundary_straddling_defect() {
 /// reported by the scoped sweep but IS reported by the full one.
 #[test]
 fn region_scoped_sweep_documented_containment_outside_region() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let dirty = cube.faces.keys().next().unwrap();
     let region = cube.validation_region(&[dirty]);
     let opposite = cube
@@ -121,7 +120,7 @@ fn region_scoped_sweep_documented_containment_outside_region() {
 /// exactly what `validate_collect_fast` reports.
 #[test]
 fn region_collect_fast_over_all_faces_matches_whole_model() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let some_face = cube.faces.keys().nth(2).unwrap();
     put_folded_gregory_on(&mut cube, some_face);
 

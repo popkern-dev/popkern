@@ -33,7 +33,7 @@ fn vertical_edge_at_1_1(brep: &BRep) -> EdgeHandle {
 #[test]
 fn refines_onto_the_three_plane_point_and_respects_the_cap() {
     let tolerance = Tolerance::default();
-    let brep = BRep::unit_cube(tolerance).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let eh = vertical_edge_at_1_1(&brep);
     // Plane z = 0.4 + 0.05·x + 0.03·y: the true triple point with the
     // x=1 and y=1 faces is (1, 1, 0.48).
@@ -70,7 +70,7 @@ fn refines_onto_the_three_plane_point_and_respects_the_cap() {
 #[test]
 fn degenerate_normal_triple_keeps_the_seed() {
     let tolerance = Tolerance::default();
-    let brep = BRep::unit_cube(tolerance).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let eh = vertical_edge_at_1_1(&brep);
     let plane = SurfaceGeometry::Plane {
         origin: Point3::new(0.3, 0.0, 0.0),

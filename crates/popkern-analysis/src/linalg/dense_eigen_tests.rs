@@ -54,3 +54,16 @@ fn the_dense_jacobi_matches_the_fixed_size_one() {
         }
     }
 }
+
+/// A node extended with rounding for a weight leaves a direction both
+/// forms hold only as rounding (threaded_stud at one grid offset: a flux
+/// form of 3e-33 over an energy of 3e-49 raised Nitsche's β by 1e14, and
+/// the held linear field came back 149% off). It is no direction to read
+/// the ratio on.
+#[test]
+fn a_direction_held_only_as_rounding_does_not_set_the_ratio() {
+    let a = [0.5, 0.0, 0.0, 0.0, 0.25, 0.0, 0.0, 0.0, 2.8e-33];
+    let b = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 3.2e-49];
+    let got = max_generalized_eigenvalue_dense(&a, &b, 3, 300).unwrap_or(f64::NAN);
+    assert!((got - 0.5).abs() < 1e-9, "{got}");
+}

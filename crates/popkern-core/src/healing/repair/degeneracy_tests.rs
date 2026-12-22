@@ -4,7 +4,7 @@ use crate::topology::BRep;
 
 #[test]
 fn valid_cube_has_no_zero_length_edges() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let removed = remove_zero_length_edges(&mut brep, &tol);
     assert_eq!(removed, 0, "valid cube should have no zero-length edges");
@@ -12,7 +12,7 @@ fn valid_cube_has_no_zero_length_edges() {
 
 #[test]
 fn repair_degeneracies_on_valid_cube_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = repair_degeneracies(&mut brep, &tol);
     assert_eq!(result.zero_length_edges_removed, 0);
@@ -21,7 +21,7 @@ fn repair_degeneracies_on_valid_cube_is_noop() {
 
 #[test]
 fn repair_degeneracies_on_empty_brep() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let tol = Tolerance::default();
     let result = repair_degeneracies(&mut brep, &tol);
     assert_eq!(result.zero_length_edges_removed, 0);
@@ -32,7 +32,7 @@ fn repair_degeneracies_on_empty_brep() {
 fn zero_length_edge_is_detected_and_merged() {
     // Build a cube and then move one edge's end vertex to match
     // its start vertex, creating a zero-length edge.
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
 
     // Pick any edge and collapse it by moving its end vertex.
@@ -61,7 +61,7 @@ fn zero_length_edge_is_detected_and_merged() {
 
 #[test]
 fn detect_zero_area_faces_on_valid_cube_returns_empty() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let zero_area = detect_zero_area_faces(&brep, &tol);
     assert!(
@@ -72,7 +72,7 @@ fn detect_zero_area_faces_on_valid_cube_returns_empty() {
 
 #[test]
 fn detect_cusps_on_valid_cube_returns_empty() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let cusps = detect_cusps(&brep, &tol);
     assert!(cusps.is_empty(), "valid cube should have no cusps");
@@ -80,7 +80,7 @@ fn detect_cusps_on_valid_cube_returns_empty() {
 
 #[test]
 fn repair_degeneracies_full_on_valid_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = repair_degeneracies_full(&mut brep, &tol);
     assert_eq!(result.zero_length_edges_removed, 0);
@@ -91,7 +91,7 @@ fn repair_degeneracies_full_on_valid_cube() {
 
 #[test]
 fn repair_degeneracies_full_on_empty_brep() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let tol = Tolerance::default();
     let result = repair_degeneracies_full(&mut brep, &tol);
     assert_eq!(result.zero_length_edges_removed, 0);
@@ -101,7 +101,7 @@ fn repair_degeneracies_full_on_empty_brep() {
 
 #[test]
 fn repair_degeneracies_full_exercises_all_paths() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = repair_degeneracies_full(&mut brep, &tol);
     assert_eq!(result.zero_area_faces_detected, 0);
@@ -114,7 +114,7 @@ fn repair_degeneracies_full_exercises_all_paths() {
 fn detect_zero_area_faces_with_nurbs_face() {
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Convert the plane to NURBS to exercise the NURBS sampling path.
     if let Some(ref surf) = brep.faces[fh].surface.clone() {
@@ -133,7 +133,7 @@ fn detect_zero_area_faces_with_nurbs_face() {
 fn detect_cusps_with_nurbs_face() {
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Convert to NURBS to exercise the NURBS sampling path in detect_cusps.
     if let Some(ref surf) = brep.faces[fh].surface.clone() {
@@ -150,7 +150,7 @@ fn detect_cusps_with_nurbs_face() {
 
 #[test]
 fn detect_self_tangent_faces_on_valid_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = detect_self_tangent_faces(&brep, &tol);
     // Planes are skipped by detect_self_tangent_faces (NURBS only).
@@ -164,7 +164,7 @@ fn detect_self_tangent_faces_on_valid_cube() {
 fn detect_self_tangent_faces_with_nurbs_surface() {
     use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     // Convert to NURBS to exercise the sampling grid path.
     if let Some(ref surf) = brep.faces[fh].surface.clone() {
@@ -184,7 +184,7 @@ fn detect_self_tangent_faces_with_nurbs_surface() {
 
 #[test]
 fn detect_zero_area_faces_on_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tol = Tolerance::default();
     let result = detect_zero_area_faces(&brep, &tol);
     assert!(result.is_empty());
@@ -192,7 +192,7 @@ fn detect_zero_area_faces_on_empty_brep() {
 
 #[test]
 fn detect_cusps_on_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tol = Tolerance::default();
     let result = detect_cusps(&brep, &tol);
     assert!(result.is_empty());
@@ -200,7 +200,7 @@ fn detect_cusps_on_empty_brep() {
 
 #[test]
 fn detect_self_tangent_faces_on_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tol = Tolerance::default();
     let result = detect_self_tangent_faces(&brep, &tol);
     assert!(result.is_empty());

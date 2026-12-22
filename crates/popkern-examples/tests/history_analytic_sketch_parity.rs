@@ -15,7 +15,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_history::*;
 use popkern_part::prelude::*;
@@ -46,7 +45,7 @@ fn sorted_vertices(brep: &BRep) -> Vec<[f64; 3]> {
 }
 
 fn volume(brep: &BRep) -> f64 {
-    popkern_measure::body_volume(brep, &Tolerance::default()).expect("volume")
+    popkern_measure::body_volume(brep).expect("volume")
 }
 
 /// Full census + vertex + volume parity.
@@ -112,7 +111,7 @@ fn replay_extruded(
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay runs");
+    let result = loaded.replay().expect("replay runs");
     let body = loaded.current_brep().cloned();
     (loaded, result, body)
 }
@@ -239,7 +238,7 @@ fn circle_profile_replays_to_exact_cylinder_and_tracks_its_parameter() {
     loaded
         .set_parameter_value(r, 0.4, Unit::Meters)
         .expect("set radius");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let body = loaded.current_brep().expect("body");
     assert!(body.validate_all().is_empty());
@@ -358,7 +357,7 @@ fn constraint_sketch_arc_extrudes_to_a_true_cylinder() {
         },
         "Extrude",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert_replay_clean(&result);
     let body = tree.current_brep().expect("body");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
@@ -401,7 +400,7 @@ fn constraint_sketch_arc_extrudes_to_a_true_cylinder() {
         },
         "Extrude",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert_replay_clean(&result);
     let body = tree.current_brep().expect("body");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());

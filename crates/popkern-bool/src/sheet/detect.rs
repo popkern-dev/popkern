@@ -8,6 +8,7 @@
 //! with non-planar surface types (NURBS, sphere caps) whose vertices
 //! happen to lie within a tight envelope of a common best-fit plane.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Returns `true` if `brep` is a sheet body (open shell): any body
@@ -60,7 +61,7 @@ pub fn is_planar_sheet(
     // offset of each face's own plane origin along the reference
     // normal — if every face agrees within ~1e-6, treat them as a
     // single plane.
-    let offset_tol = sheet.tolerance.linear();
+    let offset_tol = Tolerance::default().linear();
     // Cosine threshold for "same normal" (normals within ~1e-4 rad).
     let angle_tol = 1.0e-4;
 

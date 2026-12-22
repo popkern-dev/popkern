@@ -300,8 +300,7 @@ mod tests {
     /// Build a BRep with a single face that has a horizontal plane surface
     /// (normal pointing in +Z) at the given z height.
     fn brep_with_plane_face(z: f64) -> (BRep, popkern_core::topology::FaceHandle) {
-        let tol = Tolerance::default();
-        let mut brep = BRep::new(tol);
+        let mut brep = BRep::new();
         let (_, shell_handle) = brep.add_solid_region(Default::default());
         let loop_handle = brep.loops.insert(popkern_core::topology::Loop {
             half_edge: popkern_core::topology::HalfEdgeHandle::default(),

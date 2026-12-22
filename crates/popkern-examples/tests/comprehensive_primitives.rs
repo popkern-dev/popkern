@@ -3,12 +3,7 @@
 use popkern_core::error::ValidationError;
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default().with_linear(1e-4)
-}
 
 fn assert_euler(brep: &BRep) {
     let v = brep.vertices.len() as i64;
@@ -53,7 +48,7 @@ fn assert_all_faces_have_surfaces(brep: &BRep) {
 
 #[test]
 fn t01_unit_cube_is_valid() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert_eq!(cube.faces.len(), 6);
     assert_eq!(cube.edges.len(), 12);
     assert_eq!(cube.vertices.len(), 8);
@@ -73,7 +68,7 @@ fn t01_unit_cube_is_valid() {
 
 #[test]
 fn t02_cylinder_is_valid() {
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     assert_eq!(cyl.faces.len(), 3, "cylinder: 1 side + 2 caps");
     assert_eq!(cyl.edges.len(), 3);
     assert_eq!(cyl.vertices.len(), 2);
@@ -92,7 +87,7 @@ fn t02_cylinder_is_valid() {
 
 #[test]
 fn t03_sphere_is_valid() {
-    let sphere = BRep::sphere(1.0, tol()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     // Sphere topology: 1 face, 1 edge (seam), 2 vertices (poles) — or similar
     assert!(!sphere.faces.is_empty(), "sphere has faces");
     assert_no_structural_errors(&sphere);
@@ -108,7 +103,7 @@ fn t03_sphere_is_valid() {
 
 #[test]
 fn t04_cone_is_valid() {
-    let cone = BRep::cone(0.5, 2.0, tol()).unwrap();
+    let cone = BRep::cone(0.5, 2.0).unwrap();
     assert!(cone.faces.len() >= 2, "cone has base + side");
     assert_no_structural_errors(&cone);
     assert_finite_vertices(&cone);
@@ -123,7 +118,7 @@ fn t04_cone_is_valid() {
 
 #[test]
 fn t05_torus_is_valid() {
-    let torus = BRep::torus(1.0, 0.3, tol()).unwrap();
+    let torus = BRep::torus(1.0, 0.3).unwrap();
     assert!(!torus.faces.is_empty(), "torus has faces");
     assert_no_structural_errors(&torus);
     assert_finite_vertices(&torus);
@@ -140,7 +135,7 @@ fn t05_torus_is_valid() {
 
 #[test]
 fn t06_translate_cube_preserves_topology() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let moved = cube
         .transform(&Transform3::translation(5.0, 3.0, -1.0))
         .unwrap();
@@ -164,7 +159,7 @@ fn t06_translate_cube_preserves_topology() {
 
 #[test]
 fn t07_translate_preserves_surface_geometry() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let moved = cube
         .transform(&Transform3::translation(1.0, 2.0, 3.0))
         .unwrap();
@@ -181,7 +176,7 @@ fn t07_translate_preserves_surface_geometry() {
 
 #[test]
 fn t08_translate_cylinder_preserves_cylinder_surface() {
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     let moved = cyl
         .transform(&Transform3::translation(10.0, 0.0, 0.0))
         .unwrap();

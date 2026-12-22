@@ -14,7 +14,7 @@ fn tol() -> Tolerance {
 }
 
 fn unit_cube_analysis() -> (BRep, EdgeAnalysis) {
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let mut analyses = crate::analysis::analyze_edges(&brep, &[edge], false).unwrap();
     (brep, analyses.remove(0))
@@ -41,7 +41,7 @@ fn unit_cube_all_edges_pass_degeneracy_check() {
     // legitimate input too. If any detector false-positives on
     // `BRep::unit_cube`, the entire downstream test suite is at
     // risk.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edges: Vec<_> = brep.edges.keys().collect();
     let analyses = crate::analysis::analyze_edges(&brep, &edges, false).unwrap();
     for (idx, analysis) in analyses.iter().enumerate() {

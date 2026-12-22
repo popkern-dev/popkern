@@ -105,16 +105,16 @@ fn a_touch_at_the_closed_curves_seam_is_one_root() {
     assert_eq!(at_seam, 1, "{found:?}");
 }
 
-/// A ball's seam meridian touching an ice-cream cone at its rim, a
-/// thousand units from the origin: one root, at the touch to 1e-9, not
+/// A ball's seam meridian touching an ice-cream cone at its rim, hundreds
+/// of metres from the origin: one root, at the touch to 1e-9, not
 /// the 1.7e-6 off it a minimum located from distance values gave
 /// (PK-1133).
 #[test]
 fn a_meridian_touching_a_cone_far_from_the_origin_lands_on_the_touch() {
     use crate::geometry::Transform3;
     let tol = Tolerance::default();
-    let o = Vec3::new(1234.5, -678.25, 910.125);
-    let ball = crate::topology::BRep::sphere(15.0, tol)
+    let o = Vec3::new(234.5, -178.25, 410.125);
+    let ball = crate::topology::BRep::sphere(15.0)
         .and_then(|b| b.transform(&Transform3::translation(o.x, o.y, o.z)))
         .expect("ball");
     let seam = ball

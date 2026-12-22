@@ -61,7 +61,7 @@ pub(super) fn compare(
             );
             let mismatched = probes
                 .iter()
-                .filter(|p| membership(s, &sb, p, tolerance) != membership(g, &gb, p, tolerance))
+                .filter(|p| membership(s, &sb, p) != membership(g, &gb, p))
                 .count();
             OracleVerdict::Compared {
                 probes: probes.len(),
@@ -124,16 +124,11 @@ fn counts(b: &BRep) -> BodyCounts {
 /// boundary or unclassifiable. An empty body holds nothing. A probe
 /// one body has no verdict on counts as a disagreement only when the
 /// other has one.
-fn membership(
-    body: &BRep,
-    boxes: &[(FaceHandle, Aabb)],
-    p: &Point3,
-    tolerance: &Tolerance,
-) -> Option<bool> {
+fn membership(body: &BRep, boxes: &[(FaceHandle, Aabb)], p: &Point3) -> Option<bool> {
     if body.faces.is_empty() {
         return Some(false);
     }
-    match crate::classify::point_in_solid_final(p, body, boxes, tolerance) {
+    match crate::classify::point_in_solid_final(p, body, boxes) {
         Ok(PointClassification::Inside) => Some(true),
         Ok(PointClassification::Outside) => Some(false),
         _ => None,

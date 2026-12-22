@@ -1,13 +1,12 @@
 //! Regions bounded by several shells: bodies floating inside others.
 use popkern_core::geometry::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::super::{BodySet, SetExpr, partition};
 
 /// An axis-aligned cube of side `side` with its low corner at `at`.
 fn cube(side: f64, at: f64) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(side)))
         .and_then(|c| c.transform(&Transform3::translation(at, at, at)))
         .expect("cube")
@@ -15,7 +14,7 @@ fn cube(side: f64, at: f64) -> BRep {
 
 /// (faces, shells) of each region solid, sorted.
 fn solids(bodies: &[&BRep]) -> Vec<(usize, usize, BodySet)> {
-    let p = partition(bodies, Tolerance::default()).expect("partition");
+    let p = partition(bodies).expect("partition");
     let cells = p.region_solids(&SetExpr::Any).expect("region solids");
     let mut out: Vec<_> = cells
         .solids
@@ -37,7 +36,7 @@ fn a_cube_floating_in_a_cube_leaves_it_hollow() {
         solids(&[&big, &small]),
         vec![(6, 1, BodySet::of(&[0, 1])), (12, 2, BodySet::of(&[0]))]
     );
-    let cut = crate::split(&big, &[&small], Tolerance::default()).expect("split");
+    let cut = crate::split(&big, &[&small]).expect("split");
     let mut faces: Vec<_> = cut.pieces.iter().map(|p| p.body.faces.len()).collect();
     faces.sort_unstable();
     assert_eq!(faces, vec![6, 12]);
@@ -58,12 +57,10 @@ fn three_nested_cubes_give_two_hollow_shells_and_a_core() {
 
 #[test]
 fn a_hollow_operand_is_one_region() {
-    let tol = Tolerance::default();
     let hollow = crate::boolean(
         crate::BoolOperation::Subtraction,
         cube(1.0, 0.0),
         cube(0.5, 0.25),
-        tol,
         None,
     )
     .expect("hollow");

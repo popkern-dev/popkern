@@ -45,7 +45,6 @@ run options:
   --pkn <path>         save the document
   --json               print the report as JSON instead of text
   --param <key=value>  set a declared parameter after the run and replay
-  --tolerance <t>      linear tolerance for the document (overrides the script)
   --max-ops <n>        stop the script after n interpreter operations
   --timeout <seconds>  stop the script after a wall-clock budget
   --watch              rebuild on save (Ctrl-C to stop)
@@ -121,8 +120,6 @@ pub struct Cli {
     pub json: bool,
     /// Parameter overrides applied after the run.
     pub params: Vec<(String, f64)>,
-    /// Linear tolerance override.
-    pub tolerance: Option<f64>,
     /// Operation budget.
     pub max_ops: Option<u64>,
     /// Wall-clock budget.
@@ -195,7 +192,6 @@ impl Default for Cli {
             pkn: None,
             json: false,
             params: Vec::new(),
-            tolerance: None,
             max_ops: None,
             timeout: None,
             watch: false,
@@ -339,7 +335,11 @@ pub fn parse_args(args: &[String]) -> Result<Cli, UsageError> {
                 cli.params
                     .push((key.trim().to_string(), number("--param", v.trim())?));
             }
-            "--tolerance" => cli.tolerance = Some(number(arg, value(arg, &mut iter)?)?),
+            "--tolerance" => {
+                return Err(UsageError(
+                    "--tolerance was removed: the kernel works at one resolution (1e-8 m)".into(),
+                ));
+            }
             "--max-ops" => cli.max_ops = Some(number(arg, value(arg, &mut iter)?)?),
             "--timeout" => {
                 let seconds: f64 = number(arg, value(arg, &mut iter)?)?;

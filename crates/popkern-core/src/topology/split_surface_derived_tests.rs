@@ -1,9 +1,8 @@
 use super::*;
-use crate::tolerance::Tolerance;
 
 #[test]
 fn returns_none_for_stale_half_edge() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let stale = HalfEdgeHandle::default();
     assert!(surface_derived_split_position(&brep, stale, 0.5).is_none());
 }
@@ -13,7 +12,7 @@ fn returns_none_when_no_pcurve_and_no_surface() {
     // mev produces a half-edge with no pcurve AND a face with no
     // surface — helper returns None at the surface check (no
     // pcurve-less fallback to fire).
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -28,7 +27,7 @@ fn pcurve_less_fallback_projects_endpoints_to_surface_on_cube() {
     // the endpoint vertex positions onto the planar surface. The
     // result for t=0.5 should equal the chord midpoint within fp
     // precision (planar surface; chord = surface boundary).
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     // Strip the pcurve to force the β-1-C path.
     brep.half_edges[half_edge].pcurve = None;
@@ -56,7 +55,7 @@ fn pcurve_less_fallback_projects_endpoints_to_surface_on_cube() {
 fn returns_some_on_planar_face_equal_to_chord_midpoint() {
     // Cube faces are planar — the surface-derived split position
     // coincides with the chord midpoint within fp precision.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     let result = surface_derived_split_position(&brep, half_edge, 0.5);
     let Some(point) = result else {
@@ -84,7 +83,7 @@ fn returns_some_at_endpoint_t_equals_endpoint_position() {
     // t = 0 should return the half-edge's origin vertex position
     // (within fp precision); a basic sanity check on the pcurve
     // parameter mapping.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     let Some(point) = surface_derived_split_position(&brep, half_edge, 0.0) else {
         panic!("expected Some at t=0");
@@ -103,7 +102,7 @@ fn returns_some_on_curved_surface_equals_surface_point_at_pcurve_uv() {
     // cylindrical surface (below the curve), so chord and
     // surface-derived diverge. We verify the surface-derived value
     // is on the cylinder.
-    let brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     // Find a half-edge on the lateral (cylindrical) face.
     let half_edge = brep
         .half_edges

@@ -12,14 +12,14 @@ use crate::error::BoolOperation;
 
 /// A prism boss turned inside out (a body written before solids faced
 /// outward).
-fn boss(z0: f64, tol: Tolerance) -> BRep {
+fn boss(z0: f64) -> BRep {
     let pts = [
         Point3::new(-2.0, -2.0, z0),
         Point3::new(2.0, -2.0, z0),
         Point3::new(2.0, 2.0, z0),
         Point3::new(-2.0, 2.0, z0),
     ];
-    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("boss");
+    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
     boss.reverse_body_orientation();
     boss
 }
@@ -49,10 +49,10 @@ fn merge(
 #[test]
 fn a_mixed_sense_pair_assembles_on_the_cellular_path() {
     let tol = Tolerance::default();
-    let disc = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+    let disc = BRep::cylinder(30.0, 1.5).expect("disc");
     let mut failures = Vec::new();
     for z0 in [1.4, 0.5] {
-        let boss = boss(z0, tol);
+        let boss = boss(z0);
         for op in [
             BoolOperation::Union,
             BoolOperation::Intersection,
@@ -76,14 +76,14 @@ fn a_mixed_sense_pair_assembles_on_the_cellular_path() {
 /// An inward 16-gon prism, radius 10, from `z0` up 2: its sides and
 /// top lie clear of the 2 x 2 block at the origin, so a scoped union
 /// carries them as far faces (PK-816).
-fn wide_boss(z0: f64, tol: Tolerance) -> BRep {
+fn wide_boss(z0: f64) -> BRep {
     let pts: Vec<Point3> = (0..16)
         .map(|i| {
             let t = std::f64::consts::TAU * i as f64 / 16.0;
             Point3::new(10.0 * t.cos(), 10.0 * t.sin(), z0)
         })
         .collect();
-    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0, tol).expect("boss");
+    let mut boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
     boss.reverse_body_orientation();
     boss
 }
@@ -127,10 +127,10 @@ fn a_mixed_sense_scoped_union_reverses_the_carried_far_faces() {
         Point3::new(1.0, 1.0, 0.0),
         Point3::new(-1.0, 1.0, 0.0),
     ];
-    let block = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.5, tol).expect("block");
+    let block = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.5).expect("block");
     let op = BoolOperation::Union;
     for z0 in [1.4, 0.5] {
-        let boss = wide_boss(z0, tol);
+        let boss = wide_boss(z0);
         let hits = crate::intersect::find_intersections(&block, &boss, &tol).expect("hits");
         let scopes = crate::scope::serving_scopes(&block, &boss, &hits, op, &tol);
         let far_b = scopes.carried(op).1.map(|s| s.far.len());

@@ -2,6 +2,7 @@ use crate::direct_apex_validate_helpers::{
     build_under_direct_apex_with_pyramid_height, direct_apex_fallback_reasons,
 };
 use popkern_core::diagnostics::Diagnostics;
+use popkern_core::tolerance::Tolerance;
 
 #[test]
 fn direct_apex_diagnostic_pyramid4_zoo_mixed_export_defects() {
@@ -17,7 +18,7 @@ fn direct_apex_diagnostic_pyramid4_zoo_mixed_export_defects() {
     eprintln!("{diagnostics}");
     for r in result
         .brep
-        .find_tessellation_non_manifold_edges(16, 5.0 * result.brep.tolerance.linear().max(1e-9))
+        .find_tessellation_non_manifold_edges(16, 5.0 * Tolerance::default().linear().max(1e-9))
     {
         let kind = |f: popkern_core::topology::FaceHandle| {
             result

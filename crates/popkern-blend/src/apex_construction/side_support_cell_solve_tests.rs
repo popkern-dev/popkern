@@ -4,7 +4,6 @@
 //! 15-second cube_extreme fixture.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::resolve_pocket_faces;
@@ -15,7 +14,7 @@ use super::resolve_pocket_faces;
 /// Steiner splits (no new vertices) and leave every touched face's
 /// records consistent.
 fn cube_with_slit_spur() -> (BRep, FaceHandle) {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Find the z=1 top face and its corner at (0,0,1).
     let top = brep
         .faces

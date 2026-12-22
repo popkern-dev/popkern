@@ -17,7 +17,7 @@ use popkern_part::Part;
 #[test]
 fn healed_open_box_is_watertight_and_occ_clean() {
     let tolerance = Tolerance::default();
-    let mut brep = BRep::open_box(tolerance).expect("open box fixture");
+    let mut brep = BRep::open_box().expect("open box fixture");
     assert_eq!(brep.free_edges().len(), 4, "fixture starts open");
 
     let report = heal_holes(&mut brep, tolerance.linear());
@@ -37,7 +37,7 @@ fn healed_open_box_is_watertight_and_occ_clean() {
     brep.validate().expect("fast validation");
 
     // Part::from_brep adds the serving-boundary curve-surface gate.
-    let part = Part::from_brep(brep, tolerance, "healed open box").expect("serving gates");
+    let part = Part::from_brep(brep, "healed open box").expect("serving gates");
     let open_edges = part.open_edge_count().expect("welded mesh");
     assert_eq!(open_edges, 0, "healed body is watertight");
 

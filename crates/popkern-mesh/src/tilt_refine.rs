@@ -203,7 +203,11 @@ pub(crate) fn bisect_leaning_facets_from(
         .iter()
         .find_map(|v| {
             let d = surface.normal_at(v.uv.0, v.uv.1).dot(&v.normal);
-            (d.abs() > 1e-6).then_some(if d > 0.0 { 1.0 } else { -1.0 })
+            (d.abs() > (1e-6 * popkern_core::tuned_scale().powi(2))).then_some(if d > 0.0 {
+                1.0
+            } else {
+                -1.0
+            })
         })
         .unwrap_or(1.0);
     let mut touched = Vec::new();
@@ -221,7 +225,7 @@ pub(crate) fn bisect_leaning_facets_from(
         let singular = |mesh: &FaceMesh, v: usize| {
             singular_without_unique_normal(chart, &mesh.vertices[v].position)
         };
-        // Round 0 scans every facet; later rounds only the facets the
+        // The first round scans every facet; later ones only the facets the
         // previous round created or rewrote (a facet whose candidates all
         // failed fails again while its quad is unchanged).
         let scope: Vec<usize> = match &next_scope {

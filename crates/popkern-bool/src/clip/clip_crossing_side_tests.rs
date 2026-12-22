@@ -61,7 +61,7 @@ fn record(centre: (f64, f64)) -> NurbsCurve {
 #[test]
 fn spread_reports_of_shallow_crossings_collapse_to_one_each() {
     let tol = Tolerance::default();
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (cap, centre) = top_cap(&brep);
     let boundary = crate::clip::face_uv_boundary(&brep, cap).expect("cap boundary");
     let rim = boundary[0].0;
@@ -120,8 +120,7 @@ fn excursion_record(centre: (f64, f64)) -> NurbsCurve {
 /// over the excursion outside the rim).
 #[test]
 fn certified_crossings_keep_inside_intervals_not_the_hull() {
-    let tol = Tolerance::default();
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let (cap, centre) = top_cap(&brep);
     let curve = excursion_record(centre);
     let out = super::super::clip_uv::uv_clip_one_face(&brep, cap, &curve, false, false);

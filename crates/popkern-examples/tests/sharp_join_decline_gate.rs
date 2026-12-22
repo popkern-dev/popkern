@@ -17,7 +17,7 @@ fn intersection_join_declines_wavy_plate_with_typed_error() {
         .expect("corpus has wavy_plate");
 
     let options = ShellOptions::default().with_join_style(JoinStyle::Intersection);
-    let result = popkern_shell::thicken::thicken(&wavy.brep, 0.02, &options, Tolerance::default());
+    let result = popkern_shell::thicken::thicken(&wavy.brep, 0.02, &options);
     match result {
         Err(ShellError::JoinFailed { style, declines }) => {
             assert_eq!(style, JoinStyle::Intersection);
@@ -44,12 +44,7 @@ fn intersection_join_declines_wavy_plate_with_typed_error() {
     // The named alternative is real: the arc default serves this body
     // (the corpus campaign gate holds it to validate_all + the SDF
     // oracle; here the decline/serve pairing is the pin).
-    let arc = popkern_shell::thicken::thicken(
-        &wavy.brep,
-        0.02,
-        &ShellOptions::default(),
-        Tolerance::default(),
-    )
-    .expect("arc join serves the wavy plate");
+    let arc = popkern_shell::thicken::thicken(&wavy.brep, 0.02, &ShellOptions::default())
+        .expect("arc join serves the wavy plate");
     assert!(arc.brep.validate_all().is_empty());
 }

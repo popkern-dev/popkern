@@ -13,6 +13,7 @@
 //! same place (a vertex loop on a face is a use), and splits the wire
 //! shells that disconnects.
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeSet;
 
 use super::EulerError;
@@ -79,8 +80,7 @@ impl BRep {
             }
             let (a, b) = (&self.vertices[keep], &self.vertices[gone]);
             let distance = a.position.distance_to(&b.position);
-            let tolerance = self
-                .tolerance
+            let tolerance = Tolerance::default()
                 .linear()
                 .max(a.tolerance.unwrap_or(0.0))
                 .max(b.tolerance.unwrap_or(0.0));

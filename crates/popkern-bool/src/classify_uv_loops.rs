@@ -4,6 +4,7 @@
 //! Split from `classify.rs` to keep it within the structural line
 //! ratchet.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::PortableMath;
 
@@ -258,7 +259,7 @@ pub(crate) fn loop_side_exact(
         }
     };
     // Nearest segment; outside the sampling band the polygon decides.
-    let tol = brep.tolerance.linear();
+    let tol = Tolerance::default().linear();
     let band = 2.0 * sagitta + tol;
     let (mut near, mut near_d) = (0, f64::MAX);
     for i in 0..n {
@@ -424,7 +425,7 @@ pub(crate) fn hit_inside_periodic_hole(
     u: f64,
     v: f64,
 ) -> bool {
-    let band = brep.tolerance.linear() * 20.0;
+    let band = Tolerance::default().linear() * 20.0;
     crate::clip::face_uv_inner_boundaries(brep, face)
         .iter()
         .any(|contour| {

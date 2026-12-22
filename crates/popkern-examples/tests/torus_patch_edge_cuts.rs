@@ -15,7 +15,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_measure::face_area;
 
@@ -49,8 +48,8 @@ fn axis_turns() -> Vec<(String, Transform3)> {
 }
 
 /// A box of side 4 at `offset`.
-fn block(offset: (f64, f64, f64), tol: Tolerance) -> BRep {
-    BRep::unit_cube(tol)
+fn block(offset: (f64, f64, f64)) -> BRep {
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(4.0)))
         .and_then(|c| c.transform(&Transform3::translation(offset.0, offset.1, offset.2)))
         .expect("block")
@@ -69,14 +68,12 @@ fn assert_serves(
     turns: &[(String, Transform3)],
     want: f64,
 ) {
-    let tol = Tolerance::default();
     for (name, r) in turns {
-        let torus = BRep::torus(1.0, 0.3, tol)
+        let torus = BRep::torus(1.0, 0.3)
             .and_then(|t| t.transform(r))
             .expect("torus");
-        let tool = block(offset, tol).transform(r).expect("rotate");
-        let body =
-            boolean(op, torus, tool, tol, None).unwrap_or_else(|e| panic!("{what} {name}: {e}"));
+        let tool = block(offset).transform(r).expect("rotate");
+        let body = boolean(op, torus, tool, None).unwrap_or_else(|e| panic!("{what} {name}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{what} {name}: invalid: {e:?}"));
         let area: f64 = body
@@ -87,7 +84,7 @@ fn assert_serves(
                     .as_ref()
                     .is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Torus { .. }))
             })
-            .map(|(h, _)| face_area(&body, h, &tol).expect("area"))
+            .map(|(h, _)| face_area(&body, h).expect("area"))
             .sum();
         assert!(
             (area - want).abs() < 1e-10 * want,

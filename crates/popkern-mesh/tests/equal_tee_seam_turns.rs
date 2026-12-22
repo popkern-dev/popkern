@@ -26,13 +26,13 @@ const LEN: f64 = 100.0;
 
 /// The main cylinder: radius R along +z, z in [0, H].
 fn main_body() -> BRep {
-    BRep::cylinder(R, H, Tolerance::default()).expect("main")
+    BRep::cylinder(R, H).expect("main")
 }
 
 /// The branch: radius R along +x from x = x0, axis at z = 60, turned
 /// `k` quarters about its own axis (its seam through S+ for k = 1).
 fn branch(x0: f64, k: usize) -> BRep {
-    let rod = BRep::cylinder(R, LEN, Tolerance::default()).expect("branch");
+    let rod = BRep::cylinder(R, LEN).expect("branch");
     let t = Transform3::translation(x0, 0.0, 60.0)
         .compose(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .compose(&Transform3::rotation_z(
@@ -76,14 +76,8 @@ fn mesh_volume(body: &BRep) -> f64 {
 /// S±, served by the split policy with both recorded and the analytic
 /// volume.
 fn pinched_difference(x0: f64, k: usize, want: f64) -> Result<(), String> {
-    let tol = Tolerance::default();
-    match boolean(
-        BoolOperation::Subtraction,
-        main_body(),
-        branch(x0, k),
-        tol,
-        None,
-    ) {
+    let _tol = Tolerance::default();
+    match boolean(BoolOperation::Subtraction, main_body(), branch(x0, k), None) {
         Err(BoolError::NonManifoldResult { contacts }) => {
             let at_singular = |c: &popkern_bool::NonManifoldContact| {
                 c.kind == ContactKind::Vertex
@@ -101,7 +95,6 @@ fn pinched_difference(x0: f64, k: usize, want: f64) -> Result<(), String> {
         BoolOperation::Subtraction,
         main_body(),
         branch(x0, k),
-        tol,
         None,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
@@ -150,8 +143,7 @@ fn equal_tees_serve_every_seam_turn_and_operation() {
                     }
                     continue;
                 }
-                let body = match boolean(op, main_body(), branch(x0, k), Tolerance::default(), None)
-                {
+                let body = match boolean(op, main_body(), branch(x0, k), None) {
                     Ok(b) => b,
                     Err(e) => {
                         failures.push(format!("{name}: {e}"));

@@ -46,7 +46,7 @@ pub(super) fn map_curve_sets(
             continue;
         };
         let mut set = CurveSet {
-            body: BRep::new(tolerance),
+            body: BRep::new(),
             vertices: Vec::new(),
             tolerance: tolerance.linear(),
         };

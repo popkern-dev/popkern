@@ -18,7 +18,6 @@
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_measure::face_area;
 
@@ -42,7 +41,6 @@ fn rotations() -> Vec<(&'static str, Transform3)> {
 #[test]
 fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
     let decisions = popkern_core::decision::Recording::start();
-    let tol = Tolerance::default();
     // Two caps of height 0.5 - sqrt(0.21) leave the radius-0.5 sphere.
     let want = PI - 2.0 * 2.0 * PI * 0.5 * (0.5 - 0.21_f64.sqrt());
     // The bore turns about the sphere's pole axis: across it, at turn 0
@@ -62,15 +60,15 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
     });
     for (turn, tilt) in across.chain(along) {
         for (name, r) in rotations() {
-            let ball = BRep::sphere(0.5, tol)
+            let ball = BRep::sphere(0.5)
                 .and_then(|s| s.transform(&r))
                 .expect("sphere");
-            let bore = BRep::cylinder(0.2, 2.0, tol)
+            let bore = BRep::cylinder(0.2, 2.0)
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
                 .and_then(|c| c.transform(&tilt))
                 .and_then(|c| c.transform(&r))
                 .expect("bore");
-            let drilled = boolean(BoolOperation::Subtraction, ball, bore, tol, None)
+            let drilled = boolean(BoolOperation::Subtraction, ball, bore, None)
                 .unwrap_or_else(|e| panic!("{turn}, {name}: {e}"));
             drilled
                 .validate()
@@ -83,7 +81,7 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
                         .as_ref()
                         .is_some_and(|s| matches!(s.geometry, SurfaceGeometry::Sphere { .. }))
                 })
-                .map(|(h, _)| face_area(&drilled, h, &tol).expect("area"))
+                .map(|(h, _)| face_area(&drilled, h).expect("area"))
                 .sum();
             assert!(
                 (got - want).abs() < 1e-10 * want,

@@ -91,16 +91,15 @@ fn curves_cleared_lie_farther_than_the_pad() {
 
 #[test]
 fn the_reach_is_known_only_where_it_is_positive() {
-    let tol = Tolerance::default();
     let surface = |b: BRep| -> Vec<SurfaceGeometry> {
         b.faces
             .values()
             .filter_map(|f| f.surface.as_ref().map(|s| s.geometry.clone()))
             .collect()
     };
-    let ring = surface(BRep::torus(5.0, 1.5, tol).expect("torus"));
+    let ring = surface(BRep::torus(5.0, 1.5).expect("torus"));
     assert!(ring.iter().all(|s| reach(s) == Some(1.5)));
-    let ball = surface(BRep::sphere(3.0, tol).expect("ball"));
+    let ball = surface(BRep::sphere(3.0).expect("ball"));
     assert!(ball.iter().all(|s| reach(s) == Some(3.0)));
     let spindle = SurfaceGeometry::Torus {
         center: Point3::new(0.0, 0.0, 0.0),
@@ -121,8 +120,7 @@ fn the_reach_is_known_only_where_it_is_positive() {
 /// across it from x = 0.2 (clear of its meridian edges at x = 0), with the pair of its torus faces sharing no
 /// vertex whose edges come nearest (sampled), and that distance.
 fn halved_torus(gap: f64) -> (BRep, FaceHandle, FaceHandle, f64) {
-    let tol = Tolerance::default();
-    let ring = BRep::torus(5.0, 1.5, tol).expect("torus");
+    let ring = BRep::torus(5.0, 1.5).expect("torus");
     let (x0, x1) = (0.2, 0.2 + gap);
     let slab = BRep::prism(
         &[
@@ -133,10 +131,9 @@ fn halved_torus(gap: f64) -> (BRep, FaceHandle, FaceHandle, f64) {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         10.0,
-        tol,
     )
     .expect("slab");
-    let body = crate::boolean(crate::BoolOperation::Subtraction, ring, slab, tol, None)
+    let body = crate::boolean(crate::BoolOperation::Subtraction, ring, slab, None)
         .expect("torus less slab");
     let tori: Vec<FaceHandle> = body
         .faces

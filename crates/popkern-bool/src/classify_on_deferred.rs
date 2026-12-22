@@ -194,12 +194,8 @@ mod tests {
     use super::*;
     use crate::coincidence::types::{CoincidenceOrientation, FaceOverlap};
     use popkern_core::geometry::Point3;
-    use popkern_core::tolerance::Tolerance;
-    use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
+    use popkern_core::topology::BRep;
 
     fn make_overlap(full: bool) -> FaceOverlap {
         FaceOverlap {
@@ -234,7 +230,7 @@ mod tests {
 
     #[test]
     fn disambiguate_with_no_neighbors_returns_ray_class() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face = cube.faces.keys().next().unwrap();
         // Empty neighbor classifications → no votes → ray result survives.
         let resolved = disambiguate_with_neighbors(face, Classification::Inside, &cube, &[]);
@@ -243,7 +239,7 @@ mod tests {
 
     #[test]
     fn disambiguate_inside_majority_picks_inside() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face = cube.faces.keys().next().unwrap();
         let neighbors = collect_face_neighbors(&cube, face);
         // Vote every neighbour as Inside; the face was originally Outside;
@@ -258,7 +254,7 @@ mod tests {
 
     #[test]
     fn audit_with_no_ambiguous_pairs_returns_empty() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face = cube.faces.keys().next().unwrap();
         let coincidence = CoincidenceMap::default();
         let classes = vec![(face, Classification::Inside)];
@@ -268,7 +264,7 @@ mod tests {
 
     #[test]
     fn audit_returns_disagreement_when_neighbors_outvote() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let target = cube.faces.keys().next().unwrap();
 
         // Vote every neighbor as Inside; the target is Outside.
@@ -301,7 +297,7 @@ mod tests {
 
     #[test]
     fn disambiguate_split_vote_keeps_ray_class() {
-        let cube = BRep::unit_cube(tol()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let face = cube.faces.keys().next().unwrap();
         let neighbors = collect_face_neighbors(&cube, face);
         // Half inside, half outside → no strict majority → ray result wins.

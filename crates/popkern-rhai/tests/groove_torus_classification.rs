@@ -66,7 +66,7 @@ fn classify_grid(
         for &r in radii {
             for z in Z {
                 let p = Point3::new(r * phi.pcos(), r * phi.psin(), z);
-                match popkern_bool::point_in_solid_final(&p, b, &boxes, &b.tolerance) {
+                match popkern_bool::point_in_solid_final(&p, b, &boxes) {
                     Ok(PointClassification::OnBoundary) | Err(_) => inconclusive += 1,
                     Ok(c) if (c == PointClassification::Inside) == inside(r, z) => ok += 1,
                     Ok(_) => wrong += 1,

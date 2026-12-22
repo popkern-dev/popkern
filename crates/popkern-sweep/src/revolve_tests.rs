@@ -2,7 +2,6 @@
 
 use super::*;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
 /// A line segment in the XZ plane, offset from the Z axis by 1 unit.
@@ -40,7 +39,6 @@ fn revolve_line_full() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         TAU,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -57,7 +55,6 @@ fn revolve_line_partial() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         FRAC_PI_2,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -74,7 +71,6 @@ fn revolve_closed_partial_has_caps() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         PI,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -90,7 +86,6 @@ fn revolve_closed_full_no_caps() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         TAU,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -108,7 +103,6 @@ fn revolve_zero_angle_fails() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         0.0,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_err(), "zero angle should fail");
@@ -121,7 +115,6 @@ fn revolve_negative_angle_fails() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         -1.0,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_err(), "negative angle should fail");
@@ -136,7 +129,6 @@ fn revolve_90_degrees_closed() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         FRAC_PI_2,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "90deg failed: {:?}", result.err());
@@ -152,7 +144,6 @@ fn revolve_180_degrees_closed() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         PI,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "180deg failed: {:?}", result.err());
@@ -167,7 +158,6 @@ fn revolve_45_degrees_line() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         FRAC_PI_4,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "45deg failed: {:?}", result.err());
@@ -188,7 +178,6 @@ fn revolve_radius_2_surface() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         PI,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -203,7 +192,6 @@ fn revolve_offset_axis() {
         &Point3::new(-3.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         FRAC_PI_2,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "offset axis failed: {:?}", result.err());
@@ -223,7 +211,6 @@ fn revolve_x_axis() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(1.0, 0.0, 0.0),
         TAU,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "X-axis failed: {:?}", result.err());
@@ -243,7 +230,6 @@ fn revolve_y_axis() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 1.0, 0.0),
         PI,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "Y-axis failed: {:?}", result.err());
@@ -259,7 +245,6 @@ fn revolve_no_warnings() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         PI,
-        Tolerance::default(),
         None,
     );
     assert!(result.is_ok(), "revolve failed: {:?}", result.err());
@@ -391,7 +376,6 @@ fn full_revolution_of_a_rectangle_is_a_welded_ring() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         TAU,
-        Tolerance::default(),
         None,
     )
     .expect("ring");
@@ -421,7 +405,6 @@ fn partial_revolution_of_a_rectangle_validates_with_caps() {
             &Point3::new(0.0, 0.0, 0.0),
             &Vec3::new(0.0, 0.0, 1.0),
             angle,
-            Tolerance::default(),
             None,
         )
         .expect("partial");
@@ -452,7 +435,6 @@ fn full_revolution_of_a_profile_touching_the_axis_is_a_disc() {
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         TAU,
-        Tolerance::default(),
         None,
     )
     .expect("disc");
@@ -481,7 +463,6 @@ fn clockwise_and_counter_clockwise_profiles_both_serve_outward() {
             &Point3::new(0.0, 0.0, 0.0),
             &Vec3::new(0.0, 0.0, 1.0),
             PI,
-            Tolerance::default(),
             None,
         )
         .expect(label);

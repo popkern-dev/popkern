@@ -16,7 +16,7 @@ fn shell_past_feature_size_declines_offset_too_large() {
     // plane-plane collision the retired midpoint-normal detector was
     // structurally blind to. The collapse gate declines it with the
     // binding edge and a usable max-safe estimate.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         0.6,
@@ -24,7 +24,6 @@ fn shell_past_feature_size_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {
@@ -45,8 +44,8 @@ fn shell_past_feature_size_declines_offset_too_large() {
 fn offset_shrink_past_feature_size_declines() {
     // Shrinking a unit cube by 0.6 per side inverts it — the collapse
     // gate must decline rather than serve an inside-out body.
-    let brep = BRep::unit_cube(tol()).unwrap();
-    let result = popkern_shell::offset::offset_solid(&brep, -0.6, &ShellOptions::default(), tol());
+    let brep = BRep::unit_cube().unwrap();
+    let result = popkern_shell::offset::offset_solid(&brep, -0.6, &ShellOptions::default());
     assert!(
         matches!(result, Err(ShellError::OffsetTooLarge { .. })),
         "expected OffsetTooLarge decline, got {result:?}"
@@ -60,7 +59,7 @@ fn shell_cylinder_serves_with_exact_curved_recompute() {
     // the stale-clone decline pin flips to a measured serving test.
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cylinder(1.0, 2.0).unwrap();
     let cap = brep
         .faces
         .iter()
@@ -79,7 +78,6 @@ fn shell_cylinder_serves_with_exact_curved_recompute() {
         &[cap],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .unwrap();
@@ -119,7 +117,7 @@ fn shell_thin_prism_declines_offset_too_large() {
         Point3::new(2.0, 1.0, 0.0),
         Point3::new(0.0, 1.0, 0.0),
     ];
-    let brep = BRep::prism(profile, Vec3::new(0.0, 0.0, 1.0), 0.05, tol()).unwrap();
+    let brep = BRep::prism(profile, Vec3::new(0.0, 0.0, 1.0), 0.05).unwrap();
     let result = shell(
         &brep,
         0.2,
@@ -127,7 +125,6 @@ fn shell_thin_prism_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     assert!(
@@ -140,7 +137,7 @@ fn shell_thin_prism_declines_offset_too_large() {
 fn shell_midplane_past_feature_size_declines() {
     // 1.2 total wall on a unit cube: the inward half (0.6) inverts.
     // The decline reports the caller's full-thickness units.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let result = shell(
         &brep,
         1.2,
@@ -148,7 +145,6 @@ fn shell_midplane_past_feature_size_declines() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {
@@ -172,13 +168,13 @@ fn thicken_open_sheet_serves_closed_solid_with_rim_walls() {
     // build side walls, then declined with OpenBoundary as containment).
     // Facing out of the cube: a sheet's outward side is its faces'
     // normals.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     let outer_loop = brep.faces[fh].outer_loop;
     brep.loops.remove(outer_loop);
     brep.faces.remove(fh);
 
-    let result = popkern_shell::thicken::thicken(&brep, 0.05, &ShellOptions::default(), tol())
+    let result = popkern_shell::thicken::thicken(&brep, 0.05, &ShellOptions::default())
         .expect("open-sheet thicken serves");
     // PK-326 rim corners: the outer skin serves rounded (8 strips on
     // the convex edges, 4 sphere triangles at its closed corners, rim
@@ -214,7 +210,7 @@ fn cone_offset_is_exact_and_silent() {
     use popkern_shell::classify::classify_faces;
     use popkern_shell::surface_offset::compute_offset_surfaces;
 
-    let brep = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cone(1.0, 2.0).unwrap();
     let classification = classify_faces(&brep, 0.05, &[], ShellDirection::Inward, &[]).unwrap();
     let result = compute_offset_surfaces(&brep, &classification, true, &tol()).unwrap();
     assert!(result.failed.is_empty(), "failed: {:?}", result.failed);
@@ -247,7 +243,7 @@ fn nurbs_offset_path_emits_approximation_warning() {
     // A gently curved quadratic patch grafted onto a cube face — only
     // the offset dispatch runs here, so the body needn't remain
     // watertight around the graft.
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let fh = brep.faces.keys().next().unwrap();
     brep.faces[fh].surface = Some(SurfaceOnFace {
         geometry: SurfaceGeometry::Nurbs(NurbsSurface {
@@ -307,7 +303,7 @@ fn shell_cone_through_apex_declines_never_serves() {
     // as a transactional ValidationFailed. Upgrading this decline to
     // OffsetTooLarge with the exact bound (height·sin(half_angle)) is
     // max_safe_offset scope (PK-328).
-    let brep = BRep::cone(1.0, 2.0, tol()).unwrap();
+    let brep = BRep::cone(1.0, 2.0).unwrap();
     let result = shell(
         &brep,
         1.0,
@@ -315,7 +311,6 @@ fn shell_cone_through_apex_declines_never_serves() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     match result {

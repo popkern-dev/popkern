@@ -9,12 +9,7 @@
 use popkern_blend::{
     BlendError, BlendWarning, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------------------
 // Warning emission
@@ -26,7 +21,7 @@ fn soft_supports_flag_emits_tolerance_warning() {
     // exactly one SoftSupportTolerancesApplied warning, carrying
     // the configured factor. The fillet itself proceeds normally
     // because the cube is tight enough to fit both tolerances.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let opts = FilletOptions {
         soft_supports: true,
@@ -37,7 +32,7 @@ fn soft_supports_flag_emits_tolerance_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &opts, tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return, // accept partial on corner conflicts
@@ -67,13 +62,13 @@ fn soft_supports_flag_emits_tolerance_warning() {
 fn soft_supports_disabled_emits_no_tolerance_warning() {
     // The default `soft_supports = false` must not emit the
     // soft-support warning — it's an opt-in mode, not a default.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None);
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return,
@@ -97,7 +92,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
     // `soft_supports = true`, because no relaxation actually
     // happened. This keeps the warning meaningful: it only fires
     // when the tolerance was genuinely loosened.
-    let brep = BRep::unit_cube(tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let opts = FilletOptions {
         soft_supports: true,
@@ -108,7 +103,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&brep, &specs, &opts, tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     let blend = match result {
         Ok(b) => b,
         Err(BlendError::PartialFailure { .. }) => return,
@@ -144,7 +139,7 @@ fn soft_supports_with_factor_one_does_not_emit_warning() {
 
 #[test]
 fn soft_supports_reclassifies_near_collapsed_edge() {
-    let mut brep = BRep::unit_cube(tol()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let target_edge = brep.edges.keys().next().unwrap();
 
     // Strict linear tolerance is 1e-6 by default; the soft
@@ -167,7 +162,7 @@ fn soft_supports_reclassifies_near_collapsed_edge() {
     // Strict mode: edge is NOT collapsed, the pre-pass leaves it
     // in the spec list. Subsequent phases may succeed, partial-
     // fail, or fail — we just verify the pre-pass didn't drop it.
-    let strict_result = fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None);
+    let strict_result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
     let strict_warns = match &strict_result {
         Ok(b) => b.edge_warnings.clone(),
         Err(BlendError::PartialFailure { .. }) => return,
@@ -188,7 +183,7 @@ fn soft_supports_reclassifies_near_collapsed_edge() {
         soft_support_factor: 10.0,
         ..FilletOptions::default()
     };
-    let soft_result = fillet_edges(&brep, &specs, &soft_opts, tol(), None);
+    let soft_result = fillet_edges(&brep, &specs, &soft_opts, None);
     let soft_warns = match &soft_result {
         Ok(b) => b.edge_warnings.clone(),
         Err(BlendError::NoValidEdges(_)) => {

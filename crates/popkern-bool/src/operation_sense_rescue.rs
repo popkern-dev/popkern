@@ -69,6 +69,7 @@ pub(crate) fn execute_boolean_touches(
     boxes: Option<super::OperandBoxes<'_>>,
     held: &[popkern_core::geometry::Point3],
 ) -> Result<(BRep, crate::contact_curves::Touches), BoolError> {
+    crate::kind_gate::require_size_box(&[a, b])?;
     let routes = execute_boolean_routes(
         op, a, b, tolerance, metrics, cancel, progress, policy, boxes,
     );
@@ -155,7 +156,7 @@ pub(crate) fn answer_contacts(
             faces: parted,
         });
     }
-    crate::postprocess::zero_thickness::repair_identity_copies(&mut served, tolerance);
+    crate::postprocess::zero_thickness::repair_identity_copies(&mut served);
     if popkern_core::trace::trace_enabled("contacts") {
         crate::postprocess::zero_thickness::trace_findings(&served, tolerance);
     }

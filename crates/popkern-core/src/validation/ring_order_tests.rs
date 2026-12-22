@@ -9,7 +9,7 @@ fn rings_in_radial_order_pass() {
     pages.order_ring(spine, &tol()).expect("ordered");
     assert!(pages.validate_ring_order_all().is_empty());
     assert!(
-        BRep::unit_cube(tol())
+        BRep::unit_cube()
             .expect("cube")
             .validate_ring_order_all()
             .is_empty()

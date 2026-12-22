@@ -101,7 +101,6 @@ pub(crate) fn subtract(
         popkern_bool::BoolOperation::Subtraction,
         body.clone(),
         tool.clone(),
-        tolerance,
         None,
     )
     .map_err(|source| FastenerError::Boolean {
@@ -122,7 +121,6 @@ pub(crate) fn union(
         popkern_bool::BoolOperation::Union,
         body.clone(),
         other.clone(),
-        tolerance,
         None,
     )
     .map_err(|source| FastenerError::Boolean {
@@ -143,7 +141,6 @@ pub(crate) fn intersect(
         popkern_bool::BoolOperation::Intersection,
         body.clone(),
         other.clone(),
-        tolerance,
         None,
     )
     .map_err(|source| FastenerError::Boolean {
@@ -299,10 +296,12 @@ pub(crate) fn helical_tool(
         frame: FrameMethod::Auxiliary(axis_line(z_base, z_base + turns * spec.lead())),
         ..SweepOptions::default()
     };
-    let result = helical_sweep(&SweepProfile::Wire(wire), &helix, &options, tolerance, None)
-        .map_err(|source| FastenerError::Sweep {
-            stage: format!("{stage} tool (start {start_index}, {turns} turns)"),
-            source,
+    let result =
+        helical_sweep(&SweepProfile::Wire(wire), &helix, &options, None).map_err(|source| {
+            FastenerError::Sweep {
+                stage: format!("{stage} tool (start {start_index}, {turns} turns)"),
+                source,
+            }
         })?;
     validated(
         result.brep,
@@ -354,7 +353,6 @@ pub(crate) fn revolved_tool(
         &Point3::new(0.0, 0.0, 0.0),
         &Vec3::new(0.0, 0.0, 1.0),
         std::f64::consts::TAU,
-        tolerance,
         None,
     )
     .map_err(|source| FastenerError::Sweep {
@@ -402,7 +400,6 @@ pub(crate) fn extrude_shape(
         &SweepProfile::Wire(wire),
         &path,
         &SweepOptions::default(),
-        tolerance,
         None,
     )
     .map_err(|source| FastenerError::Sweep {
@@ -448,12 +445,13 @@ pub(crate) fn chamfer_circular_rims_at(
             detail: format!("no circular rim found at z = {z} to chamfer"),
         });
     }
-    let result = chamfer_edges(body, &specs, &ChamferOptions::default(), tolerance, None).map_err(
-        |source| FastenerError::Blend {
-            stage: stage.to_string(),
-            source,
-        },
-    )?;
+    let result =
+        chamfer_edges(body, &specs, &ChamferOptions::default(), None).map_err(|source| {
+            FastenerError::Blend {
+                stage: stage.to_string(),
+                source,
+            }
+        })?;
     validated(result.brep, stage, tolerance)
 }
 

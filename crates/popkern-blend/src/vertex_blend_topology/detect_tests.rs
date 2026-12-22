@@ -6,7 +6,6 @@
 use super::detect::{detect_apex_region, outer_loop_valence};
 use crate::FilletOptions;
 use crate::types::{FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 fn corner_edges(brep: &BRep, vertex: VertexHandle) -> Vec<EdgeHandle> {
@@ -37,7 +36,7 @@ fn cube_apex(brep: &BRep) -> popkern_core::topology::VertexHandle {
 fn detect_finds_pre_fillet_cube_apex_region() {
     // Pre-fillet unit cube: apex (0,0,0) has 3 incident edges
     // and 3 incident faces. No blend_face yet.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex = cube_apex(&cube);
 
     let region = detect_apex_region(&cube, apex);
@@ -62,7 +61,7 @@ fn detect_post_fillet_cube_uniform_apex_region() {
     // *something* meaningful even at this later stage — the apex
     // region will instead surface the post-blend triangular cap
     // face's vertices.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex_pre = cube_apex(&cube);
     let edges = corner_edges(&cube, apex_pre);
     let specs: Vec<FilletSpec> = edges
@@ -72,14 +71,8 @@ fn detect_post_fillet_cube_uniform_apex_region() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet uniform cube");
+    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet uniform cube");
 
     // Find the cap face from the corner_patches (one entry for
     // the apex blend).
@@ -124,12 +117,12 @@ fn detect_post_fillet_cube_uniform_apex_region() {
 
 #[test]
 fn detect_handles_invalid_apex_handle() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     // Build a stale handle by deleting the cube and constructing
     // a fresh one — the same slot ID won't resolve in the new BRep.
     let stale_apex = cube_apex(&cube);
     drop(cube);
-    let cube2 = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube2 = BRep::unit_cube().unwrap();
     let region = detect_apex_region(&cube2, stale_apex);
     // The stale handle *might* coincidentally map to the new
     // BRep's vertex 0 — that's allowed by the slot_map design.
@@ -144,7 +137,7 @@ fn detect_handles_invalid_apex_handle() {
 
 #[test]
 fn outer_loop_valence_pre_fillet_cube() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let any_face = cube.faces.keys().next().unwrap();
     assert_eq!(outer_loop_valence(&cube, any_face), 4);
 }
@@ -156,7 +149,7 @@ fn outer_loop_valence_post_fillet_cube_cap_is_six() {
     // the cap boundary is now THREE exact sphere-centered
     // arcs between the rolling-ball tangency feet — the
     // spherical-triangle anatomy of the true corner blend.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex_pre = cube_apex(&cube);
     let edges = corner_edges(&cube, apex_pre);
     let specs: Vec<FilletSpec> = edges
@@ -166,14 +159,8 @@ fn outer_loop_valence_post_fillet_cube_cap_is_six() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet uniform cube");
+    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     assert_eq!(
         outer_loop_valence(&result.brep, cap_face),
@@ -190,7 +177,7 @@ fn probe_cube_uniform_cap_surface_kind() {
     // fixture. If it's a Gregory or NURBS, the rebuild would swap it
     // for an exact Sphere.
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex_pre = cube_apex(&cube);
     let edges = corner_edges(&cube, apex_pre);
     let specs: Vec<FilletSpec> = edges
@@ -200,14 +187,8 @@ fn probe_cube_uniform_cap_surface_kind() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet uniform cube");
+    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let surf = result.brep.faces[cap_face]
         .surface
@@ -246,7 +227,7 @@ fn probe_cube_uniform_rolling_ball_footprint_topology() {
     // 3-valent (just kev-able to merge cap loop) or 4-valent
     // (more incidences to handle).
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex_pre = cube_apex(&cube);
     let edges = corner_edges(&cube, apex_pre);
     let specs: Vec<FilletSpec> = edges
@@ -256,14 +237,8 @@ fn probe_cube_uniform_rolling_ball_footprint_topology() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet uniform cube");
+    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let cap_loop = result.brep.loops[result.brep.faces[cap_face].outer_loop].half_edge;
 
@@ -324,7 +299,7 @@ fn detect_post_fillet_cap_face_in_region_faces() {
     // From any vertex on the post-fillet cap face's outer loop,
     // `detect_apex_region` includes the cap face among
     // `region.faces`. The retired region-deletion pass relies on this.
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let apex_pre = cube_apex(&cube);
     let edges = corner_edges(&cube, apex_pre);
     let specs: Vec<FilletSpec> = edges
@@ -334,14 +309,8 @@ fn detect_post_fillet_cap_face_in_region_faces() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("fillet uniform cube");
+    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+        .expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let cap_loop = result.brep.loops[result.brep.faces[cap_face].outer_loop].half_edge;
     let probe_v = result.brep.half_edges[cap_loop].origin;

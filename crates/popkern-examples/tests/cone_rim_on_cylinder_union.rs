@@ -49,10 +49,10 @@ fn a_cone_on_its_rim_cylinder_unions_in_either_order_under_rotation() {
         ("y -0.4", Transform3::rotation_y(-0.4)),
     ];
     for (turn, r) in rotations {
-        let cone = BRep::cone(1.0, 1.0, tol)
+        let cone = BRep::cone(1.0, 1.0)
             .and_then(|c| c.transform(&r))
             .expect("cone");
-        let cylinder = BRep::cylinder(1.0, 1.0, tol)
+        let cylinder = BRep::cylinder(1.0, 1.0)
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -0.5)))
             .and_then(|c| c.transform(&r))
             .expect("cylinder");
@@ -67,8 +67,8 @@ fn a_cone_on_its_rim_cylinder_unions_in_either_order_under_rotation() {
 }
 
 /// The union serves the four faces, valid, with the exact volume.
-fn assert_union_serves(name: &str, a: &BRep, b: &BRep, want: f64, tol: Tolerance) {
-    let body = boolean(BoolOperation::Union, a.clone(), b.clone(), tol, None)
+fn assert_union_serves(name: &str, a: &BRep, b: &BRep, want: f64, _tol: Tolerance) {
+    let body = boolean(BoolOperation::Union, a.clone(), b.clone(), None)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{name}: {errors:?}");
@@ -82,7 +82,7 @@ fn assert_union_serves(name: &str, a: &BRep, b: &BRep, want: f64, tol: Tolerance
         (v - want).abs() < 2e-3 * want,
         "{name}: signed volume {v} vs {want}"
     );
-    let exact = body_volume(&body, &tol).expect("volume");
+    let exact = body_volume(&body).expect("volume");
     assert!(
         (exact - want).abs() < 1e-9 * want,
         "{name}: volume {exact} vs {want}"

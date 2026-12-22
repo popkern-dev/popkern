@@ -3,7 +3,6 @@
 //! convex-body Steiner calibration battery lives with the fixture
 //! corpus (popkern-examples).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{
@@ -14,7 +13,7 @@ use crate::TessellationOptions;
 use crate::point_query::PointMeshIndex;
 
 fn sphere_index(radius: f64) -> PointMeshIndex {
-    let brep = BRep::sphere(radius, Tolerance::default()).expect("sphere");
+    let brep = BRep::sphere(radius).expect("sphere");
     let mesh = crate::tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
     PointMeshIndex::build(&mesh)
 }

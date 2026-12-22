@@ -36,7 +36,6 @@ use std::fmt;
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use crate::body_distance::FaceTrimEntry;
@@ -148,7 +147,6 @@ pub(crate) fn upgrade_trim_decline(
     brep: &BRep,
     direction: ShellDirection,
     requested: f64,
-    tolerance: Tolerance,
     policy: crate::types::TrimPolicy,
     err: ShellError,
 ) -> ShellError {
@@ -160,7 +158,7 @@ pub(crate) fn upgrade_trim_decline(
     if matches!(
         err,
         ShellError::SelfIntersecting { .. } | ShellError::JoinFailed { .. }
-    ) && let Ok(report) = max_safe_offset(brep, direction, tolerance)
+    ) && let Ok(report) = max_safe_offset(brep, direction)
         && report.max_distance.is_finite()
         && requested.abs() > report.max_distance
     {
@@ -187,8 +185,8 @@ pub(crate) fn upgrade_trim_decline(
 pub fn max_safe_offset(
     brep: &BRep,
     direction: ShellDirection,
-    tolerance: Tolerance,
 ) -> Result<SafeOffsetReport, ShellError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     // Sheets too: thicken's preflight reads the same bound.
     brep.require_kind(
         "maximum safe offset",
@@ -199,8 +197,8 @@ pub fn max_safe_offset(
         ],
     )?;
     if matches!(direction, ShellDirection::Midplane) {
-        let inward = max_safe_offset(brep, ShellDirection::Inward, tolerance)?;
-        let outward = max_safe_offset(brep, ShellDirection::Outward, tolerance)?;
+        let inward = max_safe_offset(brep, ShellDirection::Inward)?;
+        let outward = max_safe_offset(brep, ShellDirection::Outward)?;
         let side = if inward.max_distance <= outward.max_distance {
             inward
         } else {

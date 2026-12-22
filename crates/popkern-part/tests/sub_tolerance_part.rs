@@ -18,8 +18,7 @@ fn a_saw_under_the_tolerance_leaves_a_note_in_the_log() {
         ]
     };
     let cube = Part::from_brep(
-        BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("cube"),
-        tol,
+        BRep::polygon_frustum(&rect(0.0), &rect(10.0)).expect("cube"),
         "cube",
     )
     .expect("cube part");
@@ -31,8 +30,7 @@ fn a_saw_under_the_tolerance_leaves_a_note_in_the_log() {
         Point3::new(5.0, 11.0, 5.0),
     ];
     let saw = Part::from_brep(
-        BRep::prism(&saw_pts, Vec3::new(0.0, 0.0, 1.0), 6.0, tol).expect("saw"),
-        tol,
+        BRep::prism(&saw_pts, Vec3::new(0.0, 0.0, 1.0), 6.0).expect("saw"),
         "saw",
     )
     .expect("saw part");

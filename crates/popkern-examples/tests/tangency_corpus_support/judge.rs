@@ -44,10 +44,9 @@ pub fn judge(
                 return Err(format!("contacts not glued: {unglued:?}"));
             }
             let measured = body;
-            let v =
-                popkern_measure::body_volume(measured, tol).map_err(|e| format!("volume: {e}"))?;
-            let a = popkern_measure::body_surface_area(measured, tol)
-                .map_err(|e| format!("area: {e}"))?;
+            let v = popkern_measure::body_volume(measured).map_err(|e| format!("volume: {e}"))?;
+            let a =
+                popkern_measure::body_surface_area(measured).map_err(|e| format!("area: {e}"))?;
             let (want_v, want_a) = (volume * scale.powi(3), area * scale * scale);
             let (ev, ea) = ((v - want_v).abs() / want_v, (a - want_a).abs() / want_a);
             // The boundary is known to the tolerance, so the volume is
@@ -115,7 +114,7 @@ pub fn run_with_watchdog(
 ) -> Result<f64, String> {
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let outcome = boolean_with_options(op, a, b, tol, None, &options);
+        let outcome = boolean_with_options(op, a, b, None, &options);
         let _ = send.send(judge(&outcome, &expect, &glued, &place, scale, &tol));
     });
     receive

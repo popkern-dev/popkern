@@ -3,7 +3,7 @@ use crate::healing::repair::hole_fill::detect_holes;
 use crate::tolerance::Tolerance;
 
 fn open_box_with_hole() -> (BRep, DetectedHole) {
-    let brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let brep = BRep::open_box().expect("open box");
     let holes = detect_holes(&brep);
     assert_eq!(holes.len(), 1, "open box has exactly one hole");
     let hole = holes[0].clone();

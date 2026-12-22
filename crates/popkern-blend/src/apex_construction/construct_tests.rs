@@ -23,7 +23,7 @@ fn open_rung_construct_is_a_clean_noop() {
     // plan_e2e_tests::open_rung_when_too_few_fillets_succeed_on_cube
     // (cube apex with 2 of 3 fillets forced to plane-substituted
     // surfaces → both Direct and Setback fail → Open rung).
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let mut surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -65,7 +65,7 @@ fn open_rung_construct_is_a_clean_noop() {
 #[test]
 fn sphere_or_gregory_construct_returns_typed_unimplemented() {
     // Same fixture as direct_rung_succeeds_on_uniform_cube.
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let surfaces = build_fillet_surfaces(&cube, &edges, radius);
@@ -114,7 +114,7 @@ fn resolve_apex_vertices_finds_existing_within_tolerance() {
     use popkern_core::topology::BRep;
 
     // Build a BRep with a known vertex at (0.1, 0.1, 0).
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.1, 0.1, 0.0)).unwrap();
 
     // Plan asks for a vertex at the same position (within tol).
@@ -152,7 +152,7 @@ fn resolve_apex_vertices_fails_when_no_match_exists() {
     use popkern_core::geometry::Point3;
     use popkern_core::topology::BRep;
 
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     // Plan asks for a vertex 1m away — way outside tol.
@@ -187,7 +187,7 @@ fn resolve_apex_edges_finds_existing_brep_edge() {
     // Build a BRep with two vertices connected by a single edge
     // (mvfs + mev_at_vertex creates a degenerate-loop face but
     // that's enough to exercise edge resolution).
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
         .unwrap();
@@ -224,7 +224,7 @@ fn resolve_apex_edges_fails_when_no_shared_face_for_mef() {
     // error path is unreachable for Sphere plans. Apex teardown
     // (`kef_cross_face_v_edges`) hits the unconnected-orphan
     // condition and fails with a different diagnostic.
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.vertices.insert(popkern_core::topology::Vertex {
         position: Point3::new(1.0, 0.0, 0.0),
@@ -267,7 +267,7 @@ fn resolve_apex_vertices_creates_missing_via_edge_split() {
     use popkern_core::geometry::Point3;
     use popkern_core::topology::BRep;
 
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
         .unwrap();
@@ -312,7 +312,7 @@ fn resolve_apex_edges_creates_missing_edge_via_mef() {
     // sit on that loop.  Find for an edge between them fails
     // (none exists), so the DirectApex.2.d create branch must fire,
     // call mef, attach the plan's curve, and split the face.
-    let mut brep = BRep::new(test_tolerance());
+    let mut brep = BRep::new();
     let mvfs = brep
         .mvfs(Point3::new(0.0, 0.0, 0.0))
         .expect("mvfs builds the 0,0 vertex");
@@ -358,7 +358,7 @@ fn resolve_apex_edges_creates_missing_edge_via_mef() {
     // BRep and inspect the new edge.  This is a white-box check
     // that the plan's NurbsCurve actually lands on the BRep edge
     // (not just that the mef succeeds).
-    let mut brep2 = BRep::new(test_tolerance());
+    let mut brep2 = BRep::new();
     let m = brep2.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let m1 = brep2
         .mev_at_vertex(m.vertex, m.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -408,7 +408,7 @@ fn cancellation_token_short_circuits_construct() {
 
     // Build any valid plan; cancellation should fire before any
     // build work runs.
-    let cube = BRep::unit_cube(test_tolerance()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let (apex, edges) = pick_apex_and_incident_edges(&cube);
     let radius = 0.1;
     let surfaces = build_fillet_surfaces(&cube, &edges, radius);

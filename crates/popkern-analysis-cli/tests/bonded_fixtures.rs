@@ -14,7 +14,6 @@ use std::sync::Arc;
 
 use popkern_analysis_cli::run::run;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument,
@@ -35,13 +34,7 @@ fn block(x0: f64, y0: f64, length: f64) -> BRep {
         at(x0 + length, y0 + 10.0),
         at(x0, y0 + 10.0),
     ];
-    BRep::prism(
-        &square,
-        Vec3::new(0.0, 0.0, 1.0),
-        10.0 * MM,
-        Tolerance::default(),
-    )
-    .expect("block")
+    BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 10.0 * MM).expect("block")
 }
 
 /// `body` written as the one product `pair` of a STEP file in the test

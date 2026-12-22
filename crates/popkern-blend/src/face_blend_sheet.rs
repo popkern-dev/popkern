@@ -108,7 +108,7 @@ pub(crate) fn strip_sheet_body(
     // Topology: quad sheet a0 → a1 → b1 → b0 (start arc runs a0→b0,
     // end arc a1→b1; loop order a0→a1 (contact A), a1→b1 (end arc),
     // b1→b0 (contact B reversed), b0→a0 (start arc reversed)).
-    let mut sheet = BRep::new(tolerance);
+    let mut sheet = BRep::new();
     let mvfs = sheet.mvfs(corner_a0).map_err(|e| wrap(format!("{e}")))?;
     let mev1 = sheet
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, corner_a1)

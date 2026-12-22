@@ -2,6 +2,7 @@
 #![allow(clippy::result_large_err)]
 
 use popkern_core::geometry::{CurveEval, CurveOnEdge, NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, Edge, EdgeHandle, Face, FaceHandle, HalfEdge, HalfEdgeHandle, Loop, TopologyRole, Vertex,
@@ -76,7 +77,7 @@ pub(super) fn materialize_patch_faces(
         CurveOnEdge::line_segment(
             brep.vertices[outer_end].position,
             interface_end,
-            brep.tolerance.linear(),
+            Tolerance::default().linear(),
         ),
     );
     brep.set_edge_curve(
@@ -94,7 +95,7 @@ pub(super) fn materialize_patch_faces(
         CurveOnEdge::line_segment(
             interface_start,
             brep.vertices[outer_start].position,
-            brep.tolerance.linear(),
+            Tolerance::default().linear(),
         ),
     );
 

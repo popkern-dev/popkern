@@ -40,7 +40,7 @@ fn engraved(unit: &str, k: f64) -> BRep {
 fn check(unit: &str, metres_per_unit: f64, k: f64) {
     let brep = engraved(unit, k);
     assert!(brep.validate().is_ok(), "k {k} {unit}: invalid");
-    let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(&brep).expect("volume");
     // The cut reaches from the top (8k) down to the cutter floor (7.5k).
     let s = k * metres_per_unit;
     let expected = (16.0 * s).powi(3) - (36.0 - 9.0) * s * s * 0.5 * s;

@@ -6,6 +6,7 @@
 
 use crate::error::ValidationError;
 use crate::geometry::CurveEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, TopologyRole};
 
 impl BRep {
@@ -131,8 +132,8 @@ impl BRep {
                 let gap = first.distance_to(&last_end);
                 // The closing vertex's effective tolerance (recorded where an
                 // imported curve's ends sit off it, PK-639).
-                let allowed =
-                    first_vertex.map_or(self.tolerance.linear(), |v| self.vertex_tolerance(v));
+                let allowed = first_vertex
+                    .map_or(Tolerance::default().linear(), |v| self.vertex_tolerance(v));
                 // With the rounding allowance every placement decision
                 // reads (PK-1131), as the edge-end closure check below.
                 if gap > allowed * (1.0 + crate::tolerance::LINEAR_ROUNDING) {

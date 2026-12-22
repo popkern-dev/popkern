@@ -12,8 +12,7 @@ const R: f64 = 0.3;
 /// An open tube of radius `R` along z from -0.5 to 1.5 through the
 /// unit cube's centre: a cylinder with its caps retired.
 fn tube() -> BRep {
-    let tol = Tolerance::default();
-    let mut c = BRep::cylinder(R, 2.0, tol)
+    let mut c = BRep::cylinder(R, 2.0)
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, -0.5)))
         .expect("cylinder");
     let caps: Vec<_> = c
@@ -35,11 +34,7 @@ fn tube() -> BRep {
 }
 
 fn sheet_area(b: &BRep) -> f64 {
-    let tol = Tolerance::default();
-    b.faces
-        .keys()
-        .map(|f| face_area(b, f, &tol).expect("area"))
-        .sum()
+    b.faces.keys().map(|f| face_area(b, f).expect("area")).sum()
 }
 
 fn open_shell(r: Result<SheetBooleanResult, popkern_bool::BoolError>) -> BRep {
@@ -64,7 +59,7 @@ fn close(got: f64, want: f64, rel: f64) {
 #[test]
 fn a_tube_cuts_a_box_into_a_core_and_a_bored_block() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let pieces =
         match boolean_with_sheets(BoolOperation::Subtraction, &cube, &tube(), tol).expect("cut") {
             SheetBooleanResult::Pieces(p) => p,
@@ -75,7 +70,7 @@ fn a_tube_cuts_a_box_into_a_core_and_a_bored_block() {
         .map(|p| {
             let findings = p.validate_all();
             assert!(findings.is_empty(), "{findings:?}");
-            body_volume(p, &tol).expect("volume")
+            body_volume(p).expect("volume")
         })
         .collect();
     volumes.sort_by(f64::total_cmp);
@@ -88,7 +83,7 @@ fn a_tube_cuts_a_box_into_a_core_and_a_bored_block() {
 #[test]
 fn a_tube_parts_inside_and_outside_a_box() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let wall = 2.0 * std::f64::consts::PI * R;
     let inside = open_shell(boolean_with_sheets(
         BoolOperation::Intersection,
@@ -109,8 +104,8 @@ fn a_tube_parts_inside_and_outside_a_box() {
 #[test]
 fn a_constructor_quad_parts_against_a_box_either_order() {
     let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let quad = BRep::sheet_quad(-1.0, 2.0, -1.0, 2.0, 0.5, tol).expect("quad");
+    let cube = BRep::unit_cube().expect("cube");
+    let quad = BRep::sheet_quad(-1.0, 2.0, -1.0, 2.0, 0.5).expect("quad");
     for (a, b) in [(&quad, &cube), (&cube, &quad)] {
         let inside = open_shell(boolean_with_sheets(BoolOperation::Intersection, a, b, tol));
         close(sheet_area(&inside), 1.0, 1e-9);
@@ -129,7 +124,7 @@ fn a_constructor_quad_parts_against_a_box_either_order() {
         };
     let mut volumes: Vec<f64> = pieces
         .iter()
-        .map(|p| body_volume(p, &tol).expect("volume"))
+        .map(|p| body_volume(p).expect("volume"))
         .collect();
     volumes.sort_by(f64::total_cmp);
     assert_eq!(volumes.len(), 2);

@@ -2,7 +2,7 @@
 //! tolerances (tolerant-modeling-foundations T1, T2; contract items 1,
 //! 2, 5, 6).
 //!
-//! A `None` tolerance means the body's linear tolerance. Producers do
+//! A `None` tolerance means the kernel's resolution. Producers do
 //! not compute tolerances: they report what they built or moved
 //! ([`Touched`]) and [`BRep::settle_tolerances`] measures it with the
 //! one measure (`tolerance_measure`) and stamps it:
@@ -29,10 +29,12 @@
 //! absorbed: it stays a defect the closure checks report. A producer that knows an inconsistency the measure
 //! cannot see reports it as a floor (`at_least`).
 //!
-//! An entity moving into a body or operation of a finer linear tolerance
-//! would silently tighten: [`BRep::keep_effective_tolerances_at`] makes
-//! its effective tolerance explicit first.
+//! A body stored with a coarser resolution of its own would silently
+//! tighten: [`BRep::stamp_defaults_at`] makes its defaults explicit as it
+//! loads. [`BRep::retract_tolerances`] takes back what the geometry no
+//! longer needs (`tolerance_policy_retract`).
 
+use crate::tolerance::Tolerance;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::brep::BRep;
@@ -159,7 +161,7 @@ impl BRep {
     pub fn settle_tolerances(&mut self, touched: &Touched) -> SettleReport {
         // Within the rounding allowance of the linear tolerance a value is
         // the default, not a stamp.
-        let reach = self.tolerance.linear_reach();
+        let reach = Tolerance::default().linear_reach();
         let mut report = SettleReport::default();
         let mut edge_floor: BTreeMap<EdgeHandle, f64> = BTreeMap::new();
         for &(e, t) in &touched.edge_floors {
@@ -312,7 +314,7 @@ impl BRep {
                 };
                 // An edge at its default is precise data: its tube adds
                 // nothing (the coincidence reading's own tolerance).
-                let t_e = self.tolerance.own_tolerance(self.edges[e].tolerance);
+                let t_e = Tolerance::default().own_tolerance(self.edges[e].tolerance);
                 // The ball always holds the tube (the ordering); a gap past
                 // the allowance is a defect for the closure checks, not
                 // absorbed.
@@ -324,7 +326,7 @@ impl BRep {
             // A vertex end gap past the bare linear tolerance is stamped
             // with the rounding allowance a later evaluation reads past
             // it by (PK-1183); within it the default holds.
-            let stamp = (need > self.tolerance.linear()).then_some(need.max(reach));
+            let stamp = (need > Tolerance::default().linear()).then_some(need.max(reach));
             if self.vertices[v].tolerance != stamp {
                 self.vertices[v].tolerance = stamp;
                 report.vertices_stamped += 1;
@@ -369,7 +371,7 @@ impl BRep {
     /// as 2% of its size.
     fn body_diagonal(&self) -> f64 {
         self.vertex_box_diagonal()
-            .max(self.tolerance.linear() * MODEL_SCALE_PER_LINEAR)
+            .max(Tolerance::default().linear() * MODEL_SCALE_PER_LINEAR)
     }
 
     /// The diagonal of the box holding the body's vertices.

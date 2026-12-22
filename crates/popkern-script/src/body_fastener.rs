@@ -13,6 +13,7 @@
 //! (PK-462: the tolerance follows the unit, ISO tables resolve in
 //! millimetres, and the kernel's absolute floors were made relative).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_history::feature::Feature;
 use popkern_history::feature_fastener::{
     ClearanceFitDesc, FastenerKind, HeadDriveDesc, ThreadDesc,
@@ -235,7 +236,7 @@ impl Model {
         };
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             label,
             None,

@@ -6,13 +6,12 @@
 
 use popkern_core::cancellation::CancellationToken;
 use popkern_core::progress::{CaptureReporter, OperationControl};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::{MeshError, TessellationOptions, tessellate, tessellate_with_control};
 
 #[test]
 fn pre_signalled_token_cancels_tessellation_before_any_work() {
-    let brep = BRep::cylinder(0.35, 1.0, Tolerance::default()).expect("cylinder builds");
+    let brep = BRep::cylinder(0.35, 1.0).expect("cylinder builds");
     let token = CancellationToken::new();
     token.cancel();
     let result = tessellate_with_control(
@@ -33,7 +32,7 @@ fn pre_signalled_token_cancels_tessellation_before_any_work() {
 /// PK-277 determinism bar).
 #[test]
 fn never_fired_token_matches_plain_tessellation_bitwise() {
-    let brep = BRep::cylinder(0.35, 1.0, Tolerance::default()).expect("cylinder builds");
+    let brep = BRep::cylinder(0.35, 1.0).expect("cylinder builds");
     let options = TessellationOptions::default();
     let plain = tessellate(&brep, &options).expect("plain tessellation serves");
 

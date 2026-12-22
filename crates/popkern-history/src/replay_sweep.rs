@@ -109,10 +109,12 @@ pub(super) fn execute_sweep(
         twist: tw,
         ..popkern_sweep::SweepOptions::default()
     };
-    let result = popkern_sweep::sweep(&profile, &path_curve, &options, *tolerance, Some(tracking))
-        .map_err(|e| ReplayError::FeatureFailed {
-            label: "sweep".into(),
-            error: crate::failure::FeatureFailure::sweep("sweep", &e).into(),
+    let result =
+        popkern_sweep::sweep(&profile, &path_curve, &options, Some(tracking)).map_err(|e| {
+            ReplayError::FeatureFailed {
+                label: "sweep".into(),
+                error: crate::failure::FeatureFailure::sweep("sweep", &e).into(),
+            }
         })?;
     let evidence = FeatureEvidence::sweep(&result.warnings);
     *brep = result.brep;
@@ -126,7 +128,7 @@ pub(super) fn execute_loft(
     sections: &[EntityName],
     closed: bool,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     body_breps: &WorkingBodies,
     exact_profiles: &crate::replay_exact_extrude::ExactProfileSet,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -187,11 +189,12 @@ pub(super) fn execute_loft(
         closed,
         ..popkern_sweep::LoftOptions::default()
     };
-    let result = popkern_sweep::loft(&loft_sections, &options, *tolerance, Some(tracking))
-        .map_err(|e| ReplayError::FeatureFailed {
+    let result = popkern_sweep::loft(&loft_sections, &options, Some(tracking)).map_err(|e| {
+        ReplayError::FeatureFailed {
             label: "loft".into(),
             error: crate::failure::FeatureFailure::sweep("loft", &e).into(),
-        })?;
+        }
+    })?;
     let evidence = FeatureEvidence::sweep(&result.warnings);
     *brep = result.brep;
     Ok(ExecuteSideEffects {
@@ -239,7 +242,6 @@ pub(super) fn execute_pipe(
         &path_curve,
         &popkern_sweep::PipeRadius::Constant(r),
         &popkern_sweep::SweepOptions::default(),
-        *tolerance,
         Some(tracking),
     )
     .map_err(|e| ReplayError::FeatureFailed {
@@ -277,7 +279,7 @@ pub(super) fn execute_helical_sweep(
     brep: &mut BRep,
     inputs: HelicalSweepInputs<'_>,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
     exact_profile: Option<&crate::replay_exact_extrude::ExactProfileWire>,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -307,7 +309,6 @@ pub(super) fn execute_helical_sweep(
         &profile,
         &spec,
         &popkern_sweep::SweepOptions::default(),
-        *tolerance,
         Some(tracking),
     )
     .map_err(|e| ReplayError::FeatureFailed {

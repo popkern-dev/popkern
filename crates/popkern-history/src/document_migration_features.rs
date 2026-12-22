@@ -48,8 +48,6 @@ pub(crate) fn rescale_feature(
             let scaled = snapshot
                 .transform(&Transform3::scale_uniform(k))
                 .map_err(|e| HistoryError::SerializeError(format!("raw body: {e}")))?;
-            let mut scaled = scaled;
-            scaled.tolerance = popkern_core::tolerance::Tolerance::default();
             **snapshot = scaled;
         }
         Feature::Transform {
@@ -97,7 +95,6 @@ pub(crate) fn rescale_feature(
             crate::feature_drive::DrivePlacementDesc::Face { at: Some(p), .. } => point(p),
             crate::feature_drive::DrivePlacementDesc::Face { at: None, .. } => {}
         },
-        Feature::Generative { spec } => spec.mm_per_unit /= k,
         Feature::Fillet { recipe, .. } => {
             if let Some(s) = recipe.setback.as_mut() {
                 *s *= k;
@@ -115,6 +112,7 @@ pub(crate) fn rescale_feature(
         // direction, a name or a measured query: listed so a new kind
         // must say where its lengths are.
         Feature::Transform { .. }
+        | Feature::Generative { .. }
         | Feature::Draft { .. }
         | Feature::Mirror { .. }
         | Feature::Extrude { .. }

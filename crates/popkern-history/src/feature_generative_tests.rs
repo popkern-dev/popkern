@@ -44,7 +44,6 @@ fn desc() -> GenerativeDesc {
         max_iterations: 300,
         robust: false,
         max_cells: None,
-        mm_per_unit: 1.0,
     }
 }
 

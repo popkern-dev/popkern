@@ -50,8 +50,8 @@ fn arc(center: Point3, normal: Vec3, a: Point3, sweep: f64) -> CurveOnEdge {
 
 /// A chain of edges through `points` with `curves[i]` from point `i`
 /// to point `i + 1` (wrapping when `closed`).
-fn chain(points: &[Point3], curves: Vec<CurveOnEdge>, closed: bool, tolerance: Tolerance) -> BRep {
-    let mut b = BRepBuilder::new(tolerance);
+fn chain(points: &[Point3], curves: Vec<CurveOnEdge>, closed: bool) -> BRep {
+    let mut b = BRepBuilder::new();
     let vs: Vec<_> = points.iter().map(|p| b.add_vertex(*p)).collect();
     for (i, curve) in curves.into_iter().enumerate() {
         let j = if closed { (i + 1) % vs.len() } else { i + 1 };
@@ -86,7 +86,7 @@ pub(super) fn polyline(
             .ok_or_else(|| invalid(shape, "points", i as f64, "two consecutive points coincide"))?;
         curves.push(segment);
     }
-    Ok(chain(&pts, curves, closed, tolerance))
+    Ok(chain(&pts, curves, closed))
 }
 
 /// The arc through three points.
@@ -116,16 +116,11 @@ pub(super) fn three_point_arc(
         r.dot(&e2).patan2(r.dot(&e1))
     };
     let sweep = popkern_core::geometry::chart::ops::reduce(angle(b) - angle(a), TAU);
-    Ok(chain(
-        &[a, b],
-        vec![arc(center, normal, a, sweep)],
-        false,
-        tolerance,
-    ))
+    Ok(chain(&[a, b], vec![arc(center, normal, a, sweep)], false))
 }
 
 /// The whole circle about the local z from the reference direction.
-pub(super) fn circle(radius: f64, tolerance: Tolerance) -> BRep {
+pub(super) fn circle(radius: f64) -> BRep {
     let start = Point3::new(radius, 0.0, 0.0);
     let curve = arc(
         Point3::new(0.0, 0.0, 0.0),
@@ -133,7 +128,7 @@ pub(super) fn circle(radius: f64, tolerance: Tolerance) -> BRep {
         start,
         TAU,
     );
-    chain(&[start], vec![curve], true, tolerance)
+    chain(&[start], vec![curve], true)
 }
 
 /// A helix about the local z from the reference direction.
@@ -228,7 +223,7 @@ fn nurbs_wire(curve: NurbsCurve, tolerance: Tolerance) -> BRep {
         t_start: t0,
         t_end: t1,
     };
-    chain(&points, vec![edge], closed, tolerance)
+    chain(&points, vec![edge], closed)
 }
 
 /// Name the wire's edges and vertices in order.

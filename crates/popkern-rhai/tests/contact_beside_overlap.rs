@@ -34,10 +34,7 @@ fn volumes(op: &str, with_peg: bool) -> Vec<f64> {
     };
     parts
         .iter()
-        .map(|p| {
-            popkern_measure::body_volume(p.brep(), &popkern_core::tolerance::Tolerance::default())
-                .expect("volume")
-        })
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume"))
         .collect()
 }
 

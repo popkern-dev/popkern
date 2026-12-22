@@ -52,21 +52,21 @@ fn grid_area(body: &BRep, kind: fn(&SurfaceGeometry) -> bool) -> f64 {
 
 #[test]
 fn a_cone_wall_folded_through_its_apex_meshes_its_whole_region() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     // Lateral area π·r·slant less the notch, a quarter of the band
     // between radii 0.1 and 0.6 (area π·slant·r² below radius r).
     let slant = 5.0_f64.sqrt();
     let want = pi * slant * (1.0 - (0.36 - 0.01) / 4.0);
     for (name, r) in rotations() {
-        let cone = BRep::cone(1.0, 2.0, tol)
+        let cone = BRep::cone(1.0, 2.0)
             .and_then(|c| c.transform(&r))
             .expect("cone");
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .and_then(|c| c.transform(&r))
             .expect("box");
-        let body = boolean(BoolOperation::Subtraction, cone, cube, tol, None).expect("sub");
+        let body = boolean(BoolOperation::Subtraction, cone, cube, None).expect("sub");
         let got = grid_area(&body, |s| matches!(s, SurfaceGeometry::Cone { .. }));
         assert!(
             (got - want).abs() < 2e-3 * want,
@@ -84,17 +84,17 @@ fn a_cone_wall_folded_through_its_apex_meshes_its_whole_region() {
 /// chord height over the radius, relative) and never over it.
 #[test]
 fn a_sphere_face_through_both_poles_meshes_its_whole_region() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let want = 7.0 / 8.0 * std::f64::consts::PI;
     for (name, r) in rotations() {
-        let cube = BRep::unit_cube(tol)
+        let cube = BRep::unit_cube()
             .and_then(|c| c.transform(&r))
             .expect("cube");
-        let ball = BRep::sphere(0.5, tol)
+        let ball = BRep::sphere(0.5)
             .and_then(|s| s.transform(&Transform3::translation(1.0, 1.0, 1.0)))
             .and_then(|s| s.transform(&r))
             .expect("ball");
-        let body = boolean(BoolOperation::Union, cube, ball, tol, None).expect("union");
+        let body = boolean(BoolOperation::Union, cube, ball, None).expect("union");
         let got = grid_area(&body, |s| matches!(s, SurfaceGeometry::Sphere { .. }));
         let chord = TessellationOptions::default().chord_height;
         let rel = (got - want) / want;

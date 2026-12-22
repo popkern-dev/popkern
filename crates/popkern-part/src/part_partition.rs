@@ -3,7 +3,6 @@
 
 use popkern_bool::{BodySet, BoolOptions, FaceClass, SetExpr};
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::FaceHandle;
 
 use crate::error::PartError;
@@ -59,7 +58,6 @@ pub struct PartRegion {
 /// The regions N parts cut space into.
 pub struct PartPartition {
     parts: Vec<Part>,
-    tolerance: Tolerance,
     partition: popkern_bool::Partition,
 }
 
@@ -95,11 +93,9 @@ impl PartPartition {
             .iter()
             .map(|s| {
                 let volume =
-                    popkern_measure::body_volume(&s.body, &self.tolerance).map_err(|source| {
-                        PartError::Measure {
-                            what: "region volume",
-                            source,
-                        }
+                    popkern_measure::body_volume(&s.body).map_err(|source| PartError::Measure {
+                        what: "region volume",
+                        source,
                     })?;
                 Ok(PartRegion {
                     parts: s.bodies,
@@ -172,7 +168,7 @@ impl PartPartition {
         name: &'static str,
     ) -> Result<Part, PartError> {
         let refs: Vec<&Part> = self.parts.iter().collect();
-        Part::derived(body, self.tolerance, name, &refs)
+        Part::derived(body, name, &refs)
     }
 }
 
@@ -185,20 +181,16 @@ impl Part {
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn split(&self, tools: &[&Part]) -> Result<Vec<SplitPart>, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let tolerance = tools.iter().fold(self.tolerance(), |t, p| {
-                crate::part::finer(t, p.tolerance())
-            });
             let breps: Vec<&popkern_core::topology::BRep> =
                 tools.iter().map(|p| p.brep()).collect();
-            let cut = popkern_bool::split(self.brep(), &breps, tolerance)
-                .map_err(boolean_error("split"))?;
+            let cut = popkern_bool::split(self.brep(), &breps).map_err(boolean_error("split"))?;
             let mut inputs = vec![self];
             inputs.extend_from_slice(tools);
             cut.pieces
                 .into_iter()
                 .map(|p| {
                     Ok(SplitPart {
-                        part: Part::derived(p.body, tolerance, "split", &inputs)?,
+                        part: Part::derived(p.body, "split", &inputs)?,
                         inside_tools: p.inside_tools,
                     })
                 })
@@ -214,11 +206,10 @@ impl Part {
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn imprint(&self, tool: &Part) -> Result<ImprintedPart, PartError> {
         crate::part_decisions::recorded_part(move || {
-            let tolerance = crate::part::finer(self.tolerance(), tool.tolerance());
-            let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep(), &tolerance)
+            let r = popkern_bool::ops::imprint::imprint(self.brep(), tool.brep())
                 .map_err(boolean_error("imprint"))?;
             Ok(ImprintedPart {
-                part: Part::derived(r.imprinted_target, tolerance, "imprint", &[self, tool])?,
+                part: Part::derived(r.imprinted_target, "imprint", &[self, tool])?,
                 classes: r.classes,
             })
         })
@@ -230,17 +221,10 @@ impl Part {
     ///
     /// [`PartError::Boolean`] with the kernel diagnostics.
     pub fn partition(parts: &[&Part]) -> Result<PartPartition, PartError> {
-        let tolerance = parts
-            .iter()
-            .map(|p| p.tolerance())
-            .reduce(crate::part::finer)
-            .unwrap_or_default();
         let breps: Vec<&popkern_core::topology::BRep> = parts.iter().map(|p| p.brep()).collect();
-        let partition =
-            popkern_bool::partition(&breps, tolerance).map_err(boolean_error("partition"))?;
+        let partition = popkern_bool::partition(&breps).map_err(boolean_error("partition"))?;
         Ok(PartPartition {
             parts: parts.iter().map(|p| (*p).clone()).collect(),
-            tolerance,
             partition,
         })
     }

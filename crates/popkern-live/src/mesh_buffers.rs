@@ -25,12 +25,12 @@ pub const ANALYSIS_MAX_FACET_ANGLE_DEG: f64 = 6.0;
 /// analysis triangles in about 7 s native since PK-589.
 pub const ANALYSIS_TRIANGLE_BUDGET: usize = 400_000;
 
-/// The analysis tessellation: the display preset at
+/// The analysis tessellation: the model's `display` tessellation at
 /// [`ANALYSIS_MAX_FACET_ANGLE_DEG`].
-pub fn analysis_options() -> TessellationOptions {
+pub fn analysis_options(display: TessellationOptions) -> TessellationOptions {
     TessellationOptions {
         max_facet_angle: ANALYSIS_MAX_FACET_ANGLE_DEG.to_radians(),
-        ..TessellationOptions::display()
+        ..display
     }
 }
 
@@ -47,18 +47,21 @@ pub enum MeshPurpose {
     ZebraAnalysis,
 }
 
-/// Tessellate `brep` into buffers for `purpose`. `label_face` spells a
-/// face's stable name (or answers `None` for an unnamed face).
+/// Tessellate `brep` into buffers for `purpose`, from its model's
+/// `display` tessellation (the chord in the model's length unit).
+/// `label_face` spells a face's stable name (or answers `None` for an
+/// unnamed face).
 pub fn body_mesh(
     brep: &BRep,
     id: u64,
     label: Option<String>,
     label_face: impl Fn(FaceHandle) -> Option<String>,
     purpose: MeshPurpose,
+    display: TessellationOptions,
 ) -> Result<BodyMesh, MeshError> {
     let options = match purpose {
-        MeshPurpose::Display => TessellationOptions::display(),
-        MeshPurpose::ZebraAnalysis => analysis_options(),
+        MeshPurpose::Display => display,
+        MeshPurpose::ZebraAnalysis => analysis_options(display),
     };
     let mesh = popkern_mesh::tessellate(brep, &options)?;
     let mut face_index: HashMap<FaceHandle, u32> = HashMap::default();

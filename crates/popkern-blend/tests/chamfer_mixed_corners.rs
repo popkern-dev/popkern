@@ -18,7 +18,6 @@ mod mesh_gauges;
 
 use chamfer_fixtures::*;
 use popkern_blend::{ChamferKind, ChamferOptions, ChamferSpec, chamfer_edges};
-use popkern_core::tolerance::Tolerance;
 
 /// A concave (fill) chamfer and convex (cut) chamfers ending at the same
 /// vertex: the fill is built first and the cuts end against it, in one
@@ -98,15 +97,9 @@ fn mixed_corner_two_distance_cut() {
             },
         },
     ];
-    let out = chamfer_edges(
-        &l,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        None,
-    )
-    .expect("serves")
-    .brep;
+    let out = chamfer_edges(&l, &specs, &ChamferOptions::default(), None)
+        .expect("serves")
+        .brep;
     let removed = a * b / 2.0 - (D * a * b / 2.0 + a * a * b / 6.0);
     assert_exact(
         "L inside + two-distance top",
@@ -134,15 +127,9 @@ fn mixed_corner_names_one_feature() {
     .collect();
     let op = OperationId(7);
     let mut ctx = TrackingContext::new(op);
-    let out = chamfer_edges(
-        &l,
-        &specs,
-        &ChamferOptions::default(),
-        Tolerance::default(),
-        Some(&mut ctx),
-    )
-    .expect("serves")
-    .brep;
+    let out = chamfer_edges(&l, &specs, &ChamferOptions::default(), Some(&mut ctx))
+        .expect("serves")
+        .brep;
     use popkern_core::geometry::surface::SurfaceGeometry;
     use popkern_core::naming::RoleCategory;
     let mut roles = popkern_math::hash::FastHashSet::default();

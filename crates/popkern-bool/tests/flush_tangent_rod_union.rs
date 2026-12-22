@@ -9,7 +9,6 @@
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_sketch::{AnalyticProfile, ProfileShape, SketchPlane};
 
@@ -21,7 +20,7 @@ fn extrude(shape: ProfileShape<f64>, plane: SketchPlane) -> BRep {
         shape,
         center: [0.0, 0.0],
     }
-    .to_brep(plane, Tolerance::default(), None)
+    .to_brep(plane, None)
     .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;
@@ -62,8 +61,7 @@ fn slab() -> BRep {
 
 fn serve_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
     let decisions = popkern_core::decision::Recording::start();
-    let out = boolean(BoolOperation::Union, a, b, Tolerance::default(), None)
-        .unwrap_or_else(|e| panic!("{name}: {e}"));
+    let out = boolean(BoolOperation::Union, a, b, None).unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
     let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
     assert!(merges.is_empty(), "{name}: graph-merge fallback {merges:?}");

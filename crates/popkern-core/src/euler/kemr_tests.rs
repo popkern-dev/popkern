@@ -1,9 +1,8 @@
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, HalfEdgeHandle};
 
 fn bridge_loop_fixture() -> (BRep, crate::euler::MevResult) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -69,7 +68,7 @@ fn mekr_closes_inner_loop() {
 
 #[test]
 fn kemr_precondition_different_loops() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -87,7 +86,7 @@ fn kemr_precondition_different_loops() {
 
 #[test]
 fn kemr_invalid_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     assert!(brep.kemr(Default::default()).is_err());
@@ -95,7 +94,7 @@ fn kemr_invalid_handle_fails() {
 
 #[test]
 fn mekr_invalid_handle_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let _mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
 
     assert!(brep.mekr(Default::default(), Default::default()).is_err());
@@ -103,7 +102,7 @@ fn mekr_invalid_handle_fails() {
 
 #[test]
 fn mekr_same_loop_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -114,7 +113,7 @@ fn mekr_same_loop_fails() {
 
 #[test]
 fn mekr_different_face_fails() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

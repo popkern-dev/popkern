@@ -16,17 +16,17 @@ use popkern_core::topology::BRep;
 use super::{Case, Expect, Status, ball, box_at, moved};
 
 /// A prism of the polygon `profile` in the xz plane, 10 deep in y.
-fn prism_xz(profile: &[(f64, f64)], tol: Tolerance) -> BRep {
+fn prism_xz(profile: &[(f64, f64)]) -> BRep {
     let points: Vec<Point3> = profile
         .iter()
         .map(|&(x, z)| Point3::new(x, 0.0, z))
         .collect();
-    BRep::prism(&points, Vec3::new(0.0, 1.0, 0.0), 10.0, tol).expect("prism")
+    BRep::prism(&points, Vec3::new(0.0, 1.0, 0.0), 10.0).expect("prism")
 }
 
 /// The ball of radius 3 at `c`, turned about its centre when `turned`.
-fn resting_ball(c: (f64, f64, f64), turned: bool, tol: Tolerance) -> BRep {
-    let b = ball(3.0, c, tol);
+fn resting_ball(c: (f64, f64, f64), turned: bool, _tol: Tolerance) -> BRep {
+    let b = ball(3.0, c);
     if !turned {
         return b;
     }
@@ -47,22 +47,18 @@ fn resting_ball(c: (f64, f64, f64), turned: bool, tol: Tolerance) -> BRep {
 /// (10, 5, 10) from 45° outside, its centre 3/√2 past both faces.
 fn on_edge(turned: bool, tol: Tolerance) -> (BRep, BRep) {
     let d = 3.0 * FRAC_1_SQRT_2;
-    let l = prism_xz(
-        &[
-            (8.0, 0.0),
-            (20.0, 0.0),
-            (20.0, 20.0),
-            (12.0, 20.0),
-            (12.0, 2.0),
-            (8.0, 2.0),
-        ],
-        tol,
-    );
+    let l = prism_xz(&[
+        (8.0, 0.0),
+        (20.0, 0.0),
+        (20.0, 20.0),
+        (12.0, 20.0),
+        (12.0, 2.0),
+        (8.0, 2.0),
+    ]);
     let b = boolean(
         BoolOperation::Union,
         l,
         resting_ball((10.0 + d, 5.0, 10.0 + d), turned, tol),
-        tol,
         None,
     )
     .expect("the column holds the ball");
@@ -74,24 +70,20 @@ fn on_edge(turned: bool, tol: Tolerance) -> (BRep, BRep) {
 /// on the box's top face at (6, 5, 10), its top cap (above z = 15, one
 /// high) in the roof.
 fn on_face(turned: bool, tol: Tolerance) -> (BRep, BRep) {
-    let c = prism_xz(
-        &[
-            (8.0, 0.0),
-            (20.0, 0.0),
-            (20.0, 20.0),
-            (2.0, 20.0),
-            (2.0, 15.0),
-            (12.0, 15.0),
-            (12.0, 2.0),
-            (8.0, 2.0),
-        ],
-        tol,
-    );
+    let c = prism_xz(&[
+        (8.0, 0.0),
+        (20.0, 0.0),
+        (20.0, 20.0),
+        (2.0, 20.0),
+        (2.0, 15.0),
+        (12.0, 15.0),
+        (12.0, 2.0),
+        (8.0, 2.0),
+    ]);
     let b = boolean(
         BoolOperation::Union,
         c,
         resting_ball((6.0, 5.0, 13.0), turned, tol),
-        tol,
         None,
     )
     .expect("the roof holds the ball");

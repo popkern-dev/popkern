@@ -3,6 +3,7 @@
 //! 500-line budget; see [`settle_planned_loop_junction_gaps`].
 
 use popkern_core::geometry::CurveEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle, TopologyRole, VertexHandle};
 
 /// Settle pocket-junction gaps in a PLANNED half-edge cycle (the
@@ -238,7 +239,7 @@ pub(in super::super) fn half_edge_destination_vertex(
     } else {
         p0
     };
-    let tolerance = brep.tolerance.linear_at_least(1.0e-9);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-9);
     brep.vertices
         .iter()
         .filter_map(|(vertex, data)| {

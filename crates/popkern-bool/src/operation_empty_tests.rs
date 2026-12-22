@@ -6,7 +6,7 @@ use super::*;
 use crate::error::BoolOperation;
 
 fn cube_at(x: f64, y: f64, z: f64) -> BRep {
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::translation(x, y, z))
         .expect("translates")
@@ -34,7 +34,7 @@ fn separated_and_face_touching_cubes_have_disjoint_interiors() {
 fn overlapping_nested_and_identical_operands_are_not_disjoint() {
     let unit = cube_at(0.0, 0.0, 0.0);
     assert!(!verify_disjoint_interiors(&unit, &cube_at(0.5, 0.5, 0.5)));
-    let small = BRep::unit_cube(Tolerance::default())
+    let small = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(0.25))
         .expect("scales")
@@ -50,7 +50,7 @@ fn overlapping_nested_and_identical_operands_are_not_disjoint() {
 #[test]
 fn a_line_contact_point_is_on_the_rod_boundary() {
     let tol = Tolerance::default();
-    let rod = BRep::cylinder(0.5, 1.0, tol)
+    let rod = BRep::cylinder(0.5, 1.0)
         .expect("cylinder builds")
         .transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2))
         .expect("rotates")
@@ -77,7 +77,7 @@ fn an_empty_union_is_never_certified() {
 #[test]
 fn an_empty_subtraction_needs_a_inside_b() {
     let unit = cube_at(0.0, 0.0, 0.0);
-    let big = BRep::unit_cube(Tolerance::default())
+    let big = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(3.0))
         .expect("scales")
@@ -102,8 +102,7 @@ fn a_coincident_body_is_certified_inside() {
 /// on the notched cube's boundary, but its top face runs over the notch.
 #[test]
 fn a_face_over_a_notch_is_not_certified_inside() {
-    let tol = Tolerance::default();
-    let notch = BRep::unit_cube(tol)
+    let notch = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale(0.4, 0.4, 0.4))
         .expect("scales")
@@ -113,7 +112,6 @@ fn a_face_over_a_notch_is_not_certified_inside() {
         BoolOperation::Subtraction,
         cube_at(0.0, 0.0, 0.0),
         notch,
-        tol,
         None,
     )
     .expect("notch cut");
@@ -133,7 +131,7 @@ fn only_face_sharing_operands_share_area() {
     assert!(shares_area(&unit, &cube_at(1.0, 0.5, 0.0), &tol));
     assert!(!shares_area(&unit, &cube_at(1.0, 1.0, 0.0), &tol));
     assert!(!shares_area(&unit, &cube_at(1.0, 1.0, 1.0), &tol));
-    let ball = BRep::sphere(0.5, tol)
+    let ball = BRep::sphere(0.5)
         .expect("sphere builds")
         .transform(&Transform3::translation(0.5, 0.5, 1.5))
         .expect("translates");
@@ -158,7 +156,6 @@ fn the_union_fallback_names_contacts_only_for_operands_that_do_not_share_area() 
 /// each charted about its own pole axis.
 fn half_balls() -> (BRep, BRep) {
     use popkern_core::geometry::{Point3, Vec3};
-    let tol = Tolerance::default();
     let slab = |lo: (f64, f64, f64), hi: (f64, f64, f64)| {
         let rect = |z: f64| {
             vec![
@@ -168,14 +165,13 @@ fn half_balls() -> (BRep, BRep) {
                 Point3::new(lo.0, hi.1, z),
             ]
         };
-        BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+        BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
     };
-    let ball = || BRep::sphere(5.0, tol).expect("ball");
+    let ball = || BRep::sphere(5.0).expect("ball");
     let top = crate::boolean(
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0)),
-        tol,
         None,
     )
     .expect("top half");
@@ -189,7 +185,6 @@ fn half_balls() -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0)),
-        tol,
         None,
     )
     .expect("side half");

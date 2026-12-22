@@ -17,7 +17,7 @@ fn tol() -> Tolerance {
 fn uv_curve_outside_boundary_skips_face() {
     use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let face_h = cube.faces.keys().next().expect("has faces");
 
     // Curve entirely outside the cube's UV domain: u,v in [10,11].
@@ -51,7 +51,7 @@ fn uv_curve_outside_boundary_skips_face() {
         end_boundary: Default::default(),
     };
 
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
     let faces_before = cube.faces.len();
     let result = split_along_curves(cube, brep_b, &[record], &tol())
         .expect("should succeed, skipping the face");

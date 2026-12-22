@@ -32,7 +32,7 @@ fn main() {
 
     // Plane-only reference: unit-cube shell (top face removed), the
     // "milliseconds on the cube battery" baseline from design §8.
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let top = cube
         .faces
         .keys()
@@ -52,7 +52,6 @@ fn main() {
         &[top],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     );
     println!(
@@ -74,11 +73,11 @@ fn main() {
             })
             .fold(f64::MAX, f64::min)
     };
-    let cube2 = BRep::unit_cube(tol()).expect("cube");
+    let cube2 = BRep::unit_cube().expect("cube");
     let cube_ms = best_of(
         5,
         Box::new(move || {
-            let _ = popkern_shell::thicken::thicken(&cube2, 0.02, &ShellOptions::default(), tol());
+            let _ = popkern_shell::thicken::thicken(&cube2, 0.02, &ShellOptions::default());
         }),
     );
     let lb = fixtures
@@ -89,8 +88,7 @@ fn main() {
     let lb_ms = best_of(
         5,
         Box::new(move || {
-            let _ =
-                popkern_shell::thicken::thicken(&lb_brep, 0.02, &ShellOptions::default(), tol());
+            let _ = popkern_shell::thicken::thicken(&lb_brep, 0.02, &ShellOptions::default());
         }),
     );
     println!(
@@ -102,7 +100,7 @@ fn main() {
         // max_safe_offset both directions.
         for dir in [ShellDirection::Inward, ShellDirection::Outward] {
             let t0 = Instant::now();
-            let rep = max_safe_offset(&f.brep, dir, tol());
+            let rep = max_safe_offset(&f.brep, dir);
             let ms = t0.elapsed().as_secs_f64() * 1e3;
             match rep {
                 Ok(rep) => println!(
@@ -120,7 +118,6 @@ fn main() {
             &f.brep,
             0.02,
             &ShellOptions::default(),
-            tol(),
             OperationControl::with_reporter(&mut cap),
         );
         let total = t0.elapsed().as_secs_f64() * 1e3;
@@ -159,8 +156,7 @@ fn main() {
                 pairs.len()
             );
             let t0 = Instant::now();
-            let scan =
-                popkern_bool::ops::self_intersect::find_self_intersections(&res.brep, &tol());
+            let scan = popkern_bool::ops::self_intersect::find_self_intersections(&res.brep);
             let si_ms = t0.elapsed().as_secs_f64() * 1e3;
             let t0 = Instant::now();
             let errors = res.brep.validate_collect_structural();

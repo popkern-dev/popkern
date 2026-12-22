@@ -29,6 +29,7 @@
 //! at ~1.3e-1).
 
 use crate::error::ValidationError;
+use crate::tolerance::Tolerance;
 
 /// The `check9` trace topic: name the failing (edge side, face)
 /// pairing and sample when the deviation check fires — the error
@@ -195,7 +196,7 @@ impl BRep {
             let tolerance = edge
                 .tolerance
                 .or(face_data.tolerance)
-                .unwrap_or_else(|| self.tolerance.linear())
+                .unwrap_or_else(|| Tolerance::default().linear())
                 .max(1.0e-9 * crate::tuned_scale())
                 // At the stamp with the rounding allowance (contract item
                 // 12; tolerant-modeling-foundations T4): the policy's stamp

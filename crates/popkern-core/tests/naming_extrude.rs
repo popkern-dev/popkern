@@ -10,7 +10,6 @@ use popkern_math::hash::FastHashSet as HashSet;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 // ---------------------------------------------------------------------------
@@ -29,7 +28,7 @@ fn find_bottom_face(brep: &BRep, result: &popkern_core::euler::ExtrudeResult) ->
 
 /// Build a square face and return (brep, face_handle).
 fn build_square() -> (BRep, popkern_core::topology::FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -46,7 +45,7 @@ fn build_square() -> (BRep, popkern_core::topology::FaceHandle) {
 
 /// Build a triangle face and return (brep, face_handle).
 fn build_triangle() -> (BRep, popkern_core::topology::FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

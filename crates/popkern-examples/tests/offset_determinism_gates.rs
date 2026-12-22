@@ -121,7 +121,7 @@ fn thicken_in_pool(brep: &BRep, threads: usize) -> ShellResult {
         .num_threads(threads)
         .build()
         .expect("pool builds");
-    pool.install(|| thicken(brep, 0.02, &ShellOptions::default(), tol()).expect("thicken serves"))
+    pool.install(|| thicken(brep, 0.02, &ShellOptions::default()).expect("thicken serves"))
 }
 
 fn pin_body(brep: &BRep, label: &str) {
@@ -146,7 +146,7 @@ fn thread_count_does_not_change_filleted_cube_thicken() {
 fn thread_count_does_not_change_wavy_plate_thicken() {
     // Free-form NURBS: fitted offsets, the parallel general-SSI edge
     // recompute (the banded fit), and the tier-3 fold scan.
-    let f = wavy_plate(tol()).expect("fixture builds");
+    let f = wavy_plate().expect("fixture builds");
     pin_body(&f.brep, "wavy_plate");
 }
 
@@ -154,13 +154,13 @@ fn thread_count_does_not_change_wavy_plate_thicken() {
 fn thread_count_does_not_change_bracket_thicken() {
     // Bore + countersink: cones (windowed nappe certificates) and the
     // coaxial-profile edge arms.
-    let f = bracket_bore_countersink(tol()).expect("fixture builds");
+    let f = bracket_bore_countersink().expect("fixture builds");
     pin_body(&f.brep, "bracket_bore_countersink");
 }
 
 #[test]
 fn thread_count_does_not_change_rod_thicken() {
     // Boolean-built rod: concentric sphere/cylinder certificate class.
-    let f = sphere_capped_rod(tol()).expect("fixture builds");
+    let f = sphere_capped_rod().expect("fixture builds");
     pin_body(&f.brep, "sphere_capped_rod");
 }

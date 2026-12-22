@@ -1,13 +1,8 @@
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::modify::modify_draft_angle;
 use crate::types::{AngleVariation, DraftOptions, DraftSpec, NeutralReference};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// A cube side face whose plane normal is +X.
 fn side_face(brep: &BRep) -> popkern_core::topology::FaceHandle {
@@ -37,7 +32,7 @@ fn bottom_neutral() -> NeutralReference {
 /// 10° equals a fresh 10° draft (vertex positions within tolerance).
 #[test]
 fn angle_change_matches_fresh_draft() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let a1 = 5.0_f64.to_radians();
@@ -50,15 +45,15 @@ fn angle_change_matches_fresh_draft() {
         neutral: bottom_neutral(),
         angle_variation: AngleVariation::Constant,
     };
-    let drafted = crate::draft_faces(&cube, &[spec(a1)], &DraftOptions::default(), tol(), None)
+    let drafted = crate::draft_faces(&cube, &[spec(a1)], &DraftOptions::default(), None)
         .expect("initial draft serves")
         .brep;
-    let modified = modify_draft_angle(&drafted, face, a1, a2, pull, bottom_neutral(), tol())
+    let modified = modify_draft_angle(&drafted, face, a1, a2, pull, bottom_neutral())
         .expect("in-place angle change serves")
         .brep;
     modified.validate().expect("modified body validates");
 
-    let fresh = crate::draft_faces(&cube, &[spec(a2)], &DraftOptions::default(), tol(), None)
+    let fresh = crate::draft_faces(&cube, &[spec(a2)], &DraftOptions::default(), None)
         .expect("fresh draft serves")
         .brep;
 
@@ -91,7 +86,7 @@ fn angle_change_matches_fresh_draft() {
 /// Shrinking back restores the original within tolerance.
 #[test]
 fn angle_round_trip_restores_geometry() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let pull = Vec3::new(0.0, 0.0, 1.0);
     let a1 = 3.0_f64.to_radians();
@@ -106,15 +101,14 @@ fn angle_round_trip_restores_geometry() {
             angle_variation: AngleVariation::Constant,
         }],
         &DraftOptions::default(),
-        tol(),
         None,
     )
     .expect("initial draft")
     .brep;
-    let up = modify_draft_angle(&drafted, face, a1, a2, pull, bottom_neutral(), tol())
+    let up = modify_draft_angle(&drafted, face, a1, a2, pull, bottom_neutral())
         .expect("grow")
         .brep;
-    let back = modify_draft_angle(&up, face, a2, a1, pull, bottom_neutral(), tol())
+    let back = modify_draft_angle(&up, face, a2, a1, pull, bottom_neutral())
         .expect("shrink")
         .brep;
     for (v, vd) in &drafted.vertices {
@@ -130,7 +124,7 @@ fn angle_round_trip_restores_geometry() {
 /// Auto neutral declines with the named reason.
 #[test]
 fn auto_neutral_declines_named() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let face = side_face(&cube);
     let err = modify_draft_angle(
         &cube,
@@ -139,7 +133,6 @@ fn auto_neutral_declines_named() {
         0.2,
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        tol(),
     )
     .expect_err("Auto declines");
     assert!(err.to_string().contains("anchored"), "{err}");
@@ -148,7 +141,7 @@ fn auto_neutral_declines_named() {
 /// Non-planar face declines.
 #[test]
 fn non_planar_face_declines() {
-    let cyl = BRep::cylinder(0.5, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.5, 2.0).unwrap();
     let wall = cyl
         .faces
         .iter()
@@ -172,7 +165,6 @@ fn non_planar_face_declines() {
             origin: Point3::new(0.0, 0.0, 0.0),
             normal: Vec3::new(0.0, 0.0, 1.0),
         },
-        tol(),
     )
     .expect_err("non-planar declines");
     assert!(err.to_string().contains("planar"), "{err}");

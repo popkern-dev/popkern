@@ -10,6 +10,7 @@ use crate::geometry::certify::{
 };
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::surface::SurfaceEval;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
 /// Why an edge could not be presented to the certifier as a seam.
@@ -113,5 +114,5 @@ pub fn seam_certify_options(brep: &BRep) -> SeamCertifyOptions {
     } else {
         1.0
     };
-    SeamCertifyOptions::for_model(scale, brep.tolerance.linear())
+    SeamCertifyOptions::for_model(scale, Tolerance::default().linear())
 }

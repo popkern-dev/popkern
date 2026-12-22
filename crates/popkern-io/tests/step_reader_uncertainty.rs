@@ -6,6 +6,7 @@
 //! Angular uncertainties are skipped and a value in another length
 //! unit is converted.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_io::{StepImportOptions, import_step};
 
 const CUBE: &str = include_str!("fixtures/cube.step");
@@ -25,7 +26,7 @@ fn linear_tolerance(text: &str) -> Option<f64> {
     solid.validate().expect("valid");
     let default = popkern_core::tolerance::Tolerance::default().linear();
     assert!(
-        (solid.tolerance.linear() - default).abs() < 1e-18,
+        (Tolerance::default().linear() - default).abs() < 1e-18,
         "the body keeps the default"
     );
     imported.diagnostics.entries().iter().find_map(|e| {
@@ -168,7 +169,7 @@ fn a_face_off_its_edges_within_the_file_precision_meshes_watertight() {
         let held = solid
             .edges
             .keys()
-            .all(|e| solid.measure_edge_deviation(e) <= solid.tolerance.linear());
+            .all(|e| solid.measure_edge_deviation(e) <= Tolerance::default().linear());
         assert!(
             recorded || held,
             "miss {miss}: the miss is absorbed on the rims ({:?}; deviations {:?})",

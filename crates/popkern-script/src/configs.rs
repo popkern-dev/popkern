@@ -51,7 +51,7 @@ impl Model {
             None => None,
         };
         self.tree.set_active_config(id);
-        self.tree.replay(self.tolerance)?;
+        self.tree.replay()?;
         self.note_full_replay();
         Ok(())
     }

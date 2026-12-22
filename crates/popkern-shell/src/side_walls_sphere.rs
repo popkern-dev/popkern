@@ -9,6 +9,7 @@
 //! decline). On a sphere the vertical is the great-circle arc between
 //! its ends, in the plane through them and the centre.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::constructors::BRepBuilder;
@@ -25,7 +26,7 @@ pub(super) fn arc_verticals_on_spheres(
     verticals: &HashMap<(VertexHandle, VertexHandle), VerticalEdge>,
     vertical_faces: &HashMap<(VertexHandle, VertexHandle), FaceHandle>,
 ) {
-    let lin = builder.brep().tolerance.linear();
+    let lin = Tolerance::default().linear();
     for (key, vertical) in verticals {
         let Some(face) = vertical_faces.get(key) else {
             continue;

@@ -32,9 +32,7 @@ impl Part {
                     direction,
                     depth,
                     options,
-                    self.tolerance(),
                 ),
-                self.tolerance(),
                 format!("tapped hole M{}", spec.major_diameter()),
             )?;
             part.merge_history_from(self);
@@ -67,9 +65,7 @@ impl Part {
                     direction,
                     depth,
                     options,
-                    self.tolerance(),
                 ),
-                self.tolerance(),
                 format!("clearance hole M{}", spec.major_diameter()),
             )?;
             part.merge_history_from(self);
@@ -103,9 +99,7 @@ impl Part {
                     direction,
                     z_from,
                     z_to,
-                    self.tolerance(),
                 ),
-                self.tolerance(),
                 format!("external thread M{}", spec.major_diameter()),
             )?;
             part.merge_history_from(self);

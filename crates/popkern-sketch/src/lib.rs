@@ -132,9 +132,9 @@ impl SketchOnPlane {
     /// - [`SketchError::InvalidTopology`] if BRep construction fails
     pub fn to_brep(
         &self,
-        tolerance: Tolerance,
         tracking: Option<&mut TrackingContext>,
     ) -> Result<SketchBrepResult, SketchError> {
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         // 1. Build edge graph.
         let (graph, warnings) = edge_graph::build_edge_graph(&self.sketch, &tolerance);
         if graph.edges.is_empty() {
@@ -158,7 +158,7 @@ impl SketchOnPlane {
 
         // 5. Build BRep.
         let (mut brep, built_regions) =
-            brep_builder::build_brep(&roots, &loops, &self.sketch, &self.plane, &tolerance)?;
+            brep_builder::build_brep(&roots, &loops, &self.sketch, &self.plane)?;
 
         // 6. Assign stable names when tracking is active.
         if let Some(ctx) = tracking {

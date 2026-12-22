@@ -6,7 +6,6 @@ mod circle_extrude_support;
 
 use circle_extrude_support::*;
 use popkern_core::naming::{EntityName, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 use popkern_part::prelude::*;
 use popkern_sketch::{AnalyticProfile, ProfileShape};
@@ -81,8 +80,7 @@ fn plate_with_pillar() -> (FeatureTree, BodyId) {
         "plate_plus_pillar",
         Some(plate_body),
     );
-    tree.replay(Tolerance::default())
-        .expect("plate + pillar replay");
+    tree.replay().expect("plate + pillar replay");
     (tree, plate_body)
 }
 
@@ -133,7 +131,7 @@ fn analytic_circle_up_to_surface_on_another_body_is_one_periodic_cylinder() {
     // served un-merged — the wire sweep body, exactly Part's.
     let (mut tree, plate_body) = plate_with_pillar();
     add_boss_up_to_pillar(&mut tree, plate_body, OperationMode::NewBody);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         result.report.failures().next().is_none(),
         "{:?}",
@@ -163,7 +161,7 @@ fn analytic_circle_up_to_surface_boss_merges_into_its_host() {
     // merged result is full Part parity.)
     let (mut tree, plate_body) = plate_with_pillar();
     add_boss_up_to_pillar(&mut tree, plate_body, OperationMode::Boss);
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         result.report.failures().next().is_none(),
         "{:?}",

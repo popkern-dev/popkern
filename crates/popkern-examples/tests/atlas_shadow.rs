@@ -33,7 +33,7 @@ fn atlas(display: bool) -> TessellationOptions {
 /// the chord height over the radius, relative), over it by at most `over`
 /// (1e-6; the midsphere's patches, which do not reach a pole and so do
 /// not take the atlas, read 1.5e-3 high on both paths, PK-1272).
-fn assert_meshes(name: &str, body: &BRep, tol: &Tolerance, over: f64) {
+fn assert_meshes(name: &str, body: &BRep, over: f64) {
     use popkern_mesh::AtlasRung;
     for (display, rung) in [
         (false, AtlasRung::Structured),
@@ -65,7 +65,7 @@ fn assert_meshes(name: &str, body: &BRep, tol: &Tolerance, over: f64) {
                     0.5 * (b - a).cross(&(c - a)).length()
                 })
                 .sum();
-            let exact = popkern_measure::face_area(body, fm.face, tol).expect("area");
+            let exact = popkern_measure::face_area(body, fm.face).expect("area");
             let rel = (area - exact) / exact;
             let radius = match body.faces[fm.face].surface.as_ref().map(|s| &s.geometry) {
                 Some(SurfaceGeometry::Sphere { radius, .. }) => *radius,
@@ -81,12 +81,12 @@ fn assert_meshes(name: &str, body: &BRep, tol: &Tolerance, over: f64) {
     }
 }
 
-fn viviani(tol: Tolerance) -> (BRep, BRep) {
-    let ball = BRep::sphere(10.0, tol)
+fn viviani() -> (BRep, BRep) {
+    let ball = BRep::sphere(10.0)
         .and_then(|b| b.transform(&Transform3::rotation_x(-FRAC_PI_2)))
         .and_then(|b| b.transform(&Transform3::rotation_y(PI)))
         .expect("ball");
-    let rod = BRep::cylinder(5.0, 24.0, tol)
+    let rod = BRep::cylinder(5.0, 24.0)
         .and_then(|b| b.transform(&Transform3::rotation_z(PI)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
         .expect("rod");
@@ -95,20 +95,18 @@ fn viviani(tol: Tolerance) -> (BRep, BRep) {
 
 #[test]
 fn turned_viviani_operands_mesh_on_the_atlas() {
-    let tol = Tolerance::default();
     for (name, op) in [
         ("union", popkern_bool::BoolOperation::Union),
         ("common", popkern_bool::BoolOperation::Intersection),
     ] {
-        let (ball, rod) = viviani(tol);
-        let body = popkern_bool::boolean(op, ball, rod, tol, None).expect("boolean");
-        assert_meshes(&format!("viviani {name}"), &body, &tol, 1e-6);
+        let (ball, rod) = viviani();
+        let body = popkern_bool::boolean(op, ball, rod, None).expect("boolean");
+        assert_meshes(&format!("viviani {name}"), &body, 1e-6);
     }
 }
 
 #[test]
 fn the_midsphere_patches_mesh_on_the_atlas() {
-    let tol = Tolerance::default();
     let rect = |z: f64| {
         vec![
             Point3::new(-5.0, -5.0, z),
@@ -117,28 +115,22 @@ fn the_midsphere_patches_mesh_on_the_atlas() {
             Point3::new(-5.0, 5.0, z),
         ]
     };
-    let cube = BRep::polygon_frustum(&rect(-5.0), &rect(5.0), tol).expect("cube");
-    let ball = BRep::sphere(5.0 * 2f64.sqrt(), tol).expect("ball");
-    let body = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Intersection,
-        cube,
-        ball,
-        tol,
-        None,
-    )
-    .expect("common");
-    assert_meshes("midsphere", &body, &tol, 2e-3);
+    let cube = BRep::polygon_frustum(&rect(-5.0), &rect(5.0)).expect("cube");
+    let ball = BRep::sphere(5.0 * 2f64.sqrt()).expect("ball");
+    let body = popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, cube, ball, None)
+        .expect("common");
+    assert_meshes("midsphere", &body, 2e-3);
 }
 
 #[test]
 fn a_cube_and_sphere_union_meshes_on_the_atlas() {
-    let tol = Tolerance::default().with_linear(1e-2);
-    let cube = BRep::unit_cube(tol).expect("cube");
-    let sphere = BRep::sphere(0.8, tol)
+    let _tol = Tolerance::default().with_linear(1e-2);
+    let cube = BRep::unit_cube().expect("cube");
+    let sphere = BRep::sphere(0.8)
         .and_then(|b| b.transform(&Transform3::translation(0.5, 0.5, 0.5)))
         .expect("sphere");
-    let body = popkern_bool::union(cube, sphere, tol, None).expect("union");
-    assert_meshes("cube and sphere", &body, &tol, 1e-6);
+    let body = popkern_bool::union(cube, sphere, None).expect("union");
+    assert_meshes("cube and sphere", &body, 1e-6);
 }
 
 /// A ball of radius 10 less the half-space beyond the plane n·x = d
@@ -148,7 +140,6 @@ fn a_cube_and_sphere_union_meshes_on_the_atlas() {
 /// open (the slit now keeps clear of the face's other rings).
 #[test]
 fn the_rest_of_a_sphere_beyond_a_cap_meshes_on_the_atlas() {
-    let tol = Tolerance::default();
     let raw = [0.3_f64, -0.5, 0.2];
     let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt();
     let n = popkern_core::geometry::Vec3::new(raw[0] / len, raw[1] / len, raw[2] / len);
@@ -170,15 +161,9 @@ fn the_rest_of_a_sphere_beyond_a_cap_meshes_on_the_atlas() {
             corner(-30.0, 30.0, h),
         ]
     };
-    let block = BRep::polygon_frustum(&rect(-30.0), &rect(0.0), tol).expect("block");
-    let ball = BRep::sphere(10.0, tol).expect("ball");
-    let body = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        ball,
-        block,
-        tol,
-        None,
-    )
-    .expect("difference");
-    assert_meshes("sphere beyond a cap", &body, &tol, 1e-6);
+    let block = BRep::polygon_frustum(&rect(-30.0), &rect(0.0)).expect("block");
+    let ball = BRep::sphere(10.0).expect("ball");
+    let body = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, ball, block, None)
+        .expect("difference");
+    assert_meshes("sphere beyond a cap", &body, 1e-6);
 }

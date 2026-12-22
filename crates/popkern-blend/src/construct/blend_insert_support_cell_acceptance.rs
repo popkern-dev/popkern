@@ -216,7 +216,7 @@ mod tests {
     use crate::types::{ContinuityLevel, CornerMethod, CornerSubPatchProvenance};
     use crate::vertex_classifier::VertexBlendClassification;
     use popkern_core::geometry::Point3;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
     use popkern_core::topology::{FaceHandle, VertexHandle};
 
@@ -366,7 +366,7 @@ mod tests {
     }
 
     fn handles() -> (VertexHandle, FaceHandle) {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
         (mvfs.vertex, mvfs.face)
     }

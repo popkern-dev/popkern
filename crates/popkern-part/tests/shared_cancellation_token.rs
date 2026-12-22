@@ -16,8 +16,8 @@ use popkern_core::topology::BRep;
 
 #[test]
 fn one_token_cancels_both_a_fillet_and_a_boolean() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("unit cube builds");
+    let _tol = Tolerance::default();
+    let cube = BRep::unit_cube().expect("unit cube builds");
 
     // A single token — the same *instance* — handed to both crates.
     let token = popkern_core::cancellation::CancellationToken::new();
@@ -36,7 +36,6 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         &cube,
         &specs,
         &popkern_blend::FilletOptions::default(),
-        tol,
         None,
         &token,
     );
@@ -45,7 +44,7 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         "shared token must cancel the fillet, got {fillet_result:?}"
     );
 
-    let other = BRep::unit_cube(tol)
+    let other = BRep::unit_cube()
         .expect("unit cube builds")
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .expect("translation applies");
@@ -53,7 +52,6 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         popkern_bool::BoolOperation::Union,
         &cube,
         &other,
-        tol,
         &token,
     );
     assert!(

@@ -70,19 +70,11 @@ pub(crate) fn execute_feature(
     match feature {
         Feature::Sketch { plane, sketch_data } => {
             let host_brep = merge_host.and_then(|h| body_breps.get(&h));
-            execute_sketch(
-                brep,
-                plane,
-                sketch_data,
-                host_brep,
-                tracking,
-                tolerance,
-                param_table,
-            )?;
+            execute_sketch(brep, plane, sketch_data, host_brep, tracking, param_table)?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::RawBody { snapshot, .. } => {
-            crate::feature_snapshot::materialize_snapshot(brep, snapshot, tracking, tolerance)?;
+            crate::feature_snapshot::materialize_snapshot(brep, snapshot, tracking)?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::Extrude {
@@ -201,7 +193,6 @@ pub(crate) fn execute_feature(
                 &face_handles,
                 &[],
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
                 Some(tracking),
             )
             .map_err(|e| ReplayError::FeatureFailed {
@@ -244,7 +235,6 @@ pub(crate) fn execute_feature(
                 thick,
                 side,
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
             )
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "thicken".into(),
@@ -270,7 +260,6 @@ pub(crate) fn execute_feature(
                 brep,
                 dist,
                 &to_shell_options(join_style, trim_policy),
-                *tolerance,
             )
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "offset_solid".into(),
@@ -307,7 +296,6 @@ pub(crate) fn execute_feature(
                 brep,
                 &specs,
                 &popkern_draft::DraftOptions::default(),
-                *tolerance,
                 Some(tracking),
             )
             .map_err(|e| ReplayError::FeatureFailed {
@@ -393,7 +381,7 @@ pub(crate) fn execute_feature(
         | Feature::ClearanceHole { .. }) => {
             replay_fastener::execute_any(f, brep, tracking, tolerance, param_table)
         }
-        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, tolerance, param_table),
+        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, param_table),
         f @ (Feature::Hinge { .. } | Feature::SeamHinge { .. } | Feature::LivingHinge { .. }) => {
             replay_hinge::execute_any(f, brep, tolerance, param_table)
         }
@@ -458,18 +446,12 @@ pub(crate) fn execute_feature(
                 },
             };
 
-            let result = popkern_sweep::revolve(
-                &profile,
-                &origin,
-                &direction,
-                angle_val,
-                *tolerance,
-                Some(tracking),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "revolve".into(),
-                error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
-            })?;
+            let result =
+                popkern_sweep::revolve(&profile, &origin, &direction, angle_val, Some(tracking))
+                    .map_err(|e| ReplayError::FeatureFailed {
+                        label: "revolve".into(),
+                        error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
+                    })?;
             let evidence = FeatureEvidence::sweep(&result.warnings);
             *brep = result.brep;
             Ok(ExecuteSideEffects::reported(evidence))

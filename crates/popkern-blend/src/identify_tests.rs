@@ -1,15 +1,10 @@
 use super::*;
 use crate::types::{ChamferKind, ChamferSpec, FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::hash::FastHashSet as HashSet;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 fn cube_and_edge() -> (BRep, popkern_core::topology::EdgeHandle) {
@@ -26,7 +21,7 @@ fn fillet_cube(radius: f64) -> (HashSet<FaceHandle>, BRep) {
         edge,
         radius: FilletRadius::Constant(radius),
     }];
-    let result = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), tol(), None)
+    let result = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("fillet should succeed");
     (pre, result.brep)
 }
@@ -235,7 +230,6 @@ fn identify_chamfer_on_cube_edge_as_chamfer() {
         &brep,
         &specs,
         &crate::types::ChamferOptions::default(),
-        tol(),
         None,
     )
     .expect("chamfer should succeed");
@@ -274,7 +268,6 @@ fn identified_chamfer_reports_positive_radius_estimate() {
         &brep,
         &specs,
         &crate::types::ChamferOptions::default(),
-        tol(),
         None,
     )
     .unwrap();

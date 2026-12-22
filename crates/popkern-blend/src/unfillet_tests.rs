@@ -1,22 +1,17 @@
 use super::*;
 use crate::types::{FilletOptions, FilletRadius, FilletSpec};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::hash::FastHashSet as HashSet;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).unwrap()
+    BRep::unit_cube().unwrap()
 }
 
 fn fillet_unit_cube_first_edge(radius: f64) -> (HashSet<FaceHandle>, BRep) {
     let brep = cube();
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
-    let result = crate::fillet_edge(&brep, edge, radius, tol(), None).unwrap();
+    let result = crate::fillet_edge(&brep, edge, radius, None).unwrap();
     (pre, result.brep)
 }
 
@@ -210,7 +205,7 @@ fn unfillet_via_record_returns_input_brep() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let restored = unfillet_via_record(&record);
 
@@ -231,7 +226,7 @@ fn unfillet_via_record_round_trips_through_re_execute() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let undo_via_helper = unfillet_via_record(&record);
     let undo_via_record_method = record.undo_state();
@@ -268,7 +263,7 @@ fn unfillet_via_record_works_for_multi_edge_fillets() {
             radius: FilletRadius::Constant(0.05),
         })
         .collect();
-    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default(), tol()).unwrap();
+    let record = crate::fillet_recorded(&brep, &specs, &FilletOptions::default()).unwrap();
 
     let restored = unfillet_via_record(&record);
     assert_eq!(restored.faces.len(), brep.faces.len());
@@ -292,18 +287,12 @@ fn round_5c3_closed_fillet_on_cube_hole_rim() {
     use popkern_core::geometry::Transform3;
 
     let cube_brep = cube();
-    let cyl = BRep::cylinder(0.3, 2.0, tol()).unwrap();
+    let cyl = BRep::cylinder(0.3, 2.0).unwrap();
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(
-        BoolOperation::Subtraction,
-        cube_brep,
-        translated,
-        tol(),
-        None,
-    )
-    .expect("cube-minus-cylinder must subtract (round_5c3 fixture)");
+    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated, None)
+        .expect("cube-minus-cylinder must subtract (round_5c3 fixture)");
 
     use popkern_core::geometry::surface::SurfaceGeometry;
     let edge = subtracted.edges.keys().find(|e| {
@@ -330,7 +319,7 @@ fn round_5c3_closed_fillet_on_cube_hole_rim() {
     // The Err arm used to `return`, passing VACUOUSLY — the fixture's
     // fillet failed for months (rolling-ball initial contact on the
     // top rim) and nobody saw it. The fillet must succeed.
-    let result = crate::fillet_edge(&subtracted, edge, 0.05, tol(), None)
+    let result = crate::fillet_edge(&subtracted, edge, 0.05, None)
         .expect("closed-fillet on the hole rim must succeed");
 
     assert!(

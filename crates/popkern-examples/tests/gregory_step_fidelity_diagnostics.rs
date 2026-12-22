@@ -344,7 +344,7 @@ pub(crate) fn mixed_radius_gregory_cube() -> BRep {
 }
 
 fn mixed_radius_gregory_cube_result() -> popkern_blend::BlendResult {
-    let cube = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident_edges: Vec<_> = cube
         .half_edges
@@ -368,7 +368,6 @@ fn mixed_radius_gregory_cube_result() -> popkern_blend::BlendResult {
             use_rational_gregory: true,
             ..FilletOptions::default()
         },
-        popkern_core::tolerance::Tolerance::default(),
         None,
     )
     .expect("mixed-radius Gregory cube must build")

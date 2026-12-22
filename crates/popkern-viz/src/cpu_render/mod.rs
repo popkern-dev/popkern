@@ -382,13 +382,13 @@ fn project_point_depth(
 mod tests {
     use super::*;
     use crate::camera::Camera;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
     use popkern_mesh::{TessellationOptions, tessellate};
 
     #[test]
     fn render_unit_cube_produces_image() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
         let camera = Camera::default_iso();
         let pixels = render(&brep, &mesh, &camera, 64, 64, false);
@@ -402,7 +402,7 @@ mod tests {
 
     #[test]
     fn render_with_wireframe() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let mesh = tessellate(&brep, &TessellationOptions::default()).expect("tessellate");
         let camera = Camera::default_iso();
         let pixels = render(&brep, &mesh, &camera, 64, 64, true);
@@ -411,7 +411,7 @@ mod tests {
 
     #[test]
     fn render_empty_brep_is_all_background() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let mesh = popkern_mesh::TriMesh::default();
         let camera = Camera::default_iso();
         let pixels = render(&brep, &mesh, &camera, 16, 16, false);

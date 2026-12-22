@@ -6,7 +6,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 // ---------------------------------------------------------------------------
@@ -105,7 +104,7 @@ fn full_config_pipeline_different_brep_states() {
         .expect("Large override");
 
     tree.set_active_config(None);
-    tree.replay(Tolerance::default()).expect("replay default");
+    tree.replay().expect("replay default");
     let z_default = max_z(&tree);
     assert!(
         (z_default - 1.0).abs() < 0.01,
@@ -114,12 +113,12 @@ fn full_config_pipeline_different_brep_states() {
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 
     tree.set_active_config(Some(small));
-    tree.replay(Tolerance::default()).expect("replay Small");
+    tree.replay().expect("replay Small");
     let z_small = max_z(&tree);
     assert!((z_small - 0.5).abs() < 0.01, "Small height: {z_small}");
 
     tree.set_active_config(Some(large));
-    tree.replay(Tolerance::default()).expect("replay Large");
+    tree.replay().expect("replay Large");
     let z_large = max_z(&tree);
     assert!((z_large - 2.0).abs() < 0.01, "Large height: {z_large}");
 
@@ -184,14 +183,14 @@ fn derived_config_inherits_parent_overrides() {
 fn config_suppression_skips_extrude() {
     let (mut tree, _sk, extrude_id, _dist) = build_sketch_extrude(1.0);
 
-    tree.replay(Tolerance::default()).expect("replay default");
+    tree.replay().expect("replay default");
     assert_eq!(tree.current_brep().unwrap().faces.len(), 6);
 
     let flat = tree.add_config("FlatOnly", "").expect("FlatOnly");
     tree.set_config_suppression(flat, extrude_id, true);
 
     tree.set_active_config(Some(flat));
-    tree.replay(Tolerance::default()).expect("replay FlatOnly");
+    tree.replay().expect("replay FlatOnly");
 
     let faces = tree.current_brep().unwrap().faces.len();
     assert!(
@@ -379,14 +378,13 @@ fn delete_cascade_cleans_config_suppression_override() {
 #[test]
 fn config_aware_caching_brep_at_uses_config_specific_slots() {
     let (mut tree, _sk, _ex, dist) = build_sketch_extrude(1.0);
-    let tol = Tolerance::default();
 
     // Replay default — populates cache under `None`.
     tree.set_active_config(None);
-    tree.replay(tol).expect("replay default");
+    tree.replay().expect("replay default");
 
     let (z_default, faces_default) = {
-        let brep = tree.brep_at(2, tol).expect("brep_at(2) default");
+        let brep = tree.brep_at(2).expect("brep_at(2) default");
         let z = brep
             .vertices
             .iter()
@@ -404,10 +402,10 @@ fn config_aware_caching_brep_at_uses_config_specific_slots() {
     tree.set_config_override(cfg, dist, ParamOverride::Literal(0.5))
         .expect("Alt override");
     tree.set_active_config(Some(cfg));
-    tree.replay(tol).expect("replay Alt");
+    tree.replay().expect("replay Alt");
 
     let (z_alt, faces_alt) = {
-        let brep = tree.brep_at(2, tol).expect("brep_at(2) Alt");
+        let brep = tree.brep_at(2).expect("brep_at(2) Alt");
         let z = brep
             .vertices
             .iter()

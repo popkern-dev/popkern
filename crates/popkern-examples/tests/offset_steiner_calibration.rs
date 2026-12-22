@@ -45,12 +45,12 @@ fn grid_offset_volume_matches_steiner_on_convex_analytic_bodies() {
     let d = 0.25;
     let fc = filleted_cube(tol()).expect("filleted cube");
     let fc_steiner = fc.steiner.expect("filleted cube constants");
-    let tl = torus_lens(tol()).expect("torus lens");
+    let tl = torus_lens().expect("torus lens");
     let tl_steiner = tl.steiner.expect("torus constants");
     let cases = vec![
         SteinerCase {
             name: "unit cube",
-            brep: BRep::unit_cube(tol()).unwrap(),
+            brep: BRep::unit_cube().unwrap(),
             volume: 1.0,
             area: 6.0,
             // 12 edges, exterior angle π/2: Σ (θ/2)·ℓ = 3π.
@@ -61,7 +61,7 @@ fn grid_offset_volume_matches_steiner_on_convex_analytic_bodies() {
         },
         SteinerCase {
             name: "cylinder r=1 h=2",
-            brep: BRep::cylinder(1.0, 2.0, tol()).unwrap(),
+            brep: BRep::cylinder(1.0, 2.0).unwrap(),
             volume: 2.0 * PI,
             area: 6.0 * PI,
             // Lateral ∫H = πh; two rim circles at θ = π/2: π²r.
@@ -72,7 +72,7 @@ fn grid_offset_volume_matches_steiner_on_convex_analytic_bodies() {
         },
         SteinerCase {
             name: "cone r=1 h=2",
-            brep: BRep::cone(1.0, 2.0, tol()).unwrap(),
+            brep: BRep::cone(1.0, 2.0).unwrap(),
             volume: 2.0 * PI / 3.0,
             area: PI + PI * 5.0_f64.sqrt(),
             // Lateral ∫H = πh (κ₂ = cos α / ρ integrates to πℓcos α);
@@ -85,7 +85,7 @@ fn grid_offset_volume_matches_steiner_on_convex_analytic_bodies() {
         },
         SteinerCase {
             name: "sphere r=1",
-            brep: BRep::sphere(1.0, tol()).unwrap(),
+            brep: BRep::sphere(1.0).unwrap(),
             volume: 4.0 * PI / 3.0,
             area: 4.0 * PI,
             mean_curvature: 4.0 * PI,

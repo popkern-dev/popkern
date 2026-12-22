@@ -17,7 +17,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn g2_single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edge = brep.edges.keys().next().expect("edge");
     fillet_edges(
         &brep,
@@ -29,7 +29,6 @@ fn g2_single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
             continuity: ContinuityLevel::G2,
             ..FilletOptions::default()
         },
-        Tolerance::default(),
         None,
     )
     .expect("G2 single-edge fillet")

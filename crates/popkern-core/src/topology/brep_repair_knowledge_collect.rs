@@ -187,11 +187,10 @@ pub fn collect_brep_endpoint_memberships(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
 
     #[test]
     fn unit_cube_face_loop_collector_returns_outer_loop() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has face");
 
         let loops = collect_brep_face_loops(&brep, face);

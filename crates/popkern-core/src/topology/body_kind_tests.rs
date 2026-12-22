@@ -1,15 +1,14 @@
 use super::BodyKind;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn an_empty_body_is_empty() {
-    assert_eq!(BRep::new(Tolerance::default()).body_kind(), BodyKind::Empty);
+    assert_eq!(BRep::new().body_kind(), BodyKind::Empty);
 }
 
 #[test]
 fn a_cube_is_a_solid() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     assert_eq!(cube.body_kind(), BodyKind::Solid);
     assert!(cube.edges.keys().all(|e| !cube.is_free_edge(e)));
 }
@@ -19,7 +18,7 @@ fn a_cube_is_a_solid() {
 /// share).
 #[test]
 fn a_cylinder_with_its_seam_is_a_solid() {
-    let rod = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let rod = BRep::cylinder(1.0, 2.0).expect("cylinder");
     assert_eq!(rod.body_kind(), BodyKind::Solid);
 }
 
@@ -28,7 +27,7 @@ fn a_cylinder_with_its_seam_is_a_solid() {
 /// it is a sheet.
 #[test]
 fn a_cube_with_a_face_retired_is_a_sheet_once_settled() {
-    let mut open = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut open = BRep::unit_cube().expect("cube");
     let face = open.faces.keys().next().expect("a face");
     let exposed = open.retire_faces_to_boundary(&[face]).expect("retires");
     assert_eq!(open.body_kind(), BodyKind::General);
@@ -41,7 +40,7 @@ fn a_cube_with_a_face_retired_is_a_sheet_once_settled() {
 
 fn cube_at(offset: f64) -> BRep {
     use crate::geometry::transform::Transform3;
-    BRep::unit_cube(Tolerance::default())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(offset, offset, offset)))
         .expect("cube")
 }
@@ -75,17 +74,16 @@ fn cubes_sharing_a_corner() -> BRep {
 /// with two at a corner (the walk must not stop short of a fan).
 #[test]
 fn the_fan_walk_agrees_with_the_derived_vertex_uses() {
-    let tol = Tolerance::default();
     let mut retired = cube_at(0.0);
     let face = retired.faces.keys().next().expect("a face");
     retired.retire_faces_to_boundary(&[face]).expect("retires");
     let bodies = [
         ("cube", cube_at(0.0)),
-        ("sphere", BRep::sphere(1.0, tol).expect("sphere")),
-        ("cylinder", BRep::cylinder(0.5, 2.0, tol).expect("cylinder")),
-        ("cone", BRep::cone(0.5, 2.0, tol).expect("cone")),
-        ("torus", BRep::torus(2.0, 0.5, tol).expect("torus")),
-        ("open box", BRep::open_box(tol).expect("open box")),
+        ("sphere", BRep::sphere(1.0).expect("sphere")),
+        ("cylinder", BRep::cylinder(0.5, 2.0).expect("cylinder")),
+        ("cone", BRep::cone(0.5, 2.0).expect("cone")),
+        ("torus", BRep::torus(2.0, 0.5).expect("torus")),
+        ("open box", BRep::open_box().expect("open box")),
         ("retired cube", retired),
         ("cubes sharing a corner", cubes_sharing_a_corner()),
     ];
@@ -121,7 +119,7 @@ fn lumps_are_one_kind_or_general() {
 fn a_hollow_cube_is_a_solid() {
     use crate::geometry::transform::Transform3;
     let mut host = cube_at(0.0);
-    let mut tool = BRep::unit_cube(Tolerance::default())
+    let mut tool = BRep::unit_cube()
         .and_then(|t| t.transform(&Transform3::scale_uniform(0.5)))
         .and_then(|t| t.transform(&Transform3::translation(0.25, 0.25, 0.25)))
         .expect("tool");
@@ -138,11 +136,11 @@ fn a_hollow_cube_is_a_solid() {
 fn acorns_and_branching_wires() {
     use crate::constructors::BRepBuilder;
     use crate::geometry::Point3;
-    let mut acorn = BRepBuilder::new(Tolerance::default());
+    let mut acorn = BRepBuilder::new();
     acorn.add_vertex(Point3::new(0.0, 0.0, 0.0));
     assert_eq!(acorn.build_unchecked().body_kind(), BodyKind::Acorn);
 
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let hub = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     for x in [1.0, -1.0, 2.0] {
         let tip = b.add_vertex(Point3::new(x, x * x, 0.0));
@@ -192,7 +190,7 @@ fn labels_name_the_kind_for_messages() {
 fn a_polyline_is_a_wire_of_wire_edges() {
     use crate::constructors::BRepBuilder;
     use crate::geometry::Point3;
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v: Vec<_> = [0.0, 1.0, 2.0]
         .iter()
         .map(|&x| b.add_vertex(Point3::new(x, 0.0, 0.0)))
@@ -210,7 +208,7 @@ fn a_polyline_is_a_wire_of_wire_edges() {
 /// A solid's and a sheet's edges all bound faces: none is a wire edge.
 #[test]
 fn face_edges_are_not_wire_edges() {
-    let mut open = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut open = BRep::unit_cube().expect("cube");
     assert!(open.wire_edges().is_empty());
     let face = open.faces.keys().next().expect("a face");
     open.retire_faces_to_boundary(&[face]).expect("retires");

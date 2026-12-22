@@ -2,7 +2,6 @@
 
 use crate::error::CoreError;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 impl BRep {
@@ -11,9 +10,9 @@ impl BRep {
     /// # Errors
     ///
     /// Returns [`CoreError`] if any Euler operation or validation fails.
-    pub fn unit_cube(tolerance: Tolerance) -> Result<Self, CoreError> {
+    pub fn unit_cube() -> Result<Self, CoreError> {
         crate::kept_report!({
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
 
             // 1. mvfs at (0,0,0)
             let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0))?;
@@ -50,12 +49,12 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::surface::SurfaceGeometry;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn cube_half_edges_have_pcurves() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         for (_, he) in &cube.half_edges {
             assert!(
                 he.pcurve.is_some(),
@@ -66,7 +65,7 @@ mod tests {
 
     #[test]
     fn cube_pcurve_endpoints_match_uv_projection() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         for (_, face) in &cube.faces {
             let sof = face.surface.as_ref().unwrap();
             let (plane_origin, u_axis, v_axis) = match &sof.geometry {

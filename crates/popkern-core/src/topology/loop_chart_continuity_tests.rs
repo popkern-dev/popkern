@@ -2,7 +2,6 @@ use crate::constructors::builder::BRepBuilder;
 use crate::geometry::Point3;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
-use crate::tolerance::Tolerance;
 
 /// A geometrically u-closed NURBS chart: a degree-1 ring of 4 distinct
 /// columns whose first and last control rows coincide.
@@ -33,7 +32,7 @@ fn aliased_seam_loop_normalizes_to_a_continuous_contour() {
     // Build a minimal one-face brep whose rectangle loop carries BOTH
     // seam sides at u = 0 (the aliased authorship the boolean
     // assembly's projection recompute produces).
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let solid = b.add_solid();
     let shell = b.add_shell(solid);
     let v0 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
@@ -89,7 +88,7 @@ fn aliased_seam_loop_normalizes_to_a_continuous_contour() {
 
 #[test]
 fn a_continuous_loop_is_untouched() {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let solid = b.add_solid();
     let shell = b.add_shell(solid);
     let v0 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
@@ -127,8 +126,7 @@ fn a_continuous_loop_is_untouched() {
 /// enclosing nothing, PK-1139).
 #[test]
 fn seam_sides_meeting_at_a_pole_stay_a_period_apart() {
-    let tol = crate::tolerance::Tolerance::default();
-    let mut ball = crate::topology::BRep::sphere(10.0, tol).expect("sphere");
+    let mut ball = crate::topology::BRep::sphere(10.0).expect("sphere");
     let faces: Vec<_> = ball.faces.keys().collect();
     ball.normalize_loop_chart_continuity(&faces);
     let us: Vec<f64> = ball

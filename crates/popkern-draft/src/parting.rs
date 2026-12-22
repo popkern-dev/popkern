@@ -8,7 +8,6 @@ use crate::types::{
     AngleVariation, DraftOptions, DraftResult, DraftSpec, NeutralReference, PartingLine,
 };
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Apply draft angles relative to a parting line.
@@ -37,9 +36,9 @@ pub fn draft_parting_line(
     below_angle: f64,
     pull_direction: Vec3,
     options: &DraftOptions,
-    tolerance: Tolerance,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
         let (parting_origin, parting_normal) = resolve_parting_line(brep, parting)?;
 
@@ -99,7 +98,7 @@ pub fn draft_parting_line(
             ));
         }
 
-        crate::draft_faces(brep, &specs, options, tolerance, None)
+        crate::draft_faces(brep, &specs, options, None)
     })
 }
 

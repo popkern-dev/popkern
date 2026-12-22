@@ -20,6 +20,7 @@
 //! `∮ p·n_trav dA = ±3V` — positive means the traversal-coherent
 //! normals face outward.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::surface::SurfaceEval;
@@ -179,7 +180,7 @@ pub(crate) fn face_sense(brep: &BRep, fh: FaceHandle) -> Option<FaceSense> {
 /// of the component containing `faces` (the caller groups components).
 /// Returns `None` when the component's wedge is too small to call.
 pub(crate) fn component_stored_normal_out_signs(
-    brep: &BRep,
+    _brep: &BRep,
     component: &[FaceHandle],
     senses: &HashMap<FaceHandle, FaceSense>,
 ) -> Option<HashMap<FaceHandle, f64>> {
@@ -194,7 +195,7 @@ pub(crate) fn component_stored_normal_out_signs(
     if measured == 0 {
         return None;
     }
-    let scale = brep.tolerance.linear() * 100.0;
+    let scale = Tolerance::default().linear() * 100.0;
     if total.abs() < scale * scale * scale {
         return None;
     }

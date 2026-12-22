@@ -14,6 +14,7 @@
 use crate::geometry::Point3;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceEval;
+use crate::tolerance::Tolerance;
 use crate::topology::coherence::{
     CoherenceReport, CoherenceValidationScope, L2Disagreement, PendingCoherenceMarker,
 };
@@ -152,7 +153,7 @@ impl BRep {
     }
 
     fn check_l2_all_edges(&self, report: &mut CoherenceReport) {
-        let tolerance = self.tolerance.linear();
+        let tolerance = Tolerance::default().linear();
         for edge_handle in self.edges.keys() {
             if let Some(disagreement) = self.sample_l2_for_edge(edge_handle, tolerance) {
                 report.l2_face_boundary_disagreements.push(disagreement);
@@ -165,7 +166,7 @@ impl BRep {
         face_set: &std::collections::BTreeSet<FaceHandle>,
         report: &mut CoherenceReport,
     ) {
-        let tolerance = self.tolerance.linear();
+        let tolerance = Tolerance::default().linear();
         let mut seen_edges = std::collections::BTreeSet::new();
         for (_, he) in &self.half_edges {
             let face = match self.loops.get(he.loop_) {

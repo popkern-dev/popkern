@@ -11,6 +11,7 @@
 //! only.
 
 use crate::error::ValidationError;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, HalfEdgeHandle};
 
 /// Whether `a` and `b` are the same cycle read from the same start.
@@ -23,7 +24,7 @@ impl BRep {
     /// whose order the geometry does not decide, at the body's
     /// tolerance.
     pub fn validate_ring_order_all(&self) -> Vec<ValidationError> {
-        let tolerance = self.tolerance;
+        let tolerance = Tolerance::default();
         let mut errors = Vec::new();
         for edge in self.edges.keys() {
             // Counted without collecting: most rings are two.

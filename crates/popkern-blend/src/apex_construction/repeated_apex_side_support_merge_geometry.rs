@@ -4,6 +4,7 @@ use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::edge_triple::{EdgeAnchors, EdgeTripleOptions, compute_edge_geometry};
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::{CurveGeometry, CurveOnEdge};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 #[derive(Clone, Debug)]
@@ -57,7 +58,7 @@ impl SideGeneratorCurveAuthoring {
                 end: end_point,
             },
             None,
-            &brep.tolerance,
+            &Tolerance::default(),
             &EdgeTripleOptions::default(),
         );
         match result {
@@ -70,7 +71,7 @@ impl SideGeneratorCurveAuthoring {
                     .curve_3d
                     .point_at(triple.t_end)
                     .distance_to(&end_point);
-                if start_error.max(end_error) > brep.tolerance.linear_at_least(1.0e-9) {
+                if start_error.max(end_error) > Tolerance::default().linear_at_least(1.0e-9) {
                     return Self::Refused(format!(
                         "edge-triple endpoint mismatch start={start_error:.3e} end={end_error:.3e}"
                     ));
@@ -79,7 +80,7 @@ impl SideGeneratorCurveAuthoring {
                     triple.curve_3d,
                     triple.t_start,
                     triple.t_end,
-                    brep.tolerance.linear(),
+                    Tolerance::default().linear(),
                 );
                 Self::Ready(Box::new(ExactSideGeneratorGeometry {
                     curve: CurveOnEdge {

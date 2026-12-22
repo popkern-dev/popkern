@@ -29,14 +29,13 @@ pub(crate) fn extrude(
     plane: SketchPlane,
     depth: f64,
     stage: &str,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     let normal = plane.normal;
     let sheet = AnalyticProfile {
         shape,
         center: [0.0, 0.0],
     }
-    .to_brep(plane, tolerance, None)
+    .to_brep(plane, None)
     .map_err(|e| construction(stage, format!("profile compile failed: {e}")))?;
     let face = sheet
         .regions
@@ -50,13 +49,7 @@ pub(crate) fn extrude(
 }
 
 /// A cylinder of `radius` on the Z axis from `z0` to `z1`.
-pub(crate) fn z_cylinder(
-    radius: f64,
-    z0: f64,
-    z1: f64,
-    stage: &str,
-    tolerance: Tolerance,
-) -> Result<BRep, HingeError> {
+pub(crate) fn z_cylinder(radius: f64, z0: f64, z1: f64, stage: &str) -> Result<BRep, HingeError> {
     extrude(
         ProfileShape::Circle { radius },
         plane(
@@ -66,7 +59,6 @@ pub(crate) fn z_cylinder(
         ),
         z1 - z0,
         stage,
-        tolerance,
     )
 }
 
@@ -75,14 +67,14 @@ fn boolean(
     body: &BRep,
     tool: &BRep,
     stage: &str,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
-    let result = popkern_bool::boolean(op, body.clone(), tool.clone(), tolerance, None).map_err(
-        |source| HingeError::Boolean {
+    let result = popkern_bool::boolean(op, body.clone(), tool.clone(), None).map_err(|source| {
+        HingeError::Boolean {
             stage: stage.to_string(),
             source: Box::new(source),
-        },
-    )?;
+        }
+    })?;
     validated(result, stage)
 }
 

@@ -7,7 +7,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::PartError;
-use crate::part::{Part, finer};
+use crate::part::Part;
 
 impl Part {
     /// [`Part::boolean_with`] as a list of parts: one part, except under
@@ -30,8 +30,8 @@ impl Part {
                 BoolOperation::Subtraction => "subtract",
                 BoolOperation::Intersection => "intersect",
             };
-            self.combine_into_parts(other, name, |a, b, tolerance| {
-                popkern_bool::boolean_bodies(op, a, b, tolerance, None, options)
+            self.combine_into_parts(other, name, |a, b, _tolerance| {
+                popkern_bool::boolean_bodies(op, a, b, None, options)
             })
         })
     }
@@ -49,8 +49,8 @@ impl Part {
         options: &BoolOptions,
     ) -> Result<Vec<Part>, PartError> {
         crate::part_decisions::recorded_part(move || {
-            self.combine_into_parts(other, "symmetric_difference", |a, b, tolerance| {
-                popkern_bool::symmetric_difference_bodies(a, b, tolerance, options)
+            self.combine_into_parts(other, "symmetric_difference", |a, b, _tolerance| {
+                popkern_bool::symmetric_difference_bodies(a, b, options)
             })
         })
     }
@@ -61,7 +61,7 @@ impl Part {
         name: &'static str,
         run: impl FnOnce(BRep, BRep, Tolerance) -> Result<Vec<BRep>, BoolError>,
     ) -> Result<Vec<Part>, PartError> {
-        let tolerance = finer(self.tolerance(), other.tolerance());
+        let tolerance = Tolerance::default();
         let bodies =
             run(self.brep().clone(), other.brep().clone(), tolerance).map_err(|source| {
                 PartError::Boolean {
@@ -71,7 +71,7 @@ impl Part {
             })?;
         bodies
             .into_iter()
-            .map(|brep| Part::derived(brep, tolerance, name, &[self, other]))
+            .map(|brep| Part::derived(brep, name, &[self, other]))
             .collect()
     }
 }

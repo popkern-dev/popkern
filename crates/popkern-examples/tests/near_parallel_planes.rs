@@ -20,7 +20,7 @@ use popkern_core::geometry::{Point3, Transform3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -29,7 +29,7 @@ fn slab(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("slab")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("slab")
 }
 
 /// The cube `[-5, 5]² × [-10, 0]` cut by the half-space above
@@ -48,14 +48,12 @@ fn wedge(slope: f64) -> Result<BRep, popkern_bool::BoolError> {
         slab((-20.0, -20.0, 0.0), (20.0, 20.0, 20.0), tol)
             .transform(&tilt)
             .expect("tilted"),
-        tol,
         None,
     )
 }
 
 #[test]
 fn a_shallow_wedge_serves_its_volume() {
-    let tol = Tolerance::default();
     for slope in [1e-3, 1e-4, 1e-5] {
         let body = wedge(slope).unwrap_or_else(|e| panic!("{slope}: {e:?}"));
         assert!(
@@ -64,7 +62,7 @@ fn a_shallow_wedge_serves_its_volume() {
             body.validate_all()
         );
         assert_eq!(body.faces.len(), 5, "{slope}");
-        let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+        let v = popkern_measure::body_volume(&body).expect("volume");
         let want = 125.0 * slope;
         assert!(
             (v - want).abs() < 1e-9 * want,
@@ -78,7 +76,7 @@ fn a_shallow_wedge_serves_its_volume() {
 #[test]
 fn a_wedge_a_millionth_steep_never_serves_empty() {
     if let Ok(body) = wedge(1e-6) {
-        let v = popkern_measure::body_volume(&body, &Tolerance::default()).expect("volume");
+        let v = popkern_measure::body_volume(&body).expect("volume");
         assert!(
             body.faces.len() >= 5 && (v - 1.25e-4).abs() < 1e-9,
             "served {} faces, volume {v}",
@@ -101,12 +99,11 @@ fn a_cube_united_with_itself_turned_a_hair() {
         BoolOperation::Union,
         cube(),
         cube().transform(&turn).expect("turned"),
-        tol,
         None,
     )
     .expect("serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+    let v = popkern_measure::body_volume(&body).expect("volume");
     let want = 1_000.008_726_493_952_7;
     assert!((v - want).abs() < 1e-9 * want, "volume {v} for {want}");
 }
@@ -115,7 +112,7 @@ fn a_cube_united_with_itself_turned_a_hair() {
 /// rises from the box's top edge by `rise` over its 10, the scene
 /// turned by `place`.
 fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::BoolError> {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let quad = |x0: f64, x1: f64, z0: f64, z1: f64| {
         vec![
             Point3::new(x0, 0.0, z0),
@@ -125,7 +122,7 @@ fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::Bo
         ]
     };
     let solid = |bottom: Vec<Point3>, top: Vec<Point3>| {
-        BRep::polygon_frustum(&bottom, &top, tol)
+        BRep::polygon_frustum(&bottom, &top)
             .and_then(|b| b.transform(place))
             .expect("solid")
     };
@@ -134,7 +131,7 @@ fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::Bo
         quad(10.0, 20.0, 0.0, 0.0),
         quad(10.0, 20.0, 1.0, 1.0 + rise),
     );
-    boolean(BoolOperation::Union, a, b, tol, None)
+    boolean(BoolOperation::Union, a, b, None)
 }
 
 /// Two tops meeting at a crease too shallow for the surface comparison
@@ -157,7 +154,7 @@ fn a_shallow_crease_keeps_both_faces() {
                 body.validate_all()
             );
             assert_eq!(body.faces.len(), faces, "rise {rise}");
-            let v = popkern_measure::body_volume(&body, &tol).expect("volume");
+            let v = popkern_measure::body_volume(&body).expect("volume");
             let want = 200.0 + 50.0 * rise;
             // Exact but for a merged top: within the tolerance times
             // its area.

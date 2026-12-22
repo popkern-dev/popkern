@@ -91,7 +91,7 @@ mod tests {
 
     #[test]
     fn parameterization_quality_on_valid_cube() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let tol = Tolerance::default();
         let mut report = HealingReport::new();
         check_parameterization_quality(&brep, &tol, &mut report);
@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn parameterization_quality_on_empty_brep() {
-        let brep = BRep::new(Tolerance::default());
+        let brep = BRep::new();
         let tol = Tolerance::default();
         let mut report = HealingReport::new();
         check_parameterization_quality(&brep, &tol, &mut report);

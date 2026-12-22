@@ -3,7 +3,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_history::*;
 use popkern_sketch::{AnalyticProfile, ProfileShape, Sketch};
@@ -118,7 +117,7 @@ pub fn analytic_circle(cx: f64, cy: f64, r: f64) -> SketchPayload {
 }
 
 pub fn served(tree: &mut FeatureTree) -> BRep {
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert!(
         result.report.failures().next().is_none(),
         "{:?}",

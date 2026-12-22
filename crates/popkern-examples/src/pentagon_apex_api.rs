@@ -13,13 +13,9 @@ use popkern_part::dressup::Continuity;
 use popkern_part::prelude::*;
 
 fn blended(continuity: Continuity) -> Result<Part, PartError> {
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, Tolerance::default())
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2)
         .map_err(|e| PartError::NotApplicable(format!("pyramid constructor: {e}")))?;
-    let part = Part::from_brep(
-        pyramid,
-        Tolerance::default(),
-        "pentagonal pyramid r=1 h=1.2",
-    )?;
+    let part = Part::from_brep(pyramid, "pentagonal pyramid r=1 h=1.2")?;
 
     // The five slant edges meet at the apex; they are the straight
     // edges that leave the base plane. Radius 0.16 is the PK-097

@@ -38,7 +38,7 @@ m"#
     let part = model.to_part().expect("part");
     let brep = part.brep();
     assert!(brep.validate().is_ok());
-    popkern_measure::body_volume(brep, &brep.tolerance).expect("volume")
+    popkern_measure::body_volume(brep).expect("volume")
 }
 
 #[test]

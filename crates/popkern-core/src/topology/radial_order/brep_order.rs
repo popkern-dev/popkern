@@ -118,7 +118,7 @@ impl<'a> EdgeFins<'a> {
             against,
             reach: e
                 .tolerance
-                .unwrap_or(brep.tolerance.linear())
+                .unwrap_or(Tolerance::default().linear())
                 .max(1e-9 * crate::tuned_scale())
                 * 1e3,
         };

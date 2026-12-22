@@ -62,9 +62,9 @@ fn cos_circle(center_3d: Point3, center_uv: Point3, radius: f64) -> CurveOnSurfa
 fn clip_uv_space_circle_inside_both_faces_passes_through() {
     // Both faces are unit cubes with pcurves — circle at (0.5, 0.5) with
     // r=0.1 is entirely inside the [0,1] UV domain of both faces.
-    let cube_a = BRep::unit_cube(tol()).expect("cube_a");
+    let cube_a = BRep::unit_cube().expect("cube_a");
     let face_a = cube_a.faces.keys().next().expect("face_a");
-    let cube_b = BRep::unit_cube(tol()).expect("cube_b");
+    let cube_b = BRep::unit_cube().expect("cube_b");
     let face_b = cube_b.faces.keys().next().expect("face_b");
 
     let curve = cos_circle(Point3::new(0.5, 0.5, 0.0), Point3::new(0.5, 0.5, 0.0), 0.1);
@@ -83,9 +83,9 @@ fn clip_uv_space_circle_inside_both_faces_passes_through() {
 #[test]
 fn clip_uv_space_circle_outside_face_returns_none() {
     // Circle at (5.0, 5.0) with r=0.1 — far outside the [0,1] UV domain.
-    let cube_a = BRep::unit_cube(tol()).expect("cube_a");
+    let cube_a = BRep::unit_cube().expect("cube_a");
     let face_a = cube_a.faces.keys().next().expect("face_a");
-    let cube_b = BRep::unit_cube(tol()).expect("cube_b");
+    let cube_b = BRep::unit_cube().expect("cube_b");
     let face_b = cube_b.faces.keys().next().expect("face_b");
 
     let curve = CurveOnSurface {
@@ -105,9 +105,9 @@ fn clip_uv_space_circle_outside_face_returns_none() {
 #[test]
 fn clip_uv_space_non_closed_outside_returns_none() {
     // Non-closed circle far outside the face UV domain — 0 crossings => None.
-    let cube_a = BRep::unit_cube(tol()).expect("cube_a");
+    let cube_a = BRep::unit_cube().expect("cube_a");
     let face_a = cube_a.faces.keys().next().expect("face_a");
-    let cube_b = BRep::unit_cube(tol()).expect("cube_b");
+    let cube_b = BRep::unit_cube().expect("cube_b");
     let face_b = cube_b.faces.keys().next().expect("face_b");
 
     let curve = CurveOnSurface {
@@ -127,7 +127,7 @@ fn clip_uv_space_non_closed_outside_returns_none() {
 #[test]
 fn clip_uv_space_no_pcurves_falls_back_to_unclipped() {
     // Build faces without pcurves (manual Euler ops).
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs_a = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_a");
     let mev1 = brep_a
         .mev_at_vertex(mvfs_a.vertex, mvfs_a.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -142,7 +142,7 @@ fn clip_uv_space_no_pcurves_falls_back_to_unclipped() {
         .mef(mev3.half_edge_twin, mev1.half_edge)
         .expect("mef_a");
 
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs_b = brep_b.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs_b");
     let mev4 = brep_b
         .mev_at_vertex(mvfs_b.vertex, mvfs_b.loop_, Point3::new(1.0, 0.0, 0.0))

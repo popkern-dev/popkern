@@ -4,6 +4,7 @@
 //! with 3D-to-UV projection fallback. These polylines are used by later tasks
 //! for triangle classification and clipping.
 
+use popkern_core::tolerance::Tolerance;
 // Items are pub(crate) for use by the trim pipeline modules.
 
 use crate::trim_apex_lift::{lift_through_apex, signed_area};
@@ -58,8 +59,9 @@ pub(crate) fn build_trim_loops_with_samples(
     let mut result = Vec::new();
     // Which loop samples lie at an apex (a row collapsing u), from the
     // chart service in space at the body's tolerance.
-    let descriptor = popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance);
-    let reach = brep.tolerance.linear();
+    let descriptor =
+        popkern_core::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
+    let reach = Tolerance::default().linear();
     let at_apex = |p: &Point3| {
         popkern_core::geometry::chart::ops::singular_point_near(&descriptor, p, reach).is_some_and(
             |(row, collapses_u)| {

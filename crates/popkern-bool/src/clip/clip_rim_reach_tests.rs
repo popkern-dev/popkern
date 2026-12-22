@@ -140,15 +140,14 @@ fn the_crossing_searches_keep_their_verdicts() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         4.0,
-        tol,
     )
     .expect("plate");
-    let window = BRep::cylinder(3.0, 6.0, tol)
+    let window = BRep::cylinder(3.0, 6.0)
         .expect("window")
         .transform(&Transform3::translation(4.0, 4.0, -1.0))
         .expect("through");
     let plate =
-        crate::boolean(crate::BoolOperation::Subtraction, plate, window, tol, None).expect("cut");
+        crate::boolean(crate::BoolOperation::Subtraction, plate, window, None).expect("cut");
     let (top, origin, u_axis, v_axis) = plate
         .faces
         .iter()

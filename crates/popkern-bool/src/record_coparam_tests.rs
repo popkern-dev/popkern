@@ -35,17 +35,17 @@ fn record_uv_curves_follow_their_3d_curve_at_every_fraction() {
     ];
     for r in &generic {
         // A sphere drilled through, and a cone standing on a cylinder.
-        let ball = turned(BRep::sphere(0.5, tol).expect("sphere"), r);
-        let bore = BRep::cylinder(0.2, 2.0, tol)
+        let ball = turned(BRep::sphere(0.5).expect("sphere"), r);
+        let bore = BRep::cylinder(0.2, 2.0)
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
             .expect("bore");
         let bore = turned(bore, r);
         let w = worst_misfit(&ball, &bore);
         assert!(w <= gate, "drilled sphere {r:?}: {w:.3e}");
-        let cone = BRep::cone(0.6, 1.0, tol)
+        let cone = BRep::cone(0.6, 1.0)
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.3)))
             .expect("cone");
-        let rod = BRep::cylinder(0.4, 2.0, tol)
+        let rod = BRep::cylinder(0.4, 2.0)
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
             .expect("rod");
         let w = worst_misfit(&turned(cone, r), &turned(rod, r));

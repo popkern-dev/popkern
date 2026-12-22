@@ -27,23 +27,23 @@ use popkern_measure::{body_volume, face_area};
 /// Union, difference and common volumes of the unit sphere and a rod
 /// of `radius` along z offset by `distance` at `turn` about the axis.
 fn volumes(radius: f64, distance: f64, turn: f64) -> [f64; 3] {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let ops = [
         BoolOperation::Union,
         BoolOperation::Subtraction,
         BoolOperation::Intersection,
     ];
     ops.map(|op| {
-        let sphere = BRep::sphere(1.0, tol).expect("sphere");
-        let rod = BRep::cylinder(radius, 3.0, tol)
+        let sphere = BRep::sphere(1.0).expect("sphere");
+        let rod = BRep::cylinder(radius, 3.0)
             .and_then(|c| c.transform(&Transform3::translation(distance, 0.0, -1.5)))
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
         let at = format!("r {radius} at {distance} turn {turn:.2} {op:?}");
-        let body = boolean(op, sphere, rod, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+        let body = boolean(op, sphere, rod, None).unwrap_or_else(|e| panic!("{at}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{at}: invalid: {e:?}"));
-        body_volume(&body, &tol).unwrap_or_else(|e| panic!("{at}: {e}"))
+        body_volume(&body).unwrap_or_else(|e| panic!("{at}: {e}"))
     })
 }
 
@@ -78,7 +78,6 @@ fn invariant_over_turns(radius: f64, distance: f64, turns: &[f64]) {
 /// wall in union, wall in difference, wall in common]`.
 fn areas(radius: f64, distance: f64, turn: f64) -> [f64; 6] {
     use popkern_core::geometry::surface::SurfaceGeometry;
-    let tol = Tolerance::default();
     let mut out = [0.0; 6];
     let ops = [
         BoolOperation::Union,
@@ -86,13 +85,13 @@ fn areas(radius: f64, distance: f64, turn: f64) -> [f64; 6] {
         BoolOperation::Intersection,
     ];
     for (k, op) in ops.into_iter().enumerate() {
-        let sphere = BRep::sphere(1.0, tol).expect("sphere");
-        let rod = BRep::cylinder(radius, 3.0, tol)
+        let sphere = BRep::sphere(1.0).expect("sphere");
+        let rod = BRep::cylinder(radius, 3.0)
             .and_then(|c| c.transform(&Transform3::translation(distance, 0.0, -1.5)))
             .and_then(|c| c.transform(&Transform3::rotation_z(turn)))
             .expect("rod");
         let at = format!("r {radius} at {distance} turn {turn:.2} {op:?}");
-        let body = boolean(op, sphere, rod, tol, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+        let body = boolean(op, sphere, rod, None).unwrap_or_else(|e| panic!("{at}: {e}"));
         body.validate()
             .unwrap_or_else(|e| panic!("{at}: invalid: {e:?}"));
         for (fh, f) in &body.faces {
@@ -101,7 +100,7 @@ fn areas(radius: f64, distance: f64, turn: f64) -> [f64; 6] {
                 Some(SurfaceGeometry::Cylinder { .. }) => 3 + k,
                 _ => continue,
             };
-            out[slot] += face_area(&body, fh, &tol).unwrap_or_else(|e| panic!("{at}: {e}"));
+            out[slot] += face_area(&body, fh).unwrap_or_else(|e| panic!("{at}: {e}"));
         }
     }
     out
@@ -148,20 +147,19 @@ fn a_rod_whose_wall_passes_beside_the_poles_keeps_its_areas_at_every_turn() {
 /// pole overlap (PK-1060), 5.4e-4 here.
 #[test]
 fn a_rod_beside_the_poles_measures_its_common_volume() {
-    let tol = Tolerance::default();
-    let sphere = BRep::sphere(1.0, tol).expect("sphere");
-    let rod = BRep::cylinder(0.6, 3.0, tol)
+    let sphere = BRep::sphere(1.0).expect("sphere");
+    let rod = BRep::cylinder(0.6, 3.0)
         .and_then(|c| c.transform(&Transform3::translation(0.595, 0.0, -1.5)))
         .expect("rod");
-    let common = boolean(BoolOperation::Intersection, sphere, rod, tol, None).expect("common");
-    let volume = body_volume(&common, &tol).expect("volume");
+    let common = boolean(BoolOperation::Intersection, sphere, rod, None).expect("common");
+    let volume = body_volume(&common).expect("volume");
     assert!((volume - 1.401867).abs() < 1e-3, "{volume}");
     // The display mesh, body-wide and face by face, covers the sphere
     // face itself (it meshed 10.9 for 3.35 on its own: PK-1059).
     let options = popkern_mesh::TessellationOptions::default();
     let body_mesh = popkern_mesh::tessellate(&common, &options).expect("mesh");
     for (fh, _) in &common.faces {
-        let exact = face_area(&common, fh, &tol).expect("area");
+        let exact = face_area(&common, fh).expect("area");
         let own = popkern_mesh::tessellate_face(&common, fh, &options).expect("face mesh");
         let shared = body_mesh
             .face_meshes

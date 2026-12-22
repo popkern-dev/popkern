@@ -384,20 +384,15 @@ fn assert_watertight(a: &mut ScriptAssembly) -> Result<(), Box<EvalAltResult>> {
 /// only), as the report map (design §8.1); `among` (instance paths)
 /// limits the check to those occurrences and the ones below them.
 fn interference(a: &mut ScriptAssembly, options: Dynamic) -> Result<Dynamic, Box<EvalAltResult>> {
-    let options = crate::args::Options::parse(
-        "interference",
-        &options,
-        &["clearance", "tolerance", "among"],
-    )?;
+    let options =
+        crate::args::Options::parse("interference", &options, &["clearance", "contact", "among"])?;
     // Lengths in and out in the assembly's unit; the kernel works SI.
     let unit = a.length_unit();
     let mut check = popkern_assembly::InterferenceOptions::default();
     if let Some(c) = options.with("clearance", args::float)? {
         check.clearance = unit.to_si(c);
     }
-    check.tolerance = options
-        .with("tolerance", args::float)?
-        .map(|t| unit.to_si(t));
+    check.contact = options.with("contact", args::float)?.map(|t| unit.to_si(t));
     if let Some(paths) = options.with("among", |_, v: &Dynamic| {
         v.clone()
             .into_typed_array::<rhai::ImmutableString>()

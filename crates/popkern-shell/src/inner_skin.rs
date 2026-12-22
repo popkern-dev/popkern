@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn clone_preserves_topology_counts() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
         assert_eq!(inner.vertices.len(), 8);
         assert_eq!(inner.edges.len(), 12);
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn vertex_pairs_match() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
         for (&outer_vh, &inner_vh) in &skin_map.vertices {
             let outer_pos = outer.vertices[outer_vh].position;
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn remove_one_face_reduces_count() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
         assert_eq!(inner.faces.len(), 5);
@@ -169,14 +169,14 @@ mod tests {
 
     #[test]
     fn half_edge_map_has_correct_count() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (_, skin_map) = build_inner_skin(&outer, &[]).unwrap();
         assert_eq!(skin_map.half_edges.len(), outer.half_edges.len());
     }
 
     #[test]
     fn apply_offset_geometry_replaces_surfaces() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
 
         // Create fake offset surfaces (same as original for test).
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn apply_offset_geometry_uses_offset_surface() {
         use popkern_core::geometry::{Point3, Vec3};
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
 
         // Create offset surfaces that are distinct from the originals
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn apply_with_removed_faces_skips_missing() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
 
@@ -259,7 +259,7 @@ mod tests {
         use crate::types::ShellDirection;
         use crate::vertex_recompute::recompute_vertices;
 
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let classification = classify_faces(&brep, 0.1, &[], ShellDirection::Inward, &[]).unwrap();
         let offset_result = compute_offset_surfaces(&brep, &classification, true, &tol()).unwrap();
         let (mut inner, skin_map) = build_inner_skin(&brep, &[]).unwrap();

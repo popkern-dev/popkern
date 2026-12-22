@@ -6,15 +6,10 @@
 //! edges and fillet it again — that's blend-on-blend.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use popkern_blend::{BlendError, BlendFailure, FilletOptions, FilletRadius, FilletSpec};
 use popkern_blend::{fillet_edges, vertex_blend_3d};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Find a short cylinder-plane edge in `brep` where the two
 /// surfaces meet at a non-tangent dihedral angle. The long rim
@@ -71,14 +66,14 @@ fn find_cylinder_plane_edge(brep: &BRep) -> Option<popkern_core::topology::EdgeH
 #[test]
 fn blend_on_blend_fillet_torus_plane_edge() {
     // Step 1: produce a cube corner with cylinder strips.
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let corner = cube
         .vertices
         .iter()
         .find(|(_, v)| v.position.x == 0.0 && v.position.y == 0.0 && v.position.z == 0.0)
         .map(|(h, _)| h)
         .unwrap();
-    let blend1 = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default(), tol(), None)
+    let blend1 = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default(), None)
         .expect("first-pass vertex blend should succeed");
 
     // Step 2: find a cylinder-plane edge in the output.
@@ -90,7 +85,7 @@ fn blend_on_blend_fillet_torus_plane_edge() {
         edge: cp_edge,
         radius: FilletRadius::Constant(0.02),
     }];
-    match fillet_edges(&blend1.brep, &specs, &FilletOptions::default(), tol(), None) {
+    match fillet_edges(&blend1.brep, &specs, &FilletOptions::default(), None) {
         Ok(res) => {
             // PK-238 closed this class at the root, in three layers:
             // (1) strip faces commit with SHELL-HONEST orientation

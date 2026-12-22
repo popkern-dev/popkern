@@ -43,7 +43,7 @@ fn make_blend_boundary(vertex: VertexHandle) -> BlendBoundary {
 #[test]
 fn mitred_blend_two_fillets() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
 
     let boundary = make_blend_boundary(vertex);
@@ -74,7 +74,7 @@ fn mitred_blend_two_fillets() {
 #[test]
 fn smooth_blend_two_fillets() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
 
     // Build boundary with points on a sphere of radius 0.1.
@@ -123,7 +123,7 @@ fn smooth_blend_two_fillets() {
 #[test]
 fn blend_surface_empty_boundary() {
     let tol = test_tolerance();
-    let brep = BRep::unit_cube(tol).expect("cube should build");
+    let brep = BRep::unit_cube().expect("cube should build");
     let vertex = brep.vertices.keys().next().expect("cube has vertices");
 
     let boundary = BlendBoundary {

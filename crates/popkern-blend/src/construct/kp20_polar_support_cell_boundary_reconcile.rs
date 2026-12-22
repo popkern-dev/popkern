@@ -3,6 +3,7 @@
 use popkern_core::error::CoreError;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveOnEdge;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 use crate::construct::kp20_polar_expanded_support_binding::Kp20ExpandedSupportSurfaceSlot;
@@ -345,7 +346,7 @@ fn reauthor_edge_curve_from_topology_vertices(
     let twin = brep.half_edges[canonical].require_mate()?;
     let start = brep.vertices[brep.half_edges[canonical].origin].position;
     let end = brep.vertices[brep.half_edges[twin].origin].position;
-    let tolerance = brep.tolerance.linear().max(1.0e-12);
+    let tolerance = Tolerance::default().linear().max(1.0e-12);
     let Some(curve) = CurveOnEdge::line_segment(start, end, tolerance) else {
         return Err(CoreError::PreconditionFailed(
             "kp20 support-cell boundary reconciliation found degenerate shared edge".into(),

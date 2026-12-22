@@ -1,4 +1,3 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::step_validation::{
     StepRoundTripValidationOptions, export_and_validate_breps, inspect_brep_for_step,
@@ -6,7 +5,7 @@ use popkern_examples::step_validation::{
 
 #[test]
 fn shared_step_validation_accepts_non_pns_cube_body() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let (_bytes, report) = export_and_validate_breps(
         "unit_cube",
         &[cube],
@@ -24,7 +23,7 @@ fn shared_step_validation_accepts_non_pns_cube_body() {
 
     let preflight = inspect_brep_for_step(
         0,
-        &BRep::unit_cube(Tolerance::default()).unwrap(),
+        &BRep::unit_cube().unwrap(),
         &StepRoundTripValidationOptions::default(),
     );
     assert_eq!(preflight.pcurve_blockers, 0);

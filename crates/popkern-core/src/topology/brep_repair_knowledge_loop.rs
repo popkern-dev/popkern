@@ -137,7 +137,7 @@ pub enum BrepLoopKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn loop_fact_label_contains_compact_fields() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has face");
         let loop_handle = brep.faces[face].outer_loop;
         let half_edge = brep.loops[loop_handle].half_edge;

@@ -193,6 +193,7 @@ fn invalid_category(e: &ValidationError) -> DefectCategory {
         | V::PcurveDeviation { .. }
         | V::CanonicalBackward { .. }
         | V::CurveWindowOutsideSpan { .. }
+        | V::OutsideSizeBox { .. }
         | V::CurveSurfaceDeviation { .. }
         | V::SelfIntersection { .. }
         | V::RegionSense { .. }
@@ -204,7 +205,8 @@ fn invalid_category(e: &ValidationError) -> DefectCategory {
 fn invalid_entities(e: &ValidationError) -> Vec<EntityRef> {
     use ValidationError as V;
     match e {
-        V::EulerPoincare { .. }
+        V::OutsideSizeBox { .. }
+        | V::EulerPoincare { .. }
         | V::DanglingReference { .. }
         | V::RegionSense { .. }
         | V::RegionStructure { .. }

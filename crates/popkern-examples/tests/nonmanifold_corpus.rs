@@ -47,8 +47,7 @@ fn judge(outcome: &Result<BRep, BoolError>, expect: Expect, scale3: f64) -> Resu
                     body.back_shell_count()
                 ));
             }
-            let v = popkern_measure::body_volume(body, &Tolerance::default())
-                .map_err(|e| format!("volume: {e}"))?;
+            let v = popkern_measure::body_volume(body).map_err(|e| format!("volume: {e}"))?;
             let want = volume * scale3;
             if (v - want).abs() > 1.0e-6 * want.max(1e-300) * 10.0 {
                 return Err(format!("volume {v}, expected {want}"));
@@ -74,9 +73,9 @@ fn nonmanifold_corpus() {
     for (pname, place, scale3) in placements() {
         let tol = Tolerance::default();
         for case in cases() {
-            let a = build(case.a, &place, tol);
-            let b = build(case.b, &place, tol);
-            let outcome = boolean(case.op, a, b, tol, None);
+            let a = build(case.a, &place);
+            let b = build(case.b, &place);
+            let outcome = boolean(case.op, a, b, None);
             let verdict = judge(&outcome, case.expect, scale3);
             if verdict.is_err() {
                 failures += 1;
@@ -99,9 +98,9 @@ fn nonmanifold_corpus() {
 /// The inclusion-exclusion identity holds wherever ∪ and ∩ both serve.
 #[test]
 fn union_and_intersection_volumes_add_up() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let id = Transform3::identity();
-    let vol = |b: &BRep| popkern_measure::body_volume(b, &tol).expect("volume");
+    let vol = |b: &BRep| popkern_measure::body_volume(b).expect("volume");
     let pairs = [
         (
             Shape::Cube((0.0, 0.0, 0.0), 1.0),
@@ -117,20 +116,12 @@ fn union_and_intersection_volumes_add_up() {
         ),
     ];
     for (a, b) in pairs {
-        let (va, vb) = (vol(&build(a, &id, tol)), vol(&build(b, &id, tol)));
-        let u = boolean(
-            BoolOperation::Union,
-            build(a, &id, tol),
-            build(b, &id, tol),
-            tol,
-            None,
-        )
-        .expect("union");
+        let (va, vb) = (vol(&build(a, &id)), vol(&build(b, &id)));
+        let u = boolean(BoolOperation::Union, build(a, &id), build(b, &id), None).expect("union");
         let i = boolean(
             BoolOperation::Intersection,
-            build(a, &id, tol),
-            build(b, &id, tol),
-            tol,
+            build(a, &id),
+            build(b, &id),
             None,
         )
         .expect("intersection");

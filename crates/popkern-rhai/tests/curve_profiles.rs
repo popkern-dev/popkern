@@ -10,7 +10,7 @@ fn volume(model: &mut popkern_script::Model) -> f64 {
         .to_parts_all()
         .expect("parts")
         .iter()
-        .map(|p| popkern_measure::body_volume(p.brep(), &p.brep().tolerance).expect("volume"))
+        .map(|p| popkern_measure::body_volume(p.brep()).expect("volume"))
         .sum()
 }
 
@@ -133,7 +133,7 @@ fn area(body: &str) -> f64 {
         .to_parts_all()
         .expect("parts")
         .iter()
-        .map(|p| popkern_measure::body_surface_area(p.brep(), &p.brep().tolerance).expect("area"))
+        .map(|p| popkern_measure::body_surface_area(p.brep()).expect("area"))
         .sum()
 }
 

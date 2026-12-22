@@ -20,7 +20,7 @@ use popkern_core::geometry::{Point3, Transform3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
-fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(lo.0, lo.1, z),
@@ -29,7 +29,7 @@ fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(lo.0, hi.1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2), tol).expect("block")
+    BRep::polygon_frustum(&rect(lo.2), &rect(hi.2)).expect("block")
 }
 
 fn options(non_manifold: NonManifoldPolicy) -> BoolOptions {
@@ -46,12 +46,11 @@ fn operands() -> (BRep, BRep) {
         BoolOperation::Union,
         base,
         step,
-        tol,
         None,
         &BoolOptions::default(),
     )
     .expect("the stepped block");
-    let rod = BRep::cylinder(1.0, 8.0, tol)
+    let rod = BRep::cylinder(1.0, 8.0)
         .and_then(|r| r.transform(&Transform3::rotation_y(0.5 * PI)))
         .and_then(|r| r.transform(&Transform3::translation(-4.0, 0.0, 1.0)))
         .expect("the rod");
@@ -59,7 +58,7 @@ fn operands() -> (BRep, BRep) {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &body.tolerance).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 /// The union under the declining policy: `Ok` when it declines with
@@ -69,7 +68,6 @@ fn union_declines_on_the_line(stepped: &BRep, rod: &BRep) -> Result<(), String> 
         BoolOperation::Union,
         stepped.clone(),
         rod.clone(),
-        Tolerance::default(),
         None,
         &options(NonManifoldPolicy::Decline),
     );
@@ -92,7 +90,7 @@ fn union_declines_on_the_line(stepped: &BRep, rod: &BRep) -> Result<(), String> 
 #[test]
 fn the_union_touches_itself_along_the_tangent_line() {
     let (stepped, rod) = operands();
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     if let Err(why) = union_declines_on_the_line(&stepped, &rod) {
         panic!("{why}");
     }
@@ -100,7 +98,6 @@ fn the_union_touches_itself_along_the_tangent_line() {
         BoolOperation::Union,
         stepped,
         rod,
-        tol,
         None,
         &options(NonManifoldPolicy::General),
     )
@@ -132,7 +129,7 @@ fn the_line_left_in_the_arrangement_serves_the_touching_union() {
 #[test]
 fn one_side_kept_touches_nowhere() {
     let (stepped, rod) = operands();
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let cases = [
         (BoolOperation::Intersection, false, 2.0 * PI),
         (BoolOperation::Subtraction, false, 290.0 - 2.0 * PI),
@@ -149,7 +146,7 @@ fn one_side_kept_touches_nowhere() {
             } else {
                 (stepped.clone(), rod.clone())
             };
-            let body = boolean_with_options(op, x, y, tol, None, &options(policy))
+            let body = boolean_with_options(op, x, y, None, &options(policy))
                 .unwrap_or_else(|e| panic!("{op:?} {swap} {policy:?}: {e}"));
             assert_eq!(
                 body.body_kind(),
@@ -174,12 +171,11 @@ fn one_side_kept_touches_nowhere() {
 fn the_nary_union_reads_the_tangent_line_too() {
     use popkern_bool::{SetExpr, nary_boolean};
     let (stepped, rod) = operands();
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let union = SetExpr::body(0).or(SetExpr::body(1));
     match nary_boolean(
         &[&stepped, &rod],
         &union,
-        tol,
         &options(NonManifoldPolicy::Decline),
     ) {
         Err(BoolError::NonManifoldResult { contacts }) => assert!(!contacts.is_empty()),
@@ -191,7 +187,6 @@ fn the_nary_union_reads_the_tangent_line_too() {
     let general = nary_boolean(
         &[&stepped, &rod],
         &union,
-        tol,
         &options(NonManifoldPolicy::General),
     )
     .expect("the general union serves");
@@ -203,7 +198,6 @@ fn the_nary_union_reads_the_tangent_line_too() {
     let common = nary_boolean(
         &[&stepped, &rod],
         &SetExpr::body(0).and(SetExpr::body(1)),
-        tol,
         &options(NonManifoldPolicy::Decline),
     )
     .expect("the common serves");

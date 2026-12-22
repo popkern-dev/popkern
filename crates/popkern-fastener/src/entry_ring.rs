@@ -36,6 +36,7 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
 
@@ -101,7 +102,7 @@ pub(crate) fn probe_entry(
         return EntryProbe::perpendicular();
     };
     let band = ENTRY_PIERCE_BAND * headroom;
-    let tie = body.tolerance.linear();
+    let tie = Tolerance::default().linear();
     // (|pierce parameter|, tilt tangent) of the best candidate so far.
     let mut best: Option<(f64, f64)> = None;
     for (_, face) in body.faces.iter() {

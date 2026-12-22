@@ -76,8 +76,8 @@ pub enum CorpusError {
     Fillet(String),
 }
 
-fn part(brep: BRep, tol: Tolerance, label: &str) -> Result<Part, CorpusError> {
-    Ok(Part::from_brep(brep, tol, label)?)
+fn part(brep: BRep, label: &str) -> Result<Part, CorpusError> {
+    Ok(Part::from_brep(brep, label)?)
 }
 
 /// Count the faces of `brep` per surface kind, sorted by kind name —
@@ -105,9 +105,9 @@ pub fn surface_census(brep: &BRep) -> Vec<(&'static str, usize)> {
 /// edge strips and corner caps promoted to exact sphere octants
 /// (corner-sphere promotion), so the body IS the rounded cube and its
 /// closed forms are exact up to tessellation error.
-pub fn filleted_cube(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn filleted_cube(_tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
     let rf = 0.1;
-    let base = BRep::unit_cube(tol)?;
+    let base = BRep::unit_cube()?;
     let specs: Vec<FilletSpec> = base
         .edges
         .keys()
@@ -116,7 +116,7 @@ pub fn filleted_cube(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
             radius: FilletRadius::Constant(rf),
         })
         .collect();
-    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default(), tol, None)
+    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default(), None)
         .map_err(|e| CorpusError::Fillet(format!("{e:?}")))?;
     // Rounded-cube closed forms with core side c = 1 − 2·rf:
     // V = c³ + 6c²·rf + 3πc·rf² + (4π/3)rf³, A = 6c² + 6πc·rf + 4πrf²,
@@ -153,26 +153,25 @@ pub fn filleted_cube(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// Block `2×1×0.5` with a through-bore (r = 0.2) and a 45° countersink
 /// meeting the bore at `z = 0.4`. Exercises holes, coaxial
 /// cylinder×cone junctions, and inner loops.
-pub fn bracket_bore_countersink(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn bracket_bore_countersink() -> Result<CorpusFixture, CorpusError> {
     let profile = [
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(2.0, 0.0, 0.0),
         Point3::new(2.0, 1.0, 0.0),
         Point3::new(0.0, 1.0, 0.0),
     ];
-    let block = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.5, tol)?;
+    let block = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.5)?;
     // Bore cutter overshoots both faces (transversal intersections).
-    let bore =
-        BRep::cylinder(0.2, 0.7, tol)?.transform(&Transform3::translation(0.5, 0.5, -0.1))?;
+    let bore = BRep::cylinder(0.2, 0.7)?.transform(&Transform3::translation(0.5, 0.5, -0.1))?;
     // Countersink cutter: cone(0.35, 0.35) flipped apex-down, apex at
     // (0.5, 0.5, 0.2); its 45° flank crosses the bore wall at z = 0.4
     // and the top face plane (z = 0.5) at radius 0.3.
-    let sink = BRep::cone(0.35, 0.35, tol)?
+    let sink = BRep::cone(0.35, 0.35)?
         .transform(&Transform3::rotation_x(PI))?
         .transform(&Transform3::translation(0.5, 0.5, 0.55))?;
-    let result = part(block, tol, "bracket block")?
-        .subtract(&part(bore, tol, "bore cutter")?)?
-        .subtract(&part(sink, tol, "countersink cutter")?)?;
+    let result = part(block, "bracket block")?
+        .subtract(&part(bore, "bore cutter")?)?
+        .subtract(&part(sink, "countersink cutter")?)?;
     // Removed material: bore π·0.2²·0.5, countersink ring beyond the
     // bore between z = 0.4 and 0.5: π∫((z−0.2)² − 0.2²)dz.
     let bore_v = PI * 0.04 * 0.5;
@@ -197,7 +196,7 @@ pub fn bracket_bore_countersink(tol: Tolerance) -> Result<CorpusFixture, CorpusE
 
 /// L-section prism (concave edge along the inner corner) — the gap /
 /// mixed-corner fixture for outward offsets.
-pub fn l_bracket(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn l_bracket() -> Result<CorpusFixture, CorpusError> {
     let profile = [
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(1.5, 0.0, 0.0),
@@ -206,7 +205,7 @@ pub fn l_bracket(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
         Point3::new(0.4, 1.2, 0.0),
         Point3::new(0.0, 1.2, 0.0),
     ];
-    let brep = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.6, tol)?;
+    let brep = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.6)?;
     Ok(CorpusFixture {
         name: "l_bracket",
         brep,
@@ -225,7 +224,7 @@ pub fn l_bracket(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// Thin vertical rib (0.06 wide) standing on a base plate — the
 /// face-collapse fixture: inward offsets beyond 0.03 must collapse the
 /// rib, outward offsets must not weld its flanks.
-pub fn thin_rib(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn thin_rib() -> Result<CorpusFixture, CorpusError> {
     let plate = BRep::prism(
         &[
             Point3::new(0.0, 0.0, 0.0),
@@ -235,7 +234,6 @@ pub fn thin_rib(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         0.2,
-        tol,
     )?;
     let rib = BRep::prism(
         &[
@@ -246,9 +244,8 @@ pub fn thin_rib(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         0.5,
-        tol,
     )?;
-    let result = part(plate, tol, "rib base plate")?.union(&part(rib, tol, "rib")?)?;
+    let result = part(plate, "rib base plate")?.union(&part(rib, "rib")?)?;
     Ok(CorpusFixture {
         name: "thin_rib",
         brep: result.brep().clone(),
@@ -270,7 +267,7 @@ pub fn thin_rib(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// center control point raised) — the certified-approximation fixture.
 /// The patch boundary rows stay straight, so the plate's original
 /// edges lie on the grafted surface exactly.
-pub fn wavy_plate(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn wavy_plate() -> Result<CorpusFixture, CorpusError> {
     let (t, h) = (0.3, 0.25);
     let mut brep = BRep::prism(
         &[
@@ -281,7 +278,6 @@ pub fn wavy_plate(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         t,
-        tol,
     )?;
     let handles: Vec<_> = brep.faces.keys().collect();
     let top = handles
@@ -341,9 +337,9 @@ pub fn wavy_plate(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// Torus with a narrow center hole (major 0.6, minor 0.45, hole radius
 /// 0.15): outward offsets ≥ 0.15 self-intersect globally at the hole —
 /// the global-SI fixture. Tube-formula constants hold below the reach.
-pub fn torus_lens(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn torus_lens() -> Result<CorpusFixture, CorpusError> {
     let (major, minor) = (0.6, 0.45);
-    let brep = BRep::torus(major, minor, tol)?;
+    let brep = BRep::torus(major, minor)?;
     Ok(CorpusFixture {
         name: "torus_lens",
         brep,
@@ -372,19 +368,17 @@ pub fn torus_lens(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// `r = 0.5 + sqrt(d² − 0.05²)`. Rotational symmetry keeps every
 /// self-intersection curve closed (no curve-endpoint termination on
 /// corner faces), so the fixture isolates the trim/re-close mechanism.
-pub fn grooved_cylinder(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn grooved_cylinder() -> Result<CorpusFixture, CorpusError> {
     // Stacked coaxial unions (coincident-cap booleans): band + core +
     // band. The subtractive construction (cylinder minus tube) trips
     // PK-341 — the boolean drops the island-split annular groove walls
     // and serves a non-closed body — so the fixture builds additively.
-    let bottom = BRep::cylinder(0.5, 0.45, tol)?;
-    let core =
-        BRep::cylinder(0.3, 0.1, tol)?.transform(&Transform3::translation(0.0, 0.0, 0.45))?;
-    let top =
-        BRep::cylinder(0.5, 0.45, tol)?.transform(&Transform3::translation(0.0, 0.0, 0.55))?;
-    let result = part(bottom, tol, "grooved cylinder lower band")?
-        .union(&part(core, tol, "groove core")?)?
-        .union(&part(top, tol, "grooved cylinder upper band")?)?;
+    let bottom = BRep::cylinder(0.5, 0.45)?;
+    let core = BRep::cylinder(0.3, 0.1)?.transform(&Transform3::translation(0.0, 0.0, 0.45))?;
+    let top = BRep::cylinder(0.5, 0.45)?.transform(&Transform3::translation(0.0, 0.0, 0.55))?;
+    let result = part(bottom, "grooved cylinder lower band")?
+        .union(&part(core, "groove core")?)?
+        .union(&part(top, "grooved cylinder upper band")?)?;
     let brep = result.brep().clone();
     Ok(CorpusFixture {
         name: "grooved_cylinder",
@@ -410,8 +404,8 @@ pub fn grooved_cylinder(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 
 /// Open five-face box (one face removed, rim exposed) — the
 /// thicken-rims fixture. Not watertight by construction.
-pub fn open_sheet(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
-    let brep = BRep::open_box(tol)?;
+pub fn open_sheet() -> Result<CorpusFixture, CorpusError> {
+    let brep = BRep::open_box()?;
     Ok(CorpusFixture {
         name: "open_sheet",
         brep,
@@ -430,10 +424,10 @@ pub fn open_sheet(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 /// z 1.1): one transversal junction circle at z = 1.1 − √0.07, the
 /// rod's top cap consumed inside the ball. Coaxial mixed analytic
 /// junction under union.
-pub fn sphere_capped_rod(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
-    let rod = BRep::cylinder(0.3, 1.2, tol)?;
-    let ball = BRep::sphere(0.4, tol)?.transform(&Transform3::translation(0.0, 0.0, 1.1))?;
-    let result = part(rod, tol, "rod")?.union(&part(ball, tol, "ball end")?)?;
+pub fn sphere_capped_rod() -> Result<CorpusFixture, CorpusError> {
+    let rod = BRep::cylinder(0.3, 1.2)?;
+    let ball = BRep::sphere(0.4)?.transform(&Transform3::translation(0.0, 0.0, 1.1))?;
+    let result = part(rod, "rod")?.union(&part(ball, "ball end")?)?;
     // Coaxial union: cylinder below the junction plane z₀ = 1.1 − √0.07
     // plus the spherical cap above it (cap height H = 0.4 + √0.07).
     let a = 0.07_f64.sqrt();
@@ -463,9 +457,9 @@ pub fn sphere_capped_rod(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
 }
 
 /// Hexagonal pyramid — the high-valence apex fixture (valence 6).
-pub fn high_valence_pyramid(tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
+pub fn high_valence_pyramid() -> Result<CorpusFixture, CorpusError> {
     let (n, r, h) = (6_usize, 1.0, 1.2);
-    let brep = BRep::n_gonal_pyramid(n, r, h, tol)?;
+    let brep = BRep::n_gonal_pyramid(n, r, h)?;
     // Regular n-gon of circumradius r: area = (n/2)r²·sin(2π/n).
     let base_area = 0.5 * n as f64 * r * r * (2.0 * PI / n as f64).sin();
     Ok(CorpusFixture {
@@ -487,14 +481,14 @@ pub fn high_valence_pyramid(tol: Tolerance) -> Result<CorpusFixture, CorpusError
 pub fn corpus(tol: Tolerance) -> Result<Vec<CorpusFixture>, CorpusError> {
     Ok(vec![
         filleted_cube(tol)?,
-        bracket_bore_countersink(tol)?,
-        l_bracket(tol)?,
-        thin_rib(tol)?,
-        wavy_plate(tol)?,
-        torus_lens(tol)?,
-        grooved_cylinder(tol)?,
-        open_sheet(tol)?,
-        sphere_capped_rod(tol)?,
-        high_valence_pyramid(tol)?,
+        bracket_bore_countersink()?,
+        l_bracket()?,
+        thin_rib()?,
+        wavy_plate()?,
+        torus_lens()?,
+        grooved_cylinder()?,
+        open_sheet()?,
+        sphere_capped_rod()?,
+        high_valence_pyramid()?,
     ])
 }

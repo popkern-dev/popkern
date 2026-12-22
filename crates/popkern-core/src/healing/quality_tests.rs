@@ -80,7 +80,7 @@ fn profile_tier_field_matches() {
 
 #[test]
 fn validate_against_profile_tier3_unit_cube_passes() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let profile = QualityProfile::from_tier(QualityTier::Tier3);
     let tol = Tolerance::default();
 
@@ -99,7 +99,7 @@ fn validate_against_profile_tier3_unit_cube_passes() {
 
 #[test]
 fn validate_against_profile_tier1_unit_cube_fails_normal_angle() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let profile = QualityProfile::from_tier(QualityTier::Tier1);
     let tol = Tolerance::default();
 
@@ -125,7 +125,7 @@ fn validate_against_profile_tier1_unit_cube_fails_normal_angle() {
 
 #[test]
 fn validate_against_profile_empty_brep() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let profile = QualityProfile::from_tier(QualityTier::Tier3);
     let tol = Tolerance::default();
 
@@ -138,7 +138,7 @@ fn validate_against_profile_empty_brep() {
 
 #[test]
 fn validate_against_profile_custom_profile() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let profile = QualityProfile {
         name: "Custom".into(),
@@ -160,7 +160,7 @@ fn validate_against_profile_custom_profile() {
 
 #[test]
 fn validate_against_profile_fails_on_tight_edge_length() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let profile = QualityProfile {
         min_edge_length: 100.0, // cube edges are length 1 -- will fail
@@ -180,7 +180,7 @@ fn validate_against_profile_fails_on_tight_edge_length() {
 
 #[test]
 fn validate_against_profile_fails_on_tight_gap() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let profile = QualityProfile {
         max_position_gap: 0.0, // exact match required
@@ -198,7 +198,7 @@ fn validate_against_profile_fails_on_tight_gap() {
 
 #[test]
 fn validate_against_profile_tier2_unit_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let profile = QualityProfile::from_tier(QualityTier::Tier2);
     let tol = Tolerance::default();
 

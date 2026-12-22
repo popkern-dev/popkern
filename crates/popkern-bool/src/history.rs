@@ -2,8 +2,8 @@
 //!
 //! [`BoolOperationRecord`] captures everything a higher-level
 //! application needs to undo, redo, or re-execute a boolean
-//! operation: the operands, the operation kind, the tolerance, the
-//! result, and the diagnostics. Applications managing a history
+//! operation: the operands, the operation kind, the result, and the
+//! diagnostics. Applications managing a history
 //! list store a `Vec<BoolOperationRecord>` and call the
 //! [`undo_state`](BoolOperationRecord::undo_state) /
 //! [`redo_state`](BoolOperationRecord::redo_state) accessors to
@@ -31,7 +31,6 @@
 //!     popkern_bool::BoolOperation::Union,
 //!     &cube_a,
 //!     &cube_b,
-//!     tolerance,
 //! )?;
 //!
 //! // The record is the application's history-list entry.
@@ -49,7 +48,6 @@
 //! let new_result = history.last().unwrap().re_execute()?;
 //! ```
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::error::{BoolError, BoolOperation, PhaseMetric};
@@ -74,8 +72,6 @@ pub struct BoolOperationRecord {
     pub input_a: BRep,
     /// Snapshot of the second operand at execution time.
     pub input_b: BRep,
-    /// The tolerance the operation ran with.
-    pub tolerance: Tolerance,
     /// The result solid produced by the operation.
     pub result: BRep,
     /// Per-phase timing and counter samples (§16 telemetry) — for
@@ -101,7 +97,7 @@ impl BoolOperationRecord {
     }
 
     /// Re-run the boolean operation deterministically using the
-    /// stored inputs and tolerance.
+    /// stored inputs.
     ///
     /// Useful when the application reloads a history list from
     /// disk and wants to verify that the cached `result` still
@@ -110,13 +106,7 @@ impl BoolOperationRecord {
     /// drifted out of sync with the rest of the model.
     pub fn re_execute(&self) -> Result<BRep, BoolError> {
         popkern_core::kept_report!({
-            crate::boolean(
-                self.op,
-                self.input_a.clone(),
-                self.input_b.clone(),
-                self.tolerance,
-                None,
-            )
+            crate::boolean(self.op, self.input_a.clone(), self.input_b.clone(), None)
         })
     }
 }
@@ -133,8 +123,8 @@ pub fn boolean_recorded(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-    tolerance: Tolerance,
 ) -> Result<BoolOperationRecord, BoolError> {
+    let tolerance = popkern_core::tolerance::Tolerance::default();
     let mut phase_metrics = Vec::new();
     let result =
         crate::operation::execute_boolean_with_metrics(op, a, b, &tolerance, &mut phase_metrics)?;
@@ -142,7 +132,6 @@ pub fn boolean_recorded(
         op,
         input_a: a.clone(),
         input_b: b.clone(),
-        tolerance,
         result,
         phase_metrics,
     })

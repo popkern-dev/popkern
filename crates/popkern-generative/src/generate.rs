@@ -5,35 +5,28 @@
 //! body (popkern live's display tessellation), its faces addressed by
 //! id, so the setup is built here rather than parsed: supports, loads
 //! and kept faces are BRep face handles the caller resolved from stable
-//! names. Lengths cross into the solver in millimetres (`mm_per_unit`)
+//! names. Lengths cross into the solver in millimetres (the
+//! adapter's crossing)
 //! and the body comes back in the design space's units.
 
 use std::ops::ControlFlow;
 
+use popkern_analysis::AnalysisError;
 use popkern_analysis::model::{FaceId, Provenance};
 use popkern_analysis::report::Warning;
 use popkern_analysis::setup::StructuralSetup;
 use popkern_analysis::structural::from_setup::solve_generative_setup_observed;
 use popkern_analysis::structural::generative::body::design_model;
 use popkern_analysis::structural::generative::{Design, Progress};
-use popkern_analysis::{AnalysisError, Degeneracy};
 use popkern_analysis_brep::{
-    FeatureTolerances, NamedModel, Resolution, model_from_breps_named, resolve_faces,
+    FeatureTolerances, MM_PER_KERNEL_UNIT, NamedModel, Resolution, analysis_tessellation,
+    model_from_breps_named, resolve_faces,
 };
-use popkern_core::geometry::Transform3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
-use popkern_mesh::TessellationOptions;
 
 use crate::facet::{FacetError, FacetOptions, FacetStats, facet};
 pub use crate::request::{GenerativeRequest, LoadGroup, SupportGroup};
-
-/// The grid's shift against the design space, in cells, for the
-/// fallback solve: far beyond the ulps PK-963 needs (a face an ulp off a
-/// plane), small enough that a face on a cell face stays within a
-/// thousandth of a cell (2 µm at 1.25 mm cells; a shift of a third of a
-/// cell left the bracket's mounting face up to half a cell off).
-const GRID_SHIFT: [f64; 3] = [1.37e-3, 1.13e-3, 1.71e-3];
 
 /// Why a generative design declined.
 #[derive(Debug, thiserror::Error)]
@@ -140,7 +133,7 @@ pub struct Prepared {
     pub resolution: Resolution,
 }
 
-/// Meshes `space` (in millimetres) and builds `request`'s setup on it.
+/// Meshes `space` in the solver's millimetres and builds `request`'s setup on it.
 ///
 /// # Errors
 ///
@@ -148,17 +141,9 @@ pub struct Prepared {
 /// cannot mesh, a face not on the design space.
 pub fn prepare(space: &BRep, request: &GenerativeRequest) -> Result<Prepared, GenerativeError> {
     request.check()?;
-    let mm = request.mm_per_unit;
-    let in_mm = if mm == 1.0 {
-        space.clone()
-    } else {
-        space
-            .transform(&Transform3::scale_uniform(mm))
-            .map_err(|e| GenerativeError::Model(e.to_string()))?
-    };
     let named = model_from_breps_named(
-        std::slice::from_ref(&in_mm),
-        &TessellationOptions::display(),
+        std::slice::from_ref(space),
+        &analysis_tessellation(),
         &FeatureTolerances::default(),
         Provenance::Popkern {
             document: "generative design space".into(),
@@ -196,11 +181,10 @@ pub(crate) struct Solved {
     pub history: Option<crate::history::DesignHistory>,
 }
 
-/// Optimises `prepared`, then facets the design's body in the design
-/// space's units (`mm_per_unit`, `tolerance`).
+/// Optimises `prepared`, then facets the design's body in the kernel's
+/// metres at `tolerance`.
 pub(crate) fn solve(
     prepared: &Prepared,
-    mm_per_unit: f64,
     tolerance: Tolerance,
     observer: &mut dyn FnMut(Progress<'_>) -> ControlFlow<()>,
 ) -> Result<(Solved, Design), GenerativeError> {
@@ -209,29 +193,9 @@ pub(crate) fn solve(
     let mut recorder = crate::history::Recorder::default();
     let mut recording = recorder.observing(observer);
     let observer = &mut recording;
-    // A design space whose facets sit an ulp off grid planes (round
-    // coordinates a boolean left a hair off) reads short in the solver's
-    // clipping and declines VolumeMismatch (PK-963). Recorded fallback:
-    // the same solve on a grid shifted a thousandth of a cell. The first
-    // grid stays the default: a part's faces on cell faces come out
-    // exact there, within the shift on the shifted one.
-    let (design, shifted) =
-        match solve_generative_setup_observed(model, &prepared.setup, faces, observer) {
-            Err(AnalysisError::DegenerateGeometry {
-                detail: Degeneracy::VolumeMismatch,
-                ..
-            }) => {
-                let mut setup = prepared.setup.clone();
-                let filter = setup.generative.as_ref().map_or(0.0, |g| g.filter_mm);
-                let h = setup.options.target_cell_size.unwrap_or(filter / 3.0);
-                setup.options.grid_shift = GRID_SHIFT.map(|f| f * h);
-                let (design, _) = solve_generative_setup_observed(model, &setup, faces, observer)?;
-                (design, Some(GRID_SHIFT))
-            }
-            other => (other?.0, None),
-        };
+    let (design, _) = solve_generative_setup_observed(model, &prepared.setup, faces, observer)?;
     drop(recording);
-    let history = recorder.finish(&design, model, mm_per_unit);
+    let history = recorder.finish(&design, model);
     let closing = crate::surface::body_surface(&design);
     let surface = &closing.mesh;
     let body = design_model(model, surface, design.cell_size);
@@ -272,14 +236,13 @@ pub(crate) fn solve(
     let vertices: Vec<[f64; 3]> = surface
         .vertices
         .iter()
-        .map(|p| p.map(|x| x / mm_per_unit))
+        .map(|p| p.map(|x| x / MM_PER_KERNEL_UNIT))
         .collect();
     let faceted = facet(
         &vertices,
         &triangles,
         &owners,
         &FacetOptions::for_tolerance(&tolerance),
-        tolerance,
     )?;
     let faces = model.faces.len() as u32;
     let sources = faceted
@@ -288,7 +251,7 @@ pub(crate) fn solve(
         .map(|&o| (o < faces).then_some(o))
         .collect();
     let space_volume: f64 = design.entries.iter().map(|e| e.volume).sum();
-    let mm3 = mm_per_unit * mm_per_unit * mm_per_unit;
+    let mm3 = MM_PER_KERNEL_UNIT.powi(3);
     let report = GenerativeReport {
         compliance_nmm: design.compliance,
         volume_fraction: design.volume_fraction,
@@ -309,11 +272,6 @@ pub(crate) fn solve(
             .iter()
             .filter(|w| !matches!(w, Warning::FaceIdReference { .. }))
             .map(|w| format!("{w:?}"))
-            .chain(shifted.map(|s| {
-                format!(
-                    "AnalysisGridShifted {{ cells: {s:?}, reason: \"the design space read short on the first grid (VolumeMismatch, PK-963)\" }}"
-                )
-            }))
             .collect(),
         facet: faceted.stats,
         pieces: pieces.kept,
@@ -364,8 +322,8 @@ pub fn generate(
     observer: &mut dyn FnMut(Progress<'_>) -> ControlFlow<()>,
 ) -> Result<(GenerativeResult, Design), GenerativeError> {
     let prepared = prepare(space, request)?;
-    let id = crate::cache::design_id(crate::cache::key(&prepared, request, space));
-    let (solved, design) = solve(&prepared, request.mm_per_unit, space.tolerance, observer)?;
+    let id = crate::cache::design_id(crate::cache::key(&prepared));
+    let (solved, design) = solve(&prepared, Tolerance::default(), observer)?;
     Ok((
         GenerativeResult {
             sources: prepared.handles(&solved.sources),

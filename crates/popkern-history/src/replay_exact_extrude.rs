@@ -309,7 +309,7 @@ pub(crate) fn execute_extrude_exact(
     span: (f64, f64),
     draft: Option<f64>,
     tracking: &mut TrackingContext,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let failed = |error: String| ReplayError::FeatureFailed {
         label: "extrude".into(),
@@ -345,7 +345,6 @@ pub(crate) fn execute_extrude_exact(
             &popkern_sweep::SweepProfile::Wire(wire.clone()),
             path,
             &popkern_sweep::SweepOptions::default(),
-            *tolerance,
             None,
         )
         .map_err(|e| failed(format!("exact profile sweep: {e}")))
@@ -418,14 +417,9 @@ pub(crate) fn execute_extrude_exact(
                 angle_variation: popkern_draft::AngleVariation::Constant,
             })
             .collect();
-        let drafted = popkern_draft::draft_faces(
-            brep,
-            &specs,
-            &popkern_draft::DraftOptions::default(),
-            *tolerance,
-            None,
-        )
-        .map_err(|e| failed(format!("draft of the periodic lateral: {e}")))?;
+        let drafted =
+            popkern_draft::draft_faces(brep, &specs, &popkern_draft::DraftOptions::default(), None)
+                .map_err(|e| failed(format!("draft of the periodic lateral: {e}")))?;
         *brep = drafted.brep;
     }
     // The wire sweep places the profile at `start` (its sampled

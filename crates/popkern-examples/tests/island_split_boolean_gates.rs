@@ -13,15 +13,10 @@
 //! stacked-union construction.
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::grooved_cylinder;
 use popkern_mesh::{TessellationOptions, tessellate};
 use std::f64::consts::PI;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn mesh_stats(brep: &BRep) -> f64 {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -40,18 +35,18 @@ fn mesh_stats(brep: &BRep) -> f64 {
 
 #[test]
 fn subtractive_grooved_cylinder_matches_the_additive_construction() {
-    let base = BRep::cylinder(0.5, 1.0, tol()).unwrap();
-    let ring = BRep::cylinder(0.7, 0.1, tol())
+    let base = BRep::cylinder(0.5, 1.0).unwrap();
+    let ring = BRep::cylinder(0.7, 0.1)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, 0.45))
         .unwrap();
-    let plug = BRep::cylinder(0.3, 0.3, tol())
+    let plug = BRep::cylinder(0.3, 0.3)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, 0.35))
         .unwrap();
-    let tube = popkern_bool::subtraction(ring, plug, tol(), None).expect("tube");
+    let tube = popkern_bool::subtraction(ring, plug, None).expect("tube");
     assert!(tube.validate_all().is_empty());
-    let result = popkern_bool::subtraction(base, tube, tol(), None).expect("grooved");
+    let result = popkern_bool::subtraction(base, tube, None).expect("grooved");
 
     // Exact grooved topology — identical to the additive fixture:
     // 2 wall bands + groove floor (cylinders), 2 caps + 2 annular
@@ -78,7 +73,7 @@ fn subtractive_grooved_cylinder_matches_the_additive_construction() {
     );
 
     // And it matches the additive corpus fixture's census exactly.
-    let additive = grooved_cylinder(tol()).unwrap();
+    let additive = grooved_cylinder().unwrap();
     assert_eq!(result.faces.len(), additive.expected_faces);
     assert_eq!(result.edges.len(), additive.expected_edges);
     assert_eq!(result.vertices.len(), additive.expected_vertices);

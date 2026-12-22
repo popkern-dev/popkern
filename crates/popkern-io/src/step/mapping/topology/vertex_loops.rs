@@ -4,6 +4,7 @@
 //! on the face's trim (a cone's apex bound, which the face's other loop
 //! already closes) carries no topology of its own and is skipped.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::brep::BRep;
 use popkern_core::topology::{FaceHandle, Loop, Vertex, VertexHandle};
 use popkern_core::validation::FaceUvContainment;
@@ -46,7 +47,7 @@ pub(super) fn attach_vertex_loops(
             );
             continue;
         };
-        let tolerance = brep.tolerance.linear();
+        let tolerance = Tolerance::default().linear();
         let inside = brep
             .face_point_trim_containment(p.face, &point)
             .is_some_and(|c| {

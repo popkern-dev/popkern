@@ -19,6 +19,7 @@
 //! Shifts are applied at pcurve emission; kernel pcurves are never
 //! modified (the kernel's own consumers unwrap rings themselves).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::pcurve::Pcurve;
@@ -313,12 +314,13 @@ fn normalize_loop(
     // A junction on a singular row of the chart (asked of the chart
     // service in space, within the linear tolerance of a row's point)
     // leaves the coordinate the row collapses free: u on a row along u.
-    let descriptor = popkern_core::geometry::chart::ChartDescriptor::of(geometry, &brep.tolerance);
+    let descriptor =
+        popkern_core::geometry::chart::ChartDescriptor::of(geometry, &Tolerance::default());
     let singular_at = |uv: (f64, f64)| -> (bool, bool) {
         popkern_core::geometry::chart::ops::singular_point_near(
             &descriptor,
             &geometry.point_at(uv.0, uv.1),
-            brep.tolerance.linear(),
+            Tolerance::default().linear(),
         )
         .map_or((false, false), |(_, collapses_u)| {
             (collapses_u, !collapses_u)

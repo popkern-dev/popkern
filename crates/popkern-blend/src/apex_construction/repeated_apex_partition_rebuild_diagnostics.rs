@@ -1,4 +1,5 @@
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn retired_trim_runs_by_adjacent_face(
     brep: &BRep,
@@ -124,7 +125,7 @@ pub(super) fn replacement_run_exact_curve_kind(
     let end_point = brep.vertices.get(run.end)?.position;
     let start_plane_distance = (start_point - *plane_origin).dot(plane_normal).abs();
     let end_plane_distance = (end_point - *plane_origin).dot(plane_normal).abs();
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     if start_plane_distance > tol || end_plane_distance > tol {
         return None;
     }
@@ -303,7 +304,7 @@ fn replacement_span_exact_curve_kind(
     };
     let start_point = brep.vertices.get(start)?.position;
     let end_point = brep.vertices.get(end)?.position;
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     if (start_point - *plane_origin).dot(plane_normal).abs() > tol
         || (end_point - *plane_origin).dot(plane_normal).abs() > tol
     {

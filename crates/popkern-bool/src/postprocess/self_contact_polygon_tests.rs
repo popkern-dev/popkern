@@ -196,14 +196,12 @@ fn polygons_cleared_lie_farther_than_the_band() {
 
 #[test]
 fn only_a_planar_face_of_segments_is_a_polygon() {
-    use popkern_core::tolerance::Tolerance;
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for f in cube.faces.keys() {
         let p = polygon_of(&cube, f).expect("a cube face is a polygon");
         assert_eq!(p.segments.len(), 4);
     }
-    let rod = BRep::cylinder(1.0, 2.0, tol).expect("rod");
+    let rod = BRep::cylinder(1.0, 2.0).expect("rod");
     // Its caps are bounded by circles, its wall is no plane.
     assert!(rod.faces.keys().all(|f| polygon_of(&rod, f).is_none()));
 }

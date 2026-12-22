@@ -171,7 +171,7 @@ fn execute_fastener(
     thread_length: Option<ParameterId>,
     clearance: Option<ParameterId>,
     chamfers: FastenerToggles,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let tip_chamfer = chamfers.tip;
@@ -192,53 +192,42 @@ fn execute_fastener(
             tip_chamfer,
             cosmetic_thread,
         };
-        *brep =
-            popkern_fastener::screw(&params, *tolerance).map_err(|e| fastener_failed(label, &e))?;
+        *brep = popkern_fastener::screw(&params).map_err(|e| fastener_failed(label, &e))?;
         return Ok(ExecuteSideEffects::empty());
     }
     let built = match kind {
-        FastenerKind::ThreadedRod => builders::threaded_rod(
-            &builders::RodParams {
-                spec,
-                length,
-                tip_chamfer,
-                cosmetic_thread,
-            },
-            *tolerance,
-        ),
-        FastenerKind::HexBolt => builders::hex_bolt(
-            &builders::HexBoltParams {
-                spec,
-                length,
-                thread_length,
-                across_flats: None,
-                head_height: None,
-                head_chamfer: true,
-                tip_chamfer,
-                cosmetic_thread,
-            },
-            *tolerance,
-        ),
-        FastenerKind::SocketCapScrew => builders::socket_cap_screw(
-            &builders::SocketCapParams {
-                spec,
-                length,
-                thread_length,
-                tip_chamfer,
-                cosmetic_thread,
-            },
-            *tolerance,
-        ),
-        FastenerKind::CountersunkScrew => builders::countersunk_screw(
-            &builders::CountersunkParams {
+        FastenerKind::ThreadedRod => builders::threaded_rod(&builders::RodParams {
+            spec,
+            length,
+            tip_chamfer,
+            cosmetic_thread,
+        }),
+        FastenerKind::HexBolt => builders::hex_bolt(&builders::HexBoltParams {
+            spec,
+            length,
+            thread_length,
+            across_flats: None,
+            head_height: None,
+            head_chamfer: true,
+            tip_chamfer,
+            cosmetic_thread,
+        }),
+        FastenerKind::SocketCapScrew => builders::socket_cap_screw(&builders::SocketCapParams {
+            spec,
+            length,
+            thread_length,
+            tip_chamfer,
+            cosmetic_thread,
+        }),
+        FastenerKind::CountersunkScrew => {
+            builders::countersunk_screw(&builders::CountersunkParams {
                 spec,
                 length,
                 thread_length,
                 tip_chamfer,
                 cosmetic_thread,
-            },
-            *tolerance,
-        ),
+            })
+        }
         // Built by `popkern_fastener::screw` above (dispatch invariant).
         FastenerKind::PanHeadScrew | FastenerKind::ButtonHeadScrew => {
             Err(popkern_fastener::FastenerError::Construction {
@@ -246,17 +235,14 @@ fn execute_fastener(
                 detail: "pan and button heads are built as screws".into(),
             })
         }
-        FastenerKind::HexNut => builders::hex_nut(
-            &builders::NutParams {
-                spec,
-                thickness: (length > 0.0).then_some(length),
-                across_flats: None,
-                clearance,
-                corner_chamfer: chamfers.corner,
-                mouth_chamfer: chamfers.mouth,
-            },
-            *tolerance,
-        ),
+        FastenerKind::HexNut => builders::hex_nut(&builders::NutParams {
+            spec,
+            thickness: (length > 0.0).then_some(length),
+            across_flats: None,
+            clearance,
+            corner_chamfer: chamfers.corner,
+            mouth_chamfer: chamfers.mouth,
+        }),
     }
     .map_err(|e| fastener_failed(label, &e))?;
     *brep = built;
@@ -272,7 +258,7 @@ fn execute_tapped_hole(
     depth: Option<ParameterId>,
     clearance: ParameterId,
     entry_chamfer: bool,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let spec = thread_spec(thread, param_table)?;
@@ -286,7 +272,7 @@ fn execute_tapped_hole(
         entry_chamfer,
     };
     let result = popkern_fastener::holes::tapped_hole_tracked(
-        brep, &spec, origin, direction, depth, &options, *tolerance, tracking,
+        brep, &spec, origin, direction, depth, &options, tracking,
     )
     .map_err(|e| fastener_failed("tapped_hole", &e))?;
     *brep = result;
@@ -305,7 +291,7 @@ fn execute_clearance_hole(
     countersink: Option<ParameterId>,
     counterbore: Option<ParameterId>,
     entry_chamfer: bool,
-    tolerance: &Tolerance,
+    _tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let spec = thread_spec(thread, param_table)?;
@@ -329,7 +315,7 @@ fn execute_clearance_hole(
         entry_chamfer,
     };
     let result = popkern_fastener::holes::clearance_hole_tracked(
-        brep, &spec, origin, direction, depth, &options, *tolerance, tracking,
+        brep, &spec, origin, direction, depth, &options, tracking,
     )
     .map_err(|e| fastener_failed("clearance_hole", &e))?;
     *brep = result;

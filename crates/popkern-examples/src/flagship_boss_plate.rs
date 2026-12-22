@@ -18,12 +18,11 @@ use popkern_sweep::{SweepOptions, SweepProfile, sweep};
 mod flagship_boss_plate_sketches;
 use flagship_boss_plate_sketches::*;
 
-fn extrude(sketch: NurbsCurve, z0: f64, z1: f64, tol: Tolerance, label: &str) -> BRep {
+fn extrude(sketch: NurbsCurve, z0: f64, z1: f64, _tol: Tolerance, label: &str) -> BRep {
     let result = sweep(
         &SweepProfile::Wire(sketch),
         &extrusion_path(z0, z1),
         &SweepOptions::default(),
-        tol,
         None,
     )
     .unwrap_or_else(|e| panic!("{label} extrusion failed: {e:?}"));
@@ -77,7 +76,7 @@ fn main() {
     );
 
     // Stage 2: boolean union.
-    let unioned = popkern_bool::union(plate, boss, tol, None).expect("union");
+    let unioned = popkern_bool::union(plate, boss, None).expect("union");
     unioned.validate().expect("union must validate");
     println!(
         "stage 2 union: faces={} edges={} vertices={} (validate ok)",
@@ -284,7 +283,7 @@ fn main() {
             }
         }
     }
-    let result = match popkern_blend::fillet_edges(&unioned, &specs, &options, tol, None) {
+    let result = match popkern_blend::fillet_edges(&unioned, &specs, &options, None) {
         Ok(r) => r,
         Err(popkern_blend::BlendError::PartialFailure { failures, .. }) => {
             for (eh, f) in &failures {

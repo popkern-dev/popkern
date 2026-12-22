@@ -60,15 +60,15 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::error::ValidationError;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn constructors_carry_full_pcurves() {
         for brep in [
-            BRep::unit_cube(Tolerance::default()).unwrap(),
-            BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap(),
-            BRep::cone(1.0, 2.0, Tolerance::default()).unwrap(),
+            BRep::unit_cube().unwrap(),
+            BRep::cylinder(1.0, 2.0).unwrap(),
+            BRep::cone(1.0, 2.0).unwrap(),
         ] {
             assert!(brep.validate_pcurve_presence_all().is_empty());
         }
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn stripped_pcurves_are_reported_per_face() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let hes: Vec<_> = brep.half_edges.keys().collect();
         for heh in hes {
             brep.half_edges[heh].pcurve = None;

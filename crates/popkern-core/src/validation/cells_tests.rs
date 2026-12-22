@@ -2,12 +2,7 @@ use crate::constructors::BRepBuilder;
 use crate::error::{RegionDefect, ValidationError};
 use crate::geometry::Point3;
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceSide, RegionKind, Shell};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Every cell-structure finding on `body`.
 fn cells(body: &BRep) -> Vec<ValidationError> {
@@ -19,7 +14,7 @@ fn cells(body: &BRep) -> Vec<ValidationError> {
 }
 
 fn small_cube_at(offset: f64) -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|t| t.transform(&Transform3::scale_uniform(0.5)))
         .and_then(|t| t.transform(&Transform3::translation(offset, offset, offset)))
         .expect("small cube")
@@ -27,7 +22,7 @@ fn small_cube_at(offset: f64) -> BRep {
 
 /// A cube with a cube-shaped cavity in its middle.
 fn hollow_cube() -> BRep {
-    let mut host = BRep::unit_cube(tol()).expect("cube");
+    let mut host = BRep::unit_cube().expect("cube");
     let mut tool = small_cube_at(0.25);
     tool.reverse_body_orientation();
     let solid = host.solid_regions()[0];
@@ -40,24 +35,21 @@ fn hollow_cube() -> BRep {
 /// sheets and wires all have a sound cell structure.
 #[test]
 fn every_kind_of_body_has_a_sound_cell_structure() {
-    let mut wire = BRepBuilder::new(tol());
+    let mut wire = BRepBuilder::new();
     let a = wire.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let b = wire.add_vertex(Point3::new(1.0, 0.0, 0.0));
     wire.add_edge(a, b);
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
+    let mut pair = BRep::unit_cube().expect("cube");
     pair.append_body(&small_cube_at(3.0));
     let bodies = [
-        ("cube", BRep::unit_cube(tol()).expect("cube")),
-        ("sphere", BRep::sphere(1.0, tol()).expect("sphere")),
-        (
-            "cylinder",
-            BRep::cylinder(0.5, 2.0, tol()).expect("cylinder"),
-        ),
-        ("cone", BRep::cone(0.5, 2.0, tol()).expect("cone")),
-        ("torus", BRep::torus(2.0, 0.5, tol()).expect("torus")),
+        ("cube", BRep::unit_cube().expect("cube")),
+        ("sphere", BRep::sphere(1.0).expect("sphere")),
+        ("cylinder", BRep::cylinder(0.5, 2.0).expect("cylinder")),
+        ("cone", BRep::cone(0.5, 2.0).expect("cone")),
+        ("torus", BRep::torus(2.0, 0.5).expect("torus")),
         ("hollow cube", hollow_cube()),
         ("two cubes", pair),
-        ("open box", BRep::open_box(tol()).expect("open box")),
+        ("open box", BRep::open_box().expect("open box")),
         ("wire", wire.build_unchecked()),
     ];
     for (name, body) in bodies {
@@ -71,8 +63,8 @@ fn every_kind_of_body_has_a_sound_cell_structure() {
 #[test]
 fn mates_run_against_each_other() {
     for body in [
-        BRep::unit_cube(tol()).expect("cube"),
-        BRep::cylinder(0.5, 2.0, tol()).expect("cylinder"),
+        BRep::unit_cube().expect("cube"),
+        BRep::cylinder(0.5, 2.0).expect("cylinder"),
     ] {
         for (edge, data) in &body.edges {
             let first = data.half_edge;
@@ -94,7 +86,7 @@ fn mates_run_against_each_other() {
 /// across the solid's shell and the outside's.
 #[test]
 fn a_fin_off_its_ring_and_an_opened_solid_are_reported() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let (edge, first) = cube
         .edges
         .iter()
@@ -123,7 +115,7 @@ fn a_fin_off_its_ring_and_an_opened_solid_are_reported() {
 /// shells.
 #[test]
 fn a_face_with_its_sides_exchanged_is_reported() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("a face");
     let data = &mut cube.faces[face];
     std::mem::swap(&mut data.back, &mut data.front);
@@ -141,7 +133,7 @@ fn a_face_with_its_sides_exchanged_is_reported() {
 /// two spheres' Euler count.
 #[test]
 fn a_shell_of_two_pieces_is_reported() {
-    let mut pair = BRep::unit_cube(tol()).expect("cube");
+    let mut pair = BRep::unit_cube().expect("cube");
     let map = pair.append_body(&small_cube_at(3.0));
     let first = pair.solid_regions()[0];
     let (solid_shell, partner) = {
@@ -172,7 +164,7 @@ fn a_shell_of_two_pieces_is_reported() {
 /// the shell's count is odd.
 #[test]
 fn a_wrong_euler_count_is_reported() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let face = cube.faces.keys().next().expect("a face");
     let outer = cube.faces[face].outer_loop;
     cube.faces[face].inner_loops.push(outer);
@@ -189,7 +181,7 @@ fn a_wrong_euler_count_is_reported() {
 /// solid, a region with no shell, a shell of a region that is gone.
 #[test]
 fn a_broken_region_structure_is_reported() {
-    let cube = BRep::unit_cube(tol()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let solid = cube.solid_regions()[0];
 
     let mut solid_outside = cube.clone();

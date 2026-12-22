@@ -10,7 +10,6 @@
 //! pins the rounded transversal geometry, not band arithmetic.
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_examples::offset_corpus::{l_bracket, surface_census, thin_rib};
 use popkern_mesh::offset_oracle::{
@@ -20,10 +19,6 @@ use popkern_mesh::point_query::PointMeshIndex;
 use popkern_mesh::{TessellationOptions, tessellate};
 use popkern_shell::ShellOptions;
 use popkern_shell::offset::offset_solid;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn index_of(brep: &BRep) -> PointMeshIndex {
     let mesh = tessellate(brep, &TessellationOptions::default()).expect("tessellate");
@@ -49,9 +44,9 @@ fn assert_clean(report: &popkern_mesh::offset_oracle::OffsetOracleReport, label:
 /// saddle corners with ellipse connectors (strip×strip transversal).
 #[test]
 fn l_bracket_outward_offset_serves_minkowski_exact() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&lb, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&lb, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -88,9 +83,9 @@ fn l_bracket_outward_offset_serves_minkowski_exact() {
 /// zero-exclusion Shrink agreement is unreachable without the arc.
 #[test]
 fn l_bracket_inward_offset_serves_erosion_exact() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&lb, -d, &ShellOptions::default(), tol()).expect("arc erosion");
+    let result = offset_solid(&lb, -d, &ShellOptions::default()).expect("arc erosion");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -125,9 +120,9 @@ fn l_bracket_inward_offset_serves_erosion_exact() {
 /// circles; the footprint stays resolvable. Zero warnings, exact Grow.
 #[test]
 fn thin_rib_outward_offset_serves_minkowski_exact() {
-    let tr = thin_rib(tol()).unwrap().brep;
+    let tr = thin_rib().unwrap().brep;
     let d = 0.1;
-    let result = offset_solid(&tr, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&tr, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "expected zero containment warnings, got {:?}",
@@ -161,9 +156,9 @@ fn thin_rib_outward_offset_serves_minkowski_exact() {
 /// repeated runs (sorted surgery order, no ambient state).
 #[test]
 fn mixed_corner_construction_is_bit_identical() {
-    let lb = l_bracket(tol()).unwrap().brep;
+    let lb = l_bracket().unwrap().brep;
     let run = || {
-        let result = offset_solid(&lb, 0.1, &ShellOptions::default(), tol()).expect("offset");
+        let result = offset_solid(&lb, 0.1, &ShellOptions::default()).expect("offset");
         let mut bits: Vec<[u64; 3]> = result
             .brep
             .vertices
@@ -192,9 +187,9 @@ fn mixed_corner_construction_is_bit_identical() {
 /// (exact) with no cap and no warning.
 #[test]
 fn cone_apex_serves_sphere_cap_under_dilation() {
-    let cone = BRep::cone(1.0, 1.5, tol()).unwrap();
+    let cone = BRep::cone(1.0, 1.5).unwrap();
     let d = 0.1;
-    let result = offset_solid(&cone, d, &ShellOptions::default(), tol()).expect("arc offset");
+    let result = offset_solid(&cone, d, &ShellOptions::default()).expect("arc offset");
     assert!(
         result.warnings.is_empty(),
         "apex warning must retire: {:?}",
@@ -218,7 +213,7 @@ fn cone_apex_serves_sphere_cap_under_dilation() {
     assert_clean(&report, "cone outward (Grow 0.1, apex sphere cap)");
 
     // Erosion: apex stays sharp and exact, no cap, no warning.
-    let eroded = offset_solid(&cone, -d, &ShellOptions::default(), tol()).expect("erosion");
+    let eroded = offset_solid(&cone, -d, &ShellOptions::default()).expect("erosion");
     assert!(eroded.warnings.is_empty(), "{:?}", eroded.warnings);
     assert!(eroded.brep.validate_all().is_empty());
     assert_eq!(
@@ -247,9 +242,9 @@ fn open_sheet_thicken_serves_rounded_with_rim_arc_corners() {
     use popkern_examples::offset_corpus::open_sheet;
     use popkern_shell::thicken::thicken;
 
-    let sheet = open_sheet(tol()).unwrap().brep;
+    let sheet = open_sheet().unwrap().brep;
     let t = 0.05;
-    let result = thicken(&sheet, t, &ShellOptions::default(), tol()).expect("thicken");
+    let result = thicken(&sheet, t, &ShellOptions::default()).expect("thicken");
     assert!(
         !result
             .warnings
@@ -307,7 +302,7 @@ fn open_sheet_thicken_serves_rounded_with_rim_arc_corners() {
 fn outward_shell_with_opening_is_band_faithful_outside_the_opening() {
     use popkern_shell::{ShellDirection, shell};
 
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let d = 0.1;
     // The first face is the removed one; find its plane to build the
     // exclusion zone.
@@ -324,7 +319,6 @@ fn outward_shell_with_opening_is_band_faithful_outside_the_opening() {
         &[face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("outward shell serves");

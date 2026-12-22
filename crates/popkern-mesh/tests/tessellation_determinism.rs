@@ -17,8 +17,8 @@ use popkern_core::topology::BRep;
 use popkern_mesh::{TessellationOptions, TriMesh};
 
 fn served_subtraction() -> BRep {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).expect("cylinder builds");
+    let _tol = Tolerance::default();
+    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
     let rim: Vec<_> = cyl
         .edges
         .iter()
@@ -35,16 +35,16 @@ fn served_subtraction() -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), tol, None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
         .expect("rim fillet completes")
         .brep;
-    let cutter = BRep::unit_cube(tol)
+    let cutter = BRep::unit_cube()
         .expect("cube builds")
         .transform(&Transform3::scale_uniform(1.8))
         .expect("scales")
         .transform(&Transform3::translation(-0.9, -0.9, 0.6))
         .expect("translates");
-    popkern_bool::subtraction(part, cutter, tol, None).expect("subtraction succeeds")
+    popkern_bool::subtraction(part, cutter, None).expect("subtraction succeeds")
 }
 
 fn options() -> TessellationOptions {

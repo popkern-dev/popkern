@@ -6,10 +6,10 @@ pub fn chamfer_edges(
     brep: &BRep,
     specs: &[ChamferSpec],
     options: &ChamferOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         chamfer_edges_internal(brep, specs, options, tolerance, tracking, None)
     })
 }
@@ -25,11 +25,11 @@ pub fn chamfer_edges_cancellable(
     brep: &BRep,
     specs: &[ChamferSpec],
     options: &ChamferOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
     cancel: &crate::cancellation::CancellationToken,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         if cancel.is_cancelled() {
             return Err(BlendError::Cancelled);
         }

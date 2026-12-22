@@ -196,10 +196,8 @@ fn bored_block(half: f64, r: f64, length: f64, segments: usize) -> SolidMesh {
 /// clipped vertex on the plane, and the half-open tie rule gives them to
 /// the next cell, which clipped the triangle whole against that plane
 /// first and holds only a sliver: a third of their area is lost and the
-/// rasterised volume reads low. Ignored until the clipping is
-/// order-independent under rounding.
+/// rasterised volume reads low.
 #[test]
-#[ignore = "known gap: PK-963 facets an ulp off a grid plane lose pieces to the tie rule"]
 fn a_facet_one_ulp_off_a_grid_plane_keeps_every_piece() {
     let mut mesh = bored_block(4.0, 1.5, 10.0, 48);
     let below = f64::from_bits(10.0f64.to_bits() - 1);
@@ -215,4 +213,73 @@ fn a_facet_one_ulp_off_a_grid_plane_keeps_every_piece() {
         .unwrap_or_else(|e| panic!("{e}"));
     let rel = (m.volume - exact) / exact;
     assert!(rel.abs() < 1e-12, "rasterised volume off by {rel:e}");
+}
+
+/// A flat face on a grid plane whose vertex sits an ulp off it is counted
+/// once. The lower cell held the whole facet, and the upper one a second
+/// copy of it: cuts across the ulp's tilt round onto the plane. The
+/// vertices are block_two_bores' top at z = 10, read from metres: a
+/// quarter of the triangle's area too much.
+#[test]
+fn a_facet_an_ulp_off_a_grid_plane_is_counted_once() {
+    let g = Grid::covering([0.0; 3], [10.0; 3], 0.5).unwrap();
+    for off in [-1, 0, 1] {
+        let z = f64::from_bits(10.0f64.to_bits().wrapping_add_signed(off));
+        let v = [
+            [4.0, 5.0, z],
+            [3.9927770900082953, 4.852974289505657, 10.0],
+            [5.0, 5.0, 10.0],
+        ];
+        let mut pieces = Vec::new();
+        assert!(clip_triangle(&g, (0, FaceId(0)), v, &mut pieces).unwrap());
+        let area = Polygon::triangle(v[0], v[1], v[2]).area();
+        let sum: f64 = pieces.iter().map(|p| p.area).sum();
+        assert!((sum - area).abs() < 1e-12 * area, "{off}: {sum} of {area}");
+        // An ulp below, it stays with the material below it: its cells
+        // are the top row's, not the empty row's above.
+        if off < 0 {
+            assert!(
+                pieces
+                    .iter()
+                    .all(|p| g.cell_index([0, 0, 21]).unwrap() > p.cell)
+            );
+        }
+    }
+}
+
+/// The same over drawn blocks (PK-963's space): the bore, the cell and
+/// the height drawn, every vertex on either end face up to three ulps
+/// off its grid plane. Each rasterised volume is the mesh's own.
+#[test]
+fn facets_ulps_off_their_grid_planes_keep_every_piece() {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut draw = |n: u64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state % n
+    };
+    let mut worst = 0.0f64;
+    for case in 0..40 {
+        let cell = [0.5, 1.0, 2.0][draw(3) as usize];
+        let height = 2.0 * (1 + draw(6)) as f64;
+        let radius = 0.5 + 0.125 * draw(24) as f64;
+        let mut mesh = bored_block(4.0, radius, height, 12 + 4 * draw(10) as usize);
+        for v in &mut mesh.vertices {
+            let ulps = draw(7) as i64 - 3;
+            if v[2] > 0.0 {
+                v[2] = f64::from_bits(v[2].to_bits().wrapping_add_signed(ulps));
+            } else {
+                v[2] = ulps as f64 * f64::EPSILON * height;
+            }
+        }
+        let exact = mesh.enclosed_volume();
+        let grid = Grid::covering([-6.0, -6.0, -2.0], [6.0, 6.0, height + 2.0], cell)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let clipped = clip_solid(&grid, &mesh).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let m = crate::moments::rasterise_solid(&grid, mesh.id, &clipped, 3)
+            .unwrap_or_else(|e| panic!("{case}: {e}"));
+        worst = worst.max(((m.volume - exact) / exact).abs());
+    }
+    assert!(worst < 1e-12, "rasterised volume off by {worst:e}");
 }

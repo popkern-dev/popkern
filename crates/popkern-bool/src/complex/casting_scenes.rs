@@ -38,18 +38,19 @@ pub(crate) struct Casting {
 }
 
 impl Casting {
-    /// The tangent boss (a): ring r 49 at x -817, web y -25..-17, boss
+    /// The tangent boss (a): ring r 49 at x -305 (the arm's
+    /// -817 moved 512 along x, inside the size box), web y -25..-17, boss
     /// r 33 at height `boss_y` (its top generator at boss_y + 33) from
-    /// x -770 for `boss_length`.
+    /// x -258 for `boss_length`.
     pub(crate) fn tangent_boss(boss_y: f64, boss_length: f64) -> Self {
         Casting {
-            ring: (-817.0, 162.5, 49.0),
+            ring: (-305.0, 162.5, 49.0),
             ring_y: -16.0,
-            web_x: (-782.95, -740.0),
+            web_x: (-270.95, -228.0),
             web_y: (-25.0, -17.0),
             web_z: (137.5, 187.5),
             boss: (boss_y, 162.5, 33.0),
-            boss_x: (-770.0, -770.0 + boss_length),
+            boss_x: (-258.0, -258.0 + boss_length),
             boss_seam: -std::f64::consts::FRAC_PI_2,
         }
     }
@@ -73,7 +74,6 @@ impl Casting {
     /// The ring with its web, and the boss.
     pub(crate) fn operands(&self) -> (BRep, BRep) {
         use std::f64::consts::{FRAC_PI_2, PI};
-        let tol = Tolerance::default();
         let (rx, rz, rr) = self.ring;
         let ring = cylinder(
             rr,
@@ -101,7 +101,7 @@ impl Casting {
             },
             self.web_z.1 - self.web_z.0,
         );
-        let a = crate::boolean(BoolOperation::Union, ring, web, tol, None).expect("ring and web");
+        let a = crate::boolean(BoolOperation::Union, ring, web, None).expect("ring and web");
         let (by, bz, br) = self.boss;
         let boss = cylinder(
             br,
@@ -162,8 +162,8 @@ impl Casting {
             ((self.boss_x.1 + 5.0, by, bz), false),
         ] {
             let point = Point3::new(p.0, p.1, p.2);
-            let got = crate::classify::point_in_solid_final(&point, &body, &boxes, &tol)
-                .expect("classifies");
+            let got =
+                crate::classify::point_in_solid_final(&point, &body, &boxes).expect("classifies");
             let want = if inside {
                 crate::PointClassification::Inside
             } else {
@@ -184,7 +184,7 @@ fn sketched_prism(
 ) -> BRep {
     let normal = plane.normal;
     let sheet = popkern_sketch::AnalyticProfile { shape, center }
-        .to_brep(plane, Tolerance::default(), None)
+        .to_brep(plane, None)
         .expect("sheet");
     let face = sheet.regions[0].face;
     let mut b = sheet.brep;
@@ -195,8 +195,7 @@ fn sketched_prism(
 /// A solid cylinder of `radius` and `height` along z, its seam turned
 /// `seam_turn` about the axis from +x, then `placed`.
 fn cylinder(radius: f64, height: f64, seam_turn: f64, placed: [Transform3; 2]) -> BRep {
-    let tol = Tolerance::default();
-    BRep::cylinder(radius, height, tol)
+    BRep::cylinder(radius, height)
         .and_then(|c| c.transform(&Transform3::rotation_z(seam_turn)))
         .and_then(|c| c.transform(&placed[0]))
         .and_then(|c| c.transform(&placed[1]))

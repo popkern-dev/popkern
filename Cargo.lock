@@ -3611,6 +3611,8 @@ dependencies = [
  "popkern-bool",
  "popkern-core",
  "popkern-draft",
+ "popkern-fastener",
+ "popkern-hinge",
  "popkern-history",
  "popkern-io",
  "popkern-math",

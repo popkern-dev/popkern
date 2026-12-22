@@ -60,7 +60,7 @@ fn check(brep: &BRep, corners: usize, steiner: f64, what: &str) {
     assert_eq!(spheres(brep), corners, "{what}: one ball per corner");
     let issues = brep.validate_all();
     assert!(issues.is_empty(), "{what}: {issues:?}");
-    let volume = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+    let volume = popkern_measure::body_volume(brep).expect("volume");
     assert!(
         ((volume - steiner) / steiner).abs() < 1e-5,
         "{what}: volume {volume} vs Steiner {steiner}"
@@ -125,7 +125,7 @@ fn a_rounded_cube_is_unchanged_by_the_opt_in() {
         + 12.0 * a * std::f64::consts::FRAC_PI_4 * RADIUS * RADIUS
         + 4.0 / 3.0 * std::f64::consts::PI * RADIUS.powi(3);
     check(&ball, 8, steiner, "cube");
-    let volume = |b: &BRep| popkern_measure::body_volume(b, &b.tolerance).expect("volume");
+    let volume = |b: &BRep| popkern_measure::body_volume(b).expect("volume");
     assert_eq!(
         volume(&auto).to_bits(),
         volume(&ball).to_bits(),
@@ -219,7 +219,7 @@ fn volume_does_not_depend_on_the_ball_chart(brep: &BRep, steiner: f64) {
     let mut report = Vec::new();
     for (name, axis) in &charts {
         let body = recharted(brep, axis);
-        let volume = popkern_measure::body_volume(&body, &body.tolerance).expect("volume");
+        let volume = popkern_measure::body_volume(&body).expect("volume");
         report.push((name, (volume - steiner) / steiner));
     }
     eprintln!("[pk872] chart -> relative volume error: {report:?}");

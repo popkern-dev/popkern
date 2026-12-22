@@ -2,6 +2,7 @@
 
 use popkern_core::geometry::curve::CurveOnEdge;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
 use popkern_core::topology::{
     BRep, FaceHandle, HalfEdge, HalfEdgeHandle, LoopHandle, TopologyRole,
@@ -49,7 +50,7 @@ pub(super) fn materialize_support_subdivision(
         &support_surface,
         start_point,
         end_point,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     ) {
         return None;
     }
@@ -143,7 +144,7 @@ fn author_support_patch_closing_side(
 ) -> Option<HalfEdgeHandle> {
     let start_point = brep.vertices.get(start)?.position;
     let end_point = brep.vertices.get(end)?.position;
-    let curve = CurveOnEdge::line_segment(start_point, end_point, brep.tolerance.linear())?;
+    let curve = CurveOnEdge::line_segment(start_point, end_point, Tolerance::default().linear())?;
     let (edge, half_edge) = insert_boundary_half_edge(brep, start);
     brep.set_edge_curve(edge, Some(curve));
     Some(half_edge)

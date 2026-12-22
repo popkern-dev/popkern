@@ -330,7 +330,6 @@ pub fn facet(
     triangles: &[[u32; 3]],
     owners: &[u32],
     options: &FacetOptions,
-    tolerance: Tolerance,
 ) -> Result<FacetedBody, FacetError> {
     if triangles.is_empty() {
         return Err(FacetError::Empty);
@@ -385,8 +384,8 @@ pub fn facet(
                 .collect(),
         })
         .collect();
-    let brep = build_polyhedron_brep(&points, &poly, tolerance)
-        .map_err(|e| FacetError::Polyhedron(Box::new(e)))?;
+    let brep =
+        build_polyhedron_brep(&points, &poly).map_err(|e| FacetError::Polyhedron(Box::new(e)))?;
     Ok(FacetedBody {
         brep,
         owners: faces.iter().map(|f| f.owner).collect(),

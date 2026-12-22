@@ -44,9 +44,9 @@ pub struct SheetScene {
 }
 
 /// The sheet, centred at the origin in the xy plane, half-width `h`.
-fn sheet(kind: SheetKind, h: f64, tol: Tolerance) -> BRep {
+fn sheet(kind: SheetKind, h: f64) -> BRep {
     match kind {
-        SheetKind::Quad => BRep::sheet_quad(-h, h, -h, h, 0.0, tol).expect("quad"),
+        SheetKind::Quad => BRep::sheet_quad(-h, h, -h, h, 0.0).expect("quad"),
         SheetKind::Dome => {
             let src = format!(
                 r#"let m = model(#{{ unit: `m` }});
@@ -159,11 +159,11 @@ fn rotation_onto(from: Vec3, to: Vec3) -> Transform3 {
     Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), axis, c.acos()).expect("axis")
 }
 
-fn area(b: &BRep, tol: &Tolerance) -> f64 {
+fn area(b: &BRep) -> f64 {
     if b.faces.is_empty() {
         return 0.0;
     }
-    popkern_measure::body_surface_area(b, tol).unwrap_or(f64::NAN)
+    popkern_measure::body_surface_area(b).unwrap_or(f64::NAN)
 }
 
 /// Judge a sheet scene.
@@ -175,13 +175,13 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
     let tol = Tolerance::default();
     let op = operand(scene.solid, scene.variant);
     let h = 1.5 * op.size;
-    let s = sheet(scene.sheet, h, tol)
+    let s = sheet(scene.sheet, h)
         .transform(&Transform3 {
             matrix: scene.place,
         })
         .expect("place sheet");
     let solid = op.brep.clone();
-    let sheet_area = area(&s, &tol);
+    let sheet_area = area(&s);
     let mut failures = Vec::new();
     let mut fail = |oracle: &'static str, detail: String| {
         failures.push(Failure {
@@ -200,9 +200,9 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
                 if let Some(first) = b.validate_all().first() {
                     fail("sheet-validity", format!("{name}: validate_all: {first}"));
                 }
-                Some(area(&b, &tol))
+                Some(area(&b))
             }
-            Ok(SheetBooleanResult::Pieces(ps)) => Some(ps.iter().map(|b| area(b, &tol)).sum()),
+            Ok(SheetBooleanResult::Pieces(ps)) => Some(ps.iter().map(area).sum()),
             Ok(other) => {
                 fail(
                     "sheet-shape",
@@ -259,7 +259,7 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
         Ok(SheetBooleanResult::Pieces(ps)) => {
             let sum: f64 = ps
                 .iter()
-                .filter_map(|b| popkern_measure::body_volume(b, &tol).ok())
+                .filter_map(|b| popkern_measure::body_volume(b).ok())
                 .sum();
             if (sum - op.volume).abs() > MEASURE_REL * op.volume + 4.0 * tol.linear() * op.area {
                 fail(
@@ -274,7 +274,7 @@ fn judge_sheet_scene(scene: &SheetScene) -> Verdict {
             }
         }
         Ok(SheetBooleanResult::Solid(b)) => {
-            let v = popkern_measure::body_volume(&b, &tol).unwrap_or(f64::NAN);
+            let v = popkern_measure::body_volume(&b).unwrap_or(f64::NAN);
             if (v - op.volume).abs() > MEASURE_REL * op.volume + 4.0 * tol.linear() * op.area {
                 fail("sheet-split", format!("solid {v} vs {}", op.volume));
             }

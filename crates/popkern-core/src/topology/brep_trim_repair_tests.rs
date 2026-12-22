@@ -1,6 +1,5 @@
 use super::*;
 use crate::geometry::{NurbsCurve, Point3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn options() -> BrepTrimRepairOptions {
@@ -14,7 +13,7 @@ fn options() -> BrepTrimRepairOptions {
 
 #[test]
 fn trim_diagnostics_accept_clean_cube() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let report = analyze_brep_trims(&brep, options());
 
     assert!(report.is_clean());
@@ -26,7 +25,7 @@ fn trim_diagnostics_accept_clean_cube() {
 
 #[test]
 fn migration_matrix_trim_report_contract() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let half_edges = face_half_edges_for_test(&brep, face);
 
@@ -55,7 +54,7 @@ fn migration_matrix_trim_report_contract() {
 
 #[test]
 fn trim_repair_fills_missing_pcurves_transactionally() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let half_edges = face_half_edges_for_test(&brep, face);
     for half_edge in &half_edges {
@@ -90,7 +89,7 @@ fn trim_repair_fills_missing_pcurves_transactionally() {
 
 #[test]
 fn trim_repair_replaces_corrupted_pcurves_transactionally() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face = brep.faces.keys().next().unwrap();
     let half_edges = face_half_edges_for_test(&brep, face);
     for half_edge in &half_edges {
@@ -113,7 +112,7 @@ fn trim_repair_replaces_corrupted_pcurves_transactionally() {
 
 #[test]
 fn trim_repair_noops_clean_cube_without_mutating_counts() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let repaired = repair_brep_trims_transactionally(&brep, options()).unwrap();
 
     assert_eq!(repaired.report.repaired_faces, 0);

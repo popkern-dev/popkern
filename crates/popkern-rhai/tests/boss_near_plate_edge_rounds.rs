@@ -8,7 +8,6 @@
 //! (`construct::strip_overflow`), with G1 arcs or G2 sections.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// The issue's script, the boss moved to `(bx, by)`, the model turned
@@ -45,7 +44,6 @@ fn serve(source: &str) -> Result<BRep, String> {
 /// Faces, volume, area; the body validated (self-intersection included)
 /// and meshed watertight at the display chord.
 fn measure(b: &BRep) -> (usize, f64, f64) {
-    let tol = Tolerance::default();
     let errors = b.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
     let mesh = popkern_mesh::tessellate(b, &popkern_mesh::TessellationOptions::display()).unwrap();
@@ -54,11 +52,11 @@ fn measure(b: &BRep) -> (usize, f64, f64) {
         0,
         "display mesh open"
     );
-    let volume = popkern_measure::body_volume(b, &tol).unwrap();
+    let volume = popkern_measure::body_volume(b).unwrap();
     let area = b
         .faces
         .keys()
-        .map(|f| popkern_measure::face_area(b, f, &tol).unwrap())
+        .map(|f| popkern_measure::face_area(b, f).unwrap())
         .sum();
     (b.faces.len(), volume, area)
 }

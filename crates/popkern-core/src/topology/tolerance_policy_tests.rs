@@ -4,9 +4,9 @@ use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
-fn a_coarser_body_keeps_its_effective_tolerances() {
-    let mut b = BRep::unit_cube(Tolerance::default().with_linear(1e-3)).unwrap();
-    let made = b.keep_effective_tolerances_at(1e-6);
+fn a_value_coarser_than_the_resolution_becomes_stamps() {
+    let mut b = BRep::unit_cube().unwrap();
+    let made = b.stamp_defaults_at(1e-3);
     assert_eq!(made, 8 + 12);
     assert!(b.vertices.values().all(|v| v.tolerance == Some(1e-3)));
     assert!(b.edges.values().all(|e| e.tolerance == Some(1e-3)));
@@ -14,17 +14,41 @@ fn a_coarser_body_keeps_its_effective_tolerances() {
 }
 
 #[test]
-fn a_body_at_or_finer_than_the_operation_is_untouched() {
-    for linear in [1e-6, 1e-7] {
-        let mut b = BRep::unit_cube(Tolerance::default().with_linear(linear)).unwrap();
-        assert_eq!(b.keep_effective_tolerances_at(1e-6), 0);
+fn a_value_at_or_finer_than_the_resolution_stamps_nothing() {
+    let r = crate::resolution::linear();
+    for own in [r, 0.1 * r] {
+        let mut b = BRep::unit_cube().unwrap();
+        assert_eq!(b.stamp_defaults_at(own), 0);
         assert!(b.vertices.values().all(|v| v.tolerance.is_none()));
     }
 }
 
+/// A body stored with its own (retired, FD3) resolution coarser than the
+/// kernel's loads with that value stamped on every entity that read it by
+/// default, so none of its sloppiness is lost; one stored at the kernel's
+/// loads unstamped. Fails if the stored-form load drops the value.
+#[test]
+fn a_body_stored_with_a_coarse_resolution_loads_stamped() {
+    let cube = BRep::unit_cube().unwrap();
+    let mut json: serde_json::Value = serde_json::to_value(&cube).unwrap();
+    let stored = serde_json::to_value(Tolerance::default().with_linear(1e-3)).unwrap();
+    json.as_object_mut()
+        .unwrap()
+        .insert("tolerance".into(), stored);
+    let loaded: BRep = serde_json::from_value(json.clone()).unwrap();
+    assert!(loaded.vertices.values().all(|v| v.tolerance == Some(1e-3)));
+    assert!(loaded.edges.values().all(|e| e.tolerance == Some(1e-3)));
+    let kernel = serde_json::to_value(Tolerance::default()).unwrap();
+    json.as_object_mut()
+        .unwrap()
+        .insert("tolerance".into(), kernel);
+    let loaded: BRep = serde_json::from_value(json).unwrap();
+    assert!(loaded.vertices.values().all(|v| v.tolerance.is_none()));
+}
+
 #[test]
 fn an_exact_body_settles_to_no_stamps() {
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     let r = b.measure_and_settle();
     assert_eq!((r.edges_stamped, r.vertices_stamped), (0, 0), "{r:?}");
     assert!(b.tolerance_census().holds_contract());
@@ -32,7 +56,7 @@ fn an_exact_body_settles_to_no_stamps() {
 
 #[test]
 fn a_misfit_edge_grows_and_its_vertices_cover_its_tube() {
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     let he = b
         .half_edges
         .iter()
@@ -60,7 +84,7 @@ fn a_misfit_edge_grows_and_its_vertices_cover_its_tube() {
 
 #[test]
 fn a_rebuilt_edge_returns_to_its_default() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let e = b.edges.keys().next().unwrap();
     b.edges[e].tolerance = Some(5e-5);
     let mut touched = super::Touched::default();
@@ -79,7 +103,7 @@ fn a_rebuilt_edge_returns_to_its_default() {
 
 #[test]
 fn untouched_entities_keep_their_stamps() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let mut keys = b.edges.keys();
     let (e1, e2) = (keys.next().unwrap(), keys.next().unwrap());
     b.edges[e2].tolerance = Some(3e-5);
@@ -101,7 +125,7 @@ fn an_unwrap_that_leaves_a_fin_straying_gives_way_to_the_projection() {
     use crate::geometry::nurbs_curve::NurbsCurve;
     use crate::geometry::pcurve::Pcurve;
     use crate::geometry::surface::SurfaceGeometry;
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     let he = b
         .half_edges
         .iter()

@@ -91,7 +91,7 @@ pub(super) fn insert_anchor_at_position(
         let end_gap = proj
             .distance_to(&curve.geometry.point_at(t0))
             .min(proj.distance_to(&curve.geometry.point_at(t1)));
-        if end_gap <= brep.tolerance.linear() {
+        if end_gap <= Tolerance::default().linear() {
             continue;
         }
         let d = proj.distance_to(&position);
@@ -99,7 +99,7 @@ pub(super) fn insert_anchor_at_position(
             best = Some((eh, proj, d));
         }
     }
-    let gate = brep.tolerance.linear_at_least(1.0e-9) * 1.0e4;
+    let gate = Tolerance::default().linear_at_least(1.0e-9) * 1.0e4;
     if popkern_core::trace::trace_enabled("anchor-insert") {
         eprintln!(
             "[anchor-insert] position {position:?} best {:?} gate {gate:.3e}",
@@ -109,7 +109,7 @@ pub(super) fn insert_anchor_at_position(
     if let Some((eh, proj, d)) = best
         && d < gate
     {
-        let tol = brep.tolerance;
+        let tol = Tolerance::default();
         let split = brep
             .split_edge_at_point(eh, proj, &tol)
             .map_err(|e| format!("curve-aware anchor split failed: {e}"))?;
@@ -422,7 +422,7 @@ pub(crate) fn find_edge_and_param_at(brep: &BRep, point: Point3) -> Option<(Edge
         // Inside the edge by more than the linear tolerance at both
         // ends, as a length: a fixed fraction of the edge snapped an
         // anchor a thousandth from an end onto its vertex (PK-1152).
-        let margin = brep.tolerance.linear() / len_sq.sqrt();
+        let margin = Tolerance::default().linear() / len_sq.sqrt();
         if t <= margin || t >= 1.0 - margin {
             continue;
         }

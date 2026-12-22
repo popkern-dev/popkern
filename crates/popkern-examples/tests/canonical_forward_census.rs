@@ -31,14 +31,14 @@ fn audit(label: &str, brep: &BRep) -> (usize, usize, usize) {
 #[test]
 #[ignore = "PK-478 stage-2 sizing census — run by hand"]
 fn canonical_forward_producer_census() {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let mut total_violated = 0usize;
 
     // Constructors.
     for (label, body) in [
-        ("cylinder", BRep::cylinder(2.0, 5.0, tol).expect("cylinder")),
-        ("sphere", BRep::sphere(2.0, tol).expect("sphere")),
-        ("torus", BRep::torus(3.0, 1.0, tol).expect("torus")),
+        ("cylinder", BRep::cylinder(2.0, 5.0).expect("cylinder")),
+        ("sphere", BRep::sphere(2.0).expect("sphere")),
+        ("torus", BRep::torus(3.0, 1.0).expect("torus")),
     ] {
         total_violated += audit(label, &body).1;
     }
@@ -115,7 +115,6 @@ fn canonical_forward_producer_census() {
         &popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
         &popkern_core::geometry::Vec3::new(0.0, 0.0, 1.0),
         std::f64::consts::TAU,
-        tol,
         None,
     )
     .expect("revolved ring");
@@ -206,12 +205,12 @@ fn unmeasurable_side_localization() {
                 let inv1 = popkern_core::geometry::curve_inversion::invert_curve_at_point(
                     curve,
                     p1,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 );
                 let inv2 = popkern_core::geometry::curve_inversion::invert_curve_at_point(
                     curve,
                     p2,
-                    &brep.tolerance,
+                    &Tolerance::default(),
                 );
                 eprintln!(
                     "[loc3]   {tag}: uv ({:.4},{:.4})->({:.4},{:.4}) step3d {step:.3e} inv {:?} {:?} curve-range ({:.3},{:.3})",

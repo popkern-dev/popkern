@@ -10,7 +10,7 @@ use super::{PostCheckReport, post_check_gates};
 /// passes `validate()` (no check reads curve-surface agreement) and
 /// fails the curve-surface gate.
 fn cylinder_with_lying_side() -> BRep {
-    let mut b = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut b = BRep::cylinder(1.0, 2.0).unwrap();
     for face in b.faces.values_mut() {
         if let Some(s) = face.surface.as_mut()
             && let SurfaceGeometry::Cylinder { radius, .. } = &mut s.geometry
@@ -32,8 +32,8 @@ fn messages(r: &PostCheckReport) -> Vec<String> {
 fn a_validated_body_keeps_the_curve_surface_gate() {
     let tol = Tolerance::default();
     for body in [
-        BRep::unit_cube(tol).unwrap(),
-        BRep::torus(3.0, 1.0, tol).unwrap(),
+        BRep::unit_cube().unwrap(),
+        BRep::torus(3.0, 1.0).unwrap(),
         cylinder_with_lying_side(),
     ] {
         assert!(body.validate().is_ok());

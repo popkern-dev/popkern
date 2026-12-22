@@ -34,10 +34,10 @@ pub const FALLBACK_COUNTING_LIMIT: usize = 6;
 pub fn nary_boolean(
     bodies: &[&BRep],
     expr: &SetExpr,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_pieces(bodies, expr, tolerance, options);
         crate::split_serve::serve_one(pieces, options.non_manifold)
     })
@@ -53,10 +53,10 @@ pub fn nary_boolean(
 pub fn nary_boolean_bodies(
     bodies: &[&BRep],
     expr: &SetExpr,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_pieces(bodies, expr, tolerance, options);
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })
@@ -76,7 +76,7 @@ fn nary_pieces(
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    let served = partition(&bodies, tolerance)
+    let served = partition(&bodies)
         .map(|p| p.holding(held.iter().flatten().cloned()))
         .and_then(|p| p.select_pieces(expr, options));
     or_fold(served, &bodies, &held, expr, tolerance, options)
@@ -165,10 +165,10 @@ pub(super) fn or_fold(
 pub fn nary_boolean_where(
     bodies: &[&BRep],
     keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_where_pieces(bodies, keep, tolerance, options);
         crate::split_serve::serve_one(pieces, options.non_manifold)
     })
@@ -183,10 +183,10 @@ pub fn nary_boolean_where(
 pub fn nary_boolean_where_bodies(
     bodies: &[&BRep],
     keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
     options: &BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let pieces = nary_where_pieces(bodies, keep, tolerance, options);
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })
@@ -217,7 +217,7 @@ fn nary_boolean_where_under(
     held: &[Vec<NonManifoldContact>],
 ) -> Result<Pieces, BoolError> {
     let decline = match decline_of(
-        partition(bodies, tolerance)
+        partition(bodies)
             .map(|p| p.holding(held.iter().flatten().cloned()))
             .and_then(|p| p.select_where_pieces(&keep, options)),
     ) {
@@ -321,7 +321,7 @@ fn fold(
 ) -> Option<Result<Pieces, BoolError>> {
     let n = bodies.len();
     let all = |op| {
-        let mut acc = Pieces::whole(BRep::new(tolerance));
+        let mut acc = Pieces::whole(BRep::new());
         for k in 0..n {
             acc = if k == 0 {
                 operand(bodies, held, k)
@@ -366,7 +366,7 @@ fn disjunctive(
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
     let n = bodies.len();
-    let mut acc = Pieces::whole(BRep::new(tolerance));
+    let mut acc = Pieces::whole(BRep::new());
     for mask in 1u64..(1u64 << n) {
         let inside: Vec<usize> = (0..n).filter(|&i| mask & (1 << i) != 0).collect();
         if !keep(&BodySet::of(&inside)) {

@@ -264,11 +264,12 @@ pub(crate) fn execute_auto_merge(
         _ => None,
     };
 
-    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, *tolerance, Some(ctx))
-        .map_err(|e| ReplayError::FeatureFailed {
+    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(ctx)).map_err(|e| {
+        ReplayError::FeatureFailed {
             label: "auto_merge".into(),
             error: e.to_string().into(),
-        })?;
+        }
+    })?;
 
     if let Some(witness) = &cut_witness
         && witness.removed_nothing(&result, tolerance)
@@ -318,7 +319,7 @@ impl CutWitness {
     /// round it): only the volumes tell those apart. A tool with no
     /// named faces is never judged, nor is a body whose volume cannot
     /// be measured.
-    fn removed_nothing(&self, result: &BRep, tolerance: &Tolerance) -> bool {
+    fn removed_nothing(&self, result: &BRep, _tolerance: &Tolerance) -> bool {
         if self.tool_faces.is_empty()
             || result.solid_regions().len() < self.host.solid_regions().len()
         {
@@ -339,8 +340,8 @@ impl CutWitness {
             return true;
         }
         match (
-            popkern_measure::body_volume(&self.host, tolerance),
-            popkern_measure::body_volume(result, tolerance),
+            popkern_measure::body_volume(&self.host),
+            popkern_measure::body_volume(result),
         ) {
             // Relative to the body: a measurement's own error is far
             // below it, any cut a user means is far above it.

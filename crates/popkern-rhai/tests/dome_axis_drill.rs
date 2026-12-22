@@ -28,6 +28,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::pcurve::PcurveGeometry;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_rhai::ScriptHost;
 
@@ -177,7 +178,7 @@ fn the_drilled_dome_serves_exactly_upright_and_turned() {
         // A use run against its edge images a chord away (2.0 on the
         // reversed equator); honest uses sit at roundoff.
         let miss = worst_pcurve_image_miss(brep);
-        let gate = brep.tolerance.linear();
+        let gate = Tolerance::default().linear();
         assert!(
             miss < gate,
             "{label}: a use pcurve images {miss:e} off its edge"
@@ -187,7 +188,7 @@ fn the_drilled_dome_serves_exactly_upright_and_turned() {
             "{label}: sphere trim fit"
         );
 
-        let volume = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+        let volume = popkern_measure::body_volume(brep).expect("volume");
         let exact = analytic_volume();
         assert!(
             (volume - exact).abs() < 1e-9,
@@ -265,10 +266,7 @@ fn points_in_the_turned_dome_classify_through_its_sphere_trim() {
                 ] {
                     let p = place([r * c, r * s, z]);
                     let got = popkern_bool::adaptive_precision::robust_point_in_solid_final(
-                        &p,
-                        brep,
-                        &boxes,
-                        &brep.tolerance,
+                        &p, brep, &boxes,
                     );
                     if got != expect {
                         wrong.push((r, z, phi, got));
@@ -316,7 +314,7 @@ m
         assert!(errors.is_empty(), "{label}: {errors:?}");
         let pi = std::f64::consts::PI;
         let exact = 8.0 * pi / 3.0 - pi * 0.01 * 0.2;
-        let volume = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+        let volume = popkern_measure::body_volume(brep).expect("volume");
         assert!((volume - exact).abs() < 1e-9, "{label}: volume {volume}");
         if let Some(occ) = occ_volume(&path) {
             assert!(

@@ -23,7 +23,7 @@ fn sheet_area(model: &mut popkern_script::Model) -> f64 {
         assert_eq!(brep.body_kind(), BodyKind::Sheet);
         assert_eq!(brep.faces.len(), 1);
         assert_eq!(brep.free_edges().len(), brep.edges.len());
-        area += popkern_measure::body_surface_area(&brep, &brep.tolerance).expect("area");
+        area += popkern_measure::body_surface_area(&brep).expect("area");
     }
     area
 }
@@ -96,7 +96,7 @@ fn a_sheet_thickens() {
         let mut model = run(&source).unwrap_or_else(|e| panic!("{side}: {e}"));
         let parts = model.to_parts_all().expect("parts");
         let brep = parts[0].brep();
-        let v = popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+        let v = popkern_measure::body_volume(brep).expect("volume");
         assert!((v - 160.0).abs() < 1e-9 * 160.0, "{side}: {v}");
         let (lo, hi) = brep
             .vertices

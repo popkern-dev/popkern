@@ -24,12 +24,10 @@ use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use crate::{BlendResult, fillet_edges};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsSurface, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn g2_rim() -> BlendResult {
-    let tol = Tolerance::default();
-    let brep = BRep::cylinder(1.0, 2.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let specs: Vec<FilletSpec> = brep
         .edges
         .iter()
@@ -51,7 +49,7 @@ fn g2_rim() -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, tol, None).expect("G2 rim fillet")
+    fillet_edges(&brep, &specs, &opts, None).expect("G2 rim fillet")
 }
 
 fn strip(result: &BlendResult) -> (FaceHandle, NurbsSurface) {

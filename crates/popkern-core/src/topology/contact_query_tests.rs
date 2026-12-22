@@ -1,18 +1,13 @@
 use crate::geometry::transform::Transform3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, TopologyContactKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Two cubes glued on an edge: one edge contact and its two end
 /// vertices; split into separate bodies, neither touches itself.
 #[test]
 fn a_general_body_lists_its_contacts_and_its_pieces_none() {
-    let mut pieces = BRep::unit_cube(tol()).expect("cube");
+    let mut pieces = BRep::unit_cube().expect("cube");
     pieces.append_body(
-        &BRep::unit_cube(tol())
+        &BRep::unit_cube()
             .and_then(|c| c.transform(&Transform3::translation(1.0, 1.0, 0.0)))
             .expect("cube"),
     );
@@ -63,5 +58,5 @@ fn a_general_body_lists_its_contacts_and_its_pieces_none() {
     assert_eq!(kinds(&general), (1, 2));
     // Separate bodies touch no part of themselves.
     assert!(split.iter().all(|b| kinds(b) == (0, 0)));
-    assert!(BRep::unit_cube(tol()).expect("cube").contacts().is_empty());
+    assert!(BRep::unit_cube().expect("cube").contacts().is_empty());
 }

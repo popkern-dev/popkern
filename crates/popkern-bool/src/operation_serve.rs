@@ -386,7 +386,7 @@ pub(crate) fn finish(
     // line-contact intersection served one shell of zero faces,
     // PK-966).
     if result.faces.is_empty() {
-        return Ok(BRep::new(*tolerance));
+        return Ok(BRep::new());
     }
 
     // §12.5 / §7.3: gated post-validation. Run the boolean-specific
@@ -432,8 +432,7 @@ pub(crate) fn finish(
     super::helpers_pcurve_coherence::recompute_incoherent_periodic_pcurves(&mut result);
     // A cavity wired as a solid of its own (assembly nests shells before
     // the trims are final) joins the solid holding it, now decidable.
-    let nested =
-        crate::postprocess::cavity_nesting::nest_inverted_solid_shells(&mut result, tolerance);
+    let nested = crate::postprocess::cavity_nesting::nest_inverted_solid_shells(&mut result);
     if nested > 0 && popkern_core::trace::trace_enabled("boolean") {
         eprintln!("[boolean] post-processing: {nested} inverted shell(s) nested as cavities");
     }
@@ -453,7 +452,7 @@ pub(crate) fn finish(
     // decides whether that emptiness is the answer.
     if result.faces.is_empty() {
         certify_empty()?;
-        return Ok(BRep::new(*tolerance));
+        return Ok(BRep::new());
     }
 
     // Debug/the boolean trace topic diagnostics on the SERVED result. This runs

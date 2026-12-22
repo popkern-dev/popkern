@@ -1,6 +1,5 @@
 use crate::error::ValidationError;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, VertexHandle};
 
 /// A bow-tie prism with each cap's corner at (1, 1) made one vertex and
@@ -17,8 +16,7 @@ fn parted_bow_tie_prism() -> BRep {
             Point3::new(0.0, 2.0, z),
         ]
     };
-    let mut b =
-        BRep::polygon_frustum(&ring(0.0), &ring(1.0), Tolerance::default()).expect("bow-tie prism");
+    let mut b = BRep::polygon_frustum(&ring(0.0), &ring(1.0)).expect("bow-tie prism");
     for z in [0.0, 1.0] {
         let at = Point3::new(1.0, 1.0, z);
         let pair: Vec<VertexHandle> = b

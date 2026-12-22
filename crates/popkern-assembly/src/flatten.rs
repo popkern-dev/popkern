@@ -65,14 +65,29 @@ impl Assembly {
     /// build, to mesh, or to close.
     pub fn assert_watertight(&mut self) -> Result<(), AssemblyError> {
         let parts = self.definition_parts()?;
+        // Each part's chord in its own model's unit.
+        let options: Vec<_> = self
+            .definitions
+            .iter()
+            .map(|d| {
+                d.model().map_or_else(
+                    popkern_mesh::TessellationOptions::display,
+                    popkern_script::Model::display_tessellation,
+                )
+            })
+            .collect();
         let mut ids: Vec<DefinitionId> = parts.keys().copied().collect();
         ids.sort();
         let work: Vec<(DefinitionId, &Part)> = ids
             .iter()
             .flat_map(|id| parts[id].iter().map(move |part| (*id, part)))
             .collect();
-        let counts = crate::parallel_map::ordered(&work, |(_, part)| {
-            part.open_edge_count().map_err(Box::new)
+        let counts = crate::parallel_map::ordered(&work, |(id, part)| {
+            match options.get(id.0 as usize) {
+                Some(options) => part.open_edge_count_at(options),
+                None => part.open_edge_count(),
+            }
+            .map_err(Box::new)
         });
         for ((id, _), count) in work.iter().zip(counts) {
             let failed = |source: popkern_script::ScriptError| AssemblyError::Script {

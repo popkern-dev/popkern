@@ -85,10 +85,10 @@ record-time error (`HistoryError::DimensionMismatch`).
 
 ### 1.5 Tolerance
 
-The document carries one build tolerance
-(`FeatureTree::build_tolerance`; `effective_build_tolerance()` is the
-kernel default when unset). `model(...)` accepts `tolerance:` once;
-no op takes a tolerance argument. Skins never expose global state.
+The kernel works at one resolution (FD3): a document carries no build
+tolerance (one stored by an older document is ignored on load with a
+`DocumentWarning::ToleranceIgnored`), and no op takes a tolerance
+argument. Skins never expose global state.
 
 ### 1.6 Transactionality
 
@@ -104,11 +104,11 @@ boolean invariant 3 extended to the whole surface.
 
 | Op | Mark | Signature (canonical) | Semantics |
 |---|---|---|---|
-| `model` | stable | `model(name?, tolerance?, unit?) -> Model` | Begin a new document with an empty timeline. |
+| `model` | stable | `model(name?, unit?) -> Model` | Begin a new document with an empty timeline. |
 | `open` | stable | `open(path) -> Model` | Load a `.pkn` (versions `MIN_SUPPORTED..=CURRENT`; else `UnsupportedVersion { file_version, min_supported, max_supported }`). Labels are made unique on load. No replay is performed until requested. |
 | `previous` | preview | `previous() -> Model \| Assembly` | In a project migration (live-projects-and-history.md §5.2): the document the earlier migrations (and the project's base) built. A later migration must end with that same document — returned, returned nothing, or left in scope; other models it creates are tools — else `DocumentError { reason: document_replaced }`. Raises `DocumentError { reason: no_previous_document }` in a first migration without a base and outside a project. In a project, `open`/`save`/`to_step`/`assert_step_roundtrip` paths resolve inside the project folder (`DocumentError { reason: path_outside_project \| file_not_found, path }`). |
 | `save` | stable | `model.save(path)` | Write `.pkn` at `CURRENT_VERSION` with the naming-scheme stamp. Never bumps the version for additive fields (compat ADR). |
-| `replay` | stable | `model.replay() -> ReplayReport` | Full replay under the document tolerance. Returns the report (§11); raises `ReplayError` (§10.3) on the first failed feature (the tree's replay stops there today). |
+| `replay` | stable | `model.replay() -> ReplayReport` | Full replay. Returns the report (§11); raises `ReplayError` (§10.3) on the first failed feature (the tree's replay stops there today). |
 | `replay_lenient` | preview | `model.replay_lenient() -> ReplayReport` | Failed features are reported (`outcome: failed`) and replay continues with the body up to the failure; requires the tree to gain continue-on-failure replay. |
 | `to_brep` | stable | `model.to_brep() -> BRep` | Ephemeral exit: replay (incremental, from the cache) and return the current body of the active `BodyId`. |
 | `to_part` | stable | `model.to_part() -> Part` | As above wrapped in `popkern_part::Part` (validated at the serving boundary). |
@@ -392,7 +392,7 @@ GUI's history-tree edits.
 | `describe` | stable | `feature.describe() -> text` | One plain-language line (`"fillet 0.08 on 9 edges: circular ∧ between(cylinder, plane)"`) — the GUI history-tree caption and the `describe()` text of §6.2; derived from the recorded feature, never stored. |
 | `dependents` / `dependencies` | preview | `feature.dependents() -> [Feature]` | parameter and entity-provenance dependency queries. |
 | `preview` | reserved | `model.preview(|m| m.fillet(...)) -> PreviewResult` | Record into a scratch position, replay, return body + report, discard (UI preview mode). Reserved until 2b lands rollback-position recording. |
-| `undo` / `redo` | preview | | `TreeCommand` stack (rename, label, tolerance, timeline edits are all undoable). |
+| `undo` / `redo` | preview | | `TreeCommand` stack (rename, label, timeline edits are all undoable). |
 
 ---
 

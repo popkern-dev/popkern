@@ -23,10 +23,10 @@ const R: f64 = 3.0;
 /// tilted `alpha` from -z, `p` placing the circle `eps` from the pole;
 /// and `p`.
 fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
-    let tol = Tolerance::default();
+    let _tol = Tolerance::default();
     let n = Vec3::new(alpha.sin(), 0.0, -alpha.cos());
     let p = R * alpha.cos() - eps;
-    let ball = BRep::sphere(R, tol)
+    let ball = BRep::sphere(R)
         .and_then(|b| b.transform(&Transform3::rotation_z(turn)))
         .expect("ball");
     let square = [
@@ -39,11 +39,11 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
     let tilt =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), z.cross(&n), z.dot(&n).acos())
             .expect("axis");
-    let slab = BRep::prism(&square, z, 20.0, tol)
+    let slab = BRep::prism(&square, z, 20.0)
         .and_then(|b| b.transform(&tilt))
         .and_then(|b| b.transform(&Transform3::translation(n.x * p, n.y * p, n.z * p)))
         .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ball, slab, tol, None)
+    let body = boolean(BoolOperation::Subtraction, ball, slab, None)
         .unwrap_or_else(|e| panic!("alpha {alpha} eps {eps} turn {turn}: {e}"));
     (body, p)
 }
@@ -60,7 +60,6 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
 /// as poles (PK-1178).
 #[test]
 fn a_ball_cut_beside_its_pole_keeps_the_ball() {
-    let tol = Tolerance::default();
     let pi = std::f64::consts::PI;
     for alpha in [0.3, 0.6] {
         for eps in [1e-3, 1e-4, 1e-5, -1e-5, -1e-4, -1e-3] {
@@ -81,14 +80,14 @@ fn a_ball_cut_beside_its_pole_keeps_the_ball() {
                     } else {
                         4.0 * pi * R * R - 2.0 * pi * R * h
                     };
-                    let area = popkern_measure::face_area(&body, face, &tol).expect("area");
+                    let area = popkern_measure::face_area(&body, face).expect("area");
                     assert!(
                         ((area - want) / want).abs() < 1e-6,
                         "{what}: {} face area {area} for {want}",
                         if plane { "flat" } else { "sphere" }
                     );
                 }
-                let volume = popkern_measure::body_volume(&body, &tol).expect("volume");
+                let volume = popkern_measure::body_volume(&body).expect("volume");
                 let want = 4.0 / 3.0 * pi * R.powi(3) - pi * h * h * (3.0 * R - h) / 3.0;
                 assert!(
                     ((volume - want) / want).abs() < 1e-6,

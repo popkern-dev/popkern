@@ -5,8 +5,6 @@
 //! 1.0043 for a mesh volume of 1.7593. Every face is now integrated on
 //! its exact surface, oriented by the measuring mesh.
 
-use popkern_core::tolerance::Tolerance;
-
 #[test]
 fn the_g2_boss_plate_measures_its_mesh_volume() {
     let source = r#"let m = model(#{ unit: `m` });
@@ -56,7 +54,7 @@ m
         })
         .sum::<f64>()
         .abs();
-    let volume = popkern_measure::body_volume(&b, &Tolerance::default()).unwrap();
+    let volume = popkern_measure::body_volume(&b).unwrap();
     assert!(
         volume >= mesh_volume && (volume - mesh_volume) / volume < 1e-4,
         "body_volume {volume} against the mesh's {mesh_volume}"

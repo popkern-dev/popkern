@@ -2,12 +2,11 @@ use super::types::{CornerTopologyFactSource, EdgeEndpointRole};
 use super::*;
 use crate::euler::DiagnosticHandle;
 use crate::geometry::surface::SurfaceGeometry;
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, TopologyRole, VertexHandle};
 
 #[test]
 fn live_cube_corner_extracts_topology_geometry_sizing_and_strategy() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     assert_eq!(edges.len(), 3);
@@ -69,7 +68,7 @@ fn live_cube_corner_extracts_topology_geometry_sizing_and_strategy() {
 
 #[test]
 fn live_cube_through_vertex_reports_mutual_trim_trial_readiness() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
 
@@ -94,7 +93,7 @@ fn live_cube_through_vertex_reports_mutual_trim_trial_readiness() {
 
 #[test]
 fn live_stale_vertex_handle_is_reported_without_panicking() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let stale = vertex_at(&cube, 0.0, 0.0, 0.0);
     cube.vertices.remove(stale);
 
@@ -118,7 +117,7 @@ fn live_stale_vertex_handle_is_reported_without_panicking() {
 
 #[test]
 fn live_free_end_selects_cap_runout() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edge = incident_edges(&cube, vertex)[0];
 
@@ -151,7 +150,7 @@ fn live_free_end_selects_cap_runout() {
 
 #[test]
 fn live_oversized_radius_reports_setback_adjustment_dependency() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
 
@@ -180,7 +179,7 @@ fn live_oversized_radius_reports_setback_adjustment_dependency() {
 
 #[test]
 fn live_incompatible_blend_families_block_strategy_readiness() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     let request = CornerApexDiagnosticRequest {
@@ -217,7 +216,7 @@ fn live_incompatible_blend_families_block_strategy_readiness() {
 
 #[test]
 fn live_missing_support_surface_names_geometry_dependency() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = cube
         .faces
@@ -251,7 +250,7 @@ fn live_missing_support_surface_names_geometry_dependency() {
 
 #[test]
 fn live_open_box_boundary_vertex_reports_cliff_termination() {
-    let open_box = BRep::open_box(Tolerance::default()).expect("open box");
+    let open_box = BRep::open_box().expect("open box");
     let boundary_edge = open_box
         .free_edges()
         .into_iter()
@@ -292,7 +291,7 @@ fn live_open_box_boundary_vertex_reports_cliff_termination() {
 
 #[test]
 fn live_stale_selected_edge_marks_topology_stale() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let stale_edge = incident_edges(&cube, vertex)[0];
     cube.edges.remove(stale_edge);
@@ -314,7 +313,7 @@ fn live_stale_selected_edge_marks_topology_stale() {
 
 #[test]
 fn live_nonmanifold_radial_marker_blocks_strategy() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     cube.thread_test_third_fin(edges[0]);
@@ -335,7 +334,7 @@ fn live_nonmanifold_radial_marker_blocks_strategy() {
 
 #[test]
 fn live_inner_loop_support_collision_is_reported() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     let outer_loop = cube.faces[face].outer_loop;
@@ -357,7 +356,7 @@ fn live_inner_loop_support_collision_is_reported() {
 
 #[test]
 fn live_construction_residual_support_is_incompatible() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].role = TopologyRole::ConstructionResidual;
@@ -378,7 +377,7 @@ fn live_construction_residual_support_is_incompatible() {
 
 #[test]
 fn live_near_tangent_face_normals_are_classified() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edge = incident_edges(&cube, vertex)[0];
     let faces = edge_faces_for_test(&cube, edge);

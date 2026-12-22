@@ -4,8 +4,6 @@
 //! a drafted plane recomputes as the cone's ruling in that plane. Left
 //! stale, those edges opened the body by 10·tan 5° = 0.8749 at its top.
 
-use popkern_core::tolerance::Tolerance;
-
 #[test]
 fn a_rounded_box_drafted_reads_its_closed_form() {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
@@ -31,7 +29,7 @@ m"#,
     let a0 = a * bb - (4.0 - pi) * r * r;
     let p0 = 2.0 * (a + bb) - (8.0 - 2.0 * pi) * r;
     let want = a0 * h - p0 * t * h * h / 2.0 + pi * t * t * h.powi(3) / 3.0;
-    let v = popkern_measure::body_volume(&b, &Tolerance::default()).unwrap();
+    let v = popkern_measure::body_volume(&b).unwrap();
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }
 
@@ -62,6 +60,6 @@ m"#,
     let (a, bb, h, z0, r) = (30.0_f64, 20.0_f64, 20.0_f64, 10.0_f64, 4.0_f64);
     let t = (8.0_f64).to_radians().tan();
     let want = bb * (a * h - t * h * h) - std::f64::consts::PI * r * r * (a - 2.0 * t * z0);
-    let v = popkern_measure::body_volume(&b, &Tolerance::default()).unwrap();
+    let v = popkern_measure::body_volume(&b).unwrap();
     assert!((v - want).abs() < 1e-6 * want, "{v} want {want}");
 }

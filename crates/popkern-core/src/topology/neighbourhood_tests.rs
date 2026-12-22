@@ -1,11 +1,10 @@
 use super::*;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 
 /// Every vertex of a cube is a disc of three faces, every edge two fins.
 #[test]
 fn a_cube_is_manifold_everywhere() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     for v in cube.vertices.keys() {
         assert_eq!(
             cube.vertex_neighbourhood(v),
@@ -21,7 +20,7 @@ fn a_cube_is_manifold_everywhere() {
 /// the pole once, across the seam to itself.
 #[test]
 fn a_spheres_poles_are_discs() {
-    let ball = BRep::sphere(2.0, Tolerance::default()).expect("sphere");
+    let ball = BRep::sphere(2.0).expect("sphere");
     for v in ball.vertices.keys() {
         let n = ball.vertex_neighbourhood(v);
         assert!(n.is_manifold(), "{n:?}");
@@ -34,7 +33,7 @@ fn a_spheres_poles_are_discs() {
 /// everywhere: its front and back faces meet at its rim.)
 #[test]
 fn an_open_box_is_a_half_disc_at_its_rim() {
-    let open = BRep::open_box(Tolerance::default()).expect("open box");
+    let open = BRep::open_box().expect("open box");
     let (mut half, mut whole) = (0, 0);
     for v in open.vertices.keys() {
         match open.vertex_neighbourhood(v) {
@@ -57,9 +56,8 @@ fn an_open_box_is_a_half_disc_at_its_rim() {
 #[test]
 fn cubes_glued_at_a_corner_have_two_fans_there() {
     use crate::geometry::Transform3;
-    let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).expect("cube");
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().expect("cube");
+    let b = BRep::unit_cube()
         .expect("cube")
         .transform(&Transform3::translation(1.0, 1.0, 1.0))
         .expect("moves");
@@ -86,19 +84,18 @@ fn cubes_glued_at_a_corner_have_two_fans_there() {
 #[test]
 fn every_vertex_at_once_answers_as_one_at_a_time() {
     use crate::geometry::Transform3;
-    let tol = Tolerance::default();
-    let mut glued = BRep::unit_cube(tol).expect("cube");
+    let mut glued = BRep::unit_cube().expect("cube");
     glued.append_body(
-        &BRep::unit_cube(tol)
+        &BRep::unit_cube()
             .expect("cube")
             .transform(&Transform3::translation(1.0, 1.0, 1.0))
             .expect("moves"),
     );
     assert!(glued.glue_coincident().is_ok());
     for body in [
-        BRep::unit_cube(tol).expect("cube"),
-        BRep::sphere(2.0, tol).expect("sphere"),
-        BRep::open_box(tol).expect("open box"),
+        BRep::unit_cube().expect("cube"),
+        BRep::sphere(2.0).expect("sphere"),
+        BRep::open_box().expect("open box"),
         glued,
     ] {
         let all = body.vertex_neighbourhoods();
@@ -115,7 +112,7 @@ fn every_vertex_at_once_answers_as_one_at_a_time() {
 /// declined).
 #[test]
 fn a_seam_crossing_is_no_pinch_use() {
-    let rod = BRep::cylinder(2.0, 5.0, Tolerance::default()).expect("cylinder");
+    let rod = BRep::cylinder(2.0, 5.0).expect("cylinder");
     for (v, n) in rod.vertex_neighbourhoods() {
         assert_eq!(n, VertexNeighbourhood::Disc { pinch_uses: vec![] }, "{v:?}");
     }

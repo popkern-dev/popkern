@@ -278,13 +278,13 @@ pub(crate) fn retrim_piece_to_junction(
                 brep_a,
                 face_a,
                 window.point_at(&source.curve_uv1, t),
-                &brep_a.tolerance,
+                &Tolerance::default(),
             );
             let in_b = crate::split_inner_loop::point_inside_face_region_uv(
                 brep_b,
                 face_b,
                 window.point_at(&source.curve_uv2, t),
-                &brep_b.tolerance,
+                &Tolerance::default(),
             );
             if in_a && in_b {
                 inside_votes += 1;

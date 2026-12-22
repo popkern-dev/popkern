@@ -5,7 +5,6 @@
 use super::locate::unwrap_near;
 use super::*;
 use popkern_core::geometry::surface::SurfaceEval;
-use popkern_core::tolerance::Tolerance;
 use popkern_mesh::TessellationOptions;
 
 fn coarse() -> TessellationOptions {
@@ -83,8 +82,7 @@ fn band_difference(
 
 #[test]
 fn sphere_surface_view_is_the_exact_normal_and_tessellation_independent() {
-    let tol = Tolerance::default();
-    let brep = BRep::sphere(0.8, tol).expect("sphere");
+    let brep = BRep::sphere(0.8).expect("sphere");
     let cam = camera();
     let coarse_mesh = popkern_mesh::tessellate(&brep, &coarse()).expect("coarse");
     let fine_mesh = popkern_mesh::tessellate(&brep, &fine()).expect("fine");
@@ -136,8 +134,7 @@ fn sphere_surface_view_is_the_exact_normal_and_tessellation_independent() {
 
 #[test]
 fn cylinder_surface_view_is_exact_across_the_seam() {
-    let tol = Tolerance::default();
-    let brep = BRep::cylinder(0.5, 1.0, tol).expect("cylinder");
+    let brep = BRep::cylinder(0.5, 1.0).expect("cylinder");
     let cam = Camera {
         target: glam::Vec3::new(0.0, 0.0, 0.5),
         ..camera()
@@ -178,8 +175,7 @@ fn cylinder_surface_view_is_exact_across_the_seam() {
 /// the mesh, and it must shrink under refinement.
 #[test]
 fn torus_mesh_view_error_is_attributed_to_the_tessellation() {
-    let tol = Tolerance::default();
-    let brep = BRep::torus(0.7, 0.25, tol).expect("torus");
+    let brep = BRep::torus(0.7, 0.25).expect("torus");
     let cam = camera();
     let coarse_mesh = popkern_mesh::tessellate(&brep, &coarse()).expect("coarse");
     let fine_mesh = popkern_mesh::tessellate(&brep, &fine()).expect("fine");
@@ -215,8 +211,7 @@ fn periodic_uv_unwraps_onto_one_sheet() {
 
 #[test]
 fn shading_paints_both_bands_and_background() {
-    let tol = Tolerance::default();
-    let brep = BRep::sphere(0.8, tol).expect("sphere");
+    let brep = BRep::sphere(0.8).expect("sphere");
     let mesh = popkern_mesh::tessellate(&brep, &coarse()).expect("mesh");
     let frame = rasterize_zebra_frame(&brep, &mesh, &camera(), 160, 120);
     for normals in [ZebraNormals::Mesh, ZebraNormals::Surface] {
@@ -253,8 +248,7 @@ fn shading_paints_both_bands_and_background() {
 /// facet's footprint are counted apart.
 #[test]
 fn torus_facet_accuracy_is_within_half_the_display_bound() {
-    let tol = Tolerance::default();
-    let brep = BRep::torus(0.7, 0.25, tol).expect("torus");
+    let brep = BRep::torus(0.7, 0.25).expect("torus");
     let display = TessellationOptions::display();
     let mesh = popkern_mesh::tessellate(&brep, &display).expect("display mesh");
     let frame = rasterize_zebra_frame(&brep, &mesh, &camera(), 320, 240);

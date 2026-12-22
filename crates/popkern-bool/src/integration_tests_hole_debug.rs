@@ -12,26 +12,18 @@ fn default_tol() -> Tolerance {
     Tolerance::default() // 1e-6
 }
 
-fn coarse_tol() -> Tolerance {
-    Tolerance::default().with_linear(1e-2)
-}
-
-fn medium_tol() -> Tolerance {
-    Tolerance::default().with_linear(1e-4)
-}
-
-fn make_cube_with_hole(tol: Tolerance) -> Result<BRep, crate::error::BoolError> {
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol)
+fn make_cube_with_hole() -> Result<BRep, crate::error::BoolError> {
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    crate::subtraction(cube, cyl, tol, None)
+    crate::subtraction(cube, cyl, None)
 }
 
 #[test]
 fn hole_at_coarse_tol_works() {
-    let result = make_cube_with_hole(coarse_tol()).expect("coarse tol should work");
+    let result = make_cube_with_hole().expect("coarse tol should work");
     let v = result.vertices.len();
     let e = result.edges.len();
     let f = result.faces.len();
@@ -47,13 +39,12 @@ fn hole_at_coarse_tol_passes_strict_post_check() {
     // case should produce a topologically clean genus-1 result
     // (V-E+F-(L-F)=0). This test uses boolean_strict to enforce
     // post-check validation; if the merge regresses, this fires.
-    let tol = coarse_tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let cyl = BRep::cylinder(0.2, 2.0, tol)
+    let cube = BRep::unit_cube().unwrap();
+    let cyl = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = crate::boolean_strict(crate::BoolOperation::Subtraction, &cube, &cyl, tol, false);
+    let result = crate::boolean_strict(crate::BoolOperation::Subtraction, &cube, &cyl, false);
     assert!(
         result.is_ok(),
         "cube-minus-cylinder should pass strict post-check, got {result:?}"
@@ -62,7 +53,7 @@ fn hole_at_coarse_tol_passes_strict_post_check() {
 
 #[test]
 fn hole_at_medium_tol() {
-    let result = make_cube_with_hole(medium_tol());
+    let result = make_cube_with_hole();
     match result {
         Ok(brep) => {
             let v = brep.vertices.len();
@@ -82,7 +73,7 @@ fn hole_at_medium_tol() {
 
 #[test]
 fn hole_at_default_tol() {
-    let result = make_cube_with_hole(default_tol());
+    let result = make_cube_with_hole();
     match result {
         Ok(brep) => {
             let v = brep.vertices.len();
@@ -221,8 +212,8 @@ fn hole_at_default_tol() {
 
             // Check intersection curve count
             let tol = default_tol();
-            let cube = BRep::unit_cube(tol).unwrap();
-            let cyl = BRep::cylinder(0.2, 2.0, tol)
+            let cube = BRep::unit_cube().unwrap();
+            let cyl = BRep::cylinder(0.2, 2.0)
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.5))
                 .unwrap();
@@ -266,8 +257,8 @@ fn hole_at_default_tol() {
 #[test]
 fn overlap_cubes_sub_debug() {
     let tol = default_tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
@@ -309,7 +300,7 @@ fn overlap_cubes_sub_debug() {
     }
 
     // Run subtraction.
-    match crate::subtraction(a, b, tol, None) {
+    match crate::subtraction(a, b, None) {
         Ok(brep) => {
             let v = brep.vertices.len();
             let e = brep.edges.len();

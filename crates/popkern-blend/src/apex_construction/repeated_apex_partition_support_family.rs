@@ -1,6 +1,7 @@
 //! Coplanar residual support-family discovery.
 
 use super::*;
+use popkern_core::tolerance::Tolerance;
 
 pub(super) fn support_family_faces(brep: &BRep, support_face: FaceHandle) -> Vec<FaceHandle> {
     let mut faces = Vec::new();
@@ -27,7 +28,7 @@ pub(super) fn coplanar_residual_support_faces(
     else {
         return Vec::new();
     };
-    let tol = brep.tolerance.linear_at_least(1.0e-9);
+    let tol = Tolerance::default().linear_at_least(1.0e-9);
     brep.faces
         .iter()
         .filter_map(|(face, face_data)| {

@@ -4,20 +4,15 @@
 use popkern_bool::BoolError;
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 use popkern_hinge::{
     HingeComponent, HingeError, HingeKind, HingeParams, Seam, seam_hinge_component,
 };
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let mut sheet = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let mut sheet = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cube");
     let face = sheet.faces.keys().next().expect("a face");
@@ -47,7 +42,6 @@ fn a_seam_hinge_refuses_a_general_body() {
         &seam,
         &params,
         Some(&general_body()),
-        tol(),
     );
     match result {
         Err(HingeError::Boolean { stage, source }) => {

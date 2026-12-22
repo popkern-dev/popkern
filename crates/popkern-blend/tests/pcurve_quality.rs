@@ -1,17 +1,12 @@
 //! Pcurve quality tests for fillet results.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn default_tol() -> Tolerance {
-    Tolerance::default()
-}
 
 #[test]
 fn fillet_result_100_percent_pcurve_coverage() {
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
-    let result = popkern_blend::fillet_edge(&brep, edge, 0.1, default_tol(), None).unwrap();
+    let result = popkern_blend::fillet_edge(&brep, edge, 0.1, None).unwrap();
     for (he_handle, he) in result.brep.half_edges.iter() {
         assert!(
             he.pcurve.is_some(),
@@ -25,9 +20,9 @@ fn fillet_result_100_percent_pcurve_coverage() {
 fn fillet_pcurves_have_uv_within_surface_range() {
     use popkern_core::geometry::surface::SurfaceEval;
 
-    let brep = BRep::unit_cube(default_tol()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
-    let result = popkern_blend::fillet_edge(&brep, edge, 0.1, default_tol(), None).unwrap();
+    let result = popkern_blend::fillet_edge(&brep, edge, 0.1, None).unwrap();
 
     for fh in result.brep.faces.keys() {
         let face = &result.brep.faces[fh];

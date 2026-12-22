@@ -7,7 +7,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_history::*;
 
@@ -109,19 +108,19 @@ fn build_offset_family_tree() -> FeatureTree {
 #[test]
 fn offset_family_replay_is_fingerprint_deterministic() {
     let mut tree = build_offset_family_tree();
-    tree.replay(Tolerance::default()).expect("first replay");
+    tree.replay().expect("first replay");
     let first = body_fingerprint(tree.current_brep().expect("brep"));
     // The grown rounded box gained join geometry: strips + corners.
     let faces = tree.current_brep().expect("brep").faces.len();
     assert!(faces > 12, "join faces must be present, got {faces}");
 
-    tree.replay(Tolerance::default()).expect("second replay");
+    tree.replay().expect("second replay");
     let second = body_fingerprint(tree.current_brep().expect("brep"));
     assert_eq!(first, second, "repeated replay must be bit-identical");
 
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    loaded.replay(Tolerance::default()).expect("loaded replay");
+    loaded.replay().expect("loaded replay");
     let third = body_fingerprint(loaded.current_brep().expect("brep"));
     assert_eq!(
         first, third,
@@ -170,7 +169,7 @@ fn shell_knobs_change_the_replayed_body() {
             },
             "Grow1",
         );
-        tree.replay(Tolerance::default()).expect("replay");
+        tree.replay().expect("replay");
         let brep = tree.current_brep().expect("brep").clone();
         (body_fingerprint(&brep), brep.faces.len())
     };

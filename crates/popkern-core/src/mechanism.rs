@@ -72,11 +72,15 @@ pub enum Mechanism {
     /// (`BRep::adopt_exact_iso_curves`). Off, a sampled cubic 4e-4 off
     /// both faces stays and the blend declines.
     ExactIsoEdges,
+    /// A body past the size box is refused at an operation's entry and
+    /// exit and by validation (`topology/brep_extent.rs`). Off, it is
+    /// served as if the resolution held there.
+    SizeBox,
 }
 
 impl Mechanism {
     /// Every mechanism, for audits.
-    pub const ALL: [Mechanism; 13] = [
+    pub const ALL: [Mechanism; 14] = [
         Mechanism::RecordMeetings,
         Mechanism::ContactCandidates,
         Mechanism::ClassifierRing,
@@ -90,6 +94,7 @@ impl Mechanism {
         Mechanism::TopologyPostconditions,
         Mechanism::CapBoundaryConformance,
         Mechanism::ExactIsoEdges,
+        Mechanism::SizeBox,
     ];
 
     /// The mechanism's name (its variant's), as audits and the corpus
@@ -109,6 +114,7 @@ impl Mechanism {
             Mechanism::TopologyPostconditions => "TopologyPostconditions",
             Mechanism::CapBoundaryConformance => "CapBoundaryConformance",
             Mechanism::ExactIsoEdges => "ExactIsoEdges",
+            Mechanism::SizeBox => "SizeBox",
         }
     }
 

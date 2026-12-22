@@ -14,7 +14,6 @@ use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind, RegionKind};
 use popkern_io::{StepExportOptions, StepNonManifold, export_step};
 
@@ -22,12 +21,8 @@ use popkern_io::{StepExportOptions, StepNonManifold, export_step};
 mod harness;
 use harness::{assert_close, bodies, census, document, occ_read, solid_volumes};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 fn cube() -> BRep {
-    BRep::unit_cube(tol())
+    BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::identity()))
         .expect("cube")
 }
@@ -54,7 +49,7 @@ fn wire(body: &mut BRep, p: Point3, q: Point3) {
 
 /// A one-face planar sheet in the void over the convex polygon `points`.
 fn polygon(points: &[(f64, f64, f64)]) -> BRep {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let outside = body.outside;
     let pts: Vec<Point3> = points
         .iter()
@@ -141,7 +136,7 @@ fn cube_holding_free_parts() -> BRep {
 /// Three sheets glued on one hinge edge (the z axis): a general body of
 /// sheets alone, its edge a ring of three.
 fn three_sheets_on_a_hinge() -> BRep {
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     for (x, y) in [(1.0, 0.0), (0.0, 1.0), (-1.0, -1.0)] {
         body.append_body(&polygon(&[
             (0.0, 0.0, 0.0),
@@ -158,7 +153,7 @@ fn three_sheets_on_a_hinge() -> BRep {
 /// apart: no faces at all.
 fn wires_and_an_acorn() -> BRep {
     use popkern_core::geometry::curve::CurveEval;
-    let mut body = BRep::new(tol());
+    let mut body = BRep::new();
     let outside = body.outside;
     let arc = CurveOnEdge {
         geometry: CurveGeometry::Circle {
@@ -340,7 +335,7 @@ fn a_vertex_loop_round_trips() {
     let angle = (1.0 / 3.0_f64.sqrt()).acos();
     let turn =
         Transform3::rotation_around_axis(Point3::new(0.0, 0.0, 0.0), axis, angle).expect("turn");
-    let standing = BRep::unit_cube(tol())
+    let standing = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(0.5, 0.5, 1.0).compose(&turn)))
         .expect("standing cube");
     let map = body.append_body(&standing);

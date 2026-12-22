@@ -6,8 +6,6 @@
 //! their faces. The centre now steps along the fillets' own axes
 //! (`surface_fix_sphere::corner_frame`).
 
-use popkern_core::tolerance::Tolerance;
-
 fn rounds(bx: f64, by: f64, turn: f64) -> String {
     format!(
         r#"let m = model(#{{ unit: `m` }});
@@ -44,10 +42,7 @@ fn serve(source: &str) -> (usize, f64) {
         0,
         "display mesh open"
     );
-    (
-        b.faces.len(),
-        popkern_measure::body_volume(&b, &Tolerance::default()).unwrap(),
-    )
+    (b.faces.len(), popkern_measure::body_volume(&b).unwrap())
 }
 
 #[test]

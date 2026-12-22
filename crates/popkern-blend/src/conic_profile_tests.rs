@@ -8,7 +8,6 @@
 //! with variable radius and the corner-cap dispatch.
 
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 use crate::error::BlendError;
@@ -42,8 +41,7 @@ fn conic_options(rho: f64) -> FilletOptions {
 /// circular path constructs.
 #[test]
 fn conic_at_circular_rho_reproduces_the_circular_blend() {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let r = 0.2;
 
@@ -56,9 +54,9 @@ fn conic_at_circular_rho_reproduces_the_circular_blend() {
         edge,
         radius: FilletRadius::Constant(r),
     }];
-    let conic = crate::fillet_edges(&brep, &specs, &conic_options(rho_circular), tol, None)
+    let conic = crate::fillet_edges(&brep, &specs, &conic_options(rho_circular), None)
         .expect("conic fillet at circular rho must build");
-    let circular = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    let circular = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("circular fillet must build");
 
     // The circular build authors the analytic cylinder; recover its
@@ -110,8 +108,7 @@ fn conic_at_circular_rho_reproduces_the_circular_blend() {
 /// contact boundaries stay put.
 #[test]
 fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let r = 0.2;
     let specs = [FilletSpec {
@@ -119,7 +116,7 @@ fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
         radius: FilletRadius::Constant(r),
     }];
     let rho = 0.30; // flatter than circular (√2−1 ≈ 0.414)
-    let result = crate::fillet_edges(&brep, &specs, &conic_options(rho), tol, None)
+    let result = crate::fillet_edges(&brep, &specs, &conic_options(rho), None)
         .expect("conic fillet must build");
     assert!(
         result.brep.validate_all().is_empty(),
@@ -142,7 +139,7 @@ fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
         })
         .expect("conic fillet must author a NURBS strip");
     // Rolling-ball axis for the analytic reference.
-    let circular = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+    let circular = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
         .expect("circular reference");
     let (c_origin, c_axis, _) = circular
         .brep
@@ -185,15 +182,14 @@ fn conic_flat_shoulder_serves_watertight_and_moves_the_shoulder() {
 /// fit tolerance).
 #[test]
 fn conic_parameter_validation_declines_structured() {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let edge = cube_top_edge(&brep);
     let specs = [FilletSpec {
         edge,
         radius: FilletRadius::Constant(0.2),
     }];
     for bad in [0.0, 1.0, -0.3, 1.7, f64::NAN] {
-        let err = crate::fillet_edges(&brep, &specs, &conic_options(bad), tol, None)
+        let err = crate::fillet_edges(&brep, &specs, &conic_options(bad), None)
             .expect_err("out-of-range rho must decline");
         match &err {
             BlendError::InvalidParameter { parameter, .. } => {
@@ -210,7 +206,6 @@ fn conic_parameter_validation_declines_structured() {
             continuity: ContinuityLevel::G2,
             ..FilletOptions::default()
         },
-        tol,
         None,
     )
     .expect_err("conic + G2 must decline");
@@ -228,8 +223,7 @@ fn conic_parameter_validation_declines_structured() {
 /// on an isolated straight edge.
 #[test]
 fn conic_composes_with_variable_radius_and_corner_caps() {
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).unwrap();
+    let brep = BRep::unit_cube().unwrap();
 
     // Variable radius on one edge.
     let edge = cube_top_edge(&brep);
@@ -243,7 +237,6 @@ fn conic_composes_with_variable_radius_and_corner_caps() {
             },
         }],
         &conic_options(0.35),
-        tol,
         None,
     )
     .expect("variable-radius conic fillet must build");
@@ -279,7 +272,7 @@ fn conic_composes_with_variable_radius_and_corner_caps() {
     // clean; the ring carve pinned below is reached through the scoped
     // setback-decline seam (the ring rung needs an attempted decline).
     let corner_result = crate::dispatch_overrides::with_setback_forced_to_decline(|| {
-        crate::fillet_edges(&brep, &specs, &conic_options(0.35), tol, None)
+        crate::fillet_edges(&brep, &specs, &conic_options(0.35), None)
     })
     .expect("conic corner fillets must build");
     assert!(

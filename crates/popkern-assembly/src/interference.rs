@@ -27,7 +27,6 @@ use popkern_math::hash::FastHashMap as HashMap;
 use std::sync::Arc;
 
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 
 use crate::assembly::{Assembly, DefinitionId};
 use crate::error::AssemblyError;
@@ -91,13 +90,9 @@ impl Assembly {
         scope: &PairScope<'_>,
     ) -> Result<InterferenceReport, AssemblyError> {
         let keep = scope.keep;
-        let tolerance = options.tolerance.unwrap_or_else(|| {
-            self.definitions
-                .iter()
-                .filter_map(|d| d.model())
-                .map(|m| m.tolerance().linear())
-                .fold(0.0, f64::max)
-        });
+        let tolerance = options
+            .contact
+            .unwrap_or_else(popkern_core::resolution::linear);
         let selected = |path: &str| {
             options.among.is_empty()
                 || options.among.iter().any(|p| {
@@ -251,7 +246,7 @@ impl Assembly {
             pairs,
             occurrences: candidates_all.len(),
             candidate_pairs: candidates,
-            tolerance,
+            contact: tolerance,
             clearance: options.clearance,
         })
     }
@@ -319,19 +314,16 @@ impl Assembly {
                 let (Some(world_a), Some(world_b)) = (brep_a.get(), brep_b.get()) else {
                     continue;
                 };
-                let status = match popkern_bool::intersection_ref(
-                    world_a,
-                    world_b,
-                    Tolerance::default().with_linear(tolerance),
-                    None,
-                ) {
+                // The overlap is built at the kernel's resolution; the
+                // contact band decides contact below (volume, distance).
+                let status = match popkern_bool::intersection_ref(world_a, world_b, None) {
                     // No overlap volume: the bodies are apart or in
                     // contact — the distance branch below measures which
                     // (a 0.02 mm fit reported "touching at 0" while its
                     // coarse meshes crossed, PK-747).
                     Ok(overlap) if overlap.faces.is_empty() => continue,
                     Ok(overlap) => {
-                        match popkern_measure::body_volume(&overlap, &Tolerance::default()) {
+                        match popkern_measure::body_volume(&overlap) {
                             Ok(volume) if volume.abs() > tolerance.powi(3) => {
                                 PairStatus::Interfering {
                                     volume: Some(volume.abs()),

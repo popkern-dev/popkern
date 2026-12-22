@@ -140,7 +140,7 @@ fn fillet_edge_on_cone_base_does_not_crash_pipeline() {
     // 1a is "the geometry-compute phase no longer hard-fails on
     // cones", which we verify by checking that the error (if any)
     // is no longer the cone-offset error message.
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     // Find the base circle edge: it's the only edge whose two
     // adjacent faces are different (the lateral cone face and the
@@ -170,13 +170,7 @@ fn fillet_edge_on_cone_base_does_not_crash_pipeline() {
         edge: chosen,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &crate::FilletOptions::default(),
-        unit_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &crate::FilletOptions::default(), None);
 
     // Cone-base walker acceptance: the pipeline must not return a cone-
     // offset error message. Either Ok (best case — phase 1b pipe
@@ -216,7 +210,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
     // (that's phase 1c/1d cone-corner work); we only require that
     // the geometry-compute phase finish in bounded time and produce
     // a structured success or structured failure (not a hang).
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     let edges: Vec<_> = brep.edges.keys().collect();
     let mut chosen = edges[0];
@@ -237,13 +231,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
         radius: FilletRadius::Constant(0.005),
     }];
     let start = std::time::Instant::now();
-    let result = fillet_edges(
-        &brep,
-        &specs,
-        &crate::FilletOptions::default(),
-        unit_tol(),
-        None,
-    );
+    let result = fillet_edges(&brep, &specs, &crate::FilletOptions::default(), None);
     let elapsed = start.elapsed();
 
     // The hard requirement is "doesn't take 280 seconds." 5 seconds
@@ -271,7 +259,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
 ///
 /// This test exercises the whole §11.1 plane-cone pipeline:
 ///
-/// 1. `BRep::cone(1.0, 2.0, tol)` produces a cone with a flat
+/// 1. `BRep::cone(1.0, 2.0)` produces a cone with a flat
 ///    circular base cap perpendicular to its axis.
 /// 2. The fillet engine detects either support is a Cone and
 ///    routes through `compute_center_via_walker` (phase 1b).
@@ -299,7 +287,7 @@ fn fillet_edge_on_cone_base_at_feasible_radius_is_fast() {
 fn compute_fillet_geometry_on_cone_base_produces_analytic_torus() {
     use popkern_core::geometry::surface::SurfaceGeometry;
 
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
 
     // Find the base circle edge — the one whose two adjacent
     // faces differ (the lateral cone face and the planar cap).
@@ -405,7 +393,7 @@ fn fillet_edge_on_cone_with_g2_cross_section_routes_through_g2_sweep() {
     // path) routes the surface assembly through g2_sweep_from_contact_solutions.
     // The pipeline must not crash and must not regress the cone-offset
     // bypass that phase 1a/1b/1c established.
-    let brep = BRep::cone(1.0, 2.0, unit_tol()).expect("cone BRep should build");
+    let brep = BRep::cone(1.0, 2.0).expect("cone BRep should build");
     let edges: Vec<_> = brep.edges.keys().collect();
     let mut chosen = edges[0];
     for &eh in &edges {
@@ -427,7 +415,7 @@ fn fillet_edge_on_cone_with_g2_cross_section_routes_through_g2_sweep() {
         continuity: crate::ContinuityLevel::G2,
         ..crate::FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &opts, unit_tol(), None);
+    let result = fillet_edges(&brep, &specs, &opts, None);
     if let Err(e) = &result {
         let msg = format!("{e:?}");
         assert!(

@@ -27,7 +27,7 @@ fn measure(model: &mut popkern_script::Model) -> (f64, f64) {
     if !model.alive_bodies().is_empty() {
         for p in &model.to_parts_all().expect("parts") {
             let brep = p.brep();
-            volume += popkern_measure::body_volume(brep, &brep.tolerance).expect("volume");
+            volume += popkern_measure::body_volume(brep).expect("volume");
         }
     }
     (length, volume)

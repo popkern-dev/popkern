@@ -6,7 +6,7 @@ use popkern_core::geometry::Point3;
 #[test]
 fn mev_spur_is_collapsed_and_cube_survives() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("cube");
+    let mut brep = BRep::unit_cube().expect("cube");
     let edges_before = brep.edges.len();
     let vertices_before = brep.vertices.len();
     // Author a short spur off an existing vertex with mev.
@@ -27,7 +27,7 @@ fn mev_spur_is_collapsed_and_cube_survives() {
 #[test]
 fn long_spur_is_left_visible() {
     let tol = Tolerance::default();
-    let mut brep = BRep::unit_cube(tol).expect("cube");
+    let mut brep = BRep::unit_cube().expect("cube");
     let (vh, _) = brep.vertices.iter().next().expect("vertex");
     let he_out = brep.vertices[vh].outgoing;
     let base = brep.vertices[vh].position;

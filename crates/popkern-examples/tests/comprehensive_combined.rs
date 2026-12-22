@@ -138,18 +138,18 @@ fn quarter_arc() -> NurbsCurve {
 
 #[test]
 fn t46_cube_with_hole_and_fillets() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole = BRep::cylinder(0.2, 2.0, tol)
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
+    let hole = BRep::cylinder(0.2, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, tol, None) {
+    match subtraction(cube, hole, None) {
         Ok(with_hole) => {
             assert_finite_vertices(&with_hole);
             // Try to fillet one edge of the result
             let edge = with_hole.edges.keys().next().unwrap();
-            match fillet_edge(&with_hole, edge, 0.05, tol, None) {
+            match fillet_edge(&with_hole, edge, 0.05, None) {
                 Ok(result) => {
                     assert!(result.brep.faces.len() > with_hole.faces.len());
                     assert_no_structural_errors(&result.brep);
@@ -164,13 +164,13 @@ fn t46_cube_with_hole_and_fillets() {
 
 #[test]
 fn t47_cube_with_hole_then_shell() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole = BRep::cylinder(0.15, 2.0, tol)
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
+    let hole = BRep::cylinder(0.15, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, tol, None) {
+    match subtraction(cube, hole, None) {
         Ok(with_hole) => {
             assert_finite_vertices(&with_hole);
             let face = with_hole.faces.keys().next().unwrap();
@@ -181,7 +181,6 @@ fn t47_cube_with_hole_then_shell() {
                 &[face],
                 &[],
                 &ShellOptions::default(),
-                tol,
                 None,
             ) {
                 Ok(result) => {
@@ -199,8 +198,8 @@ fn t47_cube_with_hole_then_shell() {
 
 #[test]
 fn t48_drafted_mold_cavity() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
     let pull = Vec3::new(0.0, 0.0, 1.0);
     // Draft a side face
     let face = cube
@@ -214,13 +213,13 @@ fn t48_drafted_mold_cavity() {
         })
         .map(|(fh, _)| fh)
         .unwrap();
-    let drafted = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, tol, None).unwrap();
+    let drafted = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, None).unwrap();
     // Then subtract a hole
-    let hole = BRep::cylinder(0.15, 2.0, tol)
+    let hole = BRep::cylinder(0.15, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(drafted.brep, hole, tol, None) {
+    match subtraction(drafted.brep, hole, None) {
         Ok(result) => {
             assert!(result.faces.len() > 6);
             assert_no_structural_errors(&result);
@@ -232,22 +231,21 @@ fn t48_drafted_mold_cavity() {
 
 #[test]
 fn t49_pipe_with_flanges() {
-    let tol = tol();
+    let _tol = tol();
     let path = straight_line(Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 0.0, 3.0));
     let pipe_result = pipe(
         &path,
         &PipeRadius::Constant(0.3),
         &SweepOptions::default(),
-        tol,
         None,
     )
     .unwrap();
     // Union a cylinder at one end as a flange
-    let flange = BRep::cylinder(0.6, 0.2, tol)
+    let flange = BRep::cylinder(0.6, 0.2)
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .unwrap();
-    match union(pipe_result.brep, flange, tol, None) {
+    match union(pipe_result.brep, flange, None) {
         Ok(result) => {
             assert!(result.faces.len() >= 3);
             assert_no_structural_errors(&result);
@@ -259,16 +257,16 @@ fn t49_pipe_with_flanges() {
 
 #[test]
 fn t50_cube_with_multiple_holes() {
-    let tol = tol();
-    let mut current = BRep::unit_cube(tol).unwrap();
+    let _tol = tol();
+    let mut current = BRep::unit_cube().unwrap();
     let positions = [(0.25, 0.25), (0.75, 0.25), (0.5, 0.75)];
     let mut success_count = 0;
     for (x, y) in positions {
-        let hole = BRep::cylinder(0.08, 2.0, tol)
+        let hole = BRep::cylinder(0.08, 2.0)
             .unwrap()
             .transform(&Transform3::translation(x, y, -0.5))
             .unwrap();
-        match subtraction(current.clone(), hole, tol, None) {
+        match subtraction(current.clone(), hole, None) {
             Ok(result) => {
                 assert_finite_vertices(&result);
                 current = result;
@@ -290,11 +288,11 @@ fn t50_cube_with_multiple_holes() {
 
 #[test]
 fn t51_filleted_shelled_box() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
     // Fillet one edge first
     let edge = cube.edges.keys().next().unwrap();
-    match fillet_edge(&cube, edge, 0.1, tol, None) {
+    match fillet_edge(&cube, edge, 0.1, None) {
         Ok(filleted) => {
             assert_finite_vertices(&filleted.brep);
             let face = filleted.brep.faces.keys().next().unwrap();
@@ -305,7 +303,6 @@ fn t51_filleted_shelled_box() {
                 &[face],
                 &[],
                 &ShellOptions::default(),
-                tol,
                 None,
             ) {
                 Ok(result) => {
@@ -323,7 +320,7 @@ fn t51_filleted_shelled_box() {
 
 #[test]
 fn t52_lofted_vase_shape() {
-    let tol = tol();
+    let _tol = tol();
     let sections = vec![
         LoftSection {
             curve: nurbs_circle(Point3::new(0.0, 0.0, 0.0), 0.5),
@@ -338,7 +335,7 @@ fn t52_lofted_vase_shape() {
             position: None,
         },
     ];
-    match loft(&sections, &LoftOptions::default(), tol, None) {
+    match loft(&sections, &LoftOptions::default(), None) {
         Ok(result) => {
             let brep = &result.brep;
             assert!(brep.faces.len() >= 3, "vase loft should have faces");
@@ -352,13 +349,12 @@ fn t52_lofted_vase_shape() {
 
 #[test]
 fn t53_swept_handle() {
-    let tol = tol();
+    let _tol = tol();
     let path = quarter_arc();
     let result = pipe(
         &path,
         &PipeRadius::Constant(0.15),
         &SweepOptions::default(),
-        tol,
         None,
     )
     .unwrap();
@@ -373,26 +369,26 @@ fn t53_swept_handle() {
 #[test]
 fn t54_mechanical_bracket() {
     // L-shape from boolean union of two cubes, then punch holes, then fillet
-    let tol = tol();
-    let block1 = BRep::unit_cube(tol).unwrap();
-    let block2 = BRep::unit_cube(tol)
+    let _tol = tol();
+    let block1 = BRep::unit_cube().unwrap();
+    let block2 = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.0, 1.0, 0.0))
         .unwrap();
-    match union(block1, block2, tol, None) {
+    match union(block1, block2, None) {
         Ok(l_shape) => {
             assert_finite_vertices(&l_shape);
             // Punch a hole
-            let hole = BRep::cylinder(0.15, 3.0, tol)
+            let hole = BRep::cylinder(0.15, 3.0)
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.5))
                 .unwrap();
-            match subtraction(l_shape, hole, tol, None) {
+            match subtraction(l_shape, hole, None) {
                 Ok(with_hole) => {
                     assert_finite_vertices(&with_hole);
                     // Fillet an edge
                     let edge = with_hole.edges.keys().next().unwrap();
-                    match fillet_edge(&with_hole, edge, 0.05, tol, None) {
+                    match fillet_edge(&with_hole, edge, 0.05, None) {
                         Ok(result) => {
                             assert_no_structural_errors(&result.brep);
                             assert_finite_vertices(&result.brep);
@@ -416,7 +412,7 @@ fn t54_mechanical_bracket() {
 #[test]
 fn t55_spring_coil() {
     // Helical sweep — pipe along a helix path
-    let tol = tol();
+    let _tol = tol();
     use popkern_sweep::helix::build_helix_path;
     use popkern_sweep::types::{HelixPitch, HelixSpec};
     let spec = HelixSpec {
@@ -435,7 +431,6 @@ fn t55_spring_coil() {
                 &helix_path,
                 &PipeRadius::Constant(0.1),
                 &SweepOptions::default(),
-                tol,
                 None,
             ) {
                 Ok(result) => {

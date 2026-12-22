@@ -7,6 +7,7 @@
 //! `planet:width` sets `width` in the `planet` definition (and so in
 //! every instance of it). A part document takes the bare name.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_part::Part;
 use popkern_script::Model;
 
@@ -102,6 +103,17 @@ impl Document {
         }
     }
 
+    /// The length unit the document's readouts and exports are in
+    /// (millimetres when none is recorded).
+    pub fn length_unit(&self) -> popkern_history::unit::Unit {
+        match self {
+            Document::Part(model) => model.length_unit(),
+            Document::Assembly(assembly) => assembly
+                .length_unit()
+                .unwrap_or(popkern_history::unit::Unit::Millimeters),
+        }
+    }
+
     /// Every recorded model with its part definition's name (`None`
     /// for a part document), in definition order.
     pub fn models_mut(&mut self) -> Vec<(Option<String>, &mut Model)> {
@@ -192,15 +204,15 @@ impl Assembly {
     /// As [`Assembly::flatten`]; [`AssemblyError::EmptyDefinition`]
     /// when nothing is visible.
     pub fn to_part_all(&mut self) -> Result<Part, AssemblyError> {
-        let tolerance = self
+        let _tolerance = self
             .part_models_mut()
             .into_iter()
-            .map(|(_, m)| m.tolerance())
+            .map(|(_, _m)| Tolerance::default())
             .max_by(|a, b| a.linear().total_cmp(&b.linear()))
             .unwrap_or_default();
         let mut whole: Option<Part> = None;
         for body in self.flatten()?.into_iter().filter(|b| b.visible) {
-            let part = Part::from_brep(body.brep, tolerance, "popkern-assembly").map_err(|e| {
+            let part = Part::from_brep(body.brep, "popkern-assembly").map_err(|e| {
                 AssemblyError::Geometry {
                     instance: body.path.to_string(),
                     detail: e.to_string(),

@@ -8,19 +8,14 @@
 //! The void skin is now its own shell of the solid; the side-wall case
 //! (skins connected through the openings) stays one shell.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_shell::thicken::thicken;
 use popkern_shell::{ShellDirection, ShellOptions, shell};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// Hollow cube shell: two shells recorded, validates clean.
 #[test]
 fn hollow_cube_shell_records_two_shells_and_validates() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let result = shell(
         &cube,
         0.1,
@@ -28,7 +23,6 @@ fn hollow_cube_shell_records_two_shells_and_validates() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("hollow shell serves");
@@ -50,7 +44,7 @@ fn hollow_cube_shell_records_two_shells_and_validates() {
 /// loopless (`BrokenCycle`) and duplicating every vertical.
 #[test]
 fn open_shell_is_one_connected_manifold_shell() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let first_face = cube.faces.keys().next().expect("cube has faces");
     let result = shell(
         &cube,
@@ -59,7 +53,6 @@ fn open_shell_is_one_connected_manifold_shell() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        tol(),
         None,
     )
     .expect("open shell serves");
@@ -95,8 +88,8 @@ fn open_shell_is_one_connected_manifold_shell() {
 /// record, validates clean.
 #[test]
 fn thickened_cube_records_two_shells_and_validates() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
-    let result = thicken(&cube, 0.1, &ShellOptions::default(), tol()).expect("thicken serves");
+    let cube = BRep::unit_cube().expect("cube builds");
+    let result = thicken(&cube, 0.1, &ShellOptions::default()).expect("thicken serves");
     assert_eq!(result.brep.back_shell_count(), 2);
     assert!(
         result.brep.validate().is_ok(),

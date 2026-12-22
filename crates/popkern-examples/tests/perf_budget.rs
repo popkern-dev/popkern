@@ -104,7 +104,7 @@ fn plane_only_cube_shell_within_budget() {
     if debug_skip("plane-only cube shell") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube(tol()).expect("cube");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
     let top = cube.faces.keys().next().expect("cube has faces");
     let measured = best_of(5, || {
         let r = popkern_shell::shell(
@@ -114,7 +114,6 @@ fn plane_only_cube_shell_within_budget() {
             &[top],
             &[],
             &ShellOptions::default(),
-            tol(),
             None,
         )
         .expect("cube shell serves");
@@ -135,8 +134,8 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
     if debug_skip("plane-dominant ratio") {
         return;
     }
-    let cube = popkern_core::topology::BRep::unit_cube(tol()).expect("cube");
-    let lb = l_bracket(tol()).expect("fixture builds");
+    let cube = popkern_core::topology::BRep::unit_cube().expect("cube");
+    let lb = l_bracket().expect("fixture builds");
     // Both sides run in ONE dedicated single-thread pool: the gate
     // bounds algorithmic cost, and thicken's rayon fan-out otherwise
     // loses a different share of its speedup per fixture under machine
@@ -149,13 +148,13 @@ fn plane_dominant_thicken_within_2x_of_plane_only() {
         median_pair_ratio(
             21,
             || {
-                let r = thicken(&cube, 0.02, &ShellOptions::default(), tol()).expect("serves");
+                let r = thicken(&cube, 0.02, &ShellOptions::default()).expect("serves");
                 // Minkowski-rounded outer skin: 6 planes each side, 12 arc
                 // strips, 8 octant corners.
                 assert_eq!(r.brep.faces.len(), 32, "wall body");
             },
             || {
-                let r = thicken(&lb.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+                let r = thicken(&lb.brep, 0.02, &ShellOptions::default()).expect("serves");
                 assert!(r.brep.validate().is_ok());
             },
         )
@@ -178,7 +177,7 @@ fn filleted_cube_thicken_within_budget() {
     }
     let f = filleted_cube(tol()).expect("fixture builds");
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert_eq!(r.brep.faces.len(), 2 * f.expected_faces, "wall body");
     });
     // Measured 57 ms best-of-3 release (2026-08-27) × 5 ≈ 285 ms.
@@ -190,9 +189,9 @@ fn wavy_plate_thicken_within_budget() {
     if debug_skip("wavy-plate thicken") {
         return;
     }
-    let f = wavy_plate(tol()).expect("fixture builds");
+    let f = wavy_plate().expect("fixture builds");
     let measured = best_of(3, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
         assert!(
             r.warnings.iter().any(|w| matches!(
@@ -216,9 +215,9 @@ fn sphere_capped_rod_thicken_within_budget() {
     if debug_skip("sphere-capped-rod thicken") {
         return;
     }
-    let f = sphere_capped_rod(tol()).expect("fixture builds");
+    let f = sphere_capped_rod().expect("fixture builds");
     let measured = best_of(5, || {
-        let r = thicken(&f.brep, 0.02, &ShellOptions::default(), tol()).expect("serves");
+        let r = thicken(&f.brep, 0.02, &ShellOptions::default()).expect("serves");
         assert!(r.brep.validate().is_ok());
     });
     // Measured 7 ms best-of-5 release (2026-08-27; was 256 ms — the
@@ -236,7 +235,7 @@ fn max_safe_offset_corpus_within_budget() {
     let measured = best_of(3, || {
         for f in &fixtures {
             for dir in [ShellDirection::Inward, ShellDirection::Outward] {
-                let rep = max_safe_offset(&f.brep, dir, tol()).expect("report");
+                let rep = max_safe_offset(&f.brep, dir).expect("report");
                 assert!(rep.max_distance > 0.0, "{}: degenerate bound", f.name);
             }
         }

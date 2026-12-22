@@ -11,7 +11,6 @@
 #![forbid(unsafe_code)]
 
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_io::{
     AssemblyChild, OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind,
@@ -105,11 +104,9 @@ pub fn hinge_print_in_place_60() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "hinge_print_in_place_60";
     let params = HingeParams::print_in_place(60.0 * MM);
     let leaf = |c| {
-        hinge_component(HingeKind::PrintInPlace, c, &params, Tolerance::default()).map_err(|e| {
-            FixtureError::Kernel {
-                fixture: NAME,
-                detail: e.to_string(),
-            }
+        hinge_component(HingeKind::PrintInPlace, c, &params).map_err(|e| FixtureError::Kernel {
+            fixture: NAME,
+            detail: e.to_string(),
         })
     };
     let leaves = vec![leaf(HingeComponent::LeafA)?, leaf(HingeComponent::LeafB)?];
@@ -190,9 +187,9 @@ pub fn assembly_two_dimples() -> Result<Vec<u8>, FixtureError> {
 pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
     const NAME: &str = "two_boxes_one_body";
     let a = cube_10(NAME)?;
-    let b = kernel(NAME, BRep::unit_cube(Tolerance::default()))?;
+    let b = kernel(NAME, BRep::unit_cube())?;
     let b = kernel(NAME, b.transform(&Transform3::scale_uniform(2.0 * MM)))?;
-    let b = Part::from_brep(b, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
+    let b = Part::from_brep(b, NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
         detail: e.to_string(),
     })?;
@@ -202,11 +199,10 @@ pub fn two_boxes_one_body() -> Result<Vec<u8>, FixtureError> {
             .transform(&Transform3::translation(15.0 * MM, 0.0, 0.0)),
     )?;
     let body = kernel(NAME, popkern_bool::concatenate_solids(a, b))?;
-    let part =
-        Part::from_brep(body, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
-            fixture: NAME,
-            detail: e.to_string(),
-        })?;
+    let part = Part::from_brep(body, NAME).map_err(|e| FixtureError::Part {
+        fixture: NAME,
+        detail: e.to_string(),
+    })?;
     part_step(NAME, part)
 }
 
@@ -222,7 +218,7 @@ fn kernel<T, E: std::fmt::Display>(
 
 /// A 10 mm cube at the origin.
 fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
-    let cube = kernel(fixture, BRep::unit_cube(Tolerance::default()))?;
+    let cube = kernel(fixture, BRep::unit_cube())?;
     kernel(
         fixture,
         cube.transform(&Transform3::scale_uniform(10.0 * MM)),
@@ -232,15 +228,9 @@ fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
 fn subtract(fixture: &'static str, a: BRep, b: BRep) -> Result<Part, FixtureError> {
     let out = kernel(
         fixture,
-        popkern_bool::boolean(
-            popkern_bool::BoolOperation::Subtraction,
-            a,
-            b,
-            Tolerance::default(),
-            None,
-        ),
+        popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, a, b, None),
     )?;
-    Part::from_brep(out, Tolerance::default(), fixture).map_err(|e| FixtureError::Part {
+    Part::from_brep(out, fixture).map_err(|e| FixtureError::Part {
         fixture,
         detail: e.to_string(),
     })
@@ -253,17 +243,14 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
     const NAME: &str = "block_two_bores";
     let mut body = cube_10(NAME)?;
     for x in [2.5, 7.5] {
-        let drill = kernel(
-            NAME,
-            BRep::cylinder(1.5 * MM, 20.0 * MM, Tolerance::default()),
-        )?;
+        let drill = kernel(NAME, BRep::cylinder(1.5 * MM, 20.0 * MM))?;
         let drill = kernel(
             NAME,
             drill.transform(&Transform3::translation(x * MM, 5.0 * MM, -5.0 * MM)),
         )?;
         body = subtract(NAME, body, drill)?.brep().clone();
     }
-    Part::from_brep(body, Tolerance::default(), NAME).map_err(|e| FixtureError::Part {
+    Part::from_brep(body, NAME).map_err(|e| FixtureError::Part {
         fixture: NAME,
         detail: e.to_string(),
     })
@@ -274,7 +261,7 @@ pub fn block_two_bores() -> Result<Part, FixtureError> {
 /// spherical face.
 pub fn block_dimple() -> Result<Part, FixtureError> {
     const NAME: &str = "block_dimple";
-    let sphere = kernel(NAME, BRep::sphere(3.0 * MM, Tolerance::default()))?;
+    let sphere = kernel(NAME, BRep::sphere(3.0 * MM))?;
     let sphere = kernel(
         NAME,
         sphere.transform(&Transform3::translation(5.0 * MM, 5.0 * MM, 11.0 * MM)),

@@ -13,6 +13,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::FaceUvContainment;
 
@@ -58,6 +59,6 @@ pub(super) fn outer_loop_holds(brep: &BRep, face: FaceHandle, q: Point3) -> bool
         .then(|| sphere_sample_inside(brep, face, q))
         .flatten()
         .unwrap_or_else(|| {
-            crate::split_inner_loop::point_inside_face_uv(brep, face, q, &brep.tolerance)
+            crate::split_inner_loop::point_inside_face_uv(brep, face, q, &Tolerance::default())
         })
 }

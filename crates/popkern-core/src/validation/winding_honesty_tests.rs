@@ -3,7 +3,6 @@
 //! invariant), so every determinate verdict must be honest — and
 //! flipping one stored flag must flip exactly that face's verdict.
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn assert_all_honest(brep: &BRep, label: &str) {
@@ -31,14 +30,14 @@ fn assert_all_honest(brep: &BRep, label: &str) {
 
 #[test]
 fn unit_cube_is_winding_honest() {
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     assert_all_honest(&cube, "unit_cube");
     assert!(cube.dishonest_winding_faces().is_empty());
 }
 
 #[test]
 fn cylinder_is_winding_honest_across_periodic_seam() {
-    let cylinder = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let cylinder = BRep::cylinder(1.0, 2.0).unwrap();
     assert_all_honest(&cylinder, "cylinder");
 }
 
@@ -47,7 +46,7 @@ fn sphere_wall_seam_spine_is_indeterminate_not_dishonest() {
     // A full sphere wall's outer loop is a seam spine: net-zero
     // enclosed UV area. The audit must decline the verdict rather
     // than amplify roundoff into "dishonest".
-    let sphere = BRep::sphere(1.0, Tolerance::default()).unwrap();
+    let sphere = BRep::sphere(1.0).unwrap();
     assert!(sphere.dishonest_winding_faces().is_empty());
     let audit = sphere.audit_winding_honesty();
     assert!(
@@ -63,7 +62,7 @@ fn sphere_wall_seam_spine_is_indeterminate_not_dishonest() {
 
 #[test]
 fn flipping_one_flag_is_detected_as_dishonest() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut cube = BRep::unit_cube().unwrap();
     let victim = cube
         .audit_winding_honesty()
         .into_iter()

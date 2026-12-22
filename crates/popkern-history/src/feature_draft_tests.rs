@@ -5,7 +5,6 @@ use crate::FeatureTree;
 use crate::feature::Feature;
 use crate::unit::Unit;
 use popkern_core::naming::{EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 fn name(op: u64, index: u32) -> EntityName {
     EntityName {
@@ -94,7 +93,7 @@ fn entity_name_reports_only_the_face_arm() {
 /// with a diagnostic naming the input.
 #[test]
 fn literal_resolve_normalises_and_declines_degenerate_normal() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let (o, n) = NeutralPlaneDesc::Literal {
         origin: [1.0, 2.0, 3.0],
         normal: [0.0, 0.0, 4.0],

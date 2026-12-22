@@ -118,11 +118,11 @@ pub fn boolean_with_sheets(
 
     match kind {
         SheetOperationKind::SolidSolid => {
-            let result = crate::boolean(op, a.clone(), b.clone(), tol, None)?;
+            let result = crate::boolean(op, a.clone(), b.clone(), None)?;
             Ok(SheetBooleanResult::Solid(result))
         }
         SheetOperationKind::SheetSheetIntersection => {
-            let section = crate::ops::section::section(a, b, &tol)?;
+            let section = crate::ops::section::section(a, b)?;
             let curves = section.curves.into_iter().map(|c| c.curve).collect();
             Ok(SheetBooleanResult::Curves(curves))
         }
@@ -159,7 +159,7 @@ pub fn boolean_with_sheets(
                 Err(decline) => super::complex_route::log_fallback(kind, &decline),
             }
             if let Some((origin, normal)) = is_planar_sheet(sheet) {
-                let pieces = split_solid_by_plane(solid, origin, normal, tol)?;
+                let pieces = split_solid_by_plane(solid, origin, normal)?;
                 return match pieces.len() {
                     0 => Err(crate::BoolError::OpenShellNotSupported {
                         a: a_is_sheet,
@@ -177,7 +177,7 @@ pub fn boolean_with_sheets(
             let planarity_budget = tol.linear() * 1.0e3;
             if let Some((centroid, normal)) = is_approximately_planar_sheet(sheet, planarity_budget)
             {
-                let pieces = split_solid_by_plane(solid, centroid, normal, tol)?;
+                let pieces = split_solid_by_plane(solid, centroid, normal)?;
                 return match pieces.len() {
                     0 => Err(crate::BoolError::OpenShellNotSupported {
                         a: a_is_sheet,
@@ -193,7 +193,7 @@ pub fn boolean_with_sheets(
                 };
             }
             // Curved sheet fallback: single-piece imprint.
-            let imprint = crate::ops::imprint::imprint(a, b, &tol)?;
+            let imprint = crate::ops::imprint::imprint(a, b)?;
             Ok(SheetBooleanResult::Solid(imprint.imprinted_target))
         }
         SheetOperationKind::SheetIntersectSolid => {
@@ -203,11 +203,11 @@ pub fn boolean_with_sheets(
             // fragments form the portion of the sheet inside the
             // solid — itself an open shell.
             let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            match super::complex_route::sheet_part(sheet, solid, true, tol) {
+            match super::complex_route::sheet_part(sheet, solid, true) {
                 Ok(inside) => return Ok(SheetBooleanResult::OpenShell(inside)),
                 Err(decline) => super::complex_route::log_fallback(kind, &decline),
             }
-            let imprint = crate::ops::imprint::imprint(sheet, solid, &tol)?;
+            let imprint = crate::ops::imprint::imprint(sheet, solid)?;
             let trimmed = trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Inside);
             Ok(SheetBooleanResult::OpenShell(trimmed))
         }
@@ -241,7 +241,7 @@ pub fn boolean_with_sheets(
             // For the fully-disjoint fast path we still skip imprint
             // entirely and go straight to concat + weld, because
             // imprint on non-crossing inputs is a pure overhead.
-            let section = crate::ops::section::section(a, b, &tol)?;
+            let section = crate::ops::section::section(a, b)?;
             let aabbs_a = crate::intersect::compute_face_aabbs(a);
             let aabbs_b = crate::intersect::compute_face_aabbs(b);
             let bool_tol = crate::tolerance::BoolTolerance::from(tol);
@@ -255,8 +255,8 @@ pub fn boolean_with_sheets(
             let needs_imprint = !section.curves.is_empty() || !coincidence.face_overlaps.is_empty();
 
             let (a_prepared, b_prepared) = if needs_imprint {
-                let a_imprint = crate::ops::imprint::imprint(a, b, &tol)?;
-                let b_imprint = crate::ops::imprint::imprint(b, a, &tol)?;
+                let a_imprint = crate::ops::imprint::imprint(a, b)?;
+                let b_imprint = crate::ops::imprint::imprint(b, a)?;
                 (a_imprint.imprinted_target, b_imprint.imprinted_target)
             } else {
                 (a.clone(), b.clone())
@@ -296,11 +296,11 @@ pub fn boolean_with_sheets(
             // variant pairs the original solid with the trimmed
             // outside-of-solid fragment.
             let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            let outside = match super::complex_route::sheet_part(sheet, solid, false, tol) {
+            let outside = match super::complex_route::sheet_part(sheet, solid, false) {
                 Ok(outside) => outside,
                 Err(decline) => {
                     super::complex_route::log_fallback(kind, &decline);
-                    let imprint = crate::ops::imprint::imprint(sheet, solid, &tol)?;
+                    let imprint = crate::ops::imprint::imprint(sheet, solid)?;
                     trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Outside)
                 }
             };
@@ -312,7 +312,7 @@ pub fn boolean_with_sheets(
         SheetOperationKind::SheetMinusSolid => {
             // The sheet's part outside the solid; no older path to
             // fall back to, so the complex's decline is the answer.
-            super::complex_route::sheet_part(a, b, false, tol).map(SheetBooleanResult::OpenShell)
+            super::complex_route::sheet_part(a, b, false).map(SheetBooleanResult::OpenShell)
         }
         SheetOperationKind::Unsupported => Err(crate::BoolError::OpenShellNotSupported {
             a: a_is_sheet,

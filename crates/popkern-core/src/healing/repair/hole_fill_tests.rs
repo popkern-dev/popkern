@@ -4,14 +4,14 @@ use crate::topology::BRep;
 
 #[test]
 fn valid_cube_has_no_holes() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let holes = detect_holes(&brep);
     assert!(holes.is_empty(), "valid cube should have no boundary holes");
 }
 
 #[test]
 fn valid_cube_has_no_free_edges() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let free = find_free_edges(&brep);
     assert!(
         free.is_empty(),
@@ -21,7 +21,7 @@ fn valid_cube_has_no_free_edges() {
 
 #[test]
 fn fill_holes_on_valid_cube_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = fill_holes(&mut brep, HoleFillStrategy::Extension, &tol);
     assert_eq!(result.holes_detected, 0);
@@ -31,14 +31,14 @@ fn fill_holes_on_valid_cube_is_noop() {
 
 #[test]
 fn empty_brep_has_no_holes() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let holes = detect_holes(&brep);
     assert!(holes.is_empty());
 }
 
 #[test]
 fn fill_by_extension_on_valid_cube_returns_none() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let holes = detect_holes(&brep);
     assert!(holes.is_empty());
@@ -55,7 +55,7 @@ fn fill_by_extension_on_valid_cube_returns_none() {
 
 #[test]
 fn auto_select_small_hole_prefers_extension() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let hole = DetectedHole {
         boundary_edges: Vec::new(),
@@ -69,7 +69,7 @@ fn auto_select_small_hole_prefers_extension() {
 
 #[test]
 fn auto_select_large_hole_prefers_energy_minimizing() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let hole = DetectedHole {
         boundary_edges: Vec::new(),
@@ -83,7 +83,7 @@ fn auto_select_large_hole_prefers_energy_minimizing() {
 
 #[test]
 fn auto_select_4sided_hole_without_extension() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let hole = DetectedHole {
         boundary_edges: Vec::new(),
@@ -97,7 +97,7 @@ fn auto_select_4sided_hole_without_extension() {
 
 #[test]
 fn energy_minimizing_reports_detection_only() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = fill_holes(&mut brep, HoleFillStrategy::EnergyMinimizing, &tol);
     assert_eq!(result.holes_detected, 0);
@@ -118,7 +118,7 @@ use crate::geometry::{Point3, Vec3};
 /// Manually assigns twin half-edges to the face's loop so that
 /// `find_free_edges` (which checks face_a == face_b) detects them.
 fn make_single_face_brep() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -142,7 +142,7 @@ fn make_single_face_brep() -> BRep {
 
 /// Build a single-face BRep with a planar surface and line edge curves.
 fn make_single_face_with_geometry() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -287,7 +287,7 @@ fn detect_holes_finds_the_open_box_opening() {
     // through the twin, which is the null sentinel on genuine free
     // boundary edges — detect_holes returned nothing on the kernel's
     // own open-shell constructor.
-    let brep = BRep::open_box(Tolerance::default()).unwrap();
+    let brep = BRep::open_box().unwrap();
     let holes = detect_holes(&brep);
     assert_eq!(holes.len(), 1, "open box has exactly one hole");
     assert_eq!(holes[0].num_sides, 4);

@@ -1,11 +1,6 @@
 use super::*;
 use crate::error::ValidationError;
-use crate::tolerance::Tolerance;
 use crate::topology::{BodyKind, FaceSide, RegionKind};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Killing a cube's solid region leaves its surface with both sides in
 /// the outside's shell, which separates space and is no valid cell
@@ -13,7 +8,7 @@ fn tol() -> Tolerance {
 /// faces gives the solid back.
 #[test]
 fn a_cube_region_is_killed_and_made_again() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let solid_counts = NonManifoldCounts::of(&cube);
     let solid = cube.solid_regions()[0];
     cube.kill_face_region(solid).expect("kill");
@@ -42,7 +37,7 @@ fn a_cube_region_is_killed_and_made_again() {
 /// void on both sides of every face.
 #[test]
 fn a_closed_sheet_bounds_a_void_region() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let solid = cube.solid_regions()[0];
     cube.kill_face_region(solid).expect("kill");
     let shell = cube
@@ -61,7 +56,7 @@ fn a_closed_sheet_bounds_a_void_region() {
 /// a solid's region whose shell is not alone decline.
 #[test]
 fn face_regions_decline_on_open_or_one_sided_shells() {
-    let mut cube = BRep::unit_cube(tol()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let solid = cube.solid_regions()[0];
     let shell = cube.region_outer_shell(solid).expect("shell");
     assert_eq!(

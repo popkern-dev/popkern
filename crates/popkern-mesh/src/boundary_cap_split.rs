@@ -16,6 +16,7 @@
 //! triangle did; afterwards the touched faces re-run the guarded
 //! refinement and crease flips locally.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::surface::SurfaceGeometry;
@@ -88,7 +89,7 @@ pub(super) fn cap_surface(brep: &BRep, face: FaceHandle) -> Option<CapSurface<'_
     let geometry = &brep.faces.get(face)?.surface.as_ref()?.geometry;
     Some(CapSurface {
         geometry,
-        chart: popkern_core::geometry::chart::ChartDescriptor::of(geometry, &brep.tolerance),
+        chart: popkern_core::geometry::chart::ChartDescriptor::of(geometry, &Tolerance::default()),
     })
 }
 
@@ -202,7 +203,7 @@ pub(crate) fn split_leaning_boundary_caps(
     meshes: &mut [FaceMesh],
     bound: f64,
 ) -> Vec<usize> {
-    let gate = brep.tolerance.linear_at_least(1.0e-9) * 10.0;
+    let gate = Tolerance::default().linear_at_least(1.0e-9) * 10.0;
     let mut changed: Vec<usize> = Vec::new();
     let mut curve_cache = CurveSamples::default();
     // Vertices this pass created: a chord ending on one is a split's

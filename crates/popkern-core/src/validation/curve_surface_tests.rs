@@ -5,11 +5,10 @@
 use crate::error::ValidationError;
 use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle};
 
 fn make_cube() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(Point3::new(0.0, 0.0, 0.0)).unwrap();
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -61,14 +60,14 @@ fn topology_only_cube_passes_curve_surface() {
 
 #[test]
 fn geometric_cube_passes_curve_surface() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     assert!(brep.validate_curve_surface().is_ok());
     assert!(brep.validate_curve_surface_all().is_empty());
 }
 
 #[test]
 fn off_surface_edge_curve_is_rejected() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     bulge_edge(&mut brep, edge, 0.3 * 3.0_f64.sqrt());
     assert!(
@@ -83,7 +82,7 @@ fn off_surface_edge_curve_is_rejected() {
 /// the first-found (not worst) deviation.
 #[test]
 fn collect_all_reports_every_failing_edge_with_its_own_worst() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edges: Vec<EdgeHandle> = brep.edges.keys().take(2).collect();
     let bulge_small = 0.05;
     let bulge_large = 0.2;
@@ -145,7 +144,7 @@ fn collect_all_reports_every_failing_edge_with_its_own_worst() {
 /// the cube's pairings were remembered (FD2 S3, `curve_surface_memo`).
 #[test]
 fn the_memo_answers_known_pairings_and_never_a_changed_one() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     crate::validation::clear_curve_surface_memo();
     let (hits0, stored0) = crate::validation::curve_surface_memo_stats();
     assert!(brep.validate_curve_surface_all().is_empty());
@@ -180,7 +179,7 @@ fn the_memo_answers_known_pairings_and_never_a_changed_one() {
 /// passed unmeasured (S6 corpus, a cone edge 1.066e-6 off two faces).
 #[test]
 fn a_side_deviating_no_further_than_its_mate_is_not_remembered() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     bulge_edge(&mut brep, edge, 0.3 * 3.0_f64.sqrt());
     crate::validation::clear_curve_surface_memo();

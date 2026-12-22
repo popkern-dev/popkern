@@ -3,7 +3,6 @@
 //! boolean, watertight, with the volume OpenCASCADE measures on the
 //! exported STEP.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_part::Part;
 use popkern_part::fastener::{HexNut, ThreadSpec};
 
@@ -96,7 +95,7 @@ fn assert_nuts_serve(cases: &[(&str, f64)]) {
     for &(size, occ_volume) in cases {
         let spec = ThreadSpec::parse(size).expect("spec").in_length_unit(1.0);
         let decisions = popkern_core::decision::Recording::start();
-        let nut = match HexNut::new(spec).build(Tolerance::default()) {
+        let nut = match HexNut::new(spec).build() {
             Ok(n) => n,
             Err(e) => {
                 failures.push(format!("{size}: declined: {e}"));

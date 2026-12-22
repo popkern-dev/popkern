@@ -11,7 +11,6 @@
 //! catching any structural defect (a phantom ring, a doubled groove,
 //! a glued protrusion) by an order of magnitude.
 
-use popkern_core::tolerance::Tolerance;
 use popkern_part::Part;
 use popkern_part::fastener::{Handedness, HexNut, ThreadSpec, ThreadedRod};
 
@@ -135,7 +134,7 @@ fn m6_rod_serves_with_iso_volume() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 4.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 4.0), "M6 rod");
 }
@@ -148,7 +147,7 @@ fn left_hand_rod_mirrors_the_right_hand_volume() {
         .left_handed();
     let rod = ThreadedRod::new(spec.clone(), 4.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("LH rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 4.0), "M6 LH rod");
 }
@@ -161,7 +160,7 @@ fn two_start_fine_rod_serves() {
         .with_starts(2);
     let rod = ThreadedRod::new(spec.clone(), 5.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("two-start rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 5.0), "M8x1 two-start rod");
 }
@@ -169,9 +168,7 @@ fn two_start_fine_rod_serves() {
 #[test]
 fn rod_with_tip_chamfer_serves_watertight() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
-    let rod = ThreadedRod::new(spec, 4.0)
-        .build(Tolerance::default())
-        .expect("chamfered rod");
+    let rod = ThreadedRod::new(spec, 4.0).build().expect("chamfered rod");
     assert_eq!(rod.open_edge_count().expect("mesh"), 0);
 }
 
@@ -185,7 +182,7 @@ fn m6_nut_thread_serves_with_grown_volume() {
         .clearance(clearance)
         .thickness(5.0)
         .corner_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("nut");
     let s = popkern_part::fastener::standards::hex_head(6.0).across_flats;
     serve_and_check_volume(
@@ -208,7 +205,7 @@ fn off_pitch_rod_lengths_serve_watertight() {
         let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
         let rod = ThreadedRod::new(spec, len)
             .tip_chamfer(false)
-            .build(Tolerance::default())
+            .build()
             .unwrap_or_else(|e| panic!("rod {len}: {e:?}"));
         assert_eq!(rod.open_edge_count().expect("mesh"), 0, "rod {len}");
     }
@@ -226,7 +223,7 @@ fn long_rod_beyond_the_march_turn_budget_serves() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 38.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("38-turn rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 38.0), "M6 38-turn rod");
 }
@@ -241,7 +238,7 @@ fn sixty_turn_rod_serves_with_iso_volume() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 60.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("60-turn rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 60.0), "M6 60-turn rod");
 }
@@ -269,7 +266,7 @@ fn hundred_turn_rod_serves_with_iso_volume() {
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
     let rod = ThreadedRod::new(spec.clone(), 100.0)
         .tip_chamfer(false)
-        .build(Tolerance::default())
+        .build()
         .expect("100-turn rod");
     serve_and_check_volume(&rod, expected_rod_volume(&spec, 100.0), "M6 100-turn rod");
 }

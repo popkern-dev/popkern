@@ -17,6 +17,7 @@
 //! full-invalidation replay — the in-place path can refuse, never
 //! misbuild (each crate modifier validates before serving).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::FeatureTree;
@@ -30,7 +31,7 @@ impl FeatureTree {
     /// is still the current tree's through `pos` (same keys under the
     /// current parameter values), so the route never edits a stale state.
     fn chain_bodies_around(&self, pos: usize) -> Option<(&BRep, &BRep)> {
-        let keys = self.step_keys(pos + 1, &self.effective_build_tolerance());
+        let keys = self.step_keys(pos + 1, &popkern_core::tolerance::Tolerance::default());
         let chain = self.cache.chain();
         if chain.len() <= pos
             || keys
@@ -116,7 +117,6 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::FilletRadius::Constant(new_v),
-                        state.tolerance,
                     ) {
                         Ok(s) => s,
                         Err(e) => {
@@ -163,7 +163,6 @@ impl FeatureTree {
                         &state,
                         face,
                         popkern_blend::ChamferKind::Equal(new_v),
-                        state.tolerance,
                     )
                     .ok()?;
                 }
@@ -198,7 +197,6 @@ impl FeatureTree {
                         new_v,
                         normal,
                         popkern_draft::NeutralReference::Plane { origin, normal },
-                        state.tolerance,
                     )
                     .ok()?
                     .brep;
@@ -248,7 +246,7 @@ fn translate_supports(
         };
     let (o1, n1) = plane(b1)?;
     let (o2, n2) = plane(b2)?;
-    let tol = after.tolerance.linear();
+    let tol = Tolerance::default().linear();
     Some((
         face_with_plane(after, o1, n1, tol)?,
         face_with_plane(after, o2, n2, tol)?,

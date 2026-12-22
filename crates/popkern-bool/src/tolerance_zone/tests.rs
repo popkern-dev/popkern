@@ -19,7 +19,7 @@ use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
 pub(super) const TOL: f64 = 1e-6;
 
 pub(super) fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 pub(super) fn vertex(operand: usize, vertex: VertexHandle, at: Point3) -> CandidateVertex {
@@ -225,8 +225,8 @@ fn a_chain_grows_within_the_cap_and_declines_past_it() {
 #[test]
 fn resolution_is_independent_of_candidate_order() {
     let tol = Tolerance::default();
-    let a = BRep::unit_cube(tol).expect("a");
-    let b = BRep::unit_cube(tol)
+    let a = BRep::unit_cube().expect("a");
+    let b = BRep::unit_cube()
         .expect("b")
         .transform(&popkern_core::geometry::transform::Transform3::translation(
             0.5, 0.25, 0.0,
@@ -325,7 +325,6 @@ fn a_record_ending_on_another_record_is_a_t_junction() {
 fn a_shallow_crossing_links_its_two_computations_along_the_edge() {
     use popkern_core::geometry::curve::CurveEval;
     use popkern_core::geometry::surface::SurfaceEval;
-    let tol = Tolerance::default();
     let a = cube();
     let (edge, _) = a
         .edges
@@ -341,7 +340,7 @@ fn a_shallow_crossing_links_its_two_computations_along_the_edge() {
         // B's face normal makes 90° − θ with the edge, so the edge
         // crosses its plane at θ.
         let phi = (90.0 - theta_deg).to_radians();
-        let b = BRep::unit_cube(tol)
+        let b = BRep::unit_cube()
             .expect("b")
             .transform(&popkern_core::geometry::transform::Transform3::rotation_z(
                 phi,

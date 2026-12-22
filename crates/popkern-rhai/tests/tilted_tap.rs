@@ -12,6 +12,7 @@
 //! cylinder helix's pcurve is checked too (PK-863: the recompute's
 //! straight-pcurve shortcut accepted a line 1.1e-4 off the edge).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_rhai::ScriptHost;
 
@@ -43,7 +44,7 @@ fn a_tapped_hole_tilted_off_the_face_normal_serves() {
             };
             let edge_tol = brep.edges[data.edge]
                 .tolerance
-                .unwrap_or(brep.tolerance.linear());
+                .unwrap_or(Tolerance::default().linear());
             assert!(
                 report.max_deviation <= 100.0 * edge_tol.max(1e-9),
                 "tilt {tilt}: pcurve {he:?} {:.3e} off its edge",

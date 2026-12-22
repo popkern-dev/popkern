@@ -94,11 +94,10 @@ fn command_loop_full_session() {
 
 #[test]
 fn command_loop_with_loaded_model() {
-    use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
     let mut scene = VizServer::new();
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     scene.load_brep(brep).expect("load succeeds");
 
     let input = "validate\nfit\nquit\n";

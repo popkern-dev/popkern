@@ -8,6 +8,7 @@ use crate::healing::defects::{
     containment, degenerate, geometric, import, parameterization, topological,
 };
 use crate::healing::options::{AnalysisOptions, CheckSet};
+use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// Which of healing's categories a check belongs to.
@@ -32,7 +33,8 @@ fn enabled(check: BodyCheck, set: &CheckSet, quality_tier: bool) -> bool {
         | C::LoopClosure
         | C::Watertight
         | C::LoopSimplicity => set.topological,
-        C::WindingHonesty
+        C::SizeBox
+        | C::WindingHonesty
         | C::InnerLoopWinding
         | C::PcurvePresence
         | C::LoopPeriodWinding
@@ -79,7 +81,7 @@ pub(super) fn run(brep: &BRep, check: BodyCheck, request: &CheckRequest) -> Opti
     let options: &AnalysisOptions = match &request.analysis {
         Some(options) => options,
         None => {
-            default = AnalysisOptions::new(brep.tolerance);
+            default = AnalysisOptions::new(Tolerance::default());
             &default
         }
     };
@@ -111,7 +113,7 @@ pub(super) fn run(brep: &BRep, check: BodyCheck, request: &CheckRequest) -> Opti
             import::check_coordinate_artifacts(brep, tolerance, &mut found)
         }
         BodyCheck::KnotDiscontinuities => {
-            import::check_representation_discontinuities(brep, tolerance, &mut found);
+            import::check_representation_discontinuities(brep, &mut found);
         }
         BodyCheck::QualityProfile => {
             if let Some(tier) = options.quality_tier {

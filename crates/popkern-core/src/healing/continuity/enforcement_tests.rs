@@ -5,7 +5,7 @@ use crate::topology::BRep;
 
 #[test]
 fn enforce_g0_on_valid_cube_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let edge = brep.edges.keys().next().unwrap();
     let result = enforce_g0(&mut brep, edge, &tol, 1.0).unwrap();
@@ -19,7 +19,7 @@ fn enforce_g0_on_valid_cube_is_noop() {
 
 #[test]
 fn enforce_g0_all_on_valid_cube_returns_empty() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let results = enforce_g0_all(&mut brep, &tol, 1.0);
     assert!(
@@ -30,7 +30,7 @@ fn enforce_g0_all_on_valid_cube_returns_empty() {
 
 #[test]
 fn enforce_g0_on_invalid_edge_returns_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let bogus = EdgeHandle::default();
     let tol = Tolerance::default();
     let result = enforce_g0(&mut brep, bogus, &tol, 1.0);
@@ -39,7 +39,7 @@ fn enforce_g0_on_invalid_edge_returns_error() {
 
 #[test]
 fn enforce_g0_no_curve_returns_zero_displacement() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let edge = brep.edges.keys().next().unwrap();
     // Remove curve geometry.
@@ -54,7 +54,7 @@ fn enforce_g0_no_curve_returns_zero_displacement() {
 
 #[test]
 fn enforce_g0_displacement_limit_exceeded() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let edge = brep.edges.keys().next().unwrap();
 
     // Deliberately move a vertex to create a gap.
@@ -74,7 +74,7 @@ fn enforce_g0_displacement_limit_exceeded() {
 
 #[test]
 fn enforce_g0_closes_small_gap() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let edge = brep.edges.keys().next().unwrap();
 
     // Deliberately move a vertex to create a small gap.
@@ -101,7 +101,7 @@ fn enforce_g0_closes_small_gap() {
 
 #[test]
 fn enforce_g1_on_cube_edge_reports_analytical() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let edge = brep.edges.keys().next().unwrap();
     let result = enforce_g1(&mut brep, edge, &tol, 1.0).unwrap();
@@ -111,7 +111,7 @@ fn enforce_g1_on_cube_edge_reports_analytical() {
 
 #[test]
 fn enforce_g1_on_invalid_edge_returns_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let bogus = EdgeHandle::default();
     let tol = Tolerance::default();
     let result = enforce_g1(&mut brep, bogus, &tol, 1.0);
@@ -122,7 +122,7 @@ fn enforce_g1_on_invalid_edge_returns_error() {
 
 #[test]
 fn enforce_g2_on_cube_edge_reports_g0() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let edge = brep.edges.keys().next().unwrap();
     let result = enforce_g2(&mut brep, edge, &tol, 1.0).unwrap();
@@ -132,7 +132,7 @@ fn enforce_g2_on_cube_edge_reports_g0() {
 
 #[test]
 fn enforce_g2_on_invalid_edge_returns_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let bogus = EdgeHandle::default();
     let tol = Tolerance::default();
     let result = enforce_g2(&mut brep, bogus, &tol, 1.0);
@@ -146,7 +146,7 @@ fn enforce_g3_on_cube_edge_graceful_degradation() {
     // Cube faces are analytical planes — G3 enforcement cannot proceed
     // past G1 (since G1 returns G0 for analytical surfaces). Should
     // gracefully degrade.
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let edge = brep.edges.keys().next().unwrap();
     let result = super::super::g3_enforcement::enforce_g3(&mut brep, edge, &tol, 1.0).unwrap();
@@ -156,7 +156,7 @@ fn enforce_g3_on_cube_edge_graceful_degradation() {
 
 #[test]
 fn enforce_g3_on_invalid_edge_returns_error() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let bogus = EdgeHandle::default();
     let tol = Tolerance::default();
     let result = super::super::g3_enforcement::enforce_g3(&mut brep, bogus, &tol, 1.0);
@@ -167,7 +167,7 @@ fn enforce_g3_on_invalid_edge_returns_error() {
 
 #[test]
 fn enforce_continuity_all_g0_on_valid_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let results = enforce_continuity_all(&mut brep, ContinuityLevel::G0, &tol, 1.0);
     // Valid cube needs no enforcement — all results should have zero displacement.
@@ -182,7 +182,7 @@ fn enforce_continuity_all_g0_on_valid_cube() {
 
 #[test]
 fn enforce_continuity_all_g1_on_valid_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let results = enforce_continuity_all(&mut brep, ContinuityLevel::G1, &tol, 1.0);
     // All faces are analytical planes — G1 enforcement returns G0 for each.
@@ -193,7 +193,7 @@ fn enforce_continuity_all_g1_on_valid_cube() {
 
 #[test]
 fn enforce_continuity_all_g2_on_valid_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let results = enforce_continuity_all(&mut brep, ContinuityLevel::G2, &tol, 1.0);
     // All faces are analytical planes — G2 enforcement returns G0 for each.
@@ -204,7 +204,7 @@ fn enforce_continuity_all_g2_on_valid_cube() {
 
 #[test]
 fn enforce_continuity_all_g3_on_valid_cube() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).ok().unwrap();
+    let mut brep = BRep::unit_cube().ok().unwrap();
     let tol = Tolerance::default();
     let results = enforce_continuity_all(&mut brep, ContinuityLevel::G3, &tol, 1.0);
     // All faces are analytical planes — G3 enforcement degrades to G0 for each.

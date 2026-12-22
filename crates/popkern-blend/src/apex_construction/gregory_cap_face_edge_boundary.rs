@@ -3,6 +3,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use super::super::constructive_geometry::cylinder_arc_through_edge_endpoints;
@@ -28,7 +29,7 @@ fn oriented_unique_planned_fillet_curve(
     fillet_surfaces: &[crate::fillet_surface::FilletSurfaceResult],
 ) -> Option<NurbsCurve> {
     let (start, end) = cap_edge_endpoints(brep, cap_face, edge)?;
-    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-6);
     let mut candidates = fillet_surfaces
         .iter()
         .filter_map(|fillet| {
@@ -51,7 +52,7 @@ fn oriented_unique_cylinder_face_edge_curve(
     edge: EdgeHandle,
 ) -> Option<NurbsCurve> {
     let (start, end) = cap_edge_endpoints(brep, cap_face, edge)?;
-    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-6);
     let mut candidates = brep
         .faces
         .iter()
@@ -83,8 +84,13 @@ fn oriented_support_surface_curve(
     let surface = &brep.faces.get(support_face)?.surface.as_ref()?.geometry;
     let (geometry, t_start, t_end) = cylinder_arc_through_edge_endpoints(surface, start, end)?;
     let curve = geometry.to_nurbs_in_range((t_start, t_end));
-    curve_matches_endpoints(&curve, start, end, brep.tolerance.linear_at_least(1.0e-6))
-        .then_some(curve)
+    curve_matches_endpoints(
+        &curve,
+        start,
+        end,
+        Tolerance::default().linear_at_least(1.0e-6),
+    )
+    .then_some(curve)
 }
 
 fn cap_edge_endpoints(
@@ -126,7 +132,7 @@ fn oriented_support_trim_curve(
         support_pcurve,
         start,
         end,
-        brep.tolerance.linear_at_least(1.0e-6),
+        Tolerance::default().linear_at_least(1.0e-6),
     )
 }
 

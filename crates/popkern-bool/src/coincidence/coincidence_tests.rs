@@ -22,8 +22,8 @@ fn translate(brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn identical_cubes_have_face_overlaps() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = BRep::unit_cube(tol()).unwrap();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube().unwrap();
 
     let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
@@ -50,8 +50,8 @@ fn identical_cubes_have_face_overlaps() {
 
 #[test]
 fn disjoint_cubes_have_no_coincidences() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = translate(BRep::unit_cube(tol()).unwrap(), Vec3::new(5.0, 0.0, 0.0));
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
 
     let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
@@ -69,8 +69,8 @@ fn disjoint_cubes_have_no_coincidences() {
 fn touching_cubes_have_one_face_overlap() {
     // Cube A at [0,1]^3, Cube B at [1,2] x [0,1] x [0,1]
     // They share the face at x=1
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = translate(BRep::unit_cube(tol()).unwrap(), Vec3::new(1.0, 0.0, 0.0));
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(1.0, 0.0, 0.0));
 
     let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
@@ -98,8 +98,8 @@ fn touching_cubes_have_one_face_overlap() {
 
 #[test]
 fn vertex_merges_for_touching_cubes() {
-    let a = BRep::unit_cube(tol()).unwrap();
-    let b = translate(BRep::unit_cube(tol()).unwrap(), Vec3::new(1.0, 0.0, 0.0));
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(1.0, 0.0, 0.0));
 
     let bt = BoolTolerance::from(tol());
     let aabbs_a = compute_face_aabbs(&a);
@@ -128,11 +128,8 @@ fn vertex_merge_at_exact_snap_threshold_is_deterministic() {
     let bt = BoolTolerance::from(base_tol);
     let half_snap = bt.snap * 0.5;
 
-    let a = BRep::unit_cube(base_tol).unwrap();
-    let b = translate(
-        BRep::unit_cube(base_tol).unwrap(),
-        Vec3::new(half_snap, 0.0, 0.0),
-    );
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(half_snap, 0.0, 0.0));
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
     let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
@@ -160,11 +157,8 @@ fn vertex_merge_just_beyond_snap_is_deterministic() {
     let bt = BoolTolerance::from(base_tol);
     let beyond_snap = bt.snap * 2.0;
 
-    let a = BRep::unit_cube(base_tol).unwrap();
-    let b = translate(
-        BRep::unit_cube(base_tol).unwrap(),
-        Vec3::new(beyond_snap, 0.0, 0.0),
-    );
+    let a = BRep::unit_cube().unwrap();
+    let b = translate(BRep::unit_cube().unwrap(), Vec3::new(beyond_snap, 0.0, 0.0));
     let aabbs_a = compute_face_aabbs(&a);
     let aabbs_b = compute_face_aabbs(&b);
     let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
@@ -211,9 +205,9 @@ fn half_ball(turn: &popkern_core::geometry::Transform3) -> BRep {
             Point3::new(-10.0, 10.0, z),
         ]
     };
-    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol()).unwrap();
-    let ball = BRep::sphere(5.0, tol()).unwrap();
-    crate::boolean(crate::BoolOperation::Intersection, ball, slab, tol(), None)
+    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
+    let ball = BRep::sphere(5.0).unwrap();
+    crate::boolean(crate::BoolOperation::Intersection, ball, slab, None)
         .unwrap()
         .transform(turn)
         .unwrap()
@@ -280,9 +274,9 @@ fn a_half_ball_and_its_hollow_are_opposite_on_the_sphere() {
         ]
     };
     let a = half_ball(&Transform3::identity());
-    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol()).unwrap();
-    let ball = BRep::sphere(5.0, tol()).unwrap();
-    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball, tol(), None).unwrap();
+    let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
+    let ball = BRep::sphere(5.0).unwrap();
+    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball, None).unwrap();
     let bt = BoolTolerance::from(tol());
     let (aabbs_a, aabbs_b) = (compute_face_aabbs(&a), compute_face_aabbs(&b));
     let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);

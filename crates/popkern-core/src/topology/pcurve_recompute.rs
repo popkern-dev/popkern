@@ -269,11 +269,8 @@ impl BRep {
                 // u = −π/2 clamped to 0).
                 let mut u_snapped = false;
                 if let Some(&(_, first_u, _)) = quarter_samples.first() {
-                    let at_singular_row = pcurve_recompute_ends::end_at_singular_row(
-                        &surface,
-                        &self.tolerance,
-                        &quarter_samples,
-                    );
+                    let at_singular_row =
+                        pcurve_recompute_ends::end_at_singular_row(&surface, &quarter_samples);
                     // The free azimuth at a pole is the curve's limit:
                     // the direction it arrives from (leaves toward),
                     // read a hair inside the edge. A quarter sample's
@@ -318,7 +315,7 @@ impl BRep {
                 let gate = 10.0
                     * self.edges[edge_handle]
                         .tolerance
-                        .unwrap_or(self.tolerance.linear());
+                        .unwrap_or(crate::resolution::linear());
                 let line_holds = |a, b| {
                     super::pcurve_recompute_analytic::uv_line_traces_edge(
                         &surface,
@@ -399,7 +396,7 @@ impl BRep {
                         &surface,
                         curve_on_edge,
                         (t_lo, t_hi),
-                        self.tolerance.linear(),
+                        crate::resolution::linear(),
                         &sample,
                     );
                     if let Some(fitted) = fitted {
@@ -518,7 +515,7 @@ impl BRep {
     /// are left alone.
     pub fn fix_stale_edge_windows(&mut self) {
         use crate::geometry::curve::CurveEval;
-        let stale_tolerance = self.max_imprecision.max(self.tolerance.linear());
+        let stale_tolerance = self.max_imprecision.max(crate::resolution::linear());
         let edge_keys: Vec<_> = self.edges.keys().collect();
         for eh in edge_keys {
             let Some(edge) = self.edges.get(eh) else {

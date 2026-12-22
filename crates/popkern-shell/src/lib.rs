@@ -89,10 +89,10 @@ pub fn shell(
     removed_faces: &[FaceHandle],
     face_thicknesses: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let mut provenance = ShellProvenance::default();
         let mut result = shell_impl(
             brep,
@@ -117,14 +117,7 @@ pub fn shell(
             )
         })
         .map_err(|e| {
-            max_safe::upgrade_trim_decline(
-                brep,
-                direction,
-                thickness,
-                tolerance,
-                options.trim_policy,
-                e,
-            )
+            max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e)
         })?;
         if let Some(ctx) = tracking {
             assign_shell_names(&mut result.brep, ctx, brep, &provenance);
@@ -157,10 +150,10 @@ pub fn shell_variable(
     direction: ShellDirection,
     removed_faces: &[FaceHandle],
     options: &ShellOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let mut provenance = ShellProvenance::default();
         let mut result = shell_impl(
             brep,
@@ -178,7 +171,6 @@ pub fn shell_variable(
                 brep,
                 direction,
                 default_thickness,
-                tolerance,
                 options.trim_policy,
                 e,
             )
@@ -356,7 +348,7 @@ pub(crate) fn shell_impl_unchecked(
     stage_gate!();
     let t0 = popkern_core::time::Stopwatch::start();
     let (mut result, assembly_maps) =
-        assemble::assemble_shell_with_maps(brep, &inner, &all_removed, &skin_map, tolerance)?;
+        assemble::assemble_shell_with_maps(brep, &inner, &all_removed, &skin_map)?;
     if matches!(direction, ShellDirection::Outward) {
         assemble::outward_shell_out_of_material(&mut result, &assembly_maps);
     }
@@ -444,14 +436,7 @@ pub(crate) fn shell_impl_unchecked(
         &tolerance,
     )
     .map_err(|e| {
-        max_safe::upgrade_trim_decline(
-            brep,
-            direction,
-            thickness,
-            tolerance,
-            options.trim_policy,
-            e,
-        )
+        max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e)
     })?;
 
     // Serve gate: never hand back a body a validator would reject. The

@@ -370,10 +370,9 @@ mod tests {
 
     #[test]
     fn export_with_brep_round_trip_structure() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let doc = StepDocument {
             products: vec![StepProductNode {
                 name: "Cube".into(),

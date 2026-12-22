@@ -146,7 +146,7 @@ fn keeps_bounded_nurbs_trim_when_domain_endpoints_match_topology() {
 
 #[test]
 fn reconciles_imported_edge_curve_from_valid_surface_trim_evidence() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep
         .edges
         .keys()
@@ -184,7 +184,7 @@ fn reconciles_imported_edge_curve_from_valid_surface_trim_evidence() {
 
 #[test]
 fn import_fidelity_diagnostics_report_step_entity_provenance() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep
         .edges
         .keys()

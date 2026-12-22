@@ -21,6 +21,7 @@ thiserror.workspace = true
 serde.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-bool = { path = "../popkern-bool" }
 popkern-blend = { path = "../popkern-blend" }
 popkern-sweep = { path = "../popkern-sweep" }

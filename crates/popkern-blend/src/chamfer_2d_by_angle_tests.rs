@@ -4,12 +4,7 @@
 //! curved-support extensions (line-arc, arc-arc).
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 // ---------------------------------------------------------------------------
 // Line-Line: regression guard — the new ray-intersection path
@@ -20,7 +15,7 @@ fn tol() -> Tolerance {
 /// 0.1 chamfer on a `sheet_quad`. Valid topology + counts.
 #[test]
 fn chamfer_by_angle_symmetric_on_quad_90deg() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -51,7 +46,7 @@ fn chamfer_by_angle_symmetric_on_quad_90deg() {
 /// forward from `t1`).
 #[test]
 fn chamfer_by_angle_rejects_angle_below_corner_angle() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     // Corner angle on a quad is π/2. Choose angle_rad = π/4
     // which is below the corner angle — should reject.
@@ -72,7 +67,7 @@ fn chamfer_by_angle_rejects_angle_below_corner_angle() {
 #[test]
 fn chamfer_by_angle_on_line_arc_corner() {
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -98,7 +93,7 @@ fn chamfer_by_angle_on_line_arc_corner() {
 fn chamfer_by_angle_clipped_arc_stays_on_circle() {
     use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
     let r = 1.0_f64;
-    let sheet = BRep::sheet_arched_triangle(r, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_arched_triangle(r, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -137,7 +132,7 @@ fn chamfer_by_angle_clipped_arc_stays_on_circle() {
 /// guards the arc-arc by-angle case.
 #[test]
 fn chamfer_by_angle_on_arc_arc_apex() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let apex = sheet
         .vertices
         .iter()
@@ -158,7 +153,7 @@ fn chamfer_by_angle_on_arc_arc_apex() {
 /// must be rejected.
 #[test]
 fn chamfer_by_angle_rejects_below_corner_angle_arc_arc() {
-    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_biased_arched_triangle(1.5, 1.0, 0.0).unwrap();
     let apex = sheet
         .vertices
         .iter()

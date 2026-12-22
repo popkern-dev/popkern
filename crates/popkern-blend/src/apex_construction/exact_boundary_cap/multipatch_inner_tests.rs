@@ -1,7 +1,6 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::{
@@ -449,7 +448,7 @@ fn support_samples() -> Vec<ExactBoundaryRibbonSample> {
 }
 
 fn sector_input() -> ExactBoundaryCapSectorInput {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let half_edges: Vec<HalfEdgeHandle> = brep.half_edges.keys().collect();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();

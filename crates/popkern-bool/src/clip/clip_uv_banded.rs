@@ -2,6 +2,7 @@
 //! boundary sampled densely (split out of `clip_uv.rs` for the 500-line
 //! ratchet).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Containment of `q` decided away from the face's uv boundary: `None`
@@ -34,7 +35,7 @@ pub(super) fn banded_inside(
             brep,
             face,
             q,
-            &brep.tolerance,
+            &Tolerance::default(),
             64,
         ),
     )
@@ -77,7 +78,7 @@ pub(super) fn banded_inside_by_chords(
             brep,
             face,
             q,
-            &brep.tolerance,
+            &Tolerance::default(),
             64,
         ),
     )

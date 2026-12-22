@@ -3,6 +3,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::healing::deviation::edge_surface_deviation;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use super::super::boundary::PreparedExactBoundaryCurve;
@@ -45,7 +46,7 @@ fn unique_analytic_surface_for_edge(
 ) -> Option<SurfaceGeometry> {
     let edge = brep.edges.get(edge)?;
     let curve = edge.curve.as_ref()?;
-    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-6);
     let candidates = brep
         .faces
         .iter()
@@ -79,7 +80,7 @@ fn unique_analytic_surface_for_boundary(
     side: ExactBoundaryOuterSide,
     boundary: &PreparedExactBoundaryCurve,
 ) -> Option<SurfaceGeometry> {
-    let tolerance = brep.tolerance.linear_at_least(1.0e-6);
+    let tolerance = Tolerance::default().linear_at_least(1.0e-6);
     let range = boundary.curve.parameter_range();
     let candidates = brep
         .faces

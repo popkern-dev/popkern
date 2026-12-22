@@ -11,7 +11,7 @@ use crate::topology::BRep;
 
 #[test]
 fn unit_cube_has_no_coplanar_pairs() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let pairs = detect_coplanar_pairs(&brep, &tol);
     assert!(
@@ -23,7 +23,7 @@ fn unit_cube_has_no_coplanar_pairs() {
 
 #[test]
 fn merge_coplanar_faces_on_cube_detects_zero() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let tol = Tolerance::default();
     let result = merge_coplanar_faces(&mut brep, &tol);
     assert_eq!(result.pairs_detected, 0);
@@ -32,7 +32,7 @@ fn merge_coplanar_faces_on_cube_detects_zero() {
 
 #[test]
 fn empty_brep_has_no_coplanar_pairs() {
-    let brep = BRep::new(Tolerance::default());
+    let brep = BRep::new();
     let tol = Tolerance::default();
     let pairs = detect_coplanar_pairs(&brep, &tol);
     assert!(pairs.is_empty());
@@ -40,7 +40,7 @@ fn empty_brep_has_no_coplanar_pairs() {
 
 #[test]
 fn canonical_pair_is_stable() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();
     if faces.len() >= 2 {
         let a = faces[0];
@@ -89,7 +89,7 @@ fn surface_types_incompatible_cross() {
 /// Build a BRep with two coplanar adjacent faces sharing one edge.
 /// Both faces lie in the z=0 plane with the same normal.
 fn make_coplanar_pair() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.0));
@@ -135,7 +135,7 @@ fn make_coplanar_pair() -> BRep {
 
 /// Build a BRep with two faces on parallel but distinct planes (not coplanar).
 fn make_parallel_but_offset_pair() -> BRep {
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
     let v1 = b.add_vertex(Point3::new(1.0, 0.0, 0.0));
     let v2 = b.add_vertex(Point3::new(1.0, 1.0, 0.5));

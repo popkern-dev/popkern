@@ -1,5 +1,4 @@
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
 use super::{validate_inner_apex_patch_prototype, validate_outer_strip_candidate};
@@ -387,7 +386,7 @@ fn support_samples(support_normal: Vec3) -> Vec<ExactBoundaryRibbonSample> {
 }
 
 fn sector_input() -> ExactBoundaryCapSectorInput {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let brep = BRep::unit_cube().expect("cube");
     let edges: Vec<EdgeHandle> = brep.edges.keys().collect();
     let half_edges: Vec<HalfEdgeHandle> = brep.half_edges.keys().collect();
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();

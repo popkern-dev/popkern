@@ -2,7 +2,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::FeatureTree;
 use crate::feature::{ExtrudeEnd, Feature, OperationMode, SketchPlaneDesc, Vec3Desc};
@@ -58,7 +57,7 @@ fn healthy_tree_no_references_reports_no_issues() {
     );
 
     // Replay to populate current_brep.
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let report = tree.validate_references().expect("should have brep");
     assert!(
@@ -103,7 +102,7 @@ fn healthy_sketch_on_face_reference_resolves() {
     );
 
     // Replay to populate current_brep.
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let report = tree.validate_references().expect("should have brep");
     // The extrude references OperationId(1) Generated:0 — this face may
@@ -144,7 +143,7 @@ fn broken_reference_detected() {
     );
 
     // Replay — the extrude will fail but the tree will still have a brep.
-    tree.replay(Tolerance::default()).expect("replay");
+    tree.replay().expect("replay");
 
     let report = tree.validate_references().expect("should have brep");
     assert!(!report.is_healthy(), "tree should have broken references");

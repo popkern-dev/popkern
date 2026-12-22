@@ -314,17 +314,10 @@ fn record_part(
     colour: Option<[f32; 3]>,
     report: &mut StepImportReport,
 ) -> Result<Option<DefinitionId>, AssemblyError> {
-    // The part is built at the tolerance its solids were imported at
-    // (the file's uncertainty when looser than the default, PK-639):
-    // validating an imported body at the kernel default refused gaps
-    // the file's own precision allows (measured: a 2.9e-5 shell gap in
-    // a weldment arm written to 2.3e-3).
-    let tolerance = solids
-        .iter()
-        .map(|s| s.tolerance)
-        .max_by(|a, b| a.linear().total_cmp(&b.linear()))
-        .unwrap_or_default();
-    let mut model = Model::with_tolerance(tolerance);
+    // A body has no resolution of its own (FD3): an imported solid's
+    // looseness is in its entities' stamps (PK-639), which validation
+    // reads, so the part is built at the kernel's.
+    let mut model = Model::new();
     let mut recorded = 0;
     for (k, solid) in solids.iter().enumerate() {
         let origin = SnapshotOrigin::Import {

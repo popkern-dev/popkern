@@ -2,7 +2,6 @@
 //! document tolerance, and the active body.
 
 use popkern_core::naming::EntityName;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_history::FeatureTree;
 use popkern_history::deferred_certification::{
@@ -34,7 +33,6 @@ pub struct FeatureHandle {
 #[derive(Clone)]
 pub struct Model {
     pub(crate) tree: FeatureTree,
-    pub(crate) tolerance: Tolerance,
     pub(crate) unit: Unit,
     pub(crate) active: Option<BodyId>,
     pub(crate) pending_counter: u64,
@@ -51,17 +49,10 @@ pub struct Model {
 impl Model {
     /// Begin a new document.
     pub fn new() -> Model {
-        Model::with_tolerance(Tolerance::default())
-    }
-
-    /// Begin a new document under an explicit build tolerance.
-    pub fn with_tolerance(tolerance: Tolerance) -> Model {
         let mut tree = FeatureTree::new();
-        tree.set_build_tolerance(Some(tolerance));
         tree.set_length_unit(Unit::Millimeters);
         Model {
             tree,
-            tolerance,
             unit: Unit::Millimeters,
             active: None,
             pending_counter: 0,
@@ -101,7 +92,6 @@ impl Model {
     /// [`Model::open`]).
     pub fn from_pkn_bytes(data: &[u8]) -> Result<Model, ScriptError> {
         let tree = FeatureTree::load(data)?;
-        let tolerance = tree.effective_build_tolerance();
         let active = tree
             .timeline()
             .last()
@@ -112,7 +102,6 @@ impl Model {
         let unit = tree.length_unit().unwrap_or(Unit::Millimeters);
         Ok(Model {
             tree,
-            tolerance,
             unit,
             active,
             pending_counter: 0,
@@ -142,7 +131,7 @@ impl Model {
         if let Some(state) = self.tree.cached_state_at(index) {
             return Ok(state.clone());
         }
-        Ok(self.tree.state_at(index, self.tolerance)?)
+        Ok(self.tree.state_at(index)?)
     }
 
     /// Note the tracked script position against a just-recorded feature.
@@ -150,11 +139,6 @@ impl Model {
         if let Some(span) = crate::source::current() {
             self.sources.insert(feature, span);
         }
-    }
-
-    /// The document's build tolerance.
-    pub fn tolerance(&self) -> Tolerance {
-        self.tolerance
     }
 
     /// The part's colour and finish, when set.
@@ -184,7 +168,7 @@ impl Model {
 
     /// Full replay under the document tolerance.
     pub fn replay(&mut self) -> Result<ReplayReport, ScriptError> {
-        let result = self.tree.replay(self.tolerance)?;
+        let result = self.tree.replay()?;
         self.note_full_replay();
         Ok(result.report)
     }
@@ -405,7 +389,7 @@ impl Model {
         // geometry — replay before reading (the same freshness bit
         // the record fast path uses).
         if !self.geometry_current || self.tree.body_brep(body).is_none() {
-            self.tree.replay(self.tolerance)?;
+            self.tree.replay()?;
             self.note_full_replay();
         }
         self.tree
@@ -417,7 +401,7 @@ impl Model {
     /// The active body as a validated `Part`.
     pub fn to_part(&mut self) -> Result<Part, ScriptError> {
         let brep = self.to_brep()?;
-        Ok(Part::from_brep(brep, self.tolerance, "popkern-script")?)
+        Ok(Part::from_brep(brep, "popkern-script")?)
     }
 
     /// EVERY alive body as one [`Part`] — the bodies CONCATENATED
@@ -448,7 +432,7 @@ impl Model {
         let mut parts = Vec::with_capacity(bodies.len());
         for body in bodies {
             let brep = self.body_brep(body.id)?;
-            parts.push(Part::from_brep(brep, self.tolerance, "popkern-script")?);
+            parts.push(Part::from_brep(brep, "popkern-script")?);
         }
         Ok(parts)
     }
@@ -461,7 +445,8 @@ impl Model {
 
     /// Gate: the active body tessellates watertight.
     pub fn assert_watertight(&mut self) -> Result<(), ScriptError> {
-        let open_edges = self.to_part()?.open_edge_count()?;
+        let options = self.display_tessellation();
+        let open_edges = self.to_part()?.open_edge_count_at(&options)?;
         if open_edges > 0 {
             return Err(ScriptError::NotWatertight { open_edges });
         }

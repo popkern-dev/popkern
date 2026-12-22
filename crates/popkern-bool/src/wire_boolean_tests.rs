@@ -5,19 +5,14 @@ use std::f64::consts::TAU;
 use popkern_core::constructors::BRepBuilder;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use super::boolean_with_wire;
 use crate::error::{BoolError, BoolOperation};
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// The polyline through `points` as a wire body.
 fn polyline(points: &[Point3]) -> BRep {
-    let mut b = BRepBuilder::new(tol());
+    let mut b = BRepBuilder::new();
     let vs: Vec<_> = points.iter().map(|&p| b.add_vertex(p)).collect();
     for (k, w) in vs.windows(2).enumerate() {
         let (eh, _, _) = b.add_edge(w[0], w[1]);
@@ -35,7 +30,7 @@ fn circle(center: Point3, radius: f64) -> BRep {
         normal: Vec3::new(0.0, 0.0, 1.0),
         radius,
     };
-    let mut b = BRepBuilder::new(tol());
+    let mut b = BRepBuilder::new();
     let v = b.add_vertex(geometry.point_at(0.0));
     let (eh, _, _) = b.add_edge(v, v);
     b.set_edge_curve(
@@ -57,7 +52,7 @@ fn cube() -> BRep {
         Point3::new(2.0, 2.0, 0.0),
         Point3::new(0.0, 2.0, 0.0),
     ];
-    BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0, tol()).expect("cube")
+    BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("cube")
 }
 
 /// Total length of a wire body's edges.
@@ -75,7 +70,7 @@ fn length(wire: &BRep) -> f64 {
 }
 
 fn run(op: BoolOperation, a: &BRep, b: &BRep) -> BRep {
-    boolean_with_wire(op, a, b, tol()).expect("wire boolean")
+    boolean_with_wire(op, a, b).expect("wire boolean")
 }
 
 #[test]
@@ -139,7 +134,7 @@ fn a_wire_on_the_boundary_belongs_to_the_intersection() {
 /// cos θ below it.
 #[test]
 fn a_circle_crossing_a_cylinder_keeps_the_analytic_arc() {
-    let cylinder = BRep::cylinder(1.0, 4.0, tol()).expect("cylinder");
+    let cylinder = BRep::cylinder(1.0, 4.0).expect("cylinder");
     let z = cylinder
         .vertices
         .values()
@@ -173,7 +168,7 @@ fn only_a_wire_and_a_solid_are_accepted() {
     let wire = polyline(&[Point3::new(-1.0, 1.0, 1.0), Point3::new(3.0, 1.0, 1.0)]);
     for (a, b) in [(&cube(), &cube()), (&wire, &wire)] {
         assert!(matches!(
-            boolean_with_wire(BoolOperation::Intersection, a, b, tol()),
+            boolean_with_wire(BoolOperation::Intersection, a, b),
             Err(BoolError::UnsupportedBodyKind { .. })
         ));
     }

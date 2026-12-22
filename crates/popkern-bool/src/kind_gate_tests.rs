@@ -15,8 +15,8 @@ fn tol() -> Tolerance {
 
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let mut sheet = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let mut sheet = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cube");
     let face = sheet.faces.keys().next().expect("a face");
@@ -28,7 +28,7 @@ fn general_body() -> BRep {
 }
 
 fn cube() -> BRep {
-    BRep::unit_cube(tol()).expect("cube")
+    BRep::unit_cube().expect("cube")
 }
 
 /// `result` is the kind gate's refusal of operand `operand` of
@@ -59,12 +59,12 @@ fn booleans_refuse_a_general_body() {
         BoolOperation::Subtraction,
     ] {
         assert_refused(
-            crate::boolean(op, cube(), general_body(), tol(), None),
+            crate::boolean(op, cube(), general_body(), None),
             "boolean",
             1,
         );
         assert_refused(
-            crate::boolean(op, general_body(), cube(), tol(), None),
+            crate::boolean(op, general_body(), cube(), None),
             "boolean",
             0,
         );
@@ -74,7 +74,7 @@ fn booleans_refuse_a_general_body() {
             0,
         );
     }
-    let message = crate::union(cube(), general_body(), tol(), None)
+    let message = crate::union(cube(), general_body(), None)
         .expect_err("refused")
         .to_string();
     assert_eq!(message, "boolean needs solids; operand 1 is a general body");
@@ -83,12 +83,12 @@ fn booleans_refuse_a_general_body() {
 #[test]
 fn partition_operations_refuse_a_general_body() {
     assert_refused(
-        crate::partition(&[&cube(), &general_body()], tol()).map(|_| ()),
+        crate::partition(&[&cube(), &general_body()]).map(|_| ()),
         "partition",
         1,
     );
     assert_refused(
-        crate::ops::imprint::imprint(&general_body(), &cube(), &tol()).map(|_| ()),
+        crate::ops::imprint::imprint(&general_body(), &cube()).map(|_| ()),
         "imprint",
         0,
     );
@@ -103,14 +103,13 @@ fn plane_operations_refuse_a_general_body() {
         crate::ops::split_slice::split_by_plane(
             &body,
             &crate::ops::split_slice::SplitPlane { origin, normal },
-            &tol(),
         )
         .map(|_| ()),
         "split by plane",
         0,
     );
     assert_refused(
-        crate::sheet::split::split_solid_by_plane(&body, origin, normal, tol()),
+        crate::sheet::split::split_solid_by_plane(&body, origin, normal),
         "split by plane",
         0,
     );
@@ -123,7 +122,6 @@ fn plane_operations_refuse_a_general_body() {
                 u_axis: Vec3::new(1.0, 0.0, 0.0),
             },
             0.01,
-            &tol(),
         )
         .map(|_| ()),
         "plane section",
@@ -139,7 +137,6 @@ fn plane_operations_refuse_a_general_body() {
                 face_a: face,
                 face_b: face,
             }],
-            &tol(),
         )
         .map(|_| ()),
         "face-level boolean",

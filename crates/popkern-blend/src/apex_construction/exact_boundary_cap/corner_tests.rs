@@ -12,7 +12,6 @@ use crate::apex_construction::target_topology::{
 };
 use crate::apex_construction::telemetry::PlanTelemetry;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 #[test]
@@ -112,7 +111,7 @@ fn collapsed_spoke_declines_without_topology_mutation() {
 }
 
 fn hex_cap_fixture() -> (BRep, FaceHandle, Vec<EdgeHandle>) {
-    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(6, 1.0, 0.8).unwrap();
     let cap_face = brep
         .faces
         .keys()

@@ -373,7 +373,7 @@ fn tolerance_source_label(source: LocalToleranceSource) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{
         BRep, BrepRepairKnowledgeOptions, BrepRepairKnowledgeScope, BrepRepairScopeSeed,
         analyze_brep_repair_knowledge,
@@ -381,7 +381,7 @@ mod tests {
 
     #[test]
     fn compact_json_artifact_exports_non_apex_fixture_schema() {
-        let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let graph = analyze_brep_repair_knowledge(
             &brep,

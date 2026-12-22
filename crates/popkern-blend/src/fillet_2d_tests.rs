@@ -2,12 +2,7 @@ use super::*;
 use crate::BlendFailure;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// Fillet the `(0, 0, 0)` corner of a `sheet_quad` with a 0.1
 /// radius. Expect the output to have:
@@ -16,7 +11,7 @@ fn tol() -> Tolerance {
 /// - 2 faces (unchanged sheet topology)
 #[test]
 fn fillet_corner_2d_on_sheet_quad_expected_counts() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -34,7 +29,7 @@ fn fillet_corner_2d_on_sheet_quad_expected_counts() {
 /// sphere-topology sheet body: `V - E + F = 2`.
 #[test]
 fn fillet_corner_2d_preserves_euler_identity() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -53,7 +48,7 @@ fn fillet_corner_2d_preserves_euler_identity() {
 /// `(0.1, 0.1, 0)`.
 #[test]
 fn fillet_corner_2d_tangent_points_and_arc_center_match_theory() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -108,7 +103,6 @@ fn fillet_corner_2d_on_sheet_triangle() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(2.0, 0.0, 0.0),
         Point3::new(1.0, 2.0, 0.0),
-        tol(),
     )
     .unwrap();
     let corner = sheet.vertices.keys().next().unwrap(); // pick any
@@ -121,7 +115,7 @@ fn fillet_corner_2d_on_sheet_triangle() {
 /// boundary.
 #[test]
 fn fillet_corner_2d_rejects_invalid_radii() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
 
     for bad in [-0.1_f64, 0.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -140,7 +134,7 @@ fn fillet_corner_2d_rejects_invalid_radii() {
 /// the diagnostic.
 #[test]
 fn fillet_corner_2d_rejects_radius_too_large() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     let corner_pos = sheet.vertices[corner].position;
     // radius 2.0 on a unit-width quad has setback 2.0 which is
@@ -168,7 +162,7 @@ fn fillet_corner_2d_rejects_radius_too_large() {
 /// Invalid vertex handle returns `InvalidParameter`.
 #[test]
 fn fillet_corner_2d_rejects_invalid_vertex() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let err = fillet_corner_2d(&sheet, VertexHandle::default(), 0.1).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
@@ -179,7 +173,7 @@ fn fillet_corner_2d_rejects_invalid_vertex() {
 /// behaviour as a regression guard.
 #[test]
 fn fillet_corner_2d_result_validates() {
-    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 2.0, 0.0, 2.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()
@@ -198,7 +192,7 @@ fn fillet_corner_2d_result_validates() {
 /// in a single batch call. Expect 8 vertices, 8 edges, 2 faces.
 #[test]
 fn fillet_corners_2d_all_four_sheet_quad_corners() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let specs: Vec<_> = sheet.vertices.keys().map(|v| (v, 0.1_f64)).collect();
     assert_eq!(specs.len(), 4);
 
@@ -222,7 +216,6 @@ fn fillet_corners_2d_all_three_triangle_corners() {
         Point3::new(0.0, 0.0, 0.0),
         Point3::new(3.0, 0.0, 0.0),
         Point3::new(1.5, 3.0, 0.0),
-        tol(),
     )
     .unwrap();
     let specs: Vec<_> = sheet.vertices.keys().map(|v| (v, 0.2)).collect();
@@ -237,7 +230,7 @@ fn fillet_corners_2d_all_three_triangle_corners() {
 /// Empty spec list returns the input unchanged.
 #[test]
 fn fillet_corners_2d_empty_specs_is_identity() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let result = fillet_corners_2d(&sheet, &[]).unwrap();
     assert_eq!(result.vertices.len(), sheet.vertices.len());
     assert_eq!(result.edges.len(), sheet.edges.len());
@@ -254,7 +247,7 @@ fn fillet_corners_2d_empty_specs_is_identity() {
 /// 0.6 setback on an edge of length 0.4 — rejected.
 #[test]
 fn fillet_corners_2d_collision_rejects_second_corner() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     // Pick two vertices that share an edge. On a unit_quad both
     // (0,0) and (1,0) share the edge y=0.
     let v0 = sheet
@@ -280,7 +273,7 @@ fn fillet_corners_2d_collision_rejects_second_corner() {
 /// without a partial result leaking out.
 #[test]
 fn fillet_corners_2d_aborts_on_invalid_spec() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet.vertices.keys().next().unwrap();
     // First spec valid, second spec has a NaN radius.
     let err = fillet_corners_2d(&sheet, &[(corner, 0.1), (corner, f64::NAN)]).unwrap_err();
@@ -291,7 +284,7 @@ fn fillet_corners_2d_aborts_on_invalid_spec() {
 /// accidentally lose it during the surgery).
 #[test]
 fn fillet_corner_2d_front_face_plane_is_preserved() {
-    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, tol()).unwrap();
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
     let corner = sheet
         .vertices
         .iter()

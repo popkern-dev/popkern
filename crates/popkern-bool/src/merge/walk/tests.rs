@@ -8,10 +8,7 @@ use popkern_core::tolerance::Tolerance;
 
 /// Empty BReps for tests that only use planar geometry.
 fn empty_breps() -> (BRep, BRep) {
-    (
-        BRep::new(Tolerance::default()),
-        BRep::new(Tolerance::default()),
-    )
+    (BRep::new(), BRep::new())
 }
 
 /// Walk every face of `graph` chart-first, as the cellular pipeline
@@ -148,10 +145,9 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         ],
         Vec3::new(0.0, 0.0, 1.0),
         1.0,
-        Tolerance::default(),
     )
     .expect("cube");
-    let empty_a = BRep::new(Tolerance::default());
+    let empty_a = BRep::new();
     let opposite = hole_nesting::OppositeAabbs::new(&empty_a, &cube, None);
 
     // Outer wall INSIDE the cube (z = 2.4) — the kept-wall configuration.
@@ -207,7 +203,6 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         &outer_inside,
         Operand::A,
         &opposite,
-        &Tolerance::default(),
     );
     assert_eq!(promoted.len(), 1, "only the protrusion promotes");
     assert_eq!(
@@ -241,7 +236,6 @@ fn exterior_disjoint_promotion_separates_protrusion_from_kept_holes() {
         &outer_outside,
         Operand::A,
         &opposite,
-        &Tolerance::default(),
     );
     assert!(
         promoted2.is_empty(),

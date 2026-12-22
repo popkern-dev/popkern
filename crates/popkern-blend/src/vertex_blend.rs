@@ -25,7 +25,6 @@
 //!   "blend only two of the three edges at this corner")
 
 use popkern_core::history::TrackingContext;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 use crate::construct::blend_topo::collect_edges_through_vertex;
@@ -61,7 +60,6 @@ pub fn vertex_blend_3d(
     vertex: VertexHandle,
     radius: f64,
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
@@ -104,7 +102,7 @@ pub fn vertex_blend_3d(
             })
             .collect();
 
-        fillet_edges(brep, &specs, options, tolerance, tracking)
+        fillet_edges(brep, &specs, options, tracking)
     })
 }
 
@@ -133,7 +131,6 @@ pub fn vertex_blend_3d_variable(
     vertex: VertexHandle,
     edge_radii: &[(EdgeHandle, f64)],
     options: &FilletOptions,
-    tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
@@ -204,7 +201,7 @@ pub fn vertex_blend_3d_variable(
             })
             .collect();
 
-        fillet_edges(brep, &specs, options, tolerance, tracking)
+        fillet_edges(brep, &specs, options, tracking)
     })
 }
 

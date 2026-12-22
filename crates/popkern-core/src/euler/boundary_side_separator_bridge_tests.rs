@@ -3,7 +3,6 @@ use crate::euler::{
     ConstructionFamily, FaceFamilyBridgeCycleRequest,
 };
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::RadialLinks;
 use crate::topology::{BRep, Edge, Face, HalfEdge, Loop, Vertex};
 
@@ -254,7 +253,7 @@ fn boundary_side_separator_rejects_non_boundary_overlap() {
 }
 
 fn same_loop_boundary_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let face = add_boundary_polygon(
         &mut brep,
@@ -271,7 +270,7 @@ fn same_loop_boundary_fixture() -> BRep {
 }
 
 fn separator_bridge_fixture() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     add_boundary_polygon(
         &mut brep,

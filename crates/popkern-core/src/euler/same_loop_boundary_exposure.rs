@@ -253,12 +253,12 @@ impl SameLoopBoundaryCounts {
 #[cfg(test)]
 mod tests {
     use crate::geometry::Point3;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn expose_same_loop_edge_as_boundary_preserves_operand_half_edges() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let vertex = brep.vertices.keys().next().expect("cube has vertices");
         let outgoing = brep.vertices[vertex].outgoing;
         let spur = brep
@@ -311,7 +311,7 @@ mod tests {
 
     #[test]
     fn expose_same_loop_edge_as_boundary_rolls_back_for_cross_face_edge() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let edge = brep.edges.keys().next().expect("cube has edges");
         let half_edge = brep.edges[edge].half_edge;
         let before = (brep.edges.len(), brep.free_edges().len());

@@ -225,10 +225,10 @@ fn resample_clamps_tiny_n_samples() {
 #[test]
 fn open_cap_leaves_edge_geometry_caps_none() {
     use crate::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -236,8 +236,7 @@ fn open_cap_leaves_edge_geometry_caps_none() {
     }];
 
     let opts = FilletOptions::default(); // cap_kind = Open
-    let result = fillet_edges(&cube, &specs, &opts, Tolerance::default(), None)
-        .expect("open fillet should succeed");
+    let result = fillet_edges(&cube, &specs, &opts, None).expect("open fillet should succeed");
 
     // We can't inspect EdgeGeometry directly from outside the
     // crate (it's pub(crate)), so we sanity-check via the result
@@ -259,7 +258,7 @@ fn flat_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -296,7 +295,7 @@ fn rounded_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -334,7 +333,7 @@ fn tangent_match_cap_kind_populates_edge_geometry_caps() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];
@@ -370,7 +369,7 @@ fn user_defined_cap_kind_falls_back_to_none() {
     use popkern_core::tolerance::Tolerance;
     use popkern_core::topology::BRep;
 
-    let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let analyses = analyze_edges(&cube, &[edge], true).unwrap();
     let analysis = &analyses[0];

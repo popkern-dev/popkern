@@ -1,5 +1,6 @@
 //! Face and edge splitting operations for surface trimming.
 
+use crate::tolerance::Tolerance;
 #[path = "split_edge_at_point.rs"]
 mod split_edge_at_point;
 #[path = "split_face.rs"]
@@ -140,7 +141,7 @@ impl BRep {
                         .map(|s| s.geometry.clone())
                 };
             let (surface_ab, surface_ba) = (surface_of(he_ab), surface_of(he_ba));
-            let linear = self.tolerance.linear();
+            let linear = Tolerance::default().linear();
             let (pcurve_ab_left, pcurve_ab_right) = super::split_helpers::split_pcurve_at_point(
                 &pcurve_ab,
                 t,

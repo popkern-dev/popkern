@@ -38,6 +38,7 @@ use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::project_point_to_uv_analytic;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_math::PortableMath;
 
@@ -266,7 +267,7 @@ pub(crate) fn boundary_integral_area(brep: &BRep, face: FaceHandle) -> Option<f6
     let antiderivative = Antiderivative::of(&surface.geometry)?;
     let g = |v: f64| antiderivative.at(v);
     // The chart's periods and lifts, from the chart service.
-    let descriptor = ChartDescriptor::of(&surface.geometry, &brep.tolerance);
+    let descriptor = ChartDescriptor::of(&surface.geometry, &Tolerance::default());
     descriptor.u?;
     let v_period = descriptor.v.map(|c| c.period);
     // A u difference brought to its branch nearest zero.

@@ -336,11 +336,10 @@ mod tests {
 
     #[test]
     fn selection_with_face_and_brep() {
-        use popkern_core::tolerance::Tolerance;
         use popkern_core::topology::BRep;
 
         let mut scene = VizServer::new();
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube should build");
+        let brep = BRep::unit_cube().expect("cube should build");
         let first_face = brep.faces.keys().next().expect("cube has faces");
         scene.brep = Some(brep);
         scene.select(Selection::Face(first_face));

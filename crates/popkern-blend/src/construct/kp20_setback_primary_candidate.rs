@@ -94,7 +94,7 @@ pub(super) fn try_kp20_setback_primary_candidate(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     /// End-to-end production gate on real geometry: G² fillets on the
@@ -102,8 +102,7 @@ mod tests {
     /// candidate (all paper gates at relative 1e-6, fold-free).
     #[test]
     fn setback_candidate_accepted_on_pentagonal_pyramid_g2() {
-        let tol = Tolerance::default();
-        let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+        let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
         let apex = pyramid
             .vertices
             .iter()
@@ -133,13 +132,9 @@ mod tests {
                 radius: crate::FilletRadius::Constant(0.16),
             })
             .collect();
-        let preview = crate::preview_fillet_with_continuity(
-            &pyramid,
-            &specs,
-            tol,
-            crate::ContinuityLevel::G2,
-        )
-        .expect("G2 preview");
+        let preview =
+            crate::preview_fillet_with_continuity(&pyramid, &specs, crate::ContinuityLevel::G2)
+                .expect("G2 preview");
         let fillet_surfaces: Vec<FilletSurfaceResult> = preview
             .per_edge
             .iter()

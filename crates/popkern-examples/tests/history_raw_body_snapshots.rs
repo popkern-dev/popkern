@@ -44,7 +44,7 @@ fn record_snapshot(part: &Part, origin: SnapshotOrigin) -> (FeatureTree, BRep) {
     );
     let bytes = tree.save().expect("save");
     let mut loaded = FeatureTree::load(&bytes).expect("load");
-    let result = loaded.replay(Tolerance::default()).expect("replay");
+    let result = loaded.replay().expect("replay");
     assert_replay_clean(&result);
     let body = loaded.current_brep().expect("body").clone();
     body.validate().expect("replayed snapshot validates");
@@ -76,7 +76,7 @@ fn cube_points(size: f64) -> Vec<popkern_core::geometry::Point3> {
 
 #[test]
 fn polyhedron_records_as_snapshot_and_serves_a_downstream_fillet() {
-    let part = Part::polyhedron(&cube_points(1.0), Tolerance::default()).expect("polyhedron");
+    let part = Part::polyhedron(&cube_points(1.0)).expect("polyhedron");
     let (mut tree, replayed) = record_snapshot(&part, SnapshotOrigin::Polyhedron);
     assert_same_body("polyhedron", part.brep(), &replayed);
 
@@ -106,7 +106,7 @@ fn polyhedron_records_as_snapshot_and_serves_a_downstream_fillet() {
         },
         "Rounds",
     );
-    let result = tree.replay(Tolerance::default()).expect("replay");
+    let result = tree.replay().expect("replay");
     assert_replay_clean(&result);
     let filleted = tree.current_brep().expect("body");
     filleted.validate().expect("filleted snapshot validates");
@@ -121,8 +121,8 @@ fn polyhedron_records_as_snapshot_and_serves_a_downstream_fillet() {
 
 #[test]
 fn imported_body_records_as_snapshot() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
-    let part = Part::from_brep(cube, Tolerance::default(), "unit cube").expect("import");
+    let cube = BRep::unit_cube().expect("cube");
+    let part = Part::from_brep(cube, "unit cube").expect("import");
     let (_, replayed) = record_snapshot(
         &part,
         SnapshotOrigin::Import {
@@ -159,7 +159,7 @@ f 4 1 5 8
 
 #[test]
 fn engraved_result_records_as_snapshot() {
-    let block = Part::polyhedron(&cube_points(10.0), Tolerance::default()).expect("block");
+    let block = Part::polyhedron(&cube_points(10.0)).expect("block");
     let square = HoledPolygon {
         outer: vec![(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)],
         holes: Vec::new(),

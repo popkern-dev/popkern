@@ -4,19 +4,14 @@
 
 use popkern_core::error::CoreError;
 use popkern_core::geometry::transform::Transform3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use crate::*;
 
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
-
 /// A cube beside a sheet: lumps of two kinds, a general body.
 fn general_body() -> BRep {
-    let mut body = BRep::unit_cube(tol()).expect("cube");
-    let mut sheet = BRep::unit_cube(tol())
+    let mut body = BRep::unit_cube().expect("cube");
+    let mut sheet = BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::translation(3.0, 0.0, 0.0)))
         .expect("cube");
     let face = sheet.faces.keys().next().expect("a face");
@@ -53,27 +48,24 @@ fn blends_refuse_a_general_body() {
         kind: ChamferKind::Equal(0.1),
     }];
     assert_refused(
-        fillet_edges(&body, &fillet, &FilletOptions::default(), tol(), None),
+        fillet_edges(&body, &fillet, &FilletOptions::default(), None),
         "fillet",
     );
     assert_refused(
-        chamfer_edges(&body, &chamfer, &ChamferOptions::default(), tol(), None),
+        chamfer_edges(&body, &chamfer, &ChamferOptions::default(), None),
         "chamfer",
     );
-    assert_refused(fillet_edge(&body, edge, 0.1, tol(), None), "fillet");
+    assert_refused(fillet_edge(&body, edge, 0.1, None), "fillet");
     assert_refused(fillet_corner_2d(&body, vertex, 0.1), "corner fillet");
     assert_refused(chamfer_corner_2d(&body, vertex, 0.1, 0.1), "corner chamfer");
+    assert_refused(modify_fillet_radius(&body, face, 0.2), "modify fillet");
     assert_refused(
-        modify_fillet_radius(&body, face, 0.2, tol()),
-        "modify fillet",
-    );
-    assert_refused(
-        modify_chamfer_distance(&body, face, ChamferKind::Equal(0.2), tol()),
+        modify_chamfer_distance(&body, face, ChamferKind::Equal(0.2)),
         "modify chamfer",
     );
     assert_refused(unfillet_face(&body, face), "remove fillet");
     assert_refused(
-        vertex_blend_3d(&body, vertex, 0.1, &FilletOptions::default(), tol(), None),
+        vertex_blend_3d(&body, vertex, 0.1, &FilletOptions::default(), None),
         "vertex blend",
     );
 }

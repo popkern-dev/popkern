@@ -309,12 +309,12 @@ impl BRep {
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn retire_cube_face_to_boundary_commits_open_shell() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has a face");
         let result = brep
             .retire_faces_to_boundary(&[face])
@@ -336,7 +336,7 @@ mod tests {
     #[test]
     fn retired_caps_leave_an_open_tube_that_validates_once_settled() {
         use crate::geometry::surface::SurfaceGeometry;
-        let mut tube = BRep::cylinder(0.3, 2.0, Tolerance::default()).expect("cylinder");
+        let mut tube = BRep::cylinder(0.3, 2.0).expect("cylinder");
         let caps: Vec<_> = tube
             .faces
             .iter()
@@ -358,7 +358,7 @@ mod tests {
     /// (7 edges, 6 open, 6 vertices).
     #[test]
     fn faces_retired_together_drop_the_edges_between_them() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let first = brep.faces.keys().next().expect("a face");
         let face_of = |b: &BRep, h| b.loops[b.half_edges[h].loop_].face;
         let he = brep.loops[brep.faces[first].outer_loop].half_edge;
@@ -402,7 +402,7 @@ mod tests {
 
     #[test]
     fn retire_last_face_rolls_back() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let faces = brep.faces.keys().collect::<Vec<_>>();
         let before = (brep.faces.len(), brep.loops.len(), brep.half_edges.len());
         let err = brep

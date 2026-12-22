@@ -28,6 +28,7 @@
 //!   PK-244);
 //! - pcurves: recomputed per touched face.
 
+use crate::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 
@@ -110,7 +111,7 @@ pub(super) fn author_extrude_geometry(
             None => true,
             Some(c) => matches!(c.geometry, CurveGeometry::Line { .. }),
         };
-        let angular_tol = brep.tolerance.angular();
+        let angular_tol = Tolerance::default().angular();
         let surface = if straight {
             side_plane_from_loop(brep, side)?
         } else {

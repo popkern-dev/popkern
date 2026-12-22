@@ -11,21 +11,21 @@ use super::{OperandScopes, active_scope, scope_violation, serving_scopes};
 use crate::error::BoolOperation;
 use crate::merge::graph::Operand;
 
-fn prism(lo: Point3, hi: Point3, tol: Tolerance) -> BRep {
+fn prism(lo: Point3, hi: Point3) -> BRep {
     let pts = [
         Point3::new(lo.x, lo.y, lo.z),
         Point3::new(hi.x, lo.y, lo.z),
         Point3::new(hi.x, hi.y, lo.z),
         Point3::new(lo.x, hi.y, lo.z),
     ];
-    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), hi.z - lo.z, tol).expect("prism")
+    BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), hi.z - lo.z).expect("prism")
 }
 
 /// A disc with twelve radial slots between 22 and 27 from the axis,
 /// around its first quarter turn: 48 slot walls, all far from the
 /// origin and from the rim at +x.
-fn slotted(tol: Tolerance) -> BRep {
-    let mut body = BRep::cylinder(30.0, 1.5, tol).expect("disc");
+fn slotted() -> BRep {
+    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
     for k in 1..=12 {
         let a = std::f64::consts::TAU * k as f64 / 64.0;
         let (ca, sa, w) = (a.cos(), a.sin(), 0.6);
@@ -35,8 +35,8 @@ fn slotted(tol: Tolerance) -> BRep {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0, tol).expect("slot");
-        body = crate::boolean(BoolOperation::Subtraction, body, slot, tol, None).expect("slot");
+        let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot, None).expect("slot");
     }
     body
 }
@@ -96,15 +96,11 @@ fn a_small_target_scopes_the_tool_carrying_or_dropping_its_far_faces() {
         return;
     }
     let tol = Tolerance::default();
-    let body = slotted(tol);
+    let body = slotted();
     // On the top face, away from every slot: the tool's top face and
     // outer wall (whose box spans the disc) are active, its 48 slot
     // walls and bottom face are not.
-    let boss = prism(
-        Point3::new(-2.0, -2.0, 1.4),
-        Point3::new(2.0, 2.0, 3.4),
-        tol,
-    );
+    let boss = prism(Point3::new(-2.0, -2.0, 1.4), Point3::new(2.0, 2.0, 3.4));
     for op in [BoolOperation::Union, BoolOperation::Subtraction] {
         let (scopes, carried, result) = scoped_matches_unscoped(op, &boss, &body, tol);
         assert!(scopes.a.is_none(), "the boss has one far face");
@@ -126,11 +122,7 @@ fn a_small_target_scopes_the_tool_carrying_or_dropping_its_far_faces() {
     }
     // Through the rim at +x, clear of every slot: an intersection drops
     // the far faces of both operands in either order.
-    let rim = prism(
-        Point3::new(29.0, -1.0, -2.0),
-        Point3::new(31.0, 1.0, 2.0),
-        tol,
-    );
+    let rim = prism(Point3::new(29.0, -1.0, -2.0), Point3::new(31.0, 1.0, 2.0));
     let (scopes, ..) = scoped_matches_unscoped(BoolOperation::Intersection, &body, &rim, tol);
     assert!(
         scopes
@@ -146,12 +138,8 @@ fn a_small_target_scopes_the_tool_carrying_or_dropping_its_far_faces() {
 #[test]
 fn the_tools_premises_hold_and_a_blind_tool_scope_is_refused() {
     let tol = Tolerance::default();
-    let body = slotted(tol);
-    let boss = prism(
-        Point3::new(-2.0, -2.0, 1.4),
-        Point3::new(2.0, 2.0, 3.4),
-        tol,
-    );
+    let body = slotted();
+    let boss = prism(Point3::new(-2.0, -2.0, 1.4), Point3::new(2.0, 2.0, 3.4));
     let hits = crate::intersect::find_intersections(&boss, &body, &tol).expect("intersections");
     let pad = 10.0 * tol.linear();
     let scope = active_scope(&body, &hits.aabbs_b, &hits.aabbs_a, pad);
@@ -159,7 +147,7 @@ fn the_tools_premises_hold_and_a_blind_tool_scope_is_refused() {
     // disc's top face far, which the boss changes.
     let blind = active_scope(&body, &hits.aabbs_b, &hits.aabbs_a, -3.0);
     for op in [BoolOperation::Union, BoolOperation::Subtraction] {
-        let result = crate::boolean(op, boss.clone(), body.clone(), tol, None).expect("boolean");
+        let result = crate::boolean(op, boss.clone(), body.clone(), None).expect("boolean");
         assert_eq!(
             scope_violation(op, Operand::B, &body, &hits, &scope, &result),
             None,
@@ -181,20 +169,12 @@ fn a_two_solid_body_cut_at_one_solid_keeps_the_other_whole() {
         return;
     }
     let tol = Tolerance::default();
-    let body = slotted(tol);
-    let far_block = prism(
-        Point3::new(100.0, 0.0, 0.0),
-        Point3::new(104.0, 4.0, 4.0),
-        tol,
-    );
-    let two = crate::boolean(BoolOperation::Union, body.clone(), far_block, tol, None)
-        .expect("two solids");
+    let body = slotted();
+    let far_block = prism(Point3::new(100.0, 0.0, 0.0), Point3::new(104.0, 4.0, 4.0));
+    let two =
+        crate::boolean(BoolOperation::Union, body.clone(), far_block, None).expect("two solids");
     assert_eq!((two.solid_regions().len(), two.back_shell_count()), (2, 2));
-    let pocket = prism(
-        Point3::new(101.0, 1.0, -1.0),
-        Point3::new(103.0, 3.0, 5.0),
-        tol,
-    );
+    let pocket = prism(Point3::new(101.0, 1.0, -1.0), Point3::new(103.0, 3.0, 5.0));
     let (scopes, _, result) =
         scoped_matches_unscoped(BoolOperation::Subtraction, &two, &pocket, tol);
     let far = scopes.a.as_ref().map_or(0, |s| s.far.len());

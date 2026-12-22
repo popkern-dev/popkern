@@ -5,7 +5,6 @@ use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::{Point3, SurfaceGeometry, SurfaceOnFace};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, BrepExportQualityOptions, BrepTopologyOutputPolicy, BrepTrimRepairOptions, Edge,
     EdgeHandle, Face, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, Vertex,
@@ -19,7 +18,7 @@ use popkern_io::{
 
 #[test]
 fn open_shell_sheet_body_round_trips_through_step() {
-    let brep = BRep::open_box(Tolerance::default()).unwrap();
+    let brep = BRep::open_box().unwrap();
     let document = document_with_body(brep.clone());
     let exported = export_step(&document, &StepExportOptions::default()).unwrap();
     let text = String::from_utf8_lossy(&exported);
@@ -132,7 +131,7 @@ fn first_body(result: &popkern_io::StepImportResult) -> Option<&BRep> {
 }
 
 fn collapsed_trim_sheet() -> BRep {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let vertex = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),

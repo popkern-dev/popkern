@@ -78,9 +78,9 @@ pub(super) fn handle_no_intersection(
         },
     };
     let result = relation.and_then(|r| match r {
-        contact_sides::Relation::AInB => handle_containment(op, a, b, tolerance),
-        contact_sides::Relation::BInA => handle_reverse_containment(op, a, b, tolerance),
-        contact_sides::Relation::Apart => handle_disjoint(op, a, b, tolerance),
+        contact_sides::Relation::AInB => handle_containment(op, a, b),
+        contact_sides::Relation::BInA => handle_reverse_containment(op, a, b),
+        contact_sides::Relation::Apart => handle_disjoint(op, a, b),
     });
 
     // Log validation issues on the no-intersection result.
@@ -92,12 +92,7 @@ pub(super) fn handle_no_intersection(
 }
 
 /// Handle disjoint solids (A is entirely outside B) with no intersections.
-fn handle_disjoint(
-    op: BoolOperation,
-    a: BRep,
-    b: BRep,
-    tolerance: &Tolerance,
-) -> Result<BRep, BoolError> {
+fn handle_disjoint(op: BoolOperation, a: BRep, b: BRep) -> Result<BRep, BoolError> {
     match op {
         BoolOperation::Union => {
             // Combine both BReps into one.
@@ -105,7 +100,7 @@ fn handle_disjoint(
         }
         BoolOperation::Intersection => {
             // Empty result.
-            Ok(BRep::new(*tolerance))
+            Ok(BRep::new())
         }
         BoolOperation::Subtraction => {
             // A minus nothing = A.
@@ -115,12 +110,7 @@ fn handle_disjoint(
 }
 
 /// Handle containment (A is entirely inside B) with no intersections.
-pub(super) fn handle_containment(
-    op: BoolOperation,
-    a: BRep,
-    b: BRep,
-    tolerance: &Tolerance,
-) -> Result<BRep, BoolError> {
+pub(super) fn handle_containment(op: BoolOperation, a: BRep, b: BRep) -> Result<BRep, BoolError> {
     match op {
         BoolOperation::Union => {
             // B fully contains A, so union is just B.
@@ -132,7 +122,7 @@ pub(super) fn handle_containment(
         }
         BoolOperation::Subtraction => {
             // A − B when A is inside B: A is entirely consumed by B, result is empty.
-            Ok(BRep::new(*tolerance))
+            Ok(BRep::new())
         }
     }
 }
@@ -142,7 +132,6 @@ pub(super) fn handle_reverse_containment(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     match op {
         BoolOperation::Union => {
@@ -155,7 +144,7 @@ pub(super) fn handle_reverse_containment(
         }
         BoolOperation::Subtraction => {
             // A − B when B is inside A: hollow solid (A with B-shaped void).
-            build_hollow_solid(a, b, tolerance)
+            build_hollow_solid(a, b)
         }
     }
 }
@@ -168,7 +157,7 @@ pub(super) fn handle_reverse_containment(
 /// shell and B's material a void region — the model the cellular shell
 /// partition serves (a cavity shell belongs to its encloser's solid).
 /// Copied as solids, the void read as a second, positive body (PK-879).
-fn build_hollow_solid(a: BRep, b: BRep, _tolerance: &Tolerance) -> Result<BRep, BoolError> {
+fn build_hollow_solid(a: BRep, b: BRep) -> Result<BRep, BoolError> {
     let host = enclosing_solid(&a, &b);
     let a_regions: Vec<_> = a.regions.keys().collect();
     let mut result = copy_brep_into(a, b, true)?;

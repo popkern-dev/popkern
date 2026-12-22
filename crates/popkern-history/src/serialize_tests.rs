@@ -2,7 +2,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 
 use crate::FeatureTree;
 use crate::feature::{ExtrudeEnd, Feature, OperationMode, SketchPlaneDesc, Vec3Desc};
@@ -130,8 +129,7 @@ fn session_local_fields_not_serialized() {
     );
 
     // Replay to populate current_brep and cache.
-    tree.replay(Tolerance::default())
-        .expect("replay should succeed");
+    tree.replay().expect("replay should succeed");
     assert!(
         tree.current_brep().is_some(),
         "current_brep should be Some after replay"
@@ -197,15 +195,12 @@ fn save_load_replay_produces_same_brep() {
         "Extrude 1",
     );
 
-    tree.replay(Tolerance::default())
-        .expect("original replay should succeed");
+    tree.replay().expect("original replay should succeed");
     let original_face_count = tree.current_brep().expect("original brep").faces.len();
 
     let bytes = tree.save().expect("save should succeed");
     let mut loaded = FeatureTree::load(&bytes).expect("load should succeed");
-    loaded
-        .replay(Tolerance::default())
-        .expect("loaded replay should succeed");
+    loaded.replay().expect("loaded replay should succeed");
 
     let loaded_face_count = loaded.current_brep().expect("loaded brep").faces.len();
 

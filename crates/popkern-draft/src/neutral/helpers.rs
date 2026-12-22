@@ -145,12 +145,8 @@ pub(crate) fn solve_point_on_two_planes(
 mod tests {
     use super::*;
     use popkern_core::geometry::curve::CurveEval;
-    use popkern_core::tolerance::Tolerance;
-    use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
+    use popkern_core::topology::BRep;
 
     #[test]
     fn build_line_curve_evaluates_correctly() {
@@ -172,7 +168,7 @@ mod tests {
 
     #[test]
     fn face_centroid_is_center_of_cube_face() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
         let centroid = compute_face_centroid(&brep, face);
         let coords = [centroid.x, centroid.y, centroid.z];

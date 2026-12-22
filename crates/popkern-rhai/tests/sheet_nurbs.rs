@@ -6,8 +6,6 @@
 //! PK-1209: a NURBS ellipsoid cut square to its axis keeps the cap above
 //! the cut at every height (it declined at most of them).
 
-use popkern_core::tolerance::Tolerance;
-
 fn volume(source: &str) -> f64 {
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
     let run = host
@@ -18,7 +16,7 @@ fn volume(source: &str) -> f64 {
         .clone();
     let errors = b.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
-    popkern_measure::body_volume(&b, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&b).unwrap()
 }
 
 #[test]
@@ -125,7 +123,7 @@ fn an_ellipsoid_cut_square_to_its_axis_keeps_its_cap_at_every_height() {
             })
             .map(|(h, _)| h)
             .expect("a cut face");
-        let area = popkern_measure::face_area(&body, flat, &Tolerance::default()).unwrap();
+        let area = popkern_measure::face_area(&body, flat).unwrap();
         let want = std::f64::consts::PI * a * b * (1.0 - (cut / c).powi(2));
         assert!(
             (area - want).abs() < 1e-6 * want,

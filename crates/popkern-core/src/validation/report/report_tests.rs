@@ -10,23 +10,23 @@ use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("cube: {e:?}"))
+    BRep::unit_cube().unwrap_or_else(|e| panic!("cube: {e:?}"))
 }
 
 /// Valid bodies of each constructor, and bodies broken to fail checks
 /// of every stage (structure, cells, geometry, precision).
 fn bodies() -> Vec<(&'static str, BRep)> {
-    let t = Tolerance::default();
+    let _t = Tolerance::default();
     let ok = |name, b: Result<BRep, crate::error::CoreError>| {
         (name, b.unwrap_or_else(|e| panic!("{name}: {e:?}")))
     };
     let mut out = vec![
-        ok("cube", BRep::unit_cube(t)),
-        ok("cylinder", BRep::cylinder(1.0, 2.0, t)),
-        ok("cone", BRep::cone(1.0, 2.0, t)),
-        ok("sphere", BRep::sphere(1.5, t)),
-        ok("pyramid", BRep::square_pyramid(2.0, 1.0, t)),
-        ok("empty", Ok(BRep::new(t))),
+        ok("cube", BRep::unit_cube()),
+        ok("cylinder", BRep::cylinder(1.0, 2.0)),
+        ok("cone", BRep::cone(1.0, 2.0)),
+        ok("sphere", BRep::sphere(1.5)),
+        ok("pyramid", BRep::square_pyramid(2.0, 1.0)),
+        ok("empty", Ok(BRep::new())),
     ];
     // A coedge's origin flipped: vertex consistency.
     let mut b = cube();
@@ -215,7 +215,7 @@ fn the_fixture_set_fails_checks_of_every_stage() {
 fn not_checked_checked_clean_and_checked_with_skips_are_three_answers() {
     // A body built by hand is not checked; one a constructor returns is
     // (every entry point keeps its report, S3).
-    assert!(BRep::new(Tolerance::default()).check_report().is_none());
+    assert!(BRep::new().check_report().is_none());
     let mut b = cube();
     assert!(
         b.check_report()
@@ -226,7 +226,7 @@ fn not_checked_checked_clean_and_checked_with_skips_are_three_answers() {
         .clone();
     assert!(fast.clean_where_measured());
     let skipped: Vec<_> = fast.skipped().map(|(c, _)| c).collect();
-    // 44 checks in the table, 11 in the fast profile.
+    // 45 checks in the table, 12 in the fast profile.
     assert_eq!(skipped.len(), 33, "{skipped:?}");
     assert!(skipped.contains(&BodyCheck::CurveSurface));
     assert!(skipped.contains(&BodyCheck::SelfIntersection));
@@ -333,7 +333,7 @@ fn a_face_without_a_surface_is_invalid_and_unmeasured_by_the_checks_reading_it()
 fn a_topology_only_body_reports_its_geometric_checks_unmeasured() {
     // A cube built by Euler operators alone: no curves, surfaces or
     // pcurves.
-    let mut b = BRep::new(Tolerance::default());
+    let mut b = BRep::new();
     let mvfs = b
         .mvfs(Point3::new(0.0, 0.0, 0.0))
         .unwrap_or_else(|e| panic!("{e:?}"));

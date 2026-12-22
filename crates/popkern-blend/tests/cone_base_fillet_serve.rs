@@ -17,12 +17,7 @@ use popkern_blend::{
     BlendError, BlendFailure, FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The base circle: the only edge whose two adjacent faces differ.
 fn base_edge(brep: &BRep) -> EdgeHandle {
@@ -44,14 +39,14 @@ fn base_edge(brep: &BRep) -> EdgeHandle {
 /// below the plane and major radius outside the rim.
 #[test]
 fn cone_base_fillet_serves_with_inscribed_torus() {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = base_edge(&cone);
     for radius in [0.005_f64, 0.03] {
         let specs = vec![FilletSpec {
             edge,
             radius: FilletRadius::Constant(radius),
         }];
-        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), tol(), None)
+        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), None)
             .unwrap_or_else(|e| panic!("cone base fillet r={radius} must serve: {e}"));
         assert!(
             result.brep.validate().is_ok(),
@@ -96,7 +91,7 @@ fn cone_base_fillet_serves_with_inscribed_torus() {
 /// retry at 90% of the reported value actually serves.
 #[test]
 fn cone_base_fillet_declines_honestly_above_max_radius() {
-    let cone = BRep::cone(1.0, 2.0, tol()).expect("cone builds");
+    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
     let edge = base_edge(&cone);
     let attempt = |r: f64| {
         fillet_edges(
@@ -106,7 +101,6 @@ fn cone_base_fillet_declines_honestly_above_max_radius() {
                 radius: FilletRadius::Constant(r),
             }],
             &FilletOptions::default(),
-            tol(),
             None,
         )
     };

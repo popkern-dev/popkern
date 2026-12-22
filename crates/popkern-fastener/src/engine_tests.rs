@@ -43,14 +43,8 @@ fn measure_start_corners(left_handed: bool) -> Vec<(f64, f64)> {
         frame: FrameMethod::Auxiliary(axis_line(0.0, turns)),
         ..SweepOptions::default()
     };
-    let result = helical_sweep(
-        &SweepProfile::Wire(wire),
-        &helix,
-        &options,
-        Tolerance::default(),
-        None,
-    )
-    .expect("helical sweep");
+    let result =
+        helical_sweep(&SweepProfile::Wire(wire), &helix, &options, None).expect("helical sweep");
     let mut corners: Vec<(f64, f64)> = result
         .brep
         .vertices

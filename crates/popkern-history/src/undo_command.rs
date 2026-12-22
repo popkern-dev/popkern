@@ -210,13 +210,6 @@ pub(crate) enum TreeCommand {
         /// The body the label names after (`None` = unbound).
         new: Option<crate::node::BodyId>,
     },
-    /// The document build tolerance was set or cleared.
-    SetBuildTolerance {
-        /// The attribute before the change.
-        old: Option<popkern_core::tolerance::Tolerance>,
-        /// The attribute after the change.
-        new: Option<popkern_core::tolerance::Tolerance>,
-    },
     /// A config feature suppression override was set or cleared.
     SetConfigSuppression {
         /// The configuration being modified.

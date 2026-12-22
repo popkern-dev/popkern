@@ -14,16 +14,11 @@ use popkern_blend::{
     BlendKind, FilletOptions, FilletRadius, FilletSpec, fillet_edges, identify_blend,
 };
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_io::{
     OpaqueBag, ProductMetadata, RepresentationContext, ShapeRep, ShapeRepKind, StepDocument,
     StepExportOptions, StepImportOptions, StepProductNode, UnitContext, export_step, import_step,
 };
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 fn step_document(brep: &BRep, name: &str) -> StepDocument {
     StepDocument {
@@ -74,7 +69,7 @@ fn cylinder_faces(brep: &BRep) -> Vec<FaceHandle> {
 
 #[test]
 fn cylinder_fillet_identity_survives_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let edge = cube.edges.keys().next().expect("cube edge");
     let filleted = fillet_edges(
         &cube,
@@ -83,7 +78,6 @@ fn cylinder_fillet_identity_survives_step_roundtrip() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        tol(),
         None,
     )
     .expect("baseline fillet")
@@ -117,7 +111,7 @@ fn cylinder_fillet_identity_survives_step_roundtrip() {
 
 #[test]
 fn chamfer_identity_survives_step_roundtrip() {
-    let cube = BRep::unit_cube(tol()).expect("cube builds");
+    let cube = BRep::unit_cube().expect("cube builds");
     let edge = cube.edges.keys().next().expect("cube edge");
     let chamfered = popkern_blend::chamfer_edges(
         &cube,
@@ -126,7 +120,6 @@ fn chamfer_identity_survives_step_roundtrip() {
             kind: popkern_blend::ChamferKind::Equal(0.1),
         }],
         &popkern_blend::ChamferOptions::default(),
-        tol(),
         None,
     )
     .expect("baseline chamfer")

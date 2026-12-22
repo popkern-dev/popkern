@@ -55,14 +55,11 @@ enum Lies {
 /// [`BoolError::UnsupportedBodyKind`] unless one operand is a wire and
 /// the other a solid; [`BoolError::MergeFailed`] when a crossing or a
 /// classification declines.
-pub fn boolean_with_wire(
-    op: BoolOperation,
-    a: &BRep,
-    b: &BRep,
-    tolerance: Tolerance,
-) -> Result<BRep, BoolError> {
+pub fn boolean_with_wire(op: BoolOperation, a: &BRep, b: &BRep) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         const ACCEPTED: &[BodyKind] = &[BodyKind::Wire, BodyKind::Solid];
+        crate::kind_gate::require_size_box(&[a, b])?;
         let kinds = (a.body_kind(), b.body_kind());
         let unsupported = |operand: usize, kind: BodyKind| BoolError::UnsupportedBodyKind {
             operation: "wire boolean",
@@ -198,14 +195,14 @@ fn wire_part(
         if on_boundary(&p) {
             return Ok(Lies::On);
         }
-        match crate::classify::point_in_solid_final(&p, solid, &boxes, &tolerance) {
+        match crate::classify::point_in_solid_final(&p, solid, &boxes) {
             Ok(PointClassification::Inside) => Ok(Lies::Inside),
             Ok(PointClassification::Outside) => Ok(Lies::Outside),
             Ok(PointClassification::OnBoundary) => Ok(Lies::On),
             Err(e) => Err(declined(format!("classifying {p:?}: {e}"))),
         }
     };
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     // Output vertices standing for the wire's own vertices.
     let mut at_vertex: popkern_math::hash::FastHashMap<VertexHandle, VertexHandle> =
         popkern_math::hash::FastHashMap::default();

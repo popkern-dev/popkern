@@ -4,7 +4,6 @@
 
 use popkern_constraint::{Constraint, Sketch};
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
-use popkern_core::tolerance::Tolerance;
 use popkern_history::*;
 
 /// Solved 1x1 rectangle sketch serialized to JSON.
@@ -75,8 +74,7 @@ fn returning_to_a_cached_distance_restores_the_extrudes_last_result() {
         },
         "Extrude1",
     );
-    tree.replay(Tolerance::default())
-        .expect("replay distance 1");
+    tree.replay().expect("replay distance 1");
     let last = |tree: &FeatureTree| {
         format!(
             "{:?}",
@@ -86,13 +84,12 @@ fn returning_to_a_cached_distance_restores_the_extrudes_last_result() {
     let at_one = last(&tree);
     tree.set_parameter_value(distance, 0.0, Unit::Meters)
         .expect("distance 0");
-    let _ = tree.replay(Tolerance::default());
+    let _ = tree.replay();
     let at_zero = last(&tree);
     assert_ne!(at_zero, at_one, "a zero extrude changes the last result");
     tree.set_parameter_value(distance, 1.0, Unit::Meters)
         .expect("distance 1 again");
-    tree.replay(Tolerance::default())
-        .expect("replay distance 1");
+    tree.replay().expect("replay distance 1");
     assert_eq!(
         last(&tree),
         at_one,

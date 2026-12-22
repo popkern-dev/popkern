@@ -2,6 +2,7 @@
 //! their own `BodyId`; bodies are labelled, looked up, activated, and
 //! checked for liveness (a boolean consumes its tool).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_history::SnapshotOrigin;
 use popkern_history::feature::Feature;
@@ -21,7 +22,7 @@ impl Model {
         };
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             "",
             None,
@@ -59,7 +60,7 @@ impl Model {
     /// Bodies alive at the end of the timeline (consumed tools excluded).
     pub fn alive_bodies(&mut self) -> Vec<Body> {
         if !self.geometry_current || self.tree.current_brep().is_none() {
-            let _ = self.tree.replay(self.tolerance);
+            let _ = self.tree.replay();
             self.note_full_replay();
         }
         self.tree
@@ -79,7 +80,7 @@ impl Model {
     /// out: they are paths and construction geometry, not parts.
     pub fn wire_bodies(&mut self) -> Vec<Body> {
         if !self.geometry_current || self.tree.current_brep().is_none() {
-            let _ = self.tree.replay(self.tolerance);
+            let _ = self.tree.replay();
             self.note_full_replay();
         }
         self.tree

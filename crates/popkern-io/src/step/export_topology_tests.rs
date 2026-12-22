@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 #[test]
 fn export_unit_cube_entity_counts() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     let solid_id = ctx.export_brep_items(&brep).unwrap()[0];
 
@@ -43,7 +43,7 @@ fn export_unit_cube_entity_counts() {
 
 #[test]
 fn export_cube_surfaces_are_planes() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -62,7 +62,7 @@ fn export_cube_surfaces_are_planes() {
 
 #[test]
 fn export_brep_vertex_points_reference_cartesian_points() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -80,7 +80,7 @@ fn export_brep_with_inner_loop() {
     use popkern_core::constructors::builder::BRepBuilder;
     use popkern_core::geometry::Point3;
 
-    let mut b = BRepBuilder::new(Tolerance::default());
+    let mut b = BRepBuilder::new();
 
     // Outer quad: v0-v1-v2-v3
     let v0 = b.add_vertex(Point3::new(0.0, 0.0, 0.0));
@@ -133,7 +133,7 @@ fn export_brep_with_inner_loop() {
 #[test]
 fn export_brep_edges_without_curves_synthesize_lines() {
     // unit_cube doesn't set curves, so the exporter should synthesize them
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -151,7 +151,7 @@ fn export_brep_edges_without_curves_synthesize_lines() {
 
 #[test]
 fn export_oriented_edge_has_correct_structure() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -174,7 +174,7 @@ fn export_oriented_edge_has_correct_structure() {
 #[test]
 fn export_cube_has_surface_curves_and_pcurves() {
     // unit_cube has pcurves on all half-edges
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -208,8 +208,7 @@ fn export_cube_has_surface_curves_and_pcurves() {
 
 #[test]
 fn cylinder_export_has_seam_curve() {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&cyl).unwrap();
 
@@ -254,8 +253,7 @@ fn cylinder_seam_pcurves_are_branch_separated_and_co_parameterized() {
         out
     }
 
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&cyl).unwrap();
 
@@ -327,8 +325,7 @@ fn cylinder_seam_pcurves_are_branch_separated_and_co_parameterized() {
 
 #[test]
 fn cylinder_step_text_contains_seam_curve() {
-    let tol = Tolerance::default();
-    let cyl = BRep::cylinder(1.0, 2.0, tol).unwrap();
+    let cyl = BRep::cylinder(1.0, 2.0).unwrap();
     let doc = crate::step::document::StepDocument {
         products: vec![StepProductNode {
             name: "Cyl".into(),
@@ -359,7 +356,7 @@ fn cylinder_step_text_contains_seam_curve() {
 #[test]
 fn cube_has_no_seam_curves() {
     // A cube has no seam edges — all edges are shared between distinct faces.
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let mut ctx = ExportContext::new();
     ctx.export_brep_items(&brep).unwrap();
 
@@ -438,7 +435,7 @@ fn collapsed_surface_trim_missing_curve_exports_degenerate_bspline() {
 
 #[test]
 fn missing_edge_curve_synthesizes_from_valid_surface_trim() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep
         .edges
         .iter()
@@ -460,14 +457,14 @@ fn missing_edge_curve_synthesizes_from_valid_surface_trim() {
         .measure_edge_pcurve_deviation(edge)
         .expect("synthesized edge should remain measurable against trims");
     assert!(
-        report.max_deviation <= brep.tolerance.linear().max(1e-9),
+        report.max_deviation <= Tolerance::default().linear().max(1e-9),
         "synthesized edge curve must stay compatible with existing pcurves: {report:#?}"
     );
 }
 
 #[test]
 fn missing_half_edge_pcurve_synthesizes_during_surface_curve_export() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let edge = brep
         .edges
         .keys()
@@ -506,7 +503,7 @@ fn collapsed_trim_sheet() -> BRep {
         Edge, EdgeHandle, Face, HalfEdge, HalfEdgeHandle, Loop, LoopHandle, Vertex,
     };
 
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_solid, shell) = brep.add_solid_region(Default::default());
     let vertex = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),

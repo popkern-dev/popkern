@@ -66,7 +66,7 @@ fn build(src: &str) -> BRep {
 }
 
 fn volume(body: &BRep) -> f64 {
-    popkern_measure::body_volume(body, &body.tolerance).expect("volume")
+    popkern_measure::body_volume(body).expect("volume")
 }
 
 fn surface_kinds(body: &BRep) -> Vec<&'static str> {

@@ -9,7 +9,6 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_mesh::TessellationOptions;
 
@@ -133,7 +132,7 @@ fn a_nurbs_ball_meshes_on_the_atlas() {
     // The measure integrates the atlas's triangles on the exact surface
     // (its seam triangles anchored on u = 0 put their far corners past a
     // clamped domain and fell back to facets: 1.3e-5 low).
-    let q = popkern_measure::body_volume(&ball, &Tolerance::default()).expect("volume");
+    let q = popkern_measure::body_volume(&ball).expect("volume");
     let want = ellipsoid_volume();
     assert!((q - want).abs() < 1e-9 * want, "volume {q} want {want}");
     // The chord deficit: under by at most twice the chord height over
@@ -155,7 +154,7 @@ fn a_nurbs_ball_cavity_meshes_on_the_atlas() {
          box.subtract(m.tool(|m| ball(m, [{x}, {y}, {z}], {RADIUS}, [{a}, {b}, {c}])));"
     ));
     assert_meshes("cavity", &cavity, true);
-    let v = popkern_measure::body_volume(&cavity, &Tolerance::default()).expect("volume");
+    let v = popkern_measure::body_volume(&cavity).expect("volume");
     let want = 64.0 - ellipsoid_volume();
     assert!((v - want).abs() < 1e-6 * want, "volume {v} want {want}");
 }

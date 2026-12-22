@@ -4,8 +4,6 @@
 //! triangles x + y + z <= 26, volume a^3 - 6ad^2 + 16d^3/3 = 2408/3);
 //! `corner: "apex"` runs the bevel planes on until they meet (808).
 
-use popkern_core::tolerance::Tolerance;
-
 fn cube(options: &str) -> f64 {
     let source = format!(
         "let m = model(#{{ unit: `m` }});\n\
@@ -24,7 +22,7 @@ fn cube(options: &str) -> f64 {
         if options.contains("apex") { 18 } else { 26 },
         "{options}"
     );
-    popkern_measure::body_volume(&body, &Tolerance::default()).unwrap()
+    popkern_measure::body_volume(&body).unwrap()
 }
 
 #[test]

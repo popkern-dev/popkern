@@ -7,7 +7,7 @@ use super::*;
 
 #[test]
 fn bridge_boundary_path_detects_multi_loop_regrouping_need() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
     let vertices = [
         Point3::new(0.0, 0.0, 0.0),
@@ -43,7 +43,7 @@ fn bridge_boundary_path_detects_multi_loop_regrouping_need() {
 
 #[test]
 fn bridge_path_patch_authors_support_owned_trim_without_rewiring_source_loops() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
     let vertices = [
         Point3::new(0.0, 0.0, 0.0),
@@ -68,7 +68,7 @@ fn bridge_path_patch_authors_support_owned_trim_without_rewiring_source_loops() 
     let curve = CurveOnEdge::line_segment(
         brep.vertices[vertices[0]].position,
         brep.vertices[vertices[2]].position,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )
     .expect("nondegenerate trim curve");
 
@@ -128,7 +128,7 @@ fn bridge_path_patch_authors_support_owned_trim_without_rewiring_source_loops() 
 
 #[test]
 fn bridge_path_patch_accepts_single_span_boundary_without_rewiring_source_loop() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
     let vertices = [
         Point3::new(0.0, 0.0, 0.0),
@@ -150,7 +150,7 @@ fn bridge_path_patch_accepts_single_span_boundary_without_rewiring_source_loop()
     let curve = CurveOnEdge::line_segment(
         brep.vertices[vertices[0]].position,
         brep.vertices[vertices[1]].position,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )
     .expect("nondegenerate trim curve");
 
@@ -208,7 +208,7 @@ fn bridge_path_patch_accepts_single_span_boundary_without_rewiring_source_loop()
 
 #[test]
 fn bridge_path_patch_repairs_stale_shell_anchor_on_inserted_face() {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let (_, shell) = brep.add_solid_region(Default::default());
     let vertices = [
         Point3::new(0.0, 0.0, 0.0),
@@ -235,7 +235,7 @@ fn bridge_path_patch_repairs_stale_shell_anchor_on_inserted_face() {
     let curve = CurveOnEdge::line_segment(
         brep.vertices[vertices[0]].position,
         brep.vertices[vertices[1]].position,
-        brep.tolerance.linear(),
+        Tolerance::default().linear(),
     )
     .expect("nondegenerate trim curve");
 

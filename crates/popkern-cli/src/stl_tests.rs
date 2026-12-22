@@ -43,10 +43,13 @@ fn every_winding_and_placement_writes_outward_facets() {
     for outward in [true, false] {
         for (name, placement) in [("identity", IDENTITY), ("mirrored", MIRROR_X)] {
             let mesh = tetrahedron(outward);
-            let f = facets(&[Placed {
-                mesh: &mesh,
-                placement,
-            }]);
+            let f = facets(
+                &[Placed {
+                    mesh: &mesh,
+                    placement,
+                }],
+                1.0,
+            );
             let (open, volume) = census(&f);
             assert_eq!(open, 0, "{name}");
             assert!(
@@ -60,10 +63,13 @@ fn every_winding_and_placement_writes_outward_facets() {
 #[test]
 fn the_encoding_carries_unit_normals_along_the_winding() {
     let mesh = tetrahedron(false);
-    let bytes = encode(&facets(&[Placed {
-        mesh: &mesh,
-        placement: IDENTITY,
-    }]));
+    let bytes = encode(&facets(
+        &[Placed {
+            mesh: &mesh,
+            placement: IDENTITY,
+        }],
+        1.0,
+    ));
     assert_eq!(bytes.len(), 84 + 50 * 4);
     // The first facet is the base (z = 0): its outward normal is −z.
     let f = |o: usize| f32::from_le_bytes(bytes[o..o + 4].try_into().expect("f32"));

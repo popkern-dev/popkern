@@ -302,12 +302,12 @@ fn require_complementary_intervals(
 #[cfg(test)]
 mod tests {
     use crate::euler::TwoLoopBridgeRequest;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
     #[test]
     fn preflight_two_loop_bridge_accepts_distinct_cube_face_loops() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let (first_face, second_face) = disjoint_cube_face_pair(&brep);
         let first_loop = brep.faces[first_face].outer_loop;
         let second_loop = brep.faces[second_face].outer_loop;
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn preflight_two_loop_bridge_refuses_adjacent_faces_with_shared_edge() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let (first_face, second_face) = adjacent_cube_face_pair(&brep);
         let first_loop = brep.faces[first_face].outer_loop;
         let second_loop = brep.faces[second_face].outer_loop;
@@ -371,7 +371,7 @@ mod tests {
 
     #[test]
     fn preflight_two_loop_bridge_refuses_same_loop() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has a face");
         let loop_handle = brep.faces[face].outer_loop;
         let start = brep.loops[loop_handle].half_edge;
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn preflight_two_loop_bridge_refuses_half_edge_outside_loop() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let faces = brep.faces.keys().collect::<Vec<_>>();
         let first_loop = brep.faces[faces[0]].outer_loop;
         let second_loop = brep.faces[faces[1]].outer_loop;

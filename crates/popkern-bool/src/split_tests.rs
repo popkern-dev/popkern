@@ -38,8 +38,8 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 #[test]
 fn no_records_returns_unchanged_breps() {
-    let a = BRep::unit_cube(tol()).expect("cube a");
-    let b = BRep::unit_cube(tol()).expect("cube b");
+    let a = BRep::unit_cube().expect("cube a");
+    let b = BRep::unit_cube().expect("cube b");
     let a_faces: Vec<_> = a.faces.keys().collect();
     let b_faces: Vec<_> = b.faces.keys().collect();
 
@@ -71,7 +71,7 @@ fn split_with_synthetic_record() {
     // Build a BRep with one square face, split an edge to create a vertex
     // at the midpoint, then create a synthetic IntersectionRecord that
     // connects two midpoint vertices.
-    let mut brep_a = BRep::new(tol());
+    let mut brep_a = BRep::new();
     let mvfs = brep_a.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_a
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))
@@ -125,7 +125,7 @@ fn split_with_synthetic_record() {
     };
 
     // Use a trivial BRep for B (no faces affected).
-    let brep_b = BRep::new(tol());
+    let brep_b = BRep::new();
 
     let result =
         split_along_curves(brep_a, brep_b, &[record], &tol()).expect("split should succeed");
@@ -157,7 +157,7 @@ fn split_with_synthetic_record() {
 fn build_splittable_square(
     origin: Point3,
 ) -> (BRep, popkern_core::topology::FaceHandle, Point3, Point3) {
-    let mut brep = BRep::new(tol());
+    let mut brep = BRep::new();
     let mvfs = brep.mvfs(origin).expect("mvfs");
     let mev1 = brep
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, origin + Vec3::new(1.0, 0.0, 0.0))
@@ -237,9 +237,9 @@ fn split_b_side_failure_returns_diagnostics() {
     // brep_b's face with an invalid curve that will cause split_face to fail.
     // This exercises the split-B error path.
 
-    let brep_a = BRep::new(tol());
+    let brep_a = BRep::new();
 
-    let mut brep_b = BRep::new(tol());
+    let mut brep_b = BRep::new();
     let mvfs = brep_b.mvfs(Point3::new(0.0, 0.0, 0.0)).expect("mvfs");
     let mev1 = brep_b
         .mev_at_vertex(mvfs.vertex, mvfs.loop_, Point3::new(1.0, 0.0, 0.0))

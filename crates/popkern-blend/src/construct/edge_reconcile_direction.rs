@@ -1,6 +1,7 @@
 //! Whether a half-edge runs its edge's curve backward over a range.
 
 use popkern_core::geometry::curve::CurveEval;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
 /// Whether `half_edge` (on an open edge) starts at its edge curve's
@@ -25,5 +26,5 @@ pub(super) fn half_edge_runs_backward(
     );
     let chord = a.distance_to(&b);
     let (da, db) = (origin.distance_to(&a), origin.distance_to(&b));
-    chord > brep.tolerance.linear() && db + 1.0e-3 * chord < da
+    chord > Tolerance::default().linear() && db + 1.0e-3 * chord < da
 }

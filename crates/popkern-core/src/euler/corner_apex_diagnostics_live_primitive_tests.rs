@@ -3,12 +3,11 @@ use crate::euler::DiagnosticHandle;
 use crate::geometry::curve::{CurveGeometry, CurveOnEdge};
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, VertexHandle};
 
 #[test]
 fn live_mutual_trim_names_nonlinear_spine_gap() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     cube.edges[edges[0]].curve = Some(CurveOnEdge {
@@ -37,7 +36,7 @@ fn live_mutual_trim_names_nonlinear_spine_gap() {
 
 #[test]
 fn live_mutual_trim_names_variable_radius_gap() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     let mut request = request(
@@ -59,7 +58,7 @@ fn live_mutual_trim_names_variable_radius_gap() {
 
 #[test]
 fn live_mutual_trim_keeps_line_spine_planar_support_ready() {
-    let cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
 
@@ -79,7 +78,7 @@ fn live_mutual_trim_keeps_line_spine_planar_support_ready() {
 
 #[test]
 fn live_mutual_trim_names_nonplanar_support_gap() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let face = incident_face(&cube, vertex);
     cube.faces[face].surface.as_mut().expect("surface").geometry = SurfaceGeometry::Cylinder {
@@ -106,7 +105,7 @@ fn live_mutual_trim_names_nonplanar_support_gap() {
 
 #[test]
 fn live_mutual_trim_names_near_tangent_branch() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     let direction = edge_line_direction(&cube, edges[0]);
@@ -134,7 +133,7 @@ fn live_mutual_trim_names_near_tangent_branch() {
 
 #[test]
 fn live_mutual_trim_names_missing_intersection_refinement() {
-    let mut cube = BRep::unit_cube(Tolerance::default()).expect("cube");
+    let mut cube = BRep::unit_cube().expect("cube");
     let vertex = vertex_at(&cube, 0.0, 0.0, 0.0);
     let edges = incident_edges(&cube, vertex);
     cube.edges[edges[0]].curve = Some(CurveOnEdge {

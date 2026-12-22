@@ -4,7 +4,6 @@
 
 use crate::error::CoreError;
 use crate::geometry::{Point3, Vec3};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 /// The Newell normal of a polygon (its area-weighted normal, any
@@ -48,12 +47,9 @@ impl BRep {
     /// is not planar within `tolerance` (each is checked, so a twisted
     /// side is reported rather than served with a fitted plane);
     /// [`CoreError::Validation`] if the result fails validation.
-    pub fn polygon_frustum(
-        bottom: &[Point3],
-        top: &[Point3],
-        tolerance: Tolerance,
-    ) -> Result<Self, CoreError> {
+    pub fn polygon_frustum(bottom: &[Point3], top: &[Point3]) -> Result<Self, CoreError> {
         crate::kept_report!({
+            let tolerance = crate::tolerance::Tolerance::default();
             let n = bottom.len();
             if n < 3 || top.len() != n {
                 return Err(CoreError::PreconditionFailed(format!(
@@ -106,7 +102,7 @@ impl BRep {
                 )?;
             }
 
-            let mut brep = BRep::new(tolerance);
+            let mut brep = BRep::new();
             let mvfs = brep.mvfs(bottom[0])?;
             let mev1 = brep.mev_at_vertex(mvfs.vertex, mvfs.loop_, bottom[1])?;
             let mut last_twin = mev1.half_edge_twin;

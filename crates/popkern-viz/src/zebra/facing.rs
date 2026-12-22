@@ -1,6 +1,7 @@
 //! Which way each face's surface chart faces relative to the mesh
 //! (split from the zebra rasterizer under the 500-line budget).
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_mesh::TriMesh;
 
@@ -19,8 +20,10 @@ pub(super) fn facing_signs(
         let Some(sof) = brep.faces.get(fm.face).and_then(|f| f.surface.as_ref()) else {
             continue;
         };
-        let chart =
-            popkern_core::geometry::chart::ChartDescriptor::of(&sof.geometry, &brep.tolerance);
+        let chart = popkern_core::geometry::chart::ChartDescriptor::of(
+            &sof.geometry,
+            &Tolerance::default(),
+        );
         let (mut agree, mut oppose) = (0usize, 0usize);
         for v in &fm.vertices {
             if let Some(n) = popkern_mesh::surface_limit_normal(&chart, &sof.geometry, v.uv) {

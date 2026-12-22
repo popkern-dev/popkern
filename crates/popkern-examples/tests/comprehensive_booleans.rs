@@ -66,13 +66,13 @@ fn assert_step_roundtrip(brep: &BRep, name: &str) {
 
 #[test]
 fn t09_cube_minus_translated_cube() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    match subtraction(a, b, tol, None) {
+    match subtraction(a, b, None) {
         Ok(result) => {
             assert!(
                 result.faces.len() > 6,
@@ -91,13 +91,13 @@ fn t09_cube_minus_translated_cube() {
 
 #[test]
 fn t10_cube_minus_cylinder_hole() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole = BRep::cylinder(0.2, 2.0, tol).unwrap();
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
+    let hole = BRep::cylinder(0.2, 2.0).unwrap();
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, tol, None) {
+    match subtraction(cube, hole, None) {
         Ok(result) => {
             assert!(
                 result.faces.len() > 6,
@@ -116,13 +116,13 @@ fn t10_cube_minus_cylinder_hole() {
 
 #[test]
 fn t11_cube_union_cube() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    match union(a, b, tol, None) {
+    match union(a, b, None) {
         Ok(result) => {
             assert!(
                 result.faces.len() >= 6,
@@ -140,13 +140,13 @@ fn t11_cube_union_cube() {
 
 #[test]
 fn t12_cube_intersection_cube() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match intersection(a, b, tol, None) {
+    match intersection(a, b, None) {
         Ok(result) => {
             assert!(result.faces.len() >= 6, "intersection should have faces");
             assert_no_structural_errors(&result);
@@ -160,13 +160,13 @@ fn t12_cube_intersection_cube() {
 
 #[test]
 fn t13_two_cylinders_union() {
-    let tol = tol();
-    let a = BRep::cylinder(0.5, 2.0, tol).unwrap();
-    let b = BRep::cylinder(0.5, 2.0, tol)
+    let _tol = tol();
+    let a = BRep::cylinder(0.5, 2.0).unwrap();
+    let b = BRep::cylinder(0.5, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    match union(a, b, tol, None) {
+    match union(a, b, None) {
         Ok(result) => {
             assert!(result.faces.len() >= 3, "cylinder union should have faces");
             assert_no_structural_errors(&result);
@@ -180,20 +180,20 @@ fn t13_two_cylinders_union() {
 
 #[test]
 fn t14_cube_minus_two_holes() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let hole1 = BRep::cylinder(0.1, 2.0, tol)
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
+    let hole1 = BRep::cylinder(0.1, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.3, 0.3, -0.5))
         .unwrap();
-    let hole2 = BRep::cylinder(0.1, 2.0, tol)
+    let hole2 = BRep::cylinder(0.1, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.7, 0.7, -0.5))
         .unwrap();
-    match subtraction(cube, hole1, tol, None) {
+    match subtraction(cube, hole1, None) {
         Ok(intermediate) => {
             assert_finite_vertices(&intermediate);
-            match subtraction(intermediate, hole2, tol, None) {
+            match subtraction(intermediate, hole2, None) {
                 Ok(result) => {
                     assert!(result.faces.len() > 6, "two holes should produce >6 faces");
                     assert_no_structural_errors(&result);
@@ -208,13 +208,13 @@ fn t14_cube_minus_two_holes() {
 
 #[test]
 fn t15_cube_minus_centered_sphere() {
-    let tol = tol();
-    let cube = BRep::unit_cube(tol).unwrap();
-    let sphere = BRep::sphere(0.3, tol)
+    let _tol = tol();
+    let cube = BRep::unit_cube().unwrap();
+    let sphere = BRep::sphere(0.3)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match subtraction(cube, sphere, tol, None) {
+    match subtraction(cube, sphere, None) {
         Ok(result) => {
             assert!(
                 result.faces.len() >= 6,
@@ -232,13 +232,13 @@ fn t15_cube_minus_centered_sphere() {
 
 #[test]
 fn t16_boolean_result_is_watertight() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, tol, None) {
+    if let Ok(result) = union(a, b, None) {
         // Every edge in a watertight solid should have exactly 2 half-edges
         assert_no_structural_errors(&result);
         assert_finite_vertices(&result);
@@ -247,34 +247,34 @@ fn t16_boolean_result_is_watertight() {
 
 #[test]
 fn t17_boolean_preserves_euler() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, tol, None) {
+    if let Ok(result) = union(a, b, None) {
         assert_euler(&result);
     }
-    let a2 = BRep::unit_cube(tol).unwrap();
-    let b2 = BRep::unit_cube(tol)
+    let a2 = BRep::unit_cube().unwrap();
+    let b2 = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    if let Ok(result) = subtraction_ref(&a2, &b2, tol, None) {
+    if let Ok(result) = subtraction_ref(&a2, &b2, None) {
         assert_euler(&result);
     }
 }
 
 #[test]
 fn t18_boolean_step_roundtrip() {
-    let tol = tol();
-    let a = BRep::unit_cube(tol).unwrap();
-    let b = BRep::unit_cube(tol)
+    let _tol = tol();
+    let a = BRep::unit_cube().unwrap();
+    let b = BRep::unit_cube()
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, tol, None) {
+    if let Ok(result) = union(a, b, None) {
         assert_step_roundtrip(&result, "boolean_union");
     }
 }

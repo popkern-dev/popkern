@@ -1,5 +1,6 @@
 //! Semantic exact-boundary cap candidate facade.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::apex_construction::error::ApexBuildError;
@@ -211,7 +212,7 @@ pub(super) fn run_exact_boundary_cap_candidate_attempt(
     // every measured cap was creased there. Default on, measured —
     // see `cross_spoke_g1`.
     if let Some(solved) = solved_surfaces.as_mut() {
-        let outcome = enforce_cross_spoke_g1(solved, brep.tolerance.linear());
+        let outcome = enforce_cross_spoke_g1(solved, Tolerance::default().linear());
         informational.push(cross_spoke_note(candidate_sectors.len(), &outcome));
     }
     performance.solved_surface_count = solved_surfaces
@@ -276,7 +277,7 @@ pub(super) fn run_exact_boundary_cap_candidate_attempt(
                             &brep.validate_region_collect_fast(
                                 &brep.validation_region(&committed_faces),
                             ),
-                            brep.tolerance.linear(),
+                            Tolerance::default().linear(),
                         ) {
                             diagnostics.push(diagnostic.into_apex_diagnostic());
                         } else {

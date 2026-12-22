@@ -1,10 +1,9 @@
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::*;
 
 fn cube_handles() -> (FaceHandle, FaceHandle, VertexHandle, VertexHandle) {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let vertices = brep.vertices.keys().collect::<Vec<_>>();
     (faces[0], faces[1], vertices[0], vertices[1])
@@ -72,7 +71,7 @@ fn subcomplex_builder_owns_generator_delta_and_support_groups() {
 
 #[test]
 fn subcomplex_plan_projects_seed_faces_and_trim_intents() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let vertices = brep.vertices.keys().collect::<Vec<_>>();
     let cylinder_face = faces[0];
@@ -108,7 +107,7 @@ fn subcomplex_plan_projects_seed_faces_and_trim_intents() {
 
 #[test]
 fn support_cylinder_trim_intents_require_support_ownership() {
-    let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+    let brep = BRep::unit_cube().expect("cube builds");
     let faces = brep.faces.keys().collect::<Vec<_>>();
     let vertices = brep.vertices.keys().collect::<Vec<_>>();
     let cylinder_face = faces[0];

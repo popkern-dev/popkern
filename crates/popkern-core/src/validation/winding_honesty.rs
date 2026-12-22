@@ -14,6 +14,7 @@
 //! class). This module measures the invariant; it does not repair.
 
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 #[path = "winding_honesty_samples.rs"]
@@ -363,13 +364,14 @@ impl BRep {
         // within the linear tolerance of a row's point; read by the
         // normal's length against the loop's median, a point a fixed
         // fraction of the radius off a pole read as on it at any scale).
-        let descriptor = crate::geometry::chart::ChartDescriptor::of(surface, &self.tolerance);
+        let descriptor =
+            crate::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
         if !descriptor.singular_rows.is_empty()
             && polygon.iter().any(|&(u, v)| {
                 crate::geometry::chart::ops::singular_point_near(
                     &descriptor,
                     &surface.point_at(u, v),
-                    self.tolerance.linear(),
+                    Tolerance::default().linear(),
                 )
                 .is_some()
             })

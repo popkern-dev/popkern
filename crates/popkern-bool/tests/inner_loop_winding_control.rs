@@ -64,14 +64,14 @@ fn a_hole_wound_with_its_outer_loop_is_rejected() {
         Point3::new(2.0, 2.0, 0.0),
         Point3::new(-2.0, 2.0, 0.0),
     ];
-    let plate = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.0, tol).expect("plate");
-    let drill = BRep::cylinder(0.5, 3.0, tol)
+    let plate = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("plate");
+    let drill = BRep::cylinder(0.5, 3.0)
         .expect("drill")
         .transform(&popkern_core::geometry::Transform3::translation(
             0.0, 0.0, -1.0,
         ))
         .expect("drill placed");
-    let body = boolean(BoolOperation::Subtraction, plate, drill, tol, None).expect("drilled");
+    let body = boolean(BoolOperation::Subtraction, plate, drill, None).expect("drilled");
     assert!(
         body.validate_all().is_empty(),
         "positive control: {:?}",
@@ -160,8 +160,7 @@ fn a_hole_wound_with_its_outer_loop_is_rejected() {
 /// future witness honest on the band.
 #[test]
 fn a_seamless_band_validates_clean() {
-    let tol = Tolerance::default();
-    let mut band = BRep::cylinder(1.0, 1.0, tol).expect("cylinder");
+    let mut band = BRep::cylinder(1.0, 1.0).expect("cylinder");
     let seam = band
         .half_edges
         .iter()

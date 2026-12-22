@@ -77,7 +77,7 @@ fn a_kept_tool_annulus_stays_one_face_with_its_hole() {
         // π(40²·50 − outer²·25 − inner²·20).
         let exact =
             std::f64::consts::PI * (1600.0 * 50.0 - outer * outer * 25.0 - inner * inner * 20.0);
-        let volume = popkern_measure::body_volume(&brep, &brep.tolerance).expect("volume");
+        let volume = popkern_measure::body_volume(&brep).expect("volume");
         assert!(
             ((volume - exact) / exact).abs() < 1e-3,
             "{outer}/{inner}: volume {volume} vs {exact}"

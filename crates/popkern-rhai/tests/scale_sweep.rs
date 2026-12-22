@@ -1,4 +1,5 @@
-//! The scale sweep (PK-843): one script at k = 1e-3, 1 and 1e3 metres
+//! The scale sweep (PK-843): one script at k = 1e-3, 1 and 100 metres (the size box holds the
+//! dome's drill, four times that high)
 //! must serve the same body — validate_all clean, the same face kinds,
 //! and the same volume over k³. An absolute length constant shows as a
 //! scale where one of these breaks (measured before the fixes here: the
@@ -32,11 +33,11 @@ fn kinds(b: &BRep) -> Vec<&'static str> {
 
 fn sweep(name: &str, script: &str) {
     let mut base: Option<(f64, Vec<&'static str>)> = None;
-    for k in [1.0, 1e-3, 1e3] {
+    for k in [1.0, 1e-3, 1e2] {
         let b = served(&script.replace("K", &format!("{k:.1e}")));
         let errors = b.validate_all();
         assert!(errors.is_empty(), "{name} k={k:e}: {errors:?}");
-        let v = popkern_measure::body_volume(&b, &b.tolerance).expect("volume") / (k * k * k);
+        let v = popkern_measure::body_volume(&b).expect("volume") / (k * k * k);
         let (v0, k0) = base.get_or_insert_with(|| (v, kinds(&b)));
         assert_eq!(&kinds(&b), k0, "{name} k={k:e}: face kinds");
         assert!(

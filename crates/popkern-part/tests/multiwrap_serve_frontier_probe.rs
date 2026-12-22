@@ -17,7 +17,6 @@
 //! at close: len 12..150 (through ~151.5 tool turns) all serve
 //! watertight; the next decline point is unlocated (PK-496).
 
-use popkern_core::tolerance::Tolerance;
 use popkern_part::fastener::{ThreadSpec, ThreadedRod};
 
 #[test]
@@ -28,10 +27,7 @@ fn probe_turn_scale() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(20.0);
     let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
-    match ThreadedRod::new(spec, len)
-        .tip_chamfer(false)
-        .build(Tolerance::default())
-    {
+    match ThreadedRod::new(spec, len).tip_chamfer(false).build() {
         Ok(rod) => {
             let open = rod.open_edge_count().expect("mesh");
             println!("PK461_PROBE len={len} SERVED open_edges={open}");

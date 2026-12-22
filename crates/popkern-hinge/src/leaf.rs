@@ -28,19 +28,13 @@ pub fn hinge_component(
     kind: HingeKind,
     component: HingeComponent,
     params: &HingeParams,
-    tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
     popkern_core::kept_report!({
+        let tolerance = popkern_core::tolerance::Tolerance::default();
         let layout = hinge_layout(kind, params)?;
         match component {
             HingeComponent::Pin => match kind {
-                HingeKind::Butt => z_cylinder(
-                    params.pin_diameter / 2.0,
-                    0.0,
-                    params.length,
-                    "pin",
-                    tolerance,
-                ),
+                HingeKind::Butt => z_cylinder(params.pin_diameter / 2.0, 0.0, params.length, "pin"),
                 HingeKind::PrintInPlace => Err(HingeError::InvalidSpec {
                     field: "component",
                     value: 0.0,
@@ -86,7 +80,6 @@ fn build_leaf(
         ),
         p.length,
         stage,
-        tolerance,
     )?;
     let integral_pin = kind == HingeKind::PrintInPlace && component == HingeComponent::LeafA;
     if !integral_pin {
@@ -94,13 +87,7 @@ fn build_leaf(
         // notch. (Boring an already notched 300-long piano leaf once hit
         // PK-706's gore weld; its root was PK-707's ray window, fixed —
         // both orders now serve, this one is the simpler boolean.)
-        let bore = z_cylinder(
-            layout.bore_radius,
-            -margin,
-            p.length + margin,
-            "bore tool",
-            tolerance,
-        )?;
+        let bore = z_cylinder(layout.bore_radius, -margin, p.length + margin, "bore tool")?;
         leaf = subtract(&leaf, &bore, "bore", tolerance)?;
     }
     let other = if component == HingeComponent::LeafA {
@@ -117,7 +104,6 @@ fn build_leaf(
         ),
         2.0 * (r + margin),
         "comb notch tool",
-        tolerance,
     )?;
     leaf = subtract(&leaf, &comb, "comb notch", tolerance)?;
     if integral_pin {
@@ -127,7 +113,7 @@ fn build_leaf(
         // in one union — PK-705 made a cylinder through several
         // disjoint regions of the other operand serve.
         if let Some((lo, hi)) = integral_pin_span(&layout.segments, p.length) {
-            let pin = z_cylinder(p.pin_diameter / 2.0, lo, hi, "integral pin tool", tolerance)?;
+            let pin = z_cylinder(p.pin_diameter / 2.0, lo, hi, "integral pin tool")?;
             leaf = union(&leaf, &pin, "integral pin", tolerance)?;
         }
     }
@@ -146,7 +132,6 @@ fn build_leaf(
                 Vec3::new(0.0, -1.0, 0.0),
                 HoleDepth::Through,
                 &options,
-                tolerance,
             )?;
         }
     }

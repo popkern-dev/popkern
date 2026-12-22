@@ -10,7 +10,7 @@ fn tol() -> Tolerance {
 /// `radius_base` matches the input spec.
 #[test]
 fn sensitivity_on_cube_edge_produces_report() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -34,7 +34,7 @@ fn sensitivity_on_cube_edge_produces_report() {
 /// `d_area_d_r > 0`.
 #[test]
 fn d_area_d_r_is_positive_on_cube_fillet() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -53,7 +53,7 @@ fn d_area_d_r_is_positive_on_cube_fillet() {
 /// surface is an exact torus and the radius flows through linearly.
 #[test]
 fn d_r_min_d_r_is_near_unity_on_cube_fillet() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,
@@ -73,7 +73,7 @@ fn d_r_min_d_r_is_near_unity_on_cube_fillet() {
 /// Empty spec list returns `InvalidParameter`.
 #[test]
 fn empty_specs_returns_invalid_parameter() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let err = quality_sensitivity(&cube, &[], &FilletOptions::default(), tol(), 0.01).unwrap_err();
     match err {
         BlendError::InvalidParameter { parameter, .. } => {
@@ -86,7 +86,7 @@ fn empty_specs_returns_invalid_parameter() {
 /// Non-positive epsilon returns `InvalidParameter`.
 #[test]
 fn non_positive_epsilon_returns_invalid_parameter() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
     let specs = vec![FilletSpec {
         edge,

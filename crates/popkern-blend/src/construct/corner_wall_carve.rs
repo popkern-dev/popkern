@@ -238,7 +238,7 @@ pub(crate) fn carve_corner_wall_topology(
             if let Some((d, split_edge)) = best
                 && d < radius_gate * 0.5
                 && let Ok(split) =
-                    cand.split_edge_at_point(split_edge, anchor_pos, &cand.tolerance.clone())
+                    cand.split_edge_at_point(split_edge, anchor_pos, &Tolerance::default().clone())
             {
                 if trace {
                     eprintln!(

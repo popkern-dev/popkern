@@ -6,7 +6,7 @@ use popkern_core::topology::BRep;
 /// A box [-10, 10]² × [0, 10] with a through hole of radius 3 along x
 /// at height 5: the hole's lowest line runs 2 above the floor and its
 /// highest 2 below the top.
-fn holed_box(tol: Tolerance) -> BRep {
+fn holed_box() -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(-10.0, -10.0, z),
@@ -15,19 +15,18 @@ fn holed_box(tol: Tolerance) -> BRep {
             Point3::new(-10.0, 10.0, z),
         ]
     };
-    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol).expect("box");
-    let rod = BRep::cylinder(3.0, 30.0, tol)
+    let bx = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).expect("box");
+    let rod = BRep::cylinder(3.0, 30.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -15.0)))
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))
         .expect("rod");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, tol, None)
-        .expect("hole")
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, None).expect("hole")
 }
 
 fn shelled(t: f64, tol: Tolerance) -> BRep {
     crate::shell_impl_unchecked(
-        &holed_box(tol),
+        &holed_box(),
         t,
         crate::ShellDirection::Inward,
         &[],
@@ -44,7 +43,7 @@ fn shelled(t: f64, tol: Tolerance) -> BRep {
 #[test]
 fn a_body_that_touches_nowhere_has_no_self_contact() {
     let tol = Tolerance::default();
-    assert_eq!(first_self_contact(&holed_box(tol), &tol), None);
+    assert_eq!(first_self_contact(&holed_box(), &tol), None);
     assert_eq!(first_self_contact(&shelled(0.9, tol), &tol), None);
 }
 

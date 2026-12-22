@@ -6,7 +6,7 @@ use crate::tolerance::Tolerance;
 
 #[test]
 fn heal_holes_closes_the_open_box_with_the_single_patch_g1_cap() {
-    let mut brep = BRep::open_box(Tolerance::default()).expect("open box");
+    let mut brep = BRep::open_box().expect("open box");
     let report = heal_holes(&mut brep, Tolerance::default().linear());
 
     assert_eq!(report.holes_detected, 1);
@@ -32,7 +32,7 @@ fn heal_holes_closes_the_open_box_with_the_single_patch_g1_cap() {
 
 #[test]
 fn heal_holes_on_a_closed_body_is_a_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).expect("unit cube");
+    let mut brep = BRep::unit_cube().expect("unit cube");
     let before = serde_json::to_string(&brep).expect("serializes");
     let report = heal_holes(&mut brep, Tolerance::default().linear());
     assert_eq!(report.holes_detected, 0);
@@ -47,7 +47,7 @@ fn heal_holes_on_a_closed_body_is_a_noop() {
 /// cap↔wall rim seam (serving-boundary measurement — the PK-220
 /// lesson: commit-time numbers are not the serving truth).
 fn assert_open_prism_serves_polar_fan_g1(n_sides: usize) {
-    let mut brep = BRep::open_prism(n_sides, 1.0, 1.0, Tolerance::default()).expect("open prism");
+    let mut brep = BRep::open_prism(n_sides, 1.0, 1.0).expect("open prism");
     let report = heal_holes(&mut brep, Tolerance::default().linear());
     assert_eq!(report.holes_detected, 1);
     assert_eq!(report.holes_committed, 1);

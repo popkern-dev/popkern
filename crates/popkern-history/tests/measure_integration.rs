@@ -18,7 +18,7 @@ use popkern_history::{
 
 fn unit_cube_ctx() -> (BRep, HashMap<BodyId, BRep>, Tolerance) {
     let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).expect("unit cube should build");
+    let brep = BRep::unit_cube().expect("unit cube should build");
     let mut bodies = HashMap::default();
     bodies.insert(BodyId(0), brep.clone());
     (brep, bodies, tol)
@@ -120,8 +120,7 @@ fn measure_edge_length_of_unit_cube() {
     // have stable EntityNames assigned on its edges so we can't use the
     // MeasureQuery::EdgeLength path (which requires name resolution).
     // Body-level MEASURE queries cover the name-resolution path adequately.
-    let tol = Tolerance::default();
-    let brep = BRep::unit_cube(tol).expect("unit cube should build");
+    let brep = BRep::unit_cube().expect("unit cube should build");
 
     // Collect all edge handles.
     let edge_handles: Vec<_> = brep.edges.keys().collect();

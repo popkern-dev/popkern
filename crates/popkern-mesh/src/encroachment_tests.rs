@@ -1,14 +1,13 @@
 //! A face subset meshes by the whole-body pipeline (PK-900).
 
 use popkern_core::geometry::SurfaceGeometry;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use crate::{TessellationOptions, tessellate, tessellate_face, tessellate_faces};
 
 #[test]
 fn a_face_subset_meshes_like_its_body_not_like_a_uniform_grid() {
-    let body = BRep::cylinder(10.0, 10.0, Tolerance::default()).expect("cylinder");
+    let body = BRep::cylinder(10.0, 10.0).expect("cylinder");
     // A certification-level chord: fine, with a deep subdivision cap.
     let options = TessellationOptions {
         chord_height: 1e-3,
@@ -57,7 +56,7 @@ fn a_face_subset_meshes_like_its_body_not_like_a_uniform_grid() {
 
 #[test]
 fn a_whole_body_subset_meshes_every_face() {
-    let body = BRep::cylinder(1.0, 2.0, Tolerance::default()).expect("cylinder");
+    let body = BRep::cylinder(1.0, 2.0).expect("cylinder");
     let faces: Vec<_> = body.faces.keys().collect();
     let options = TessellationOptions::default();
     let meshes = tessellate_faces(&body, &faces, &options).expect("subset");

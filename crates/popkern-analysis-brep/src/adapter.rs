@@ -1,5 +1,11 @@
 //! BRep → [`AnalysisModel`].
 //!
+//! The kernel holds metres; the analysis model, its setups and its
+//! solver work in millimetres. This adapter is the one crossing: it
+//! meshes and measures the bodies as the kernel holds them, and writes
+//! every length, area and volume of the model in millimetres
+//! ([`MM_PER_KERNEL_UNIT`]).
+//!
 //! Solids are numbered in input order (each BRep's solids in its slot
 //! order); faces are numbered by solid, each solid's faces in the
 //! BRep's face slot order. The tessellation is welded per solid, so a
@@ -85,11 +91,21 @@ pub enum AdapterError {
 /// within one).
 const FOLD_PROJECTION_CHORDS: f64 = 4.0;
 
-fn point(p: popkern_core::geometry::Point3) -> [f64; 3] {
-    [p.x, p.y, p.z]
+/// Millimetres per kernel length (the kernel holds metres).
+pub const MM_PER_KERNEL_UNIT: f64 = 1000.0;
+
+/// A kernel point in the model's millimetres.
+pub fn point_in_mm(p: Point3) -> [f64; 3] {
+    [p.x, p.y, p.z].map(|c| c * MM_PER_KERNEL_UNIT)
 }
 
-/// The surface of a face. A plane's normal sense is provisional here:
+/// A point of the model (millimetres) in the kernel's metres.
+pub(crate) fn kernel_point(p: [f64; 3]) -> Point3 {
+    let [x, y, z] = p.map(|c| c / MM_PER_KERNEL_UNIT);
+    Point3::new(x, y, z)
+}
+
+/// The surface of a face, in millimetres. A plane's normal sense is provisional here:
 /// `orient::orient_faces` sets it outward from the tessellation.
 fn surface_kind(geometry: &SurfaceGeometry) -> Surface {
     match geometry {
@@ -97,7 +113,7 @@ fn surface_kind(geometry: &SurfaceGeometry) -> Surface {
             let n = [normal.x, normal.y, normal.z];
             Surface::Plane {
                 normal: n,
-                offset: n[0] * origin.x + n[1] * origin.y + n[2] * origin.z,
+                offset: (n[0] * origin.x + n[1] * origin.y + n[2] * origin.z) * MM_PER_KERNEL_UNIT,
             }
         }
         SurfaceGeometry::Cylinder {
@@ -105,24 +121,24 @@ fn surface_kind(geometry: &SurfaceGeometry) -> Surface {
             axis,
             radius,
         } => Surface::Cylinder {
-            origin: point(*origin),
+            origin: point_in_mm(*origin),
             axis: [axis.x, axis.y, axis.z],
-            radius: *radius,
+            radius: *radius * MM_PER_KERNEL_UNIT,
         },
         SurfaceGeometry::Cone {
             apex,
             axis,
             half_angle,
         } => Surface::Cone {
-            apex: point(*apex),
+            apex: point_in_mm(*apex),
             axis: [axis.x, axis.y, axis.z],
             half_angle: *half_angle,
         },
         // The pole axis orients the chart only; the analysis sphere is
         // its centre and radius.
         SurfaceGeometry::Sphere { center, radius, .. } => Surface::Sphere {
-            centre: point(*center),
-            radius: *radius,
+            centre: point_in_mm(*center),
+            radius: *radius * MM_PER_KERNEL_UNIT,
         },
         SurfaceGeometry::Torus {
             center,
@@ -130,10 +146,10 @@ fn surface_kind(geometry: &SurfaceGeometry) -> Surface {
             major_radius,
             minor_radius,
         } => Surface::Torus {
-            centre: point(*center),
+            centre: point_in_mm(*center),
             axis: [axis.x, axis.y, axis.z],
-            major_radius: *major_radius,
-            minor_radius: *minor_radius,
+            major_radius: *major_radius * MM_PER_KERNEL_UNIT,
+            minor_radius: *minor_radius * MM_PER_KERNEL_UNIT,
         },
         _ => Surface::Freeform,
     }
@@ -156,10 +172,16 @@ fn id(n: usize) -> Result<u32, AdapterError> {
     u32::try_from(n).map_err(|_| AdapterError::TooLarge)
 }
 
-/// Builds the analysis model of `breps`, tessellated with `options`
-/// (popkern live's display tessellation keeps results aligned with the
-/// display buffers). `chord_tolerance` in the model is
-/// `options.chord_height`. Concave sharp edges and inferred fillet
+/// The tessellation the solver's meshes use: popkern live's display
+/// preset at a chord of 0.005 mm.
+pub fn analysis_tessellation() -> TessellationOptions {
+    TessellationOptions::display().in_length_unit(1.0 / MM_PER_KERNEL_UNIT)
+}
+
+/// Builds the analysis model (millimetres) of `breps` (kernel metres),
+/// tessellated with `options`, whose chord is in kernel metres
+/// ([`analysis_tessellation`] is the usual one). `chord_tolerance` in the
+/// model is that chord in millimetres. Concave sharp edges and inferred fillet
 /// roles come from [`detect_features`] with `features`.
 pub fn model_from_breps(
     breps: &[BRep],
@@ -193,6 +215,7 @@ pub fn model_from_breps_named(
     provenance: Provenance,
     name: &dyn Fn(usize, FaceHandle) -> Option<String>,
 ) -> Result<NamedModel, AdapterError> {
+    let chord_mm = options.chord_height * MM_PER_KERNEL_UNIT;
     let mut face_sources = Vec::new();
     let mut solids = Vec::new();
     let mut faces = Vec::new();
@@ -257,7 +280,7 @@ pub fn model_from_breps_named(
                 &vertices,
                 &triangles,
                 &triangle_face,
-                FOLD_PROJECTION_CHORDS * options.chord_height,
+                FOLD_PROJECTION_CHORDS * chord_mm,
             );
             for (face, area) in folded {
                 if let Some(info) = faces.get_mut(face.0 as usize) {
@@ -275,7 +298,7 @@ pub fn model_from_breps_named(
                 .collect();
             let freeform = |face: FaceId, p: [f64; 3]| -> Option<[f64; 3]> {
                 let g = geometry.get(&face)?;
-                let (u, v) = project_point_to_uv(g, &Point3::new(p[0], p[1], p[2]))?;
+                let (u, v) = project_point_to_uv(g, &kernel_point(p))?;
                 let n = g.normal_at(u, v);
                 crate::geometry::unit([n.x, n.y, n.z])
             };
@@ -288,7 +311,7 @@ pub fn model_from_breps_named(
                 &freeform,
             );
             concave_edges.extend(found.concave_edges);
-            let exact_volume = Some(solid_volume(brep, solid_handle)?);
+            let exact_volume = Some(solid_volume(brep, solid_handle)? * MM_PER_KERNEL_UNIT.powi(3));
             solids.push(SolidMesh {
                 id: solid_id,
                 name: None,
@@ -305,7 +328,7 @@ pub fn model_from_breps_named(
     Ok(NamedModel {
         model: AnalysisModel {
             units: Units::Millimetre,
-            chord_tolerance: options.chord_height,
+            chord_tolerance: chord_mm,
             solids,
             faces,
             concave_edges,
@@ -315,12 +338,12 @@ pub fn model_from_breps_named(
     })
 }
 
-/// Exact volume of one solid of `brep`: `body_volume` of a copy that
+/// Exact volume of one solid of `brep`, in kernel units: `body_volume` of a copy that
 /// keeps only that solid's faces (popkern has no per-solid extraction
 /// at the pinned commit). A single-solid BRep is measured directly.
 fn solid_volume(brep: &BRep, solid: RegionHandle) -> Result<f64, AdapterError> {
     let measure = |b: &BRep| {
-        popkern_measure::body_volume(b, &b.tolerance).map_err(|e| AdapterError::Measure {
+        popkern_measure::body_volume(b).map_err(|e| AdapterError::Measure {
             detail: e.to_string(),
         })
     };
@@ -359,8 +382,9 @@ fn face_info(
         )
     );
     let exact_area = (curved && face.inner_loops.is_empty())
-        .then(|| popkern_measure::face_area(brep, handle, &brep.tolerance).ok())
-        .flatten();
+        .then(|| popkern_measure::face_area(brep, handle).ok())
+        .flatten()
+        .map(|area| area * MM_PER_KERNEL_UNIT * MM_PER_KERNEL_UNIT);
     Ok(FaceInfo {
         id,
         solid,

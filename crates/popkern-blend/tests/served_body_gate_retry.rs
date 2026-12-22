@@ -13,14 +13,12 @@ use popkern_blend::error::{BlendError, BlendFailure};
 use popkern_blend::types::{FilletOptions, FilletRadius, FilletSpec};
 use popkern_blend::{BlendResult, fillet_edges};
 use popkern_core::error::ValidationError;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 /// Fillet the apex of a steep triangular pyramid (height 3 over a
 /// unit base) with mixed radii.
 fn steep_apex(options: &FilletOptions) -> Result<BlendResult, BlendError> {
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(3, 1.0, 3.0, tol).expect("pyramid fixture builds");
+    let pyramid = BRep::n_gonal_pyramid(3, 1.0, 3.0).expect("pyramid fixture builds");
     let apex = pyramid
         .vertices
         .iter()
@@ -39,7 +37,7 @@ fn steep_apex(options: &FilletOptions) -> Result<BlendResult, BlendError> {
         })
         .collect();
     assert_eq!(specs.len(), 3);
-    fillet_edges(&pyramid, &specs, options, tol, None)
+    fillet_edges(&pyramid, &specs, options, None)
 }
 
 /// Default options serve the apex check-9 clean through the retry,

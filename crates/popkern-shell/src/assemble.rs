@@ -10,7 +10,6 @@ use crate::error::ShellError;
 use crate::side_walls::{build_free_rim_walls, build_side_walls};
 use crate::skin_map::SkinMap;
 use popkern_core::constructors::BRepBuilder;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{
     BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle,
 };
@@ -57,10 +56,9 @@ pub fn assemble_shell(
     inner: &BRep,
     removed_faces: &[FaceHandle],
     skin_map: &SkinMap,
-    tolerance: Tolerance,
 ) -> Result<BRep, ShellError> {
     popkern_core::kept_report!({
-        assemble_shell_with_maps(outer, inner, removed_faces, skin_map, tolerance).map(|(b, _)| b)
+        assemble_shell_with_maps(outer, inner, removed_faces, skin_map).map(|(b, _)| b)
     })
 }
 
@@ -74,10 +72,9 @@ pub fn assemble_shell_with_maps(
     inner: &BRep,
     removed_faces: &[FaceHandle],
     skin_map: &SkinMap,
-    tolerance: Tolerance,
 ) -> Result<(BRep, ShellAssemblyMaps), ShellError> {
     popkern_core::kept_report!({
-        let mut builder = BRepBuilder::new(tolerance);
+        let mut builder = BRepBuilder::new();
         let solid = builder.add_solid();
         let shell = builder.add_shell(solid);
 
@@ -365,35 +362,31 @@ mod tests {
     use crate::inner_skin::build_inner_skin;
     use popkern_core::topology::BRep;
 
-    fn tol() -> Tolerance {
-        Tolerance::default()
-    }
-
     #[test]
     fn assemble_cube_no_removal() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
-        let result = assemble_shell(&outer, &inner, &[], &skin_map, tol()).unwrap();
+        let result = assemble_shell(&outer, &inner, &[], &skin_map).unwrap();
         // Outer (6 faces) + inner (6 faces) = 12 faces.
         assert_eq!(result.faces.len(), 12);
     }
 
     #[test]
     fn assemble_cube_one_removed() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
         inner.reverse_body_orientation();
-        let result = assemble_shell(&outer, &inner, &[first_face], &skin_map, tol()).unwrap();
+        let result = assemble_shell(&outer, &inner, &[first_face], &skin_map).unwrap();
         // Outer (5 faces) + inner (5 faces) + side walls (4 faces) = 14 faces.
         assert_eq!(result.faces.len(), 14);
     }
 
     #[test]
     fn assemble_euler_no_removal() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
-        let result = assemble_shell(&outer, &inner, &[], &skin_map, tol()).unwrap();
+        let result = assemble_shell(&outer, &inner, &[], &skin_map).unwrap();
         let v = result.vertices.len() as i64;
         let e = result.edges.len() as i64;
         let f = result.faces.len() as i64;
@@ -405,11 +398,11 @@ mod tests {
 
     #[test]
     fn assemble_one_removed_has_correct_face_count() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
         inner.reverse_body_orientation();
-        let result = assemble_shell(&outer, &inner, &[first_face], &skin_map, tol()).unwrap();
+        let result = assemble_shell(&outer, &inner, &[first_face], &skin_map).unwrap();
         // Outer (5) + inner (5) + side walls (4) = 14 faces.
         assert_eq!(result.faces.len(), 14);
         // Vertices: 8 (outer) + 8 (inner) = 16.
@@ -418,7 +411,7 @@ mod tests {
 
     #[test]
     fn collect_loop_half_edges_cube() {
-        let brep = BRep::unit_cube(tol()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let first_face = brep.faces.keys().next().unwrap();
         let loop_h = brep.faces[first_face].outer_loop;
         let hes = collect_loop_half_edges(&brep, loop_h).unwrap();
@@ -431,11 +424,11 @@ mod tests {
         // side walls cover all 6 openings (each square opening → 4 side wall
         // faces, but the geometry is more complex for full removal).
         // The key invariant: the call must succeed without panicking.
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let all_faces: Vec<FaceHandle> = outer.faces.keys().collect();
         let (mut inner, skin_map) = build_inner_skin(&outer, &all_faces).unwrap();
         inner.reverse_body_orientation();
-        let result = assemble_shell(&outer, &inner, &all_faces, &skin_map, tol());
+        let result = assemble_shell(&outer, &inner, &all_faces, &skin_map);
         // Whether it succeeds or returns an error is acceptable — the important
         // thing is that the code path is exercised without a panic.
         let _ = result;
@@ -443,11 +436,11 @@ mod tests {
 
     #[test]
     fn assemble_two_faces_removed() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let removed: Vec<FaceHandle> = outer.faces.keys().take(2).collect();
         let (mut inner, skin_map) = build_inner_skin(&outer, &removed).unwrap();
         inner.reverse_body_orientation();
-        let result = assemble_shell(&outer, &inner, &removed, &skin_map, tol());
+        let result = assemble_shell(&outer, &inner, &removed, &skin_map);
         // Outer (4 faces) + inner (4 faces) + side walls for 2 openings.
         // Exact face count depends on side wall geometry. Just verify it succeeds.
         assert!(
@@ -462,9 +455,9 @@ mod tests {
 
     #[test]
     fn copy_skin_entities_copies_all_vertices() {
-        let outer = BRep::unit_cube(tol()).unwrap();
+        let outer = BRep::unit_cube().unwrap();
         let (inner, skin_map) = build_inner_skin(&outer, &[]).unwrap();
-        let result = assemble_shell(&outer, &inner, &[], &skin_map, tol()).unwrap();
+        let result = assemble_shell(&outer, &inner, &[], &skin_map).unwrap();
         // A pure offset (no removal): 8 outer + 8 inner = 16 vertices.
         assert_eq!(
             result.vertices.len(),

@@ -17,7 +17,7 @@ use popkern_core::geometry::{Point3, Transform3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-fn block(x0: f64, tol: Tolerance) -> BRep {
+fn block(x0: f64, _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(x0, 0.0, z),
@@ -26,7 +26,7 @@ fn block(x0: f64, tol: Tolerance) -> BRep {
             Point3::new(x0, 10.0, z),
         ]
     };
-    BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol)
+    BRep::polygon_frustum(&rect(0.0), &rect(10.0))
         .and_then(|b| b.transform(&Transform3::identity()))
         .expect("block")
 }
@@ -40,7 +40,6 @@ fn union_on_its_own_thread(gap: f64) -> DecisionLog {
                 BoolOperation::Union,
                 block(0.0, tol),
                 block(10.0 + gap, tol),
-                tol,
                 None,
             )
             .expect("union")

@@ -27,7 +27,7 @@ const PINCH: Point3 = Point3 {
     z: 5.0,
 };
 
-fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
+fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), _tol: Tolerance) -> BRep {
     let (x0, y0, z0) = lo;
     let (x1, y1, z1) = (x0 + size.0, y0 + size.1, z0 + size.2);
     let rect = |z: f64| {
@@ -38,18 +38,17 @@ fn plate(lo: (f64, f64, f64), size: (f64, f64, f64), tol: Tolerance) -> BRep {
             Point3::new(x0, y1, z),
         ]
     };
-    BRep::polygon_frustum(&rect(z0), &rect(z1), tol).expect("plate")
+    BRep::polygon_frustum(&rect(z0), &rect(z1)).expect("plate")
 }
 
 fn pinched(tol: Tolerance) -> BRep {
-    let ball = BRep::sphere(4.0, tol)
+    let ball = BRep::sphere(4.0)
         .and_then(|b| b.transform(&Transform3::translation(16.0, 10.0, 5.0)))
         .expect("ball");
     boolean(
         BoolOperation::Subtraction,
         plate((0.0, 0.0, 0.0), (20.0, 20.0, 5.0), tol),
         ball,
-        tol,
         None,
     )
     .expect("the dimpled plate serves")
@@ -63,9 +62,9 @@ fn area() -> f64 {
     2.0 * 400.0 + 4.0 * 100.0 - 16.0 * PI + 32.0 * PI
 }
 
-fn assert_measures(body: &BRep, tol: &Tolerance, what: &str) {
-    let v = popkern_measure::body_volume(body, tol).expect("volume");
-    let a = popkern_measure::body_surface_area(body, tol).expect("area");
+fn assert_measures(body: &BRep, what: &str) {
+    let v = popkern_measure::body_volume(body).expect("volume");
+    let a = popkern_measure::body_surface_area(body).expect("area");
     assert!((v - volume()).abs() < 1e-6 * volume(), "{what}: volume {v}");
     assert!((a - area()).abs() < 1e-6 * area(), "{what}: area {a}");
 }
@@ -97,7 +96,7 @@ fn validation_reads_the_pinch_as_a_manifold_vertex() {
 fn tessellation_and_measures_carry_the_pinch() {
     let tol = Tolerance::default();
     let body = pinched(tol);
-    assert_measures(&body, &tol, "served");
+    assert_measures(&body, "served");
     let mesh = popkern_mesh::tessellate(&body, &popkern_mesh::TessellationOptions::default())
         .expect("mesh");
     let p = |i: usize| mesh.vertices[i].position;
@@ -148,7 +147,7 @@ fn step_round_trips_the_pinch() {
     let errors = back.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(back.faces.len(), body.faces.len());
-    assert_measures(back, &tol, "read back");
+    assert_measures(back, "read back");
 }
 
 /// A boolean with the pinched body as an operand, away from the pinch:
@@ -158,11 +157,11 @@ fn a_boolean_takes_the_pinched_body_as_an_operand() {
     let tol = Tolerance::default();
     let body = pinched(tol);
     let block = plate((-5.0, 5.0, 1.0), (10.0, 10.0, 3.0), tol);
-    let united = boolean(BoolOperation::Union, body, block, tol, None).expect("union");
+    let united = boolean(BoolOperation::Union, body, block, None).expect("union");
     let errors = united.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     // The block's half outside the plate adds 5 × 10 × 3.
-    let v = popkern_measure::body_volume(&united, &tol).expect("volume");
+    let v = popkern_measure::body_volume(&united).expect("volume");
     assert!((v - (volume() + 150.0)).abs() < 1e-6 * v, "{v}");
 }
 
@@ -210,7 +209,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             radius: FilletRadius::Constant(0.5),
         })
         .collect();
-    match fillet_edges(&body, &fillets, &FilletOptions::default(), tol, None) {
+    match fillet_edges(&body, &fillets, &FilletOptions::default(), None) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("fillet: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -221,7 +220,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             kind: ChamferKind::Equal(0.5),
         })
         .collect();
-    match chamfer_edges(&body, &chamfers, &ChamferOptions::default(), tol, None) {
+    match chamfer_edges(&body, &chamfers, &ChamferOptions::default(), None) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("chamfer: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -232,7 +231,6 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
         &[],
         &[],
         &ShellOptions::default(),
-        tol,
         None,
     );
     match shelled {
@@ -297,7 +295,7 @@ fn an_edge_is_imprinted_from_the_pinch_into_the_wedge_it_enters() {
         let errors = cut.validate_all();
         assert!(errors.is_empty(), "{corner:?}: {errors:?}");
         let new = made.new_face.expect("the face splits");
-        let area = |f| popkern_measure::face_area(&cut, f, &tol).expect("area");
+        let area = |f| popkern_measure::face_area(&cut, f).expect("area");
         let (a_new, a_top) = (area(new), area(top));
         let (small, large) = (a_new.min(a_top), a_new.max(a_top));
         assert!(
@@ -308,11 +306,11 @@ fn an_edge_is_imprinted_from_the_pinch_into_the_wedge_it_enters() {
             (large - (top_area - 100.0 / 3.0)).abs() < 1e-9 * top_area,
             "{corner:?}: {large}"
         );
-        assert_measures(&cut, &tol, "imprinted");
+        assert_measures(&cut, "imprinted");
         cut.kill_imprinted_edge(made.edge).expect("the inverse");
         assert!(cut.validate_all().is_empty(), "{corner:?} removed");
         assert_eq!(cut.faces.len(), body.faces.len());
-        assert_measures(&cut, &tol, "removed");
+        assert_measures(&cut, "removed");
     }
     // Straight into the dimple: no wedge holds it.
     let mut into = body.clone();

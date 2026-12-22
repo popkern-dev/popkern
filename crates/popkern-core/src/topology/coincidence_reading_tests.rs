@@ -5,7 +5,7 @@ use crate::topology::BRep;
 
 #[test]
 fn precise_vertices_meet_within_the_linear_tolerance() {
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let mut vs = b.vertices.keys();
     let (a, c) = (vs.next().unwrap(), vs.next().unwrap());
     let pa = b.vertices[a].position;
@@ -21,7 +21,7 @@ fn a_recorded_tolerance_past_the_reach_widens_by_sum() {
     // The retired queries read the max (entities_coincident) or the sum
     // of effective tolerances (imprecision_overlap); the reading sums
     // radii, an own tolerance past the reach counting whole.
-    let mut b = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut b = BRep::unit_cube().unwrap();
     let mut vs = b.vertices.keys();
     let (a, c) = (vs.next().unwrap(), vs.next().unwrap());
     let pa = b.vertices[a].position;

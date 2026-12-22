@@ -21,7 +21,7 @@ use popkern_draft::{
     AngleVariation, DraftOptions, DraftSpec, DraftWarning, NeutralReference, draft_faces,
 };
 
-fn cross_rib(place: &Transform3, tol: Tolerance) -> BRep {
+fn cross_rib(place: &Transform3, _tol: Tolerance) -> BRep {
     let outline = |z: f64| {
         [
             (-5.0, -0.5),
@@ -41,7 +41,7 @@ fn cross_rib(place: &Transform3, tol: Tolerance) -> BRep {
         .map(|&(x, y)| Point3::new(x, y, z))
         .collect::<Vec<_>>()
     };
-    BRep::polygon_frustum(&outline(0.0), &outline(10.0), tol)
+    BRep::polygon_frustum(&outline(0.0), &outline(10.0))
         .and_then(|b| b.transform(place))
         .expect("cross rib")
 }
@@ -121,9 +121,9 @@ fn a_cross_rib_drafted_until_its_ridges_cross_serves() {
                     14,
                 )
             };
-            match draft_faces(&body, &specs, &DraftOptions::default(), tol, None) {
+            match draft_faces(&body, &specs, &DraftOptions::default(), None) {
                 Ok(r) => {
-                    let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&r.brep).expect("volume");
                     let ridge = r
                         .warnings
                         .iter()

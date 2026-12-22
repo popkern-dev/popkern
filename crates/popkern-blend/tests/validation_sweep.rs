@@ -9,7 +9,6 @@
 
 use popkern_blend::{FilletOptions, FilletRadius, FilletSpec, fillet_edges};
 use popkern_core::geometry::gregory::GregoryPatch;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 #[path = "support/kp_gate_live_seam.rs"]
@@ -78,7 +77,7 @@ fn pick_vertex_with_valence(brep: &BRep, target: usize) -> Option<VertexHandle> 
 }
 
 fn fixture_cube() -> VertexEdges {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let vertex = brep.vertices.keys().next().unwrap();
     let edges = incident_edges(&brep, vertex);
     assert_eq!(edges.len(), 3, "unit_cube vertex should have 3 edges");
@@ -90,7 +89,7 @@ fn fixture_cube() -> VertexEdges {
 }
 
 fn fixture_square_pyramid() -> VertexEdges {
-    let brep = BRep::square_pyramid(1.0, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::square_pyramid(1.0, 0.8).unwrap();
     let vertex = pick_vertex_with_valence(&brep, 4).expect("square_pyramid valence-4 apex");
     let edges = incident_edges(&brep, vertex);
     VertexEdges {
@@ -101,7 +100,7 @@ fn fixture_square_pyramid() -> VertexEdges {
 }
 
 fn fixture_n_gonal_pyramid(n: usize) -> VertexEdges {
-    let brep = BRep::n_gonal_pyramid(n, 0.6, 0.8, Tolerance::default()).unwrap();
+    let brep = BRep::n_gonal_pyramid(n, 0.6, 0.8).unwrap();
     let vertex = pick_vertex_with_valence(&brep, n)
         .unwrap_or_else(|| panic!("n_gonal_pyramid({n}) should have a valence-{n} apex"));
     let edges = incident_edges(&brep, vertex);
@@ -113,7 +112,7 @@ fn fixture_n_gonal_pyramid(n: usize) -> VertexEdges {
 }
 
 fn fixture_cylinder_cap_corner() -> Option<VertexEdges> {
-    let brep = BRep::cylinder(0.5, 1.0, Tolerance::default()).unwrap();
+    let brep = BRep::cylinder(0.5, 1.0).unwrap();
     let vertex = pick_vertex_with_valence(&brep, 3)?;
     let edges = incident_edges(&brep, vertex);
     Some(VertexEdges {
@@ -152,7 +151,7 @@ fn run_fillet(
         use_kp_binonic_gregory: kpbn,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&prep.brep, &specs, &opts, Tolerance::default(), None)
+    let result = fillet_edges(&prep.brep, &specs, &opts, None)
         .map_err(|e| format!("fillet_edges failed: {e:?}"))?;
     let corner_faces: Vec<FaceHandle> = result.corner_patches.iter().map(|p| p.face).collect();
     Ok((result.brep, corner_faces))

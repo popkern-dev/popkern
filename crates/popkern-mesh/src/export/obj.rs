@@ -61,11 +61,11 @@ pub(crate) fn write_obj<W: Write>(mesh: &TriMesh, writer: &mut W) -> Result<(), 
 mod tests {
     use super::*;
     use crate::{TessellationOptions, tessellate};
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     fn make_cube_mesh() -> TriMesh {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         tessellate(&cube, &TessellationOptions::default()).unwrap()
     }
 

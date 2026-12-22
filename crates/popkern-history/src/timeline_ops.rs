@@ -415,7 +415,7 @@ impl FeatureTree {
         if let (Some(refreshed), Some(pos)) =
             (in_place, self.timeline.iter().position(|&fid| fid == id))
         {
-            let tolerance = self.effective_build_tolerance();
+            let tolerance = popkern_core::tolerance::Tolerance::default();
             let keys = self.step_keys(pos + 1, &tolerance);
             let body = self.features[id].body;
             if let (Some(Some(key)), Some(before)) = (keys.get(pos), self.cached_state_at(pos)) {

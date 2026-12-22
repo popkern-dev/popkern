@@ -12,6 +12,7 @@
 //! not an overlap.
 
 use crate::geometry::surface::SurfaceGeometry;
+use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 use uv_segment_index::IndexedPolygon;
 
@@ -34,7 +35,7 @@ impl BRep {
         super::self_intersection_same_surface::same_surface_domains_disjoint(
             (geom_a, geom_b),
             (positions_a, positions_b),
-            &self.tolerance,
+            &Tolerance::default(),
         ) || (geom_a == geom_b && self.same_chart_outer_domains_apart(a, b, geom_a))
     }
 

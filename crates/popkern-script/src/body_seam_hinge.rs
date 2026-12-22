@@ -9,6 +9,7 @@
 //! outward is perpendicular to the seam and up, away from both.
 
 use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::tolerance::Tolerance;
 use popkern_history::feature::Feature;
 use popkern_history::feature_hinge::{HingeComponentDesc, HingeKindDesc, SeamDesc, SeamHingeDesc};
 use popkern_history::unit::Unit;
@@ -351,7 +352,7 @@ impl Model {
     ) -> Result<Body, ScriptError> {
         let id = record_feature(
             &mut self.tree,
-            self.tolerance,
+            Tolerance::default(),
             feature,
             label,
             body.map(|b| b.id),

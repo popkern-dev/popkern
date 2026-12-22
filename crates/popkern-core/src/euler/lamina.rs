@@ -86,7 +86,7 @@ impl BRep {
 #[cfg(test)]
 mod tests {
     use crate::geometry::Point3;
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     fn square() -> Vec<Point3> {
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn a_square_lamina_has_two_faces_and_matches_the_stepwise_build() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let lamina = brep.closed_lamina(&square()).expect("lamina");
         assert_eq!(lamina.vertices.len(), 4);
         assert_eq!(lamina.edges.len(), 4);
@@ -116,7 +116,7 @@ mod tests {
         }
         // The same steps through the verified operators give the same
         // topology counts.
-        let mut stepwise = BRep::new(Tolerance::default());
+        let mut stepwise = BRep::new();
         let pts = square();
         let mvfs = stepwise.mvfs(pts[0]).expect("mvfs");
         let first = stepwise
@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn a_bigon_closes_and_one_point_is_refused() {
-        let mut brep = BRep::new(Tolerance::default());
+        let mut brep = BRep::new();
         let pts = [Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)];
         let lamina = brep.closed_lamina(&pts).expect("bigon");
         assert_eq!(lamina.edges.len(), 2);

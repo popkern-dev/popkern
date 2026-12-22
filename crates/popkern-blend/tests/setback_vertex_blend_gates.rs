@@ -5,13 +5,11 @@
 //! gate and cross-seam jet pinning landed).
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 #[test]
 fn setback_commit_produces_valid_g2_vertex_blend() {
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()
@@ -45,7 +43,7 @@ fn setback_commit_produces_valid_g2_vertex_blend() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
     if let Some(reason) = popkern_blend::construct_test_hooks::take_setback_topology_checkpoint() {
         eprintln!("decline: {reason}");
     }
@@ -121,8 +119,7 @@ fn setback_commit_produces_valid_g2_vertex_blend() {
 /// an invalid body that only the part-layer `validate_all` caught.
 #[test]
 fn setback_commit_is_independent_of_spec_order() {
-    let tol = Tolerance::default();
-    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2, tol).expect("pyramid");
+    let pyramid = BRep::n_gonal_pyramid(5, 1.0, 1.2).expect("pyramid");
     let apex = pyramid
         .vertices
         .iter()
@@ -158,7 +155,7 @@ fn setback_commit_is_independent_of_spec_order() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, tol, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
     if let Some(reason) = popkern_blend::construct_test_hooks::take_setback_topology_checkpoint() {
         eprintln!("decline: {reason}");
     }

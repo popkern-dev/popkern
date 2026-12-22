@@ -295,12 +295,12 @@ impl FragmentCounts {
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     #[test]
     fn retire_face_boundary_fragment_exposes_interval_transactionally() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has a face");
         let loop_ = brep.faces[face].outer_loop;
         let first = brep.loops[loop_].half_edge;
@@ -337,7 +337,7 @@ mod tests {
 
     #[test]
     fn retire_face_boundary_fragment_rolls_back_for_empty_interval() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let mut brep = BRep::unit_cube().expect("cube builds");
         let face = brep.faces.keys().next().expect("cube has a face");
         let first = brep.loops[brep.faces[face].outer_loop].half_edge;
         let before = (brep.edges.len(), brep.faces.len(), brep.loops.len());

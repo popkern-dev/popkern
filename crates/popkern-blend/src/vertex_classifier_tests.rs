@@ -12,7 +12,7 @@ fn tol() -> Tolerance {
 /// uniform convexity — `SameSideConvex`.
 #[test]
 fn cube_corner_three_convex_edges_is_same_side_convex() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let incident: Vec<_> = cube
         .half_edges
@@ -37,7 +37,7 @@ fn cube_corner_three_convex_edges_is_same_side_convex() {
 /// `n_incident_filleted_edges == 0`.
 #[test]
 fn no_incident_filleted_edges_returns_degenerate_default() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let report = classify_vertex_blend(&cube, vertex, &[], &tol());
     assert_eq!(report.n_incident_filleted_edges, 0);
@@ -51,7 +51,7 @@ fn no_incident_filleted_edges_returns_degenerate_default() {
 /// should be silently skipped.
 #[test]
 fn non_incident_edges_are_filtered() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube
         .vertices
         .iter()
@@ -78,7 +78,7 @@ fn non_incident_edges_are_filtered() {
 /// Open-shell boundary vertex classifies as `FreeBoundary`.
 #[test]
 fn open_box_boundary_vertex_is_free_boundary() {
-    let ob = BRep::open_box(tol()).unwrap();
+    let ob = BRep::open_box().unwrap();
     // Find a vertex incident to at least one boundary edge.
     let (vertex, incident_boundary) = ob
         .half_edges
@@ -112,7 +112,7 @@ fn open_box_boundary_vertex_is_free_boundary() {
 /// set) still classify as SameSideConvex with N=2.
 #[test]
 fn partial_cube_corner_two_edges_is_same_side_convex() {
-    let cube = BRep::unit_cube(tol()).unwrap();
+    let cube = BRep::unit_cube().unwrap();
     let vertex = cube.vertices.keys().next().unwrap();
     let mut incident: Vec<_> = cube
         .half_edges

@@ -9,6 +9,7 @@
 //! larger, and `Inconclusive` when no bound could be proven — never
 //! accepted on sampled evidence.
 
+use popkern_core::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_core::geometry::Point3;
@@ -168,7 +169,8 @@ fn certify_face(
     };
     let breaks = c0_breaks(surface);
     let periods = popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
-    let descriptor = popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance);
+    let descriptor =
+        popkern_core::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
     let bound_piece = |source: &mut SurfaceJetSource, piece: &Piece| {
         piece_bound(source, &breaks, piece, tolerance)
     };
@@ -293,7 +295,7 @@ fn certify_face(
     // meshes them flat there, not in face parameters).
     if best.iter().any(|(b, _)| *b > tolerance) {
         let descriptor =
-            popkern_core::geometry::chart::ChartDescriptor::of(surface, &brep.tolerance);
+            popkern_core::geometry::chart::ChartDescriptor::of(surface, &Tolerance::default());
         let input: Vec<CapTriangle> = tris
             .iter()
             .zip(&welds)

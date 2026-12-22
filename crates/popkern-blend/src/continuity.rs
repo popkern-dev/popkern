@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn corner_downgrade_fires_for_n_ge_5() {
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let patches = fabricated_patches(&brep, &[(5, ContinuityLevel::G1, CornerMethod::Gregory)]);
         let opts = FilletOptions::default();
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn corner_downgrade_fires_for_achieved_below_requested() {
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let patches = fabricated_patches(
             &brep,
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn corner_downgrade_silent_for_matching_continuity_and_low_n() {
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let patches = fabricated_patches(
             &brep,
@@ -251,7 +251,7 @@ mod tests {
     fn corner_downgrade_subsumes_both_conditions_into_one_warning() {
         // N>=5 AND achieved<requested — the N>=5 branch fires first
         // and emits exactly one warning; no double-report.
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let patches = fabricated_patches(&brep, &[(6, ContinuityLevel::G1, CornerMethod::Gregory)]);
         let opts = FilletOptions {
@@ -268,7 +268,7 @@ mod tests {
     /// warning, not three.
     #[test]
     fn corner_downgrade_dedups_across_three_quad_subpatches_for_same_vertex() {
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         // Three patches, same vertex, same requested G2 vs achieved G1.
         let patches = fabricated_patches(
@@ -299,7 +299,7 @@ mod tests {
     /// work may produce per-sub-patch G2 or mixed reports.
     #[test]
     fn corner_downgrade_aggregates_to_min_achieved_across_subpatches() {
-        let brep = BRep::unit_cube(popkern_core::tolerance::Tolerance::default()).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let edge = brep.edges.keys().next().unwrap();
         let patches = fabricated_patches(
             &brep,

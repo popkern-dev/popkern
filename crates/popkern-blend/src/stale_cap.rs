@@ -133,8 +133,7 @@ mod tests {
     use popkern_core::geometry::Point3;
 
     fn capped_corner() -> BRep {
-        let tol = Tolerance::default();
-        let brep = BRep::unit_cube(tol).unwrap();
+        let brep = BRep::unit_cube().unwrap();
         let corner = brep
             .vertices
             .iter()
@@ -161,7 +160,7 @@ mod tests {
                 radius: FilletRadius::Constant(0.1),
             })
             .collect();
-        fillet_edges(&brep, &specs, &FilletOptions::default(), tol, None)
+        fillet_edges(&brep, &specs, &FilletOptions::default(), None)
             .unwrap()
             .brep
     }

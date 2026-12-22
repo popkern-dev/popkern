@@ -111,12 +111,12 @@ mod tests {
         BridgeDiagnosticOperationRequest, BridgeDiagnosticRequest, DiagnosticOperationPurpose,
         DiagnosticResourceKind, DiagnosticResourceStatus,
     };
-    use crate::tolerance::Tolerance;
+
     use crate::topology::{BRep, HalfEdgeHandle};
 
     #[test]
     fn bridge_inventory_records_directed_interval_resources() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let loop_ = brep.loops.keys().next().expect("cube has a loop");
         let first = brep.loops[loop_].half_edge;
         let second = brep.half_edges[first].next;
@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn bridge_inventory_marks_invalid_interval_without_failing_report() {
-        let brep = BRep::unit_cube(Tolerance::default()).expect("cube builds");
+        let brep = BRep::unit_cube().expect("cube builds");
         let loop_ = brep.loops.keys().next().expect("cube has a loop");
         let first = brep.loops[loop_].half_edge;
         let stale = HalfEdgeHandle::default();

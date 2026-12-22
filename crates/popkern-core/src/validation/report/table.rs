@@ -36,7 +36,8 @@ impl RunCache {
 }
 
 /// Every check: validation's in `validate_all`'s order, then healing's.
-pub(super) const ALL_CHECKS: [BodyCheck; 44] = [
+pub(super) const ALL_CHECKS: [BodyCheck; 45] = [
+    BodyCheck::SizeBox,
     BodyCheck::EulerPoincare,
     BodyCheck::TopologyReferences,
     BodyCheck::HalfEdgePairing,
@@ -84,10 +85,11 @@ pub(super) const ALL_CHECKS: [BodyCheck; 44] = [
 ];
 
 /// `validate_all()`'s checks: every validation check.
-const FULL: usize = 30;
+const FULL: usize = 31;
 
 /// `validate()`'s checks, in its order.
-const FAST: [BodyCheck; 11] = [
+const FAST: [BodyCheck; 12] = [
+    BodyCheck::SizeBox,
     BodyCheck::EulerPoincare,
     BodyCheck::HalfEdgePairing,
     BodyCheck::HalfEdgeCycles,
@@ -102,7 +104,8 @@ const FAST: [BodyCheck; 11] = [
 ];
 
 /// `validate_collect_fast()`'s checks: the structural ones, then folds.
-const STRUCTURAL_WITH_FOLDS: [BodyCheck; 12] = [
+const STRUCTURAL_WITH_FOLDS: [BodyCheck; 13] = [
+    BodyCheck::SizeBox,
     BodyCheck::EulerPoincare,
     BodyCheck::HalfEdgePairing,
     BodyCheck::HalfEdgeCycles,
@@ -118,7 +121,8 @@ const STRUCTURAL_WITH_FOLDS: [BodyCheck; 12] = [
 ];
 
 /// Part's serving gate: `validate()`, then the curve-surface check.
-const SERVING: [BodyCheck; 12] = [
+const SERVING: [BodyCheck; 13] = [
+    BodyCheck::SizeBox,
     BodyCheck::EulerPoincare,
     BodyCheck::HalfEdgePairing,
     BodyCheck::HalfEdgeCycles,
@@ -213,6 +217,7 @@ fn with_unmeasured(
 fn measure(brep: &BRep, check: BodyCheck, collect: bool, cache: &mut RunCache) -> CheckRun {
     let mut unmeasured = Vec::new();
     match check {
+        BodyCheck::SizeBox => first(brep.require_size_box()),
         BodyCheck::EulerPoincare => first(brep.validate_euler_poincare_any_genus()),
         BodyCheck::TopologyReferences => first(brep.validate_topology_references()),
         BodyCheck::HalfEdgePairing => first(brep.validate_half_edge_pairing()),

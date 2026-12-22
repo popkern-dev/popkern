@@ -1,7 +1,6 @@
 //! Tests for whole-body orientation reversal.
 
 use crate::geometry::curve::CurveEval;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 fn dishonest_count(brep: &BRep) -> usize {
@@ -13,7 +12,7 @@ fn dishonest_count(brep: &BRep) -> usize {
 
 #[test]
 fn reversal_preserves_winding_honesty() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     assert_eq!(dishonest_count(&brep), 0, "cube starts honest");
     let flags: Vec<bool> = brep
         .faces
@@ -36,7 +35,7 @@ fn reversal_preserves_winding_honesty() {
 
 #[test]
 fn reversal_is_an_involution() {
-    let original = BRep::unit_cube(Tolerance::default()).unwrap();
+    let original = BRep::unit_cube().unwrap();
     let mut brep = original.clone();
     brep.reverse_body_orientation();
     brep.reverse_body_orientation();
@@ -64,7 +63,7 @@ fn reversal_is_an_involution() {
 
 #[test]
 fn reversal_keeps_structural_validity() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     brep.reverse_body_orientation();
     // Twins stay opposite: each half-edge's origin equals its twin's
     // destination (= twin.twin.origin's neighbour via next chain).
@@ -111,7 +110,7 @@ fn reversal_keeps_structural_validity() {
 /// reversing twice restores it.
 #[test]
 fn reversal_turns_a_sheet_with_its_free_edges() {
-    let original = BRep::open_box(Tolerance::default()).unwrap();
+    let original = BRep::open_box().unwrap();
     let mut brep = original.clone();
     brep.reverse_body_orientation();
     brep.validate().expect("reversed open box validates");

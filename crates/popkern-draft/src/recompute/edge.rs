@@ -449,14 +449,14 @@ mod tests {
 
     #[test]
     fn recompute_empty_drafted_is_noop() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let drafted = HashMap::default();
         recompute_draft_edges(&mut brep, &drafted, &[], &tol(), &mut Vec::new()).unwrap();
     }
 
     #[test]
     fn recompute_drafted_cube_face_edges() {
-        let mut brep = BRep::unit_cube(tol()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let face = brep.faces.keys().next().unwrap();
 
         let tilted = SurfaceGeometry::Plane {

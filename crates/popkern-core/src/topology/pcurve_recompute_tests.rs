@@ -1,12 +1,11 @@
 use crate::geometry::Point3;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn recompute_pcurves_on_cube_is_idempotent() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // All half-edges already have pcurves from unit_cube.
     brep.recompute_all_pcurves().unwrap();
     for (_, he) in &brep.half_edges {
@@ -16,7 +15,7 @@ fn recompute_pcurves_on_cube_is_idempotent() {
 
 #[test]
 fn recompute_fills_missing_pcurves() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Strip all pcurves.
     let he_keys: Vec<_> = brep.half_edges.keys().collect();
     for heh in &he_keys {
@@ -31,7 +30,7 @@ fn recompute_fills_missing_pcurves() {
 
 #[test]
 fn pcurve_endpoints_match_vertices() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Strip and recompute to exercise the fix path.
     let he_keys: Vec<_> = brep.half_edges.keys().collect();
     for heh in &he_keys {
@@ -75,7 +74,7 @@ fn pcurve_endpoints_match_vertices() {
 
 #[test]
 fn cylinder_seam_pcurve_is_degree_1() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     // Clear all pcurves and recompute.
     for heh in brep.half_edges.keys().collect::<Vec<_>>() {
         brep.half_edges[heh].pcurve = None;
@@ -116,7 +115,7 @@ fn cylinder_seam_pcurve_is_degree_1() {
 
 #[test]
 fn cylinder_recomputed_pcurves_are_accurate() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     // Clear all pcurves and recompute.
     for heh in brep.half_edges.keys().collect::<Vec<_>>() {
         brep.half_edges[heh].pcurve = None;
@@ -164,7 +163,7 @@ fn cylinder_recomputed_pcurves_are_accurate() {
 /// (linear) since UV projection onto a plane is a linear map.
 #[test]
 fn cube_recomputed_pcurves_are_linear() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Strip all pcurves.
     for heh in brep.half_edges.keys().collect::<Vec<_>>() {
         brep.half_edges[heh].pcurve = None;
@@ -194,7 +193,7 @@ fn cube_recomputed_pcurves_are_linear() {
 /// intermediate parameter values, not just the endpoints.
 #[test]
 fn cylinder_lateral_pcurves_accurate_at_midpoints() {
-    let mut brep = BRep::cylinder(1.0, 2.0, Tolerance::default()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     for heh in brep.half_edges.keys().collect::<Vec<_>>() {
         brep.half_edges[heh].pcurve = None;
     }
@@ -254,7 +253,7 @@ fn cylinder_lateral_pcurves_accurate_at_midpoints() {
 fn fix_stale_pcurves_after_corrupted_uv() {
     use crate::geometry::NurbsCurve;
 
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
 
     // Corrupt all pcurves on this face by shifting UV values by 100 units.
@@ -322,7 +321,7 @@ fn fix_stale_pcurves_after_corrupted_uv() {
 
 #[test]
 fn fix_stale_pcurves_detects_end_only_corruption() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     let original = brep.half_edges[half_edge]
         .pcurve
@@ -357,7 +356,7 @@ fn fix_stale_pcurves_detects_end_only_corruption() {
 
 #[test]
 fn fix_stale_pcurves_recomputes_stale_linear_pcurve() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let half_edge = brep.half_edges.keys().next().unwrap();
     brep.half_edges[half_edge].pcurve = Some(Pcurve::linear((10.0, 10.0), (11.0, 10.0), 0.0, 1.0));
 
@@ -385,7 +384,7 @@ fn fix_stale_pcurves_recomputes_stale_linear_pcurve() {
 /// be a no-op (return Ok).
 #[test]
 fn recompute_face_with_no_surface_is_noop() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     let face_handle = brep.faces.keys().next().unwrap();
     // Remove the surface.
     brep.faces[face_handle].surface = None;
@@ -397,7 +396,7 @@ fn recompute_face_with_no_surface_is_noop() {
 /// Calling recompute_face_pcurves with an invalid handle returns an error.
 #[test]
 fn recompute_face_pcurves_invalid_handle() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Create a stale handle by removing a face.
     let fh = brep.faces.keys().next().unwrap();
     brep.faces.remove(fh);
@@ -408,7 +407,7 @@ fn recompute_face_pcurves_invalid_handle() {
 /// fix_stale_pcurves on a clean BRep should be a no-op (no pcurves cleared).
 #[test]
 fn fix_stale_pcurves_noop_on_clean_brep() {
-    let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let mut brep = BRep::unit_cube().unwrap();
     // Collect pcurve hashes before.
     let before: Vec<_> = brep
         .half_edges

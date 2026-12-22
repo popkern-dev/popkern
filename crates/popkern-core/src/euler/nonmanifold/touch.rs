@@ -10,6 +10,7 @@
 //! radial order along each curve. Space the glued pieces close in all
 //! round becomes a bounded void ([`BRep::fill_enclosed_cells`]).
 
+use crate::tolerance::Tolerance;
 use std::collections::BTreeMap;
 
 use super::touch_detect::TouchPlan;
@@ -61,7 +62,7 @@ impl BRep {
     /// Glue at `plan`'s points and curves (see [`Self::glue_touching`]).
     pub(super) fn glue_plan(&mut self, plan: TouchPlan) -> Result<TouchGlue, EulerError> {
         let mut work = self.clone();
-        let tol = work.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let mut out = TouchGlue {
             points: plan.points.len(),
             curves: plan.curves.len(),
@@ -138,7 +139,7 @@ impl BRep {
     ///
     /// An edge split's or a vertex loop's decline.
     pub fn mark_contact_point(&mut self, p: Point3) -> Result<usize, EulerError> {
-        let tol = self.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let near = |v: VertexHandle| self.vertices[v].position.distance_to(&p) <= tol;
         let vertices = self.vertices.keys().filter(|&v| near(v)).count();
         let edges = self
@@ -178,7 +179,7 @@ impl BRep {
     ///
     /// An end vertex's or an imprint's decline.
     pub fn mark_contact_curve(&mut self, curve: &CurveOnEdge) -> Result<usize, EulerError> {
-        let tol = self.tolerance.linear_reach();
+        let tol = Tolerance::default().linear_reach();
         let at = |t: f64| curve.geometry.point_at(t);
         let (p0, p1) = (at(curve.t_start), at(curve.t_end));
         // Read where no construction puts a vertex (a torus's patches
@@ -262,7 +263,7 @@ impl BRep {
         if let Some(v) = at(self) {
             return Ok(v);
         }
-        let reach = 2.0 * self.tolerance.linear_reach();
+        let reach = 2.0 * Tolerance::default().linear_reach();
         let vertex_near = self
             .face_vertices(f)
             .into_iter()
@@ -301,7 +302,7 @@ impl BRep {
             .and_then(|d| d.curve.as_ref())
             .and_then(|c| c.geometry.closest_point(&p).map(|t| c.geometry.point_at(t)))
             .ok_or_else(missing)?;
-        let tolerance = self.tolerance;
+        let tolerance = Tolerance::default();
         self.split_edge_at_point(edge, on_edge, &tolerance)
             .map_err(|e| EulerError::EdgeSplit {
                 edge,
@@ -327,7 +328,7 @@ impl BRep {
     /// off its vertex records the file's precision (PK-639), so the
     /// contact curve imprinted there and glued closes on it.
     fn record_vertex_reach(&mut self, v: VertexHandle, d: f64) {
-        if d > self.tolerance.linear() && self.vertices.contains_key(v) {
+        if d > Tolerance::default().linear() && self.vertices.contains_key(v) {
             self.settle_vertex(v, d * (1.0 + 1e-9));
         }
     }
@@ -353,7 +354,7 @@ impl BRep {
         edges.sort_unstable();
         edges.dedup();
         for edge in edges {
-            let tolerance = self.tolerance;
+            let tolerance = Tolerance::default();
             self.split_edge_at_point(edge, p, &tolerance)
                 .map_err(|e| EulerError::EdgeSplit {
                     edge,

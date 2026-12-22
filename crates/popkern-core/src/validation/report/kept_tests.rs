@@ -3,12 +3,11 @@
 
 use super::*;
 use crate::geometry::Point3;
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 use crate::validation::report::CheckProfile;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).unwrap_or_else(|e| panic!("cube: {e:?}"))
+    BRep::unit_cube().unwrap_or_else(|e| panic!("cube: {e:?}"))
 }
 
 /// One way of changing a body's content.

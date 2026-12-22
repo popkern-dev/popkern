@@ -1,11 +1,10 @@
 //! Material-sense resolution pins.
 
-use crate::tolerance::Tolerance;
 use crate::topology::BRep;
 
 #[test]
 fn unit_cube_material_sense_is_determinate_and_flips_with_body_orientation() {
-    let brep = BRep::unit_cube(Tolerance::default()).unwrap();
+    let brep = BRep::unit_cube().unwrap();
     let seed = brep.faces.keys().next().unwrap();
     let sense = brep
         .component_material_sense(seed)
@@ -29,8 +28,7 @@ fn unit_cube_material_sense_is_determinate_and_flips_with_body_orientation() {
 #[test]
 fn material_sense_is_placement_invariant_for_a_thin_bore() {
     use crate::geometry::transform::Transform3;
-    let tol = Tolerance::default();
-    let bore = BRep::cylinder(0.04, 0.28, tol).unwrap();
+    let bore = BRep::cylinder(0.04, 0.28).unwrap();
     let seed = bore.faces.keys().next().unwrap();
     let home = bore.component_material_sense(seed).expect("determinate");
     let mut flipped = Vec::new();
@@ -49,29 +47,6 @@ fn material_sense_is_placement_invariant_for_a_thin_bore() {
     assert!(flipped.is_empty(), "sense changed at {flipped:?}");
 }
 
-/// The sense is determinate for a body far larger than the tolerance
-/// cube at a coarse tolerance: the floor is relative to the integral,
-/// not (100 · linear)³ (which read this cone, volume 0.34, as
-/// indeterminate at linear = 1e-2).
-#[test]
-fn material_sense_is_determinate_at_a_coarse_tolerance() {
-    let tol = Tolerance::default().with_linear(1e-2);
-    for body in [
-        BRep::cone(0.4, 2.0, tol).unwrap(),
-        BRep::cylinder(0.15, 0.5, tol).unwrap(),
-        BRep::unit_cube(tol).unwrap(),
-    ] {
-        let seed = body.faces.keys().next().unwrap();
-        let fine = {
-            let mut b = body.clone();
-            b.tolerance = Tolerance::default();
-            b.component_material_sense(seed)
-        };
-        assert!(fine.is_some());
-        assert_eq!(body.component_material_sense(seed), fine);
-    }
-}
-
 /// A seam pcurve that stops √ε short of a pole, as a pole vertex
 /// projected through acos does (v = π − 2.6e-8 on a 0.072 sphere, a
 /// row 3e-9 across), still closes the seam pair across the pole: the
@@ -81,7 +56,7 @@ fn material_sense_is_determinate_at_a_coarse_tolerance() {
 fn a_seam_short_of_the_pole_still_bounds_the_whole_sphere() {
     use crate::geometry::pcurve::Pcurve;
     let short = std::f64::consts::PI - 2.6e-8;
-    let mut sphere = BRep::sphere(0.072, Tolerance::default()).unwrap();
+    let mut sphere = BRep::sphere(0.072).unwrap();
     let hes: Vec<_> = sphere.half_edges.keys().collect();
     for h in hes {
         let he = &sphere.half_edges[h];
@@ -115,7 +90,7 @@ fn a_seam_short_of_the_pole_still_bounds_the_whole_sphere() {
 #[test]
 fn a_seam_only_sphere_is_determinate_at_every_placement() {
     use crate::geometry::transform::Transform3;
-    let sphere = BRep::sphere(0.0021, Tolerance::default().with_linear(1e-9)).unwrap();
+    let sphere = BRep::sphere(0.0021).unwrap();
     let mut unknown = Vec::new();
     for i in -6..=6 {
         for j in -6..=6 {
@@ -138,9 +113,8 @@ fn a_seam_only_sphere_is_determinate_at_every_placement() {
 #[test]
 fn the_enclosed_volume_of_boxes_is_their_volume() {
     use crate::geometry::transform::Transform3;
-    let tol = crate::tolerance::Tolerance::default();
-    let cube = crate::topology::BRep::unit_cube(tol).expect("cube");
-    let long = crate::topology::BRep::unit_cube(tol)
+    let cube = crate::topology::BRep::unit_cube().expect("cube");
+    let long = crate::topology::BRep::unit_cube()
         .and_then(|c| c.transform(&Transform3::scale_uniform(2.0)))
         .expect("box");
     for (body, want) in [(cube, 1.0), (long, 8.0)] {

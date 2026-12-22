@@ -68,10 +68,8 @@ impl SelfIntersectionScan {
 ///
 /// Returns [`BoolError::IntersectionFailed`] when the surface-surface
 /// solver fails on a candidate pair (the pair is named).
-pub fn find_self_intersections(
-    body: &BRep,
-    tolerance: &Tolerance,
-) -> Result<SelfIntersectionScan, BoolError> {
+pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, BoolError> {
+    let tolerance = &popkern_core::tolerance::Tolerance::default();
     let _ = tolerance;
     let mut scan = SelfIntersectionScan::default();
     let face_keys: Vec<FaceHandle> = body.faces.keys().collect();
@@ -85,7 +83,7 @@ pub fn find_self_intersections(
     scan.pairs_checked = pairs.len();
     // Curves shorter than this are touch-at-a-vertex clip remnants,
     // not trim regions.
-    let min_curve_length = body.tolerance.linear() * 10.0;
+    let min_curve_length = Tolerance::default().linear() * 10.0;
 
     // Per-pair scans are pure reads of `body` (plain SlotMap storage,
     // no interior mutability), so the pair list dispatches in parallel
@@ -106,7 +104,7 @@ pub fn find_self_intersections(
         let (ua, va) = bounded_parameter_range(body, face_a, &sa.geometry);
         let (ub, vb) = bounded_parameter_range(body, face_b, &sb.geometry);
         let result =
-            intersect_surfaces(&sa.geometry, ua, va, &sb.geometry, ub, vb, &body.tolerance)
+            intersect_surfaces(&sa.geometry, ua, va, &sb.geometry, ub, vb, &Tolerance::default())
                 .map_err(|e| {
                     BoolError::IntersectionFailed(format!(
                         "self-intersection scan pair {face_a:?}×{face_b:?}: {e}"

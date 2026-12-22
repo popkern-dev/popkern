@@ -53,7 +53,7 @@ pub fn build_sweep_topology_wired(
     start_cap_curves: &[NurbsCurve],
     end_cap_curves: &[NurbsCurve],
     is_closed_profile: bool,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, SweepError> {
     if is_closed_profile && wires.len() > 1 {
@@ -63,7 +63,6 @@ pub fn build_sweep_topology_wired(
             start_cap_curves,
             end_cap_curves,
             SideFaceGeometry::ExtrudedCanonical,
-            tolerance,
         )?;
         if let Some(ctx) = tracking {
             super::side_faces::assign_sweep_names(&mut brep, ctx);
@@ -75,7 +74,6 @@ pub fn build_sweep_topology_wired(
         start_cap_curves,
         end_cap_curves,
         is_closed_profile,
-        tolerance,
         tracking,
     )
 }
@@ -96,7 +94,6 @@ pub(crate) fn build_closed_multi_wire_topology(
     start_cap_curves: &[NurbsCurve],
     end_cap_curves: &[NurbsCurve],
     geometry: SideFaceGeometry,
-    tolerance: Tolerance,
 ) -> Result<BRep, SweepError> {
     let total: usize = wires.iter().sum();
     if total != surfaces.len() {
@@ -106,7 +103,7 @@ pub(crate) fn build_closed_multi_wire_topology(
             surfaces.len()
         )));
     }
-    let mut builder = BRepBuilder::new(tolerance);
+    let mut builder = BRepBuilder::new();
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
 

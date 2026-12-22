@@ -17,7 +17,7 @@ use popkern_draft::{
     AngleVariation, DraftOptions, DraftSpec, DraftWarning, NeutralReference, draft_faces,
 };
 
-fn rib(place: &Transform3, tol: Tolerance) -> BRep {
+fn rib(place: &Transform3, _tol: Tolerance) -> BRep {
     let rect = |z: f64| {
         vec![
             Point3::new(0.0, 0.0, z),
@@ -26,7 +26,7 @@ fn rib(place: &Transform3, tol: Tolerance) -> BRep {
             Point3::new(0.0, 1.0, z),
         ]
     };
-    BRep::polygon_frustum(&rect(0.0), &rect(10.0), tol)
+    BRep::polygon_frustum(&rect(0.0), &rect(10.0))
         .and_then(|b| b.transform(place))
         .expect("rib")
 }
@@ -82,7 +82,7 @@ fn drafted_faces_serve_apart_and_decline_where_they_meet() {
                     angle_variation: AngleVariation::Constant,
                 })
                 .collect();
-            let served = draft_faces(&body, &specs, &DraftOptions::default(), tol, None);
+            let served = draft_faces(&body, &specs, &DraftOptions::default(), None);
             // The sides meet at height 1 / (2 tan a); at or below the
             // top the rib is a triangular prism of that height, its
             // top face gone: base, two ends, two sides.
@@ -95,7 +95,7 @@ fn drafted_faces_serve_apart_and_decline_where_they_meet() {
             };
             match served {
                 Ok(r) => {
-                    let v = popkern_measure::body_volume(&r.brep, &tol).expect("volume");
+                    let v = popkern_measure::body_volume(&r.brep).expect("volume");
                     let ridge = r
                         .warnings
                         .iter()

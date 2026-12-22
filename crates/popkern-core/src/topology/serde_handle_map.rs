@@ -43,14 +43,14 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::tolerance::Tolerance;
+
     use crate::topology::BRep;
 
     /// A body carrying handle-keyed auxiliary maps must round-trip
     /// through JSON (regression: "key must be a string").
     #[test]
     fn brep_with_handle_keyed_maps_roundtrips_json() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let he = brep.half_edges.keys().next().unwrap();
         brep.surface_boundary_hints
             .insert(he, crate::geometry::edge_triple::BoundarySide::VMin);
@@ -68,7 +68,7 @@ mod tests {
     /// contract).
     #[test]
     fn handle_map_serialization_is_order_independent() {
-        let mut brep = BRep::unit_cube(Tolerance::default()).unwrap();
+        let mut brep = BRep::unit_cube().unwrap();
         let handles: Vec<_> = brep.half_edges.keys().take(4).collect();
         for &h in &handles {
             brep.surface_boundary_hints

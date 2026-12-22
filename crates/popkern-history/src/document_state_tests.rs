@@ -3,7 +3,6 @@
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use slotmap::SlotMap;
 
@@ -12,7 +11,7 @@ use crate::node::{BodyId, FeatureId};
 use crate::working_bodies::WorkingBodies;
 
 fn cube() -> BRep {
-    BRep::unit_cube(Tolerance::default()).expect("unit cube")
+    BRep::unit_cube().expect("unit cube")
 }
 
 /// A working map over fresh bodies.

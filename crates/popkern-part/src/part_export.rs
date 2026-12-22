@@ -228,16 +228,12 @@ impl Part {
     }
 
     /// The tessellation the gates and mesh exports use: the display
-    /// preset (the default chord plus the 12° facet-angle bound), the
-    /// mesh popkern live shows. The default options alone chord an
-    /// absolute 0.005 (5 mm): a millimetre part meshed at it is chorded
-    /// coarser than its features (a die's 2.1 mm pip dimples took the
-    /// minimum subdivisions and the welded mesh opened 64 edges), and a
-    /// chord bound by the part's size instead opened 7408 on a pipe ring
-    /// (PK-839: the mesher's coarse- and fine-chord seams). The facet
-    /// bound sizes facets by curvature at every scale.
+    /// preset (the 12° facet-angle bound), its chord in proportion to the
+    /// body (`TessellationOptions::display_of`), a part having no length
+    /// unit of its own. A script's model gates at its unit
+    /// (`Model::display_tessellation`).
     pub fn gate_tessellation(&self) -> popkern_mesh::TessellationOptions {
-        popkern_mesh::TessellationOptions::display()
+        popkern_mesh::TessellationOptions::display_of(self.brep())
     }
 
     /// Count of open (single-use) edges in the welded gate mesh
@@ -247,8 +243,19 @@ impl Part {
     ///
     /// [`PartError::Mesh`] when tessellation fails.
     pub fn open_edge_count(&self) -> Result<usize, PartError> {
-        let mesh = self.mesh(&self.gate_tessellation())?;
-        Ok(popkern_mesh::welded_open_edges(&mesh))
+        self.open_edge_count_at(&self.gate_tessellation())
+    }
+
+    /// [`Part::open_edge_count`] of the mesh at `options`.
+    ///
+    /// # Errors
+    ///
+    /// [`PartError::Mesh`] when tessellation fails.
+    pub fn open_edge_count_at(
+        &self,
+        options: &popkern_mesh::TessellationOptions,
+    ) -> Result<usize, PartError> {
+        Ok(popkern_mesh::welded_open_edges(&self.mesh(options)?))
     }
 
     /// Watertightness gate: error unless the tessellated part has
@@ -296,6 +303,9 @@ impl Part {
     }
 }
 
+/// Millimetres to the kernel's metre.
+const MM_PER_METRE: f64 = 1000.0;
+
 /// `mesh` (kernel metres) in millimetres, the unit OBJ and STL files are
 /// read in: positions scaled, normals unchanged.
 fn in_millimetres(mesh: popkern_mesh::TriMesh) -> popkern_mesh::TriMesh {
@@ -304,9 +314,9 @@ fn in_millimetres(mesh: popkern_mesh::TriMesh) -> popkern_mesh::TriMesh {
         .into_iter()
         .map(|v| popkern_mesh::MeshVertex {
             position: popkern_core::geometry::Point3::new(
-                v.position.x * 1000.0,
-                v.position.y * 1000.0,
-                v.position.z * 1000.0,
+                v.position.x * MM_PER_METRE,
+                v.position.y * MM_PER_METRE,
+                v.position.z * MM_PER_METRE,
             ),
             ..v
         })

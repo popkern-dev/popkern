@@ -17,6 +17,7 @@
 //! bridge path unchanged.
 
 use popkern_core::euler::SupportLoopIntervalRewritePlan;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle, VertexHandle};
 
 use super::super::repeated_apex_side_support_bridge::FaceFamilyBridgePrimitivePlan;
@@ -144,7 +145,7 @@ fn chains_coincide(
     if removed.len() != replacement.len() {
         return false;
     }
-    let tol = brep.tolerance.linear_at_least(1e-9) * 10.0;
+    let tol = Tolerance::default().linear_at_least(1e-9) * 10.0;
     let span = |h: HalfEdgeHandle| -> Option<(
         popkern_core::geometry::Point3,
         popkern_core::geometry::Point3,

@@ -15,7 +15,6 @@
 use popkern_bool::{PointClassification, point_in_solid_final};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_part::fastener::{HexNut, ThreadSpec};
 
@@ -47,11 +46,10 @@ fn sampled_face_aabbs(brep: &BRep) -> Vec<(FaceHandle, Aabb)> {
 
 #[test]
 fn threaded_bore_void_and_wall_points_classify_correctly() {
-    let tol = Tolerance::default();
     let blank = HexNut::new(ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0))
         .clearance(0.15)
         .mouth_chamfer(false)
-        .build(tol)
+        .build()
         .expect("threaded blank");
     let nut = blank.brep();
     let aabbs = sampled_face_aabbs(nut);
@@ -67,7 +65,7 @@ fn threaded_bore_void_and_wall_points_classify_correctly() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * k as f64 / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, nut, &aabbs, &tol).expect("classifies");
+                let got = point_in_solid_final(&p, nut, &aabbs).expect("classifies");
                 if got != expected {
                     wrong.push(format!("r={r} z={z} k={k}: {got:?}"));
                 }
@@ -86,7 +84,7 @@ fn threaded_bore_void_and_wall_points_classify_correctly() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * (k as f64 + 0.5) / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, nut, &aabbs, &tol).expect("classifies");
+                let got = point_in_solid_final(&p, nut, &aabbs).expect("classifies");
                 if got != PointClassification::Outside {
                     wrong.push(format!("end-plane r={r} z={z} k={k}: {got:?}"));
                 }

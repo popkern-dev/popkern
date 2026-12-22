@@ -1,12 +1,7 @@
 //! Tests for the pinched-keyhole loop merge (PK-468).
 
 use super::*;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, Loop};
-
-fn tol() -> Tolerance {
-    Tolerance::default()
-}
 
 /// The cylinder's lateral face in its canonical keyhole form:
 /// `bot_arc → seam_up → top_arc → seam_down`. Returns
@@ -77,7 +72,7 @@ fn split_into_pinch_form(brep: &mut BRep) {
 
 #[test]
 fn pinched_keyhole_merges_back_to_canonical_form() {
-    let mut brep = BRep::cylinder(1.0, 2.0, tol()).unwrap();
+    let mut brep = BRep::cylinder(1.0, 2.0).unwrap();
     split_into_pinch_form(&mut brep);
     let (face, bot_arc, seam_up, top_arc, seam_down) = lateral_keyhole_pinched(&brep);
 
@@ -124,8 +119,8 @@ fn lateral_keyhole_pinched(
 #[test]
 fn canonical_bodies_are_untouched() {
     for mut brep in [
-        BRep::cylinder(1.0, 2.0, tol()).unwrap(),
-        BRep::unit_cube(tol()).unwrap(),
+        BRep::cylinder(1.0, 2.0).unwrap(),
+        BRep::unit_cube().unwrap(),
     ] {
         let faces_before = brep.faces.len();
         let loops_before = brep.loops.len();

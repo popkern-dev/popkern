@@ -33,6 +33,9 @@ const CEILINGS: &[(&str, usize, usize, f64)] = &[
     ("coil_spring", 1, 0, 12.0),
     ("coil_spring", 2, 0, 12.0),
     ("propeller", 0, 0, 12.0),
+    // Its corner cap folded at 0.005 cm (3 non-manifold edges, 5 facets
+    // turned over) while the shading pass split a flat cap's sides to the
+    // end of its budget (`popkern-mesh` `flat_cap`; PK-1453).
     ("mixed_radius_corner", 0, 0, 12.0),
     ("pyramid_apex", 0, 0, 12.0),
     // Watertight rows (2026-10-15): corner patches that evaluated a
@@ -42,15 +45,6 @@ const CEILINGS: &[(&str, usize, usize, f64)] = &[
     ("boss_plate", 0, 0, 12.0),
     ("polyhedral_dice", 7, 0, 12.0),
 ];
-
-/// Rows that fail at their model unit's chord, each with its task: a
-/// known gap must still fail (a row that starts passing is promoted by
-/// deleting its entry).
-const KNOWN_GAPS: &[(&str, usize, &str)] = &[(
-    "mixed_radius_corner",
-    0,
-    "PK-1453: its Gregory corner cap folds at 0.005 cm (clean at 4x size)",
-)];
 
 /// Edges of the globally welded display mesh (bit-identical positions)
 /// used by one triangle (open) or more than two (non-manifold).
@@ -254,14 +248,7 @@ fn gallery_display_facet_tilts_stay_under_their_ceilings() {
                     "{stem}#{body}: {over} tilted facets (ceiling {max_over}), worst {worst:.1}° (ceiling {max_worst})"
                 ));
             }
-            match KNOWN_GAPS.iter().find(|g| g.0 == stem && g.1 == body) {
-                Some(gap) if row.is_empty() => failures.push(format!(
-                    "{stem}#{body} passes: promote it out of KNOWN_GAPS ({})",
-                    gap.2
-                )),
-                Some(gap) => eprintln!("{stem}#{body}: known gap {}", gap.2),
-                None => failures.extend(row),
-            }
+            failures.extend(row);
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

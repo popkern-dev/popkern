@@ -13,7 +13,6 @@ use popkern_blend::{
     BlendError, BlendFailure, FilletOptions, FilletRadius, FilletSpec, RemediationAction,
     fillet_edges,
 };
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 fn all_edge_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
@@ -28,10 +27,9 @@ fn all_edge_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
 
 #[test]
 fn oversized_cube_fillet_reports_radius_too_large_once_per_edge() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let specs = all_edge_specs(&cube, 0.9);
-    let Err(err) = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None) else {
+    let Err(err) = fillet_edges(&cube, &specs, &FilletOptions::default(), None) else {
         panic!("r=0.9 on every edge of a unit cube cannot construct");
     };
     let BlendError::PartialFailure {
@@ -81,8 +79,7 @@ fn oversized_cube_fillet_reports_radius_too_large_once_per_edge() {
 
 #[test]
 fn partial_failure_constructor_enforces_count_invariant() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     let edge = cube.edges.keys().next().expect("edge");
     let dup = |reason: &str| {
         (
@@ -115,8 +112,7 @@ fn partial_failure_constructor_enforces_count_invariant() {
 /// failures.
 #[test]
 fn ridge_completed_pair_still_serves() {
-    let tol = Tolerance::default();
-    let cube = BRep::unit_cube(tol).expect("cube");
+    let cube = BRep::unit_cube().expect("cube");
     // Two parallel top edges: y = 0 and y = 1 at z = 1.
     let specs: Vec<FilletSpec> = cube
         .edges
@@ -136,7 +132,7 @@ fn ridge_completed_pair_still_serves() {
         })
         .collect();
     assert_eq!(specs.len(), 2);
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), tol, None)
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
         .expect("PK-159 ridge completion serves 0.6 + 0.6 across a 1.0 face");
     assert!(result.brep.validate().is_ok());
 }

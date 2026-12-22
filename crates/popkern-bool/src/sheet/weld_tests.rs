@@ -5,7 +5,7 @@ use popkern_core::topology::RadialLinks;
 #[test]
 fn weld_merges_two_vertices_at_same_position() {
     let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     brep.vertices.insert(popkern_core::topology::Vertex {
         position: Point3::new(1.0, 2.0, 3.0),
         outgoing: Default::default(),
@@ -27,7 +27,7 @@ fn weld_merges_two_vertices_at_same_position() {
 #[test]
 fn weld_leaves_distinct_vertices_untouched() {
     let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     brep.vertices.insert(popkern_core::topology::Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -51,7 +51,7 @@ fn weld_transitive_merge_via_middle_vertex() {
     // C two tenths: A-B, B-C and A-C are each within the tolerance. All
     // three collapse into one.
     let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     brep.vertices.insert(popkern_core::topology::Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -78,7 +78,7 @@ fn weld_transitive_merge_via_middle_vertex() {
 #[test]
 fn weld_rewrites_half_edge_origins_to_canonical() {
     let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     let v1 = brep.vertices.insert(popkern_core::topology::Vertex {
         position: Point3::new(5.0, 5.0, 5.0),
         outgoing: Default::default(),
@@ -126,7 +126,7 @@ fn weld_rewrites_half_edge_origins_to_canonical() {
 /// vertex weld along a transversal crossing.
 fn build_duplicate_edges_fixture() -> (BRep, VertexHandle, VertexHandle, EdgeHandle, EdgeHandle) {
     use popkern_core::topology::{Edge, HalfEdge, Vertex};
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let v1 = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),
@@ -243,8 +243,7 @@ fn weld_edges_populates_radial_cycle() {
 #[test]
 fn weld_edges_leaves_distinct_endpoints_untouched() {
     use popkern_core::topology::{Edge, HalfEdge, Vertex};
-    let tol = Tolerance::default();
-    let mut brep = BRep::new(tol);
+    let mut brep = BRep::new();
     let v1 = brep.vertices.insert(Vertex {
         position: Point3::new(0.0, 0.0, 0.0),
         outgoing: Default::default(),

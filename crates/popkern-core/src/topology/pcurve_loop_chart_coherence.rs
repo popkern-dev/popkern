@@ -17,6 +17,7 @@
 use super::super::brep::BRep;
 use super::super::{FaceHandle, HalfEdgeHandle};
 use crate::geometry::pcurve::Pcurve;
+use crate::tolerance::Tolerance;
 
 /// Which chart coordinate a coherence pass operates on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -118,8 +119,10 @@ impl BRep {
                 let mut prev_end: Option<f64> = None;
                 let mut first_start: Option<f64> = None;
                 let mut deltas: Vec<f64> = Vec::with_capacity(hes.len());
-                let descriptor =
-                    crate::geometry::chart::ChartDescriptor::of(&surface_geom, &self.tolerance);
+                let descriptor = crate::geometry::chart::ChartDescriptor::of(
+                    &surface_geom,
+                    &Tolerance::default(),
+                );
                 let mut singular_joints: Vec<usize> = Vec::new();
                 let mut complete = true;
                 for (i, &heh) in hes.iter().enumerate() {
@@ -153,7 +156,7 @@ impl BRep {
                             joint_uv.x,
                             joint_uv.y,
                         ),
-                        self.tolerance.linear(),
+                        Tolerance::default().linear(),
                     )
                     .is_some_and(|(_, collapses_u)| collapses_u == (axis == ChartAxis::U));
                     if joint_degenerate {

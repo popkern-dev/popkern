@@ -1,7 +1,6 @@
 use super::*;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::{Point3, Transform3};
-use crate::tolerance::Tolerance;
 
 fn winding_errors(brep: &BRep) -> Vec<ValidationError> {
     let faces: Vec<FaceHandle> = brep.faces.keys().collect();
@@ -12,15 +11,14 @@ fn winding_errors(brep: &BRep) -> Vec<ValidationError> {
 /// sphere (pole caps), cone (apex), torus (doubly periodic).
 #[test]
 fn periodic_primitives_bound_regions() {
-    let tol = Tolerance::default();
     let bodies = [
-        ("cylinder", BRep::cylinder(0.5, 2.0, tol)),
-        ("sphere", BRep::sphere(1.0, tol)),
-        ("cone", BRep::cone(1.0, 2.0, tol)),
-        ("torus", BRep::torus(2.0, 0.5, tol)),
+        ("cylinder", BRep::cylinder(0.5, 2.0)),
+        ("sphere", BRep::sphere(1.0)),
+        ("cone", BRep::cone(1.0, 2.0)),
+        ("torus", BRep::torus(2.0, 0.5)),
         (
             "moved cylinder",
-            BRep::cylinder(0.5, 2.0, tol)
+            BRep::cylinder(0.5, 2.0)
                 .and_then(|b| b.transform(&Transform3::translation(3.0, -1.0, 0.5))),
         ),
     ];
@@ -38,8 +36,7 @@ fn periodic_primitives_bound_regions() {
 /// way round (twice the period) leaves the face a net winding.
 #[test]
 fn a_rim_run_the_long_way_round_is_reported() {
-    let tol = Tolerance::default();
-    let mut body = BRep::cylinder(0.5, 2.0, tol).expect("cylinder");
+    let mut body = BRep::cylinder(0.5, 2.0).expect("cylinder");
     let side = body
         .faces
         .iter()

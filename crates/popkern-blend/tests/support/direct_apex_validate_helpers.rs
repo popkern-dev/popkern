@@ -1,5 +1,4 @@
 use popkern_core::error::ValidationError;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle};
 
 use popkern_blend::error::BlendWarning;
@@ -61,6 +60,7 @@ pub(crate) fn breakdown(errors: &[ValidationError]) -> MetricBreakdown {
             | ValidationError::LoopPeriodWinding { .. }
             | ValidationError::PcurveDeviation { .. }
             | ValidationError::Precision { .. }
+            | ValidationError::OutsideSizeBox { .. }
             | ValidationError::SelfIntersection { .. } => out.other_geometric += 1,
         }
     }
@@ -107,11 +107,10 @@ fn build_under_direct_apex_options(
     serving_retry: bool,
 ) -> Result<BlendResult, popkern_blend::BlendError> {
     let _g = popkern_blend::dispatch_overrides::SPHERE_FIT_BOUNDARY.set_guard(true);
-    let tol = Tolerance::default();
     let brep = if is_pyramid {
-        BRep::n_gonal_pyramid(radii.len(), 1.0, pyramid_height, tol).unwrap()
+        BRep::n_gonal_pyramid(radii.len(), 1.0, pyramid_height).unwrap()
     } else {
-        BRep::unit_cube(tol).unwrap()
+        BRep::unit_cube().unwrap()
     };
     let vertex = if is_pyramid {
         pick_vertex_with_valence(&brep, radii.len()).unwrap()
@@ -144,7 +143,7 @@ fn build_under_direct_apex_options(
         serving_self_intersection_retry: serving_retry,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, tol, None)
+    fillet_edges(&brep, &specs, &options, None)
 }
 
 pub(crate) fn count_direct_apex_fallbacks(result: &BlendResult) -> usize {

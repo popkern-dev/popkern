@@ -14,13 +14,12 @@
 
 use super::poke_n_gon_face_into_4n_quads;
 use popkern_core::geometry::Point3;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Build a flat 2N-gon face with vertices on a unit circle (z=0).
 /// The 2N HE layout mimics the R8-C1 arc/bridge alternating output.
 fn build_flat_2ngon(n: usize) -> (BRep, FaceHandle) {
-    let mut brep = BRep::new(Tolerance::default());
+    let mut brep = BRep::new();
     let count = 2 * n;
     let pts: Vec<Point3> = (0..count)
         .map(|k| {

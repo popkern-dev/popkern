@@ -63,7 +63,7 @@ pub(super) fn pyramid(
     (r1, r2): (f64, f64),
     height: f64,
     flats: bool,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     check_sides(shape, sides)?;
     let fail = |e: popkern_core::error::CoreError| failed(shape, "pyramid", e);
@@ -71,26 +71,18 @@ pub(super) fn pyramid(
         (true, true) => BRep::polygon_frustum(
             &polygon(sides, r1, flats, 0.0),
             &polygon(sides, r2, flats, height),
-            tolerance,
         )
         .map_err(fail),
-        (true, false) => BRep::n_gonal_pyramid(
-            sides as usize,
-            polygon_corner(sides, r1, flats),
-            height,
-            tolerance,
-        )
-        .map_err(fail),
+        (true, false) => {
+            BRep::n_gonal_pyramid(sides as usize, polygon_corner(sides, r1, flats), height)
+                .map_err(fail)
+        }
         (false, true) => {
             // Apex down: the upright pyramid turned over about x (its
             // corner 0 stays on +x) and lifted by the height.
-            let upright = BRep::n_gonal_pyramid(
-                sides as usize,
-                polygon_corner(sides, r2, flats),
-                height,
-                tolerance,
-            )
-            .map_err(fail)?;
+            let upright =
+                BRep::n_gonal_pyramid(sides as usize, polygon_corner(sides, r2, flats), height)
+                    .map_err(fail)?;
             let over = Transform3::translation(0.0, 0.0, height)
                 .compose(&Transform3::rotation_x(std::f64::consts::PI));
             upright
@@ -112,7 +104,7 @@ pub(super) fn wedge(
     shape: &str,
     [x, y, z]: [f64; 3],
     top_x: f64,
-    tolerance: Tolerance,
+    _tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let built = if top_x > 0.0 {
         let corners = |w: f64, h: f64| {
@@ -123,7 +115,7 @@ pub(super) fn wedge(
                 Point3::new(0.0, y, h),
             ]
         };
-        BRep::polygon_frustum(&corners(x, 0.0), &corners(top_x, z), tolerance)
+        BRep::polygon_frustum(&corners(x, 0.0), &corners(top_x, z))
     } else {
         let section = |at: f64| {
             vec![
@@ -132,7 +124,7 @@ pub(super) fn wedge(
                 Point3::new(0.0, at, z),
             ]
         };
-        BRep::polygon_frustum(&section(0.0), &section(y), tolerance)
+        BRep::polygon_frustum(&section(0.0), &section(y))
     };
     built.map_err(|e| failed(shape, "wedge", e))
 }

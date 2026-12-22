@@ -333,18 +333,9 @@ pub(crate) fn build_pentagon_tower() -> Result<Part, PartError> {
     // G2-capable ladder (request-implies-capability), the setback fan
     // commits under the honest transverse-curvature postcondition,
     // and the evidence substrate measures what was delivered.
-    let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(
-        5,
-        1.0,
-        3.0,
-        popkern_core::tolerance::Tolerance::default(),
-    )
-    .map_err(|e| PartError::NotApplicable(format!("pentagon tower pyramid: {e}")))?;
-    let part = Part::from_brep(
-        pyramid,
-        popkern_core::tolerance::Tolerance::default(),
-        "pentagon_tower",
-    )?;
+    let pyramid = popkern_core::topology::BRep::n_gonal_pyramid(5, 1.0, 3.0)
+        .map_err(|e| PartError::NotApplicable(format!("pentagon tower pyramid: {e}")))?;
+    let part = Part::from_brep(pyramid, "pentagon_tower")?;
     // The five apex edges of the 18°-half-angle (PK-122 class) apex:
     // lateral chord √(1 + 3²) ≈ 3.162, base chord ≈ 1.176 — the
     // window selects the laterals only.

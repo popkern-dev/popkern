@@ -17,11 +17,10 @@ use popkern_blend::{
 };
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::healing::curvature::principal_curvatures;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn pyramid_apex(n: usize, h: f64, radii: &[f64]) -> (BlendResult, BTreeSet<FaceHandle>) {
-    let body = BRep::n_gonal_pyramid(n, 1.0, h, Tolerance::default()).expect("pyramid");
+    let body = BRep::n_gonal_pyramid(n, 1.0, h).expect("pyramid");
     let apex = body
         .vertices
         .iter()
@@ -49,7 +48,7 @@ fn pyramid_apex(n: usize, h: f64, radii: &[f64]) -> (BlendResult, BTreeSet<FaceH
         ..Default::default()
     };
     let pre = body.faces.keys().collect();
-    let result = fillet_edges(&body, &specs, &options, Tolerance::default(), None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
     (result, pre)
 }
 

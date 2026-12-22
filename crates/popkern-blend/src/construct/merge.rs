@@ -213,12 +213,12 @@ fn find_adjacent_descendant_halfedge(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popkern_core::tolerance::Tolerance;
+
     use popkern_core::topology::BRep;
 
     #[test]
     fn identify_consumed_face_finds_correct_side() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let edge = cube.edges.keys().next().unwrap();
 
         let edge_data = &cube.edges[edge];
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn find_adjacent_descendant_halfedge_works() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let edge = cube.edges.keys().next().unwrap();
 
         let edge_data = &cube.edges[edge];
@@ -253,7 +253,7 @@ mod tests {
 
     #[test]
     fn identify_consumed_face_error_when_neither_contains_edge() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         // Collect two faces and an edge that belongs to neither.
         let mut faces_iter = cube.faces.keys();
         let face_a = faces_iter.next().unwrap();
@@ -290,7 +290,7 @@ mod tests {
 
     #[test]
     fn find_adjacent_descendant_halfedge_error_when_edge_not_on_face() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
 
         // Pick an edge and a face that does NOT contain it.
         let edge = cube.edges.keys().next().unwrap();
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn face_loop_contains_edge_returns_false_for_unrelated_edge() {
-        let cube = BRep::unit_cube(Tolerance::default()).unwrap();
+        let cube = BRep::unit_cube().unwrap();
         let edge = cube.edges.keys().next().unwrap();
         let edge_he = cube.edges[edge].half_edge;
         let face_of_edge = cube.loops[cube.half_edges[edge_he].loop_].face;
