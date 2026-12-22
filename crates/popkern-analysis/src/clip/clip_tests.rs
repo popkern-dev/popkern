@@ -216,3 +216,35 @@ fn a_facet_one_ulp_off_a_grid_plane_keeps_every_piece() {
     let rel = (m.volume - exact) / exact;
     assert!(rel.abs() < 1e-12, "rasterised volume off by {rel:e}");
 }
+
+/// A flat face on a grid plane whose vertex sits an ulp off it is counted
+/// once. The lower cell held the whole facet, and the upper one a second
+/// copy of it: cuts across the ulp's tilt round onto the plane. The
+/// vertices are block_two_bores' top at z = 10, read from metres: a
+/// quarter of the triangle's area too much.
+#[test]
+fn a_facet_an_ulp_off_a_grid_plane_is_counted_once() {
+    let g = Grid::covering([0.0; 3], [10.0; 3], 0.5).unwrap();
+    for off in [-1, 0, 1] {
+        let z = f64::from_bits(10.0f64.to_bits().wrapping_add_signed(off));
+        let v = [
+            [4.0, 5.0, z],
+            [3.9927770900082953, 4.852974289505657, 10.0],
+            [5.0, 5.0, 10.0],
+        ];
+        let mut pieces = Vec::new();
+        assert!(clip_triangle(&g, (0, FaceId(0)), v, &mut pieces).unwrap());
+        let area = Polygon::triangle(v[0], v[1], v[2]).area();
+        let sum: f64 = pieces.iter().map(|p| p.area).sum();
+        assert!((sum - area).abs() < 1e-12 * area, "{off}: {sum} of {area}");
+        // An ulp below, it stays with the material below it: its cells
+        // are the top row's, not the empty row's above.
+        if off < 0 {
+            assert!(
+                pieces
+                    .iter()
+                    .all(|p| g.cell_index([0, 0, 21]).unwrap() > p.cell)
+            );
+        }
+    }
+}

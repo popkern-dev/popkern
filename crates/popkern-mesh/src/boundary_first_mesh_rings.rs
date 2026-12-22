@@ -62,6 +62,9 @@ pub(super) fn mesh_rings(
     }
 
     // UV conditioning for the incircle test (`boundary_first_ring_condition`).
+    // The interior lattice reads the rings from before it: a row laid
+    // between conditioned rims would keep their offset in the mesh.
+    let exact_rings = rings.clone();
     let exact_uv = boundary_first_ring_condition::condition_for_incircle(&mut rings);
 
     // Point set: boundary points (fixed) + interior grid points.
@@ -86,7 +89,7 @@ pub(super) fn mesh_rings(
         f64::INFINITY,
         f64::NEG_INFINITY,
     );
-    for &(u, v) in &rings[0].uv {
+    for &(u, v) in &exact_rings[0].uv {
         u0 = u0.min(u);
         u1 = u1.max(u);
         v0 = v0.min(v);
@@ -198,7 +201,7 @@ pub(super) fn mesh_rings(
     let mut tri_scale = (su, shear, sv_sheared);
     if ruled_v {
         let compress = boundary_first_ruled_lattice::ruled_lattice(
-            &rings,
+            &exact_rings,
             &ring_index,
             (u0, u1, v0, v1),
             (su, sv),

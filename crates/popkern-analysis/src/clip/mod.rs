@@ -8,7 +8,9 @@
 //!
 //! Cells are half-open for ties: a piece lying flat on a cell's upper
 //! plane belongs to the next cell, so a facet on a grid plane is
-//! counted once. Pieces are ordered by (cell, triangle).
+//! counted once, and one whose vertices lie an ulp to either side of a
+//! plane is flattened first (`flattened`). Pieces are ordered by (cell,
+//! triangle).
 
 pub mod polygon;
 
@@ -100,6 +102,37 @@ pub fn clip_to_cell(grid: &Grid, ijk: [usize; 3], polygon: &Polygon) -> Polygon 
     p
 }
 
+/// How far from a grid plane a facet's vertices may lie and the facet be
+/// flat on it, in units of the last place of the coordinates they were
+/// computed from: a unit conversion and a chart evaluation round a few
+/// times.
+const ROUNDING_ULPS: f64 = 8.0;
+
+/// `v` made exactly flat across each axis where it lies within rounding
+/// of one grid plane but its vertices disagree about the side. Cuts
+/// across such a tilt round onto the plane, and the cells on both sides
+/// would hold the facet. It goes to the vertex farthest into its own
+/// material (`normal` points out of it), so a wall is never handed across
+/// a gap; a facet all on one side keeps the cell it had.
+fn flattened(grid: &Grid, mut v: [[f64; 3]; 3], normal: [f64; 3]) -> [[f64; 3]; 3] {
+    let (h, origin) = (grid.cell_size(), grid.origin());
+    for axis in 0..3 {
+        let x = v.map(|p| p[axis]);
+        let (lo, hi) = (x[0].min(x[1]).min(x[2]), x[0].max(x[1]).max(x[2]));
+        let o = origin[axis];
+        // As `Grid::cell_min` places the plane.
+        let plane = o + h * ((lo - o) / h).round();
+        let reach = ROUNDING_ULPS * f64::EPSILON * lo.abs().max(hi.abs()).max(o.abs()).max(h);
+        if lo < hi && plane - lo <= reach && hi - plane <= reach {
+            let flat = if normal[axis] > 0.0 { lo } else { hi };
+            for p in &mut v {
+                p[axis] = flat;
+            }
+        }
+    }
+    v
+}
+
 /// Clips triangle `v` (index and face `source`) to the cells of `grid`,
 /// appending its pieces; `false` when it has zero area.
 pub fn clip_triangle(
@@ -114,6 +147,7 @@ pub fn clip_triangle(
         return Ok(false);
     }
     let normal = n.map(|c| c / length);
+    let v = flattened(grid, v, normal);
     let source = Polygon::triangle(v[0], v[1], v[2]);
     let mut range = [(0, 0); 3];
     for (axis, r) in range.iter_mut().enumerate() {

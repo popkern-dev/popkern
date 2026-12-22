@@ -24,10 +24,15 @@ const RHO: f64 = 1240.0;
 
 /// A rigid mode's |ω²| over the first elastic ω² for a pass. The rigid
 /// modes are exact (locked, PH-093); their ω² is round-off on the
-/// operator's scale, so a part with a very soft first mode reads
-/// highest: piano_hinge at 6.1e-5 (first elastic 45 Hz), every other
-/// part at or below 8.7e-9 (measured 2026-10-12).
-const RIGID: f64 = 1e-4;
+/// operator's scale: every part but piano_hinge (`HINGE`) reads at or
+/// below 8.7e-9 (measured 2026-10-12).
+const RIGID: f64 = 1e-7;
+
+/// [`RIGID`] for piano_hinge, whose slender pin has a very soft first
+/// mode (45 Hz) under the round-off. Moving the mesh's vertices at random
+/// by 1e-15 mm alone reads 5.2e-5 to 2.3e-4 (2026-12-21), the first
+/// elastic mode the same to seven digits (PK-1457).
+const HINGE: f64 = 1e-3;
 
 /// |mass − ρV| over ρV for a pass, V the rasterised volume.
 const MASS: f64 = 1e-9;
@@ -164,7 +169,10 @@ fn every_free_gallery_part_has_its_rigid_modes_and_its_mass() {
                     ..
                 },
                 None,
-            ) => *rigid <= RIGID && *elastic > 0.0 && *residual <= MODE_TOLERANCE && *mass <= MASS,
+            ) => {
+                let gate = if name == "piano_hinge" { HINGE } else { RIGID };
+                *rigid <= gate && *elastic > 0.0 && *residual <= MODE_TOLERANCE && *mass <= MASS
+            }
             (Outcome::Declined(kind), Some(p)) => kind == p,
             _ => false,
         };

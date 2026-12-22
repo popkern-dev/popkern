@@ -30,12 +30,20 @@ const STEP: f64 = 0.01;
 const STEPS: usize = 5;
 
 /// Worst vertex error over the exact rise for a pass. Measured
-/// 2026-10-12: piano_hinge 6.6e-8 at every CG tolerance from 1e-8 to
-/// 1e-12 (so not the solver), every other part below 1e-8. Before the
+/// 2026-10-12: every part but piano_hinge (`HINGE`) below 1e-8. Before the
 /// steps were solved as increments (PH-100) the tolerance applied to
 /// the 20 °C level, and hinged_box's 5e-4 K rise read 5.8e-7 at 1e-12
 /// and 3.6e-3 at 1e-8.
 const EXACT: f64 = 1e-7;
+
+/// [`EXACT`] for piano_hinge, whose 2 mm pin is 200 mm long: the ends of
+/// so slender a body carry the solve's round-off, a hundred times and
+/// more what any other part shows. It is scatter, not a bias: moving the
+/// mesh's vertices at random by 1e-15 to 1e-5 mm (24 meshes, 2026-12-21)
+/// reads 7.6e-8 to 4.9e-7 with no trend in the size of the move, always
+/// at the pin's ends, the median vertex at 1e-12. The 6.6e-8 this gate
+/// was first set by was one sample of it (PK-1457).
+const HINGE: f64 = 1e-6;
 
 /// |stored − P·t| over P·t for a pass. Measured: piano_hinge 1.9e-9,
 /// every other part below 1e-11. The source is spread by mesh volume
@@ -156,7 +164,10 @@ fn an_insulated_part_heats_uniformly_at_its_capacity_on_every_gallery_part() {
     for ((name, _), got) in parts.iter().zip(&outcomes) {
         let pinned = PINNED.iter().find(|(n, _)| n == name).map(|(_, k)| *k);
         let ok = match (got, pinned) {
-            (Outcome::Solved { vertex, stored }, None) => *vertex <= EXACT && *stored <= STORED,
+            (Outcome::Solved { vertex, stored }, None) => {
+                let exact = if name == "piano_hinge" { HINGE } else { EXACT };
+                *vertex <= exact && *stored <= STORED
+            }
             (Outcome::Declined(kind), Some(p)) => kind == p,
             _ => false,
         };

@@ -107,10 +107,15 @@ const DT1_CELLS: usize = 4000;
 /// areas, faces and solids), with the same cells, dofs and iterations
 /// (3,165 / 11,808 / 11, 3,333 / 12,132 / 8; l_bracket 1,155 / 5,040 /
 /// 15).
+/// All three re-pinned 2026-12-21 when the adapter came to mesh the
+/// metre body and convert the mesh, the mesher's interior rows to lie on
+/// the face's exact chart, and the stability ratio to floor a direction
+/// no cell weighs (the same cells, dofs and iterations; wasm reproduced
+/// all three).
 const PINNED: [(&str, u64); 3] = [
-    ("block_two_bores", 0xde82_9df0_2fca_9375),
-    ("block_dimple", 0xbf91_e789_489d_3f92),
-    ("l_bracket", 0xe447_353f_9b29_1b27),
+    ("block_two_bores", 0xb071_8ad3_4ff8_3916),
+    ("block_dimple", 0x65b1_1197_aa45_0442),
+    ("l_bracket", 0xa749_4ad4_ccc8_9f23),
 ];
 
 #[test]

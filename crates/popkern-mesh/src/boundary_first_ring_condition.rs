@@ -1,41 +1,70 @@
 //! Boundary-ring UV conditioning for the Delaunay incircle test
 //! (extracted from `boundary_first.rs` under the structural line
-//! budget): collinear-run inward nudge and deterministic cocircular
+//! budget): collinear-run outward nudge and deterministic cocircular
 //! micro-jitter. Both perturb UV only — 3D positions stay canonical,
 //! so shared-edge closure is unaffected — and only for the
 //! triangulation: the served vertices take back their exact UV
 //! (`restore_exact_uv`).
+//!
+//! Every step is a fraction of the ring along its own axis
+//! (`axis_steps`): a chart's axes may differ in kind (a cylinder's are an
+//! angle and a length), and interior rows are built between the
+//! conditioned rims, so a step taken from the other axis is a length of
+//! the mesher's own.
 
 use super::BoundaryRing;
 use popkern_math::PortableMath;
 
-/// Nudge strictly-collinear boundary points INWARD by an invisible
+/// The conditioning's step, as a fraction of a ring's longest segment.
+const CONDITIONING: f64 = 1.0e-7;
+
+/// The longest segment of `rings` along each axis of the chart. Rings
+/// with no extent along an axis take the other's.
+fn axis_steps(rings: &[BoundaryRing]) -> (f64, f64) {
+    let mut step = (0.0_f64, 0.0_f64);
+    for ring in rings {
+        let n = ring.uv.len();
+        for i in 0..n {
+            let (a, b) = (ring.uv[i], ring.uv[(i + 1) % n]);
+            step.0 = step.0.max((a.0 - b.0).abs());
+            step.1 = step.1.max((a.1 - b.1).abs());
+        }
+    }
+    let longest = step.0.max(step.1);
+    let own = |s: f64| match (s > 0.0, longest > 0.0) {
+        (true, _) => s,
+        (false, true) => longest,
+        (false, false) => 1.0,
+    };
+    (own(step.0), own(step.1))
+}
+
+/// Nudge strictly-collinear boundary points OUTWARD by an invisible
 /// epsilon in UV. Collinear boundary runs (straight edges sampled at
 /// several stations) sit exactly on one line in UV; Bowyer–Watson
 /// then connects the run's endpoints directly and the interior
 /// stations never join the hull — the coverage check would reject
-/// the whole face.
+/// the whole face. Bowed out, every station is on the hull.
 fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
     for ring in rings.iter_mut() {
         let n = ring.uv.len();
         if n < 3 {
             continue;
         }
-        let mut scale = 0.0_f64;
-        for i in 0..n {
-            let a = ring.uv[i];
-            let b = ring.uv[(i + 1) % n];
-            scale = scale.max((a.0 - b.0).abs().max((a.1 - b.1).abs()));
-        }
-        let eps = scale.max(1e-9) * 1.0e-7;
+        let step = axis_steps(std::slice::from_ref(ring));
+        let eps = CONDITIONING;
+        let orig: Vec<(f64, f64)> = ring
+            .uv
+            .iter()
+            .map(|p| (p.0 / step.0, p.1 / step.1))
+            .collect();
         let mut area2 = 0.0;
         for i in 0..n {
-            let (x1, y1) = ring.uv[i];
-            let (x2, y2) = ring.uv[(i + 1) % n];
+            let (x1, y1) = orig[i];
+            let (x2, y2) = orig[(i + 1) % n];
             area2 += x1 * y2 - x2 * y1;
         }
-        let inward = if area2 > 0.0 { 1.0 } else { -1.0 };
-        let orig: Vec<(f64, f64)> = ring.uv.clone();
+        let turn = if area2 > 0.0 { 1.0 } else { -1.0 };
         for i in 0..n {
             let p = orig[i];
             let q = orig[(i + n - 1) % n];
@@ -45,9 +74,10 @@ fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
                 .sqrt()
                 .max(1e-300);
             if (cross / span).abs() < eps {
-                // Left normal of q→r is inward for CCW rings.
+                // The right normal of q→r is outward for CCW rings.
                 let (dx, dy) = ((r.0 - q.0) / span, (r.1 - q.1) / span);
-                ring.uv[i] = (p.0 - -(dy * eps * inward), p.1 + -(dx * eps * inward));
+                ring.uv[i].0 += dy * eps * turn * step.0;
+                ring.uv[i].1 -= dx * eps * turn * step.1;
             }
         }
     }
@@ -61,16 +91,7 @@ fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
 /// Delaunay. The jitter is orders of magnitude below any chord
 /// tolerance.
 fn jitter_cocircular(rings: &mut [BoundaryRing]) {
-    let mut scale = 0.0_f64;
-    for ring in rings.iter() {
-        let n = ring.uv.len();
-        for i in 0..n {
-            let a = ring.uv[i];
-            let b = ring.uv[(i + 1) % n];
-            scale = scale.max((a.0 - b.0).abs().max((a.1 - b.1).abs()));
-        }
-    }
-    let eps = scale.max(1e-9) * 1.0e-7;
+    let step = axis_steps(rings);
     let mut k = 0u64;
     for ring in rings.iter_mut() {
         for uv in &mut ring.uv {
@@ -79,8 +100,8 @@ fn jitter_cocircular(rings: &mut [BoundaryRing]) {
                 .wrapping_mul(6364136223846793005)
                 .wrapping_add(1442695040888963407);
             let angle = (k >> 11) as f64 / (1u64 << 53) as f64 * std::f64::consts::TAU;
-            uv.0 += eps * angle.pcos();
-            uv.1 += eps * angle.psin();
+            uv.0 += CONDITIONING * step.0 * angle.pcos();
+            uv.1 += CONDITIONING * step.1 * angle.psin();
         }
     }
 }
@@ -146,3 +167,7 @@ fn resnap_shared_points(rings: &mut [BoundaryRing], groups: &[Vec<(usize, usize)
         }
     }
 }
+
+#[cfg(test)]
+#[path = "boundary_first_ring_condition_tests.rs"]
+mod tests;
