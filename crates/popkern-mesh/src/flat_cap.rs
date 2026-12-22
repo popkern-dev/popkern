@@ -4,8 +4,10 @@
 use popkern_core::geometry::Point3;
 
 /// A facet is a flat cap when its height over its longest edge is under
-/// this share of it.
-const FLAT_CAP: f64 = 1.0 / 32.0;
+/// this share of it. A side's bisection halves the height, so a facet
+/// reaches it in a few; at a thirty-second the caps beside a blunt
+/// corner's strips went unrefined and shaded 1.05 times over their bar.
+const FLAT_CAP: f64 = 1.0 / 256.0;
 
 /// The base (as an index `k`, the edge `t[k]`–`t[k + 1]`) of a flat cap:
 /// a facet whose apex stands almost on its longest edge, between its
@@ -42,7 +44,7 @@ mod tests {
     #[test]
     fn a_cap_names_its_base_and_a_needle_or_a_compact_facet_none() {
         for size in [1e-6, 1.0, 1e3] {
-            let cap = [(0.0, 0.0), (0.66, 0.01), (1.0, 0.0)].map(|(x, y)| at(size * x, size * y));
+            let cap = [(0.0, 0.0), (0.66, 0.003), (1.0, 0.0)].map(|(x, y)| at(size * x, size * y));
             assert_eq!(flat_cap_base(cap), Some(2));
             assert_eq!(flat_cap_base([cap[1], cap[2], cap[0]]), Some(1));
             // Its side halved: the far child is a cap of half the height
@@ -50,9 +52,11 @@ mod tests {
             let mid = cap[0] + (cap[1] - cap[0]) * 0.5;
             assert_eq!(flat_cap_base([cap[0], mid, cap[2]]), Some(2));
             // A needle (a short edge) and a compact facet.
-            let needle = [(0.0, 0.0), (1.0, 0.0), (1.0, 0.01)].map(|(x, y)| at(size * x, size * y));
+            let needle =
+                [(0.0, 0.0), (1.0, 0.0), (1.0, 0.003)].map(|(x, y)| at(size * x, size * y));
             assert_eq!(flat_cap_base(needle), None);
-            let compact = [(0.0, 0.0), (1.0, 0.0), (0.5, 0.1)].map(|(x, y)| at(size * x, size * y));
+            let compact =
+                [(0.0, 0.0), (1.0, 0.0), (0.5, 0.01)].map(|(x, y)| at(size * x, size * y));
             assert_eq!(flat_cap_base(compact), None);
         }
         assert_eq!(flat_cap_base([at(0.0, 0.0); 3]), None);

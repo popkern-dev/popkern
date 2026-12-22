@@ -238,13 +238,12 @@ fn the_observer_sees_each_update_and_can_stop_the_solve() {
 
 /// A 50 × 16 × 36 mm block starting 3 mm along x, with a bore along x on
 /// grid lines (y = 0, z = 18): held in metres, the bore's rims read back
-/// in millimetres an ulp off the end faces' grid planes, and the solver's
-/// clipping reads the block short on the first grid (PK-963; most blocks
-/// set off the origin do, one starting at x = 0 does not). The design
-/// (all of it, one update: the fallback is under test, not the optimiser)
-/// serves on the shifted grid and says so.
+/// in millimetres an ulp off the end faces' grid planes. The solver's
+/// clipping once lost those facets' pieces and read the block short, and
+/// the design was solved on a shifted grid instead (PK-963). It serves on
+/// the first grid, its wall exactly on its plane.
 #[test]
-fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
+fn a_design_space_an_ulp_off_the_grid_is_solved_on_it() {
     use popkern_core::geometry::Transform3;
     const X0: f64 = 3.0;
     let corners: Vec<Point3> = [X0, X0 + 50.0]
@@ -298,18 +297,8 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
     let (result, _) = generate(&space, &request, &mut |_| ControlFlow::Continue(()))
         .unwrap_or_else(|e| panic!("{} {e}", e.kind()));
     result.brep.validate().unwrap_or_else(|e| panic!("{e}"));
-    assert!(
-        result
-            .report
-            .warnings
-            .iter()
-            .any(|w| w.starts_with("AnalysisGridShifted")),
-        "{:?}",
-        result.report.warnings
-    );
     // The wall's main patch (the face that keeps the wall's name) stays
-    // on its plane within the shift, a thousandth of a 2 mm cell; patches
-    // beside the bore follow its cut cells' fill on either grid.
+    // on its plane; patches beside the bore follow its cut cells' fill.
     let area = |f| {
         let p = result.brep.face_outer_loop_positions(f);
         let mut n = [0.0f64; 3];
@@ -336,7 +325,7 @@ fn a_design_space_that_reads_short_on_the_grid_is_solved_on_a_shifted_one() {
         .iter()
         .map(|p| (p.x / MM - X0).abs())
         .fold(0.0f64, f64::max);
-    assert!(worst < 0.005, "the wall moved {worst} mm");
+    assert!(worst < 1e-9, "the wall moved {worst} mm");
 }
 
 fn mesh_volume(mesh: &DisplayMesh) -> f64 {

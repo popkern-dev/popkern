@@ -196,10 +196,8 @@ fn bored_block(half: f64, r: f64, length: f64, segments: usize) -> SolidMesh {
 /// clipped vertex on the plane, and the half-open tie rule gives them to
 /// the next cell, which clipped the triangle whole against that plane
 /// first and holds only a sliver: a third of their area is lost and the
-/// rasterised volume reads low. Ignored until the clipping is
-/// order-independent under rounding.
+/// rasterised volume reads low.
 #[test]
-#[ignore = "known gap: PK-963 facets an ulp off a grid plane lose pieces to the tie rule"]
 fn a_facet_one_ulp_off_a_grid_plane_keeps_every_piece() {
     let mut mesh = bored_block(4.0, 1.5, 10.0, 48);
     let below = f64::from_bits(10.0f64.to_bits() - 1);
@@ -247,4 +245,41 @@ fn a_facet_an_ulp_off_a_grid_plane_is_counted_once() {
             );
         }
     }
+}
+
+/// The same over drawn blocks (PK-963's space): the bore, the cell and
+/// the height drawn, every vertex on either end face up to three ulps
+/// off its grid plane. Each rasterised volume is the mesh's own.
+#[test]
+fn facets_ulps_off_their_grid_planes_keep_every_piece() {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut draw = |n: u64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state % n
+    };
+    let mut worst = 0.0f64;
+    for case in 0..40 {
+        let cell = [0.5, 1.0, 2.0][draw(3) as usize];
+        let height = 2.0 * (1 + draw(6)) as f64;
+        let radius = 0.5 + 0.125 * draw(24) as f64;
+        let mut mesh = bored_block(4.0, radius, height, 12 + 4 * draw(10) as usize);
+        for v in &mut mesh.vertices {
+            let ulps = draw(7) as i64 - 3;
+            if v[2] > 0.0 {
+                v[2] = f64::from_bits(v[2].to_bits().wrapping_add_signed(ulps));
+            } else {
+                v[2] = ulps as f64 * f64::EPSILON * height;
+            }
+        }
+        let exact = mesh.enclosed_volume();
+        let grid = Grid::covering([-6.0, -6.0, -2.0], [6.0, 6.0, height + 2.0], cell)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let clipped = clip_solid(&grid, &mesh).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let m = crate::moments::rasterise_solid(&grid, mesh.id, &clipped, 3)
+            .unwrap_or_else(|e| panic!("{case}: {e}"));
+        worst = worst.max(((m.volume - exact) / exact).abs());
+    }
+    assert!(worst < 1e-12, "rasterised volume off by {worst:e}");
 }

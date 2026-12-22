@@ -12,6 +12,12 @@ use super::*;
 use crate::TessellationOptions;
 use crate::mesh::{FaceMesh, MeshVertex};
 
+/// A ring point seen from a segment's nearer end at under this angle
+/// (radians) hugs it: the segment is split at the point's foot, not its
+/// middle. Read as a share of the segment's whole length, a point beside
+/// the end split it a millionth from there, over and over.
+const HUGGING: f64 = 1e-3;
+
 /// Mesh a face from its charted `rings` (ring 0 the outer boundary).
 pub(super) fn mesh_rings(
     (face_handle, surface, orientation): (FaceHandle, &SurfaceGeometry, bool),
@@ -383,14 +389,16 @@ pub(super) fn mesh_rings(
                 // canonical span at the T-point's own projection
                 // parameter, so both incident faces gain a sample AT
                 // the point and the sub-segments become coverable.
+                // So can a CUSP, an edge leaving the segment's
+                // end along its tangent (a fillet's arc off its
+                // straight edge): halving both repeats the shape at half
+                // the size, and only the foot split pairs their samples.
                 // Genuine encroachers (off-segment) keep the
                 // Ruppert-style midpoint split.
                 let (ea, f_lo, f_hi) = sources[a];
                 let seg_len = ((pb.0 - pa.0).powi(2) + (pb.1 - pa.1).powi(2)).sqrt();
                 let conforming = nearest
-                    .filter(|(_, d, t)| {
-                        *d < (1e-6 * seg_len).max(1e-9) && *t > 1e-6 && *t < 1.0 - 1e-6
-                    })
+                    .filter(|(_, d, t)| *d < HUGGING * seg_len * t.min(1.0 - t))
                     .map(|(_, _, t)| t);
                 let f = match conforming {
                     Some(t) => f_lo + (f_hi - f_lo) * t,

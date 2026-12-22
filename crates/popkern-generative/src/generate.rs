@@ -11,13 +11,13 @@
 
 use std::ops::ControlFlow;
 
+use popkern_analysis::AnalysisError;
 use popkern_analysis::model::{FaceId, Provenance};
 use popkern_analysis::report::Warning;
 use popkern_analysis::setup::StructuralSetup;
 use popkern_analysis::structural::from_setup::solve_generative_setup_observed;
 use popkern_analysis::structural::generative::body::design_model;
 use popkern_analysis::structural::generative::{Design, Progress};
-use popkern_analysis::{AnalysisError, Degeneracy};
 use popkern_analysis_brep::{
     FeatureTolerances, MM_PER_KERNEL_UNIT, NamedModel, Resolution, analysis_tessellation,
     model_from_breps_named, resolve_faces,
@@ -27,13 +27,6 @@ use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::facet::{FacetError, FacetOptions, FacetStats, facet};
 pub use crate::request::{GenerativeRequest, LoadGroup, SupportGroup};
-
-/// The grid's shift against the design space, in cells, for the
-/// fallback solve: far beyond the ulps PK-963 needs (a face an ulp off a
-/// plane), small enough that a face on a cell face stays within a
-/// thousandth of a cell (2 µm at 1.25 mm cells; a shift of a third of a
-/// cell left the bracket's mounting face up to half a cell off).
-const GRID_SHIFT: [f64; 3] = [1.37e-3, 1.13e-3, 1.71e-3];
 
 /// Why a generative design declined.
 #[derive(Debug, thiserror::Error)]
@@ -200,27 +193,7 @@ pub(crate) fn solve(
     let mut recorder = crate::history::Recorder::default();
     let mut recording = recorder.observing(observer);
     let observer = &mut recording;
-    // A design space whose facets sit an ulp off grid planes (round
-    // coordinates a boolean left a hair off) reads short in the solver's
-    // clipping and declines VolumeMismatch (PK-963). Recorded fallback:
-    // the same solve on a grid shifted a thousandth of a cell. The first
-    // grid stays the default: a part's faces on cell faces come out
-    // exact there, within the shift on the shifted one.
-    let (design, shifted) =
-        match solve_generative_setup_observed(model, &prepared.setup, faces, observer) {
-            Err(AnalysisError::DegenerateGeometry {
-                detail: Degeneracy::VolumeMismatch,
-                ..
-            }) => {
-                let mut setup = prepared.setup.clone();
-                let filter = setup.generative.as_ref().map_or(0.0, |g| g.filter_mm);
-                let h = setup.options.target_cell_size.unwrap_or(filter / 3.0);
-                setup.options.grid_shift = GRID_SHIFT.map(|f| f * h);
-                let (design, _) = solve_generative_setup_observed(model, &setup, faces, observer)?;
-                (design, Some(GRID_SHIFT))
-            }
-            other => (other?.0, None),
-        };
+    let (design, _) = solve_generative_setup_observed(model, &prepared.setup, faces, observer)?;
     drop(recording);
     let history = recorder.finish(&design, model);
     let closing = crate::surface::body_surface(&design);
@@ -299,11 +272,6 @@ pub(crate) fn solve(
             .iter()
             .filter(|w| !matches!(w, Warning::FaceIdReference { .. }))
             .map(|w| format!("{w:?}"))
-            .chain(shifted.map(|s| {
-                format!(
-                    "AnalysisGridShifted {{ cells: {s:?}, reason: \"the design space read short on the first grid (VolumeMismatch, PK-963)\" }}"
-                )
-            }))
             .collect(),
         facet: faceted.stats,
         pieces: pieces.kept,

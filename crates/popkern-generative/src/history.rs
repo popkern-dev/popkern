@@ -109,8 +109,7 @@ impl Recorder {
     }
 
     fn see(&mut self, p: &Progress<'_>) {
-        // A solve starting over (the shifted-grid fallback) starts the
-        // record over.
+        // A solve starting over starts the record over.
         if p.count <= 1 {
             self.seen.clear();
             self.next = 1;
