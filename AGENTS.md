@@ -410,7 +410,9 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   sheet − solid, solid − sheet (pieces) and the union's appendage on
   the cell complex (`sheet/complex_route.rs`, sheets as laminae:
   `partition/lamina_part.rs`), falling back to the planar split or
-  imprint-and-trim path with a `PartitionFallback sheet` shadow line;
+  imprint-and-trim path with a `PartitionFallback sheet` shadow line (a
+  cut flat by a sheet only nearly flat is a `SheetFlattened` record, with
+  how far off its plane the sheet lay);
   `boolean()` still declines sheets. A sheet's free edge is canonical:
   a lone fin (its radial ring links null, `BRep::is_free_edge`), the
   survivor the edge's canonical half-edge with the curve run its way.
@@ -1013,6 +1015,30 @@ consumer at a time.
   behaviour) need a dated plan to become one. A fallback is allowed only as
   an explicit rung that records a shadow line when taken; a migration's
   fallback rung is removed before the migration is declared done.
+- **A fallback is a rung in a declared ladder**, or it doesn't go in.
+  `popkern_core::ladder!` declares the ways of answering one question,
+  best first, as an enum; a `Climb` runs them (`popkern_core::attempt`),
+  and every rung asked ends as served, answered, declined, beaten or
+  skipped (an attempt dropped without an outcome panics in debug builds).
+  The climb goes into the decision log when a rung before the serving one
+  declined, was beaten or was dropped; the feature's report names the
+  first choice and what served; records of a try that did not serve are
+  marked discarded. `tools/structural-tests/ladder_register.txt` lists
+  every ladder with its rungs and the tests that reach each one
+  (`structural_ladder_register`: a rung no test names fails; the pending
+  count only falls). A test reaches a later rung with
+  `attempt::with_forced_decline` (`negative-controls`), which acts on
+  every thread, so tests in one file that boolean or fillet unforced take
+  turns with it. Tries are counted by a `Budget` handed down as a
+  parameter, never a clock; spending it is a typed error
+  (`AttemptsExhausted`) no outer ladder retries. An N-body boolean's
+  pairwise fallback is limited (`PAIRWISE_LIMIT`, at least one fold of
+  its bodies).
+- **Kinds are dispatched on with a whole `match`**, never one `if` at a
+  time: `structural_kind_dispatch` counts, per crate, the places that
+  test one variant of a shared kind enum by hand (`if let`, `matches!`,
+  `==`, a wildcard arm), and the count only falls
+  (`kind_dispatch_baseline.txt`).
 - **Recurring classes get a mechanism.** After the third consumer-specific
   fix of one geometric class (a chart pole, a seam, a tangency band), stop
   and design a shared mechanism in the owning crate before the next fix.

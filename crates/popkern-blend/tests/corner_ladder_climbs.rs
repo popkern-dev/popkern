@@ -8,7 +8,7 @@ use popkern_blend::{
     BlendError, BlendResult, ContinuityLevel, CornerCapPreference, CornerConstruction,
     FilletOptions, FilletRadius, FilletSpec, fillet_edges,
 };
-use popkern_core::attempt::{AttemptLog, with_forced_decline};
+use popkern_core::attempt::{AttemptLog, AttemptOutcome, Evidence, with_forced_decline};
 use popkern_core::decision::{self, DecisionLog};
 use popkern_core::topology::BRep;
 
@@ -142,4 +142,133 @@ fn the_second_pass_serves_and_the_first_ones_records_do_not_stand() {
         Some("direct apex excluded at the corners it served badly")
     );
     assert!(log.records().iter().any(|r| r.discarded));
+}
+
+/// The fitted caps, in the order they are listed.
+const FITS: [&str; 13] = [
+    "curvature-weighted on the corners border",
+    "tangent on the corners border",
+    "corner cells on the corners border",
+    "curvature-weighted on the bridged border",
+    "tangent on the bridged border",
+    "corner cells on the bridged border",
+    "tangent on flat-bowed bridges",
+    "corner cells on flat-bowed bridges",
+    "tangent on round-bowed bridges",
+    "corner cells on round-bowed bridges",
+    "corner patches on the bridged border",
+    "corner patches on flat-bowed bridges",
+    "corner patches on round-bowed bridges",
+];
+
+/// Every other cap and fit declining but `fit`.
+fn only(fit: &str) -> &'static [(&'static str, &'static str)] {
+    let mut forced = vec![("setback cap", "KP20 cap"), ("setback cap", "rolling ball")];
+    forced.extend(
+        FITS.into_iter()
+            .filter(|f| *f != fit)
+            .map(|f| ("fitted cap", f)),
+    );
+    Vec::leak(forced)
+}
+
+/// Fillets of `radii` at a base corner of a pyramid: unlike ones crease its
+/// direct apex.
+fn base_corner(radii: [f64; 3]) -> (BRep, Vec<FilletSpec>) {
+    let body = pyramid(3, 0.8);
+    let corner = body
+        .vertices
+        .keys()
+        .find(|&v| body.half_edges.values().filter(|h| h.origin == v).count() == 3)
+        .expect("a corner of three edges");
+    let edges = body.half_edges.values().filter(|h| h.origin == corner);
+    let specs = edges
+        .zip(radii)
+        .map(|(he, r)| FilletSpec {
+            edge: he.edge,
+            radius: FilletRadius::Constant(r),
+        })
+        .collect();
+    (body, specs)
+}
+
+/// A first pass that built a body, badly, stands where the second
+/// declines.
+#[test]
+fn the_first_pass_stands_when_the_second_declines() {
+    const NO_SECOND: &[(&str, &str)] = &[(
+        "whole fillet",
+        "direct apex excluded at the corners it served badly",
+    )];
+    let (body, specs) = base_corner([0.08, 0.10, 0.12]);
+    let (result, log) = decision::record(|| {
+        with_forced_decline(NO_SECOND, || {
+            fillet_edges(&body, &specs, &Default::default(), None)
+        })
+    });
+    result.expect("the first pass serves");
+    assert_eq!(
+        served(&log, "whole fillet"),
+        Some("direct apex where promoted")
+    );
+}
+
+/// `scene`'s corner closed by `fit` alone, every other declining.
+fn fitted_alone((body, specs): &(BRep, Vec<FilletSpec>), fit: &str) {
+    let options = options(CornerConstruction::Fitted, ContinuityLevel::G2);
+    let (result, log) = decision::record(|| {
+        with_forced_decline(only(fit), || fillet_edges(body, specs, &options, None))
+    });
+    result.expect("the corner serves");
+    // A first rung that serves leaves no climb.
+    let expected = (fit != FITS[0]).then_some(fit);
+    assert_eq!(
+        served(&log, "fitted cap"),
+        expected,
+        "{:#?}",
+        log.rendered()
+    );
+}
+
+/// Each whole cap closes a square pyramid's apex.
+#[test]
+fn each_whole_fitted_cap_serves_alone() {
+    let scene = at_the_top(pyramid(4, 1.2), &[0.08]);
+    for fit in &FITS[..10] {
+        fitted_alone(&scene, fit);
+    }
+}
+
+/// The corner-patched caps are for a corner with a thin side.
+#[test]
+fn each_patched_fitted_cap_serves_alone() {
+    let scene = base_corner([0.02, 0.10, 0.20]);
+    for fit in &FITS[10..] {
+        fitted_alone(&scene, fit);
+    }
+}
+
+/// A cut corner's surfaces. The spline cap is asked first and accepted at
+/// none of the cube and pyramid corners tried (3 to 8 sides, two radii),
+/// so its climb shows it declining; the patches after it serve, and the
+/// base patch, forced to stand in, is given to the fillet's gates.
+#[test]
+fn each_surface_is_asked_for_a_cut_corner() {
+    const CUT: [(&str, &str); 2] = [
+        ("fillet corner", "direct apex"),
+        ("fillet corner", "setback caps"),
+    ];
+    const PATCHES: (&str, &str) = ("corner surface", "rational Gregory patches");
+    const NO_PATCHES: &[(&str, &str)] = &[CUT[0], CUT[1], PATCHES];
+    for (forced, rung) in [(&CUT[..], PATCHES.1), (NO_PATCHES, "base patch")] {
+        let (_, log) = corner(Scene::Apex, CornerConstruction::Auto, forced);
+        assert_eq!(served(&log, "corner surface"), Some(rung));
+        let climb = log.climbs_of("corner surface").last().expect("a climb");
+        let spline = &climb.attempts[0];
+        assert_eq!(spline.rung, "polyhedral-net spline");
+        assert!(matches!(
+            spline.outcome,
+            AttemptOutcome::Declined(Evidence::Reason(_))
+        ));
+    }
 }

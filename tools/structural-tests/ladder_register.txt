@@ -3,7 +3,9 @@
 # Every place the kernel tries a weaker way after a stronger one is a
 # ladder and has a block here. `structural_ladder_register` checks:
 #   declared  a `popkern_core::ladder!` enum: `rungs` names the enum and
-#             its file, `names` its rungs in order as reports name them;
+#             its file, `names` its rungs in order as reports name them,
+#             `tests` the test files that between them name the ladder and
+#             every rung, asserting the climb a scene leaves for each;
 #   pending   still control flow: `file` is where it is, `task` who
 #             declares it, `sites` the fallback lines it writes outside a
 #             climb, if any. Their number only falls (`PENDING` in the
@@ -19,78 +21,98 @@
 [tapped hole cut]
 rungs: TapCutRung crates/popkern-fastener/src/tap_tool.rs
 names: one-tool tap cut; sequential bore, thread and chamfer cuts
+tests: crates/popkern-fastener/src/tap_tool_tests.rs
 
 [imprint]
 rungs: ImprintRung crates/popkern-bool/src/ops/imprint.rs
 names: partition imprint; split along the intersection curves
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [boolean route]
 rungs: RouteRung crates/popkern-bool/src/operation_sense_rescue.rs
 names: boolean pipeline; touching operands side by side
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [operand senses]
 rungs: SenseRung crates/popkern-bool/src/operation_sense_rescue.rs
 names: as given; inward operand reversed
+tests: crates/popkern-bool/tests/ladder_climbs.rs;
+  crates/popkern-bool/src/operation_sense_tests.rs
 
 [boolean extent]
 rungs: ExtentRung crates/popkern-bool/src/operation_select.rs
 names: near faces, far holes carried; near faces; whole bodies
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [boolean selection]
 rungs: SelectionRung crates/popkern-bool/src/complex/serve.rs
 names: cell complex; cell complex, split into bodies; cellular classifier
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [vertex identity]
 rungs: IdentityRung crates/popkern-bool/src/cellular/vertex_identity.rs
 names: vertex table; graph identity
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [N-body boolean]
 rungs: NaryRung crates/popkern-bool/src/partition/nary.rs
 names: partition; pairwise booleans
+tests: crates/popkern-bool/src/partition/nary_tests.rs
 
 [sheet boolean]
 rungs: SheetRung crates/popkern-bool/src/sheet/ladder.rs
 names: cell complex; split along the sheet's plane; split along the plane nearest a nearly flat sheet; imprint and trim
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [general glue]
 rungs: GlueRung crates/popkern-bool/src/general.rs
 names: glue at the found touches; glue where a search finds touches
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [perturbation]
 rungs: PerturbationRung crates/popkern-bool/src/perturbation.rs
 names: unperturbed boolean; perturbed retry
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [face walk]
 rungs: FaceWalkRung crates/popkern-bool/src/merge/walk/face_loops.rs
 names: chart walk; 3D-Newell walk
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [face walk extent]
 rungs: FaceExtentRung crates/popkern-bool/src/merge/walk/identity_peel.rs
 names: far holes peeled; whole face
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [fragment verdict]
 rungs: VerdictRung crates/popkern-bool/src/cellular/classify_fragments.rs
 names: seed and flip parity; one ray per fragment
+tests: crates/popkern-bool/tests/ladder_climbs.rs
 
 [whole fillet]
 rungs: FilletRung crates/popkern-blend/src/fillet_serving_retry.rs
 names: direct apex where promoted; direct apex excluded at the corners it served badly
+tests: crates/popkern-blend/tests/corner_ladder_climbs.rs
 
 [fillet corner]
 rungs: CornerRung crates/popkern-blend/src/construct/corner_ladders.rs
 names: direct apex; setback caps; corner cut and covered; mitre
+tests: crates/popkern-blend/tests/corner_ladder_climbs.rs
 
 [setback cap]
 rungs: CapRung crates/popkern-blend/src/construct/corner_ladders.rs
 names: KP20 cap; rolling ball; fitted cap
+tests: crates/popkern-blend/tests/corner_ladder_climbs.rs
 
 [fitted cap]
 rungs: FitRung crates/popkern-blend/src/construct/corner_ladders.rs
 names: curvature-weighted on the corners border; tangent on the corners border; corner cells on the corners border; curvature-weighted on the bridged border; tangent on the bridged border; corner cells on the bridged border; tangent on flat-bowed bridges; corner cells on flat-bowed bridges; tangent on round-bowed bridges; corner cells on round-bowed bridges; corner patches on the bridged border; corner patches on flat-bowed bridges; corner patches on round-bowed bridges
+tests: crates/popkern-blend/tests/corner_ladder_climbs.rs
 
 [corner surface]
 rungs: SurfaceRung crates/popkern-blend/src/construct/corner_ladders.rs
 names: polyhedral-net spline; rational Gregory patches; base patch
+tests: crates/popkern-blend/tests/corner_ladder_climbs.rs
 
 [direct apex builders]
 pending: crates/popkern-blend/src/construct/direct_apex_dispatch.rs

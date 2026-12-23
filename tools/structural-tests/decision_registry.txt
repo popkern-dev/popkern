@@ -8,7 +8,8 @@
 #             written by library code (an unrecorded fallback is a second
 #             authority) and is a catalogued site of kind `FellBack`
 #             (checked by each catalogue's tests); `none` when there is
-#             none;
+#             none. The ladder each belongs to, and its order, is in
+#             ladder_register.txt;
 #   declines  site names of the recorded declines where the decision's
 #             authority refuses (no weaker path is taken): written by
 #             library code, catalogued as `Declined`; optional;
