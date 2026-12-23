@@ -11,10 +11,9 @@
 //! ```no_run
 //! # use popkern_part::prelude::*;
 //! # use popkern_part::fastener::{ThreadSpec, HexBolt, HexNut};
-//! # use popkern_core::tolerance::Tolerance;
 //! let spec = ThreadSpec::parse("M6")?;              // ISO coarse: 6.0 × 1.0
-//! let bolt = HexBolt::new(spec.clone(), 20.0).build(Tolerance::default())?;
-//! let nut = HexNut::new(spec).clearance(0.2).build(Tolerance::default())?;
+//! let bolt = HexBolt::new(spec.clone(), 20.0).build()?;
+//! let nut = HexNut::new(spec).clearance(0.2).build()?;
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!

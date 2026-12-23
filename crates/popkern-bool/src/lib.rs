@@ -16,13 +16,12 @@
 //! 4. **Select** — choose which fragments belong to the result.
 //! 5. **Merge** — stitch fragments into a valid closed solid.
 //!
-//! # Example (placeholder — not yet implemented)
+//! # Example
 //!
 //! ```rust,ignore
 //! use popkern_bool::{BoolOperation, boolean};
-//! use popkern_core::tolerance::Tolerance;
 //!
-//! let result = boolean(BoolOperation::Union, solid_a, solid_b, Tolerance::default())?;
+//! let result = boolean(BoolOperation::Union, solid_a, solid_b, None)?;
 //! ```
 
 pub mod adaptive_precision;
@@ -209,24 +208,23 @@ pub fn boolean(
 /// use popkern_bool::{
 ///     BoolOperation, BoolOptions, NonManifoldPolicy, boolean_bodies, boolean_with_options,
 /// };
-/// use popkern_core::{geometry::Transform3, tolerance::Tolerance, topology::BRep};
+/// use popkern_core::{geometry::Transform3, topology::BRep};
 ///
-/// let tol = Tolerance::default();
-/// let a = BRep::unit_cube(tol).unwrap();
+/// let a = BRep::unit_cube().unwrap();
 /// // A second cube touching the first along one edge only.
-/// let b = BRep::unit_cube(tol)
+/// let b = BRep::unit_cube()
 ///     .unwrap()
 ///     .transform(&Transform3::translation(1.0, 1.0, 0.0))
 ///     .unwrap();
 /// let general = BoolOptions { non_manifold: NonManifoldPolicy::General };
 /// let body =
-///     boolean_with_options(BoolOperation::Union, a.clone(), b.clone(), tol, None, &general)
+///     boolean_with_options(BoolOperation::Union, a.clone(), b.clone(), None, &general)
 ///         .unwrap();
 /// assert!(!body.contacts().is_empty());
 /// assert!(body.validate_all().is_empty());
 /// // Split, the two cubes are two bodies.
 /// let split = BoolOptions { non_manifold: NonManifoldPolicy::SplitToManifold };
-/// let bodies = boolean_bodies(BoolOperation::Union, a, b, tol, None, &split).unwrap();
+/// let bodies = boolean_bodies(BoolOperation::Union, a, b, None, &split).unwrap();
 /// assert_eq!(bodies.len(), 2);
 /// ```
 ///
@@ -281,12 +279,12 @@ pub fn concatenate_solids(a: BRep, b: BRep) -> Result<BRep, BoolError> {
 /// use popkern_core::{naming::OperationId, tolerance::Tolerance, topology::BRep};
 ///
 /// let tol = Tolerance::default();
-/// let a = BRep::unit_cube(tol).unwrap();
-/// let b = BRep::unit_cube(tol)
+/// let a = BRep::unit_cube().unwrap();
+/// let b = BRep::unit_cube()
 ///     .unwrap()
 ///     .transform(&Transform3::translation(0.5, 0.5, 0.5))
 ///     .unwrap();
-/// let mut body = nary_boolean(&[&a, &b], &SetExpr::Any, tol, &BoolOptions::default()).unwrap();
+/// let mut body = nary_boolean(&[&a, &b], &SetExpr::Any, &BoolOptions::default()).unwrap();
 /// let mut tracking = TrackingContext::new(OperationId(7));
 /// name_from_operands(&mut body, &a, &[&b], &tol, &mut tracking);
 /// assert!(body.faces.values().all(|f| f.name.is_some()));

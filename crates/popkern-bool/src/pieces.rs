@@ -25,11 +25,10 @@ pub fn piece_handles(body: &BRep) -> Vec<RegionHandle> {
 ///
 /// ```
 /// use popkern_bool::{concatenate_solids, pieces};
-/// use popkern_core::{geometry::Transform3, tolerance::Tolerance, topology::BRep};
+/// use popkern_core::{geometry::Transform3, topology::BRep};
 ///
-/// let tol = Tolerance::default();
-/// let a = BRep::unit_cube(tol).unwrap();
-/// let b = BRep::unit_cube(tol)
+/// let a = BRep::unit_cube().unwrap();
+/// let b = BRep::unit_cube()
 ///     .unwrap()
 ///     .transform(&Transform3::translation(3.0, 0.0, 0.0))
 ///     .unwrap();
