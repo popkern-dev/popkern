@@ -6,7 +6,9 @@
 //! say nothing, and comparing them read both of a rim's fins the same
 //! way (PK-1424). There the edge's convention decides (its first fin
 //! runs the stored curve from `t_start` to `t_end`, its mate back), and
-//! past two fins each fin's pcurve ([`BRep::fin_sense`]).
+//! past two fins each fin's pcurve ([`BRep::fin_sense`]). An open edge
+//! shrunk to a point (a face a draft closes to a line) has ends alike
+//! too, and the convention decides it the same way.
 
 use super::{BRep, HalfEdgeHandle};
 use crate::answer::{Answer, UndecidedReason};
@@ -18,7 +20,8 @@ impl BRep {
     /// Whether `fin` runs its edge's curve from `t_start` to `t_end`.
     /// `None` when the fin, its edge's curve or an end is missing;
     /// undecided when the curve's ends lie alike to the fin's and no
-    /// convention or pcurve tells its way.
+    /// convention or pcurve tells its way (the lone fin of a closed edge
+    /// whose first fin is gone).
     pub fn fin_along_curve(&self, fin: HalfEdgeHandle) -> Option<Answer<bool>> {
         let edge = self.half_edges.get(fin)?.edge;
         self.fin_along(fin, self.edges.get(edge)?.curve.as_ref()?)
@@ -47,11 +50,15 @@ impl BRep {
         let gap = (origin.distance_to(&last) + to_end(&first))
             - (origin.distance_to(&first) + to_end(&last));
         let known = gap.abs() > LINEAR_ROUNDING * crate::resolution::linear();
-        Some(if known {
-            Answer::Known(gap > 0.0)
-        } else {
-            Answer::Undecided(UndecidedReason::EndsAlike { gap })
-        })
+        if known {
+            return Some(Answer::Known(gap > 0.0));
+        }
+        // An edge shrunk to a point, or all but closed: its convention.
+        let first_runs_the_curve = self.fin_is_forward(fin);
+        Some(first_runs_the_curve.map_or(
+            Answer::Undecided(UndecidedReason::EndsAlike { gap }),
+            Answer::Known,
+        ))
     }
 
     /// [`BRep::fin_along`] for a caller that cannot go on without it.

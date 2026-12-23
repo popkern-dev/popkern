@@ -13,7 +13,7 @@
 //! face lying on another body's face (a coincident patch) is not
 //! decided here: it declines, and the caller falls back.
 
-use popkern_core::tolerance::Tolerance;
+use popkern_core::answer::Answer;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, Partition};
@@ -29,48 +29,48 @@ fn declined(reason: String) -> BoolError {
 
 /// Make boundary half-edge `h` its edge's canonical use, its curve run
 /// `h`'s way (the core's boundary convention, as face retirement keeps
-/// it): an open edge by which end `h` leaves, a closed edge by the
-/// direction `h`'s pcurve leaves the vertex in.
+/// it): an open edge by its ends; a closed edge by the direction `h`'s
+/// pcurve leaves the vertex in or, without one yet, by the convention the
+/// edge was assembled under: its first use, gone with the face not kept,
+/// ran the curve and `h` ran it back.
 fn run_curve_along(body: &mut BRep, h: popkern_core::topology::HalfEdgeHandle) {
-    use popkern_core::geometry::curve::CurveEval;
-    use popkern_core::geometry::surface::SurfaceEval;
     let he = &body.half_edges[h];
-    let Some(edge) = body.edges.get(he.edge) else {
-        return;
-    };
-    let Some(curve) = edge.curve.as_ref() else {
-        return;
-    };
-    let at = |t: f64| curve.geometry.point_at(t);
-    let (a, b) = (at(curve.t_start), at(curve.t_end));
-    let origin = body.vertices[he.origin].position;
-    let reversed = if a.distance_to(&b) > Tolerance::default().linear() {
-        origin.distance_to(&b) < origin.distance_to(&a)
-    } else {
-        // Closed: compare the curve's first step with the half-edge's.
-        let surface = body
-            .loops
-            .get(he.loop_)
-            .and_then(|l| body.faces.get(l.face))
-            .and_then(|f| f.surface.as_ref());
-        let (Some(pcurve), Some(surface)) = (he.pcurve.as_ref(), surface) else {
-            return;
-        };
-        let step = 1e-3;
-        let image = |t: f64| {
-            let q = pcurve.point_at(t);
-            surface.geometry.point_at(q.x, q.y)
-        };
-        let along =
-            image(pcurve.t_start + step * (pcurve.t_end - pcurve.t_start)) - image(pcurve.t_start);
-        let ahead = at(curve.t_start + step * (curve.t_end - curve.t_start)) - a;
-        along.dot(&ahead) < 0.0
-    };
     let e = he.edge;
+    let Some(edge) = body.edges.get(e).filter(|e| e.curve.is_some()) else {
+        return;
+    };
+    let along = if body.fin_end(h) != Some(he.origin) {
+        body.fin_along_curve(h).and_then(Answer::known)
+    } else {
+        closed_pcurve_along(body, h)
+    }
+    .unwrap_or(edge.half_edge == h);
     body.edges[e].half_edge = h;
-    if reversed && let Some(curve) = body.edge_mut(e).and_then(|e| e.curve.as_mut()) {
+    if !along && let Some(curve) = body.edge_mut(e).and_then(|e| e.curve.as_mut()) {
         std::mem::swap(&mut curve.t_start, &mut curve.t_end);
     }
+}
+
+/// Whether the pcurve of `h`, on a closed edge, leaves the vertex the way
+/// the edge's curve does. `None` without a pcurve or a surface.
+fn closed_pcurve_along(body: &BRep, h: popkern_core::topology::HalfEdgeHandle) -> Option<bool> {
+    use popkern_core::geometry::curve::CurveEval;
+    use popkern_core::geometry::surface::SurfaceEval;
+    let he = body.half_edges.get(h)?;
+    let curve = body.edges.get(he.edge)?.curve.as_ref()?;
+    let pcurve = he.pcurve.as_ref()?;
+    let face = body.loops.get(he.loop_)?.face;
+    let surface = &body.faces.get(face)?.surface.as_ref()?.geometry;
+    let image = |t: f64| {
+        let q = pcurve.point_at(t);
+        surface.point_at(q.x, q.y)
+    };
+    let at = |t: f64| curve.geometry.point_at(t);
+    let step = 1e-3;
+    let along =
+        image(pcurve.t_start + step * (pcurve.t_end - pcurve.t_start)) - image(pcurve.t_start);
+    let ahead = at(curve.t_start + step * (curve.t_end - curve.t_start)) - at(curve.t_start);
+    Some(along.dot(&ahead) >= 0.0)
 }
 
 /// `body`, assembled from kept faces some of whose edges no other kept
@@ -88,11 +88,12 @@ pub(super) fn open_sheet(mut body: BRep) -> Result<BRep, BoolError> {
     for &(h, _) in &open {
         body.half_edges[h].clear_mate();
     }
-    body.recompute_pcurves_where_missing()
-        .map_err(|e| BoolError::ValidationFailed(format!("sheet pcurves: {e}")))?;
+    // Before a missing pcurve is derived: it runs its half-edge's way.
     for &(h, _) in &open {
         run_curve_along(&mut body, h);
     }
+    body.recompute_pcurves_where_missing()
+        .map_err(|e| BoolError::ValidationFailed(format!("sheet pcurves: {e}")))?;
     // A sheet bounds no volume: its faces lie in the void, both sides.
     body.settle_open_shells();
     // Its edges' agreement with their trims, settled by the tolerance

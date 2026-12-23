@@ -26,11 +26,10 @@
 //! # Example
 //!
 //! ```no_run
-//! use popkern_core::tolerance::Tolerance;
 //! use popkern_core::topology::BRep;
 //! use popkern_blend::chamfer_corner_2d;
 //!
-//! let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0, Tolerance::default()).unwrap();
+//! let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
 //! let corner = sheet.vertices.keys().next().unwrap();
 //! // 0.1 × 0.1 equal chamfer.
 //! let _chamfered = chamfer_corner_2d(&sheet, corner, 0.1, 0.1).unwrap();

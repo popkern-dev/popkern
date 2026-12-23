@@ -51,13 +51,15 @@ fn an_edges_two_fins_run_opposite_ways() {
 }
 
 /// An open edge whose curve runs against its first fin is read by its
-/// ends; one whose curve's ends lie alike to the fin's is undecided, and
-/// an edge without a curve has no answer.
+/// ends; one shrunk to a point by its convention (drafted faces meeting
+/// exactly at a rib's top declined there); an edge without a curve has no
+/// answer.
 #[test]
-fn an_open_edge_is_read_by_its_ends_and_a_tie_is_undecided() {
+fn an_open_edge_is_read_by_its_ends_and_a_shrunk_one_by_convention() {
     let mut cube = BRep::unit_cube().unwrap();
     let edge: EdgeHandle = cube.edges.keys().next().unwrap();
     let first = cube.edges[edge].half_edge;
+    let mate = cube.half_edges[first].mate().unwrap();
     assert_eq!(cube.fin_along_curve(first), Some(Answer::Known(true)));
     cube.edit_edge_curve(edge, |c| {
         let c = c.as_mut().unwrap();
@@ -70,11 +72,30 @@ fn an_open_edge_is_read_by_its_ends_and_a_tie_is_undecided() {
         let c = c.as_mut().unwrap();
         c.t_end = c.t_start;
     });
-    assert!(matches!(
-        cube.fin_along_curve(first),
-        Some(Answer::Undecided(UndecidedReason::EndsAlike { .. }))
-    ));
-    assert_eq!(cube.fin_curve_window(first), None);
+    assert_eq!(cube.fin_along_curve(first), Some(Answer::Known(true)));
+    assert_eq!(cube.fin_along_curve(mate), Some(Answer::Known(false)));
     cube.set_edge_curve(edge, None);
     assert_eq!(cube.fin_along_curve(first), None);
+}
+
+/// The lone fin of a closed edge whose first fin is gone, with no pcurve
+/// to read, is undecided: not the first fin's way by default.
+#[test]
+fn an_orphaned_fin_of_a_closed_edge_is_undecided() {
+    let mut body = BRep::cylinder(1.0, 1.0).unwrap();
+    let (first, mate) = body
+        .edges
+        .values()
+        .map(|e| e.half_edge)
+        .find(|&f| body.fin_end(f) == Some(body.half_edges[f].origin))
+        .and_then(|f| Some((f, body.half_edges[f].mate()?)))
+        .expect("a rim");
+    body.half_edges[first].clear_mate();
+    body.half_edges[mate].clear_mate();
+    body.set_fin_pcurve(mate, None);
+    assert!(matches!(
+        body.fin_along_curve(mate),
+        Some(Answer::Undecided(UndecidedReason::EndsAlike { .. }))
+    ));
+    assert_eq!(body.fin_curve_window(mate), None);
 }
