@@ -7,6 +7,7 @@
 //! directions. The u-periodic chart-trim parity now decides those hits.
 
 use popkern_bool::error::PointClassification;
+use popkern_core::answer::Answer;
 use popkern_core::geometry::{Point3, PortableMath};
 
 const PREAMBLE: &str = "let m = model(#{ unit: `m` });
@@ -67,9 +68,13 @@ fn classify_grid(
             for z in Z {
                 let p = Point3::new(r * phi.pcos(), r * phi.psin(), z);
                 match popkern_bool::point_in_solid_final(&p, b, &boxes) {
-                    Ok(PointClassification::OnBoundary) | Err(_) => inconclusive += 1,
-                    Ok(c) if (c == PointClassification::Inside) == inside(r, z) => ok += 1,
-                    Ok(_) => wrong += 1,
+                    Answer::Known(PointClassification::OnBoundary) | Answer::Undecided(_) => {
+                        inconclusive += 1
+                    }
+                    Answer::Known(c) if (c == PointClassification::Inside) == inside(r, z) => {
+                        ok += 1
+                    }
+                    Answer::Known(_) => wrong += 1,
                 }
             }
         }

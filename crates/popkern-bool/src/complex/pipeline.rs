@@ -5,6 +5,7 @@
 //! carries the complex artifact, so a failure can be inspected
 //! without rerunning the boolean.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -179,8 +180,8 @@ fn classify_shell(
             input.operands[operand],
             input.boxes[operand],
         ) {
-            Ok(PointClassification::Inside) => return Some(true),
-            Ok(PointClassification::Outside) => return Some(false),
+            Answer::Known(PointClassification::Inside) => return Some(true),
+            Answer::Known(PointClassification::Outside) => return Some(false),
             _ => continue,
         }
     }

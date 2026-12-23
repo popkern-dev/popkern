@@ -423,6 +423,16 @@ pub(super) fn sites_new_to_the_shadow_file() -> Vec<BoolDecision> {
 /// and the sites new to the shadow file.
 pub(super) fn every_site() -> Vec<BoolDecision> {
     let mut all: Vec<BoolDecision> = cases().into_iter().map(|(r, _)| r).collect();
+    all.push(BoolDecision::RaysDisputed {
+        votes: RayVotes {
+            inside: 1,
+            outside: 1,
+        },
+        settled: PointClassification::Outside,
+    });
+    all.push(BoolDecision::RaysUndecided {
+        votes: RayVotes::default(),
+    });
     all.push(BoolDecision::RelationUndecided {
         operand: 0,
         probes: 1,

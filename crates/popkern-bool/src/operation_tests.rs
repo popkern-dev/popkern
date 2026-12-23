@@ -235,14 +235,13 @@ fn a_hollow_solids_void_faces_are_winding_honest_and_face_the_void() {
     let dishonest = result.validate_winding_honesty_all();
     assert!(dishonest.is_empty(), "{dishonest:?}");
     let boxes = crate::adaptive_precision::body_face_aabbs(&result);
-    let class =
-        |p: Point3| crate::adaptive_precision::robust_point_in_solid_final(&p, &result, &boxes);
+    let class = |p: Point3| crate::classify::point_in_solid_final(&p, &result, &boxes).known();
     assert_eq!(
         class(Point3::new(1.5, 1.5, 1.5)),
-        PointClassification::Outside
+        Some(PointClassification::Outside)
     );
     assert_eq!(
         class(Point3::new(0.5, 1.5, 1.5)),
-        PointClassification::Inside
+        Some(PointClassification::Inside)
     );
 }

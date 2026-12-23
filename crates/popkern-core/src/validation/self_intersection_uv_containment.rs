@@ -68,7 +68,7 @@ pub(super) fn push_distinct_uv(polygon: &mut Vec<UvPoint>, uv: UvPoint) {
 /// SelfIntersection between an A-face and a B-face 0.267 from the
 /// B-face's true boundary; 18.75% of the B-chart read as
 /// double-covered under a 48×48 sweep).
-pub(super) fn point_in_uv_loop_periodic(
+pub(in crate::validation) fn point_in_uv_loop_periodic(
     point: UvPoint,
     loop_polygon: &[UvPoint],
     tolerance: f64,

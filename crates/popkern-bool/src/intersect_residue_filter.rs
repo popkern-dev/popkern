@@ -3,10 +3,12 @@
 //! op-aware kept-flank drop, boundary/redundancy honesty gates, and
 //! the closure witness (PK-465/PK-472/PK-473).
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::topology::FaceHandle;
 
 use super::intersect::IntersectionRecord;
+use crate::error::BoolError;
 
 /// Drop trim-residue records whose flanking regions would be KEPT
 /// under `op` (PK-465). A residue's two flanks always classify
@@ -18,6 +20,11 @@ use super::intersect::IntersectionRecord;
 /// is measured at the residue midpoint against the other operand —
 /// a point on the surface extension BEYOND the other face's trim,
 /// so the ray verdict is not knife-edge.
+///
+/// # Errors
+///
+/// [`BoolError::MembershipUndecided`] where nothing says whether the other
+/// operand holds a residue's midpoint.
 pub(crate) fn drop_kept_flank_residues(
     records: &mut Vec<IntersectionRecord>,
     op: crate::BoolOperation,
@@ -26,7 +33,7 @@ pub(crate) fn drop_kept_flank_residues(
     aabbs_a: &[(FaceHandle, Aabb)],
     aabbs_b: &[(FaceHandle, Aabb)],
     tolerance: &popkern_core::tolerance::Tolerance,
-) {
+) -> Result<(), BoolError> {
     use crate::error::PointClassification;
     let trace = popkern_core::trace::trace_enabled("boolean");
     // One verdict per residue holds only between the other operand's
@@ -73,6 +80,7 @@ pub(crate) fn drop_kept_flank_residues(
             (lo, hi, pts)
         })
         .collect();
+    let mut undecided = None;
     records.retain(|r| {
         let Some(owner_is_a) = r.residue_owner_a else {
             return true;
@@ -201,19 +209,19 @@ pub(crate) fn drop_kept_flank_residues(
             crate::classify::point_in_solid_final(&mid, brep_a, aabbs_a)
         };
         let keeps = match verdict {
-            Ok(PointClassification::Inside) => match (op, owner_is_a) {
+            Answer::Known(PointClassification::Inside) => match (op, owner_is_a) {
                 (crate::BoolOperation::Subtraction, true) => false,
                 (crate::BoolOperation::Subtraction, false) => true,
                 (crate::BoolOperation::Union, _) => false,
                 (crate::BoolOperation::Intersection, _) => true,
             },
-            Ok(PointClassification::Outside) => match (op, owner_is_a) {
+            Answer::Known(PointClassification::Outside) => match (op, owner_is_a) {
                 (crate::BoolOperation::Subtraction, true) => true,
                 (crate::BoolOperation::Subtraction, false) => false,
                 (crate::BoolOperation::Union, _) => true,
                 (crate::BoolOperation::Intersection, _) => false,
             },
-            // Boundary / inconclusive: DROP the residue. A residue
+            // Boundary: DROP the residue. A residue
             // riding the other operand's boundary is the
             // flush/coincident class, whose topology the boundary
             // machinery already owns — doubling it as a slit
@@ -221,7 +229,12 @@ pub(crate) fn drop_kept_flank_residues(
             // fixture's deck residue rode the cutter wall plane and
             // its verdict came back OnBoundary). Load-bearing
             // residues sit strictly off the other operand.
-            _ => true,
+            Answer::Known(PointClassification::OnBoundary) => true,
+            // Neither to be dropped nor kept unread: declined below.
+            Answer::Undecided(reason) => {
+                undecided.get_or_insert((mid, reason));
+                return true;
+            }
         };
         if keeps && trace {
             eprintln!(
@@ -242,6 +255,10 @@ pub(crate) fn drop_kept_flank_residues(
         }
         !keeps
     });
+    if let Some((point, reason)) = undecided {
+        Answer::<()>::Undecided(reason)
+            .or_decline(|reason| BoolError::MembershipUndecided { point, reason })?;
+    }
 
     dedupe_same_face_residues(records, tolerance);
 
@@ -271,6 +288,7 @@ pub(crate) fn drop_kept_flank_residues(
             );
         }
     }
+    Ok(())
 }
 
 /// Distance from `p` to `face`'s trim boundary (outer and inner

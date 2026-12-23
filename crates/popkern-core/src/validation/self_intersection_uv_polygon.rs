@@ -10,12 +10,41 @@ use crate::topology::{BRep, LoopHandle};
 use super::self_intersection_uv_containment::{RawLoopSample, UvPoint, assemble_periodic_polygon};
 use super::self_intersection_uv_row_runs::ruled_row_polygon;
 
+/// How far a loop polygon's chords are refined about a point.
+#[derive(Debug, Clone, Copy)]
+pub(in crate::validation) struct Refine {
+    /// Chords are refined down to a quarter of this parametric band.
+    pub(in crate::validation) band: f64,
+    /// A chord is refined while the point is within this many of its own
+    /// sagittas.
+    pub(in crate::validation) reach: f64,
+}
+
 impl BRep {
     pub(in crate::validation) fn loop_uv_polygon(
         &self,
         loop_handle: LoopHandle,
         surface: &SurfaceGeometry,
         query: UvPoint,
+    ) -> Option<Vec<UvPoint>> {
+        // The classifier's parametric boundary band (`face_trim_classify_uv`).
+        let band = Tolerance::default()
+            .parametric_base()
+            .max(Tolerance::default().linear())
+            .max(1.0e-9)
+            * 10.0;
+        let refine = Refine { band, reach: 2.0 };
+        self.loop_uv_polygon_refined(loop_handle, surface, query, refine)
+    }
+
+    /// [`Self::loop_uv_polygon`], its chords refined about `query` as
+    /// `refine` says.
+    pub(in crate::validation) fn loop_uv_polygon_refined(
+        &self,
+        loop_handle: LoopHandle,
+        surface: &SurfaceGeometry,
+        query: UvPoint,
+        refine: Refine,
     ) -> Option<Vec<UvPoint>> {
         let loop_ = self.loops.get(loop_handle)?;
         let start_he = loop_.half_edge;
@@ -55,12 +84,6 @@ impl BRep {
             }
         }
         let samples_per_pcurve = SAMPLES_PER_PCURVE.max(MIN_LOOP_SAMPLES / loop_len.max(1));
-        // The classifier's parametric boundary band (`face_trim_classify_uv`).
-        let band = Tolerance::default()
-            .parametric_base()
-            .max(Tolerance::default().linear())
-            .max(1.0e-9)
-            * 10.0;
         let mut raw_samples: Vec<RawLoopSample> = Vec::new();
         let mut current = start_he;
         let walk_bound = self.half_edges.len().max(1);
@@ -71,7 +94,7 @@ impl BRep {
                     pcurve,
                     samples_per_pcurve,
                     query,
-                    band,
+                    refine,
                     crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface),
                 );
                 for (sample, t) in stations.into_iter().enumerate() {
@@ -150,8 +173,8 @@ impl BRep {
 
 /// Pcurve parameters for the loop polygon: `samples` uniform stations
 /// over `[t_start, t_end]`, plus bisection of every span whose chord
-/// passes within twice its own sagitta of `query`, until that sagitta
-/// is under a quarter of `band`. Six chords per pcurve leave a
+/// passes within `refine.reach` of its own sagittas of `query`, until
+/// that sagitta is under a quarter of `refine.band`. Six chords per pcurve leave a
 /// quarter arc's chord 0.86% of its radius inside the arc, and every
 /// point in that sliver read Outside (PK-792: half the display
 /// triangles of a rounded box's bottom face, all of them sound). The
@@ -162,7 +185,7 @@ fn query_refined_stations(
     pcurve: &crate::geometry::pcurve::Pcurve,
     samples: usize,
     query: UvPoint,
-    band: f64,
+    Refine { band, reach }: Refine,
     periods: (Option<f64>, Option<f64>),
 ) -> Vec<f64> {
     const MAX_DEPTH: u32 = 24;
@@ -188,7 +211,7 @@ fn query_refined_stations(
             0.0
         };
         let (x, y) = (q.0 - d.0 * t, q.1 - d.1 * t);
-        (x * x + y * y).sqrt() <= 2.0 * sagitta + band
+        (x * x + y * y).sqrt() <= reach * sagitta + band
     };
     let mut out = Vec::new();
     let span = pcurve.t_end - pcurve.t_start;

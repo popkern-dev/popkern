@@ -15,7 +15,7 @@ fn a_closed_sheet_encloses_one_cell() {
     let mut cube = cube_at(0.0, 0.0, 0.0);
     let solid = cube.solid_regions()[0];
     cube.kill_face_region(solid).expect("kill");
-    let made = cube.fill_enclosed_cells();
+    let made = cube.fill_enclosed_cells().unwrap();
     assert_eq!(made.len(), 1);
     assert_eq!(cube.body_kind(), BodyKind::Solid);
     let errors = cube.validate_all();
@@ -63,7 +63,7 @@ fn two_cells_share_an_internal_face() {
         }
         body.regions.remove(region);
     }
-    let made = body.fill_enclosed_cells();
+    let made = body.fill_enclosed_cells().unwrap();
     assert_eq!(made.len(), 2);
     assert_eq!(body.solid_regions().len(), 2);
     let errors = body.validate_all();
@@ -93,7 +93,7 @@ fn a_cavity_nests_inside_its_solid() {
         }
         host.regions.remove(region);
     }
-    let made = host.fill_enclosed_cells();
+    let made = host.fill_enclosed_cells().unwrap();
     assert_eq!(made.len(), 2, "a solid and the cavity's void");
     let solids = host.solid_regions();
     assert_eq!(solids.len(), 1);

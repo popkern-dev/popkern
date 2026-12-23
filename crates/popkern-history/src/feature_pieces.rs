@@ -60,13 +60,25 @@ pub(crate) fn select_pieces(
         }
         PieceRule::Containing([x, y, z]) => {
             let p = popkern_core::geometry::Point3::new(*x, *y, *z);
-            (0..count)
-                .filter(|&i| {
-                    let boxes = popkern_bool::adaptive_precision::body_face_aabbs(pieces[i]);
-                    popkern_bool::adaptive_precision::robust_point_in_solid(&p, pieces[i], &boxes)
-                        == popkern_bool::PointClassification::Inside
-                })
-                .collect()
+            let mut holding = Vec::new();
+            for (i, piece) in pieces.iter().enumerate() {
+                let boxes = popkern_bool::adaptive_precision::body_face_aabbs(piece);
+                let lies =
+                    popkern_bool::point_in_solid_final(&p, piece, &boxes).or_decline(|reason| {
+                        FeatureFailure::InvalidParameter {
+                            parameter: "rule".into(),
+                            value: format!("{rule:?}"),
+                            reason: format!(
+                                "whether piece {i} of {feature} holds the point is undecided: \
+                                 {reason}"
+                            ),
+                        }
+                    })?;
+                if lies == popkern_bool::PointClassification::Inside {
+                    holding.push(i);
+                }
+            }
+            holding
         }
         PieceRule::Largest(n) => {
             let mut by_volume: Vec<(usize, f64)> = (0..count)

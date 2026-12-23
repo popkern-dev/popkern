@@ -6,6 +6,7 @@
 //! per-fragment path, unchanged; the propagation planner decides who
 //! calls it.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 
 use super::fragment_interior::{fragment_interior_sample, planar_outward_normal};
@@ -27,13 +28,14 @@ mod ctx;
 pub(super) use ctx::ClassifyCtx;
 use ctx::classify_against;
 
+/// A fragment as read: the point it was sampled at, where that lies about
+/// the other body, and for a piece on it whether the two face one way.
+pub(super) type Reading = (Point3, Answer<PointClassification>, Option<bool>);
+
 /// Sample a representative point on `fragment` and classify it
 /// against the OTHER operand. Returns `(sample, class, cooriented)`
 /// — `cooriented` is `Some` only on the offset-pair OnBoundary path.
-pub(super) fn sample_and_classify(
-    ctx: &ClassifyCtx<'_>,
-    fragment: &Fragment,
-) -> (Point3, PointClassification, Option<bool>) {
+pub(super) fn sample_and_classify(ctx: &ClassifyCtx<'_>, fragment: &Fragment) -> Reading {
     let ClassifyCtx {
         graph,
         brep_a,
@@ -121,11 +123,7 @@ pub(super) fn sample_and_classify(
         for e in [eps_probe, probe_eps_coarse] {
             let a = classify_against(ctx, &(*p + n0 * e), own_brep_ref, own_aabbs_ref, tolerance);
             let b = classify_against(ctx, &(*p - n0 * e), own_brep_ref, own_aabbs_ref, tolerance);
-            if matches!(
-                (a, b),
-                (PointClassification::Inside, PointClassification::Outside)
-                    | (PointClassification::Outside, PointClassification::Inside)
-            ) {
+            if ctx::apart(a, b) {
                 return true;
             }
         }
@@ -209,7 +207,7 @@ pub(super) fn sample_and_classify(
             let first = classify_against(ctx, &mids[0], other.0, other.1, tolerance);
             matches!(
                 first,
-                PointClassification::Inside | PointClassification::Outside
+                Answer::Known(PointClassification::Inside | PointClassification::Outside)
             ) && mids[1..]
                 .iter()
                 .all(|p| classify_against(ctx, p, other.0, other.1, tolerance) == first)
@@ -348,7 +346,7 @@ pub(super) fn sample_and_classify(
     let class = if !needs_offset_pair {
         classify_against(ctx, &sample, other_brep, other_aabbs, tolerance)
     } else if let Some(c) = side() {
-        c
+        Answer::Known(c)
     } else {
         use popkern_core::geometry::surface::SurfaceEval;
         let own_brep = match fragment.face.operand {
@@ -404,7 +402,7 @@ pub(super) fn sample_and_classify(
                         own_aabbs,
                         tolerance,
                     );
-                    match (s_plus, s_minus) {
+                    match (s_plus.known()?, s_minus.known()?) {
                         (PointClassification::Outside, PointClassification::Inside) => Some(n_raw),
                         (PointClassification::Inside, PointClassification::Outside) => {
                             Some(n_raw * -1.0)
@@ -466,31 +464,9 @@ pub(super) fn sample_and_classify(
                         n_outward.is_some()
                     );
                 }
-                match (c_plus, c_minus) {
-                    (PointClassification::Inside, PointClassification::Inside) => {
-                        PointClassification::Inside
-                    }
-                    (PointClassification::Outside, PointClassification::Outside) => {
-                        PointClassification::Outside
-                    }
-                    (c_p, c_m) => {
-                        if n_outward.is_some() {
-                            // Other body's material on the −n side
-                            // (behind this fragment's skin) means
-                            // its outward normal ≈ +n: cooriented.
-                            cooriented = match (c_p, c_m) {
-                                (PointClassification::Outside, PointClassification::Inside) => {
-                                    Some(true)
-                                }
-                                (PointClassification::Inside, PointClassification::Outside) => {
-                                    Some(false)
-                                }
-                                _ => None,
-                            };
-                        }
-                        PointClassification::OnBoundary
-                    }
-                }
+                let (class, orientation) = ctx::pair_class(c_plus, c_minus);
+                cooriented = orientation.filter(|_| n_outward.is_some());
+                class
             }
             None => classify_against(ctx, &sample, other_brep, other_aabbs, tolerance),
         }

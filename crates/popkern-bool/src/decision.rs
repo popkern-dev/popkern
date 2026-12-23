@@ -10,9 +10,10 @@ use popkern_core::euler::EulerError;
 use popkern_core::geometry::Vec3;
 
 pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
+pub use crate::classify::RayVotes;
 pub use crate::complex_shadow::{ComplexRescueEvent, ComplexRescueOutcome, ComplexShadowEvent};
 pub use crate::error::NonManifoldContact;
-pub use crate::error::{BoolError, BoolOperation};
+pub use crate::error::{BoolError, BoolOperation, PointClassification};
 pub use crate::merge_fallback::{MergeFallbackEvent, MergeFallbackReason};
 pub use crate::operation::contact_sides::{Relation, Sides};
 pub use crate::operation::relation_probes::ProbeTally;
@@ -55,6 +56,20 @@ pub enum BoolDecision {
         outside: usize,
         /// Probes on its boundary.
         on_boundary: usize,
+    },
+    /// Rays cast from a point disagreed on whether a body holds it, or
+    /// none was conclusive: its distance from the faces or its winding
+    /// number about them decided.
+    RaysDisputed {
+        /// The rays' votes.
+        votes: RayVotes,
+        /// Where the point lies.
+        settled: PointClassification,
+    },
+    /// As `RaysDisputed`, and nothing decided: the faces do not close.
+    RaysUndecided {
+        /// The rays' votes.
+        votes: RayVotes,
     },
     /// The pipeline declined a union of bodies meeting in no curve; it
     /// was answered by where the operands touch.

@@ -40,7 +40,10 @@ fn a_ball_dimpled_across_its_seam_reads_inside_and_its_volume() {
         .collect();
     let at = popkern_bool::point_in_solid_final(&Point3::new(0.0, 0.0, 0.0), &body, &boxes);
     assert!(
-        matches!(at, Ok(popkern_bool::error::PointClassification::Inside)),
+        matches!(
+            at,
+            popkern_core::answer::Answer::Known(popkern_bool::error::PointClassification::Inside)
+        ),
         "{at:?}"
     );
     // The ball less three lenses with spheres of radius 1.2 at 10.6.

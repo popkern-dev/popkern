@@ -129,7 +129,7 @@ fn cube_holding_free_parts() -> BRep {
         .expect("acorn");
     body.make_acorn(outside, Point3::new(-1.0, 0.5, 0.5))
         .expect("acorn");
-    body.fill_enclosed_cells();
+    body.fill_enclosed_cells().unwrap();
     body
 }
 

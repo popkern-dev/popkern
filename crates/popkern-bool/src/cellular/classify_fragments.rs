@@ -5,7 +5,7 @@
 //! (`fragment_propagation`) that replaces O(fragments) rays with
 //! O(components + audits) on multi-wrap workpiece faces.
 
-use popkern_core::geometry::Point3;
+use popkern_core::answer::Answer;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 
 /// A face and its bounding box.
@@ -13,7 +13,7 @@ type FaceBox = (popkern_core::topology::FaceHandle, Aabb);
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-use crate::error::{BoolDiagnostics, BoolOperation, PointClassification};
+use crate::error::{BoolDiagnostics, BoolError, BoolOperation, PointClassification};
 use crate::merge::fragment_classify::FragmentSelection;
 use crate::merge::graph::{IntersectionGraph, Operand};
 use crate::merge::walk::Fragment;
@@ -62,12 +62,12 @@ fn selection_for(
 
 /// The opposite plain verdict (propagation flips across transversal
 /// records; only Inside/Outside ever propagate).
-fn flipped(class: PointClassification) -> PointClassification {
-    match class {
+fn flipped(class: Answer<PointClassification>) -> Answer<PointClassification> {
+    class.map(|c| match c {
         PointClassification::Inside => PointClassification::Outside,
         PointClassification::Outside => PointClassification::Inside,
         other => other,
-    }
+    })
 }
 
 /// Classify fragments using cellular logic: determine which volumetric
@@ -198,7 +198,7 @@ pub(super) fn classify_fragments_cellular(
 
     // Pass 1: sample-and-classify everything that is not deferred to
     // a component verdict (seeds and audits are NOT deferred).
-    let mut results: Vec<Option<(Point3, PointClassification, Option<bool>)>> =
+    let mut results: Vec<Option<super::fragment_classify_one::Reading>> =
         (0..n).map(|_| None).collect();
     let far = super::fragment_far::FarGate::new(
         &aabbs_a,
@@ -218,7 +218,7 @@ pub(super) fn classify_fragments_cellular(
                 graph,
                 &fragments[i].outer_loop,
             );
-            (anchor, PointClassification::Outside, None)
+            (anchor, Answer::Known(PointClassification::Outside), None)
         } else {
             super::fragment_classify_one::sample_and_classify(&ctx, &fragments[i])
         });
@@ -233,7 +233,9 @@ pub(super) fn classify_fragments_cellular(
             let seed_class = results[comp.seed].as_ref().map(|r| r.1);
             let propagatable = matches!(
                 seed_class,
-                Some(PointClassification::Inside | PointClassification::Outside)
+                Some(Answer::Known(
+                    PointClassification::Inside | PointClassification::Outside
+                ))
             );
             // Audits decide in depth order. One that is not plain
             // In/Out (its sample sits on operand B's boundary) is
@@ -256,7 +258,7 @@ pub(super) fn classify_fragments_cellular(
                         .1;
                     if matches!(
                         got,
-                        PointClassification::Inside | PointClassification::Outside
+                        Answer::Known(PointClassification::Inside | PointClassification::Outside)
                     ) {
                         decisive += 1;
                         agree = seed_class.map(|c| if par { flipped(c) } else { c }) == Some(got);
@@ -357,6 +359,15 @@ pub(super) fn classify_fragments_cellular(
             // to the per-fragment path rather than a wrong verdict.
             None => super::fragment_classify_one::sample_and_classify(&ctx, fragment),
         };
+        let class = class
+            .or_decline(|reason| BoolError::MembershipUndecided {
+                point: sample,
+                reason,
+            })
+            .map_err(|error| BoolDiagnostics {
+                error: Some(error),
+                ..BoolDiagnostics::default()
+            })?;
         let own_operand = fragment.face.operand;
         let other_aabbs: &[_] = match own_operand {
             Operand::A => &aabbs_b,

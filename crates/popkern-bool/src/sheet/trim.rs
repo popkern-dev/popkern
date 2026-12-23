@@ -5,6 +5,7 @@
 //! keeps the inside fragments, while `SolidUnionSheet` keeps the
 //! outside fragments as an open-shell appendage.
 
+use crate::error::BoolError;
 use popkern_core::topology::BRep;
 
 /// Which half of the sheet to keep when trimming against a solid.
@@ -29,12 +30,17 @@ pub(super) enum KeepSide {
 /// This is the §6.x boundary-relative classification path: instead
 /// of asking "what's the volume of the result", we ask "which
 /// pieces of the sheet survived the cut".
+///
+/// # Errors
+///
+/// [`BoolError::MembershipUndecided`] where nothing says whether the solid
+/// holds a piece.
 pub(super) fn trim_sheet(
     mut sheet: BRep,
     solid: &BRep,
     _tolerance: &popkern_core::tolerance::Tolerance,
     keep: KeepSide,
-) -> BRep {
+) -> Result<BRep, BoolError> {
     use crate::clip::face_vertex_positions;
     use crate::error::PointClassification;
     use crate::point_in_solid;
@@ -63,7 +69,12 @@ pub(super) fn trim_sheet(
         let n = positions.len() as f64;
         let centroid = popkern_core::geometry::Point3::new(cx / n, cy / n, cz / n);
         let classification =
-            point_in_solid(&centroid, solid, &solid_aabbs).unwrap_or(PointClassification::Outside);
+            point_in_solid(&centroid, solid, &solid_aabbs).or_decline(|reason| {
+                BoolError::MembershipUndecided {
+                    point: centroid,
+                    reason,
+                }
+            })?;
         let discard = match keep {
             KeepSide::Inside => matches!(classification, PointClassification::Outside),
             KeepSide::Outside => matches!(
@@ -77,5 +88,27 @@ pub(super) fn trim_sheet(
     }
 
     super::dedupe::drop_faces_and_prune(&mut sheet, &faces_to_remove);
-    sheet
+    Ok(sheet)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A sheet inside a solid whose faces do not close: undecided used to
+    /// read "on the boundary", so one side kept the sheet and the other
+    /// dropped it.
+    #[test]
+    fn a_sheet_whose_side_nothing_tells_declines() {
+        let solid = crate::classify::disputed::tests::cube_missing_a_side();
+        let sheet = BRep::sheet_quad(0.4, 0.6, 0.4, 0.6, 0.5).unwrap();
+        for keep in [KeepSide::Inside, KeepSide::Outside] {
+            let tolerance = popkern_core::tolerance::Tolerance::default();
+            let trimmed = trim_sheet(sheet.clone(), &solid, &tolerance, keep);
+            assert!(
+                matches!(trimmed, Err(BoolError::MembershipUndecided { .. })),
+                "{keep:?}: {trimmed:?}"
+            );
+        }
+    }
 }

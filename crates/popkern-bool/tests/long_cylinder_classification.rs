@@ -17,7 +17,9 @@ fn classify(p: Point3, body: &BRep) -> PointClassification {
             Aabb::from_points(&body.face_boundary_sample_points(fh, 32)).map(|a| (fh, a))
         })
         .collect();
-    point_in_solid_final(&p, body, &aabbs).expect("classifies")
+    point_in_solid_final(&p, body, &aabbs)
+        .known()
+        .expect("classifies")
 }
 
 #[test]

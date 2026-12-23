@@ -158,8 +158,8 @@ pub fn seam_hinge_component(
                 side * 0.5 * (near + far),
                 0.5 * (z0 + z1),
             );
-            let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs)
-                .is_ok_and(|c| c == popkern_bool::PointClassification::Inside);
+            let inside = popkern_bool::point_in_solid_final(&probe, body, &aabbs).known()
+                == Some(popkern_bool::PointClassification::Inside);
             if !inside {
                 return Err(HingeError::SeamWall {
                     body: if side < 0.0 { "A" } else { "B" },

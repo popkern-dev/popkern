@@ -173,3 +173,21 @@ fn only_a_wire_and_a_solid_are_accepted() {
         ));
     }
 }
+
+/// A wire inside a solid whose faces do not close: the rays' majority
+/// was served as the wire's side.
+#[test]
+fn a_wire_whose_side_nothing_tells_declines() {
+    let solid = crate::classify::disputed::tests::cube_missing_a_side();
+    let wire = polyline(&[Point3::new(0.4, 0.5, 0.5), Point3::new(0.6, 0.5, 0.5)]);
+    let part = super::wire_part(
+        &wire,
+        &solid,
+        popkern_core::tolerance::Tolerance::default(),
+        |_| true,
+    );
+    assert!(
+        matches!(part, Err(BoolError::MembershipUndecided { .. })),
+        "{part:?}"
+    );
+}

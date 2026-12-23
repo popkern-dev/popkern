@@ -23,7 +23,7 @@ fn classified(bodies: &[&BRep], p: &popkern_core::geometry::Point3) -> BodySet {
             let boxes = crate::intersect::compute_face_aabbs(b);
             matches!(
                 crate::classify::point_in_solid_final(p, b, &boxes),
-                Ok(PointClassification::Inside)
+                popkern_core::answer::Answer::Known(PointClassification::Inside)
             )
         })
         .map(|(i, _)| i)
@@ -175,8 +175,12 @@ fn agrees_on_lattice(bodies: &[&BRep], want: &dyn Fn(&BodySet) -> bool, body: &B
                     Some(false)
                 } else {
                     match crate::classify::point_in_solid_final(&p, body, &boxes) {
-                        Ok(PointClassification::Inside) => Some(true),
-                        Ok(PointClassification::Outside) => Some(false),
+                        popkern_core::answer::Answer::Known(PointClassification::Inside) => {
+                            Some(true)
+                        }
+                        popkern_core::answer::Answer::Known(PointClassification::Outside) => {
+                            Some(false)
+                        }
                         _ => None,
                     }
                 };

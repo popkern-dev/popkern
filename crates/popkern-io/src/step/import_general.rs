@@ -11,6 +11,7 @@
 //! declines, or a glued body that does not validate, keeps the pieces as
 //! separate bodies and says why.
 
+use popkern_core::answer::Answer;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -49,7 +50,7 @@ pub(crate) fn glue_pieces(brep: &mut BRep, id: u64, log: &mut DiagnosticLog) {
         }
         // A shell imported face by face glues into sheets: the cells
         // they enclose become its solids.
-        glued.fill_enclosed_cells();
+        glued.fill_enclosed_cells().map_err(|e| e.to_string())?;
         let issues = glued.validate_all();
         if issues.is_empty() {
             Ok(())
@@ -170,13 +171,24 @@ pub(crate) fn merge_touching_items(items: &[BRep], log: &mut DiagnosticLog) -> O
         let Some(q) = items[root].vertices.values().next().map(|v| v.position) else {
             continue;
         };
-        let host = (0..n).find(|&j| {
-            find(&mut group, j) != find(&mut group, root)
-                && items[j]
-                    .solid_regions()
-                    .into_iter()
-                    .any(|r| items[j].region_winding(r, q) > 0.5)
-        });
+        let mut host = None;
+        for (j, item) in items.iter().enumerate().take(n) {
+            if find(&mut group, j) == find(&mut group, root) {
+                continue;
+            }
+            match item.material_holds(q) {
+                Answer::Known(true) => {
+                    host = Some(j);
+                    break;
+                }
+                Answer::Known(false) => {}
+                Answer::Undecided(why) => log.warn(
+                    Phase::MapProduct,
+                    None,
+                    format!("whether item {j} holds item {root} is undecided ({why}): kept apart"),
+                ),
+            }
+        }
         if let Some(j) = host {
             union(&mut group, root, j);
         }
@@ -200,7 +212,7 @@ pub(crate) fn merge_touching_items(items: &[BRep], log: &mut DiagnosticLog) -> O
         }
         let glued = body.glue_coincident().map_err(|e| e.to_string());
         let outcome = glued.and_then(|glued| {
-            body.fill_enclosed_cells();
+            body.fill_enclosed_cells().map_err(|e| e.to_string())?;
             match body.validate_all().first() {
                 None => Ok(glued),
                 Some(issue) => Err(format!("merged body invalid: {issue}")),

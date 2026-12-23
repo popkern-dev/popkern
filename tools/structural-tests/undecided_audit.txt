@@ -9,7 +9,7 @@
 #   open      not audited yet.
 # The table matches the code exactly; the limits are the open and
 # fillet rows' counts and only fall.
-open_limit 398
+open_limit 395
 fillets_limit 218
 popkern-assembly/src/document_migration.rs rescale_mates number_default 1 open
 popkern-assembly/src/interference.rs check_pair bool_default 1 open
@@ -295,7 +295,6 @@ popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 o
 popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 open
 popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 open
 popkern-bool/src/classify_uv_sample.rs inner_loop_uv_contains bail 1 open
-popkern-bool/src/classify_winding.rs is_straight_edged_polyhedron bail 1 open
 popkern-bool/src/clip/chart_cell_dissolve.rs edge_dissolve_keeps_cell_resolvable bail 1 open
 popkern-bool/src/clip/chart_cell_lens.rs lens_parity number_default 1 open
 popkern-bool/src/clip/chart_cell_ring.rs ring_closes bool_default 1 open
@@ -366,7 +365,6 @@ popkern-bool/src/intersect_residue_filter.rs dedupe_same_face_residues bool_defa
 popkern-bool/src/intersect_residue_split.rs on_operand_boundary bail 1 open
 popkern-bool/src/intersect_residue_split.rs verdict option_bool 1 open
 popkern-bool/src/intersect_residue_witness.rs retire_unwitnessed_residues bool_default 1 open
-popkern-bool/src/merge/fragment_classify_overlap.rs point_in_face_plane bail 1 open
 popkern-bool/src/merge/graph_build.rs insert_operand_topology_scoped bool_default 1 open
 popkern-bool/src/merge/graph_build_closed_side.rs closed_he_runs_curve_forward option_bool 1 open
 popkern-bool/src/merge/graph_build_closed_side.rs measure_outward_sign number_default 1 open
@@ -439,7 +437,6 @@ popkern-bool/src/postprocess/spur_edge.rs is_degenerate_self_twin bail 1 open
 popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 open
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 open
 popkern-bool/src/sheet/lamina.rs opposite_planes bail 1 open
-popkern-bool/src/sheet/trim.rs trim_sheet class_default 1 open
 popkern-bool/src/split_helpers.rs is_planar_face bail 1 open
 popkern-bool/src/split_inner_loop.rs hole_contour_contains bail 1 open
 popkern-bool/src/split_inner_loop.rs point_inside_face_uv_with_density bail 1 open

@@ -3,6 +3,7 @@
 
 use crate::error::BoolOperation;
 use crate::intersect::IntersectionResult;
+use popkern_core::answer::Answer;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -90,7 +91,7 @@ pub(crate) fn coincident_containment(
                         probe.x, probe.y, probe.z
                     );
                 }
-                if !matches!(verdict, Ok(crate::error::PointClassification::Inside)) {
+                if verdict != Answer::Known(crate::error::PointClassification::Inside) {
                     return false;
                 }
             }
@@ -172,7 +173,7 @@ fn inward_probes(
                 .find(|q| {
                     matches!(
                         crate::classify::point_in_solid_final(q, body, aabbs),
-                        Ok(crate::error::PointClassification::Inside)
+                        Answer::Known(crate::error::PointClassification::Inside)
                     )
                 })
         })

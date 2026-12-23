@@ -58,12 +58,11 @@ fn declined(reason: String) -> BoolError {
 }
 
 /// Whether `p` lies inside `body`'s closed surface.
-fn encloses(body: &BRep, p: &Point3, _tolerance: &popkern_core::tolerance::Tolerance) -> bool {
+fn encloses(body: &BRep, p: &Point3) -> Result<bool, BoolError> {
     let boxes = crate::intersect::compute_face_aabbs(body);
-    matches!(
-        crate::classify::point_in_solid_final(p, body, &boxes),
-        Ok(PointClassification::Inside)
-    )
+    crate::classify::point_in_solid_final(p, body, &boxes)
+        .map(|c| c == PointClassification::Inside)
+        .or_decline(|reason| BoolError::MembershipUndecided { point: *p, reason })
 }
 
 impl Partition {
@@ -106,11 +105,7 @@ impl Partition {
             let surface = self
                 .extract(&selection, NonManifoldPolicy::SplitToManifold, false)?
                 .body;
-            let inside = encloses(
-                &surface,
-                &self.built.regions[r].interior_point,
-                &self.tolerance,
-            );
+            let inside = encloses(&surface, &self.built.regions[r].interior_point)?;
             outer.push(inside.then_some(surface));
         }
         // The outer region each inner region joins.
@@ -118,23 +113,29 @@ impl Partition {
         for r in (0..regions).filter(|&r| outer[r].is_none()) {
             let shell = self.built.region_shells[r][0];
             let q = &self.built.regions[r].interior_point;
-            let candidates: Vec<usize> = (0..regions)
-                .filter(|&o| {
-                    shell_component(self.built.region_shells[o][0]) != shell_component(shell)
-                        && outer[o]
-                            .as_ref()
-                            .is_some_and(|b| encloses(b, q, &self.tolerance))
-                })
-                .collect();
+            let mut candidates: Vec<(usize, &BRep)> = Vec::new();
+            for (o, surface) in outer.iter().enumerate() {
+                let apart =
+                    shell_component(self.built.region_shells[o][0]) != shell_component(shell);
+                if let (true, Some(b)) = (apart, surface)
+                    && encloses(b, q)?
+                {
+                    candidates.push((o, b));
+                }
+            }
             // The innermost: inside every other candidate.
-            let innermost = candidates.iter().copied().find(|&o| {
-                candidates.iter().all(|&o2| {
-                    o2 == o
-                        || outer[o2].as_ref().is_some_and(|b| {
-                            encloses(b, &self.built.regions[o].interior_point, &self.tolerance)
-                        })
-                })
-            });
+            let mut innermost = None;
+            for &(o, _) in &candidates {
+                let mut inside_all = true;
+                for &(o2, b) in &candidates {
+                    inside_all = inside_all
+                        && (o2 == o || encloses(b, &self.built.regions[o].interior_point)?);
+                }
+                if inside_all {
+                    innermost = Some(o);
+                    break;
+                }
+            }
             let Some(o) = innermost else {
                 return Err(declined(format!(
                     "shell {shell} bounds a region from inside, but no other shell encloses it"

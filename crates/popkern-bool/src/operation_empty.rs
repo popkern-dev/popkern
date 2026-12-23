@@ -7,6 +7,7 @@
 //! fragment away looks exactly like disjointness — so the certificate
 //! probes the ORIGINAL operands directly.
 
+use popkern_core::answer::Answer;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -48,7 +49,7 @@ fn verify_whole_body_containment(inner: &BRep, outer: &BRep) -> bool {
             continue;
         }
         match point_in_solid_final(probe, outer, &aabbs) {
-            Ok(PointClassification::Inside) | Ok(PointClassification::OnBoundary) => {}
+            Answer::Known(PointClassification::Inside | PointClassification::OnBoundary) => {}
             _ => return false,
         }
     }
@@ -87,8 +88,8 @@ fn verify_disjoint_interiors(a: &BRep, b: &BRep) -> bool {
                 continue;
             }
             match point_in_solid_final(probe, outer, &aabbs) {
-                Ok(PointClassification::Outside) => outside = true,
-                Ok(PointClassification::OnBoundary) => {}
+                Answer::Known(PointClassification::Outside) => outside = true,
+                Answer::Known(PointClassification::OnBoundary) => {}
                 _ => return false,
             }
         }
@@ -116,9 +117,11 @@ fn interiors_meet(a: &BRep, b: &BRep) -> bool {
     let strictly_inside = |p: &popkern_core::geometry::Point3, body: &BRep, aabbs| {
         let tol = Tolerance::default();
         !crate::postprocess::zero_thickness::on_body_boundary(p, body, aabbs, &tol)
-            && matches!(
+            // Undecided counts as inside: the claim to be verified is
+            // that no point is.
+            && !matches!(
                 point_in_solid_final(p, body, aabbs),
-                Ok(PointClassification::Inside)
+                Answer::Known(PointClassification::Outside | PointClassification::OnBoundary)
             )
     };
     for body in [a, b] {

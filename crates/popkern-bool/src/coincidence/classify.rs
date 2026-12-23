@@ -4,6 +4,7 @@
 //! normal orientation. This is critical for correct boolean results:
 //! the spec (SS3.3) prescribes different rules for each case.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{Point3, Vec3};
@@ -160,11 +161,11 @@ fn face_outward_normal(
     );
     let plus_out = matches!(
         crate::classify::point_in_solid(&probe_plus, brep, aabbs),
-        Ok(PointClassification::Outside)
+        Answer::Known(PointClassification::Outside)
     );
     let minus_out = matches!(
         crate::classify::point_in_solid(&probe_minus, brep, aabbs),
-        Ok(PointClassification::Outside)
+        Answer::Known(PointClassification::Outside)
     );
     let at = Some(sof.geometry.point_at(u_mid, v_mid));
     match (plus_out, minus_out) {

@@ -2,12 +2,13 @@
 //! windows and hole boxes the crossing count reads, computed once per
 //! face and kept across a boolean's classifications.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::error::{BoolError, PointClassification};
+use crate::error::PointClassification;
 
 /// A face's UV window for ray crossings.
 pub(crate) type UvWindow = ((f64, f64), (f64, f64));
@@ -75,7 +76,6 @@ pub(crate) fn point_in_solid_final_on(
     point: &Point3,
     rays: &RaySolid<'_>,
     tolerance: &Tolerance,
-) -> Result<PointClassification, BoolError> {
+) -> Answer<PointClassification> {
     super::point_in_solid_impl(point, rays.solid, rays.aabbs, tolerance, true, Some(rays))
-        .map(|(c, _)| c)
 }

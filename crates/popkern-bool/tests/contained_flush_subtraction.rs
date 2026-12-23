@@ -27,7 +27,9 @@ fn block(lo: (f64, f64, f64), size: f64, place: &Transform3) -> BRep {
 }
 
 fn classify(body: &BRep, p: Point3) -> PointClassification {
-    point_in_solid(&p, body, &face_bounding_boxes(body)).expect("classifies")
+    point_in_solid(&p, body, &face_bounding_boxes(body))
+        .known()
+        .expect("classifies")
 }
 
 /// The notch must be one shell with the topology of a cube missing a

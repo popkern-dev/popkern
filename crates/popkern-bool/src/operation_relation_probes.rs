@@ -17,6 +17,7 @@
 //! [`BoolError::RelationUndecided`]: reading either as "apart" served
 //! an empty intersection of a cube and its inscribed ball.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::surface::SurfaceEval;
@@ -51,14 +52,16 @@ pub struct ProbeTally {
 
 impl ProbeTally {
     /// The decided relation: Inside or Outside when the decisive probes
-    /// agree, `OnBoundary` when no probe was decisive, `None` when they
-    /// disagree.
+    /// agree, `OnBoundary` when every probe lies on the boundary, `None`
+    /// when they disagree or one was undecided and none decisive.
     pub(crate) fn verdict(&self) -> Option<PointClassification> {
         match (self.inside > 0, self.outside > 0) {
             (true, false) => Some(PointClassification::Inside),
             (false, true) => Some(PointClassification::Outside),
-            (false, false) => Some(PointClassification::OnBoundary),
-            (true, true) => None,
+            (false, false) if self.on_boundary == self.probes => {
+                Some(PointClassification::OnBoundary)
+            }
+            _ => None,
         }
     }
 
@@ -109,10 +112,12 @@ pub(crate) fn probe_relation(
             tally.on_boundary += 1;
             continue;
         }
-        match point_in_solid_final(p, outer, outer_aabbs)? {
-            PointClassification::Inside => tally.inside += 1,
-            PointClassification::Outside => tally.outside += 1,
-            PointClassification::OnBoundary => tally.on_boundary += 1,
+        match point_in_solid_final(p, outer, outer_aabbs) {
+            Answer::Known(PointClassification::Inside) => tally.inside += 1,
+            Answer::Known(PointClassification::Outside) => tally.outside += 1,
+            Answer::Known(PointClassification::OnBoundary) => tally.on_boundary += 1,
+            // A probe that says nothing: the others decide.
+            Answer::Undecided(_) => {}
         }
         if tally.inside > 0 && tally.outside > 0 {
             break;

@@ -90,8 +90,9 @@ fn six_rods_crossing_near_one_point_partition() {
                     continue;
                 }
                 let expect = rods_at.iter().any(|(inside, _)| *inside);
-                let got =
-                    crate::classify::point_in_solid_final(&at, &union, &boxes).expect("classified");
+                let got = crate::classify::point_in_solid_final(&at, &union, &boxes)
+                    .known()
+                    .expect("classified");
                 assert_eq!(
                     got == crate::error::PointClassification::Inside,
                     expect,
