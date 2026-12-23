@@ -53,6 +53,12 @@ pub(crate) enum LiftDecline {
         /// The fragment.
         fragment: usize,
     },
+    /// Which way a face coincident with a fragment's faces could not be
+    /// read at any point of the fragment's outer loop.
+    UnknownCoincidentSense {
+        /// The fragment of the coincident face.
+        fragment: usize,
+    },
 }
 
 /// A lifted complex and its correspondence with the fragments.
@@ -249,8 +255,31 @@ fn probe_votes(
     votes
 }
 
-/// Outward normals of two coincident faces agree at the fragment's
-/// first boundary node.
+/// Points of fragment `frag`'s outer loop: its nodes, then the middles of
+/// its curves (a ball's loop starts at a pole, where its chart has no
+/// normal).
+fn outer_points<'g>(
+    graph: &'g IntersectionGraph,
+    frag: &'g Fragment,
+) -> impl Iterator<Item = popkern_core::geometry::Point3> + 'g {
+    use popkern_core::geometry::curve::CurveEval;
+    let nodes = frag
+        .outer_loop
+        .iter()
+        .map(|&h| graph.nodes[graph.half_edges[h].origin].position);
+    let middles = frag.outer_loop.iter().filter_map(|&h| {
+        let he = &graph.half_edges[h];
+        let c = he
+            .curve
+            .as_ref()
+            .or(graph.half_edges[he.twin].curve.as_ref())?;
+        Some(c.geometry.point_at(0.5 * (c.t_start + c.t_end)))
+    });
+    nodes.chain(middles)
+}
+
+/// Whether the outward normals of two coincident faces agree at `at`;
+/// `None` where either has no normal.
 fn same_outward(
     operands: &[&BRep],
     senses: &[HashMap<FaceHandle, bool>],
@@ -351,10 +380,6 @@ pub(crate) fn lift_fragments(
                     operand: pi,
                     face: pref.face,
                 })?;
-        let anchor = frag
-            .outer_loop
-            .first()
-            .map(|&h| graph.nodes[graph.half_edges[h].origin].position);
         let mut owners = vec![FaceOwner {
             operand: pi,
             face: pref.face,
@@ -362,9 +387,9 @@ pub(crate) fn lift_fragments(
         }];
         for &other in &group[1..] {
             let oref = fragments[other].face;
-            let same = anchor
-                .and_then(|p| same_outward(operands, &senses, pref, oref, p))
-                .unwrap_or(true);
+            let same = outer_points(graph, frag)
+                .find_map(|p| same_outward(operands, &senses, pref, oref, p))
+                .ok_or(LiftDecline::UnknownCoincidentSense { fragment: other })?;
             owners.push(FaceOwner {
                 operand: operand_index(oref.operand),
                 face: oref.face,

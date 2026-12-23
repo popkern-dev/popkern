@@ -7,7 +7,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_core::validation::MaterialSense;
 
-use super::{material_senses, probe_votes};
+use super::{FaceRef, HashMap, Operand, material_senses, probe_votes, same_outward};
 
 /// A 10 × 10 prism `thickness` tall. `BRep::prism` folds its normals
 /// INTO the material.
@@ -56,4 +56,30 @@ fn a_plate_thinner_than_the_probe_offset_keeps_its_sense() {
         senses.values().all(|&outward| outward == want),
         "{senses:?}"
     );
+}
+
+/// Which way two coincident faces face is read where both have a normal.
+/// Asked at a ball's pole alone, where its loop starts, the reading said
+/// nothing and was taken for "the same way".
+#[test]
+fn coincident_faces_are_not_compared_at_a_pole() {
+    use popkern_core::geometry::surface::SurfaceEval as _;
+    let ball = BRep::sphere(1.0).expect("ball");
+    let face = ball.faces.keys().next().expect("face");
+    let surface = &ball.faces[face].surface.as_ref().expect("surface").geometry;
+    let (pole, middle) = (surface.point_at(0.0, 0.0), surface.point_at(0.0, 1.0));
+    let side = |operand| FaceRef { operand, face };
+    let senses = |outward| [(face, outward)].into_iter().collect::<HashMap<_, _>>();
+    let same = |b_outward, at| {
+        same_outward(
+            &[&ball, &ball],
+            &[senses(true), senses(b_outward)],
+            side(Operand::A),
+            side(Operand::B),
+            at,
+        )
+    };
+    assert_eq!(same(false, pole), None);
+    assert_eq!(same(false, middle), Some(false));
+    assert_eq!(same(true, middle), Some(true));
 }

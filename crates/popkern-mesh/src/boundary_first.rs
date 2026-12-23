@@ -456,7 +456,7 @@ fn build_ring(
                 } else {
                     None
                 },
-                &origin,
+                (&origin, brep.fin_along_curve(he).and_then(|a| a.known())),
             )?;
         let m = samples.points.len();
         let walk = (closed_edge, forward, closed_entry_forward);

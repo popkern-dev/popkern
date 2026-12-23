@@ -22,7 +22,7 @@ impl ExportContext {
         curve_3d_id: EntityId,
         edge_handle: EdgeHandle,
         surface_map: &HashMap<FaceHandle, ExportedFaceSurface>,
-        branch_shifts: &super::export_periodic_branches::PeriodicNormalization,
+        branch_shifts: &super::export_periodic_branches::BranchShifts,
     ) -> EntityId {
         let mut pcurve_ids: Vec<EntityId> = Vec::new();
         let mut face_uses = edge_face_uses(brep, edge_handle);

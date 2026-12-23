@@ -60,7 +60,15 @@ impl BoundingBox {
 const FINE_CHORD_PER_DIAGONAL: f64 = 5.0e-4;
 
 /// Tessellate the BRep with fine settings suitable for volumetric queries.
+///
+/// # Errors
+///
+/// [`MeasureError::MissingSurface`] when a face has no surface: the mesh
+/// leaves it out, and its part of a volume would count as nothing.
 pub(crate) fn tessellate_fine(brep: &BRep) -> Result<popkern_mesh::TriMesh, MeasureError> {
+    if brep.faces.values().any(|f| f.surface.is_none()) {
+        return Err(MeasureError::MissingSurface);
+    }
     let (lo, hi) = brep.vertices.values().fold(
         (
             Point3::new(f64::MAX, f64::MAX, f64::MAX),
@@ -126,6 +134,11 @@ fn to_vec3(p: Point3) -> Vec3 {
 ///
 /// A general body's volume is the sum of its solid regions'
 /// ([`crate::region_volumes`]).
+///
+/// # Errors
+///
+/// [`MeasureError::MissingSurface`] when a face has no surface: its part
+/// of the boundary is unknown, not nothing.
 pub fn body_volume(brep: &BRep) -> Result<f64, MeasureError> {
     let kind = brep.require_kind(
         "volume",

@@ -55,17 +55,17 @@ pub(in crate::boundary_first) fn pcurve_forward_along_walk(
 /// exit uv; the sample-walk direction is then DERIVED — never probed
 /// at the closure point, where every distance is knife-edge — from
 /// the pcurve-vs-curve alignment measured at 25% along:
-/// `forward = entry == along`. Open edges keep the origin-distance
-/// test; closed edges on periodic charts keep the early-image test
-/// (their ring-level unwrap absorbs closure-copy jumps — PK-449).
+/// `forward = entry == along`. A closed edge its pcurve does not tell is
+/// walked as `told` (`BRep::fin_along_curve`). Open edges keep the origin-distance
+/// test; on a periodic chart the ring-level unwrap absorbs
+/// closure-copy jumps (PK-449).
 pub(in crate::boundary_first) fn ring_walk_direction(
     pc: &popkern_core::geometry::pcurve::Pcurve,
     surface: &popkern_core::geometry::SurfaceGeometry,
     samples: &EdgeSamples,
     uv_last: Option<(f64, f64)>,
-    origin: &Point3,
+    (origin, told): (&Point3, Option<bool>),
 ) -> Option<(bool, Option<bool>, bool)> {
-    use popkern_core::geometry::surface::SurfaceEval as _;
     let closed_edge = samples
         .points
         .first()
@@ -100,14 +100,10 @@ pub(in crate::boundary_first) fn ring_walk_direction(
     let forward = if let (Some(entry_forward), Some(along)) = (closed_entry_forward, along) {
         entry_forward == along
     } else if closed_edge && samples.points.len() >= 3 {
-        along.unwrap_or_else(|| {
-            // Three samples run out and back on one chord.
-            let (pt0, pt1) = pc.parameter_range();
-            let early_uv = pc.point_at(pt0 + (pt1 - pt0) * 0.05);
-            let early = surface.point_at(early_uv.x, early_uv.y);
-            early.distance_to(&samples.points[1])
-                <= early.distance_to(&samples.points[samples.points.len() - 2])
-        })
+        // Three samples run out and back on one chord, so their order
+        // tells nothing of the pcurve's way: the fin's own (its edge's
+        // convention) stands, or the ring is not built.
+        along.or(told)?
     } else {
         samples.points.first()?.distance_to(origin) <= samples.points.last()?.distance_to(origin)
     };

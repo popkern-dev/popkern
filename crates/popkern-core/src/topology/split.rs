@@ -103,17 +103,19 @@ impl BRep {
             let pos_b = self.vertices[vertex_b].position;
 
             // `t` runs the half-edge's way (0 at `vertex_a`); the curve may
-            // be authored the other way (boolean outputs), so its direction
-            // is read off which end is nearer `vertex_a` and `t` flipped
-            // before sampling, or `split_pos` lands at the wrong end.
+            // be authored the other way (boolean outputs), and `t` is
+            // flipped before sampling, or `split_pos` lands at the wrong end.
+            let curve_aligned = curve_on_edge
+                .as_ref()
+                .is_none_or(|c| split_position::curve_runs_first_fin(self, he_ab, c));
             let (split_pos, edge_a_curve_replacement, edge_b_curve) =
                 split_position::split_position_and_propagation(
                     self,
                     &curve_on_edge,
                     he_ab,
                     he_ba,
-                    pos_a,
-                    pos_b,
+                    curve_aligned,
+                    (pos_a, pos_b),
                     t,
                 );
 
@@ -249,6 +251,7 @@ impl BRep {
                 &curve_on_edge,
                 he_ab,
                 he_ba,
+                curve_aligned,
                 &pcurve_ab,
                 &pcurve_ba,
                 edge,

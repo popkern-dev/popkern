@@ -34,21 +34,12 @@ pub(super) fn split_position_and_propagation(
     curve_on_edge: &Option<CurveOnEdge>,
     he_ab: HalfEdgeHandle,
     he_ba: HalfEdgeHandle,
-    pos_a: Point3,
-    pos_b: Point3,
+    curve_aligned: bool,
+    (pos_a, pos_b): (Point3, Point3),
     t: f64,
 ) -> (Point3, Option<CurveOnEdge>, Option<CurveOnEdge>) {
     match curve_on_edge {
         Some(curve) => {
-            // Direction decision shared with the curve-routing site in
-            // `split_edge` (they must agree). On CLOSED edges the
-            // endpoint-distance witness is vacuous — the tie used to
-            // break arbitrarily and could attach each sub-curve to the
-            // WRONG half, flipping the loop's geometric winding while
-            // the topology stayed consistent (measured: the cylinder
-            // rim split in the PK-325 arc-join path served a CW outer
-            // cap); ambiguous cases use a pcurve-image witness.
-            let curve_aligned = curve_alignment_for_split(brep, he_ab, he_ba, curve, pos_a, pos_b);
             let aligned_t = if curve_aligned { t } else { 1.0 - t };
             let t_param = curve.t_start + aligned_t * (curve.t_end - curve.t_start);
             let pos = curve.geometry.point_at(t_param);
@@ -84,30 +75,18 @@ pub(super) fn split_position_and_propagation(
     }
 }
 
-/// Shared curve-direction decision for both `split_edge` sites (vertex
-/// placement and NURBS half routing must agree).
-pub(super) fn curve_alignment_for_split(
+/// Whether `curve` runs the way of its edge's first fin `he_ab`: read
+/// once, before the split moves the fin's end, for the vertex's placement
+/// and the halves' routing alike. A closed curve runs its first fin's way
+/// by convention, so there is always an answer where the edge has a curve.
+pub(super) fn curve_runs_first_fin(
     brep: &BRep,
     he_ab: HalfEdgeHandle,
-    he_ba: HalfEdgeHandle,
     curve: &CurveOnEdge,
-    pos_a: Point3,
-    pos_b: Point3,
 ) -> bool {
-    let p_t_start = curve.geometry.point_at(curve.t_start);
-    let p_t_end = curve.geometry.point_at(curve.t_end);
-    let d_start = pos_a.distance_to(&p_t_start);
-    let d_end = pos_a.distance_to(&p_t_end);
-    let curve_scale = p_t_start.distance_to(&pos_b).max(d_start).max(d_end);
-    let ambiguous = (d_start - d_end).abs() <= 1.0e-9 * (crate::tuned_scale() + curve_scale)
-        || p_t_start.distance_to(&p_t_end) <= 1.0e-9 * (crate::tuned_scale() + curve_scale);
-    if ambiguous {
-        closed_edge_alignment_witness(brep, he_ab, curve)
-            .or_else(|| closed_edge_alignment_witness(brep, he_ba, curve).map(|w| !w))
-            .unwrap_or(true)
-    } else {
-        d_start <= d_end
-    }
+    brep.fin_along(he_ab, curve)
+        .and_then(|along| along.known())
+        .unwrap_or(true)
 }
 
 /// Expected 3D midpoints of the A→V and V→B spans, measured from the
@@ -150,40 +129,6 @@ fn pcurve_span_midpoints(
     Some((eval(frac_a), eval(frac_b)))
 }
 
-/// Direction witness for closed/degenerate edges: does `he`'s pcurve
-/// traverse the edge curve forward? Samples both slightly inside their
-/// ranges and compares surface-mapped images — the offset common to
-/// both candidates cancels, so the witness stays valid even when the
-/// face surface has been swapped for an offset of itself (the shell
-/// pipeline's pre-recompute state).
-fn closed_edge_alignment_witness(
-    brep: &BRep,
-    he: HalfEdgeHandle,
-    curve: &CurveOnEdge,
-) -> Option<bool> {
-    use crate::geometry::surface::SurfaceEval;
-    let he_data = brep.half_edges.get(he)?;
-    let pcurve = he_data.pcurve.as_ref()?;
-    let face = brep.loops.get(he_data.loop_)?.face;
-    let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
-    const EPS: f64 = 0.05;
-    let pt = pcurve.t_start + EPS * (pcurve.t_end - pcurve.t_start);
-    let uv = pcurve.point_at(pt);
-    let along_he = surface.point_at(uv.x, uv.y);
-    let near_start = curve
-        .geometry
-        .point_at(curve.t_start + EPS * (curve.t_end - curve.t_start));
-    let near_end = curve
-        .geometry
-        .point_at(curve.t_end - EPS * (curve.t_end - curve.t_start));
-    let d_s = along_he.distance_to(&near_start);
-    let d_e = along_he.distance_to(&near_end);
-    if (d_s - d_e).abs() <= 1.0e-9 * (crate::tuned_scale() + d_s.max(d_e)) {
-        return None; // still ambiguous — let the caller try the twin
-    }
-    Some(d_s <= d_e)
-}
-
 // Split curve geometry if present. Use the same direction-
 // alignment logic as `split_pos` above so the curve is
 // sampled consistently with the half-edge direction.
@@ -197,6 +142,7 @@ pub(super) fn route_split_curves(
     curve_on_edge: &Option<CurveOnEdge>,
     he_ab: HalfEdgeHandle,
     he_ba: HalfEdgeHandle,
+    curve_aligned: bool,
     pcurve_ab: &Option<crate::geometry::pcurve::Pcurve>,
     pcurve_ba: &Option<crate::geometry::pcurve::Pcurve>,
     edge: crate::topology::EdgeHandle,
@@ -222,7 +168,6 @@ pub(super) fn route_split_curves(
         ) {
             return;
         }
-        let curve_aligned = curve_alignment_for_split(brep, he_ab, he_ba, curve, pos_a, pos_b);
         let aligned_t = if curve_aligned { t } else { 1.0 - t };
         let t_param = curve.t_start + aligned_t * (curve.t_end - curve.t_start);
 

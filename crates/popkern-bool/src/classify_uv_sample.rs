@@ -58,7 +58,7 @@ pub(super) fn uv_centroid_sample(brep: &BRep, face_handle: FaceHandle) -> Option
 
     // For faces with inner loops, check that the centroid doesn't fall inside a hole.
     for &inner_loop_h in &face.inner_loops {
-        if inner_loop_uv_contains(brep, inner_loop_h, u_mid, v_mid) {
+        if inner_loop_uv_contains(brep, inner_loop_h, u_mid, v_mid) != Some(false) {
             return None;
         }
     }
@@ -126,10 +126,10 @@ pub(crate) fn face_grid_samples(brep: &BRep, face_handle: FaceHandle, k: usize) 
                 face_handle,
                 Point3::new(u, v, 0.0),
                 &Tolerance::default(),
-            ) && !face
+            ) && face
                 .inner_loops
                 .iter()
-                .any(|&h| inner_loop_uv_contains(brep, h, u, v));
+                .all(|&h| inner_loop_uv_contains(brep, h, u, v) == Some(false));
             if on_face {
                 out.push((u, v));
             }
@@ -141,39 +141,29 @@ pub(crate) fn face_grid_samples(brep: &BRep, face_handle: FaceHandle, k: usize) 
 /// Check whether a UV point lies inside an inner loop polygon.
 ///
 /// Samples the inner loop's pcurves to build a UV polygon and uses
-/// ray-casting for containment. Returns `false` if pcurves are missing.
+/// ray-casting for containment. `None` when a pcurve is missing: the hole
+/// could hold the point.
 fn inner_loop_uv_contains(
     brep: &BRep,
     loop_handle: popkern_core::topology::LoopHandle,
     u: f64,
     v: f64,
-) -> bool {
-    let loop_data = match brep.loops.get(loop_handle) {
-        Some(l) => l,
-        None => return false,
-    };
-    let start = loop_data.half_edge;
-    if !brep.half_edges.contains_key(start) {
-        return false;
-    }
+) -> Option<bool> {
+    let start = brep.loops.get(loop_handle)?.half_edge;
 
     let samples_per_edge = 8;
     let mut polygon = Vec::new();
     let mut cursor = start;
     let limit = brep.half_edges.len() + 1;
     for _ in 0..limit {
-        let he = match brep.half_edges.get(cursor) {
-            Some(h) => h,
-            None => return false,
-        };
-        if let Some(pcurve) = &he.pcurve {
-            let (t0, t1) = pcurve.parameter_range();
-            let range = t1 - t0;
-            if range.abs() > 1e-15 {
-                for i in 0..samples_per_edge {
-                    let t = t0 + range * (i as f64) / (samples_per_edge as f64);
-                    polygon.push(pcurve.point_at(t));
-                }
+        let he = brep.half_edges.get(cursor)?;
+        let pcurve = he.pcurve.as_ref()?;
+        let (t0, t1) = pcurve.parameter_range();
+        let range = t1 - t0;
+        if range.abs() > 1e-15 {
+            for i in 0..samples_per_edge {
+                let t = t0 + range * (i as f64) / (samples_per_edge as f64);
+                polygon.push(pcurve.point_at(t));
             }
         }
         cursor = he.next;
@@ -182,5 +172,33 @@ fn inner_loop_uv_contains(
         }
     }
 
-    crate::split_inner_loop::ray_cast_contains(&polygon, u, v)
+    Some(crate::split_inner_loop::ray_cast_contains(&polygon, u, v))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hole edge without a pcurve left the hole's outline open, and
+    /// samples in the hole counted as on the face.
+    #[test]
+    fn no_sample_is_taken_beside_a_hole_that_is_not_known() {
+        let shift = popkern_core::geometry::Transform3::translation(0.5, 0.5, -1.0);
+        let drill = BRep::cylinder(0.25, 3.0)
+            .unwrap()
+            .transform(&shift)
+            .unwrap();
+        let block = BRep::unit_cube().unwrap();
+        let mut plate =
+            crate::boolean(crate::BoolOperation::Subtraction, block, drill, None).unwrap();
+        let (face, hole) = plate
+            .faces
+            .iter()
+            .find_map(|(f, d)| Some((f, *d.inner_loops.first()?)))
+            .expect("a face with a hole");
+        assert!(!face_grid_samples(&plate, face, 5).is_empty());
+        let rim = plate.loops[hole].half_edge;
+        plate.set_fin_pcurve(rim, None);
+        assert!(face_grid_samples(&plate, face, 5).is_empty());
+    }
 }

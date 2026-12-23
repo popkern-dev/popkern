@@ -135,8 +135,9 @@ pub fn recompute_draft_edges(
 pub(super) enum EdgeCurveOutcome {
     /// A new curve was derived from the adjacent surfaces.
     Recomputed(CurveOnEdge),
-    /// The pair is degenerate (e.g. parallel planes); the old curve
-    /// is geometrically unaffected and kept without a warning.
+    /// The pair is degenerate (e.g. parallel planes), or the edge has no
+    /// curve to say which way round it runs: what it has is kept without
+    /// a warning.
     Degenerate,
     /// No recompute path exists for this surface pair — the old
     /// curve is kept and MAY be stale (warned by the caller).
@@ -315,17 +316,17 @@ fn compute_edge_curve(
             let center = *apex + *axis * t_axis;
             // Preserve the old curve's winding: the Circle evaluator
             // runs counter-clockwise about its normal, so pick the
-            // normal that keeps the edge's parameter direction.
-            let old_ccw = edge
-                .curve
-                .as_ref()
-                .map(|old| {
-                    let tmid = 0.5 * (old.t_start + old.t_end);
-                    let p = old.geometry.point_at(tmid);
-                    let tangent = old.geometry.derivative_at(tmid, 1);
-                    axis.cross(&(p - center)).dot(&tangent) >= 0.0
-                })
-                .unwrap_or(true);
+            // normal that keeps the edge's parameter direction. An edge
+            // without a curve says none: it stays without one.
+            let Some(old) = edge.curve.as_ref() else {
+                return Ok(EdgeCurveOutcome::Degenerate);
+            };
+            let tmid = 0.5 * (old.t_start + old.t_end);
+            let tangent = old.geometry.derivative_at(tmid, 1);
+            let old_ccw = axis
+                .cross(&(old.geometry.point_at(tmid) - center))
+                .dot(&tangent)
+                >= 0.0;
             let normal = if old_ccw { *axis } else { *axis * -1.0 };
             // Anchor the angular range at the origin vertex's
             // azimuth (azimuth survives the draft; radius does not).
@@ -487,3 +488,7 @@ mod tests {
         assert!((result.y - 0.3).abs() < 1e-10);
     }
 }
+
+#[cfg(test)]
+#[path = "edge_rim_tests.rs"]
+mod rim_tests;

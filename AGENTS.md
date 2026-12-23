@@ -1046,7 +1046,15 @@ consumer at a time.
   or inside/outside. Missing data (a face with no surface) is an error or
   `None`, not an undecided answer. `undecided_audit.txt` lists every
   place in the kernel crates where an unknown can be lost, with why it is
-  harmless; `structural_undecided_answers` holds it to the code.
+  harmless; `structural_undecided_answers` holds it to the code. No row
+  is `open`: a new site needs its reason, and the `fillets` rows go with
+  the fillet rebuild (PK-1430).
+- **Which way a fin runs its edge's curve** is `BRep::fin_along_curve`
+  (`fin_direction.rs`), the one authority: an open edge by its ends, a
+  closed one by its convention (the first fin runs the curve, its mate
+  back). Never compare a closed edge's ends, nor vote on it from pcurves
+  or material sides; a body a producer built the other way is repaired
+  where it was built (`repair_canonical_forward`).
 - **Whether a body holds a point** is `popkern_bool::classify`'s rays
   (three that agree), and where they disagree or none is conclusive its
   distance from the faces, then its winding number about them

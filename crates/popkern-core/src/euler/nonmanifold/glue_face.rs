@@ -407,8 +407,10 @@ impl BRep {
         let c = pts.iter().fold(Point3::new(0.0, 0.0, 0.0), |a, p| {
             Point3::new(a.x + p.x / n, a.y + p.y / n, a.z + p.z / n)
         });
+        // A middle on no one point of the surface: how far apart the faces
+        // lie is not known, and they are not glued on a guess.
         let Some((u, v)) = sk.geometry.closest_point(&c) else {
-            return 0.0;
+            return f64::INFINITY;
         };
         let on_keep = sk.geometry.point_at(u, v);
         sg.geometry

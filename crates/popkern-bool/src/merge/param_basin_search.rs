@@ -9,16 +9,13 @@
 //! off (PK-669 measured the class in `split_pcurve_at_image`: 64
 //! samples 78° apart on a 13.9-turn root edge). The searches here
 //! scale the scan with the curve's winding — two stations per NURBS
-//! knot span (a rational helix carries one span per quarter turn) or
-//! per chart span its image crosses — and refine EVERY local minimum
+//! knot span (a rational helix carries one span per quarter turn) — and refine EVERY local minimum
 //! of the scan, keeping the nearest refined point. The global-best
 //! candidate is refined first, exactly as the fixed-count searches
 //! did, so a search whose nearest sample already sat in the true
 //! basin returns the same parameter.
 
 use popkern_core::geometry::curve::CurveGeometry;
-use popkern_core::geometry::pcurve::{Pcurve, PcurveGeometry};
-use popkern_core::geometry::surface::SurfaceGeometry;
 
 /// Scan station cap: a 1000-turn curve at four spans per turn.
 const MAX_STATIONS: usize = 8192;
@@ -47,50 +44,6 @@ pub(crate) fn curve_scan_count(curve: &CurveGeometry, lo: f64, hi: f64, base: us
         CurveGeometry::Nurbs(n) => (2 * spans_in(&n.knots, lo, hi)).clamp(base, MAX_STATIONS),
         _ => base,
     }
-}
-
-/// Scan stations for a search along a pcurve's IMAGE on `surface`:
-/// `base`, raised to two per chart span the pcurve crosses — knot
-/// spans of a NURBS host, eight per period of a periodic analytic
-/// host — and two per knot span of a NURBS pcurve itself.
-pub(crate) fn pcurve_image_scan_count(
-    pcurve: &Pcurve,
-    surface: &SurfaceGeometry,
-    base: usize,
-) -> usize {
-    let (t0, t1) = (pcurve.t_start, pcurve.t_end);
-    let (mut u_lo, mut u_hi, mut v_lo, mut v_hi) = (
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-    );
-    for i in 0..=base {
-        let uv = pcurve.point_at(t0 + (t1 - t0) * i as f64 / base as f64);
-        u_lo = u_lo.min(uv.x);
-        u_hi = u_hi.max(uv.x);
-        v_lo = v_lo.min(uv.y);
-        v_hi = v_hi.max(uv.y);
-    }
-    let chart = match surface {
-        SurfaceGeometry::Nurbs(s) => {
-            2 * (spans_in(&s.knots_u, u_lo, u_hi) + spans_in(&s.knots_v, v_lo, v_hi))
-        }
-        _ => {
-            let (pu, pv) =
-                popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
-            let wraps = |period: Option<f64>, extent: f64| match period {
-                Some(p) if p > 0.0 && extent.is_finite() => (extent / p).ceil() as usize,
-                _ => 0,
-            };
-            8 * (wraps(pu, u_hi - u_lo) + wraps(pv, v_hi - v_lo))
-        }
-    };
-    let own = match &pcurve.geometry {
-        PcurveGeometry::Nurbs(n) => 2 * spans_in(&n.knots, t0.min(t1), t0.max(t1)),
-        _ => 0,
-    };
-    chart.max(own).clamp(base, MAX_STATIONS)
 }
 
 /// The parameter in `[lo, hi]` minimizing `dist`, with that distance.

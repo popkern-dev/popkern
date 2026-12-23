@@ -32,13 +32,14 @@ use crate::tolerance::Tolerance;
 use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 
+use crate::answer::{Answer, UndecidedReason};
 use crate::constructors::{line_between, plane_from_loop};
 use crate::error::CoreError;
 use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
 use crate::geometry::{Point3, Transform3, Vec3};
 use crate::topology::brep::{transform_curve_on_edge, transform_surface};
-use crate::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
+use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use super::extrude::ExtrudeResult;
 
@@ -124,7 +125,7 @@ pub(super) fn author_extrude_geometry(
                 None => side_plane_from_loop(brep, side)?,
             }
         };
-        let orientation = winding_orientation(brep, side, &surface);
+        let orientation = side_orientation(brep, side, base_he, (&surface, displacement))?;
         brep.set_face_surface(
             side,
             Some(SurfaceOnFace {
@@ -139,7 +140,8 @@ pub(super) fn author_extrude_geometry(
         Some(geometry) => transform_surface(geometry, &translation, 1.0),
         None => side_plane_from_loop(brep, result.cap_face)?,
     };
-    let cap_orientation = winding_orientation(brep, result.cap_face, &cap_surface);
+    let cap_orientation = winding_orientation(brep, result.cap_face, &cap_surface)?
+        .or_decline(|_| CoreError::FaceOrientationUnknown(result.cap_face))?;
     brep.set_face_surface(
         result.cap_face,
         Some(SurfaceOnFace {
@@ -284,74 +286,108 @@ fn ruled_side_surface(base: Option<&CurveOnEdge>, displacement: Vec3) -> Option<
 /// the flag was a coin toss on every arc-sided extrusion, PK-377) —
 /// and the centroid lands mid-wall, where the surface normal is
 /// unambiguous.
-fn winding_orientation(brep: &BRep, face: FaceHandle, surface: &SurfaceGeometry) -> bool {
+///
+/// Undecided where the outline winds round nothing (a full cylinder's
+/// wall: its two rims cancel, and rounding chose) or its centroid is on
+/// no one point of the surface.
+fn winding_orientation(
+    brep: &BRep,
+    face: FaceHandle,
+    surface: &SurfaceGeometry,
+) -> Result<Answer<bool>, CoreError> {
     const SAMPLES: usize = 16;
-    let Some(fd) = brep.faces.get(face) else {
-        return true;
-    };
-    let Some(ld) = brep.loops.get(fd.outer_loop) else {
-        return true;
-    };
-    let start = ld.half_edge;
+    let outer = brep
+        .faces
+        .get(face)
+        .ok_or_else(|| CoreError::InvalidHandle("extruded face".into()))?
+        .outer_loop;
     let mut pts: Vec<Point3> = Vec::new();
-    let mut cur = start;
-    for _ in 0..brep.half_edges.len() + 1 {
-        let Some(hed) = brep.half_edges.get(cur) else {
-            break;
-        };
-        let origin = brep.vertices[hed.origin].position;
+    for fin in brep.loop_cycle(outer) {
+        let hed = &brep.half_edges[fin];
         match brep.edges.get(hed.edge).and_then(|e| e.curve.as_ref()) {
             Some(c) => {
-                // Sample strictly inside the curve's own range: a
-                // malformed edge range must degrade to its vertex,
-                // never panic.
-                let (r0, r1) = c.geometry.parameter_range();
-                let (lo, hi) = (r0.min(r1), r0.max(r1));
-                let clamp = |t: f64| {
-                    if lo.is_finite() && hi.is_finite() {
-                        t.clamp(lo, hi)
-                    } else {
-                        t
-                    }
+                let (ta, tb) = if brep.require_fin_along(fin, c)? {
+                    (c.t_start, c.t_end)
+                } else {
+                    (c.t_end, c.t_start)
                 };
-                let (ta, tb) = (clamp(c.t_start), clamp(c.t_end));
-                let forward = c.geometry.point_at(ta).distance_to(&origin)
-                    <= c.geometry.point_at(tb).distance_to(&origin);
-                for i in 0..SAMPLES {
+                pts.extend((0..SAMPLES).map(|i| {
                     let f = i as f64 / SAMPLES as f64;
-                    let t = if forward {
-                        ta + (tb - ta) * f
-                    } else {
-                        tb + (ta - tb) * f
-                    };
-                    pts.push(c.geometry.point_at(t));
-                }
+                    c.geometry.point_at(ta + (tb - ta) * f)
+                }));
             }
-            None => pts.push(origin),
-        }
-        cur = hed.next;
-        if cur == start {
-            break;
+            None => pts.push(brep.vertices[hed.origin].position),
         }
     }
-    if pts.len() < 3 {
-        return true;
+    let alike = Ok(Answer::Undecided(UndecidedReason::SidesAlike));
+    let Some(&anchor) = pts.first() else {
+        return alike;
+    };
+    let (mut newell, mut sum, mut length) = (Vec3::zero(), Vec3::zero(), 0.0);
+    for (i, p) in pts.iter().enumerate() {
+        let (a, b) = (*p - anchor, pts[(i + 1) % pts.len()] - anchor);
+        newell = newell + a.cross(&b);
+        sum = sum + a;
+        length += (b - a).length();
     }
-    let mut newell = Vec3::new(0.0, 0.0, 0.0);
-    let mut centroid = Vec3::new(0.0, 0.0, 0.0);
-    for i in 0..pts.len() {
-        let a = pts[i];
-        let b = pts[(i + 1) % pts.len()];
-        newell.x += (a.y - b.y) * (a.z + b.z);
-        newell.y += (a.z - b.z) * (a.x + b.x);
-        newell.z += (a.x - b.x) * (a.y + b.y);
-        centroid = centroid + Vec3::new(a.x, a.y, a.z);
-    }
-    let n = pts.len() as f64;
-    let centroid = Point3::new(centroid.x / n, centroid.y / n, centroid.z / n);
+    let centroid = anchor + sum * (1.0 / pts.len() as f64);
     let Some((u, v)) = crate::geometry::uv_projection::project_point_to_uv(surface, &centroid)
     else {
-        return true;
+        return alike;
     };
-    surface.normal_at(u, v).dot(&newell) >= 0.0
+    let along = surface.normal_at(u, v).dot(&newell);
+    // Under the area rounding its points could make of nothing there is
+    // nothing the outline winds round.
+    let reach = length + (anchor - Point3::new(0.0, 0.0, 0.0)).length();
+    if along.abs() <= OUTLINE_ROUNDING * length * reach {
+        return alike;
+    }
+    Ok(Answer::Known(along > 0.0))
 }
+
+/// The rounding in an outline's area, per unit of its length and of its
+/// reach from the origin: a cancelled pair of rims is under it, a wall a
+/// tolerance thick well past it.
+const OUTLINE_ROUNDING: f64 = 64.0 * f64::EPSILON;
+
+/// [`winding_orientation`] of a side wall, asked of its base edge where
+/// the outline does not tell: a face's material lies left of its fin's
+/// run seen from outside, and the wall's lies along the extrusion.
+fn side_orientation(
+    brep: &BRep,
+    side: FaceHandle,
+    base: HalfEdgeHandle,
+    (surface, up): (&SurfaceGeometry, Vec3),
+) -> Result<bool, CoreError> {
+    winding_orientation(brep, side, surface)?
+        .or_ask(|_| base_edge_orientation(brep, base, (surface, up)))
+        .or_decline(|_| CoreError::FaceOrientationUnknown(side))
+}
+
+/// See [`side_orientation`].
+fn base_edge_orientation(
+    brep: &BRep,
+    base: HalfEdgeHandle,
+    (surface, up): (&SurfaceGeometry, Vec3),
+) -> Answer<bool> {
+    let read = || {
+        let (from, to) = brep.fin_curve_window(base)?;
+        let curve = brep.edges.get(brep.half_edges.get(base)?.edge)?;
+        let curve = &curve.curve.as_ref()?.geometry;
+        let mid = 0.5 * (from + to);
+        let run = curve.derivative_at(mid, 1).normalized()? * (to - from).signum();
+        let (u, v) =
+            crate::geometry::uv_projection::project_point_to_uv(surface, &curve.point_at(mid))?;
+        let left = surface.normal_at(u, v).normalized()?.cross(&run);
+        let along = left.dot(&up.normalized()?);
+        (along.abs() > Tolerance::default().angular()).then_some(along > 0.0)
+    };
+    read().map_or(
+        Answer::Undecided(UndecidedReason::SidesAlike),
+        Answer::Known,
+    )
+}
+
+#[cfg(test)]
+#[path = "extrude_orientation_tests.rs"]
+mod orientation_tests;

@@ -35,17 +35,6 @@ use super::export_periodic_chain::ChainUse;
 /// respective period.
 pub(super) type BranchShifts = HashMap<(FaceHandle, HalfEdgeHandle), (f64, f64)>;
 
-/// Per-face-use pcurve traversal direction chosen by the loop chain
-/// (true = the walk traverses the pcurve from t_start to t_end).
-pub(super) type ChainDirections = HashMap<(FaceHandle, HalfEdgeHandle), bool>;
-
-/// Result of the periodic loop normalization pre-pass.
-#[derive(Default)]
-pub(crate) struct PeriodicNormalization {
-    pub shifts: BranchShifts,
-    pub directions: ChainDirections,
-}
-
 /// The pcurve the exporter will emit for a face use: the stored
 /// face-use override or half-edge pcurve when it validates against
 /// the edge, otherwise a synthesized projection. This is the SAME
@@ -177,13 +166,13 @@ pub(super) fn reverse_pcurve_nurbs(nurbs: &mut popkern_core::geometry::NurbsCurv
     }
 }
 
-/// Compute branch shifts + chain directions for every face on a
+/// Compute the branch shifts of every face on a
 /// periodic basis surface.
 pub(super) fn compute_periodic_branch_shifts(
     brep: &BRep,
     surface_map: &HashMap<FaceHandle, ExportedFaceSurface>,
-) -> PeriodicNormalization {
-    let mut norm = PeriodicNormalization::default();
+) -> BranchShifts {
+    let mut shifts = BranchShifts::default();
     for (fh, face) in &brep.faces {
         let Some(exported) = surface_map.get(&fh) else {
             continue;
@@ -209,12 +198,11 @@ pub(super) fn compute_periodic_branch_shifts(
                 geometry,
                 (period_u, period_v),
                 want_ccw,
-                &mut norm.shifts,
-                &mut norm.directions,
+                &mut shifts,
             );
         }
     }
-    norm
+    shifts
 }
 
 /// Walk one loop, chaining each use's pcurve onto the previous one.
@@ -224,10 +212,7 @@ pub(super) fn compute_periodic_branch_shifts(
 /// period shift), but only one assignment returns the cursor to the
 /// walk start — the other leaves a ±k·period gap. All ambiguous
 /// combinations are enumerated (loops carry at most a few closed
-/// uses) and the closing one wins. The chosen per-use traversal
-/// direction is recorded in `directions` — it is the loop-consistent
-/// (manifold) direction `edge_same_sense` needs for closed rims,
-/// where the raw pcurve orientation contract is unenforced.
+/// uses) and the closing one wins.
 #[allow(clippy::too_many_arguments)]
 fn normalize_loop(
     brep: &BRep,
@@ -237,7 +222,6 @@ fn normalize_loop(
     periods: (Option<f64>, Option<f64>),
     want_ccw: bool,
     shifts: &mut BranchShifts,
-    directions: &mut ChainDirections,
 ) {
     let Some(loop_) = brep.loops.get(lh) else {
         return;
@@ -338,11 +322,10 @@ fn normalize_loop(
             uses.len()
         );
     }
-    for (&half_edge, ((du, dv), fwd)) in half_edges.iter().zip(assignment.iter()) {
+    for (&half_edge, ((du, dv), _)) in half_edges.iter().zip(assignment.iter()) {
         if *du != 0.0 || *dv != 0.0 {
             shifts.insert((face, half_edge), (*du, *dv));
         }
-        directions.insert((face, half_edge), *fwd);
     }
     if score > 1e-6 && popkern_core::trace::trace_enabled("step-io") {
         eprintln!(

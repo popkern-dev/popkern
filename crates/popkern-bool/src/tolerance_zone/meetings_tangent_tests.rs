@@ -46,3 +46,41 @@ fn a_tangent_crossing_is_one_vertex_at_the_contact() {
     let anchor = table.cands[res.groups[group].anchor].position;
     assert!(anchor.distance_to(&p) < 1e-9, "{anchor:?}");
 }
+
+/// A rod lying on a plate touches it along a line, flat along it: the
+/// touch has no zone, and stood for a meeting a third of the radius away.
+#[test]
+fn a_flat_contact_does_not_stand_for_a_meeting_beside_it() {
+    use popkern_core::geometry::surface::SurfaceGeometry;
+    let plate = BRep::unit_cube()
+        .and_then(|c| c.transform(&Transform3::translation(-0.5, -0.5, -1.0)))
+        .expect("plate");
+    let rod = BRep::cylinder(1.0, 4.0)
+        .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
+        .and_then(|c| c.transform(&Transform3::translation(-2.0, 0.0, 1.0)))
+        .expect("rod");
+    let on = |b: &BRep, wanted: &dyn Fn(&SurfaceGeometry) -> bool| {
+        b.faces
+            .iter()
+            .find(|(_, f)| f.surface.as_ref().is_some_and(|s| wanted(&s.geometry)))
+            .map(|(f, _)| f)
+            .expect("face")
+    };
+    let top = on(&plate, &|s| {
+        matches!(s, SurfaceGeometry::Plane { origin, normal, .. }
+            if normal.z.abs() > 0.5 && origin.z.abs() < 1e-12)
+    });
+    let wall = on(&rod, &|s| matches!(s, SurfaceGeometry::Cylinder { .. }));
+    let near = Point3::new(0.0, 0.3, 0.0);
+    let mut record = super::super::tests::record(super::super::tests::quadratic([
+        Point3::new(-0.2, 0.3, 0.0),
+        near,
+        Point3::new(0.2, 0.3, 0.0),
+    ]));
+    (record.face_a, record.face_b) = (top, wall);
+    let records = [record.clone(), record];
+    let linear = Tolerance::default().linear();
+    let at = (near, [0.5, 0.5]);
+    let found = super::tangent_crossing((&plate, &rod), &records, (0, 1), at, linear);
+    assert!(found.is_none(), "{found:?}");
+}

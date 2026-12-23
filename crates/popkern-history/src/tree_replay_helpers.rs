@@ -139,12 +139,10 @@ impl FeatureTree {
 // -- Config-aware parameter accessors -----------------------------------------
 
 impl FeatureTree {
-    /// Effective parameter value for the active config.
-    pub fn effective_value(&self, param: ParameterId) -> f64 {
-        self.parameter_table
-            .get(param)
-            .map(|p| p.value)
-            .unwrap_or(0.0)
+    /// Effective parameter value for the active config; `None` when the
+    /// tree has no such parameter.
+    pub fn effective_value(&self, param: ParameterId) -> Option<f64> {
+        self.parameter_table.get(param).map(|p| p.value)
     }
 
     /// Effective suppression state for a feature considering the active config.

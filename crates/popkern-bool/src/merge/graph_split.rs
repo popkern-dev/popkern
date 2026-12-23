@@ -201,21 +201,9 @@ pub(crate) fn split_graph_edge_with_pcurves(
             let p_ts = c.geometry.point_at(c.t_start);
             let d_start = p_ts.distance_to(&start_pos);
             let d_end = p_ts.distance_to(&graph.nodes[end_node].position);
-            // A CLOSED edge (both curve ends at one vertex — a
-            // boolean-promoted rim circle) ties this test; the pcurve
-            // then carries the fwd side's true traversal direction
-            // (PK-441 — see `curve_co_directed_with_fwd`).
-            let start_first = if (d_start - d_end).abs() > 1.0e-9 {
-                d_start <= d_end
-            } else {
-                breps
-                    .and_then(|(operands, _)| {
-                        super::graph_split_pcurve::curve_co_directed_with_fwd(
-                            graph, he_idx, operands,
-                        )
-                    })
-                    .unwrap_or(true)
-            };
+            // A closed edge's ends tie: a graph pair's forward side runs
+            // the curve, as the operand insertion maps it.
+            let start_first = (d_start - d_end).abs() <= 1.0e-9 || d_start <= d_end;
             if start_first {
                 Some(((c.t_start, t_split), (t_split, c.t_end)))
             } else {

@@ -1,27 +1,23 @@
 //! Re-author an edge's two half-edge pcurves for a new spelling of its
-//! curve, co-parameterised with that curve and running each half-edge
-//! the way its existing pcurve runs.
+//! curve, co-parameterised with that curve and running each half-edge's
+//! own way along it (`BRep::fin_along`).
 //!
 //! Used when an operator replaces an edge's geometry by an equivalent
 //! form — the boolean's exact-rim promotion (NURBS circle → `Arc`,
 //! PK-417; the G2 fillet's transient re-spelling the other way used
-//! it too until PK-419 retired that containment). The loop's
-//! established UV sense is kept,
-//! not the closed-rim recompute convention: a boolean rim's two faces
-//! may both trace it clockwise (measured on a bored block), and a
-//! convention-aligned re-author tore the seam-bounded wall's loop.
+//! it too until PK-419 retired that containment).
 //! Pcurves are parameterised by the curve's own range; a half-edge
-//! whose old trace runs against the curve gets the reversed pcurve
+//! running against the curve gets the reversed pcurve
 //! `P'(t) = P(t_start + t_end - t)`; periodic charts keep the old
 //! pcurve's sheet; every pcurve is verified on the surface before it
 //! is returned.
 
+use crate::geometry::NurbsCurve;
 use crate::geometry::chart_pcurve::{analytic_chart_pcurve, fit_chart_pcurve};
 use crate::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use crate::geometry::pcurve::{Pcurve, PcurveGeometry};
 use crate::geometry::revolution_iso_pcurve::iso_circle_pcurve;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use crate::geometry::{NurbsCurve, Point3};
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, HalfEdgeHandle};
 
@@ -43,43 +39,16 @@ pub fn coparameterised_pcurves(
     let backward = brep.half_edges.get(forward)?.mate()?;
     let range = (curve.t_start, curve.t_end);
     let mut out = Vec::with_capacity(2);
-    for (he, default_reversed) in [(forward, false), (backward, true)] {
+    for he in [forward, backward] {
         let half_edge = brep.half_edges.get(he)?;
         let face = brep.loops.get(half_edge.loop_)?.face;
         let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
         let ahead = pcurve_for(surface, curve, range, tolerance)?;
         let behind = reversed_pcurve(&ahead);
-        // An open edge's half-edge runs from its origin vertex: that
-        // fixes the direction (PK-610: a strip pcurve still spanning
-        // the pre-carve edge out-voted the vertices and authored a
-        // fitted rim's neighbour pcurve backwards). Only a closed rim,
-        // whose one vertex cannot tell, keeps the old trace's sense.
-        let reversed = match vertex_sense(brep, he, curve) {
-            Some(reversed) => reversed,
-            None => match half_edge.pcurve.as_ref() {
-                Some(old) => {
-                    let trace = |p: &Pcurve| -> Vec<Point3> {
-                        [0.25, 0.5, 0.75]
-                            .iter()
-                            .map(|f| {
-                                let uv = p.point_at(p.t_start + (p.t_end - p.t_start) * f);
-                                surface.point_at(uv.x, uv.y)
-                            })
-                            .collect()
-                    };
-                    let old_trace = trace(old);
-                    let score = |p: &Pcurve| -> f64 {
-                        trace(p)
-                            .iter()
-                            .zip(&old_trace)
-                            .map(|(a, b)| a.distance_to(b))
-                            .fold(0.0, f64::max)
-                    };
-                    score(&behind) < score(&ahead)
-                }
-                None => default_reversed,
-            },
-        };
+        // The fin's way along the curve, never the old pcurve's: a strip
+        // pcurve still spanning the pre-carve edge authored a fitted rim's
+        // neighbour pcurve backwards (PK-610).
+        let reversed = !brep.fin_along(he, curve)?.known()?;
         let mut pcurve = if reversed { behind } else { ahead };
         if let Some(old) = half_edge.pcurve.as_ref() {
             align_period(&mut pcurve, old, surface);
@@ -90,24 +59,6 @@ pub fn coparameterised_pcurves(
         out.push((he, pcurve));
     }
     Some(out)
-}
-
-/// Whether half-edge `he` runs against `curve`, from its vertices:
-/// `None` for a closed curve (its ends coincide) or when the origin is
-/// not clearly nearer one end.
-fn vertex_sense(brep: &BRep, he: HalfEdgeHandle, curve: &CurveOnEdge) -> Option<bool> {
-    let origin = brep.vertices.get(brep.half_edges.get(he)?.origin)?.position;
-    let geometry: &dyn CurveEval = &curve.geometry;
-    let (start, end) = (
-        geometry.point_at(curve.t_start),
-        geometry.point_at(curve.t_end),
-    );
-    let (d_start, d_end) = (origin.distance_to(&start), origin.distance_to(&end));
-    let length = start.distance_to(&end);
-    if length < 1e-9 * crate::tuned_scale() || (d_start - d_end).abs() < 0.5 * length {
-        return None;
-    }
-    Some(d_end < d_start)
 }
 
 /// The pcurve of `curve` on `surface`: the exact plane arm, the

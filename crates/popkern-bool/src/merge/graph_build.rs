@@ -13,12 +13,6 @@ use popkern_core::validation::CanonicalForwardState;
 
 use super::graph::{EdgeSource, FaceRef, IntersectionGraph, NodeSource, Operand};
 
-#[path = "closed_side_census.rs"]
-pub(crate) mod closed_side_census;
-#[path = "graph_build_closed_side.rs"]
-mod graph_build_closed_side;
-use graph_build_closed_side::{ClosedSideContext, closed_he_runs_curve_forward};
-
 /// Insert all topology from a BRep operand into the graph.
 ///
 /// Returns `(vertex_map, half_edge_map)` mapping original handles to graph
@@ -109,20 +103,14 @@ pub(crate) fn insert_operand_topology_scoped(
 
     // 2. Insert all edges as half-edge pairs.
     //
-    // PK-478 stage 4: the canonical-forward audit is the
-    // loop-COVARIANT authority on closed-edge traversal (verdicts
-    // are reversal-stable because reversal swaps canonical bits and
-    // pcurve directions together), so a determinate verdict
-    // registers blindly and the geometric vote witness — whose
-    // ray-parity votes are reversal-INVARIANT and therefore provably
-    // unable to register a reversed body loop-consistently — is
-    // scoped to the audit-indeterminate remainder only.
+    // PK-478 stage 4: a closed edge's first fin runs its curve
+    // (`BRep::fin_along_curve`). The canonical-forward audit reads the
+    // fins' pcurves for an operand that breaks that.
     let canonical_audit: HashMap<popkern_core::topology::EdgeHandle, CanonicalForwardState> = brep
         .audit_canonical_forward()
         .into_iter()
         .map(|v| (v.edge, v.state))
         .collect();
-    let mut closed_side_ctx = ClosedSideContext::new(brep);
     for (eh, edge) in &brep.edges {
         let he_h = edge.half_edge;
         let he = &brep.half_edges[he_h];
@@ -150,68 +138,35 @@ pub(crate) fn insert_operand_topology_scoped(
             graph.edge_tolerances.insert((operand, eh), t);
         }
 
-        // CLOSED-EDGE SIDE FIDELITY (audit-first since PK-478 stage
-        // 4 — the vote witness below now handles only the edges the
-        // canonical-forward audit cannot measure): the chart
-        // embedding orients a
-        // run by the graph pair's curve window (fwd side = curve
-        // increasing-t), and its endpoint-node authority is void on
-        // a closed edge (both ends are one node) — so for closed
-        // edges the he_map side assignment IS the traversal-direction
-        // registration. Mapping the canonical half-edge to the
-        // forward side blindly registers its face on the wrong side
-        // whenever that face's loop actually traverses the stored
-        // curve backward. Measured on the angled tap's bore wall
-        // (PK-465): the bottom rim ran backward in the wall's chart,
-        // both rims wound the SAME way, the boundary shoelace read
-        // the mirror sign, σ flipped, and every wedge match on the
-        // wall mirrored into a spur-weave. The witness is pcurve-free
-        // (closed-edge pcurves are direction-untrustworthy — legacy
-        // producers store edge-aligned pcurves): at the rim midpoint,
-        // each face's material must lie LEFT of its traversal
-        // (flag-folded normal × tangent points toward that face's
-        // boundary centroid), and the two faces must vote opposite
-        // ways or there is no verdict and the historical mapping
-        // stands. SEAM edges (both half-edges on one face) are
-        // exempt: their sides are chart branches of ONE face, and
-        // swapping them scrambles the tuned pcurve-branch handling
-        // (measured: a cube−sphere seam deviated 0.11 from its
-        // face surface under a swap).
+        // The chart embedding orients a run by the graph pair's curve
+        // window (its forward side runs the curve), and a closed edge's
+        // two ends are one node, so the side its fins are mapped to is
+        // their direction. The first fin runs the curve by convention;
+        // an operand whose pcurves contradict that maps the other way,
+        // or both rims of a bore wall wind one way and every match on it
+        // is mirrored (PK-465). Seam edges are exempt: their sides are
+        // chart branches of one face.
         let is_seam = {
             let face_of = |lh| brep.loops.get(lh).map(|l| l.face);
             face_of(he.loop_) == face_of(twin_he.loop_)
         };
         let canonical_forward = if start_node == end_node && !is_seam {
             use CanonicalForwardState as S;
-            let (verdict, authority) = match canonical_audit.get(&eh) {
-                Some(S::Ok) | Some(S::OkByChain { .. }) => (Some(true), "audit"),
-                // A violated canonical bit forces a side SWAP only
-                // when the canonical side's own pcurve lies forward:
-                // there the chart embedding falls back to the pair's
-                // curve-window direction and the side mapping is the
-                // only direction authority (the PK-465 bore wall).
-                // With honest pcurves the embedding already runs the
-                // loop truth and the historical canonical→forward
-                // side identity is load-bearing convention — weld
-                // partners key on side identity (measured twice:
-                // swapping honest-pcurve rims broke the closed-rim
-                // shell trim welds, and audit-swapping every Violated
-                // edge broke the offset campaign gates).
-                Some(S::ViolatedByChain { lying_half_edge }) if *lying_half_edge == he_h => {
-                    (Some(false), "audit")
-                }
-                Some(S::Violated) | Some(S::ViolatedByChain { .. }) => (Some(true), "audit"),
-                _ => (
-                    closed_he_runs_curve_forward(&mut closed_side_ctx, he_h),
-                    "vote-witness",
-                ),
-            };
+            // A violated edge swaps sides only when the first fin's own
+            // pcurve lies: there the embedding falls back to the pair's
+            // curve window. With honest pcurves it already runs the
+            // loop's way, and weld partners key on side identity.
+            let lying = matches!(
+                canonical_audit.get(&eh),
+                Some(S::ViolatedByChain { lying_half_edge }) if *lying_half_edge == he_h
+            );
             if popkern_core::trace::trace_enabled("boolean") {
                 eprintln!(
-                    "  [closed-side] {operand:?} edge {eh:?} canonical-forward {verdict:?} ({authority})"
+                    "  [closed-side] {operand:?} edge {eh:?} canonical-forward {}",
+                    !lying
                 );
             }
-            verdict.unwrap_or(true)
+            !lying
         } else {
             true
         };

@@ -40,12 +40,6 @@ impl BRep {
             })?;
 
             let he_ab = edge_data.half_edge;
-            let he_ab_data = self
-                .half_edges
-                .get(he_ab)
-                .ok_or_else(|| CoreError::InvalidHandle("half_edge on edge is invalid".into()))?;
-            let vertex_a = he_ab_data.origin;
-            let pos_a = self.vertices[vertex_a].position;
 
             let t_curve = invert_curve_at_point(curve_on_edge, point, tolerance).map_err(|e| {
                 CoreError::PreconditionFailed(format!(
@@ -62,25 +56,11 @@ impl BRep {
             let t_curve_frac = (t_curve - curve_on_edge.t_start) / t_range;
 
             // The curve's direction along the half-edge as `split_edge` reads
-            // it (a closed edge's ends are one point, so its pcurves witness
-            // the direction): comparing the ends' distances to the start
-            // vertex broke the tie by rounding on a closed circle and split
-            // at the point's mirror image (PK-1189).
-            let pos_b = self
-                .half_edges
-                .get(he_ab_data.next)
-                .and_then(|next| self.vertices.get(next.origin))
-                .map(|v| v.position)
-                .unwrap_or(pos_a);
-            let he_ba = he_ab_data.mate().unwrap_or(he_ab);
-            let curve_aligned = super::split_position::curve_alignment_for_split(
-                self,
-                he_ab,
-                he_ba,
-                curve_on_edge,
-                pos_a,
-                pos_b,
-            );
+            // it: comparing the ends' distances to the start vertex broke the
+            // tie by rounding on a closed circle and split at the point's
+            // mirror image (PK-1189).
+            let curve_aligned =
+                super::split_position::curve_runs_first_fin(self, he_ab, curve_on_edge);
             let t_he = if curve_aligned {
                 t_curve_frac
             } else {
