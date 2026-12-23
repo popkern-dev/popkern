@@ -104,33 +104,15 @@ impl BRep {
             let he_dest_pos = self.vertices[self.half_edges[next_heh].origin].position;
 
             let edge_handle = self.half_edges[heh].edge;
-            let edge_direction = if let Some(ref curve_on_edge) = self.edges[edge_handle].curve {
-                // Determine direction: compare he.origin position with curve start.
-                let curve_start_pos = curve_on_edge.geometry.point_at(curve_on_edge.t_start);
-                let curve_end_pos = curve_on_edge.geometry.point_at(curve_on_edge.t_end);
-
-                let closed =
-                    curve_start_pos.distance_to(&curve_end_pos) < (1e-9 * crate::tuned_scale());
-                if closed {
-                    // Endpoint distances are EQUAL on a closed curve —
-                    // the comparison below always picked forward, so
-                    // BOTH half-edges of a closed rim were given
-                    // same-direction pcurves and a periodic face's
-                    // loop wound ±2 periods (untessellatable). Closed
-                    // edges use the canonical convention instead: the
-                    // edge's own `half_edge` traverses the curve
-                    // forward, its twin backward.
-                    if self.edges[edge_handle].half_edge == heh {
-                        (curve_on_edge.t_start, curve_on_edge.t_end)
-                    } else {
-                        (curve_on_edge.t_end, curve_on_edge.t_start)
-                    }
-                } else if he_origin_pos.distance_to(&curve_start_pos)
-                    <= he_origin_pos.distance_to(&curve_end_pos)
-                {
-                    (curve_on_edge.t_start, curve_on_edge.t_end)
+            let edge_direction = if let Some(curve) = &self.edges[edge_handle].curve {
+                // The window this half-edge walks; read by the ends on a
+                // closed edge, BOTH half-edges of a rim were given
+                // same-direction pcurves and a periodic face's loop wound
+                // ±2 periods (untessellatable).
+                if self.require_fin_along(heh, curve)? {
+                    (curve.t_start, curve.t_end)
                 } else {
-                    (curve_on_edge.t_end, curve_on_edge.t_start)
+                    (curve.t_end, curve.t_start)
                 }
             } else {
                 (0.0, 1.0)

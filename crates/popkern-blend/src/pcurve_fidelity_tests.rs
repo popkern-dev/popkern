@@ -244,3 +244,12 @@ fn a_reparameterised_pcurve_separates_the_two_measures() {
         f.worst_nearest_point
     );
 }
+
+/// A closed rim's two ends are one point: read by them, the fin running
+/// back measured a diameter off on a plain cylinder (PK-1424).
+#[test]
+fn a_cylinders_closed_rims_read_near_zero() {
+    let cylinder = BRep::cylinder(1.0, 2.0).unwrap();
+    let fidelity = measure_pcurve_fidelity(&cylinder, &all_faces(&cylinder)).unwrap();
+    assert!(fidelity.worst < 5e-2, "{fidelity:?}");
+}

@@ -342,7 +342,7 @@ fn projected_shared_trim_pcurve(
     surface: &SurfaceGeometry,
     sample_count: usize,
 ) -> Option<Pcurve> {
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let samples = sample_count.max(2);
     let (period_u, period_v) =
         popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -366,18 +366,6 @@ fn projected_shared_trim_pcurve(
         .map(Pcurve::from_nurbs)
 }
 
-fn half_edge_curve_forward(
-    brep: &BRep,
-    half_edge: HalfEdgeHandle,
-    curve: &CurveOnEdge,
-) -> Option<bool> {
-    let half_edge_data = brep.half_edges.get(half_edge)?;
-    let origin = brep.vertices.get(half_edge_data.origin)?.position;
-    let curve_start = curve.geometry.point_at(curve.t_start);
-    let curve_end = curve.geometry.point_at(curve.t_end);
-    Some(origin.distance_to(&curve_start) <= origin.distance_to(&curve_end))
-}
-
 fn single_surface_pcurve_deviation(
     brep: &BRep,
     half_edge: HalfEdgeHandle,
@@ -385,7 +373,7 @@ fn single_surface_pcurve_deviation(
     pcurve: &Pcurve,
     surface: &SurfaceGeometry,
 ) -> Option<f64> {
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let (pc_start, pc_end) = pcurve.parameter_range();
     let samples = 17usize;
     let mut max_deviation: f64 = 0.0;

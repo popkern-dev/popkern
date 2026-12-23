@@ -1,6 +1,5 @@
 //! Support derivative ribbon preparation for exact-boundary apex caps.
 
-use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
@@ -132,6 +131,8 @@ pub(crate) enum ExactBoundaryRibbonDeclineReason {
     SupportPcurveStale,
     /// Surface normal was degenerate.
     DegenerateSupportNormal,
+    /// Which way the support half-edge runs its edge's curve is undecided.
+    SupportDirectionUndecided,
     /// Edge tangent could not define a support tangent-plane direction.
     TangentAmbiguity,
     /// Cross-boundary derivative direction collapsed.
@@ -144,6 +145,9 @@ impl ExactBoundaryRibbonDeclineReason {
     /// Stable diagnostic code for tests, API, and future UI highlighting.
     pub(crate) fn code(self) -> &'static str {
         match self {
+            Self::SupportDirectionUndecided => {
+                "exact_boundary_cap.ribbon.support_direction_undecided"
+            }
             Self::BoundaryCurveMissing => "exact_boundary_cap.ribbon.boundary_curve_missing",
             Self::SupportSurfaceMissing => "exact_boundary_cap.ribbon.support_surface_missing",
             Self::SupportPcurveMissing => "exact_boundary_cap.ribbon.support_pcurve_missing",
@@ -240,7 +244,6 @@ struct RibbonContext<'a> {
     edge: EdgeHandle,
     support_half_edge: HalfEdgeHandle,
     support_face: FaceHandle,
-    support_half_edge_curve_forward: bool,
 }
 
 /// Prepare support derivative ribbons from exact boundaries and support pcurves.
@@ -259,11 +262,6 @@ pub(crate) fn prepare_exact_boundary_ribbons(
                 edge: seam.edge,
                 support_half_edge: seam.support_half_edge,
                 support_face: seam.support_face,
-                support_half_edge_curve_forward: support_half_edge_curve_forward(
-                    brep,
-                    seam.support_half_edge,
-                )
-                .unwrap_or(true),
             };
             let boundary =
                 boundary_for(boundaries, sector.sector_index, seam.side).ok_or_else(|| {
@@ -297,6 +295,17 @@ pub(crate) fn prepare_exact_boundary_ribbons(
                     None,
                 )
             })?;
+            let undecided = || {
+                ExactBoundaryRibbonDiagnostic::new(
+                    ExactBoundaryRibbonDeclineReason::SupportDirectionUndecided,
+                    &context,
+                    None,
+                )
+            };
+            let along_curve = brep
+                .fin_along_curve(seam.support_half_edge)
+                .ok_or_else(undecided)?
+                .or_decline(|_| undecided())?;
             let pcurve = brep
                 .half_edges
                 .get(seam.support_half_edge)
@@ -307,7 +316,7 @@ pub(crate) fn prepare_exact_boundary_ribbons(
                 boundary,
                 other_boundary,
                 &surface,
-                pcurve,
+                (pcurve, along_curve),
                 budget,
             )?);
         }
@@ -320,7 +329,7 @@ fn prepare_ribbon_for_seam(
     boundary: &PreparedExactBoundaryCurve,
     other_boundary: &PreparedExactBoundaryCurve,
     surface: &SurfaceGeometry,
-    pcurve: Option<&Pcurve>,
+    (pcurve, along_curve): (Option<&Pcurve>, bool),
     budget: ExactBoundaryRibbonBudget,
 ) -> Result<PreparedExactBoundaryRibbon, ExactBoundaryRibbonDiagnostic> {
     let support_family = support_surface_family(surface);
@@ -407,19 +416,10 @@ fn prepare_ribbon_for_seam(
         support_family,
         support_surface: surface.clone(),
         support_parameter_reversed: orientation.reversed,
-        support_half_edge_curve_forward: context.support_half_edge_curve_forward,
+        support_half_edge_curve_forward: along_curve,
         max_support_residual: orientation.max_residual,
         samples,
     })
-}
-
-fn support_half_edge_curve_forward(brep: &BRep, half_edge: HalfEdgeHandle) -> Option<bool> {
-    let half_edge_data = brep.half_edges.get(half_edge)?;
-    let curve = brep.edges.get(half_edge_data.edge)?.curve.as_ref()?;
-    let origin = brep.vertices.get(half_edge_data.origin)?.position;
-    let start = curve.geometry.point_at(curve.t_start);
-    let end = curve.geometry.point_at(curve.t_end);
-    Some(origin.distance_to(&start) <= origin.distance_to(&end))
 }
 
 fn boundary_for(

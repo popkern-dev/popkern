@@ -251,7 +251,7 @@ fn pcurve_sampled_gap(
     curve: &CurveOnEdge,
     samples: usize,
 ) -> Option<f64> {
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let samples = samples.max(2);
     let mut max_gap = 0.0_f64;
     for index in 0..samples {
@@ -268,21 +268,6 @@ fn pcurve_sampled_gap(
         );
     }
     Some(max_gap)
-}
-
-fn half_edge_curve_forward(
-    brep: &BRep,
-    half_edge: HalfEdgeHandle,
-    curve: &CurveOnEdge,
-) -> Option<bool> {
-    let origin = brep
-        .vertices
-        .get(brep.half_edges.get(half_edge)?.origin)?
-        .position;
-    Some(
-        origin.distance_to(&curve.geometry.point_at(curve.t_start))
-            <= origin.distance_to(&curve.geometry.point_at(curve.t_end)),
-    )
 }
 
 fn push_finding(

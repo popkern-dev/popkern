@@ -93,18 +93,7 @@ impl BRep {
             let Some(curve) = edge.curve.as_ref() else {
                 continue;
             };
-            // The use's 3-D direction: endpoints on an open edge, the
-            // canonical bit on a closed one.
-            let (a, b) = (
-                curve.geometry.point_at(curve.t_start),
-                curve.geometry.point_at(curve.t_end),
-            );
-            let forward = if a.distance_to(&b) <= Tolerance::default().linear() {
-                edge.half_edge == he
-            } else {
-                let o = self.vertices.get(h.origin)?.position;
-                o.distance_to(&a) <= o.distance_to(&b)
-            };
+            let forward = self.fin_along_curve(he)?.known()?;
             for k in 1..EDGE_STATIONS {
                 let t =
                     curve.t_start + (curve.t_end - curve.t_start) * k as f64 / EDGE_STATIONS as f64;

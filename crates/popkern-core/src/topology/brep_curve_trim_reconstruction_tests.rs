@@ -213,3 +213,29 @@ fn face_half_edges(
     }
     out
 }
+
+/// As the face-use repair's: a rim's second fin was reconstructed
+/// running the first's way (PK-1424).
+#[test]
+fn a_rims_reconstructed_trim_runs_its_own_fins_way() {
+    let cylinder = BRep::cylinder(1.0, 2.0).unwrap();
+    for (fin, data) in &cylinder.half_edges {
+        if cylinder.fin_end(fin) != Some(data.origin) {
+            continue;
+        }
+        let surface = &cylinder.faces[cylinder.loops[data.loop_].face]
+            .surface
+            .as_ref()
+            .unwrap()
+            .geometry;
+        let made =
+            super::project_edge_curve_to_surface_pcurve(&cylinder, fin, 33).expect("projects");
+        let quarter = |p: &crate::geometry::pcurve::Pcurve| {
+            let (a, b) = p.parameter_range();
+            let uv = p.point_at(a + 0.25 * (b - a));
+            surface.point_at(uv.x, uv.y)
+        };
+        let gap = quarter(&made).distance_to(&quarter(data.pcurve.as_ref().unwrap()));
+        assert!(gap < 1e-3, "{fin:?}: a quarter along {gap} apart");
+    }
+}

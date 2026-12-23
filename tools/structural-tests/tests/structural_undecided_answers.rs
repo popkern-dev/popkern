@@ -25,7 +25,10 @@
 //! - `option_bool`: a function returning `Option<bool>`;
 //! - `bail`: a function returning `bool` that reads geometry and answers
 //!   `true` or `false` where a step of it gave nothing
-//!   (`else { return false; }`, `Err(_) => false`, `is_some_and`).
+//!   (`else { return false; }`, `Err(_) => false`, `is_some_and`);
+//! - `nearer`: two distances compared (`p.distance_to(&a) <=
+//!   p.distance_to(&b)`), which picks a side where they tie. Which way a
+//!   fin runs its edge's curve is `BRep::fin_along_curve`'s alone.
 //!
 //! The scan is of text, so it lists harmless places too; the table says
 //! why they are.
@@ -274,6 +277,38 @@ fn bails(body: &str) -> bool {
     .any(|p| body.contains(p))
 }
 
+/// The text after the bracket closing the one `text` starts inside.
+fn after_close(text: &str) -> &str {
+    let mut depth = 1;
+    for (i, c) in text.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &text[i + 1..];
+                }
+            }
+            _ => {}
+        }
+    }
+    ""
+}
+
+/// Whether a `distance_to(` whose arguments `rest` starts with is
+/// compared with another distance.
+fn compares_distances(rest: &str) -> bool {
+    let tail = after_close(rest).trim_start();
+    let Some(other) = tail.strip_prefix("<=").or_else(|| tail.strip_prefix('<')) else {
+        return false;
+    };
+    let other = other.trim_start();
+    let end = other
+        .find(|c: char| !(is_ident(c) || matches!(c, '.' | '[' | ']' | ' ')))
+        .unwrap_or(other.len());
+    other[end..].starts_with('(') && other[..end].ends_with(".distance_to")
+}
+
 /// The sites of one file's text.
 fn sites_of(file: &str, text: &str, out: &mut Sites) {
     let code = code_only(text);
@@ -282,9 +317,20 @@ fn sites_of(file: &str, text: &str, out: &mut Sites) {
         *out.entry((file.to_string(), name.to_string(), kind))
             .or_insert(0) += 1;
     };
-    for needle in [".unwrap_or(", ".map_or(", "Undecided(_) =>"] {
+    for needle in [
+        ".unwrap_or(",
+        ".map_or(",
+        "Undecided(_) =>",
+        ".distance_to(",
+    ] {
         for (i, _) in code.match_indices(needle) {
-            if let Some(kind) = default_kind(&code[i + needle.len()..]) {
+            let rest = &code[i + needle.len()..];
+            let kind = if needle == ".distance_to(" {
+                compares_distances(rest).then_some("nearer")
+            } else {
+                default_kind(rest)
+            };
+            if let Some(kind) = kind {
                 // The innermost function holding it.
                 let name = functions
                     .iter()
@@ -487,6 +533,8 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
         fn maybe<F: Fn(f64) -> bool>(f: F) -> Option<bool> { match ask() {
             Answer::Undecided(_) => false,
             Answer::Known(k) => k, }.into() }
+        fn near(p: P, a: P, b: P) -> bool { p.distance_to(&f(a)) <= p
+            .distance_to(&b) }
         fn sized(n: Option<usize>, s: Option<&str>) -> usize { n.unwrap_or(1) }
         const WHY: Assumption = Assumption::registered("planted");
         #[cfg(test)]
@@ -505,12 +553,13 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
             ("gap", "number_default", 2),
             ("maybe", "bool_default", 1),
             ("maybe", "option_bool", 1),
+            ("near", "nearer", 1),
             ("side", "bail", 1),
             ("side", "bool_default", 1),
         ]
     );
     let none = BTreeMap::new();
-    assert_eq!(problems(&sites, &none, &BTreeMap::new()).len(), 6);
+    assert_eq!(problems(&sites, &none, &BTreeMap::new()).len(), 7);
 
     // Rows that answer for them; an unreasoned one and an open one over
     // the limit do not.
@@ -520,6 +569,7 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
              popkern-core/src/planted.rs gap number_default 2 harmless best so far\n\
              popkern-core/src/planted.rs maybe bool_default 1 harmless best so far\n\
              popkern-core/src/planted.rs maybe option_bool 1 harmless best so far\n\
+             popkern-core/src/planted.rs near nearer 1 harmless best so far\n\
              popkern-core/src/planted.rs side bail 1 harmless best so far\n\
              popkern-core/src/planted.rs side bool_default 1 {side}\n"
         ))

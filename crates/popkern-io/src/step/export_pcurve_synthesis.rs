@@ -1,5 +1,6 @@
 //! STEP export pcurve synthesis for face-uses missing stored trims.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::fitting::fit_curve;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::uv_projection::{project_point_to_uv, project_point_to_uv_near};
@@ -23,7 +24,7 @@ pub(super) fn synthesize_export_half_edge_pcurve_on_surface(
         return None;
     }
     let curve = brep.edges.get(edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge)?;
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let samples = EXPORT_PCURVE_SYNTHESIS_SAMPLES;
     let (period_u, period_v) =
         popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -91,7 +92,7 @@ pub(super) fn synthesize_half_edge_pcurve_ungated(
         return None;
     }
     let curve = brep.edges.get(edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge)?;
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let samples = EXPORT_PCURVE_SYNTHESIS_SAMPLES;
     let (period_u, period_v) =
         popkern_core::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -226,7 +227,7 @@ pub(super) fn export_pcurve_trace_matches_edge(
     // search, which cost ~2200 evaluations per half-edge and 90% of
     // writing a box (PK-1223). A pcurve parameterized unlike its edge
     // fails the bound and takes the exact search.
-    if let Some(forward) = half_edge_curve_forward(brep, half_edge)
+    if let Some(forward) = brep.fin_along_curve(half_edge).and_then(Answer::known)
         && same_fraction_gap(curve, pcurve, surface, forward, 17) <= tolerance
     {
         return true;
@@ -293,15 +294,6 @@ fn edge_curve_to_pcurve_trace_gap(
     max_gap
 }
 
-fn half_edge_curve_forward(brep: &BRep, half_edge: HalfEdgeHandle) -> Option<bool> {
-    let he = brep.half_edges.get(half_edge)?;
-    let curve = brep.edges.get(he.edge)?.curve.as_ref()?;
-    let origin = brep.vertices.get(he.origin)?.position;
-    let start = curve.geometry.point_at(curve.t_start);
-    let end = curve.geometry.point_at(curve.t_end);
-    Some(origin.distance_to(&start) <= origin.distance_to(&end))
-}
-
 pub(super) fn sampled_edge_surface_disagreement(
     brep: &BRep,
     edge: EdgeHandle,
@@ -315,7 +307,7 @@ pub(super) fn sampled_edge_surface_disagreement(
         return None;
     }
     let curve = brep.edges.get(edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge)?;
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let mut max_gap = 0.0_f64;
     for index in 0..samples.max(2) {
         let fraction = index as f64 / (samples.max(2) - 1) as f64;
@@ -441,3 +433,7 @@ fn linear_nurbs(start: Point3, end: Point3) -> NurbsCurve {
         weights: vec![1.0, 1.0],
     }
 }
+
+#[cfg(test)]
+#[path = "export_pcurve_synthesis_tests.rs"]
+mod tests;

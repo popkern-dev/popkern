@@ -158,6 +158,8 @@ impl BRep {
     ///
     /// [`EulerError::UnknownEdge`], [`EulerError::NotARingRun`] when the
     /// fins are not a proper consecutive run of the ring,
+    /// [`EulerError::FinSenseUnknown`] when neither topology nor its
+    /// pcurve tells which way a fin runs,
     /// [`EulerError::UnglueSplitsRegion`] when a bounded region's shell
     /// would fall into pieces (deciding which piece bounds it is
     /// geometry); the body is then unchanged.
@@ -172,10 +174,13 @@ impl BRep {
         let ring = self.radial_fins(edge);
         let (run, rest) = split_run(&ring, fins).ok_or(EulerError::NotARingRun { edge })?;
         let mut work = self.clone();
-        let senses: BTreeMap<HalfEdgeHandle, bool> = ring
-            .iter()
-            .map(|&f| (f, work.fin_is_forward(f).unwrap_or(true)))
-            .collect();
+        let mut senses = BTreeMap::new();
+        for &f in &ring {
+            let sense = work
+                .fin_sense(f)
+                .ok_or(EulerError::FinSenseUnknown { edge, fin: f })?;
+            senses.insert(f, sense);
+        }
         let shells = work.shells_about(edge);
         let mut new = work.edges[edge].clone();
         new.half_edge = HalfEdgeHandle::default();

@@ -91,6 +91,7 @@ pub mod edit_journal;
 mod edit_journal_carry;
 mod edit_journal_shadow;
 pub mod face_boundary_conform;
+mod fin_direction;
 mod loop_chart_continuity;
 mod pcurve_end_snap;
 mod pcurve_image_check;

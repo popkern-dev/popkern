@@ -137,7 +137,9 @@ fn attach_cap_pcurves(
             let p_start = curve.point_at(t_start);
             let p_end = curve.point_at(t_end);
 
-            let forward = half_edge_runs_curve_forward(builder.brep(), he, curve);
+            let Some(forward) = half_edge_runs_curve_forward(builder.brep(), he, curve) else {
+                continue;
+            };
 
             let curved = curve.degree > 1;
             if curved {
@@ -269,7 +271,7 @@ fn cap_boundary_newell(
     let mut polygon: Vec<Point3> = Vec::with_capacity(half_edges.len() * SAMPLES);
     for (&he, curve) in half_edges.iter().zip(cap_curves.iter()) {
         let (t0, t1) = curve.parameter_range();
-        let forward = half_edge_runs_curve_forward(brep, he, curve);
+        let forward = half_edge_runs_curve_forward(brep, he, curve)?;
         for k in 0..SAMPLES {
             let f = k as f64 / SAMPLES as f64;
             let f = if forward { f } else { 1.0 - f };

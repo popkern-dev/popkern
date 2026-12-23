@@ -17,7 +17,7 @@ pub(super) fn project_edge_curve_to_surface_pcurve(
         .as_ref()?
         .geometry;
     let curve = brep.edges.get(he.edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge)?;
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let samples = samples.max(2);
     let (period_u, period_v) =
         crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -62,7 +62,7 @@ pub(super) fn sampled_edge_surface_disagreement(
         .surface
         .as_ref()?
         .geometry;
-    let forward = half_edge_curve_forward(brep, half_edge)?;
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let samples = samples.max(2);
     let mut max = 0.0_f64;
     for index in 0..samples {
@@ -87,15 +87,6 @@ pub(super) fn half_edge_endpoints(
         brep.vertices.get(he.origin)?.position,
         brep.vertices.get(next.origin)?.position,
     ))
-}
-
-pub(super) fn half_edge_curve_forward(brep: &BRep, half_edge: HalfEdgeHandle) -> Option<bool> {
-    let he = brep.half_edges.get(half_edge)?;
-    let curve = brep.edges.get(he.edge)?.curve.as_ref()?;
-    let origin = brep.vertices.get(he.origin)?.position;
-    let p0 = curve.geometry.point_at(curve.t_start);
-    let p1 = curve.geometry.point_at(curve.t_end);
-    Some(origin.distance_to(&p0) <= origin.distance_to(&p1))
 }
 
 fn unwrap_periodic_uv(

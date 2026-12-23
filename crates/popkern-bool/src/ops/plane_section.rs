@@ -198,9 +198,8 @@ fn loop_half_edges(brep: &BRep, lh: LoopHandle) -> Result<Vec<HalfEdgeHandle>, B
 }
 
 /// Half-edge `he`'s curve and the parameter interval it walks, in its
-/// own direction (`pcurve_recompute`'s convention: an open edge starts
-/// at its origin; a closed edge's own half-edge runs forward, its twin
-/// backward). `None` for a curveless edge.
+/// own direction ([`BRep::fin_along_curve`]). `None` for a curveless
+/// edge.
 fn walked_curve(
     brep: &BRep,
     he: HalfEdgeHandle,
@@ -208,19 +207,8 @@ fn walked_curve(
     let h = brep.half_edges.get(he)?;
     let edge = brep.edges.get(h.edge)?;
     let curve = edge.curve.as_ref()?;
-    let (t0, t1) = (curve.t_start, curve.t_end);
-    let (p0, p1) = (curve.geometry.point_at(t0), curve.geometry.point_at(t1));
-    let origin = brep.vertices.get(h.origin)?.position;
-    let forward = if p0.distance_to(&p1) < (1e-9 * popkern_core::tuned_scale()) {
-        edge.half_edge == he
-    } else {
-        origin.distance_to(&p0) <= origin.distance_to(&p1)
-    };
-    Some(if forward {
-        (&curve.geometry, t0, t1)
-    } else {
-        (&curve.geometry, t1, t0)
-    })
+    let (from, to) = brep.fin_curve_window(he)?;
+    Some((&curve.geometry, from, to))
 }
 
 /// Loop `lh` sampled within `chord`.
