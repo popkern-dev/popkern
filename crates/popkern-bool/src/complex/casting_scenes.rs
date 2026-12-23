@@ -129,7 +129,7 @@ impl Casting {
             BoolOperation::Union,
             &tol,
             None,
-            crate::complex::serve::SelectionSource::Complex,
+            crate::complex::serve::SelectionRung::Complex,
         )
         .unwrap_or_else(|d| panic!("the complex serves {self:?}: {}", d.into_error()));
         body.validate()

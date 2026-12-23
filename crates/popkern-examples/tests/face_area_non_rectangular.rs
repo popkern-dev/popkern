@@ -170,7 +170,8 @@ fn a_drilled_sphere_measures_exactly() {
                 .expect("bore");
             let decisions = popkern_core::decision::Recording::start();
             let drilled = op(BoolOperation::Subtraction, ball, bore, &r, tol);
-            let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+            let fallbacks =
+                popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
             assert!(
                 fallbacks.is_empty(),
                 "{bore_axis}, {name}: left the cellular path: {fallbacks:?}"

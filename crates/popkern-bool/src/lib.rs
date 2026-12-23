@@ -83,7 +83,6 @@ pub(crate) mod intersect_residue_split;
 pub(crate) mod intersect_residue_witness;
 mod kind_gate;
 pub(crate) mod merge;
-pub mod merge_fallback;
 mod pcurve_box;
 pub(crate) mod periodic_chart_parity;
 pub(crate) mod periodic_chart_parity_torus;

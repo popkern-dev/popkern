@@ -24,9 +24,15 @@ fn split_union(x: f64, y: f64, z: f64) -> BRep {
     let tol = Tolerance::default();
     let (a, b) = (cube_at(0.0, 0.0, 0.0), cube_at(x, y, z));
     let ix = crate::intersect::find_intersections(&a, &b, &tol).expect("intersections");
-    let (body, _) = crate::complex::serve::rescue_split(&a, &b, &ix, BoolOperation::Union, &tol)
-        .expect("the split is manifold")
-        .expect("the complex serves the split");
+    let body = crate::complex::serve::body_of(
+        crate::complex::serve::SelectionRung::ComplexSplit,
+        &a,
+        &b,
+        &ix,
+        BoolOperation::Union,
+        &tol,
+    )
+    .expect("the complex serves the split");
     crate::postprocess::split_pieces::accept_split(
         body,
         &[],

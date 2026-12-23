@@ -4,13 +4,11 @@
 //! With `POPKERN_COMPLEX_SHADOW=1` every cellular boolean also
 //! classifies its fragments through the cell complex and records how
 //! the two verdicts compare. Nothing served changes. Each comparison
-//! and each complex rescue is a decision record
+//! is a decision record
 //! ([`crate::decision::BoolDecision`]); the suite-wide measurement (walk
 //! completeness, agreement, ray counts) reads them from a log.
 
-use crate::error::{BoolError, BoolOperation};
-use popkern_core::error::ValidationError;
-use popkern_core::topology::FaceHandle;
+use crate::error::BoolOperation;
 
 /// Why classification through the complex declined, held typed. The
 /// decline's types are the complex's own; outside popkern-bool it reads
@@ -81,68 +79,6 @@ pub struct ComplexShadowEvent {
     /// Non-manifold edges and vertices the complex found in the
     /// result of its own selection.
     pub nonmanifold: (usize, usize),
-}
-
-/// What the complex did where the cellular classifier could not serve.
-#[derive(Debug, Clone)]
-pub enum ComplexRescueOutcome {
-    /// It served the boolean.
-    Served,
-    /// Its selected boundary is non-manifold: the boolean declines
-    /// unless graph-merge produces a body `validate_all` accepts.
-    NonManifold,
-    /// It declined; graph-merge follows.
-    Declined(BoolError),
-    /// Its body failed validation; graph-merge follows.
-    Invalid(ValidationError),
-    /// A face of its body still had no pcurve after the recompute;
-    /// graph-merge follows.
-    PcurveIncomplete {
-        /// The face.
-        face: FaceHandle,
-    },
-    /// Its split of a non-manifold boundary served, but the pieces
-    /// failed `validate_all` with their contacts recorded; graph-merge's
-    /// coincident copies follow.
-    SplitRejected(BoolError),
-}
-
-/// One complex rescue attempt.
-#[derive(Debug, Clone)]
-pub struct ComplexRescueEvent {
-    /// The operation.
-    pub operation: BoolOperation,
-    /// What happened.
-    pub outcome: ComplexRescueOutcome,
-}
-
-/// Record a rescue attempt as a decision (and say it once on stderr: a
-/// rescue changes which classifier served the result).
-pub(crate) fn record_complex_rescue(operation: BoolOperation, outcome: ComplexRescueOutcome) {
-    eprintln!("[boolean] complex rescue ({operation:?}): {outcome:?}");
-    popkern_core::decision::emit(crate::decision::BoolDecision::ComplexRescue(
-        ComplexRescueEvent { operation, outcome },
-    ));
-}
-
-/// Record that the complex, serving as the primary classifier, declined
-/// and the cellular classifier decided instead (plan Stage 7c; its
-/// counter must read 0 before the cellular classifier retires).
-pub(crate) fn record_complex_primary_fallback(
-    operation: BoolOperation,
-    diag: &crate::error::BoolDiagnostics,
-) {
-    if popkern_core::trace::trace_enabled("complex") {
-        let reason = diag
-            .error
-            .as_ref()
-            .map_or_else(|| "no error".to_string(), |e| e.to_string());
-        eprintln!("[complex] primary declined ({operation:?}), cellular decides: {reason}");
-    }
-    popkern_core::decision::emit(crate::decision::BoolDecision::PrimaryFallback {
-        operation,
-        declined: diag.error.clone(),
-    });
 }
 
 /// Whether shadow lines are written for this process

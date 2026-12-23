@@ -38,10 +38,10 @@ fn rod(length: f64) -> (Part, DecisionLog) {
 }
 
 fn assert_cellular_watertight(part: &Part, decisions: &DecisionLog, fixture: &str) {
-    let fallbacks = BoolDecision::merge_fallbacks(decisions);
+    let fallbacks = BoolDecision::selection_climbs(decisions);
     assert!(
         fallbacks.is_empty(),
-        "{fixture}: {} boolean(s) fell back to graph-merge: {fallbacks:?}",
+        "{fixture}: {} boolean(s) left the cell complex: {fallbacks:?}",
         fallbacks.len()
     );
     // A thread wall classified fragment by fragment is quadratic in

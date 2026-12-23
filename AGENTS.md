@@ -260,15 +260,13 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   alike (Rhai `non_manifold: "general"`). An old document's stored
   contact list loads and is ignored. The cell complex
   (`popkern-bool/src/complex/`) decides membership by region and is
-  the primary classifier, falling back to the cellular classifier on a
-  decline (a `PrimaryFallback` shadow line); when the cellular
-  classifier fails too (a `MergeFallback` line), the complex runs again
-  as the rescue (`complex::serve::rescue`, a `ComplexRescue` line), and
-  when that declines so does the boolean: graph-merge selection is
-  retired, though the `MergeFallback` record still names it as its
-  target (corrected when the ladder is declared, PK-1425). A test can
-  make the cellular classifier primary
-  (`Mechanism::ComplexPrimary` off, see Mechanism registry);
+  the first rung of the `boolean selection` ladder: the complex, the
+  complex split into bodies (a non-manifold result under a serving
+  policy), then the cellular classifier (a `PrimaryFallback` shadow
+  line). It is climbed inside the `boolean extent` ladder (near faces,
+  whole bodies), and nothing runs twice over one arrangement. A test can
+  make the cellular classifier primary (`Mechanism::ComplexPrimary` off,
+  see Mechanism registry);
   `POPKERN_COMPLEX_SHADOW=1` (with `POPKERN_COMPLEX_SHADOW_LOG=<file>`,
   the cellular classifier primary) records its agreement with the
   cellular classifier, and `POPKERN_COMPLEX_ARTIFACT=<dir>` dumps a

@@ -139,10 +139,10 @@ fn grind_serves_watertight(z: f64) {
         "z={z}: curve-surface lie: {:?}",
         brep.validate_curve_surface().err()
     );
-    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         fallbacks.is_empty(),
-        "z={z}: fell back to graph-merge: {fallbacks:?}"
+        "z={z}: left the cell complex: {fallbacks:?}"
     );
     assert!(!brep.faces.is_empty(), "z={z}: EMPTY body served");
     let (vol, open) = mesh_volume_and_open_edges(&brep);

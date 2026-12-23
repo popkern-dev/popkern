@@ -429,16 +429,15 @@ fn single_bite_boolean_outcome_is_mode_independent() {
 /// (PK-1021): without it the fillet kept no piece of the oval, the
 /// cellular walk produced an open loop and the complex a fragment
 /// spanning the bite. Both classifiers now decide the cut: the cellular
-/// serve stands (no rescue) and the complex agrees with it.
+/// serve stands and the complex agrees with it.
 #[test]
 fn single_bite_cut_is_decided_by_both_classifiers() {
     let _guard = ENV_LOCK.lock().expect("env lock");
     let part = rim_filleted_cylinder();
     let cutter = single_bite_cutter();
     let decisions = popkern_core::decision::Recording::start();
-    // The cellular classifier serves and the complex shadows it: the
-    // complex made the rescue for this call (complex-primary, the
-    // default, records no shadow).
+    // The cellular classifier serves and the complex shadows it: with
+    // the complex first, the default, there is no shadow.
     // SAFETY: serialized by ENV_LOCK; restored right after the call.
     // The shadow is a diagnostic (it records, it decides nothing).
     unsafe { std::env::set_var("POPKERN_COMPLEX_SHADOW", "1") };
@@ -448,8 +447,8 @@ fn single_bite_cut_is_decided_by_both_classifiers() {
     unsafe { std::env::remove_var("POPKERN_COMPLEX_SHADOW") };
     let body = cut.expect("the single bite serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
-    let rescues = popkern_bool::decision::BoolDecision::complex_rescues(&decisions.log());
-    assert!(rescues.is_empty(), "cellular declined: {rescues:?}");
+    let climbs = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
+    assert!(climbs.is_empty(), "cellular declined: {climbs:?}");
     let shadow = popkern_bool::decision::BoolDecision::complex_shadows(&decisions.log());
     assert!(
         !shadow.is_empty()

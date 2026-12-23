@@ -320,11 +320,11 @@ fn spring_end_grind_subtraction_serves() {
         brep.validate_curve_surface().err()
     );
     // PK-444: the grind serves through the PRIMARY cellular route —
-    // the graph-merge fallback registry must stay silent.
-    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    // the cell complex must decide the fragments.
+    let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         fallbacks.is_empty(),
-        "grind fell back to graph-merge: {fallbacks:?}"
+        "grind left the cell complex: {fallbacks:?}"
     );
     // PK-445: the ground coil meshes watertight AND faithful.
     assert_meshes_watertight_and_faithful(&brep, coil_analytic_volume(1), "single grind");
@@ -383,12 +383,12 @@ fn spring_double_end_grind_serves() {
         brep.validate_curve_surface().err()
     );
     // PK-444: BOTH grinds serve through the PRIMARY cellular route —
-    // the graph-merge fallback registry must stay silent through the
+    // the cell complex must decide the fragments through the
     // full double-cut chain.
-    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         fallbacks.is_empty(),
-        "a grind fell back to graph-merge: {fallbacks:?}"
+        "a grind left the cell complex: {fallbacks:?}"
     );
     // PK-445: the double-ground coil meshes watertight AND faithful.
     assert_meshes_watertight_and_faithful(&brep, coil_analytic_volume(2), "double grind");
@@ -470,10 +470,10 @@ fn station_aligned_deep_grind_serves_census_clean() {
         "station-aligned grind curve-surface lie: {:?}",
         brep.validate_curve_surface().err()
     );
-    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         fallbacks.is_empty(),
-        "station-aligned grind fell back to graph-merge: {fallbacks:?}"
+        "station-aligned grind left the cell complex: {fallbacks:?}"
     );
     // Census-clean: every edge exactly twice-used, no self-twins —
     // the serve contract PK-448 specified.

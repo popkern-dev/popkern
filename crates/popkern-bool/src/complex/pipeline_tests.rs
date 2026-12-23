@@ -43,10 +43,15 @@ fn a_pin_clear_of_its_bore_intersects_to_nothing() {
     let tol = Tolerance::default();
     let (plate, pin) = plate_and_pin();
     let ix = crate::intersect::find_intersections(&plate, &pin, &tol).expect("intersections");
-    let served =
-        crate::complex::serve::rescue(&plate, &pin, &ix, BoolOperation::Intersection, &tol)
-            .expect("manifold");
-    let (body, _) = served.expect("the complex serves the intersection");
+    let served = crate::complex::serve::body_of(
+        crate::complex::serve::SelectionRung::Complex,
+        &plate,
+        &pin,
+        &ix,
+        BoolOperation::Intersection,
+        &tol,
+    );
+    let body = served.expect("the complex serves the intersection");
     let boxes = crate::intersect::compute_face_aabbs(&body);
     for p in [
         Point3::new(0.0, 0.0, 5.0),
@@ -106,7 +111,7 @@ fn a_rod_resting_on_a_box_with_flush_ends_takes_the_complex() {
                 op,
                 &tol,
                 None,
-                crate::complex::serve::SelectionSource::Complex,
+                crate::complex::serve::SelectionRung::Complex,
             )
         };
         let (body, _) = merge(BoolOperation::Intersection)
@@ -195,7 +200,7 @@ fn a_pin_proud_of_its_notch_wall_intersects_to_the_lens() {
             BoolOperation::Intersection,
             &tol,
             None,
-            crate::complex::serve::SelectionSource::Complex,
+            crate::complex::serve::SelectionRung::Complex,
         )
         .unwrap_or_else(|d| panic!("the complex intersects: {}", d.into_error()));
         body.validate().expect("valid lens");
@@ -261,7 +266,7 @@ fn a_flush_block_across_a_slot_mouth_intersects_to_nothing() {
         BoolOperation::Intersection,
         &tol,
         None,
-        crate::complex::serve::SelectionSource::Complex,
+        crate::complex::serve::SelectionRung::Complex,
     )
     .unwrap_or_else(|d| panic!("the complex intersects: {}", d.into_error()));
     assert!(body.faces.is_empty(), "{} faces", body.faces.len());
@@ -330,7 +335,7 @@ fn a_socket_head_cut_across_its_rim_keeps_the_socket_as_a_hole() {
             op,
             &tol,
             None,
-            crate::complex::serve::SelectionSource::Complex,
+            crate::complex::serve::SelectionRung::Complex,
         )
         .unwrap_or_else(|d| panic!("the complex serves {op:?} (top {top}): {}", d.into_error()));
         body.validate()
@@ -367,7 +372,7 @@ fn oriented_faces(b: &BRep) -> Vec<(String, Vec<[u64; 3]>, bool)> {
 /// pocket's walls.
 #[test]
 fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
-    use crate::complex::serve::SelectionSource;
+    use crate::complex::serve::SelectionRung;
     let tol = Tolerance::default();
     let disc = BRep::cylinder(3.0, 1.5).expect("disc");
     // The block turned inside out (a body written before solids
@@ -388,10 +393,15 @@ fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
     );
     let pocket = block((101.0, 1.0, -1.0), (103.0, 3.0, 5.0));
     let ix = crate::intersect::find_intersections(&two, &pocket, &tol).expect("intersections");
-    let (complex, _) =
-        crate::complex::serve::rescue(&two, &pocket, &ix, BoolOperation::Subtraction, &tol)
-            .expect("manifold")
-            .expect("the complex serves");
+    let complex = crate::complex::serve::body_of(
+        crate::complex::serve::SelectionRung::Complex,
+        &two,
+        &pocket,
+        &ix,
+        BoolOperation::Subtraction,
+        &tol,
+    )
+    .expect("the complex serves");
     let (cellular, _) = crate::cellular::boolean::cellular_graph_merge(
         &two,
         &pocket,
@@ -399,7 +409,7 @@ fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
         BoolOperation::Subtraction,
         &tol,
         None,
-        SelectionSource::Cellular,
+        SelectionRung::Cellular,
     )
     .expect("the cellular assembler serves");
     assert_eq!(oriented_faces(&complex), oriented_faces(&cellular));
@@ -411,14 +421,20 @@ fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
 /// convention applied to it flipped every tool face.
 #[test]
 fn a_tool_shell_with_no_face_of_a_keeps_the_tool_s_orientation() {
-    use crate::complex::serve::SelectionSource;
+    use crate::complex::serve::SelectionRung;
     let tol = Tolerance::default();
     let part = BRep::cylinder(3.0, 1.5).expect("part");
     let tool = block((10.0, 0.0, 0.0), (14.0, 4.0, 4.0));
     let ix = crate::intersect::find_intersections(&part, &tool, &tol).expect("intersections");
-    let (complex, _) = crate::complex::serve::rescue(&part, &tool, &ix, BoolOperation::Union, &tol)
-        .expect("manifold")
-        .expect("the complex serves");
+    let complex = crate::complex::serve::body_of(
+        crate::complex::serve::SelectionRung::Complex,
+        &part,
+        &tool,
+        &ix,
+        BoolOperation::Union,
+        &tol,
+    )
+    .expect("the complex serves");
     let (cellular, _) = crate::cellular::boolean::cellular_graph_merge(
         &part,
         &tool,
@@ -426,7 +442,7 @@ fn a_tool_shell_with_no_face_of_a_keeps_the_tool_s_orientation() {
         BoolOperation::Union,
         &tol,
         None,
-        SelectionSource::Cellular,
+        SelectionRung::Cellular,
     )
     .expect("the cellular assembler serves");
     assert_eq!(complex.faces.len(), part.faces.len() + tool.faces.len());

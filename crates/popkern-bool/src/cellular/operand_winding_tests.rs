@@ -40,7 +40,7 @@ fn merge(
         op,
         &tol,
         scoped.then_some(&scopes),
-        crate::complex::serve::SelectionSource::Cellular,
+        crate::complex::serve::SelectionRung::Cellular,
     )
     .map(|(body, _)| body)
     .map_err(|d| format!("{d:?}").chars().take(300).collect())

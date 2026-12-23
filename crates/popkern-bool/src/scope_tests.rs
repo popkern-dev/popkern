@@ -99,7 +99,7 @@ fn the_scoped_merge_assembles_the_unscoped_body() {
             source,
         )
     };
-    let merge = |s| merge_by(s, crate::complex::serve::SelectionSource::Cellular);
+    let merge = |s| merge_by(s, crate::complex::serve::SelectionRung::Cellular);
     let (unscoped, _) = merge(None).expect("unscoped merge");
     let (scoped, carried) = merge(Some(&scope)).expect("scoped merge");
     let counts = |b: &BRep| (b.faces.len(), b.edges.len(), b.vertices.len());
@@ -128,7 +128,7 @@ fn the_scoped_merge_assembles_the_unscoped_body() {
     // is carried. The blind scope leaves the top face without its rim:
     // its slot ring is the face's only boundary, both ways round, and
     // the complex declines instead of guessing.
-    let complex = crate::complex::serve::SelectionSource::Complex;
+    let complex = crate::complex::serve::SelectionRung::Complex;
     let (by_complex, _) = merge_by(Some(&scope), complex).expect("the complex serves the scope");
     assert_eq!(
         keys(&by_complex),
@@ -239,9 +239,9 @@ fn the_disc_as_tool_carries_its_far_holes() {
         k.sort();
         k
     };
-    use crate::complex::serve::SelectionSource;
-    let (unscoped, _) = merge(None, SelectionSource::Cellular).expect("unscoped merge");
-    for source in [SelectionSource::Cellular, SelectionSource::Complex] {
+    use crate::complex::serve::SelectionRung;
+    let (unscoped, _) = merge(None, SelectionRung::Cellular).expect("unscoped merge");
+    for source in [SelectionRung::Cellular, SelectionRung::Complex] {
         let (scoped, _) = merge(Some(&scopes), source).expect("scoped merge");
         assert!(scoped.validate().is_ok(), "{source:?}");
         assert_eq!(keys(&scoped), keys(&unscoped), "{source:?}: same faces");

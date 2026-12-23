@@ -54,8 +54,11 @@ fn union_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate_curve_surface()
         .unwrap_or_else(|e| panic!("{name}: {e}"));
-    let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
-    assert!(merges.is_empty(), "{name}: graph-merge fallback {merges:?}");
+    let merges = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
+    assert!(
+        merges.is_empty(),
+        "{name}: left the cell complex {merges:?}"
+    );
     let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
     assert!(walks.is_empty(), "{name}: faces walked off-chart {walks:?}");
     out

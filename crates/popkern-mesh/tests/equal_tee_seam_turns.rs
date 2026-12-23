@@ -6,7 +6,7 @@
 //! below the face's, the clip's hull test skipped it as "incomplete",
 //! and the union declined on its curveless edge. Every turn of the axis
 //! tee (x0 = 0) and the x0 = -20 tee, union, subtract and intersect,
-//! serves on its charts (no graph-merge fallback, no face walked
+//! serves on its charts (the cell complex deciding, no face walked
 //! off-chart) with the analytic volume (main x branch overlap by
 //! quadrature; the mesh volume is within its chord error). The x0 = -20
 //! difference is pinched at S± and declines (PK-992; split serves it).
@@ -155,7 +155,7 @@ fn equal_tees_serve_every_seam_turn_and_operation() {
                     continue;
                 }
                 let merges =
-                    popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+                    popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
                 let walks =
                     popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
                 if !merges.is_empty() || !walks.is_empty() {

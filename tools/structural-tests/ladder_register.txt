@@ -29,10 +29,13 @@ pending: crates/popkern-bool/src/operation_sense_rescue.rs
 task: PK-1425
 sites: TouchingUnionAnswer
 
+[boolean extent]
+rungs: ExtentRung crates/popkern-bool/src/operation_select.rs
+names: near faces, far holes carried; near faces; whole bodies
+
 [boolean selection]
-pending: crates/popkern-bool/src/operation_serve.rs
-task: PK-1425
-sites: MergeFallback; PrimaryFallback
+rungs: SelectionRung crates/popkern-bool/src/complex/serve.rs
+names: cell complex; cell complex, split into bodies; cellular classifier
 
 [vertex identity]
 pending: crates/popkern-bool/src/cellular/vertex_identity.rs

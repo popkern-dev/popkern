@@ -66,7 +66,7 @@ fn scoped_matches_unscoped(
             op,
             &tol,
             s,
-            crate::complex::serve::SelectionSource::Cellular,
+            crate::complex::serve::SelectionRung::Cellular,
         )
     };
     let (unscoped, _) = merge(None).expect("unscoped merge");

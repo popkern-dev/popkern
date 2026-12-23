@@ -55,9 +55,16 @@ fn a_seam_split_copy_joins_its_coincident_partner() {
         for swapped in [false, true] {
             let (a, b) = if swapped { (&d, &tube) } else { (&tube, &d) };
             let ix = crate::intersect::find_intersections(a, b, &tol).expect("intersections");
-            let served = crate::complex::serve::rescue(a, b, &ix, op, &tol).expect("manifold");
-            let (body, _) =
-                served.unwrap_or_else(|| panic!("{op:?} swapped={swapped}: the complex serves"));
+            let served = crate::complex::serve::body_of(
+                crate::complex::serve::SelectionRung::Complex,
+                a,
+                b,
+                &ix,
+                op,
+                &tol,
+            );
+            let body =
+                served.unwrap_or_else(|_| panic!("{op:?} swapped={swapped}: the complex serves"));
             body.validate()
                 .unwrap_or_else(|e| panic!("{op:?} swapped={swapped}: {e}"));
             let boxes = crate::intersect::compute_face_aabbs(&body);
@@ -133,9 +140,16 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
                 (&block, &plate)
             };
             let ix = crate::intersect::find_intersections(a, b, &tol).expect("intersections");
-            let served = crate::complex::serve::rescue(a, b, &ix, op, &tol).expect("manifold");
-            let (body, _) =
-                served.unwrap_or_else(|| panic!("{op:?} swapped={swapped}: the complex serves"));
+            let served = crate::complex::serve::body_of(
+                crate::complex::serve::SelectionRung::Complex,
+                a,
+                b,
+                &ix,
+                op,
+                &tol,
+            );
+            let body =
+                served.unwrap_or_else(|_| panic!("{op:?} swapped={swapped}: the complex serves"));
             body.validate()
                 .unwrap_or_else(|e| panic!("{op:?} swapped={swapped}: {e}"));
             let boxes = crate::intersect::compute_face_aabbs(&body);

@@ -364,17 +364,29 @@ impl OperandScopes {
     /// The same scopes without far holes (the hole scope's fallback), or
     /// `None` when there are none to leave out.
     pub(crate) fn faces_only(&self) -> Option<Self> {
-        let holes = |s: &Option<ActiveScope>| s.as_ref().is_some_and(|s| !s.far_holes.is_empty());
-        let strip = |s: &Option<ActiveScope>| {
-            s.as_ref().map(|s| ActiveScope {
-                far_holes: Default::default(),
-                ..s.clone()
-            })
-        };
-        (holes(&self.a) || holes(&self.b)).then(|| Self {
-            a: strip(&self.a),
-            b: strip(&self.b),
+        self.sets_holes_aside().then(|| {
+            let strip = |s: &Option<ActiveScope>| {
+                s.as_ref().map(|s| ActiveScope {
+                    far_holes: Default::default(),
+                    ..s.clone()
+                })
+            };
+            Self {
+                a: strip(&self.a),
+                b: strip(&self.b),
+            }
         })
+    }
+
+    /// Whether neither operand is scoped: every face is near.
+    pub(crate) fn is_whole(&self) -> bool {
+        self.a.is_none() && self.b.is_none()
+    }
+
+    /// Whether the scope carries far holes of near faces.
+    pub(crate) fn sets_holes_aside(&self) -> bool {
+        let holes = |s: &Option<ActiveScope>| s.as_ref().is_some_and(|s| !s.far_holes.is_empty());
+        holes(&self.a) || holes(&self.b)
     }
 }
 

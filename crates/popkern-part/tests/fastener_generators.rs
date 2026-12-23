@@ -139,10 +139,10 @@ fn m6_nut_clearance_0p2_mouth_chamfers_serve_cellular() {
 }
 
 fn assert_cellular_served(decisions: &popkern_core::decision::Recording, fixture: &str) {
-    let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         fallbacks.is_empty(),
-        "{fixture}: {} boolean(s) fell back to graph-merge: {fallbacks:?}",
+        "{fixture}: {} boolean(s) left the cell complex: {fallbacks:?}",
         fallbacks.len()
     );
 }
@@ -307,9 +307,9 @@ fn assert_screws_serve(cases: &[(&str, bool, f64)]) {
                 continue;
             }
         };
-        let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
         if !fallbacks.is_empty() {
-            failures.push(format!("{label}: graph-merge fallbacks {fallbacks:?}"));
+            failures.push(format!("{label}: left the cell complex {fallbacks:?}"));
         }
         let open = screw.open_edge_count().expect("mesh");
         if open != 0 {

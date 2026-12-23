@@ -9,7 +9,6 @@
 mod nonmanifold_support;
 
 use nonmanifold_support::{Expect, build, cases, placements, two_cut_nm_edge};
-use popkern_bool::complex_shadow::ComplexRescueOutcome;
 use popkern_bool::{
     BoolError, BoolOperation, BoolOptions, NonManifoldPolicy, boolean_bodies, boolean_with_options,
 };
@@ -89,9 +88,9 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
             }
             rows.push(format!("{pname:>8} {:<28} {verdict:?}", case.name));
         }
-        // The corpus rows' rescue events, before the two-cut row (whose
+        // The corpus rows' selection climbs, before the two-cut row (whose
         // split declines by design).
-        events.extend(popkern_bool::decision::BoolDecision::complex_rescues(
+        events.extend(popkern_bool::decision::BoolDecision::selection_climbs(
             &decisions.take(),
         ));
         // Two overshooting cuts: one solid touching itself along an edge.
@@ -168,25 +167,9 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
         rows.push(format!("{pname:>8} {:<28} {verdict:?}", "two_cut_nm_edge"));
     }
     assert_eq!(failures, 0, "split corpus:\n{}", rows.join("\n"));
-    // Every split serves from the complex's own pairing (PK-987), never
-    // from graph-merge's coincident copies: no split was rejected, and
-    // each non-manifold verdict was followed by a served split.
-    let nm = events
-        .iter()
-        .filter(|e| matches!(e.outcome, ComplexRescueOutcome::NonManifold))
-        .count();
-    let served = events
-        .iter()
-        .filter(|e| matches!(e.outcome, ComplexRescueOutcome::Served))
-        .count();
-    assert!(nm > 0, "the corpus reaches the split");
-    assert!(
-        events
-            .iter()
-            .all(|e| !matches!(e.outcome, ComplexRescueOutcome::SplitRejected(_))),
-        "{events:?}"
-    );
-    assert!(served >= nm, "{events:?}");
+    // Every split is the complex's own (PK-987): the rung that splits
+    // serves wherever it is tried, so no climb records a decline.
+    assert!(events.is_empty(), "{events:?}");
 }
 
 /// Negative control: the split bodies of two cubes on an edge, held in

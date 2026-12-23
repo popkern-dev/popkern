@@ -146,33 +146,6 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             format!("ImprintFallback {e}"),
         ),
         (
-            BoolDecision::MergeFallback(MergeFallbackEvent {
-                operation: op,
-                reason: MergeFallbackReason::CellularError(e.clone()),
-            }),
-            format!("MergeFallback {op:?} CellularError({:?})", e.to_string()),
-        ),
-        (
-            BoolDecision::MergeFallback(MergeFallbackEvent {
-                operation: op,
-                reason: MergeFallbackReason::FreeHalfEdges { open: 4 },
-            }),
-            format!(
-                "MergeFallback {op:?} CellularInvalid({:?})",
-                "served body carries 4 free half-edge(s) after post-processing"
-            ),
-        ),
-        (
-            BoolDecision::MergeFallback(MergeFallbackEvent {
-                operation: op,
-                reason: MergeFallbackReason::PcurveIncomplete { face },
-            }),
-            format!(
-                "MergeFallback {op:?} CellularInvalid({:?})",
-                format!("face {face:?} pcurve-incomplete after recompute")
-            ),
-        ),
-        (
             BoolDecision::PrimaryFallback {
                 operation: op,
                 declined: Some(e.clone()),
@@ -398,7 +371,7 @@ fn bool_sites_render_their_lines_unchanged() {
     );
 }
 
-/// Records of the sites that wrote no shadow line before (the four
+/// Records of the sites that wrote no shadow line before (the
 /// lists that only drained).
 pub(super) fn sites_new_to_the_shadow_file() -> Vec<BoolDecision> {
     let face = FaceHandle::default();
@@ -411,10 +384,6 @@ pub(super) fn sites_new_to_the_shadow_file() -> Vec<BoolDecision> {
         BoolDecision::PropagationDecline(PropagationDecline {
             component_size: 167,
             reason: PropagationDeclineReason::AuditsInconclusive,
-        }),
-        BoolDecision::ComplexRescue(ComplexRescueEvent {
-            operation: BoolOperation::Union,
-            outcome: ComplexRescueOutcome::Served,
         }),
     ]
 }
