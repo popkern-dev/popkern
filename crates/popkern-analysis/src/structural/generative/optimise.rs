@@ -44,7 +44,7 @@ pub struct Design {
     pub volume_fraction: f64,
     /// Every update.
     pub history: Vec<Iteration>,
-    /// Whether the change fell below the tolerance.
+    /// Whether the design and its compliance settled (`tolerance`).
     pub converged: bool,
     /// With a build direction: the fraction of the design's solid
     /// volume (density over ½, kept material aside) that would print
@@ -67,6 +67,10 @@ pub struct Design {
     /// The solve's report (the final solve's PCG fields).
     pub report: SolveReport,
 }
+
+/// The relative change of compliance per update under which a design has
+/// settled, over the density tolerance: 0.1% at the default 0.01.
+const SETTLED_GAIN: f64 = 0.1;
 
 /// Optimises `problem` on `model`, holding solid the material near the
 /// faces in `keep`.
@@ -208,10 +212,14 @@ pub fn optimise_observed(
                 });
             }
         }
+        // Many small changes can still add up: a design creeping under the
+        // tolerance was losing 0.2% of its compliance per update.
+        let gain = (eval.compliance - trial.compliance).abs();
+        let settled = change < design.tolerance
+            && gain < SETTLED_GAIN * design.tolerance * eval.compliance.abs();
         x = next;
         eval = trial;
         since_raise += 1;
-        let settled = change < design.tolerance;
         if beta > 0.0
             && beta < design.projection_beta
             && (settled || since_raise >= design.projection_every)

@@ -378,19 +378,17 @@ pub(super) fn slivers(
     out
 }
 
-/// Sets `piece_fragment` for the pieces of every cell in `split`
-/// (except `skip` ones, whose pieces are assigned already); a sliver's
-/// pieces take its fragment, after the lattice's.
+/// Sets `piece_fragment` for the pieces of every cell in `split`;
+/// a sliver's pieces take its fragment, after the lattice's.
 pub(super) fn assign(
     grid: &Grid,
     clipped: &ClippedSolid,
     split: &[SplitCell],
     depth: u8,
-    skip: &dyn Fn(usize) -> bool,
     piece_fragment: &mut [u8],
 ) {
     let pieces = &clipped.pieces;
-    for sc in split.iter().filter(|sc| !skip(sc.cell)) {
+    for sc in split {
         let Some(ijk) = grid.cell_ijk(sc.cell) else {
             continue;
         };

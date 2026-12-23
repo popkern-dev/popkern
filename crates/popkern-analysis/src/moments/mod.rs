@@ -32,9 +32,10 @@ pub const fn moment_index(a: usize, b: usize, c: usize) -> usize {
 /// How a cell meets a solid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellKind {
-    /// No surface piece; the cell is inside the solid.
+    /// The solid fills the cell: no surface piece, or only pieces lying
+    /// on the cell's own walls.
     Full,
-    /// At least one surface piece crosses the cell.
+    /// At least one surface piece crosses the cell's inside.
     Cut,
 }
 
@@ -111,6 +112,13 @@ const G_AT_ONE: [f64; 3] = [2.0, 0.0, 2.0 / 3.0];
 /// minimum corner is `lo`.
 fn local(p: [f64; 3], lo: [f64; 3], h: f64) -> [f64; 3] {
     [0, 1, 2].map(|a| 2.0 * (p[a] - lo[a]) / h - 1.0)
+}
+
+/// Whether `piece` lies on one of the walls of its cell `ijk`.
+pub(crate) fn on_wall(grid: &Grid, ijk: [usize; 3], piece: &FacetPiece) -> bool {
+    let lo = grid.cell_min(ijk);
+    let hi = grid.cell_min([ijk[0] + 1, ijk[1] + 1, ijk[2] + 1]);
+    (0..3).any(|a| piece.polygon.lies_on(a, lo[a]) || piece.polygon.lies_on(a, hi[a]))
 }
 
 /// Adds one piece's contributions: `q[abc]` += ∫ G_a(ξ) η^b ζ^c n_x dA
@@ -221,12 +229,14 @@ pub(crate) fn rasterise_with(
                     m = lattice::lattice_moments(grid, clipped, ijk, subcell_depth);
                     fallback_cells += 1;
                 }
-                let kind = if !mine.is_empty() {
+                let filled = m[0] > 0.5 * h * h * h;
+                let kind = if mine.iter().any(|p| !on_wall(grid, ijk, p)) {
                     Some(CellKind::Cut)
-                } else if m[0] > 0.5 * h * h * h {
+                } else if filled {
                     Some(CellKind::Full)
                 } else {
-                    None
+                    // Empty, or a sheet of no thickness on a wall.
+                    (!mine.is_empty()).then_some(CellKind::Cut)
                 };
                 if let Some(kind) = kind {
                     cells.push(CellMoments {

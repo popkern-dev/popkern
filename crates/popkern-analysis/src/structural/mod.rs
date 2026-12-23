@@ -86,7 +86,7 @@ impl DisplacementField {
             let mut out = [0.0; 3];
             let mut found = true;
             for (slot, v) in out.iter_mut().zip(values) {
-                match point_value(&self.grid, moments, extension, v, p)? {
+                match point_value(&self.grid, moments, extension, v, p, None)? {
                     Some(x) => *slot = x,
                     None => found = false,
                 }
@@ -279,6 +279,9 @@ mod nitsche_tests;
 #[cfg(test)]
 #[path = "octant_tests.rs"]
 mod octant_tests;
+#[cfg(test)]
+#[path = "plane_wall_tests.rs"]
+mod plane_wall_tests;
 #[cfg(test)]
 #[path = "recovery_tests.rs"]
 mod recovery_tests;

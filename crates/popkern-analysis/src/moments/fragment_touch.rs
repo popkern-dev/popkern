@@ -4,23 +4,17 @@
 //! - Material crosses a face exactly where clipped pieces have edges on
 //!   it, and a triangle crossing the face leaves the same segment in
 //!   both cells.
-//! - A piece lying in the face plane bounds material on one side. When
-//!   the clipper gives it to the cell on the other side (a solid face
-//!   on a grid plane), that cell holds the piece with no volume: it
-//!   bonds to the material its normal points away from, so loads and
-//!   supports on the piece act on the material's dofs.
+//! - A piece lying in the face plane belongs to the cell its material is
+//!   in (the clipper's rule): its edges inside the face bound where that
+//!   material crosses it.
 //! - A piece lying on another wall of both cells (a solid face on a grid
 //!   plane, crossing the face) continues as one planar sheet when the
 //!   two cells' pieces share an edge on the face: the material behind
-//!   the sheet is connected there. Only pieces whose fragment is that
-//!   material count: in a face-only cell (bonded to it), or with the
-//!   material inside the piece's own cell. A piece held by the cell
-//!   beyond its material (a slot's root wall on a grid plane, in the
-//!   prong's cell) carries that cell's fragment and would weld across
-//!   the slot. Face-only cells along such a face touch this way.
+//!   the sheet is connected there.
 //! - A face without crossing edges is all inside or all outside except
 //!   where its material is bounded by walls on grid planes; a 4 × 4
-//!   grid of face samples decides.
+//!   grid of face samples decides, each with material on both sides of
+//!   the face (a slot's wall on the plane has it on one only, PK-1458).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -44,9 +38,6 @@ pub(super) struct Context<'a> {
     pub piece_fragment: &'a [u8],
     /// Whether a cell is split into several entries.
     pub split: &'a dyn Fn(usize) -> bool,
-    /// Whether a cell holds pieces but no volume (a solid face on a grid
-    /// plane, clipped into the cell beyond it).
-    pub face_only: &'a dyn Fn(usize) -> bool,
 }
 
 /// A face between `lower` and `upper` (cell index, grid coordinates),
@@ -84,18 +75,13 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
                 label_at(grid, cijk, ctx.depth, &l.lattice, &l.slivers, p).saturating_sub(1)
             })
     };
-    let mut bonded: BTreeSet<(u8, u8)> = BTreeSet::new();
     let face_hi = face_lo.map(|x| x + h);
-    // A piece on a wall of both cells whose fragment is the material
-    // behind it.
-    let sheet_piece = |cell: usize, v: &[[f64; 3]], normal: [f64; 3]| {
+    // A piece on a wall of both cells.
+    let sheet_piece = |v: &[[f64; 3]]| {
         (0..3).filter(|&u| u != axis).any(|u| {
-            [(face_lo[u], -1.0), (face_hi[u], 1.0)]
+            [face_lo[u], face_hi[u]]
                 .iter()
-                .any(|&(f, out)| {
-                    v.iter().all(|x| (x[u] - f).abs() <= tol)
-                        && ((ctx.face_only)(cell) || normal[u] * out > 0.0)
-                })
+                .any(|&f| v.iter().all(|x| (x[u] - f).abs() <= tol))
         })
     };
     // An edge along the face's own boundary (a wall lying on a grid
@@ -108,7 +94,7 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
                 .any(|&f| (a[u] - f).abs() <= tol && (b[u] - f).abs() <= tol)
         })
     };
-    let mut on_face = |cell: usize, upper: bool| -> (Vec<FaceEdge>, Vec<FaceEdge>) {
+    let on_face = |cell: usize| -> (Vec<FaceEdge>, Vec<FaceEdge>) {
         let pieces = &ctx.clipped.pieces;
         let lo = pieces.partition_point(|p| p.cell < cell);
         let hi = pieces.partition_point(|p| p.cell <= cell);
@@ -116,33 +102,6 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
         for (i, piece) in pieces[lo..hi].iter().enumerate() {
             let v = piece.polygon.vertices();
             let fragment = ctx.piece_fragment.get(lo + i).copied().unwrap_or(0);
-            if v.iter().all(|x| (x[axis] - plane).abs() <= tol) {
-                // In the face plane: material lies where the normal
-                // points away from. Held by the cell on the other side,
-                // the piece bonds to that material.
-                let n = piece.normal[axis];
-                let nv = v.len().max(1) as f64;
-                let mut p = [0, 1, 2].map(|a| v.iter().map(|x| x[a]).sum::<f64>() / nv);
-                if upper && n > 0.0 {
-                    p[axis] -= 1.0e-6 * h;
-                    bonded.insert((owner(c, ijk, p), fragment));
-                } else if !upper && n < 0.0 {
-                    p[axis] += 1.0e-6 * h;
-                    bonded.insert((fragment, owner(d, o, p)));
-                } else {
-                    // Its material is in this cell: its edges inside the
-                    // face bound where that material crosses it (a
-                    // pocket's end on the grid plane, the material beside
-                    // the pocket crossing below it; PH-067).
-                    for k in 0..v.len() {
-                        let (a, b) = (v[k], v[(k + 1) % v.len()]);
-                        if !along_face_boundary(a, b) {
-                            edges.push((a, b, fragment));
-                        }
-                    }
-                }
-                continue;
-            }
             for k in 0..v.len() {
                 let (a, b) = (v[k], v[(k + 1) % v.len()]);
                 if (a[axis] - plane).abs() > tol || (b[axis] - plane).abs() > tol {
@@ -150,14 +109,14 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
                 }
                 if !along_face_boundary(a, b) {
                     edges.push((a, b, fragment));
-                } else if sheet_piece(cell, v, piece.normal) {
+                } else if sheet_piece(v) {
                     sheet.push((a, b, fragment));
                 }
             }
         }
         (edges, sheet)
     };
-    let ((ec, sc), (ed, sd)) = (on_face(c, false), on_face(d, true));
+    let ((ec, sc), (ed, sd)) = (on_face(c), on_face(d));
     let same = |p: [f64; 3], q: [f64; 3]| (0..3).all(|a| (p[a] - q[a]).abs() <= tol);
     let mut touching: BTreeSet<(u8, u8)> = BTreeSet::new();
     for (lower, upper) in [(&ec, &ed), (&sc, &sd)] {
@@ -170,17 +129,20 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
         }
     }
     if touching.is_empty() {
-        // Samples just inside the upper cell, off the column boundary
-        // the containment ray's half-open rule decides.
+        // Samples just inside both cells, off the column boundary the
+        // containment ray's half-open rule decides.
         let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
         for j in 0..4 {
             for i in 0..4 {
-                let mut p = face_lo;
-                p[axis] += 1.0e-6 * h;
-                p[u] += (i as f64 + 0.5) * 0.25 * h;
-                p[v] += (j as f64 + 0.5) * 0.25 * h;
-                if contains(grid, ctx.clipped, o, p) {
-                    touching.insert((owner(c, ijk, p), owner(d, o, p)));
+                let mut above = face_lo;
+                above[u] += (i as f64 + 0.5) * 0.25 * h;
+                above[v] += (j as f64 + 0.5) * 0.25 * h;
+                let mut below = above;
+                above[axis] += 1.0e-6 * h;
+                below[axis] -= 1.0e-6 * h;
+                if contains(grid, ctx.clipped, ijk, below) && contains(grid, ctx.clipped, o, above)
+                {
+                    touching.insert((owner(c, ijk, below), owner(d, o, above)));
                 }
             }
         }
@@ -211,6 +173,5 @@ pub(super) fn touching(ctx: &Context<'_>, face: Face) -> BTreeSet<(u8, u8)> {
             }
         }
     }
-    touching.extend(bonded);
     touching
 }

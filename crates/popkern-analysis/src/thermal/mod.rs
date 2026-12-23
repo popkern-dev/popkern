@@ -158,7 +158,7 @@ impl TemperatureField {
         p: [f64; 3],
     ) -> Result<Option<(f64, [f64; 3])>, AnalysisError> {
         for (moments, extension, values) in &self.solids {
-            if let Some(t) = sample::point_eval(&self.grid, moments, extension, values, p)? {
+            if let Some(t) = sample::point_eval(&self.grid, moments, extension, values, p, None)? {
                 return Ok(Some(t));
             }
         }

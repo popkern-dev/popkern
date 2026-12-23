@@ -290,19 +290,17 @@ fn exact_moments(
     None
 }
 
-/// Replaces the fragment moments of every split cell (except `skip`
-/// ones, which have exact moments already) by exact ones where a wall
-/// qualifies; counts the cells that keep lattice moments.
+/// Replaces the fragment moments of every split cell by exact ones where
+/// a wall qualifies; counts the cells that keep lattice moments.
 pub(super) fn apply(
     grid: &Grid,
     clipped: &ClippedSolid,
     cells: &[CellMoments],
     entries: &mut [CellMoments],
     frags: &mut Fragments,
-    skip: &dyn Fn(usize) -> bool,
 ) {
     let depth = frags.depth;
-    for sc in frags.split.iter().filter(|sc| !skip(sc.cell)) {
+    for sc in &frags.split {
         let Some(ijk) = grid.cell_ijk(sc.cell) else {
             continue;
         };

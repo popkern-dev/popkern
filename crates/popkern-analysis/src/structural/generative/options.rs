@@ -20,8 +20,9 @@ pub struct GenerativeOptions {
     pub void_stiffness: f64,
     /// Largest change of a variable per update (top88: 0.2).
     pub move_limit: f64,
-    /// Stop when no physical density changes by more than this (top88:
-    /// 0.01, on the variables).
+    /// Stop when an update changes no physical density by more than this
+    /// (top88: 0.01) and the compliance by less than a tenth of it
+    /// (relative).
     pub tolerance: f64,
     /// Most updates.
     pub max_iterations: usize,

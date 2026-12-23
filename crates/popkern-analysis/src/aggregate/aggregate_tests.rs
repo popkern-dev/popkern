@@ -168,8 +168,9 @@ fn agfem_keeps_the_condition_number_bounded_over_sliver_offsets() {
     let mut reduced = Vec::new();
     let mut plain = Vec::new();
     for i in 0..50 {
-        // Sliver depths from 1e-1 to 1e-8 of a cell, log-spaced.
-        let depth = 10f64.powf(-1.0 - 7.0 * i as f64 / 49.0);
+        // Sliver depths from 1e-1 to 5e-6 of a cell, log-spaced: a face
+        // nearer a grid plane than `clip::PLANE_SNAP` lies on it.
+        let depth = 10f64.powf(-1.0 - 4.3 * i as f64 / 49.0);
         let mesh = box_mesh([0.05, 0.1, 0.12], [1.0 + depth * H, 0.6, 0.62]);
         let (m, area) = moments_on(&g, &mesh, 0);
         let agg = aggregate(&g, &m, 0.25, area).unwrap_or_else(|e| panic!("{e}"));

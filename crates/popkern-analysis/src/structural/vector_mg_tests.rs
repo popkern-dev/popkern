@@ -115,12 +115,13 @@ fn c5_a_thick_cylinder_under_pressure_converges_to_lame() {
 }
 
 /// Tip deflection and iterations of a 4 × 1 × 1 cantilever on cells of
-/// size `h` with AgFEM threshold `gamma`.
-fn sliver_case(h: f64, gamma: f64) -> Result<(f64, usize), AnalysisError> {
+/// size `h` with AgFEM threshold `gamma`, held at face `held` (0 at x = 0,
+/// 1 at x = 4) and loaded at the other.
+fn sliver_case(h: f64, gamma: f64, held: usize) -> Result<(f64, usize), AnalysisError> {
     let model = model_of(box_mesh([0.0; 3], [4.0, 1.0, 1.0]), 6);
     let mut faces = vec![FaceMechanics::Free; 6];
-    faces[0] = clamp();
-    faces[1] = FaceMechanics::Traction([0.0, 0.0, -1e-3]);
+    faces[held] = clamp();
+    faces[1 - held] = FaceMechanics::Traction([0.0, 0.0, -1e-3]);
     let problem = ElasticProblem {
         youngs: 1.0,
         poisson: 0.3,
@@ -139,7 +140,7 @@ fn sliver_case(h: f64, gamma: f64) -> Result<(f64, usize), AnalysisError> {
     let r = solve_elastic(&model, &problem, &options)?;
     let tip = r
         .field
-        .displacement_at([4.0, 0.5, 0.5])?
+        .displacement_at([4.0 * (1 - held) as f64, 0.5, 0.5])?
         .map_or(f64::NAN, |d| -d[2]);
     Ok((tip, r.report.cg_iterations))
 }
@@ -151,7 +152,7 @@ fn e2_x8_agfem_keeps_iterations_and_answers_steady_over_slivers() {
         let mut tips = Vec::new();
         for &h in &hs {
             let (tip, its) =
-                sliver_case(h, gamma).unwrap_or_else(|e| panic!("gamma {gamma} h {h}: {e}"));
+                sliver_case(h, gamma, 0).unwrap_or_else(|e| panic!("gamma {gamma} h {h}: {e}"));
             assert!(its < 60, "gamma {gamma} h {h}: {its} iterations");
             tips.push(tip);
         }
@@ -160,18 +161,17 @@ fn e2_x8_agfem_keeps_iterations_and_answers_steady_over_slivers() {
             .fold((f64::INFINITY, 0.0f64), |(l, u), &t| (l.min(t), u.max(t)));
         assert!(hi - lo <= 0.05 * lo, "gamma {gamma}: tips {lo}..{hi}");
     }
-    // Negative control: without aggregation some sliver case fails to
-    // converge within the budget, or needs far more iterations.
-    let worst = hs
-        .iter()
-        .map(|&h| match sliver_case(h, 0.0) {
-            Ok((_, its)) => its,
-            Err(_) => usize::MAX,
-        })
-        .max()
-        .unwrap_or(0);
-    assert!(
-        worst >= 60,
-        "AgFEM off still converged in {worst} iterations"
-    );
+    // The held face itself on slivers, from 0.03 of a cell to 1e-5.
+    // Negative control: without aggregation they do not converge within
+    // the budget (from 0.03 of a cell down; 9 iterations with it).
+    // Slivers at free or loaded faces converge either way.
+    for depth in [0.03, 1e-2, 1e-3, 1e-4, 1e-5] {
+        let h = 4.0 / (16.0 + depth);
+        let (_, its) = sliver_case(h, 0.25, 1).unwrap_or_else(|e| panic!("{depth}: {e}"));
+        assert!(its < 60, "held on {depth} of a cell: {its} iterations");
+        assert!(
+            sliver_case(h, 0.0, 1).is_err(),
+            "AgFEM off still converged held on {depth} of a cell"
+        );
+    }
 }

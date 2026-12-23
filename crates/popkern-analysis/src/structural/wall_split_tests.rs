@@ -175,7 +175,7 @@ pub(super) fn fragment_errors(
 fn the_quadrants_at_a_slot_crossing_get_exact_moments() {
     // Every wall of the crossing's cells is reached by two or more
     // quadrants: the sections split in the wall's plane. Measured
-    // 2026-10-10: exact 5.6e-16 h³ over 80 fragments, lattice moments
+    // 2026-10-10: exact 5.6e-16 h³ over 68 fragments, lattice moments
     // 1.4e-2 h³.
     let ([cx, cy], d) = (CENTRE, 0.5 * W);
     let quadrants = [
@@ -191,8 +191,11 @@ fn the_quadrants_at_a_slot_crossing_get_exact_moments() {
         fragment_errors(&model, hi, &quadrants, 4, everywhere, Splitting::Exact);
     assert_eq!(lattice, 0);
     assert!(exact <= 1e-12, "{exact}");
-    // Four z layers of four quadrants at each of five shifts.
-    assert!(checked >= 16 * 5, "{checked} quadrant fragments");
+    // Four quadrants in each z layer the plate fills: four layers at
+    // three shifts, five at the one that shifts z; at the fifth the
+    // crossing straddles cells. (80 while the plate's top on a grid plane
+    // had empty cells above it.)
+    assert_eq!(checked, 4 * (3 * 4 + 5), "quadrant fragments");
     let control = fragment_errors(
         &model,
         hi,

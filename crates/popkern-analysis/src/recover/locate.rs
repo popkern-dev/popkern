@@ -9,7 +9,7 @@ use crate::moments::SolidMoments;
 /// Unit inward normal at each mesh vertex (area-weighted over its
 /// triangles), to tell which fragment of a split cell a surface vertex
 /// bounds.
-pub(super) fn vertex_inward(mesh: &SolidMesh) -> Vec<[f64; 3]> {
+pub(crate) fn vertex_inward(mesh: &SolidMesh) -> Vec<[f64; 3]> {
     let mut n = vec![[0.0; 3]; mesh.vertices.len()];
     for t in &mesh.triangles {
         let [a, b, c] = t.map(|i| mesh.vertices[i as usize]);
@@ -34,36 +34,58 @@ pub(super) fn vertex_inward(mesh: &SolidMesh) -> Vec<[f64; 3]> {
         .collect()
 }
 
+/// Relative slack (of the cell size) within which a point beside a cell
+/// plane counts as inside the cells on both sides: a surface vertex can
+/// sit as far as the clipper moves a facet onto the plane, and its
+/// material's cell on the other side.
+const PLANE_SLACK: f64 = 1.5 * crate::clip::PLANE_SNAP;
+
+/// Candidate cells along one axis for coordinate `x`: the cell holding
+/// it and, within [`PLANE_SLACK`] of a plane, the one across; the one
+/// `inward` points to first.
+fn axis_candidates(grid: &Grid, axis: usize, x: f64, inward: f64) -> Vec<usize> {
+    let t = (x - grid.origin()[axis]) / grid.cell_size();
+    let n = grid.dims()[axis] as f64;
+    let mut out: Vec<usize> = Vec::new();
+    let order = if inward > 0.0 {
+        [t + PLANE_SLACK, t, t - PLANE_SLACK]
+    } else if inward < 0.0 {
+        [t - PLANE_SLACK, t, t + PLANE_SLACK]
+    } else {
+        [t, t - PLANE_SLACK, t + PLANE_SLACK]
+    };
+    for f in order.map(f64::floor) {
+        if f >= 0.0 && f < n && !out.contains(&(f as usize)) {
+            out.push(f as usize);
+        }
+    }
+    out
+}
+
 /// The active cell (index into the moments) containing `p`, and `p` in
 /// its local coordinates; `inward` (the surface's inward normal at a
-/// surface point) tells which fragment of a split cell it bounds.
-pub(super) fn locate(
+/// surface point) tells which side's cell holds the material of a
+/// surface on a cell plane, and which fragment of a split cell it
+/// bounds. Without it a point on a slot's wall may be read on the far
+/// side of the slot.
+pub(crate) fn locate(
     grid: &Grid,
     moments: &SolidMoments,
     p: [f64; 3],
     inward: Option<[f64; 3]>,
 ) -> Option<(usize, [f64; 3])> {
     let h = grid.cell_size();
-    let o = grid.origin();
-    let cand = |a: usize| -> Vec<usize> {
-        let t = (p[a] - o[a]) / h;
-        let mut out = Vec::new();
-        for v in [t, t - 1e-9, t + 1e-9] {
-            let f = v.floor();
-            if f >= 0.0 && f < grid.dims()[a] as f64 && !out.contains(&(f as usize)) {
-                out.push(f as usize);
-            }
-        }
-        out
-    };
-    let (cx, cy, cz) = (cand(0), cand(1), cand(2));
+    let n = inward.unwrap_or_default();
+    let [cx, cy, cz] = [0, 1, 2].map(|a| axis_candidates(grid, a, p[a], n[a]));
     for &k in &cz {
         for &j in &cy {
             for &i in &cx {
-                let idx = grid.cell_index([i, j, k])?;
-                if let Some(pos) = moments.entry_at(grid, idx, p, inward) {
+                let Some(cell) = grid.cell_index([i, j, k]) else {
+                    continue;
+                };
+                if let Some(entry) = moments.entry_at(grid, cell, p, inward) {
                     let lo = grid.cell_min([i, j, k]);
-                    return Some((pos, [0, 1, 2].map(|a| 2.0 * (p[a] - lo[a]) / h - 1.0)));
+                    return Some((entry, [0, 1, 2].map(|a| 2.0 * (p[a] - lo[a]) / h - 1.0)));
                 }
             }
         }

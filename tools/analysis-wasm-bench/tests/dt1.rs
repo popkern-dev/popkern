@@ -112,10 +112,13 @@ const DT1_CELLS: usize = 4000;
 /// the face's exact chart, and the stability ratio to floor a direction
 /// no cell weighs (the same cells, dofs and iterations; wasm reproduced
 /// all three).
+/// All three re-pinned 2026-12-22 when a face on a grid plane came to
+/// belong to the cell its own material is in (PK-1458; the same cells,
+/// dofs and iterations; wasm reproduced all three).
 const PINNED: [(&str, u64); 3] = [
-    ("block_two_bores", 0xb071_8ad3_4ff8_3916),
-    ("block_dimple", 0x65b1_1197_aa45_0442),
-    ("l_bracket", 0xa749_4ad4_ccc8_9f23),
+    ("block_two_bores", 0x55c1_f4b9_a2f3_87f7),
+    ("block_dimple", 0xfd40_91d6_b485_b7c7),
+    ("l_bracket", 0x59e9_33c0_1e48_9d4f),
 ];
 
 #[test]

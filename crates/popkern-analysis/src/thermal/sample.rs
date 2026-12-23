@@ -8,82 +8,53 @@ use crate::error::AnalysisError;
 use crate::grid::Grid;
 use crate::model::SolidMesh;
 use crate::moments::SolidMoments;
-
-/// Relative slack (of the cell size) within which a point on or just
-/// past a cell plane counts as inside the cell on either side. Surface
-/// vertices can sit an ulp outside every active cell holding them.
-pub const PLANE_SLACK: f64 = 1.0e-9;
-
-/// Candidate cells along one axis: the cell containing `x`, then any
-/// neighbour whose closed extent holds `x` within [`PLANE_SLACK`].
-fn axis_candidates(grid: &Grid, axis: usize, x: f64) -> Vec<usize> {
-    let t = (x - grid.origin()[axis]) / grid.cell_size();
-    let n = grid.dims()[axis] as f64;
-    let mut out: Vec<usize> = Vec::new();
-    for v in [t, t - PLANE_SLACK, t + PLANE_SLACK] {
-        let f = v.floor();
-        if f >= 0.0 && f < n && !out.contains(&(f as usize)) {
-            out.push(f as usize);
-        }
-    }
-    out
-}
+use crate::recover::locate::{locate, vertex_inward};
 
 /// The value of nodal field `values` (parallel to `extension.nodes`) at
-/// point `p`, from an active cell of `moments` containing it; `None`
-/// when no active cell contains it.
+/// point `p` (on the surface, with its `inward` normal), from an active
+/// cell of `moments` containing it; `None` when no active cell does.
 pub fn point_value(
     grid: &Grid,
     moments: &SolidMoments,
     extension: &Extension,
     values: &[f64],
     p: [f64; 3],
+    inward: Option<[f64; 3]>,
 ) -> Result<Option<f64>, AnalysisError> {
-    Ok(point_eval(grid, moments, extension, values, p)?.map(|(v, _)| v))
+    Ok(point_eval(grid, moments, extension, values, p, inward)?.map(|(v, _)| v))
 }
 
 /// The value and gradient (per mm) of nodal field `values` at `p`, from
-/// an active cell containing it; `None` when no active cell does.
+/// an active cell containing it (`inward` as in [`point_value`]);
+/// `None` when no active cell does.
 pub fn point_eval(
     grid: &Grid,
     moments: &SolidMoments,
     extension: &Extension,
     values: &[f64],
     p: [f64; 3],
+    inward: Option<[f64; 3]>,
 ) -> Result<Option<(f64, [f64; 3])>, AnalysisError> {
     let h = grid.cell_size();
-    let [cx, cy, cz] = [0, 1, 2].map(|a| axis_candidates(grid, a, p[a]));
-    for &k in &cz {
-        for &j in &cy {
-            for &i in &cx {
-                let Some(cell) = grid.cell_index([i, j, k]) else {
-                    continue;
-                };
-                let Some(entry) = moments.entry_at(grid, cell, p, None) else {
-                    continue;
-                };
-                let lo = grid.cell_min([i, j, k]);
-                let xi = [0, 1, 2].map(|a| 2.0 * (p[a] - lo[a]) / h - 1.0);
-                let nodes = moments.node_keys(grid, entry).unwrap_or_default();
-                let mut sum = 0.0;
-                let mut gradient = [0.0; 3];
-                for (a, node) in nodes.iter().enumerate() {
-                    let q = extension
-                        .position(*node)
-                        .ok_or_else(|| AnalysisError::Internal {
-                            stage: "sample",
-                            detail: format!("node {node} of an active cell has no value"),
-                        })?;
-                    sum += eval(&shape(a), xi) * values[q];
-                    for (k, g) in gradient.iter_mut().enumerate() {
-                        *g += 2.0 / h * eval(&shape_derivative(a, k), xi) * values[q];
-                    }
-                }
-                return Ok(Some((sum, gradient)));
-            }
+    let Some((entry, xi)) = locate(grid, moments, p, inward) else {
+        return Ok(None);
+    };
+    let nodes = moments.node_keys(grid, entry).unwrap_or_default();
+    let mut sum = 0.0;
+    let mut gradient = [0.0; 3];
+    for (a, node) in nodes.iter().enumerate() {
+        let q = extension
+            .position(*node)
+            .ok_or_else(|| AnalysisError::Internal {
+                stage: "sample",
+                detail: format!("node {node} of an active cell has no value"),
+            })?;
+        sum += eval(&shape(a), xi) * values[q];
+        for (k, g) in gradient.iter_mut().enumerate() {
+            *g += 2.0 / h * eval(&shape_derivative(a, k), xi) * values[q];
         }
     }
-    Ok(None)
+    Ok(Some((sum, gradient)))
 }
 
 /// The value and gradient (per mm) of nodal field `values` at every
@@ -97,9 +68,10 @@ pub fn vertex_values(
 ) -> Result<Vec<(f64, [f64; 3])>, AnalysisError> {
     mesh.vertices
         .iter()
+        .zip(vertex_inward(mesh))
         .enumerate()
-        .map(|(vi, v)| {
-            point_eval(grid, moments, extension, values, *v)?.ok_or_else(|| {
+        .map(|(vi, (v, n))| {
+            point_eval(grid, moments, extension, values, *v, Some(n))?.ok_or_else(|| {
                 AnalysisError::Internal {
                     stage: "sample",
                     detail: format!("vertex {vi} lies in no active cell"),
@@ -154,12 +126,14 @@ pub fn recovered_gradients(
     let nodal = crate::recover::nodal_values(grid, moments, extension, &samples);
     mesh.vertices
         .iter()
+        .zip(vertex_inward(mesh))
         .enumerate()
-        .map(|(vi, p)| {
-            let (entry, xi) = locate(grid, moments, *p).ok_or_else(|| AnalysisError::Internal {
-                stage: "sample",
-                detail: format!("vertex {vi} lies in no active cell"),
-            })?;
+        .map(|(vi, (p, n))| {
+            let (entry, xi) =
+                locate(grid, moments, *p, Some(n)).ok_or_else(|| AnalysisError::Internal {
+                    stage: "sample",
+                    detail: format!("vertex {vi} lies in no active cell"),
+                })?;
             let nodes = moments.node_keys(grid, entry).unwrap_or_default();
             let star: Option<Vec<[f64; 6]>> = nodes
                 .iter()
@@ -177,22 +151,4 @@ pub fn recovered_gradients(
             }
         })
         .collect()
-}
-
-/// The active entry containing `p` and `p` in its local coordinates.
-fn locate(grid: &Grid, moments: &SolidMoments, p: [f64; 3]) -> Option<(usize, [f64; 3])> {
-    let h = grid.cell_size();
-    let [cx, cy, cz] = [0, 1, 2].map(|a| axis_candidates(grid, a, p[a]));
-    for &k in &cz {
-        for &j in &cy {
-            for &i in &cx {
-                let cell = grid.cell_index([i, j, k])?;
-                if let Some(entry) = moments.entry_at(grid, cell, p, None) {
-                    let lo = grid.cell_min([i, j, k]);
-                    return Some((entry, [0, 1, 2].map(|a| 2.0 * (p[a] - lo[a]) / h - 1.0)));
-                }
-            }
-        }
-    }
-    None
 }

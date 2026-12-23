@@ -94,7 +94,7 @@ pub(super) fn prepare(
     for solid in &model.solids {
         let clipped = clip_solid(&grid, solid).map_err(|e| internal("clip", e))?;
         let moments = rasterise_solid(&grid, solid.id, &clipped, options.subcell_depth)?;
-        volume_parity(&moments, solid.enclosed_volume(), VOLUME_PARITY_TOL)?;
+        volume_parity(&moments, clipped.enclosed_volume, VOLUME_PARITY_TOL)?;
         report.volume_parity.push(VolumeParity {
             solid: solid.id.0,
             rasterised: moments.volume,
