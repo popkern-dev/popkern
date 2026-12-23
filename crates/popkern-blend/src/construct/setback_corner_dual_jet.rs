@@ -29,9 +29,13 @@ use popkern_core::geometry::{Point3, Vec3};
 
 use super::bezier9_eval;
 use super::setback_rim_reconcile::distance_to_polylines;
+use crate::construct::corner_bands::CornerSize;
 
-/// Rim-band proximity shared with the jet and curvature reconciles.
-pub(super) const RIM_NEAR: f64 = 2.0e-3;
+/// Rim-band proximity shared with the jet and curvature reconciles: how
+/// near a support a rim row of the fan `patches` lies.
+pub(super) fn rim_near(patches: &[GregoryPatch]) -> f64 {
+    CornerSize::of_fan(patches).band(2.0e-3)
+}
 
 /// Grid coordinate of side `side`'s depth-`d` row at position `k`
 /// (side 0 = row `i = 0`, 1 = row `i = 9`, 2 = column `j = 0`,
@@ -165,6 +169,7 @@ pub(super) fn rim_sides(
     border_loop: &[Vec<Point3>],
     rim_off_loop_allowance: f64,
 ) -> Vec<(usize, usize)> {
+    let near = rim_near(patches);
     let mut sides: Vec<(usize, usize)> = Vec::new();
     for (pi, patch) in patches.iter().enumerate() {
         let Some(grid) = patch.binonic_grid() else {
@@ -179,7 +184,7 @@ pub(super) fn rim_sides(
                 let pt = bezier9_eval(&row, i as f64 / 16.0);
                 candidates.iter().any(|sfc| {
                     project_point_to_uv(sfc, &pt)
-                        .map(|(u, v)| sfc.point_at(u, v).distance_to(&pt) < RIM_NEAR)
+                        .map(|(u, v)| sfc.point_at(u, v).distance_to(&pt) < near)
                         .unwrap_or(false)
                 })
             });
@@ -189,7 +194,7 @@ pub(super) fn rim_sides(
             let worst_off_loop = (0..=16)
                 .map(|i| distance_to_polylines(bezier9_eval(&row, i as f64 / 16.0), border_loop))
                 .fold(0.0_f64, f64::max);
-            if worst_off_loop > rim_off_loop_allowance.max(RIM_NEAR) {
+            if worst_off_loop > rim_off_loop_allowance.max(near) {
                 continue;
             }
             sides.push((pi, side));
@@ -266,7 +271,7 @@ fn promote_spoke_junctions(
     rim_off_loop_allowance: f64,
 ) -> usize {
     use super::setback_cluster_field::{PARAMETRIC_SEAM_DEFECT, seam_c1_defect};
-    const JUNCTION: f64 = 1.0e-3;
+    let junction = CornerSize::of_fan(patches).band(1.0e-3);
     let sides = rim_sides(patches, candidates, border_loop, rim_off_loop_allowance);
     let mut ends: Vec<(Point3, (usize, usize, bool))> = Vec::new();
     for &(pi, side) in &sides {
@@ -284,7 +289,7 @@ fn promote_spoke_junctions(
         let partners: Vec<&(usize, usize, bool)> = ends
             .iter()
             .enumerate()
-            .filter(|&(j, (pb, b))| j != i && b.0 != a.0 && pa.distance_to(pb) < JUNCTION)
+            .filter(|&(j, (pb, b))| j != i && b.0 != a.0 && pa.distance_to(pb) < junction)
             .map(|(_, (_, b))| b)
             .collect();
         let [b] = partners.as_slice() else {

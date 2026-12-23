@@ -61,6 +61,25 @@ f 4 1 5 7
 f 8 9 10
 ";
 
+/// Metres per millimetre: the fasteners and the housing are the parts
+/// their names say, at the kernel's fixed resolution (PK-1423).
+const MM: f64 = 0.001;
+
+/// A cage drawn in units, at a centimetre a unit.
+fn sized(cage: &str) -> String {
+    let line = |l: &str| match l.strip_prefix("v ") {
+        Some(xyz) => {
+            let at = |c: &str| (10.0 * MM * c.parse::<f64>().expect("a number")).to_string();
+            format!(
+                "v {}",
+                xyz.split_whitespace().map(at).collect::<Vec<_>>().join(" ")
+            )
+        }
+        None => l.to_string(),
+    };
+    cage.lines().map(line).collect::<Vec<_>>().join("\n")
+}
+
 /// The budgets in this file run one at a time. libtest runs them in
 /// parallel by default, and the CI runner has two cores: on CI the
 /// cage tests overlapped both thread-cut builds unevenly, so the ratio
@@ -118,7 +137,7 @@ fn smooth_mesh_cube_cage_within_budget() {
     let _serial = serial();
     let measured = best_of(3, || {
         let (_, report) = smooth_solid_from_obj(
-            CUBE_CAGE,
+            &sized(CUBE_CAGE),
             Tolerance::default(),
             SmoothMeshOptions::default(),
         )
@@ -144,7 +163,7 @@ fn smooth_mesh_normalized_cage_within_budget() {
     let _serial = serial();
     let measured = best_of(3, || {
         let (_, report) = smooth_solid_from_obj(
-            TRUNCATED_CORNER_CAGE,
+            &sized(TRUNCATED_CORNER_CAGE),
             Tolerance::default(),
             SmoothMeshOptions::default(),
         )
@@ -184,8 +203,8 @@ fn thread_cut_serve_cost_stays_subquadratic() {
     let _serial = serial();
     let build = |len: f64| {
         let t0 = Instant::now();
-        let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(1.0);
-        let rod = ThreadedRod::new(spec, len)
+        let spec = ThreadSpec::parse("M6").expect("M6").in_length_unit(MM);
+        let rod = ThreadedRod::new(spec, len * MM)
             .tip_chamfer(false)
             .build()
             .expect("rod");
@@ -227,9 +246,9 @@ fn lone_socket_screw_tip_chamfer_within_budget() {
     let build = |chamfer: bool| {
         let mut screw = None;
         let best = best_of(3, || {
-            let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
+            let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(MM);
             screw = Some(
-                SocketCapScrew::new(spec, 12.0)
+                SocketCapScrew::new(spec, 12.0 * MM)
                     .tip_chamfer(chamfer)
                     .build()
                     .expect("screw"),
@@ -276,18 +295,22 @@ fn tapped_housing_taps_cost_what_the_first_did() {
         return;
     }
     let _serial = serial();
-    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(1.0);
+    let spec = ThreadSpec::parse("M5").expect("M5").in_length_unit(MM);
     let housing = Profile::on(Plane::XY)
-        .circle(55.0)
-        .extrude(30.0)
+        .circle(55.0 * MM)
+        .extrude(30.0 * MM)
         .expect("housing");
     let tap = |part: &popkern_part::Part, k: usize| {
         let a = std::f64::consts::TAU * (k as f64 + 0.5) / 12.0;
         part.tapped_hole(
             &spec,
-            popkern_core::geometry::Point3::new(42.0 * a.cos(), 42.0 * a.sin(), 30.0),
+            popkern_core::geometry::Point3::new(
+                42.0 * MM * a.cos(),
+                42.0 * MM * a.sin(),
+                30.0 * MM,
+            ),
             popkern_core::geometry::Vec3::new(0.0, 0.0, -1.0),
-            HoleDepth::Blind(10.0),
+            HoleDepth::Blind(10.0 * MM),
             &TapOptions::default(),
         )
         .expect("tap")

@@ -37,10 +37,11 @@ use super::setback_cluster_field::{
     CLUSTER_FIELD_UNKNOWNS, ClusterFields, fan_side, spoke_dual_end,
 };
 use super::setback_corner_dual_jet::{
-    RIM_NEAR, active_corner_at_end, add_claim_delta, coord_for, dual_end_cells, rim_sides,
+    active_corner_at_end, add_claim_delta, coord_for, dual_end_cells, rim_near, rim_sides,
     row_for_side, side_is_row,
 };
 use super::setback_rim_stations::side_support;
+use crate::construct::corner_bands::CornerSize;
 
 const M: usize = 64;
 
@@ -60,11 +61,12 @@ fn dual_end_d1_cells(side: usize) -> [DualJetCell; 2] {
 }
 
 /// Support normal at the landed point `p`: nearest candidate surface
-/// within the rim band, its exact normal at the projection (see
+/// within the rim band `near`, its exact normal at the projection (see
 /// `surface_foot`; it was a finite-difference normal, PK-776).
 fn support_normal(
     candidates: &[SurfaceGeometry],
     p: &Point3,
+    near: f64,
 ) -> Option<popkern_core::geometry::Vec3> {
     let mut best: Option<(f64, usize, (f64, f64))> = None;
     for (idx, sfc) in candidates.iter().enumerate() {
@@ -72,7 +74,7 @@ fn support_normal(
             continue;
         };
         let d = sfc.point_at(u, v).distance_to(p);
-        if d < RIM_NEAR && best.map(|(bd, _, _)| d < bd).unwrap_or(true) {
+        if d < near && best.map(|(bd, _, _)| d < bd).unwrap_or(true) {
             best = Some((d, idx, (u, v)));
         }
     }
@@ -87,8 +89,9 @@ pub(super) fn side_targets<'a>(
     candidates: &'a [SurfaceGeometry],
     strips: &'a [SurfaceGeometry],
     row0: &[Point3; 10],
+    near: f64,
 ) -> &'a [SurfaceGeometry] {
-    match side_support(candidates, strips.len(), row0) {
+    match side_support(candidates, strips.len(), row0, near) {
         Some(i) => std::slice::from_ref(&candidates[i]),
         None => strips,
     }
@@ -147,7 +150,8 @@ pub(super) fn reconcile_rim_jets(
     // 1.6e-4 → 4.6e-6.
     // Depth application is unchanged: row 1 moves by δ and row 2 by
     // 2δ, keeping row2 − 2·row1 + row0 exact.
-    const CORNER_CLUSTER: f64 = 1.0e-3;
+    let near = rim_near(patches);
+    let corner_cluster = CornerSize::of_fan(patches).band(1.0e-3);
     let ts: Vec<f64> = (0..M).map(|m| m as f64 / (M - 1) as f64).collect();
     struct JetSide {
         pi: usize,
@@ -174,7 +178,7 @@ pub(super) fn reconcile_rim_jets(
     let mut cluster_of = |p: Point3| -> usize {
         centers
             .iter()
-            .position(|c| c.distance_to(&p) < CORNER_CLUSTER)
+            .position(|c| c.distance_to(&p) < corner_cluster)
             .unwrap_or_else(|| {
                 centers.push(p);
                 centers.len() - 1
@@ -192,13 +196,13 @@ pub(super) fn reconcile_rim_jets(
         // Targets from the side's whole-row support (a bridge side
         // on the reflex plane takes the plane), else per-point from
         // the nearest strip.
-        let targets = side_targets(candidates, strips, &row0);
+        let targets = side_targets(candidates, strips, &row0, near);
         let mut field: Vec<[f64; 3]> = Vec::with_capacity(M);
         let mut ok = true;
         for &t in &ts {
             let p0 = bezier9_eval(&row0, t);
             let p1 = bezier9_eval(&row1, t);
-            let Some(n) = support_normal(targets, &p0) else {
+            let Some(n) = support_normal(targets, &p0, near) else {
                 ok = false;
                 break;
             };
@@ -409,7 +413,9 @@ pub(super) fn reconcile_rim_jets(
                 for &t in &ts {
                     let p0 = bezier9_eval(&row0, t);
                     let p1 = bezier9_eval(&row1, t);
-                    if let Some(n) = support_normal(side_targets(candidates, strips, &row0), &p0) {
+                    if let Some(n) =
+                        support_normal(side_targets(candidates, strips, &row0, near), &p0, near)
+                    {
                         let j = p1 - p0;
                         let tilt = j.dot(&n).abs() / j.length().max(1e-15);
                         if tilt > post {

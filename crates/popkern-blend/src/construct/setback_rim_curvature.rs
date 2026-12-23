@@ -29,11 +29,11 @@ use super::setback_cluster_field::{
     CLUSTER_FIELD_UNKNOWNS, ClusterFields, fan_side, spoke_dual_end,
 };
 use super::setback_corner_dual_jet::{
-    active_corner_at_end, add_claim_delta, coord_for, dual_end_cells, rim_sides, row_for_side,
+    active_corner_at_end, add_claim_delta, coord_for, dual_end_cells, rim_near, rim_sides,
+    row_for_side,
 };
 use super::setback_rim_stations::{Station, side_stations};
-
-const CORNER_CLUSTER: f64 = 1.0e-3;
+use crate::construct::corner_bands::CornerSize;
 
 fn row_of(patches: &[GregoryPatch], patch: usize, side: usize, d: usize) -> Option<[Point3; 10]> {
     row_for_side(patches, patch, side, d)
@@ -48,6 +48,8 @@ pub(super) fn reconcile_rim_curvature(
     rim_off_loop_allowance: f64,
 ) {
     let strips = &candidates[..strip_count.min(candidates.len())];
+    let near = rim_near(patches);
+    let corner_cluster = CornerSize::of_fan(patches).band(1.0e-3);
     let sides = rim_sides(patches, candidates, border_loop, rim_off_loop_allowance);
     if sides.is_empty() {
         return;
@@ -60,8 +62,8 @@ pub(super) fn reconcile_rim_curvature(
         let Some(row0) = row_for_side(patches, pi, side, 0) else {
             continue;
         };
-        let targets = super::setback_rim_jet::side_targets(candidates, strips, &row0);
-        if let Some(stations) = side_stations(patches, targets, pi, side) {
+        let targets = super::setback_rim_jet::side_targets(candidates, strips, &row0, near);
+        if let Some(stations) = side_stations(patches, targets, pi, side, near) {
             fields.push(((pi, side), stations));
         }
     }
@@ -109,7 +111,7 @@ pub(super) fn reconcile_rim_curvature(
     let mut cluster_of = |p: Point3| -> usize {
         centers
             .iter()
-            .position(|c| c.distance_to(&p) < CORNER_CLUSTER)
+            .position(|c| c.distance_to(&p) < corner_cluster)
             .unwrap_or_else(|| {
                 centers.push(p);
                 centers.len() - 1

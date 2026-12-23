@@ -9,6 +9,18 @@ use crate::geometry::Point3;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 
+/// Both surfaces' chart periods, (u, v) each: one reading a march, as a
+/// NURBS chart's closure is read off its whole control net.
+pub(crate) type MarchPeriods = [(Option<f64>, Option<f64>); 2];
+
+/// [`MarchPeriods`] of a pair.
+pub(crate) fn march_periods(
+    surface1: &SurfaceGeometry,
+    surface2: &SurfaceGeometry,
+) -> MarchPeriods {
+    [surface1, surface2].map(crate::geometry::chart::ChartDescriptor::periods_of)
+}
+
 /// Re-branch a converged sample whose surface parameters landed FAR
 /// outside the query windows onto the in-window preimage of the same
 /// 3D point, when one exists.
@@ -33,6 +45,7 @@ pub(crate) fn rebranch_out_of_window(
     surface2: &SurfaceGeometry,
     u2_range: (f64, f64),
     v2_range: (f64, f64),
+    periods: &MarchPeriods,
     sample: &mut MarchSample,
     tolerance: &Tolerance,
     phantom_cache: &mut Vec<Point3>,
@@ -55,8 +68,7 @@ pub(crate) fn rebranch_out_of_window(
     // treating pre-wrap coordinates as "far" made every step of a
     // multi-turn helical march pay a multisheet projection (measured:
     // the two-start rod serve went 24s → 121s).
-    let (p1u, p1v) = crate::geometry::chart::ChartDescriptor::closed_of(surface1);
-    let (p2u, p2v) = crate::geometry::chart::ChartDescriptor::closed_of(surface2);
+    let [(p1u, p1v), (p2u, p2v)] = periods.map(|(u, v)| (u.is_some(), v.is_some()));
     let far = |x: f64, r: (f64, f64), periodic: bool| -> bool {
         if periodic {
             return false;
@@ -215,6 +227,7 @@ pub(crate) fn rebranch_sample_pub(
         surface2,
         u2_range,
         v2_range,
+        &march_periods(surface1, surface2),
         sample,
         tolerance,
         phantom_cache,

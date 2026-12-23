@@ -96,7 +96,13 @@ pub(super) fn commit_cap_fan(
     #[cfg(feature = "parallel")]
     let folds: Vec<bool> = {
         use rayon::prelude::*;
-        cap_faces.par_iter().map(fold_of).collect()
+        // A fold test intersects the piece with itself: it can decide.
+        popkern_core::decision::extend_each(
+            cap_faces
+                .par_iter()
+                .map(|fh| popkern_core::decision::capture(|| fold_of(fh)))
+                .collect(),
+        )
     };
     #[cfg(not(feature = "parallel"))]
     let folds: Vec<bool> = cap_faces.iter().map(fold_of).collect();

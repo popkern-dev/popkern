@@ -88,11 +88,14 @@ impl SetbackRung<'_> {
             use rayon::prelude::*;
             let overrides = crate::dispatch_overrides::ThreadOverrides::capture();
             // Called from outside the pool, the attempts run on pool
-            // workers: each carries the overrides.
-            return candidates
-                .par_iter()
-                .map(|c| overrides.apply(|| attempt(c)))
-                .collect();
+            // workers: each carries the overrides, and brings back the
+            // decisions its commit's checks made.
+            return popkern_core::decision::extend_each(
+                candidates
+                    .par_iter()
+                    .map(|c| popkern_core::decision::capture(|| overrides.apply(|| attempt(c))))
+                    .collect(),
+            );
         }
         candidates.iter().map(attempt).collect()
     }

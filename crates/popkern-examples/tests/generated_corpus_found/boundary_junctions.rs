@@ -63,7 +63,6 @@ fn a_record_crossing_a_torus_face_edge_ends_at_the_edge_not_its_chord() {
 /// plane) kept one window across it and the walk met an orbit of the
 /// record alone (`chart_cell_ring`: holes are rings of the cell).
 #[test]
-#[ignore = "known gap: PK-1455 the volume of one torus face reads 6.8e-6 apart on two builds of one body"]
 fn a_record_crossing_a_torus_faces_hole_is_clipped_at_its_rim() {
     passes(
         r#"{"cell":{"a":"P","b":"T","config":"X3"},"seed":1,"index":2018,"variant_a":0,"variant_b":1,"b_scale":1.0,"place_b":[[-0.25919227408343287,-0.5434467488162567,-0.7984265753696449,-0.30273449298407296],[-0.7997422602239463,0.5842550221002217,-0.13805211466168493,0.1699239487589843],[0.5415087093180981,0.6027534324677959,-0.5860517190324911,1.0918861316504387],[0.0,0.0,0.0,1.0]],"scene":[[289.02364640891955,-289.4167783490937,-912.5257586646655,2672.94897043028],[-957.2555899953009,-98.59528509387083,-271.92040228715257,-2526.217946642134],[-11.272410533706257,952.1118096984671,-305.5421977296584,677.5442765372102],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":1,"scale":0.6,"place":[[0.48513591517171983,0.8482399712373757,0.21244315711670653,0.9786657469508184],[0.7209516644126489,-0.5254824051593023,0.45177089265315223,-0.5489009242250668],[0.4948452701513159,-0.0660090377388644,-0.8664704066185183,-0.010548305443284],[0.0,0.0,0.0,1.0]]}}"#,

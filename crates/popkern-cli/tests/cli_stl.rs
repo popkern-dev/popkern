@@ -165,3 +165,29 @@ fn a_project_build_writes_its_stl() {
     assert_eq!(disagree, 0);
     assert!(volume > 0.0);
 }
+
+/// An STL has no unit: its coordinates are the document's, so one block
+/// authored in inches writes a file a 25.4th of its millimetre twin's.
+#[test]
+fn an_stl_is_written_in_the_documents_unit() {
+    let width = |unit: &str, side: f64| {
+        let script = tmp(&format!("block_{unit}.rhai"));
+        let source = format!(
+            "let m = model(#{{ unit: \"{unit}\" }});\n\
+             m.profile(xy()).rect({side:?}, {side:?}).sketch(\"s\").extrude(blind({side:?}));\nm\n"
+        );
+        std::fs::write(&script, source).expect("script");
+        let out = tmp(&format!("block_{unit}.stl"));
+        run_stl(&script, &out, &[]);
+        let xs: Vec<f32> = read_stl(&out)
+            .iter()
+            .flat_map(|[_, a, b, c]| [a[0], b[0], c[0]])
+            .collect();
+        let (lo, hi) = xs
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(l, h), &x| (l.min(x), h.max(x)));
+        f64::from(hi - lo)
+    };
+    assert!((width("mm", 50.8) - 50.8).abs() < 1e-5);
+    assert!((width("in", 2.0) - 2.0).abs() < 1e-6);
+}

@@ -632,11 +632,14 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   toward the vertex (`postprocess/self_contact_facing.rs`), a stored
   trim ring whose seam copies lie on one chart line does not set σ
   (`chart_ring_sigma.rs`), and runs leaving one pole node start at one
-  point for the duplicate-cover test (PK-1187); a sphere, cylinder or
-  cone face whose measuring mesh misread it (its quadrature area past
-  the pcurves' band from theirs) takes its exact divergence term from
-  its area and its loops' vector area, the mesh giving only signs
-  (`body_quadrature_analytic.rs`, PK-1186); a mesh ring passing
+  point for the duplicate-cover test (PK-1187); volumes and areas are
+  integrated over the trims, the measuring mesh giving only signs: a
+  sphere, cylinder, cone or torus face's divergence term from its area and
+  its loops' vector area (`body_quadrature_analytic.rs`, PK-1186,
+  PK-1455), a NURBS face's area and term as boundary integrals
+  (`face_green_nurbs.rs`, PK-1455; the mesh quadrature stands where its
+  trims do not bound a chart region: a chart closed both ways, a missing
+  pcurve, an area not the mesh's); a mesh ring passing
   beside a sphere's pole within a twentieth of the chord height charts
   its samples within half the chord height of the pole at the pole, so
   the pole row's run meets the curve past its turn
@@ -898,7 +901,10 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   the resolution by 2^k for a covariance probe (tests only). Documents
   carry a unit, millimetres by default (`Unit::to_si` is the conversion
   in), and readouts, exports and displays are in the document's unit;
-  STEP imports to metres whole. `.pkn` v6 stores metres; older
+  STEP imports to metres whole. An absolute length constant shows as
+  a part that behaves differently at another size: a corner blend's
+  matching bands scale with the corner (popkern-blend `corner_bands.rs`,
+  `corner_cap_scale.rs`), perf tests build centimetre parts (`PART`). `.pkn` v6 stores metres; older
   documents scale their raw lengths 1e-3 on load and the report says
   so. A body reaching past
   `SIZE_BOX_HALF` (500 m either side of the origin) is refused by every

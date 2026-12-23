@@ -5,14 +5,17 @@
 //! spine circle at that station, in the plane normal to the spine
 //! tangent. Locally that is the section of the cylinder with that
 //! centre, axis (the spine tangent) and radius (the minor radius), so
-//! the cylinder terminal-arc repair settles it unchanged.
+//! the cylinder terminal-arc repair settles it, and the strip's pcurve is
+//! then stated in the torus's own chart ([`image_on_strip`]).
 //!
 //! Any other end plane cuts the torus in a quartic, not a circle: that
 //! end declines as `NonCylinderStrip` (fixture-less; the stale stubs
 //! stay and the pipeline's curve-surface gate reports them).
 
+use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::geometry::uv_projection::project_point_to_uv;
+use popkern_core::geometry::{Point3, SurfaceEval, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
@@ -96,4 +99,52 @@ pub(super) fn meridian_section_cylinder(
         axis: n,
         radius: minor_radius,
     })
+}
+
+/// `image`, a section arc's pcurve in the chart of its local cylinder
+/// `cyl`, in the chart of the face it bounds: itself on a cylinder, the
+/// meridian `u = const` on a torus. The two charts are not each other's:
+/// a torus face kept the cylinder's image as its face-use trim, and its
+/// area read half of itself.
+///
+/// # Errors
+///
+/// `ArcBranchUnresolved` where the meridian is not the arc.
+pub(super) fn image_on_strip(
+    brep: &BRep,
+    strip_face: FaceHandle,
+    cyl: &StripCylinder,
+    image: &Pcurve,
+    tolerance: &Tolerance,
+) -> Result<Pcurve, TerminalArcTrimDeclineReason> {
+    let unresolved = TerminalArcTrimDeclineReason::ArcBranchUnresolved;
+    let Some(torus @ SurfaceGeometry::Torus { .. }) = brep
+        .faces
+        .get(strip_face)
+        .and_then(|f| f.surface.as_ref())
+        .map(|s| &s.geometry)
+    else {
+        return Ok(image.clone());
+    };
+    let local = SurfaceGeometry::Cylinder {
+        origin: cyl.origin,
+        axis: cyl.axis,
+        radius: cyl.radius,
+    };
+    let (t0, t1) = image.parameter_range();
+    let place = |f: f64| {
+        let q = image.point_at(t0 + (t1 - t0) * f);
+        local.point_at(q.x, q.y)
+    };
+    let chart = |p: Point3| project_point_to_uv(torus, &p).ok_or(unresolved);
+    let (u, v0) = chart(place(0.0))?;
+    // The arc is a minor one: its end is on the branch nearest its start.
+    let v1 = super::terminal_arc_oblique::unwrap_near(chart(place(1.0))?.1, v0);
+    let pos_tol = tolerance.linear() * 10.0;
+    for f in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        if torus.point_at(u, v0 + (v1 - v0) * f).distance_to(&place(f)) > pos_tol {
+            return Err(unresolved);
+        }
+    }
+    Ok(Pcurve::linear((u, v0), (u, v1), 0.0, 1.0))
 }

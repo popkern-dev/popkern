@@ -237,11 +237,40 @@ struct FaceTrace<'a> {
     reversed: bool,
 }
 
+impl FaceTrace<'_> {
+    /// The face's LIMIT normal at a curve fraction: an edge ending at a
+    /// pole meets it where the raw ∂u×∂v vanishes; dropping that sample
+    /// measured the interval without its pole end (a 21.6° last seam
+    /// segment read as 10.8°).
+    fn normal_at(&self, f: f64) -> Option<Vec3> {
+        let (t0, t1) = self.pcurve.parameter_range();
+        let t = if self.reversed {
+            t1 - (t1 - t0) * f
+        } else {
+            t0 + (t1 - t0) * f
+        };
+        let uv = self.pcurve.point_at(t);
+        crate::vertex_normal::limit_normal_at(&self.chart, self.surface, (uv.x, uv.y))
+    }
+}
+
 /// Incident-face normal-turn measure for one edge (see the module
 /// docs). Faces without a pcurve are skipped; an edge with no usable
 /// face trace answers `None` and callers fall back to [`curve_turn`].
 pub(crate) struct EdgeNormalProbe<'a> {
     traces: Vec<FaceTrace<'a>>,
+    last: std::cell::RefCell<TurnRead>,
+}
+
+/// The last interval [`EdgeNormalProbe::turn`] read: its fractions, and
+/// each trace's normals there (`None` where one has none) with their
+/// largest pairwise angle. An interval grown by a sample at a time reads
+/// only the new one: reading each afresh was cubic in its samples, and a
+/// coil spring's edges, fitted to 1e-8 m, took nine tenths of its mesh.
+#[derive(Default)]
+struct TurnRead {
+    fractions: Vec<f64>,
+    traces: Vec<Option<(Vec<Vec3>, f64)>>,
 }
 
 impl<'a> EdgeNormalProbe<'a> {
@@ -252,7 +281,10 @@ impl<'a> EdgeNormalProbe<'a> {
     pub(crate) fn new(brep: &'a BRep, edge: &'a Edge) -> Self {
         let mut traces = Vec::new();
         let Some(curve) = edge.curve.as_ref() else {
-            return Self { traces };
+            return Self {
+                traces,
+                last: Default::default(),
+            };
         };
         let curve_at = |f: f64| {
             curve
@@ -302,7 +334,10 @@ impl<'a> EdgeNormalProbe<'a> {
                 reversed,
             });
         }
-        Self { traces }
+        Self {
+            traces,
+            last: Default::default(),
+        }
     }
 
     /// Largest [`chord_foot_error`] (radians) any incident face shows
@@ -375,33 +410,30 @@ impl<'a> EdgeNormalProbe<'a> {
         if self.traces.is_empty() {
             return None;
         }
-        let mut worst = 0.0_f64;
-        for trace in &self.traces {
-            let (t0, t1) = trace.pcurve.parameter_range();
-            let normals: Vec<Vec3> = fractions
-                .iter()
-                .map(|&f| {
-                    let t = if trace.reversed {
-                        t1 - (t1 - t0) * f
-                    } else {
-                        t0 + (t1 - t0) * f
-                    };
-                    let uv = trace.pcurve.point_at(t);
-                    // LIMIT normal: an edge ending at a pole meets it
-                    // where the raw ∂u×∂v vanishes; dropping that
-                    // sample measured the interval without its pole
-                    // end (a 21.6° last seam segment read as 10.8°).
-                    crate::vertex_normal::limit_normal_at(&trace.chart, trace.surface, (uv.x, uv.y))
-                })
-                .collect::<Option<Vec<Vec3>>>()
-                .unwrap_or_default();
-            for i in 0..normals.len() {
-                for j in i + 1..normals.len() {
-                    worst = worst.max(angle_between(normals[i], normals[j]));
+        let last = &mut *self.last.borrow_mut();
+        if !fractions.starts_with(&last.fractions) {
+            last.fractions.clear();
+            last.traces.clear();
+        }
+        last.traces
+            .resize_with(self.traces.len(), || Some(Default::default()));
+        let fresh = &fractions[last.fractions.len()..];
+        for (trace, read) in self.traces.iter().zip(&mut last.traces) {
+            for &f in fresh {
+                let (Some((normals, worst)), Some(normal)) = (read.as_mut(), trace.normal_at(f))
+                else {
+                    *read = None;
+                    break;
+                };
+                for &n in normals.iter() {
+                    *worst = worst.max(angle_between(n, normal));
                 }
+                normals.push(normal);
             }
         }
-        Some(worst)
+        last.fractions.extend_from_slice(fresh);
+        let turns = last.traces.iter().flatten().map(|(_, worst)| *worst);
+        Some(turns.fold(0.0, f64::max))
     }
 }
 

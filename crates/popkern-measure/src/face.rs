@@ -199,6 +199,12 @@ pub fn face_area(brep: &BRep, face: FaceHandle) -> Result<f64, MeasureError> {
                 tessellate_area(brep, face, tolerance)
             }
         }
+        // A NURBS face: its area over its trims, its measuring mesh where
+        // they do not bound a chart region.
+        SurfaceGeometry::Nurbs(_) => match crate::face_green::trim_integrals(brep, face) {
+            Some(x) => Ok(x.area),
+            None => tessellate_area(brep, face, tolerance),
+        },
         _ => tessellate_area(brep, face, tolerance),
     }
 }

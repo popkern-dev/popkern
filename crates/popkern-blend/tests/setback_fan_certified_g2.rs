@@ -156,15 +156,15 @@ fn the_faired_fan_certifies_g2_at_h_0_8() {
 
 #[test]
 fn a_fan_below_g2_hands_the_corner_to_a_g2_fit() {
-    // The square pyramid's h 0.25 fan read g2 2.9e-1 (2026-09-30), past
-    // the absolute 5e-2 bar; within 2% of the bending (0.4 at r = 0.05)
-    // it now certifies. Of the triangular, square and pentagonal apexes
-    // at h 0.15..6 and r 0.05, 0.1, only the flat triangular one's fan
-    // misses the relative bar (FD3 S3): the corner goes to the fit,
-    // which certifies G2. The fairness ladder is off so only the G2
-    // gate routes the corner.
+    // Of 52 served triangular to hexagonal apexes at h 0.08..10 and
+    // r 0.05, only the square and pentagonal ones at h 10 miss the
+    // relative bar (g2 1.06 against 0.47): the corner goes to the fit,
+    // which certifies G2. The triangular h 0.15 apex stood here until
+    // the corner's matching bands scaled with it (`corner_bands`): its
+    // arcs had bound to a wrong face, and its fan certifies now. The
+    // fairness ladder is off so only the G2 gate routes the corner.
     assert_eq!(
-        with_cap_fairness_ladder_disabled(|| serve_n(3, 0.15)),
+        with_cap_fairness_ladder_disabled(|| serve(10.0)),
         (
             ContinuityLevel::G2,
             CornerMethod::PlateMin,

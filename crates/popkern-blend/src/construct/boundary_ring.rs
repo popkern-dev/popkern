@@ -38,6 +38,7 @@ use super::boundary_ring_geom::{
     junction_vertex, select_bridge_support, worst_ring_on_surface_deviation, write_ring_curve,
 };
 use super::*;
+use crate::construct::corner_bands::CornerSize;
 
 /// Junction acceptance: a boundary junction must land on a strip
 /// boundary edge within this band before we split there. Junctions
@@ -45,7 +46,9 @@ use super::*;
 /// are the same carve output the boundary read, so genuine landings
 /// measure ~1e-9; a 1e-4 gate rejects a boundary/topology mismatch
 /// class without admitting mis-splits.
-pub(super) const JUNCTION_ON_EDGE_BAND: f64 = 1.0e-4;
+pub(super) fn junction_on_edge_band(size: CornerSize) -> f64 {
+    size.band(1.0e-4)
+}
 
 /// Ring postcondition: every ring edge curve sample must sit on both
 /// adjacent surfaces within this band (the arcs are exact chart isos
@@ -225,12 +228,13 @@ fn carve_ring(
         // (junction interior to the chord-bounded trim), restore the
         // rail via the spur recut. The chord `kef` runs AFTER the arc
         // `mef` (the corner sliver must exist as a face first).
+        let on_edge = junction_on_edge_band(CornerSize::of_curve(curve));
         let mut pending_chord_kefs: Vec<EdgeHandle> = Vec::new();
         let resolve = |brep: &mut BRep,
                        point: Point3,
                        pending: &mut Vec<EdgeHandle>|
          -> Result<VertexHandle, String> {
-            match junction_vertex(brep, strip_face, point, tolerance)? {
+            match junction_vertex(brep, strip_face, point, on_edge, tolerance)? {
                 Some(v) => Ok(v),
                 None => {
                     let recut = super::boundary_ring_recut::rail_spur_recut(
@@ -394,7 +398,8 @@ fn carve_ring(
         };
         let d_from = brep.vertices[v_from].position.distance_to(&b_start);
         let d_to = brep.vertices[v_to].position.distance_to(&b_end);
-        if d_from > JUNCTION_ON_EDGE_BAND || d_to > JUNCTION_ON_EDGE_BAND {
+        let on_edge = junction_on_edge_band(CornerSize::of_chord(&b_start, &b_end));
+        if d_from > on_edge || d_to > on_edge {
             return Err(format!(
                 "bridge {k} endpoints miss the junction vertices \
                  (start {d_from:.3e}, end {d_to:.3e})"

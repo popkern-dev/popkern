@@ -174,3 +174,23 @@ fn normal_spread_of_a_plane_is_zero() {
         ) < 1e-12
     );
 }
+
+/// An interval grown a sample at a time reads the turn a fresh probe
+/// reads of it whole, and one started elsewhere is read afresh.
+#[test]
+fn a_grown_interval_reads_the_turn_of_the_whole() {
+    let ball = BRep::sphere(1.0).expect("ball");
+    let edge = ball.edges.values().next().expect("an edge");
+    let fractions: Vec<f64> = (0..=40).map(|k| f64::from(k) / 40.0).collect();
+    let grown = EdgeNormalProbe::new(&ball, edge);
+    let mut widest = 0.0;
+    for from in [0, 7] {
+        for to in from + 2..=fractions.len() {
+            let interval = &fractions[from..to];
+            let whole = EdgeNormalProbe::new(&ball, edge).turn(interval);
+            assert_eq!(grown.turn(interval), whole, "{from}..{to}");
+            widest = whole.expect("faces beside the edge").max(widest);
+        }
+    }
+    assert!(widest > 0.5, "{widest}");
+}

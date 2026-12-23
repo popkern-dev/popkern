@@ -280,6 +280,11 @@ fn a_stretched_pyramid_of_six_faces() {
 /// bound the ball does, not a fitted cap. The fitted caps of this pyramid
 /// (brep-bench fillet/rectangular-pyramid-all-edges) cut its corners back
 /// to a body 7% short, or left their faces and declined.
+///
+/// Every size takes the same caps, which leave up to 0.15% more than the
+/// ball. While the corner's matching bands were lengths (`corner_bands`),
+/// the drawing in metres had the ball everywhere and the one in
+/// millimetres fitted caps 7.2, 0.3 and 5.4% short (PK-1450).
 #[test]
 fn the_default_corners_lose_no_more_than_the_ball() {
     for (slopes, h, r) in [
@@ -288,10 +293,29 @@ fn the_default_corners_lose_no_more_than_the_ball() {
         (FLAT, 4.0, 0.5),
     ] {
         let planes = cone(h, &slopes);
-        let body = solid(&planes);
-        let options = FilletOptions::default();
-        let _tol = Tolerance::default();
-        let served = fillet_edges(&body, &all_edges(&body, r), &options, None).unwrap();
-        check("default", &served.brep, rounded_volume(&planes, r));
+        let drawn = solid(&planes);
+        let ball = rounded_volume(&planes, r);
+        let excess = |size: f64| {
+            let body = drawn.transform(&Transform3::scale_uniform(size)).unwrap();
+            let served = fillet_edges(
+                &body,
+                &all_edges(&body, r * size),
+                &FilletOptions::default(),
+                None,
+            )
+            .unwrap();
+            let issues = served.brep.validate_all();
+            assert!(issues.is_empty(), "h {h} r {r} at {size}: {issues:?}");
+            (body_volume(&served.brep).unwrap() / size.powi(3) - ball) / ball
+        };
+        let (metres, millimetres) = (excess(1.0), excess(0.001));
+        assert!(
+            (-1e-8..2e-3).contains(&metres),
+            "h {h} r {r}: {metres:.3e} beyond the ball"
+        );
+        assert!(
+            (metres - millimetres).abs() < 1e-6,
+            "h {h} r {r}: {metres:.3e} in metres, {millimetres:.3e} in millimetres"
+        );
     }
 }

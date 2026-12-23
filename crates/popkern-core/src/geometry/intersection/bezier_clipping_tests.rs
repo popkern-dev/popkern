@@ -134,6 +134,37 @@ fn compute_fat_line_normal_collinear_fallback() {
     );
 }
 
+/// A record's span 6e-6 m long passing 5.7e-6 m outside a 5 mm trim
+/// circle (a threaded stud's end face, in metres) is dismissed in a few
+/// nodes. The fat line's normal was the plane's own there and nothing
+/// clipped: the search ran its 20,000 nodes and served its give-up points.
+#[test]
+fn a_micrometre_span_beside_a_circle_is_dismissed_at_once() {
+    let r = 5e-3;
+    let quarter = [p(r, 0.0), p(r, r), p(0.0, r)];
+    let weights = [1.0, std::f64::consts::FRAC_1_SQRT_2, 1.0];
+    let outside = |deg: f64| {
+        let a = deg.to_radians();
+        p((r + 5.7e-6) * a.cos(), (r + 5.7e-6) * a.sin())
+    };
+    let span = [40.0, 40.02, 40.04, 40.06].map(outside);
+    let (a, b) = (to_homogeneous(&quarter, &weights), hw(&span));
+    let (mut found, mut budget) = (Vec::new(), MAX_NODES);
+    let (whole, tolerance) = ((0.0, 1.0), Tolerance::default());
+    bezier_intersect_inner(
+        &a,
+        whole,
+        &b,
+        whole,
+        &tolerance,
+        50,
+        &mut found,
+        &mut budget,
+    );
+    assert!(found.is_empty(), "{found:?}");
+    assert!(MAX_NODES - budget < 40, "{} nodes", MAX_NODES - budget);
+}
+
 #[test]
 fn evaluate_bezier_midpoint_linear() {
     // Midpoint of a linear segment from (0,0) to (1,0) should be (0.5, 0)

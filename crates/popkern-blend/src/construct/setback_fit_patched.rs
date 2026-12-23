@@ -15,6 +15,7 @@ use popkern_core::geometry::variational_cap::{
 use popkern_core::geometry::{CurveGeometry, CurveOnEdge};
 
 use super::*;
+use crate::construct::corner_bands::CornerSize;
 
 /// Fit, build and certify the corner-patched cap over `blend_face`.
 pub(super) fn commit_patched_fan(
@@ -144,12 +145,15 @@ fn cut_along_seam(
     let thin = &sides[corner.side].curve;
     let (t0, t1) = thin.parameter_range();
     let thin_mid = thin.point_at(0.5 * (t0 + t1));
+    let on_thin = CornerSize::of_curve(thin).band(1e-4);
     let carries_thin = |face: FaceHandle| -> Result<bool, String> {
         Ok(face_loop_half_edges(brep, face)?.into_iter().any(|h| {
             brep.edges[brep.half_edges[h].edge]
                 .curve
                 .as_ref()
-                .is_some_and(|c| curve_distance(&c.geometry, c.t_start, c.t_end, thin_mid) < 1e-4)
+                .is_some_and(|c| {
+                    curve_distance(&c.geometry, c.t_start, c.t_end, thin_mid) < on_thin
+                })
         }))
     };
     match (carries_thin(faces[0])?, carries_thin(faces[1])?) {

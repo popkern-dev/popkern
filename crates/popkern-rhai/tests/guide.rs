@@ -185,7 +185,6 @@ fn blocks() -> Vec<(usize, String, Option<String>)> {
 }
 
 #[test]
-#[ignore = "known gap: PK-1450 the guide's 1 mm cube setback corner declines at the 1e-8 resolution"]
 fn every_code_block_in_the_guide_runs_as_the_prose_says() {
     let blocks = blocks();
     assert!(blocks.len() >= 10, "the guide carries runnable blocks");

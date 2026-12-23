@@ -67,17 +67,21 @@ impl NurbsSurface {
         if !knots_wrap {
             return None;
         }
-        let scale = self
-            .control_points
-            .iter()
-            .map(|p| p.x.abs().max(p.y.abs()).max(p.z.abs()))
-            .fold(1.0_f64, f64::max);
-        let point_gap = PERIODIC_ULPS * f64::EPSILON * scale;
+        // Read only when two rows differ: a producer copies them.
+        let point_gap = std::cell::LazyCell::new(|| {
+            let scale = self
+                .control_points
+                .iter()
+                .map(|p| p.x.abs().max(p.y.abs()).max(p.z.abs()))
+                .fold(1.0_f64, f64::max);
+            PERIODIC_ULPS * f64::EPSILON * scale
+        });
         let rows_wrap = (0..degree).all(|i| {
             (0..across).all(|j| {
                 let (a, b) = (grid(i, j), grid(i + distinct, j));
                 let (wa, wb) = (self.wt(a.0, a.1), self.wt(b.0, b.1));
-                self.cp(a.0, a.1).distance_to(self.cp(b.0, b.1)) <= point_gap
+                let gap = self.cp(a.0, a.1).distance_to(self.cp(b.0, b.1));
+                (gap == 0.0 || gap <= *point_gap)
                     && (wa - wb).abs() <= PERIODIC_ULPS * f64::EPSILON * wa.abs().max(wb.abs())
             })
         });

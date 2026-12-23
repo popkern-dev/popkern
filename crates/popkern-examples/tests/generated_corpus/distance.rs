@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use popkern_core::geometry::{Point3, Vec3};
+use popkern_core::geometry::Point3;
 use popkern_mesh::TriMesh;
 
 pub fn point_triangle_distance(p: Point3, a: Point3, b: Point3, c: Point3) -> f64 {
@@ -91,22 +91,28 @@ impl<'a> Grid<'a> {
 
     /// The distance from `p` to the mesh, if under `reach` (else `None`).
     pub fn distance_within(&self, p: Point3, reach: f64) -> Option<f64> {
+        let mut best = f64::INFINITY;
+        self.near(p, reach, |_, d| best = best.min(d));
+        (best <= reach).then_some(best)
+    }
+
+    /// Visits the triangles bucketed within `reach` of `p`, each with its
+    /// distance (a triangle once per bucket it lies in).
+    pub fn near(&self, p: Point3, reach: f64, mut visit: impl FnMut(usize, f64)) {
         let key = |x: f64| (x / self.cell).floor() as i64;
         let r = (reach / self.cell).ceil() as i64;
         let (cx, cy, cz) = (key(p.x), key(p.y), key(p.z));
-        let mut best = f64::INFINITY;
         for x in cx - r..=cx + r {
             for y in cy - r..=cy + r {
                 for z in cz - r..=cz + r {
                     for &i in self.buckets.get(&(x, y, z)).into_iter().flatten() {
                         let t = self.mesh.triangles[i];
                         let q = |k: usize| self.mesh.vertices[t[k]].position;
-                        best = best.min(point_triangle_distance(p, q(0), q(1), q(2)));
+                        visit(i, point_triangle_distance(p, q(0), q(1), q(2)));
                     }
                 }
             }
         }
-        (best <= reach).then_some(best)
     }
 }
 
@@ -144,51 +150,6 @@ pub fn closest_approach_except(
         }
     }
     best
-}
-
-/// Whether `p` is inside a closed mesh: ray parity along three unrelated
-/// directions, by majority (a ray through a shared vertex or edge, such as
-/// a cap fan's centre, can miscount one parity).
-pub fn inside(mesh: &TriMesh, p: Point3) -> bool {
-    let dirs = [
-        Vec3::new(0.5773, 0.5774, 0.5775),
-        Vec3::new(-0.2672, 0.8017, 0.5345),
-        Vec3::new(0.71, -0.1, 0.7),
-    ];
-    dirs.iter().filter(|d| ray_parity(mesh, p, **d)).count() >= 2
-}
-
-fn ray_parity(mesh: &TriMesh, p: Point3, d: Vec3) -> bool {
-    let mut crossings = 0;
-    for t in &mesh.triangles {
-        let (a, b, c) = (
-            mesh.vertices[t[0]].position,
-            mesh.vertices[t[1]].position,
-            mesh.vertices[t[2]].position,
-        );
-        // Möller–Trumbore.
-        let (e1, e2) = (b - a, c - a);
-        let h = d.cross(&e2);
-        let det = e1.dot(&h);
-        if det.abs() < 1e-18 {
-            continue;
-        }
-        let f = 1.0 / det;
-        let s = p - a;
-        let u = f * s.dot(&h);
-        if !(0.0..=1.0).contains(&u) {
-            continue;
-        }
-        let q = s.cross(&e1);
-        let w = f * d.dot(&q);
-        if w < 0.0 || u + w > 1.0 {
-            continue;
-        }
-        if f * e2.dot(&q) > 0.0 {
-            crossings += 1;
-        }
-    }
-    crossings % 2 == 1
 }
 
 /// The distance from `p` to a polyline (closed when `closed`).

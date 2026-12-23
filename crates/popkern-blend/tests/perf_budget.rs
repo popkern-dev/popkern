@@ -28,8 +28,22 @@
 //! `tools/quality-check.sh --perf`.
 
 use popkern_blend::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec, fillet_edges};
+use popkern_core::geometry::Transform3;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
+
+/// The size these parts are built at, in metres per drawn unit: a unit
+/// cube is a centimetre. At the kernel's fixed resolution a part a metre
+/// across asks a hundred times an everyday part's relative accuracy, and
+/// its time measures that (PK-1423); every baseline here was taken at a
+/// million resolutions to the unit, as a centimetre is.
+const PART: f64 = 0.01;
+
+/// `body`, drawn in units, at [`PART`].
+fn sized(body: BRep) -> BRep {
+    body.transform(&Transform3::scale_uniform(PART))
+        .expect("a similarity")
+}
 
 /// Skip guard: budgets only bind in release builds.
 fn debug_skip(name: &str) -> bool {
@@ -79,7 +93,7 @@ fn cube_specs(cube: &BRep, count: usize) -> Vec<FilletSpec> {
         .take(count)
         .map(|e| FilletSpec {
             edge: e,
-            radius: FilletRadius::Constant(0.1),
+            radius: FilletRadius::Constant(0.1 * PART),
         })
         .collect()
 }
@@ -91,7 +105,7 @@ fn single_edge_cube_fillet_within_budget() {
     if debug_skip("single-edge cube fillet") {
         return;
     }
-    let cube = BRep::unit_cube().expect("unit cube builds");
+    let cube = sized(BRep::unit_cube().expect("unit cube builds"));
     let specs = cube_specs(&cube, 1);
     let measured = best_of(5, || {
         fillet_edges(&cube, &specs, &FilletOptions::default(), None)
@@ -109,7 +123,7 @@ fn twelve_edge_cube_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G1)") {
         return;
     }
-    let cube = BRep::unit_cube().expect("unit cube builds");
+    let cube = sized(BRep::unit_cube().expect("unit cube builds"));
     let specs = cube_specs(&cube, 12);
     let measured = best_of(5, || {
         fillet_edges(&cube, &specs, &FilletOptions::default(), None)
@@ -137,7 +151,7 @@ fn twelve_edge_cube_g2_fillet_within_budget() {
     if debug_skip("12-edge cube fillet (G2 ladder)") {
         return;
     }
-    let cube = BRep::unit_cube().expect("unit cube builds");
+    let cube = sized(BRep::unit_cube().expect("unit cube builds"));
     let specs = cube_specs(&cube, 12);
     let options = FilletOptions {
         continuity: ContinuityLevel::G2,
@@ -163,7 +177,7 @@ fn cylinder_base_fillet_within_budget() {
     if debug_skip("cylinder base fillet (curved support)") {
         return;
     }
-    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
+    let cyl = sized(BRep::cylinder(1.0, 2.0).expect("cylinder builds"));
     let edge = cyl
         .edges
         .keys()
@@ -175,7 +189,7 @@ fn cylinder_base_fillet_within_budget() {
         .expect("cylinder has a base edge with distinct faces");
     let specs = vec![FilletSpec {
         edge,
-        radius: FilletRadius::Constant(0.1),
+        radius: FilletRadius::Constant(0.1 * PART),
     }];
     let measured = best_of(5, || {
         let result = fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
@@ -198,7 +212,7 @@ fn cone_base_fillet_within_budget() {
     if debug_skip("cone base fillet (walker)") {
         return;
     }
-    let cone = BRep::cone(1.0, 2.0).expect("cone builds");
+    let cone = sized(BRep::cone(1.0, 2.0).expect("cone builds"));
     let edge = cone
         .edges
         .keys()
@@ -211,7 +225,7 @@ fn cone_base_fillet_within_budget() {
         .expect("cone has a base edge with distinct faces");
     let specs = vec![FilletSpec {
         edge,
-        radius: FilletRadius::Constant(0.03),
+        radius: FilletRadius::Constant(0.03 * PART),
     }];
     let measured = best_of(5, || {
         let result = fillet_edges(&cone, &specs, &FilletOptions::default(), None)

@@ -4,7 +4,7 @@
 use popkern_core::geometry::Point3;
 use popkern_core::tolerance::Tolerance;
 
-use super::geometry::{closest_approach, closest_approach_except, inside};
+use super::geometry::{MeshSide, closest_approach, closest_approach_except};
 use super::scene::{Config, Reject, Scene, place};
 
 /// Probe points of a mesh: every vertex and every triangle centroid,
@@ -148,6 +148,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
     let placed = place(scene);
     let chord = (placed.a_op.chord + placed.b_op.chord * scene.b_scale) * scene.scale;
     let margin = 100.0 * tol + 2.0 * chord;
+    let (in_a, in_b) = (MeshSide::new(&placed.a_mesh), MeshSide::new(&placed.b_mesh));
     match scene.cell.config {
         Config::E | Config::I | Config::V => {
             let c = scene
@@ -183,7 +184,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
             if scene.cell.config == Config::V && scene.offset.abs() > 1.0 {
                 let side: Vec<bool> = probes(&placed.b_mesh, 5000)
                     .into_iter()
-                    .map(|p| inside(&placed.a_mesh, p))
+                    .map(|p| in_a.inside(p))
                     .collect();
                 if !(side.contains(&true) && side.contains(&false)) {
                     return Err(Reject::NotOverlapping);
@@ -229,8 +230,8 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                 let floor = 10.0 * scene.offset.abs() * tol;
                 let side = [20.0, 10.0, 5.0].into_iter().find_map(|k| {
                     let s = (k * chord + floor).min(0.2 * ball);
-                    let below = inside(&placed.b_mesh, c - n * s);
-                    (below != inside(&placed.b_mesh, c + n * s)).then_some(below)
+                    let below = in_b.inside(c - n * s);
+                    (below != in_b.inside(c + n * s)).then_some(below)
                 });
                 if side.is_some_and(|below| below != scene.aligned) {
                     return Err(Reject::WrongSide);
@@ -242,7 +243,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                     .filter(|p| p.distance_to(&c) > ball)
                     .collect();
                 let want = scene.cell.config == Config::I;
-                if away.iter().any(|&p| inside(&placed.a_mesh, p) != want) {
+                if away.iter().any(|&p| in_a.inside(p) != want) {
                     return Err(Reject::WrongSide);
                 }
                 // An external touch has neither inside the other: B's
@@ -253,7 +254,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
                     && every_vertex(&placed.a_mesh)
                         .into_iter()
                         .filter(|p| p.distance_to(&c) > ball)
-                        .any(|p| inside(&placed.b_mesh, p))
+                        .any(|p| in_b.inside(p))
                 {
                     return Err(Reject::WrongSide);
                 }
@@ -268,7 +269,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
             if closest_approach(&placed.a_mesh, &placed.b_mesh, margin, None).is_some()
                 || !every_vertex(&placed.b_mesh)
                     .into_iter()
-                    .all(|p| inside(&placed.a_mesh, p))
+                    .all(|p| in_a.inside(p))
             {
                 return Err(Reject::NotContained);
             }
@@ -302,7 +303,7 @@ pub(crate) fn check(scene: &Scene) -> Result<(), Reject> {
         Config::X | Config::X3 => {
             let sample: Vec<bool> = probes(&placed.b_mesh, 400)
                 .into_iter()
-                .map(|p| inside(&placed.a_mesh, p))
+                .map(|p| in_a.inside(p))
                 .collect();
             if !(sample.iter().any(|x| *x) && sample.iter().any(|x| !*x)) {
                 return Err(Reject::NotOverlapping);
@@ -328,13 +329,15 @@ pub(crate) fn check_exact(scene: &Scene) -> Result<(), Reject> {
     let placed = place(scene);
     let chord = (placed.a_op.chord + placed.b_op.chord * scene.b_scale) * scene.scale;
     let ball = 0.15 * placed.b_op.size * scene.b_scale * scene.scale;
+    let limit = (3.0 - scene.offset).max(3.0) * tol;
     let depth = super::exact_depth::deepest_about(
         (&placed.a, &placed.a_mesh),
         (&placed.b, &placed.b_mesh),
         (c, ball, 4.0 * chord),
         scene.cell.config == Config::I,
+        limit,
     );
-    if depth > (3.0 - scene.offset).max(3.0) * tol {
+    if depth > limit {
         return Err(Reject::SecondApproach(-depth));
     }
     Ok(())

@@ -13,7 +13,7 @@
 //! on a whole side of the face's parameter domain is a boundary this can
 //! refit; any other straying fin is left to the tolerance contract.
 
-use crate::geometry::curve::closest_point_in_window;
+use crate::geometry::curve::WindowProjection;
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::nurbs_surface::boundary_conform::{BoundarySide, conform_boundary};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry, SurfaceOnFace};
@@ -88,11 +88,8 @@ impl BRep {
             let start = nurbs.clone();
             let surface = SurfaceGeometry::Nurbs(start.clone());
             let on_side = |s: f64| side_point(&surface, &start, side, s);
-            let target = |s: f64| {
-                let p = on_side(s);
-                let t = closest_point_in_window(&curve.geometry, &p, t0, t1);
-                curve.geometry.point_at(t)
-            };
+            let onto = WindowProjection::new(&curve.geometry, t0, t1);
+            let target = |s: f64| curve.geometry.point_at(onto.closest(&on_side(s)));
             let (a, b) = along_range(&start, side);
             let miss = (0..=SIDE_SAMPLES)
                 .map(|k| a + (b - a) * k as f64 / SIDE_SAMPLES as f64)

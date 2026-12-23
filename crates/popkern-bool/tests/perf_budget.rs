@@ -56,6 +56,31 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
 
+/// The size these parts are built at, in metres per drawn unit: a unit
+/// cube is a centimetre. At the kernel's fixed resolution a part a metre
+/// across asks a hundred times an everyday part's relative accuracy, and
+/// its time measures that (PK-1423); every baseline here was taken at a
+/// million resolutions to the unit, as a centimetre is.
+const PART: f64 = 0.01;
+
+/// `body`, drawn in units, at [`PART`].
+fn sized(body: BRep) -> BRep {
+    at(body, PART)
+}
+
+/// The slotted disc's size: a drawn unit is a metre. Its gate is a ratio
+/// tuned on tight solver windows: a face under half a metre takes
+/// headroom of twice its size (`uv_projection_padding`), so a small
+/// disc's slot records run on past its rim and the late cut reads 1.88
+/// to 2.04 where this size reads 1.74 to 1.81 (PK-1442).
+const DISC: f64 = 1.0;
+
+/// `body` at `size` metres per drawn unit.
+fn at(body: BRep, size: f64) -> BRep {
+    body.transform(&Transform3::scale_uniform(size))
+        .expect("a similarity")
+}
+
 fn tol() -> Tolerance {
     Tolerance::default()
 }
@@ -97,7 +122,7 @@ fn assert_budget(name: &str, measured: Duration, budget_ms: u64) {
     );
 }
 
-/// Axis-aligned box from `min` to `max` via the prism constructor.
+/// Axis-aligned box from `min` to `max` (drawn units) at [`PART`].
 fn axis_box(min: Point3, max: Point3) -> BRep {
     let profile = [
         Point3::new(min.x, min.y, min.z),
@@ -105,7 +130,7 @@ fn axis_box(min: Point3, max: Point3) -> BRep {
         Point3::new(max.x, max.y, min.z),
         Point3::new(min.x, max.y, min.z),
     ];
-    BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z).expect("axis box builds")
+    sized(BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), max.z - min.z).expect("axis box builds"))
 }
 
 /// Minimal all-planar boolean: two overlapping unit cubes. The
@@ -116,7 +141,7 @@ fn box_box_union_within_budget() {
     if debug_skip("box-box union") {
         return;
     }
-    let a = BRep::unit_cube().expect("unit cube builds");
+    let a = sized(BRep::unit_cube().expect("unit cube builds"));
     let b = axis_box(Point3::new(0.5, 0.5, 0.5), Point3::new(1.5, 1.5, 1.5));
     let measured = best_of(5, || {
         let r = popkern_bool::union_ref(&a, &b, None).expect("box-box union succeeds");
@@ -141,7 +166,8 @@ fn many_face_prism_union_within_budget() {
             Point3::new(theta.cos(), theta.sin(), 0.0)
         })
         .collect();
-    let prism = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("48-gon prism builds");
+    let prism =
+        sized(BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 1.0).expect("48-gon prism builds"));
     let boss = axis_box(Point3::new(0.5, -0.25, 0.25), Point3::new(1.5, 0.25, 0.75));
     let measured = best_of(5, || {
         let r = popkern_bool::union_ref(&prism, &boss, None).expect("prism-boss union succeeds");
@@ -165,13 +191,13 @@ fn filleted_cube_pocket_subtraction_within_budget() {
     if debug_skip("filleted-cube pocket subtraction") {
         return;
     }
-    let cube = BRep::unit_cube().expect("unit cube builds");
+    let cube = sized(BRep::unit_cube().expect("unit cube builds"));
     let specs: Vec<FilletSpec> = cube
         .edges
         .keys()
         .map(|e| FilletSpec {
             edge: e,
-            radius: FilletRadius::Constant(0.05),
+            radius: FilletRadius::Constant(0.05 * PART),
         })
         .collect();
     let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
@@ -204,7 +230,7 @@ fn torus_carrying_cylinder_union_within_budget() {
     if debug_skip("torus-carrying cylinder union") {
         return;
     }
-    let cyl = BRep::cylinder(1.0, 2.0).expect("cylinder builds");
+    let cyl = sized(BRep::cylinder(1.0, 2.0).expect("cylinder builds"));
     let base_edge = cyl
         .edges
         .keys()
@@ -224,7 +250,7 @@ fn torus_carrying_cylinder_union_within_budget() {
         .expect("cylinder has a base edge");
     let specs = vec![FilletSpec {
         edge: base_edge,
-        radius: FilletRadius::Constant(0.1),
+        radius: FilletRadius::Constant(0.1 * PART),
     }];
     let filleted = fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
         .expect("cylinder base fillet succeeds")
@@ -311,12 +337,15 @@ fn slotted_disc_late_cut_stays_near_the_first() {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
+        at(
+            BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism"),
+            DISC,
+        )
     };
     let cut = |body: &BRep, k: usize| {
         boolean(BoolOperation::Subtraction, body.clone(), slot(k), None).expect("slot cut")
     };
-    let disc = BRep::cylinder(30.0, 1.5).expect("disc");
+    let disc = at(BRep::cylinder(30.0, 1.5).expect("disc"), DISC);
     let mut body = disc.clone();
     for k in 0..63 {
         body = cut(&body, k);
@@ -363,9 +392,12 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
             Point3::new(27.0 * ca - w * sa, 27.0 * sa + w * ca, -1.0),
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
-        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism")
+        at(
+            BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot prism"),
+            DISC,
+        )
     };
-    let mut body = BRep::cylinder(30.0, 1.5).expect("disc");
+    let mut body = at(BRep::cylinder(30.0, 1.5).expect("disc"), DISC);
     for k in 0..63 {
         body = boolean(BoolOperation::Subtraction, body, slot(k), None).expect("slot cut");
     }
@@ -375,7 +407,10 @@ fn a_small_target_with_the_slotted_disc_as_tool_costs_as_its_mirror() {
         Point3::new(2.0, 2.0, 1.4),
         Point3::new(-2.0, 2.0, 1.4),
     ];
-    let boss = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss");
+    let boss = at(
+        BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("boss"),
+        DISC,
+    );
     let union = |a: &BRep, b: &BRep| {
         boolean(BoolOperation::Union, a.clone(), b.clone(), None).expect("union")
     };
@@ -438,6 +473,7 @@ fn four_rod_partition_within_budget() {
                 .and_then(|c| c.transform(&Transform3::translation(0.0, 0.017 * k as f64, -1.5)))
                 .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
                 .and_then(|c| c.transform(&Transform3::rotation_z(0.3 * k as f64 + 0.05)))
+                .map(sized)
                 .expect("rod")
         })
         .collect();

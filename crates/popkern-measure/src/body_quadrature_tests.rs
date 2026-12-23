@@ -98,8 +98,7 @@ fn a_double_covering_mesh_leaves_the_exact_term() {
         .get(fm.face)
         .and_then(|f| f.surface.as_ref())
         .expect("surface");
-    let mesh_area = || face_quadrature(&body, fm, Some(&sof.geometry), 1e-4, Integrand::Area);
-    let exact = analytic::misread_face_term(&body, fm, sof, &mesh_area).expect("exact term");
+    let exact = analytic::exact_face_term(&body, fm, sof).expect("exact term");
     let quad = face_quadrature(&body, fm, Some(&sof.geometry), 1e-4, Integrand::Volume);
     let want = 4.0 / 3.0 * std::f64::consts::PI * 27.0;
     assert!(

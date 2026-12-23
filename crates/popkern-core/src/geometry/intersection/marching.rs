@@ -35,8 +35,8 @@ mod marching_crossing_ring;
 pub(crate) use marching_crossing::departures_at_ends;
 #[path = "marching_rebranch.rs"]
 mod marching_rebranch;
-use marching_rebranch::rebranch_out_of_window;
 pub(crate) use marching_rebranch::rebranch_sample_pub;
+use marching_rebranch::{march_periods, rebranch_out_of_window};
 
 /// March in one direction along the intersection curve: its samples,
 /// and how it ended (`MarchEnd`); `refine` brings each step onto the
@@ -99,6 +99,8 @@ pub(crate) fn march_one_direction(
         tolerance,
     );
 
+    let periods = march_periods(surface1, surface2);
+    let [(period_u1, period_v1), (period_u2, period_v2)] = periods;
     'march: for _ in 0..max_steps {
         let current = &samples[samples.len() - 1];
 
@@ -223,6 +225,7 @@ pub(crate) fn march_one_direction(
                         surface2,
                         u2_range,
                         v2_range,
+                        &periods,
                         &mut sample,
                         tolerance,
                         &mut phantom_cache,
@@ -327,10 +330,6 @@ pub(crate) fn march_one_direction(
                     // Wrap periodic parameters before the domain check,
                     // closed NURBS charts too (their seam bounds only the
                     // chart; `geometry::chart_periods`).
-                    let (period_u1, period_v1) =
-                        crate::geometry::chart::ChartDescriptor::periods_of(surface1);
-                    let (period_u2, period_v2) =
-                        crate::geometry::chart::ChartDescriptor::periods_of(surface2);
                     sample.u1 = wrap_parameter(sample.u1, u1_range, period_u1);
                     sample.v1 = wrap_parameter(sample.v1, v1_range, period_v1);
                     sample.u2 = wrap_parameter(sample.u2, u2_range, period_u2);

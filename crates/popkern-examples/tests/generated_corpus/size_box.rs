@@ -11,9 +11,9 @@ use super::scene::{Scene, from_matrix};
 impl Scene {
     /// The least power of two the size box and the resolution must grow
     /// by for the box to hold this scene (none or less when it is inside).
-    /// The generator draws scenes to a thousand units; a body kilometres
-    /// across is refused at the resolution, so such a scene is read as
-    /// the part 2^k smaller it is a copy of (FD3 S5).
+    /// Scenes stored before the box were drawn at a thousand units; a
+    /// body kilometres across is refused at the resolution, so such a
+    /// scene is read as the part 2^k smaller it is a copy of (FD3 S5).
     pub fn box_exponent(&self) -> i32 {
         let a = operand(self.cell.a, self.variant_a);
         let b = operand(self.cell.b, self.variant_b);
@@ -38,16 +38,27 @@ impl Scene {
         // A mesh lies a chord inside its body.
         (1.05 * reach / SIZE_BOX_HALF).log2().ceil() as i32
     }
+
+    /// The scene as a probe of `probe` reads it, drawn at `drawn`: its
+    /// gap is a length, so its offset in tolerances shrinks as the
+    /// resolution grows (a ball two tolerances off a rod, read at eight
+    /// times the resolution, touches it).
+    pub fn read_at(&self, drawn: i32, probe: i32) -> Scene {
+        let mut scene = self.clone();
+        scene.offset *= 2.0_f64.powi(drawn - probe);
+        scene
+    }
 }
 
 /// `judge` with the size box holding the scene ([`Scene::box_exponent`]).
 /// A replay already probing at that scale or a larger one runs as it is.
-pub fn in_box(scene: &Scene, judge: impl FnOnce() -> Verdict) -> Verdict {
+pub fn in_box(scene: &Scene, judge: impl FnOnce(&Scene) -> Verdict) -> Verdict {
     let current = (linear() / LINEAR).log2().round() as i32;
     let needed = scene.box_exponent();
     if needed > current {
-        with_scale(needed, judge)
+        let read = scene.read_at(current, needed);
+        with_scale(needed, || judge(&read))
     } else {
-        judge()
+        judge(scene)
     }
 }

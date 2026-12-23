@@ -111,6 +111,7 @@ fn a_sample_past_a_clamped_closure_keeps_its_point() {
             &clamped,
             (u0, u1),
             (v0, v1),
+            &march_periods(&plane, &clamped),
             &mut sample,
             &tol,
             &mut cache,
