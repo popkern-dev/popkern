@@ -16,6 +16,10 @@ use popkern_math::PortableMath;
 
 use super::VerticalEdge;
 
+/// The sine of the offset direction off the rim under which it runs along
+/// the rim to rounding, and tells neither side.
+const SIDE_SINE: f64 = 1e-9;
+
 /// Author the wall face's surface.
 ///
 /// With a removed face the wall lies IN that face's original surface
@@ -50,9 +54,8 @@ pub(super) fn set_wall_surface(
     // (outset rims), which mirrors the winding. The side is measured:
     // interior-left of the rim traversal under the flag-folded normal
     // vs the actual offset direction (outer rim → skin rim, in-plane).
-    if let Some(sof) = removed_face
-        .and_then(|fh| outer.faces.get(fh))
-        .and_then(|f| f.surface.clone())
+    if let Some((removed, sof)) =
+        removed_face.and_then(|fh| Some((fh, outer.faces.get(fh)?.surface.clone()?)))
     {
         use popkern_core::geometry::surface::SurfaceEval;
         let strip_on_exterior_side = (|| -> Option<bool> {
@@ -67,9 +70,10 @@ pub(super) fn set_wall_surface(
                 * if sof.orientation { 1.0 } else { -1.0 };
             let interior_left = folded_normal.cross(&rim_dir);
             let offset_dir = (p3 - p0).normalized()?;
-            Some(interior_left.dot(&offset_dir) < 0.0)
+            let inward = interior_left.dot(&offset_dir);
+            (inward.abs() > SIDE_SINE).then_some(inward < 0.0)
         })()
-        .unwrap_or(false);
+        .ok_or(ShellError::MaterialSenseUnresolved { face: removed })?;
         let mut wall_sof = sof;
         if strip_on_exterior_side {
             wall_sof.orientation = !wall_sof.orientation;

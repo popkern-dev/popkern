@@ -2,7 +2,10 @@ use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval as _;
 use popkern_core::topology::BRep;
 
-use super::{LoopSide, loop_side_exact, point_in_loop_exact};
+use super::{
+    LoopSide, hit_inside_inner_loop, hit_inside_outer_loop, loop_side_exact, point_in_loop_exact,
+    uv_point_in_loop,
+};
 
 /// A box [-10, 10]² × [-5, 0] united with a ball of radius 3 at the
 /// origin: its top face holds the ball's equator as a hole.
@@ -99,4 +102,30 @@ fn a_straight_hole_rim_is_on_the_rim_within_the_tolerance() {
     assert_eq!(side_at(0.5 + 2.0 * l, 1.0), Some(LoopSide::Inside));
     assert_eq!(side_at(0.5 - 2.0 * l, 1.0), Some(LoopSide::Outside));
     assert_eq!(side_at(1.0, 1.0), Some(LoopSide::Inside));
+}
+
+/// A ring missing a pcurve says nothing: the outer loop read "inside"
+/// wherever the ray hit, a hole "outside", or what its other edges bound.
+#[test]
+fn a_ring_missing_a_pcurve_does_not_say() {
+    let mut cube = BRep::unit_cube().expect("cube");
+    let face = cube.faces.keys().next().expect("face");
+    let outer = cube.faces[face].outer_loop;
+    let far = (50.0, 50.0);
+    assert_eq!(
+        hit_inside_outer_loop(&cube, face, far.0, far.1),
+        Some(false)
+    );
+    assert_eq!(uv_point_in_loop(&cube, outer, far.0, far.1), Some(false));
+    let fin = cube.loops[outer].half_edge;
+    cube.set_fin_pcurve(fin, None);
+    assert_eq!(hit_inside_outer_loop(&cube, face, far.0, far.1), None);
+    assert_eq!(uv_point_in_loop(&cube, outer, far.0, far.1), None);
+
+    let (mut body, holed) = holed_top();
+    assert_eq!(hit_inside_inner_loop(&body, holed, 50.0, 50.0), Some(false));
+    let hole = body.faces[holed].inner_loops[0];
+    let fin = body.loops[hole].half_edge;
+    body.set_fin_pcurve(fin, None);
+    assert_eq!(hit_inside_inner_loop(&body, holed, 50.0, 50.0), None);
 }

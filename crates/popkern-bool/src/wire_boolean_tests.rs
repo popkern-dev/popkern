@@ -191,3 +191,32 @@ fn a_wire_whose_side_nothing_tells_declines() {
         "{part:?}"
     );
 }
+
+/// A wire lying in a face whose trims do not say was read by the rays,
+/// which call a point on a face outside.
+#[test]
+fn a_wire_in_a_face_whose_trims_do_not_say_declines() {
+    let mut solid = cube();
+    let top = crate::intersect::compute_face_aabbs(&solid)
+        .into_iter()
+        .find(|(_, b)| b.min.z > 1.0)
+        .map(|(f, _)| f)
+        .expect("top");
+    let wire = polyline(&[Point3::new(0.5, 1.0, 2.0), Point3::new(1.5, 1.0, 2.0)]);
+    assert_eq!(
+        length(&run(BoolOperation::Intersection, &wire, &solid)),
+        1.0
+    );
+    let fin = solid.loops[solid.faces[top].outer_loop].half_edge;
+    solid.set_fin_pcurve(fin, None);
+    let part = super::wire_part(
+        &wire,
+        &solid,
+        popkern_core::tolerance::Tolerance::default(),
+        |_| true,
+    );
+    assert!(
+        matches!(part, Err(BoolError::MembershipUndecided { .. })),
+        "{part:?}"
+    );
+}

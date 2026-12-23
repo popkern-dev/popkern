@@ -4,6 +4,7 @@
 //! Uses analytic O(1) comparison for same-type surfaces and sample-based
 //! detection as fallback.
 
+use popkern_core::answer::{Answer, UndecidedReason};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
@@ -214,6 +215,10 @@ fn detect_vertex_merges(a: &BRep, b: &BRep, tol: &BoolTolerance, map: &mut Coinc
     }
 }
 
+/// How two faces lie when one has no boundary to read its side at.
+const NO_BOUNDARY: Answer<super::types::CoincidenceOrientation> =
+    Answer::Undecided(UndecidedReason::SidesAlike);
+
 /// Detect coincident face pairs.
 fn detect_face_coincidences(
     a: &BRep,
@@ -247,7 +252,8 @@ fn detect_face_coincidences(
                 && planes_meet_over_faces((a, *face_a, surf_a), (b, *face_b, surf_b), &tol.core)
             {
                 let orientation =
-                    classify_face_orientation(a, *face_a, aabbs_a, b, *face_b, aabbs_b, &tol.core);
+                    classify_face_orientation(a, *face_a, aabbs_a, b, *face_b, aabbs_b, &tol.core)
+                        .unwrap_or(NO_BOUNDARY);
                 if popkern_core::trace::trace_enabled("boolean") {
                     eprintln!(
                         "  [coincidence] overlap A:{face_a:?} B:{face_b:?} -> {orientation:?} (analytic)"
@@ -277,7 +283,8 @@ fn detect_face_coincidences(
             );
             if !both_planes && is_near_coincident(surf_a, a, *face_a, surf_b, b, *face_b, tol) {
                 let orientation =
-                    classify_face_orientation(a, *face_a, aabbs_a, b, *face_b, aabbs_b, &tol.core);
+                    classify_face_orientation(a, *face_a, aabbs_a, b, *face_b, aabbs_b, &tol.core)
+                        .unwrap_or(NO_BOUNDARY);
                 if popkern_core::trace::trace_enabled("boolean") {
                     eprintln!(
                         "  [coincidence] overlap A:{face_a:?} B:{face_b:?} -> {orientation:?} (sampled)"

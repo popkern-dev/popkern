@@ -362,6 +362,17 @@ mod tests {
     use crate::inner_skin::build_inner_skin;
     use popkern_core::topology::BRep;
 
+    /// Bring the skin's corners a tenth in from the cube's: a wall
+    /// between skins at one place has no side to lie on.
+    fn inset(skin: &mut BRep) {
+        let middle = popkern_core::geometry::Point3::new(0.5, 0.5, 0.5);
+        let corners: Vec<_> = skin.vertices.keys().collect();
+        for v in corners {
+            let p = skin.vertices[v].position;
+            skin.set_vertex_position(v, p + (middle - p) * 0.2);
+        }
+    }
+
     #[test]
     fn assemble_cube_no_removal() {
         let outer = BRep::unit_cube().unwrap();
@@ -376,6 +387,7 @@ mod tests {
         let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
+        inset(&mut inner);
         inner.reverse_body_orientation();
         let result = assemble_shell(&outer, &inner, &[first_face], &skin_map).unwrap();
         // Outer (5 faces) + inner (5 faces) + side walls (4 faces) = 14 faces.
@@ -401,6 +413,7 @@ mod tests {
         let outer = BRep::unit_cube().unwrap();
         let first_face = outer.faces.keys().next().unwrap();
         let (mut inner, skin_map) = build_inner_skin(&outer, &[first_face]).unwrap();
+        inset(&mut inner);
         inner.reverse_body_orientation();
         let result = assemble_shell(&outer, &inner, &[first_face], &skin_map).unwrap();
         // Outer (5) + inner (5) + side walls (4) = 14 faces.
@@ -427,6 +440,7 @@ mod tests {
         let outer = BRep::unit_cube().unwrap();
         let all_faces: Vec<FaceHandle> = outer.faces.keys().collect();
         let (mut inner, skin_map) = build_inner_skin(&outer, &all_faces).unwrap();
+        inset(&mut inner);
         inner.reverse_body_orientation();
         let result = assemble_shell(&outer, &inner, &all_faces, &skin_map);
         // Whether it succeeds or returns an error is acceptable — the important
@@ -439,6 +453,7 @@ mod tests {
         let outer = BRep::unit_cube().unwrap();
         let removed: Vec<FaceHandle> = outer.faces.keys().take(2).collect();
         let (mut inner, skin_map) = build_inner_skin(&outer, &removed).unwrap();
+        inset(&mut inner);
         inner.reverse_body_orientation();
         let result = assemble_shell(&outer, &inner, &removed, &skin_map);
         // Outer (4 faces) + inner (4 faces) + side walls for 2 openings.

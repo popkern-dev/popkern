@@ -26,6 +26,7 @@
 //! wire edges kept up to their shared vertex stay joined. Cuts closer
 //! than the linear tolerance in space are one cut.
 
+use popkern_core::answer::{Answer, UndecidedReason};
 use popkern_core::constructors::BRepBuilder;
 use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 use popkern_core::geometry::intersection::surface_curve::{
@@ -172,10 +173,13 @@ fn wire_part(
     // On a face: within the tolerance of its surface, inside its trim.
     // Asked first: the ray classifier calls a point on a face outside
     // (measured: a wire along a box's top face).
-    let on_boundary = |p: &popkern_core::geometry::Point3| {
-        solid.faces.iter().any(|(fh, face)| {
+    // On a surface whose face's trims do not say whether it reaches there
+    // is undecided, unless another face holds the point.
+    let on_boundary = |p: &popkern_core::geometry::Point3| -> Answer<bool> {
+        let mut untold = false;
+        for (fh, face) in &solid.faces {
             let Some(surface) = face.surface.as_ref() else {
-                return false;
+                continue;
             };
             // The chart the face's trims are in (a plane's own
             // closest-point parameters differ once the body is rotated:
@@ -183,20 +187,31 @@ fn wire_part(
             let Some((u, v)) =
                 popkern_core::geometry::uv_projection::project_point_to_uv(&surface.geometry, p)
             else {
-                return false;
+                continue;
             };
-            surface.geometry.point_at(u, v).distance_to(p) <= linear
-                && crate::classify_uv_loops::point_in_face_region_exact(solid, fh, u, v)
-                    .unwrap_or(false)
-        })
+            if surface.geometry.point_at(u, v).distance_to(p) > linear {
+                continue;
+            }
+            match crate::classify_uv_loops::point_in_face_region_exact(solid, fh, u, v) {
+                Some(true) => return Answer::Known(true),
+                Some(false) => {}
+                None => untold = true,
+            }
+        }
+        if untold {
+            Answer::Undecided(UndecidedReason::TrimUntold)
+        } else {
+            Answer::Known(false)
+        }
     };
     let lies = |t: f64, curve: &CurveOnEdge| -> Result<Lies, BoolError> {
         let p = curve.geometry.point_at(t);
-        if on_boundary(&p) {
+        let undecided = |reason| BoolError::MembershipUndecided { point: p, reason };
+        if on_boundary(&p).or_decline(undecided)? {
             return Ok(Lies::On);
         }
-        let lies = crate::classify::point_in_solid_final(&p, solid, &boxes)
-            .or_decline(|reason| BoolError::MembershipUndecided { point: p, reason })?;
+        let lies =
+            crate::classify::point_in_solid_final(&p, solid, &boxes).or_decline(undecided)?;
         Ok(match lies {
             PointClassification::Inside => Lies::Inside,
             PointClassification::Outside => Lies::Outside,

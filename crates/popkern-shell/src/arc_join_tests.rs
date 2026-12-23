@@ -106,3 +106,48 @@ fn cylinder_thicken_arc_serves_torus_rims() {
     let errors = out.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");
 }
+
+/// A cap whose first edge is a free rim used to be given "forward"
+/// whatever its strip said; the next neighbour is asked.
+#[test]
+fn a_cap_beside_a_free_rim_asks_its_next_neighbour() {
+    let body = offset_solid(&BRep::unit_cube().unwrap(), 0.15, &arc_options())
+        .unwrap()
+        .brep;
+    let (cap, sphere, orientation) = body
+        .faces
+        .iter()
+        .find_map(|(f, d)| {
+            let s = d.surface.as_ref()?;
+            matches!(s.geometry, SurfaceGeometry::Sphere { .. }).then_some((
+                f,
+                s.geometry.clone(),
+                s.orientation,
+            ))
+        })
+        .expect("a cap");
+    let measured = |b: &BRep| super::cap_orientation(b, cap, &sphere);
+    assert_eq!(measured(&body), Some(orientation));
+
+    let mut opened = body.clone();
+    let mut fin = opened.loops[opened.faces[cap].outer_loop].half_edge;
+    opened.half_edges[fin].clear_mate();
+    assert_eq!(measured(&opened), Some(orientation));
+    // Every neighbour gone: nothing tells the side.
+    for _ in 0..3 {
+        opened.half_edges[fin].clear_mate();
+        fin = opened.half_edges[fin].next;
+    }
+    assert_eq!(measured(&opened), None);
+}
+
+/// Normals that are not near parallel say nothing of each other's side.
+#[test]
+fn a_side_is_read_only_across_a_tangent_contact() {
+    use popkern_core::geometry::Vec3;
+    let z = Vec3::Z;
+    assert_eq!(super::same_side(&z, &z), Some(true));
+    assert_eq!(super::same_side(&z, &(z * -1.0)), Some(false));
+    assert_eq!(super::same_side(&z, &Vec3::new(1.0, 0.0, 1e-9)), None);
+    assert_eq!(super::same_side(&z, &Vec3::new(0.0, 0.0, 0.0)), None);
+}

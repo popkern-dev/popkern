@@ -21,9 +21,9 @@ use crate::error::{JoinDecline, ShellError};
 use crate::join_classification::{GapEdge, JoinPlan};
 use crate::skin_map::{JoinKind, JoinRecord, SkinMap};
 use crate::types::JoinStyle;
-use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
@@ -164,8 +164,10 @@ pub(crate) fn construct_arc_joins(
         // contact (the pair is G1-tangent there).
         let mid_t = 0.5 * (clone_curve.t_start + clone_curve.t_end);
         let p_mid = clone_curve.geometry.point_at(mid_t);
-        let orientation =
-            strip_orientation(skin, res1.face, &surface, off1, &p_mid, gap).unwrap_or(true);
+        let Some(orientation) = strip_orientation(skin, res1.face, &surface, off1, &p_mid) else {
+            declines.push(decline(gap, SIDE_UNTOLD));
+            continue;
+        };
         skin.set_face_surface(
             res1.face,
             Some(SurfaceOnFace {
@@ -321,6 +323,18 @@ fn edge_is_closed(skin: &BRep, eh: EdgeHandle) -> bool {
     he.origin == twin.origin
 }
 
+/// Why a join declines when no neighbour tells its material side.
+pub(crate) const SIDE_UNTOLD: &str =
+    "no neighbour across a tangent boundary tells the join face's material side";
+
+/// Whether two faces' normals at a tangent contact point the same way.
+/// `None` when they are not near parallel: the contact is not tangent
+/// there and one normal says nothing of the other's side.
+fn same_side(a: &Vec3, b: &Vec3) -> Option<bool> {
+    let cos = a.normalized()?.dot(&b.normalized()?);
+    (cos.abs() > std::f64::consts::FRAC_1_SQRT_2).then_some(cos > 0.0)
+}
+
 fn first_edge_at(outer: &BRep, vh: VertexHandle) -> Option<EdgeHandle> {
     let anchor = outer.vertices.get(vh)?.outgoing;
     outer.half_edges.get(anchor).map(|he| he.edge)
@@ -335,7 +349,6 @@ fn strip_orientation(
     strip_surface: &SurfaceGeometry,
     off1: &SurfaceGeometry,
     p_mid: &Point3,
-    gap: &GapEdge,
 ) -> Option<bool> {
     let q1 = project_to_surface(off1, p_mid)?;
     let n_strip_geo = surface_geo_normal(strip_surface, &q1)?;
@@ -343,36 +356,42 @@ fn strip_orientation(
     // Find the skin face carrying off1's geometry (the neighbor across
     // rail1) to read its orientation flag: it is the face of the loop
     // holding the twin of the strip's rail1 half-edge.
-    let flag = neighbor_flag(skin, strip_face, gap)?;
+    let flag = neighbor_flag(skin, strip_face)?;
     let n_face_flag = if flag { n_face_geo } else { n_face_geo * -1.0 };
-    Some(n_strip_geo.dot(&n_face_flag) > 0.0)
+    same_side(&n_strip_geo, &n_face_flag)
 }
 
 /// The orientation flag of the offset face on side 1 of the strip: walk
 /// the strip's loop and read the first neighbor whose face is not the
 /// strip itself.
-fn neighbor_flag(skin: &BRep, strip_face: FaceHandle, _gap: &GapEdge) -> Option<bool> {
-    let loop_ = skin.faces.get(strip_face)?.outer_loop;
-    let start = skin.loops.get(loop_)?.half_edge;
-    let mut cursor = start;
-    for _ in 0..skin.half_edges.len() {
-        let he = skin.half_edges.get(cursor)?;
-        let twin = he.mate().and_then(|m| skin.half_edges.get(m))?;
-        let nb_face = skin.loops.get(twin.loop_)?.face;
-        if nb_face != strip_face {
-            return skin
-                .faces
-                .get(nb_face)?
-                .surface
-                .as_ref()
-                .map(|s| s.orientation);
-        }
-        cursor = he.next;
-        if cursor == start {
-            break;
-        }
-    }
-    None
+fn neighbor_flag(skin: &BRep, strip_face: FaceHandle) -> Option<bool> {
+    across_boundary(skin, strip_face)
+        .find_map(|(_, nb)| skin.faces.get(nb)?.surface.as_ref())
+        .map(|s| s.orientation)
+}
+
+/// Each edge of `face`'s outer loop with the other face across it, in
+/// loop order; a free rim or an edge the face meets itself along has none.
+fn across_boundary(
+    skin: &BRep,
+    face: FaceHandle,
+) -> impl Iterator<Item = (EdgeHandle, FaceHandle)> + '_ {
+    let start = skin
+        .faces
+        .get(face)
+        .and_then(|f| skin.loops.get(f.outer_loop))
+        .map(|l| l.half_edge);
+    std::iter::successors(start, move |&h| {
+        let next = skin.half_edges.get(h)?.next;
+        (Some(next) != start).then_some(next)
+    })
+    .take(skin.half_edges.len())
+    .filter_map(move |h| {
+        let he = skin.half_edges.get(h)?;
+        let mate = skin.half_edges.get(he.mate()?)?;
+        let nb = skin.loops.get(mate.loop_)?.face;
+        (nb != face).then_some((he.edge, nb))
+    })
 }
 
 /// Shared helper for corner construction: the offset corner position of
@@ -409,40 +428,21 @@ pub(crate) fn author_corner_arc(
     Ok(())
 }
 
-/// Measured orientation for a sphere cap: agree with the adjacent strip
-/// (tangent across the shared arc).
+/// Measured orientation for a sphere cap: agree with an adjacent strip
+/// (tangent across the shared arc). `None` when no neighbour tells it.
 pub(crate) fn cap_orientation(
     skin: &BRep,
     cap_face: FaceHandle,
     sphere: &SurfaceGeometry,
 ) -> Option<bool> {
-    let loop_ = skin.faces.get(cap_face)?.outer_loop;
-    let start = skin.loops.get(loop_)?.half_edge;
-    let mut cursor = start;
-    for _ in 0..skin.half_edges.len() {
-        let he = skin.half_edges.get(cursor)?;
-        let twin = he.mate().and_then(|m| skin.half_edges.get(m))?;
-        let nb_face = skin.loops.get(twin.loop_)?.face;
-        if nb_face != cap_face
-            && let Some(nb) = skin.faces.get(nb_face).and_then(|f| f.surface.as_ref())
-            && let Some(curve) = skin.edges.get(he.edge).and_then(|e| e.curve.as_ref())
-        {
-            let mid = curve.geometry.point_at(0.5 * (curve.t_start + curve.t_end));
-            let n_cap = surface_geo_normal(sphere, &mid)?;
-            let n_nb_geo = surface_geo_normal(&nb.geometry, &mid)?;
-            let n_nb = if nb.orientation {
-                n_nb_geo
-            } else {
-                n_nb_geo * -1.0
-            };
-            return Some(n_cap.dot(&n_nb) > 0.0);
-        }
-        cursor = he.next;
-        if cursor == start {
-            break;
-        }
-    }
-    None
+    across_boundary(skin, cap_face).find_map(|(edge, nb)| {
+        let nb = skin.faces.get(nb)?.surface.as_ref()?;
+        let curve = skin.edges.get(edge)?.curve.as_ref()?;
+        let mid = curve.geometry.point_at(0.5 * (curve.t_start + curve.t_end));
+        let cap_normal = surface_geo_normal(sphere, &mid)?;
+        let nb_normal = surface_geo_normal(&nb.geometry, &mid)?;
+        Some(same_side(&cap_normal, &nb_normal)? == nb.orientation)
+    })
 }
 
 #[cfg(test)]

@@ -80,6 +80,8 @@ impl DecisionDetail for BoolDecision {
             Self::MissedContact { .. } => "MissedContact",
             Self::ContactSidesDecided { .. } => "ContactSidesDecided",
             Self::ContactSidesContradicted { .. } => "ContactSidesContradicted",
+            Self::TouchesDisagree { .. } => "TouchesDisagree",
+            Self::ImprintFaceUndecided { .. } => "ImprintFaceUndecided",
             Self::UndecidedContact { .. } => "UndecidedContact",
             Self::ImprintFallback { .. } => "ImprintFallback",
             Self::MergeFallback(_) => "MergeFallback",
@@ -109,7 +111,9 @@ impl DecisionDetail for BoolDecision {
     fn kind(&self) -> DecisionKind {
         use DecisionKind::{Declined, FellBack, Observed, Resolved, Undecided};
         match self {
-            Self::RelationUndecided { .. } | Self::RaysUndecided { .. } => Undecided,
+            Self::RelationUndecided { .. }
+            | Self::RaysUndecided { .. }
+            | Self::ImprintFaceUndecided { .. } => Undecided,
             Self::PinchFaceSplit { .. }
             | Self::RaysDisputed { .. }
             | Self::ContactSidesDecided { .. }
@@ -171,6 +175,7 @@ impl DecisionDetail for BoolDecision {
                 _ => Declined,
             },
             Self::MissedContact { .. }
+            | Self::TouchesDisagree { .. }
             | Self::ComplexShadow(_)
             | Self::ResolutionShadow(_)
             | Self::ShortcutOracle { .. }
@@ -221,6 +226,8 @@ impl DecisionDetail for BoolDecision {
             Self::ContactSidesContradicted { sides, probed } => {
                 format!("ContactSidesContradicted {sides:?} probes {probed:?}")
             }
+            Self::TouchesDisagree { probed } => format!("TouchesDisagree probes {probed:?}"),
+            Self::ImprintFaceUndecided { face } => format!("ImprintFaceUndecided {face:?}"),
             Self::UndecidedContact { contact: c, reason } => format!(
                 "UndecidedContact faces {:?} {:?} at {:?} gap {:.3e}: {reason}",
                 c.face_a, c.face_b, c.point, c.gap

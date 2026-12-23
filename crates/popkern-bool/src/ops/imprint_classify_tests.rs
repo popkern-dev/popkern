@@ -51,3 +51,27 @@ fn a_block_resting_on_a_plate_imprints_its_contact_patch() {
     assert_eq!(r.faces_classified(FaceClass::Inside).count(), 0);
     assert_eq!(r.imprinted_target.faces.len(), 7);
 }
+
+/// A face nothing classifies used to be missing from the result: a tool
+/// whose faces do not close leaves some of the target's untold, and each
+/// is reported and recorded.
+#[test]
+fn a_face_nothing_classifies_is_reported_unclassified() {
+    use crate::decision::BoolDecision;
+    let tool = crate::classify::disputed::tests::cube_missing_a_side();
+    let target = block([0.4, 0.4, 0.4], [0.6, 0.6, 0.6]);
+    let tolerance = popkern_core::tolerance::Tolerance::default();
+    let (classes, log) =
+        popkern_core::decision::record(|| super::classify_faces(&target, &tool, &tolerance));
+    assert_eq!(classes.len(), target.faces.len());
+    let untold = classes
+        .iter()
+        .filter(|(_, c)| *c == FaceClass::Unclassified)
+        .count();
+    assert!(untold > 0, "{classes:?}");
+    let recorded = log
+        .details::<BoolDecision>()
+        .filter(|d| matches!(d, BoolDecision::ImprintFaceUndecided { .. }))
+        .count();
+    assert_eq!(recorded, untold);
+}

@@ -87,6 +87,18 @@ fn side_of_sheet_classifies_consistently() {
     assert_eq!(side_of_sheet(&cube, &on, &tol()), SideOfSheet::On);
 }
 
+/// A point level with a sheet past its edge is on neither side; it used
+/// to be in front.
+#[test]
+fn a_point_level_with_a_sheet_past_its_edge_is_on_neither_side() {
+    use popkern_core::geometry::Point3;
+    let sheet = BRep::sheet_quad(0.0, 1.0, 0.0, 1.0, 0.0).unwrap();
+    let side = |z: f64| side_of_sheet(&sheet, &Point3::new(3.0, 0.5, z), &tol());
+    assert_eq!(side(0.0), SideOfSheet::Indeterminate);
+    assert_ne!(side(0.1), SideOfSheet::Indeterminate);
+    assert_ne!(side(0.1), side(-0.1));
+}
+
 #[test]
 fn side_of_sheet_returns_on_for_point_on_surface() {
     let cube = BRep::unit_cube().unwrap();

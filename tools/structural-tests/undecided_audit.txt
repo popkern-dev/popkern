@@ -9,7 +9,7 @@
 #   open      not audited yet.
 # The table matches the code exactly; the limits are the open and
 # fillet rows' counts and only fall.
-open_limit 395
+open_limit 375
 fillets_limit 218
 popkern-assembly/src/document_migration.rs rescale_mates number_default 1 open
 popkern-assembly/src/interference.rs check_pair bool_default 1 open
@@ -287,13 +287,14 @@ popkern-bool/src/cellular/fragment_sampling.rs run_reversed_along_curve option_b
 popkern-bool/src/cellular/lens_fragments.rs transversal bail 1 open
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 open
 popkern-bool/src/classify_ray_gates.rs multi_turn_band_hit option_bool 1 open
-popkern-bool/src/classify_uv_loops.rs hit_inside_inner_loop bail 1 open
-popkern-bool/src/classify_uv_loops.rs hit_inside_inner_loop_boxed bail 1 open
-popkern-bool/src/classify_uv_loops.rs hit_inside_outer_loop bail 1 open
-popkern-bool/src/classify_uv_loops.rs hit_inside_outer_loop bool_default 1 open
-popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 open
-popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 open
-popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 open
+popkern-bool/src/classify_ray_solid.rs hits_hole option_bool 1 data None: a hole edge without a pcurve; the ray says nothing
+popkern-bool/src/classify_uv_loops.rs any_holds option_bool 1 data None: a hole edge without a pcurve, and no other hole holds the point
+popkern-bool/src/classify_uv_loops.rs hit_inside_inner_loop option_bool 1 data None: a hole edge without a pcurve; the ray says nothing
+popkern-bool/src/classify_uv_loops.rs hit_inside_inner_loop_boxed option_bool 1 data None: a hole edge without a pcurve; the ray says nothing
+popkern-bool/src/classify_uv_loops.rs hit_inside_outer_loop option_bool 1 data None: an outer edge without a pcurve; the ray says nothing
+popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 data None: an edge without a pcurve
+popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 data None: an edge without a pcurve
+popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_sample.rs inner_loop_uv_contains bail 1 open
 popkern-bool/src/clip/chart_cell_dissolve.rs edge_dissolve_keeps_cell_resolvable bail 1 open
 popkern-bool/src/clip/chart_cell_lens.rs lens_parity number_default 1 open
@@ -398,7 +399,7 @@ popkern-bool/src/operation_pcurve_coherence.rs reregister_use_pcurve_anchored ba
 popkern-bool/src/operation_serve.rs select_and_serve bool_default 2 open
 popkern-bool/src/operation_shortcut_oracle.rs membership option_bool 1 open
 popkern-bool/src/operation_tangent_pinch.rs on_skin bail 1 open
-popkern-bool/src/ops/imprint_classify.rs on_face bail 1 open
+popkern-bool/src/ops/imprint_classify.rs on_face bail 1 harmless no tool face found: the face is Unclassified
 popkern-bool/src/ops/self_trim_sharpen.rs retrim_edge_to_vertices nearer 1 harmless closed edges returned above; open ends lie apart
 popkern-bool/src/parallel/ff_parallel.rs process_pairs number_default 1 open
 popkern-bool/src/parallel/ff_parallel_clip.rs clip_and_classify number_default 1 open
@@ -406,7 +407,6 @@ popkern-bool/src/parallel/ff_parallel_contact_curves.rs extend_to_faces nearer 1
 popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 open
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 open
 popkern-bool/src/partition/lamina_part.rs closed_pcurve_along option_bool 1 harmless None only without a pcurve; the caller reads the edge's convention
-popkern-bool/src/partition/region_solids.rs face_at bool_default 1 open
 popkern-bool/src/postprocess/collinear_vertex.rs is_straight bail 1 open
 popkern-bool/src/postprocess/exact_rims.rs rim_between_analytic_faces bail 1 open
 popkern-bool/src/postprocess/face_simplify.rs rechart_doubly_periodic bail 1 open
@@ -449,7 +449,6 @@ popkern-bool/src/tolerance_zone/face_side.rs separates bail 1 open
 popkern-bool/src/tolerance_zone/meetings_candidates.rs passes_in number_default 1 open
 popkern-bool/src/tolerance_zone/meetings_tangent.rs tangent_crossing number_default 1 open
 popkern-bool/src/tolerance_zone/resolve_record.rs near_on_record bail 1 open
-popkern-bool/src/wire_boolean.rs wire_part bool_default 1 open
 popkern-constraint/src/equations/spline_eval.rs eval_point_periodic number_default 1 open
 popkern-constraint/src/jacobian.rs assemble number_default 1 open
 popkern-constraint/src/jacobian.rs assemble_component number_default 1 open
@@ -667,13 +666,11 @@ popkern-part/src/select.rs direction bool_default 1 open
 popkern-part/src/select.rs facing bool_default 1 open
 popkern-part/src/select.rs facing_neg bool_default 1 open
 popkern-part/src/text.rs clean_contour bool_default 1 open
-popkern-shell/src/arc_join.rs cap_orientation option_bool 1 open
-popkern-shell/src/arc_join.rs construct_arc_joins bool_default 1 open
-popkern-shell/src/arc_join.rs neighbor_flag option_bool 1 open
-popkern-shell/src/arc_join.rs strip_orientation option_bool 1 open
-popkern-shell/src/arc_join_apex.rs construct_one_apex_cap bool_default 1 open
+popkern-shell/src/arc_join.rs cap_orientation option_bool 1 harmless None: the join declines
+popkern-shell/src/arc_join.rs neighbor_flag option_bool 1 harmless None: the join declines
+popkern-shell/src/arc_join.rs same_side option_bool 1 harmless None: not a tangent contact; the next neighbour is asked, else the join declines
+popkern-shell/src/arc_join.rs strip_orientation option_bool 1 harmless None: the join declines
 popkern-shell/src/arc_join_apex.rs construct_one_apex_cap nearer 1 harmless a seam from the apex outwards, its ends far apart
-popkern-shell/src/arc_join_corner.rs construct_corner bool_default 1 open
 popkern-shell/src/arc_join_corner_mixed.rs construct_mixed_corner nearer 1 harmless which of two targets the vertex already stands on
 popkern-shell/src/arc_join_verify.rs rebuild_rim_edge_curve bail 1 open
 popkern-shell/src/classify.rs classify_faces number_default 1 open
@@ -682,11 +679,8 @@ popkern-shell/src/collapse_resolve.rs face_is_dead bail 1 open
 popkern-shell/src/convex_cavity.rs consumed_convex_blend bail 1 open
 popkern-shell/src/edge_recompute.rs recompute_edges_with_skips number_default 1 open
 popkern-shell/src/global_si_trim.rs face_realizes_distance bail 1 open
-popkern-shell/src/inner_skin.rs apply_offset_geometry bool_default 1 open
-popkern-shell/src/preview.rs shell_preview bool_default 1 open
-popkern-shell/src/side_walls_support.rs set_wall_surface bool_default 1 open
+popkern-shell/src/preview.rs shell_preview bool_default 1 harmless a preview strip not drawn; the shell itself measures its gaps
 popkern-shell/src/spindle_pinch.rs author_fan_geometry number_default 1 open
-popkern-shell/src/spindle_pinch.rs serve_spindle_group bool_default 1 open
 popkern-sketch/src/curve_convert_spline.rs spline_nurbs_2d number_default 1 open
 popkern-sketch/src/edge_graph.rs build_edge_graph bool_default 1 open
 popkern-sketch/src/exact_arc.rs assemble_quadratic number_default 2 open

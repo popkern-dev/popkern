@@ -48,7 +48,7 @@ impl<'a> RaySolid<'a> {
 
     /// Whether a hit at `(u, v)` on `aabbs[k]`'s face lies in one of its
     /// holes (`hit_inside_inner_loop`, each hole's box tested first).
-    pub(crate) fn hits_hole(&self, k: usize, u: f64, v: f64) -> bool {
+    pub(crate) fn hits_hole(&self, k: usize, u: f64, v: f64) -> Option<bool> {
         crate::classify_uv_loops::hit_inside_inner_loop_boxed(self.solid, self.hole_boxes(k), u, v)
     }
 

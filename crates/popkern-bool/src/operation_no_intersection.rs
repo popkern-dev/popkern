@@ -47,6 +47,7 @@ pub(super) fn handle_no_intersection(
         _ => None,
     };
     let probed = contact_sides::probed(&forward, reverse.as_ref());
+    contact_sides::record_disagreement(sides, probed);
     let relation = match contact_sides::decide(sides, probed) {
         contact_sides::Decision::Serve(r) => {
             if probed.is_none() {

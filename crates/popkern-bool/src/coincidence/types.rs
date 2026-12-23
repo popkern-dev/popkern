@@ -3,6 +3,7 @@
 //! The [`CoincidenceMap`] stores all detected coincidences between two bodies
 //! and is consumed during classification and assembly to handle ON-face rules.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::topology::{EdgeHandle, FaceHandle, VertexHandle};
 
@@ -22,8 +23,9 @@ pub struct FaceOverlap {
     pub face_a: FaceHandle,
     /// Face from body B.
     pub face_b: FaceHandle,
-    /// Normal orientation relationship.
-    pub orientation: CoincidenceOrientation,
+    /// Normal orientation relationship; undecided when nothing tells a
+    /// face's material side.
+    pub orientation: Answer<CoincidenceOrientation>,
     /// Whether face A entirely contains face B (or vice versa).
     pub full_overlap: bool,
     /// Approximate center of the overlap region (for diagnostics).
@@ -107,7 +109,7 @@ impl CoincidenceMap {
         &self,
         face_a: FaceHandle,
         face_b: FaceHandle,
-    ) -> Option<CoincidenceOrientation> {
+    ) -> Option<Answer<CoincidenceOrientation>> {
         self.face_overlaps
             .iter()
             .find(|fo| {

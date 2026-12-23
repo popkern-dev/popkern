@@ -14,8 +14,8 @@ use popkern_math::PortableMath;
 const CURVED_LOOP_STATIONS: usize = 64;
 
 /// Sample a loop's pcurves into a UV polygon and even-odd test
-/// `(u, v)` against it. Returns `None` when the loop has no usable
-/// pcurve polygon (fewer than 3 samples) — the caller must treat
+/// `(u, v)` against it. Returns `None` when an edge of the loop has no
+/// pcurve (what is left bounds another region) — the caller must treat
 /// that as "no verdict", not "outside".
 ///
 /// Linear pcurves are exact at their stations; CURVED pcurves are
@@ -43,7 +43,7 @@ pub(crate) fn uv_point_in_loop(
     let mut walk = start;
     for _ in 0..brep.half_edges.len() + 1 {
         let d = &brep.half_edges[walk];
-        pcurves.extend(d.pcurve.as_ref());
+        pcurves.push(d.pcurve.as_ref()?);
         walk = d.next;
         if walk == start {
             break;
@@ -111,8 +111,7 @@ pub(crate) fn uv_point_in_loop(
 /// (measured: an 8-station circle misjudged a 2.7 mm band at r=35
 /// and broke star-socket caps). A hit clearly outside — like the
 /// 0.67-off phantom on an ellipse-fronted top face that flipped a
-/// tool fragment to Inside — is rejected. Partial rings
-/// mid-pipeline still abstain entirely.
+/// tool fragment to Inside — is rejected.
 ///
 /// Near the rim the decision is EXACT, not abstained: the curved
 /// polygon's error is its measured chord sagitta, so outside twice that
@@ -125,11 +124,11 @@ pub(crate) fn uv_point_in_loop(
 /// 1e-3 below the rim read Inside the rod, a coplanar cap's outward
 /// normal calibrated inverted, and a flush union dropped both copies of
 /// the overlap (PK-750).
-pub(crate) fn hit_inside_outer_loop(brep: &BRep, face: FaceHandle, u: f64, v: f64) -> bool {
-    brep.faces
-        .get(face)
-        .and_then(|f| point_in_loop_exact(brep, f.outer_loop, u, v))
-        .unwrap_or(true)
+///
+/// `None` when the outer ring is incomplete: the trims do not say, and the
+/// ray that hit there says nothing.
+pub(crate) fn hit_inside_outer_loop(brep: &BRep, face: FaceHandle, u: f64, v: f64) -> Option<bool> {
+    point_in_loop_exact(brep, brep.faces.get(face)?.outer_loop, u, v)
 }
 
 /// The exact-near-the-rim containment of [`hit_inside_outer_loop`] for
@@ -386,104 +385,41 @@ pub(crate) fn hit_inside_inner_loop_boxed(
     )],
     u: f64,
     v: f64,
-) -> bool {
-    holes.iter().any(|(lh, bx)| {
-        !bx.as_ref()
-            .is_some_and(|bx| crate::pcurve_box::outside(bx, u, v, 0.0))
-            && uv_point_in_loop(brep, *lh, u, v) == Some(true)
-    })
+) -> Option<bool> {
+    any_holds(holes.iter().map(|(lh, bx)| {
+        let clear = |bx| crate::pcurve_box::outside(bx, u, v, 0.0);
+        if bx.as_ref().is_some_and(clear) {
+            return Some(false);
+        }
+        uv_point_in_loop(brep, *lh, u, v)
+    }))
 }
 
-/// True when the surface hit at `(u, v)` lands inside one of the
-/// face's INNER-loop polygons (pcurve-sampled, even-odd).
-pub(crate) fn hit_inside_inner_loop(brep: &BRep, face: FaceHandle, u: f64, v: f64) -> bool {
-    let Some(face_data) = brep.faces.get(face) else {
-        return false;
-    };
-    face_data
-        .inner_loops
-        .iter()
-        .any(|&lh| uv_point_in_loop(brep, lh, u, v) == Some(true))
-}
-
-// ---------------------------------------------------------------------------
-// 4. Point-in-solid with multi-ray voting
-// ---------------------------------------------------------------------------
-
-/// True when the hit at `(u, v)` lands strictly inside one of a
-/// SINGLY-periodic face's holes (inner loops). Each hole contour is
-/// unwrapped to continuity (a compact hole straddling the u seam sits on
-/// both branches) and the query is moved to the contour's branch; a
-/// contour still wider than half the period is torn and abstains, as do
-/// hits within 20 × linear of a hole rim. Measured (PK-758): a web's
-/// notch through a ring wall is a hole of the wall; ray hits inside it
-/// counted as wall crossings and a sample inside the web read Outside.
-pub(crate) fn hit_inside_periodic_hole(
-    brep: &BRep,
-    face: FaceHandle,
-    period: f64,
-    u: f64,
-    v: f64,
-) -> bool {
-    let band = Tolerance::default().linear() * 20.0;
-    crate::clip::face_uv_inner_boundaries(brep, face)
-        .iter()
-        .any(|contour| {
-            let mut ring: Vec<(f64, f64)> = Vec::new();
-            for (_he, pc) in contour {
-                let (t0, t1) = pc.parameter_range();
-                for i in 0..CURVED_LOOP_STATIONS {
-                    let q = pc.point_at(t0 + (t1 - t0) * i as f64 / CURVED_LOOP_STATIONS as f64);
-                    let x = match ring.last() {
-                        Some(&(pu, _)) => q.x - ((q.x - pu) / period).round() * period,
-                        None => q.x,
-                    };
-                    ring.push((x, q.y));
-                }
-            }
-            let n = ring.len();
-            if n < 3 {
-                return false;
-            }
-            let (lo, hi) = ring
-                .iter()
-                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
-                    (lo.min(q.0), hi.max(q.0))
-                });
-            if hi - lo > 0.5 * period {
-                return false;
-            }
-            let centre = 0.5 * (lo + hi);
-            let u = u + ((centre - u) / period).round() * period;
-            let mut inside = false;
-            let mut near = f64::INFINITY;
-            for i in 0..n {
-                let ((x0, y0), (x1, y1)) = (ring[i], ring[(i + 1) % n]);
-                if (y0 > v) != (y1 > v) && x0 + (v - y0) / (y1 - y0) * (x1 - x0) > u {
-                    inside = !inside;
-                }
-                let (dx, dy) = (x1 - x0, y1 - y0);
-                let l2 = (dx * dx + dy * dy).max(1e-300);
-                let t = (((u - x0) * dx + (v - y0) * dy) / l2).clamp(0.0, 1.0);
-                near = near.min((u - x0 - dx * t).phypot(v - y0 - dy * t));
-            }
-            inside && near > band
-        })
-}
-
-/// [`hit_inside_periodic_hole`] on a singly-periodic chart, false on
-/// any other surface.
-pub(crate) fn hit_in_periodic_hole(
-    brep: &BRep,
-    face: FaceHandle,
-    surface: &popkern_core::geometry::surface::SurfaceGeometry,
-    (u, v): (f64, f64),
-) -> bool {
-    match crate::clip::classification_chart_periods(surface) {
-        (Some(p), None) => hit_inside_periodic_hole(brep, face, p, u, v),
-        _ => false,
+/// Whether any of `verdicts` holds: a hole that does not say (`None`)
+/// leaves the question open unless another holds the point.
+fn any_holds(verdicts: impl Iterator<Item = Option<bool>>) -> Option<bool> {
+    let mut all_say = true;
+    for verdict in verdicts {
+        match verdict {
+            Some(true) => return Some(true),
+            Some(false) => {}
+            None => all_say = false,
+        }
     }
+    all_say.then_some(false)
 }
+
+/// Whether the surface hit at `(u, v)` lands inside one of the face's
+/// INNER-loop polygons (pcurve-sampled, even-odd). `None` when a hole
+/// does not say and none holds it.
+pub(crate) fn hit_inside_inner_loop(brep: &BRep, face: FaceHandle, u: f64, v: f64) -> Option<bool> {
+    let holes = &brep.faces.get(face)?.inner_loops;
+    any_holds(holes.iter().map(|&lh| uv_point_in_loop(brep, lh, u, v)))
+}
+
+#[path = "classify_uv_periodic_hole.rs"]
+mod periodic_hole;
+pub(crate) use periodic_hole::hit_in_periodic_hole;
 
 #[cfg(test)]
 #[path = "classify_uv_loops_tests.rs"]

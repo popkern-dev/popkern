@@ -180,3 +180,14 @@ permitted: none
 corpus_count: 0 (every fifth scene of the tier sample, 313; 3645 disputes in 128 scenes, all settled)
 mechanism: the settled winding number (BRep::winding_about)
 task: PK-1424
+
+[BoolDecision::ImprintFaceUndecided]
+variant: crates/popkern-bool/src/decision.rs BoolDecision::ImprintFaceUndecided
+recorded_as: ImprintFaceUndecided
+outcome: the face is reported FaceClass::Unclassified, never "outside"
+trigger: no point of an imprinted face is placed by the tool: neither
+  inside, outside nor on one of its faces
+permitted: internal
+corpus_count: outside the boolean corpus
+mechanism: other points of the face, then the tool's faces under it
+task: PK-1424

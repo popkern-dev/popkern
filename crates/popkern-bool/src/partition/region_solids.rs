@@ -123,10 +123,8 @@ impl Partition {
             ) else {
                 continue;
             };
-            let (Some(fa), Some(fb)) = (
-                face_at(&solids[i].body, &at.point, linear),
-                face_at(&solids[j].body, &at.point, linear),
-            ) else {
+            let on = |k: usize| face_at(&solids[k].body, &at.point, linear);
+            let (Some(fa), Some(fb)) = (on(i)?, on(j)?) else {
                 continue;
             };
             let patch = self.face_patch(&face.source_fragments)?;
@@ -173,15 +171,57 @@ impl Partition {
 
 /// The face of `body` that `p` lies on: within ten tolerances of its
 /// surface and inside its trim.
-fn face_at(body: &BRep, p: &Point3, linear: f64) -> Option<FaceHandle> {
-    body.faces.iter().find_map(|(fh, f)| {
-        let surf = f.surface.as_ref()?;
-        let (u, v) = surf.geometry.closest_point(p)?;
+///
+/// # Errors
+///
+/// [`BoolError::MembershipUndecided`] when no face is known to hold `p`
+/// and the trims of one it may lie on do not say.
+fn face_at(body: &BRep, p: &Point3, linear: f64) -> Result<Option<FaceHandle>, BoolError> {
+    let mut untold = false;
+    for (fh, f) in &body.faces {
+        let Some((surf, (u, v))) = f
+            .surface
+            .as_ref()
+            .and_then(|s| Some((s, s.geometry.closest_point(p)?)))
+        else {
+            continue;
+        };
         if surf.geometry.point_at(u, v).distance_to(p) > linear * 10.0 {
-            return None;
+            continue;
         }
-        crate::classify_uv_loops::point_in_face_region_exact(body, fh, u, v)
-            .unwrap_or(false)
-            .then_some(fh)
-    })
+        match crate::classify_uv_loops::point_in_face_region_exact(body, fh, u, v) {
+            Some(true) => return Ok(Some(fh)),
+            Some(false) => {}
+            None => untold = true,
+        }
+    }
+    if untold {
+        let reason = popkern_core::answer::UndecidedReason::TrimUntold;
+        return Err(BoolError::MembershipUndecided { point: *p, reason });
+    }
+    Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A face whose trims do not say used to read as "not on it", and the
+    /// interface between two pieces was left out of the result.
+    #[test]
+    fn a_face_whose_trims_do_not_say_declines() {
+        let mut cube = BRep::unit_cube().unwrap();
+        let on = Point3::new(0.5, 0.5, 1.0);
+        let linear = popkern_core::tolerance::Tolerance::default().linear();
+        let top = face_at(&cube, &on, linear).unwrap().expect("the top");
+        let off = Point3::new(0.5, 0.5, 2.0);
+        assert_eq!(face_at(&cube, &off, linear).unwrap(), None);
+        let fin = cube.loops[cube.faces[top].outer_loop].half_edge;
+        cube.set_fin_pcurve(fin, None);
+        let untold = face_at(&cube, &on, linear);
+        assert!(
+            matches!(untold, Err(BoolError::MembershipUndecided { .. })),
+            "{untold:?}"
+        );
+    }
 }

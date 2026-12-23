@@ -119,6 +119,18 @@ pub enum BoolDecision {
         /// What the probes say.
         probed: Option<Relation>,
     },
+    /// The touches of bodies meeting in no curve say different
+    /// relations: the probes decided alone, or the boolean declined.
+    TouchesDisagree {
+        /// What the probes say.
+        probed: Option<Relation>,
+    },
+    /// Nothing tells where a face of an imprinted body lies relative to
+    /// the tool (`FaceClass::Unclassified`).
+    ImprintFaceUndecided {
+        /// The face of the imprinted body.
+        face: popkern_core::topology::FaceHandle,
+    },
     /// A surface contact undecided within the linear reach on both
     /// faces, with no record of the pair through it: the boolean
     /// declines (`BoolError::UndecidedContact`).

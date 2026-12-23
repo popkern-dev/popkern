@@ -21,7 +21,8 @@ pub enum SideOfSheet {
     Back,
     /// Point lies on the sheet itself within tolerance.
     On,
-    /// Sheet has no orientable face near the query — undefined.
+    /// The sheet has no orientable face near the query, or the query lies
+    /// level with it past its edge: neither side.
     Indeterminate,
 }
 
@@ -102,7 +103,10 @@ pub fn side_of_sheet(
 
     if best_dist < tolerance.linear() {
         SideOfSheet::On
-    } else if best_signed_dist >= 0.0 {
+    } else if best_signed_dist.abs() < tolerance.linear() {
+        // Off the sheet, level with it past its edge: neither side.
+        SideOfSheet::Indeterminate
+    } else if best_signed_dist > 0.0 {
         SideOfSheet::Front
     } else {
         SideOfSheet::Back

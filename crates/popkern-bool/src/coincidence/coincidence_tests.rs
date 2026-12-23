@@ -1,5 +1,6 @@
 //! Tests for the coincidence engine.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Vec3;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -42,7 +43,7 @@ fn identical_cubes_have_face_overlaps() {
     for fo in &map.face_overlaps {
         assert_eq!(
             fo.orientation,
-            CoincidenceOrientation::Same,
+            Answer::Known(CoincidenceOrientation::Same),
             "identical cubes should have same orientation"
         );
     }
@@ -89,7 +90,7 @@ fn touching_cubes_have_one_face_overlap() {
     let has_opposite = map
         .face_overlaps
         .iter()
-        .any(|fo| fo.orientation == CoincidenceOrientation::Opposite);
+        .any(|fo| fo.orientation == Answer::Known(CoincidenceOrientation::Opposite));
     assert!(
         has_opposite,
         "touching cubes should have opposite-oriented overlap at shared face"
@@ -182,7 +183,7 @@ fn coincidence_map_lookup() {
     map.face_overlaps.push(super::types::FaceOverlap {
         face_a: fa,
         face_b: fb,
-        orientation: CoincidenceOrientation::Same,
+        orientation: Answer::Known(CoincidenceOrientation::Same),
         full_overlap: true,
         overlap_center: popkern_core::geometry::Point3::new(0.0, 0.0, 0.0),
     });
@@ -191,7 +192,7 @@ fn coincidence_map_lookup() {
     assert_eq!(map.total(), 1);
 
     let orient = map.face_orientation(fa, fb);
-    assert_eq!(orient, Some(CoincidenceOrientation::Same));
+    assert_eq!(orient, Some(Answer::Known(CoincidenceOrientation::Same)));
 }
 
 /// The half of a ball of radius 5 above z = 0, turned by `turn`.
@@ -252,7 +253,7 @@ fn half_balls_of_one_sphere_are_same_oriented_on_it() {
         for fo in on_sphere {
             assert_eq!(
                 fo.orientation,
-                CoincidenceOrientation::Same,
+                Answer::Known(CoincidenceOrientation::Same),
                 "turn {angle} about {axis:?}"
             );
         }
@@ -293,6 +294,71 @@ fn a_half_ball_and_its_hollow_are_opposite_on_the_sphere() {
         .collect();
     assert!(!on_sphere.is_empty(), "no sphere overlap");
     for fo in on_sphere {
-        assert_eq!(fo.orientation, CoincidenceOrientation::Opposite);
+        assert_eq!(
+            fo.orientation,
+            Answer::Known(CoincidenceOrientation::Opposite)
+        );
     }
+}
+
+/// A face whose sides read alike used to take its stored flag for its
+/// outward side. A square with a square hole has its middle in the hole:
+/// a point inside the face tells its side.
+#[test]
+fn a_holed_faces_side_is_read_inside_it() {
+    use popkern_core::geometry::Point3;
+    let block = BRep::unit_cube().unwrap();
+    let square = [(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75)]
+        .map(|(x, y)| Point3::new(x, y, -0.5));
+    let post = BRep::prism(&square, Vec3::Z, 2.0).unwrap();
+    let mut frame = crate::boolean(crate::BoolOperation::Subtraction, block, post, None).unwrap();
+    let boxes = compute_face_aabbs(&frame);
+    let read = |frame: &BRep, f| {
+        super::classify::outward_side(frame, f, &boxes, &tol())
+            .and_then(Answer::known)
+            .map(|o| o.along_normal)
+    };
+    let holed: Vec<_> = frame
+        .faces
+        .iter()
+        .filter(|(_, d)| !d.inner_loops.is_empty())
+        .map(|(f, _)| f)
+        .collect();
+    assert_eq!(holed.len(), 2);
+    for f in holed {
+        let told = read(&frame, f);
+        assert!(told.is_some(), "{f:?}");
+        // The side is measured, whatever the flag says.
+        if let Some(s) = frame.face_mut(f).and_then(|d| d.surface.as_mut()) {
+            s.orientation = !s.orientation;
+        }
+        assert_eq!(read(&frame, f), told, "{f:?}");
+    }
+}
+
+/// The faces of a cube missing a side do not close: a pair whose sides
+/// nothing tells is undecided, and one that is told is told right.
+#[test]
+fn a_pair_whose_sides_nothing_tells_is_undecided() {
+    let whole = BRep::unit_cube().unwrap();
+    let open = crate::classify::disputed::tests::cube_missing_a_side();
+    let (boxes, open_boxes) = (compute_face_aabbs(&whole), compute_face_aabbs(&open));
+    let mut undecided = 0;
+    for (f, _) in &open_boxes {
+        match super::classify::classify_face_orientation(
+            &whole,
+            *f,
+            &boxes,
+            &open,
+            *f,
+            &open_boxes,
+            &tol(),
+        ) {
+            Some(Answer::Known(o)) => assert_eq!(o, CoincidenceOrientation::Same, "{f:?}"),
+            Some(Answer::Undecided(_)) => undecided += 1,
+            // The side without a surface.
+            None => {}
+        }
+    }
+    assert!(undecided > 0);
 }
