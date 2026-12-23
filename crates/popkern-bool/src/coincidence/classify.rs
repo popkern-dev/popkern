@@ -4,12 +4,12 @@
 //! normal orientation. This is critical for correct boolean results:
 //! the spec (SS3.3) prescribes different rules for each case.
 
-use popkern_core::answer::Answer;
+use popkern_core::answer::{Answer, UndecidedReason};
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::geometry::surface::SurfaceEval;
+use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::topology::{BRep, BodyKind, FaceHandle};
 
 use crate::error::PointClassification;
 
@@ -17,9 +17,9 @@ use super::types::CoincidenceOrientation;
 
 /// Classify the orientation relationship between two coincident faces.
 ///
-/// Computes each face's material-aware outward normal (see
-/// [`face_outward_normal`]) and compares them: normals agreeing (dot ≥ 0)
-/// are `Same`-oriented, opposing (dot < 0) are `Opposite`-oriented. The
+/// Reads each face's outward side (see [`outward_side`]) and compares
+/// them: outward normals agreeing are `Same`-oriented, opposing
+/// `Opposite`-oriented. The
 /// outward direction is resolved by which side the operand's solid
 /// material lies on, so it is correct regardless of how the cap plane's
 /// normal and `orientation` flag were stored at construction.
@@ -29,9 +29,12 @@ use super::types::CoincidenceOrientation;
 /// says nothing about the other's (two half balls of one sphere about
 /// perpendicular axes have outward normals at their middles a right
 /// angle apart, and read `Opposite`; PK-1147). A face's outward side is
-/// one side of its surface throughout, so each outward normal is kept
-/// as a sign against its surface's normal and both surfaces' normals
-/// are taken at the common point.
+/// one side of its surface throughout, so each outward side is kept as
+/// a sign against its surface's normal and both surfaces' normals are
+/// taken at the common point.
+///
+/// `None` when a face has no surface or no boundary; undecided when
+/// nothing tells a face's material side.
 pub(crate) fn classify_face_orientation(
     a: &BRep,
     face_a: FaceHandle,
@@ -40,51 +43,48 @@ pub(crate) fn classify_face_orientation(
     face_b: FaceHandle,
     aabbs_b: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
-) -> CoincidenceOrientation {
-    let outward_a = face_outward_normal(a, face_a, aabbs_a, tolerance);
-    let outward_b = face_outward_normal(b, face_b, aabbs_b, tolerance);
-    let (normal_a, normal_b) = match (outward_a.at, outward_b.at) {
-        (Some(pa), Some(pb)) => {
-            let (Some(sa), Some(sb)) = (surface_of(a, face_a), surface_of(b, face_b)) else {
-                return orientation_of(outward_a.normal, outward_b.normal);
-            };
-            // Each outward normal as a sign on its surface's normal.
-            let sign = |s: &popkern_core::geometry::SurfaceGeometry, p: &Point3, n: Vec3| {
-                s.closest_point(p)
-                    .map(|(u, v)| s.normal_at(u, v).dot(&n).signum())
-            };
-            let (Some(ka), Some(kb)) = (
-                sign(sa, &pa, outward_a.normal),
-                sign(sb, &pb, outward_b.normal),
-            ) else {
-                return orientation_of(outward_a.normal, outward_b.normal);
-            };
-            let at = |s: &popkern_core::geometry::SurfaceGeometry| {
-                s.closest_point(&pa).map(|(u, v)| s.normal_at(u, v))
-            };
-            match (at(sa), at(sb)) {
-                (Some(na), Some(nb)) => (na * ka, nb * kb),
-                _ => (outward_a.normal, outward_b.normal),
-            }
-        }
-        _ => (outward_a.normal, outward_b.normal),
+) -> Option<Answer<CoincidenceOrientation>> {
+    let (sa, sb) = (surface_of(a, face_a)?, surface_of(b, face_b)?);
+    let (outward_a, outward_b) = (
+        outward_side(a, face_a, aabbs_a, tolerance)?,
+        outward_side(b, face_b, aabbs_b, tolerance)?,
+    );
+    let (side_a, side_b) = match (outward_a, outward_b) {
+        (Answer::Known(a), Answer::Known(b)) => (a, b),
+        (Answer::Undecided(r), _) | (_, Answer::Undecided(r)) => return Some(Answer::Undecided(r)),
     };
-    orientation_of(normal_a, normal_b)
+    let normal = |s: &SurfaceGeometry| {
+        s.closest_point(&side_a.at)
+            .and_then(|(u, v)| s.normal_at(u, v).normalized())
+    };
+    let along = normal(sa)?.dot(&normal(sb)?);
+    // Coincident surfaces' normals are parallel.
+    if along.abs() < std::f64::consts::FRAC_1_SQRT_2 {
+        return Some(Answer::Undecided(UndecidedReason::SidesAlike));
+    }
+    Some(Answer::Known(
+        if (along > 0.0) == (side_a.along_normal == side_b.along_normal) {
+            CoincidenceOrientation::Same
+        } else {
+            CoincidenceOrientation::Opposite
+        },
+    ))
 }
 
-fn surface_of(brep: &BRep, face: FaceHandle) -> Option<&popkern_core::geometry::SurfaceGeometry> {
+fn surface_of(brep: &BRep, face: FaceHandle) -> Option<&SurfaceGeometry> {
     brep.faces.get(face)?.surface.as_ref().map(|s| &s.geometry)
 }
 
-fn orientation_of(normal_a: Vec3, normal_b: Vec3) -> CoincidenceOrientation {
-    if normal_a.dot(&normal_b) >= 0.0 {
-        CoincidenceOrientation::Same
-    } else {
-        CoincidenceOrientation::Opposite
-    }
+/// The side of a face's surface its body's material does not lie on.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Outward {
+    /// Whether the surface's normal points out of the material.
+    pub(super) along_normal: bool,
+    /// The surface point it was read at.
+    at: Point3,
 }
 
-/// Compute the outward-facing normal of a face at its centroid.
+/// The outward side of a face.
 ///
 /// The stored surface normal and `SurfaceOnFace::orientation` flag do
 /// not reliably encode the OUTWARD (away-from-solid) direction for
@@ -92,95 +92,82 @@ fn orientation_of(normal_a: Vec3, normal_b: Vec3) -> CoincidenceOrientation {
 /// with the same `+n` normal and `orientation = true`, so the bottom
 /// cap — whose true outward normal is `-n` — would read `+n` (PK-435:
 /// this flipped a bottom disc/rectangle coincident pair to `Opposite`
-/// and dropped the kept union skin). Instead, take the plane normal's
-/// axis and orient it by MATERIAL SIDE: the outward normal is the one
-/// under which a point just off the face centroid lies OUTSIDE the
-/// solid. This is construction-independent and correct for any closed
-/// operand. Falls back to the stored (flag-adjusted) normal only when
-/// the material probe is inconclusive (e.g. an open-sheet operand).
-fn face_outward_normal(
+/// and dropped the kept union skin). It is read by MATERIAL SIDE: the
+/// outward normal is the one under which a point just off the face lies
+/// OUTSIDE the solid. Read at the middle of the face's boundary, and
+/// where that tells nothing (a hole or a curved face's hollow there), at
+/// a point inside the face. A sheet has no material: its flag names the
+/// side it faces. Undecided when a solid's sides still read alike.
+///
+/// `None` when the face has no surface or no boundary.
+pub(super) fn outward_side(
     brep: &BRep,
     face: FaceHandle,
     aabbs: &[(FaceHandle, Aabb)],
     tolerance: &Tolerance,
-) -> Outward {
-    let fallback = |normal| Outward { normal, at: None };
-    let sof = match brep.faces[face].surface.as_ref() {
-        Some(s) => s,
-        None => return fallback(Vec3::new(0.0, 0.0, 1.0)),
-    };
-
+) -> Option<Answer<Outward>> {
+    let sof = brep.faces.get(face)?.surface.as_ref()?;
     // Boundary positions sampled along edge CURVES, not just vertices:
     // a disc's rim carries exactly ONE vertex (the seam), so a
     // vertex-only "centroid" sits ON the rim — radially on the
     // adjacent wall surface — and both material probes below read
     // boundary noise (measured: the hub's bottom cap fell back to the
     // flag-adjusted normal and its coincident pair mis-typed
-    // Opposite, while the top cap's identical fallback was right by
-    // luck). Curve samples put the centroid at the true face middle.
+    // Opposite). Curve samples put the centroid at the true face middle.
     let positions = brep.face_outer_loop_sample_positions(face, 8);
     if positions.is_empty() {
-        return fallback(Vec3::new(0.0, 0.0, 1.0));
+        return None;
     }
-
-    // Find UV centroid
     let ((u_min, u_max), (v_min, v_max)) =
         popkern_core::geometry::uv_projection::bounded_parameter_range(&positions, &sof.geometry);
-    let u_mid = (u_min + u_max) * 0.5;
-    let v_mid = (v_min + v_max) * 0.5;
-
-    let mut normal = sof.geometry.normal_at(u_mid, v_mid);
-    if !sof.orientation {
-        normal = normal * (-1.0);
-    }
-    let axis_len = normal.length();
-    if axis_len < 1.0e-12 {
-        return fallback(normal);
-    }
-    let axis = normal * (1.0 / axis_len);
-
-    // Material-side probe from the 3D centroid of the face boundary.
+    let (u, v) = ((u_min + u_max) * 0.5, (v_min + v_max) * 0.5);
     let n = positions.len() as f64;
-    let (mut cx, mut cy, mut cz) = (0.0, 0.0, 0.0);
-    for p in &positions {
-        cx += p.x;
-        cy += p.y;
-        cz += p.z;
-    }
-    let centroid = Point3::new(cx / n, cy / n, cz / n);
-    let eps = (tolerance.linear() * 100.0).max(1.0e-5 * popkern_core::tuned_scale());
-    let probe_plus = Point3::new(
-        centroid.x + axis.x * eps,
-        centroid.y + axis.y * eps,
-        centroid.z + axis.z * eps,
-    );
-    let probe_minus = Point3::new(
-        centroid.x - axis.x * eps,
-        centroid.y - axis.y * eps,
-        centroid.z - axis.z * eps,
-    );
-    let plus_out = matches!(
-        crate::classify::point_in_solid(&probe_plus, brep, aabbs),
-        Answer::Known(PointClassification::Outside)
-    );
-    let minus_out = matches!(
-        crate::classify::point_in_solid(&probe_minus, brep, aabbs),
-        Answer::Known(PointClassification::Outside)
-    );
-    let at = Some(sof.geometry.point_at(u_mid, v_mid));
-    match (plus_out, minus_out) {
-        // Material on the -axis side: outward is +axis.
-        (true, false) => Outward { normal: axis, at },
-        // Material on the +axis side: outward is -axis.
-        (false, true) => Outward { normal: -axis, at },
-        // Inconclusive: keep the flag-adjusted normal.
-        _ => Outward { normal, at },
-    }
+    let sum = positions.iter().fold(Vec3::new(0.0, 0.0, 0.0), |s, p| {
+        s + Vec3::new(p.x, p.y, p.z)
+    });
+    let middle = Point3::new(sum.x / n, sum.y / n, sum.z / n);
+
+    let read = |probed: &Point3, (u, v): (f64, f64)| -> Answer<Outward> {
+        let at = sof.geometry.point_at(u, v);
+        let Some(axis) = sof.geometry.normal_at(u, v).normalized() else {
+            return Answer::Undecided(UndecidedReason::SidesAlike);
+        };
+        material_side(brep, aabbs, probed, axis, tolerance)
+            .map(|along_normal| Outward { along_normal, at })
+    };
+    let inside = || {
+        let p = crate::operation::contact::face_interior_point(brep, face)?;
+        Some((p, sof.geometry.closest_point(&p)?))
+    };
+    Some(read(&middle, (u, v)).or_ask(|alike| {
+        let known = inside().map_or(Answer::Undecided(alike), |(p, uv)| read(&p, uv));
+        if known.known().is_none() && brep.body_kind() == BodyKind::Sheet {
+            return Answer::Known(Outward {
+                along_normal: sof.orientation,
+                at: sof.geometry.point_at(u, v),
+            });
+        }
+        known
+    }))
 }
 
-/// A face's outward normal and the surface point it was taken at
-/// (`None` when the face gave no point: no surface or no boundary).
-struct Outward {
-    normal: Vec3,
-    at: Option<Point3>,
+/// Whether the material by `p` lies on the `-axis` side (`axis` points
+/// out of it), from a point just off `p` on either side.
+fn material_side(
+    brep: &BRep,
+    aabbs: &[(FaceHandle, Aabb)],
+    p: &Point3,
+    axis: Vec3,
+    tolerance: &Tolerance,
+) -> Answer<bool> {
+    let eps = (tolerance.linear() * 100.0).max(1.0e-5 * popkern_core::tuned_scale());
+    let outside = |step: f64| {
+        crate::classify::point_in_solid(&(*p + axis * step), brep, aabbs)
+            .map(|c| c == PointClassification::Outside)
+    };
+    match (outside(eps), outside(-eps)) {
+        (Answer::Known(plus), Answer::Known(minus)) if plus != minus => Answer::Known(plus),
+        (Answer::Undecided(r), _) | (_, Answer::Undecided(r)) => Answer::Undecided(r),
+        _ => Answer::Undecided(UndecidedReason::SidesAlike),
+    }
 }

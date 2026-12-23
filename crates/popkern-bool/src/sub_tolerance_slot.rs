@@ -92,14 +92,24 @@ pub(crate) fn closed_slot_in(
             // not (the step leaves `b` back through `a`).
             let step = SIDE_STEP * tolerance.linear() / d;
             let past = q + (q - p) * step;
-            if facing == CoincidenceOrientation::Opposite
+            let into_a = p + (p - q) * step;
+            // Where the faces' own sides tell nothing, the step back from
+            // the slot does: into `a`'s material on this side of it.
+            let opposite = facing.and_then(Answer::known).map_or_else(
+                || {
+                    crate::classify::point_in_solid_final(&into_a, a, boxes_a)
+                        == Answer::Known(crate::error::PointClassification::Inside)
+                },
+                |o| o == CoincidenceOrientation::Opposite,
+            );
+            if opposite
                 && crate::classify::point_in_solid_final(&past, b, boxes_b)
                     == Answer::Known(crate::error::PointClassification::Inside)
             {
                 return Some(Slot {
                     location: p + (q - p) * 0.5,
                     width: d,
-                    into_a: p + (p - q) * step,
+                    into_a,
                     into_b: past,
                 });
             }

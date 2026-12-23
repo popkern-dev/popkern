@@ -15,6 +15,7 @@ use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
+use crate::decision::BoolDecision;
 use crate::error::PointClassification;
 
 /// Where an imprinted face lies relative to the tool.
@@ -29,10 +30,14 @@ pub enum FaceClass {
     OnAligned,
     /// On a tool face that faces the other way (a contact patch).
     OnOpposed,
+    /// Nothing tells: no point inside the face to probe, or the tool's
+    /// faces do not say where the point lies.
+    Unclassified,
 }
 
-/// The class of every face of `target` relative to `tool`; a face with
-/// no point to probe or no verdict is left out.
+/// The class of every face of `target` relative to `tool`; one with no
+/// point to probe or no verdict is [`FaceClass::Unclassified`], and
+/// recorded.
 pub(super) fn classify_faces(
     target: &BRep,
     tool: &BRep,
@@ -42,9 +47,14 @@ pub(super) fn classify_faces(
     target
         .faces
         .keys()
-        .filter_map(|face| {
-            let p = crate::operation::contact::face_interior_point(target, face)?;
-            Some((face, class_at(target, face, tool, &boxes, &p, tolerance)?))
+        .map(|face| {
+            let class = crate::operation::contact::face_interior_point(target, face)
+                .and_then(|p| class_at(target, face, tool, &boxes, &p, tolerance))
+                .unwrap_or_else(|| {
+                    popkern_core::decision::emit(BoolDecision::ImprintFaceUndecided { face });
+                    FaceClass::Unclassified
+                });
+            (face, class)
         })
         .collect()
 }
@@ -69,7 +79,10 @@ fn class_at(
                 on_face(tool, f, p, tolerance.linear()).then(|| outward_normal(tool, f, p))
             })
             .flatten()?;
-        return Some(if mine.dot(&theirs) >= 0.0 {
+        // Faces lying on one another have parallel normals; a tool face
+        // meeting the point across an edge says nothing of its facing.
+        let along = mine.normalized()?.dot(&theirs.normalized()?);
+        return (along.abs() > std::f64::consts::FRAC_1_SQRT_2).then_some(if along > 0.0 {
             FaceClass::OnAligned
         } else {
             FaceClass::OnOpposed

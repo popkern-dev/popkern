@@ -430,6 +430,12 @@ pub(super) fn every_site() -> Vec<BoolDecision> {
         },
         settled: PointClassification::Outside,
     });
+    all.push(BoolDecision::TouchesDisagree {
+        probed: Some(crate::operation::contact_sides::Relation::Apart),
+    });
+    all.push(BoolDecision::ImprintFaceUndecided {
+        face: FaceHandle::default(),
+    });
     all.push(BoolDecision::RaysUndecided {
         votes: RayVotes::default(),
     });

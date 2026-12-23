@@ -58,6 +58,12 @@ pub enum UndecidedReason {
         /// Rays saying outside.
         outside: u32,
     },
+    /// A point just off a face on either side reads alike against the
+    /// body, so neither side is known to be its material.
+    SidesAlike,
+    /// A point on a face's surface, where the face's trims do not say
+    /// whether the face reaches it (an edge without a pcurve).
+    TrimUntold,
 }
 
 impl std::fmt::Display for UndecidedReason {
@@ -73,6 +79,8 @@ impl std::fmt::Display for UndecidedReason {
             Self::RaysUndecided { inside, outside } => {
                 write!(f, "{inside} rays say inside and {outside} outside")
             }
+            Self::SidesAlike => write!(f, "both sides of the face read alike"),
+            Self::TrimUntold => write!(f, "the face's trims do not say whether it reaches there"),
         }
     }
 }

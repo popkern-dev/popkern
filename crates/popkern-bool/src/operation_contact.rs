@@ -40,6 +40,7 @@ use popkern_core::validation::FaceUvContainment;
 use crate::coincidence::types::CoincidenceOrientation;
 use crate::error::BoolOperation;
 use crate::intersect::IntersectionResult;
+use popkern_core::answer::Answer;
 
 /// Samples per record when measuring its length.
 const LENGTH_SAMPLES: usize = 8;
@@ -66,7 +67,14 @@ pub(crate) fn touching_only(
     // other cooriented pair shares area, and the bodies may overlap.
     let mut overlaps = Vec::new();
     for o in &intersection.coincidence.face_overlaps {
-        if o.orientation == CoincidenceOrientation::Opposite {
+        let Answer::Known(orientation) = o.orientation else {
+            trace_decline(&format!(
+                "nothing tells how A:{:?} B:{:?} face",
+                o.face_a, o.face_b
+            ));
+            return None;
+        };
+        if orientation == CoincidenceOrientation::Opposite {
             overlaps.push(o);
         } else if !abutting(a, o.face_a, b, o.face_b) {
             trace_decline(&format!(

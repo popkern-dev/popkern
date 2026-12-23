@@ -4,7 +4,7 @@ use popkern_math::hash::FastHashMap as HashMap;
 
 use crate::error::ShellError;
 use crate::skin_map::SkinMap;
-use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Clone the outer BRep to create an inner skin, building a handle map.
@@ -84,7 +84,7 @@ pub fn build_inner_skin(
 ///
 /// # Errors
 ///
-/// Returns [`ShellError::Topology`] if a face mapping is missing.
+/// Returns [`ShellError::Topology`] when a skin face has no surface.
 pub fn apply_offset_geometry(
     inner: &mut BRep,
     offset_surfaces: &HashMap<FaceHandle, SurfaceGeometry>,
@@ -104,16 +104,12 @@ pub fn apply_offset_geometry(
             let Some(face) = inner.face_mut(inner_fh) else {
                 continue;
             };
-            let orientation = face
-                .surface
-                .as_ref()
-                .map(|sof| sof.orientation)
-                .unwrap_or(true);
-
-            face.surface = Some(SurfaceOnFace {
-                geometry: offset_surface.clone(),
-                orientation,
-            });
+            let Some(surface) = face.surface.as_mut() else {
+                return Err(ShellError::Topology(format!(
+                    "skin face {inner_fh:?} has no surface to take its side from"
+                )));
+            };
+            surface.geometry = offset_surface.clone();
         }
     }
 

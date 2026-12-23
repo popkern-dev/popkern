@@ -344,6 +344,7 @@ pub fn register(engine: &mut Engine) {
                     Some(FaceClass::Outside) => "outside".into(),
                     Some(FaceClass::OnAligned) => "on_aligned".into(),
                     Some(FaceClass::OnOpposed) => "on_opposed".into(),
+                    Some(FaceClass::Unclassified) => "unclassified".into(),
                     None => Dynamic::UNIT,
                 })
             },

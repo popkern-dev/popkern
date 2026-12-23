@@ -225,6 +225,7 @@ fn imprint_classes_answer_by_spelled_name() {
             FaceClass::Outside => "outside",
             FaceClass::OnAligned => "on_aligned",
             FaceClass::OnOpposed => "on_opposed",
+            FaceClass::Unclassified => "unclassified",
         };
         asked.push(format!(
             "if m.imprint_class({spelled:?}) != {want:?} {{ throw \"{spelled}\"; }}"

@@ -57,3 +57,32 @@ fn plane_from_quad_collinear_returns_none() {
     let p3 = Point3::new(3.0, 0.0, 0.0);
     assert!(plane_from_quad(p0, p1, p2, p3).is_none());
 }
+
+/// A wall whose rim has no trim to read the side from used to take the
+/// removed face's side unmeasured; it declines naming the face.
+#[test]
+fn a_wall_whose_side_is_not_measured_declines() {
+    let mut outer = BRep::unit_cube().unwrap();
+    let removed = outer.faces.keys().next().unwrap();
+    let rim = outer.loops[outer.faces[removed].outer_loop].half_edge;
+    let at = |h| outer.vertices[outer.half_edges[h].origin].position;
+    let next = outer.half_edges[rim].next;
+    let (p0, p1, across) = (at(rim), at(next), at(outer.half_edges[next].next));
+    let inset = (across - p1) * 0.1;
+    let corners = [p0, p1, p1 + inset, p0 + inset];
+    let wall = |outer: &BRep, corners: [Point3; 4]| {
+        let mut builder = BRepBuilder::new();
+        let region = builder.brep().outside;
+        let shell = builder.add_shell(region);
+        let face = builder.add_face(shell);
+        set_wall_surface(&mut builder, outer, rim, Some(removed), face, corners)
+    };
+    assert!(wall(&outer, corners).is_ok());
+    // Offset along the rim: neither side of it.
+    let along = (p1 - p0) * 0.1;
+    let slid = [p0, p1, p1 + along, p0 + along];
+    let untold = |r: Result<(), ShellError>| matches!(r, Err(ShellError::MaterialSenseUnresolved { face }) if face == removed);
+    assert!(untold(wall(&outer, slid)));
+    outer.set_fin_pcurve(rim, None);
+    assert!(untold(wall(&outer, corners)));
+}

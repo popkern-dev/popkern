@@ -222,8 +222,8 @@ pub struct FeatureReport {
 /// name: queried as `model.imprint_class(face)`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImprintRecord {
-    /// Each classified face of the imprinted body and its class; a face
-    /// with no verdict is left out.
+    /// Each named face of the imprinted body and its class
+    /// (`Unclassified` where nothing tells).
     pub classes: Vec<(popkern_core::naming::EntityName, popkern_bool::FaceClass)>,
 }
 

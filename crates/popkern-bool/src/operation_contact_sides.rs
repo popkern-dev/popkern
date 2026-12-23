@@ -114,6 +114,14 @@ pub(crate) fn probed(
     }
 }
 
+/// Record touches that contradict each other (a reading is wrong
+/// somewhere), with what the probes, now deciding alone, say.
+pub(crate) fn record_disagreement(sides: Sides, probed: Option<Relation>) {
+    if sides == Sides::Disagree {
+        popkern_core::decision::emit(crate::decision::BoolDecision::TouchesDisagree { probed });
+    }
+}
+
 /// What the route does with the touches' and the probes' readings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Decision {

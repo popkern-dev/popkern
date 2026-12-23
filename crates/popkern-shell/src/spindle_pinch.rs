@@ -127,17 +127,11 @@ pub(crate) fn serve_spindle_group(
     let dead_lo = theta0;
     let dead_hi = 2.0 * std::f64::consts::PI - theta0;
 
-    // Orientation flag to inherit onto the cap sectors.
-    let orientation = group
-        .faces
-        .first()
-        .and_then(|fh| body.faces[*fh].surface.as_ref())
-        .map(|s| s.orientation)
-        .unwrap_or(true);
-    let torus_geometry = body.faces[group.faces[0]]
+    // The orientation flag is inherited by the cap sectors.
+    let (orientation, torus_geometry) = body.faces[group.faces[0]]
         .surface
         .as_ref()
-        .map(|s| s.geometry.clone())
+        .map(|s| (s.orientation, s.geometry.clone()))
         .ok_or_else(|| ShellError::Topology("spindle group lost its surface".into()))?;
 
     // Faces whose v-window touches the open dead zone die.

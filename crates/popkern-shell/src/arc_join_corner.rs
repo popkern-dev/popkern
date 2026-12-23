@@ -201,7 +201,8 @@ pub(crate) fn construct_corner(
         radius: mean_r,
         axis: cap_chart_axis(skin, cap_face, p_orig),
     };
-    let orientation = cap_orientation(skin, cap_face, &sphere).unwrap_or(true);
+    let orientation = cap_orientation(skin, cap_face, &sphere)
+        .ok_or_else(|| crate::arc_join::SIDE_UNTOLD.to_string())?;
     skin.set_face_surface(
         cap_face,
         Some(SurfaceOnFace {

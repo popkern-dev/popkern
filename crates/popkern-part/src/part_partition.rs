@@ -27,7 +27,7 @@ pub struct ImprintedPart {
 
 impl ImprintedPart {
     /// Where `face` (of [`ImprintedPart::part`]) lies relative to the
-    /// tool, when decided.
+    /// tool; `None` for a face that is not the part's.
     pub fn class_of(&self, face: FaceHandle) -> Option<FaceClass> {
         self.classes
             .iter()

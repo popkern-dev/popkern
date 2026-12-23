@@ -19,9 +19,8 @@ pub(super) enum KeepSide {
 
 /// Trim a sheet body to the portion on the requested side of `solid`.
 ///
-/// Walks every face of the (already-imprinted) sheet, samples a
-/// centroid point, and tests it via point-in-solid against the
-/// solid. Faces whose classification does not match `keep` are
+/// Walks every face of the (already-imprinted) sheet, takes a point
+/// inside it, and tests it via point-in-solid against the solid. Faces whose classification does not match `keep` are
 /// removed from the sheet via slotmap delete; orphaned edges and
 /// vertices are pruned afterwards.
 ///
@@ -41,7 +40,6 @@ pub(super) fn trim_sheet(
     _tolerance: &popkern_core::tolerance::Tolerance,
     keep: KeepSide,
 ) -> Result<BRep, BoolError> {
-    use crate::clip::face_vertex_positions;
     use crate::error::PointClassification;
     use crate::point_in_solid;
     use popkern_core::topology::FaceHandle;
@@ -49,32 +47,21 @@ pub(super) fn trim_sheet(
 
     let solid_aabbs = crate::intersect::compute_face_aabbs(solid);
 
-    // Classify every sheet face as inside / outside / on by sampling
-    // its centroid and collect the ones to remove.
+    // Classify every sheet face as inside / outside / on and collect the
+    // ones to remove.
     let mut faces_to_remove: HashSet<FaceHandle> = HashSet::default();
     for fh in sheet.faces.keys() {
-        let positions = face_vertex_positions(&sheet, fh);
-        if positions.is_empty() {
-            faces_to_remove.insert(fh);
-            continue;
-        }
-        let mut cx = 0.0;
-        let mut cy = 0.0;
-        let mut cz = 0.0;
-        for p in &positions {
-            cx += p.x;
-            cy += p.y;
-            cz += p.z;
-        }
-        let n = positions.len() as f64;
-        let centroid = popkern_core::geometry::Point3::new(cx / n, cy / n, cz / n);
-        let classification =
-            point_in_solid(&centroid, solid, &solid_aabbs).or_decline(|reason| {
-                BoolError::MembershipUndecided {
-                    point: centroid,
-                    reason,
+        // At a point inside the piece: the middle of its corners may lie
+        // in a hole of it, off a curved one, or on a round one's rim.
+        let point =
+            crate::operation::contact::face_interior_point(&sheet, fh).ok_or_else(|| {
+                BoolError::MergeFailed {
+                    stage: "Classification".to_string(),
+                    reason: format!("sheet piece {fh:?} has no point inside it"),
                 }
             })?;
+        let classification = point_in_solid(&point, solid, &solid_aabbs)
+            .or_decline(|reason| BoolError::MembershipUndecided { point, reason })?;
         let discard = match keep {
             KeepSide::Inside => matches!(classification, PointClassification::Outside),
             KeepSide::Outside => matches!(
@@ -94,6 +81,35 @@ pub(super) fn trim_sheet(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A holed piece around a post: its corners' middle lies in the post,
+    /// so the piece was read inside it and dropped.
+    #[test]
+    fn a_holed_piece_is_read_at_a_point_of_its_own() {
+        use popkern_core::geometry::{Point3, Vec3};
+        let square =
+            |r: f64| [(-r, -r), (r, -r), (r, r), (-r, r)].map(|(x, y)| Point3::new(x, y, -1.0));
+        let post = BRep::prism(&square(0.25), Vec3::Z, 2.0).unwrap();
+        let quad = BRep::sheet_quad(-1.0, 1.0, -1.0, 1.0, 0.0).unwrap();
+        let tolerance = popkern_core::tolerance::Tolerance::default();
+        let cut = crate::sheet::boolean_with_sheets(
+            crate::BoolOperation::Subtraction,
+            &quad,
+            &post,
+            tolerance,
+        );
+        let Ok(crate::sheet::SheetBooleanResult::OpenShell(ring)) = cut else {
+            panic!("{cut:?}");
+        };
+        assert!(ring.faces.values().all(|f| f.inner_loops.len() == 1));
+        let kept = |keep| {
+            trim_sheet(ring.clone(), &post, &tolerance, keep)
+                .unwrap()
+                .faces
+                .len()
+        };
+        assert_eq!((kept(KeepSide::Outside), kept(KeepSide::Inside)), (1, 0));
+    }
 
     /// A sheet inside a solid whose faces do not close: undecided used to
     /// read "on the boundary", so one side kept the sheet and the other

@@ -67,3 +67,21 @@ fn without_the_reading_the_probes_decide_alone() {
         assert_eq!(decide(inside, Some(Relation::Apart)), Decision::Probes);
     });
 }
+
+/// Touches saying different relations were dropped without a word.
+#[test]
+fn touches_that_contradict_each_other_are_recorded() {
+    use crate::decision::BoolDecision;
+    let said = |sides| {
+        popkern_core::decision::record(|| super::record_disagreement(sides, Some(Relation::Apart)))
+            .1
+            .details::<BoolDecision>()
+            .filter(|d| {
+                matches!(d, BoolDecision::TouchesDisagree { probed } if *probed == Some(Relation::Apart))
+            })
+            .count()
+    };
+    assert_eq!(said(Sides::Disagree), 1);
+    assert_eq!(said(Sides::Silent), 0);
+    assert_eq!(said(Sides::Say(Relation::Apart)), 0);
+}

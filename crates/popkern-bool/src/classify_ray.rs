@@ -399,14 +399,20 @@ pub(super) fn ray_crossing_count(
                     // rejects hits that ARE on the face (measured:
                     // cube ∩ cube misclassified during the stage
                     // classification).
-                    if skip_hole_hits
-                        && is_plane
-                        && !hit_inside_outer_loop(brep, *face_handle, *u, *v)
-                    {
-                        if popkern_core::trace::trace_enabled("ray-classify") {
-                            eprintln!("  [ray-rej] face {face_handle:?} uv=({u:.2},{v:.2})");
+                    if skip_hole_hits && is_plane {
+                        match hit_inside_outer_loop(brep, *face_handle, *u, *v) {
+                            Some(true) => {}
+                            Some(false) => {
+                                if ray_trace {
+                                    eprintln!(
+                                        "  [ray-rej] face {face_handle:?} uv=({u:.2},{v:.2})"
+                                    );
+                                }
+                                continue;
+                            }
+                            // The trims do not say: nor does this ray.
+                            None => return Err(()),
                         }
-                        continue;
                     }
                     // INNER-loop (hole) hits are dropped in BOTH
                     // modes: a plane face's inner loops are its
@@ -416,10 +422,8 @@ pub(super) fn ray_crossing_count(
                     // staleness that scopes the OUTER gate above.
                     // Counting a hole-covered plane hit flipped the
                     // parity of every ray rising through the nut's
-                    // open thread bottom (the bottom cap's enlarged
-                    // hole "hit" at t=1.28 made a below-body sample
-                    // read Inside and the void cylinder was kept,
-                    // PK-464).
+                    // open thread bottom (a below-body sample read
+                    // Inside and the void cylinder was kept, PK-464).
                     // Curved FINAL faces drop hits in their holes too
                     // (a web's notch through a ring wall, PK-758).
                     let curved_hole = !is_plane
@@ -434,8 +438,16 @@ pub(super) fn ray_crossing_count(
                         Some(r) => r.hits_hole(k, *u, *v),
                         None => hit_inside_inner_loop(brep, *face_handle, *u, *v),
                     };
-                    if curved_hole || (is_plane && in_hole()) {
+                    if curved_hole {
                         continue;
+                    }
+                    if is_plane {
+                        match in_hole() {
+                            Some(false) => {}
+                            Some(true) => continue,
+                            // A hole does not say: nor does this ray.
+                            None => return Err(()),
+                        }
                     }
                     if popkern_core::trace::trace_enabled("ray-classify") {
                         let h = *origin + *direction * *t;

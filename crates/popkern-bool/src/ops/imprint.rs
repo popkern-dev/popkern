@@ -43,7 +43,8 @@ impl popkern_core::validation::report::CarriesBodies for ImprintResult {
 }
 
 impl ImprintResult {
-    /// The class of `face` of the imprinted target, when decided.
+    /// The class of `face` of the imprinted target; `None` for a face
+    /// that is not its own.
     pub fn class_of(&self, face: FaceHandle) -> Option<FaceClass> {
         self.classes
             .iter()
