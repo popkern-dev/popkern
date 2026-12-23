@@ -74,6 +74,18 @@ impl<R: Rung> Climb<R> {
         }
     }
 
+    /// Whether `rung` is the one [`Self::next_rung`] hands out next.
+    pub fn next_is(&self, rung: R) -> bool
+    where
+        R: PartialEq,
+    {
+        !self.recorded
+            && self.order[self.at.min(self.order.len())..]
+                .iter()
+                .find(|r| !is_forced(**r))
+                == Some(&rung)
+    }
+
     /// The attempt served: the climb is over.
     pub fn served(&mut self) {
         if self.close(AttemptOutcome::Served).is_some() {
@@ -196,6 +208,10 @@ impl<R: Rung> Climb<R> {
     fn record(&mut self) {
         if std::mem::replace(&mut self.recorded, true) {
             return;
+        }
+        // Results held and never chosen are beaten too.
+        for (_, _, span) in std::mem::take(&mut self.held) {
+            decision::discard(&span);
         }
         let log = AttemptLog {
             ladder: R::LADDER,

@@ -231,7 +231,9 @@ fn a_budget_ends_in_a_typed_error() {
     let mut budget = Budget::new(2);
     assert!(budget.spend("probe").is_ok());
     assert!(budget.spend("probe").is_ok());
+    assert_eq!(budget.refused(), None);
     let end = budget.spend("probe").expect_err("spent");
+    assert_eq!(budget.refused(), Some(end));
     assert_eq!(
         end,
         AttemptsExhausted {

@@ -12,7 +12,7 @@ use crate::error::{BlendFailure, BlendWarning};
 
 /// Failure modes of [`crate::construct::apply_blend_geometry`].
 ///
-/// Both variants are transactional: the caller's input BRep is
+/// Every variant is transactional: the caller's input BRep is
 /// untouched and the working clone is discarded.
 #[derive(Debug, thiserror::Error)]
 pub enum ApplyBlendError {
@@ -24,6 +24,9 @@ pub enum ApplyBlendError {
     /// constructions, bounding the post-cancel stretch to one corner).
     #[error("blend apply cancelled by token")]
     Cancelled,
+    /// A corner's attempts ran out.
+    #[error(transparent)]
+    Exhausted(#[from] popkern_core::attempt::AttemptsExhausted),
 }
 
 impl ApplyBlendError {
@@ -33,6 +36,7 @@ impl ApplyBlendError {
     pub fn into_blend_error(self, total: usize, brep: &BRep) -> crate::error::BlendError {
         match self {
             Self::Cancelled => crate::error::BlendError::Cancelled,
+            Self::Exhausted(spent) => crate::error::BlendError::AttemptsExhausted(spent),
             Self::Failures(failures) => {
                 crate::error::BlendError::partial_failure(total, brep.clone(), failures)
             }
@@ -41,8 +45,8 @@ impl ApplyBlendError {
 
     /// Re-attribute apply-phase failures on edges whose strips were
     /// ridge-completed against a non-adjacent neighbour (see
-    /// [`crate::interference_attribution`]). `Cancelled` passes
-    /// through unchanged.
+    /// [`crate::interference_attribution`]). The others pass through
+    /// unchanged.
     pub fn attribute_ridge_completed_failures(
         self,
         input: &BRep,
@@ -52,6 +56,7 @@ impl ApplyBlendError {
     ) -> Self {
         match self {
             Self::Cancelled => Self::Cancelled,
+            Self::Exhausted(spent) => Self::Exhausted(spent),
             Self::Failures(failures) => Self::Failures(
                 crate::interference_attribution::attribute_ridge_completed_failures(
                     input,

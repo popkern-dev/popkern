@@ -34,9 +34,6 @@ fn g1_kp20_commit_produces_valid_blend() {
         ..Default::default()
     };
     let result = popkern_blend::fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
-    if let Some(reason) = popkern_blend::construct_test_hooks::take_setback_topology_checkpoint() {
-        eprintln!("decline: {reason}");
-    }
     let brep = &result.brep;
     brep.validate().expect("G1/KP20 blend must validate");
     let mut kinds = std::collections::BTreeMap::new();

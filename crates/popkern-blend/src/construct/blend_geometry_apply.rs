@@ -3,12 +3,10 @@
 //! merges, surface assignment, vertex blends).
 
 use super::*;
-use crate::blend_warnings::trace_smooth_blend_mitred_fallback as trace_mitred;
 use crate::error::{BlendFailure, BlendWarning};
 use crate::types::VertexMode;
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
-use route_decision::{ApexRouteDecisionInput, apex_route_decision};
+use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 /// Apply computed fillet/chamfer geometry to a BRep. 3-phase: A perp splits, B multi-chord face splits, C kef merge + surface assign. `excluded_direct_apex_vertices` = PK-250 retry exclusions. `cancel` = §17 cooperative cancellation, polled between stages and corners. `corner_reporter` = per-corner progress inside the dominant vertex-blend loop (PK-276).
 #[allow(clippy::too_many_arguments)]
@@ -41,10 +39,8 @@ pub fn apply_blend_geometry(
     let mut corner_patches: Vec<crate::types::CornerPatchInfo> = Vec::new();
     let mut repair_report = crate::types::BlendRepairReport::default();
     let mut unresolved_corners: Vec<corner_resolution::UnresolvedCorner> = Vec::new();
-    // Per-vertex (boundary, sub_faces) for the post-sliver_absorb wire pass.
-    type BoundaryFaceJobs = Vec<(crate::blend::BlendBoundary, Vec<FaceHandle>)>;
-    let mut late_wire_jobs: BoundaryFaceJobs = Vec::new();
-    let mut support_seam_jobs: BoundaryFaceJobs = Vec::new();
+    let mut late_wire_jobs: corner_climb::BoundaryFaceJobs = Vec::new();
+    let mut support_seam_jobs: corner_climb::BoundaryFaceJobs = Vec::new();
     // §6c-direct-apex dispatch.d — faces authored by `try_direct_apex_construction`,
     // protected so sliver_absorb/cap_insert/late re-wiring don't re-author the cap.
     let mut direct_apex_built_faces: Vec<popkern_core::topology::FaceHandle> = Vec::new();
@@ -53,11 +49,16 @@ pub fn apply_blend_geometry(
     // the corners that are its reaching fixtures: direct-apex promotion
     // stands down for it, and so does the setback rung's oblique-corner
     // eligibility (PK-597).
-    let explicit_subpatch_family = use_biquintic_full_gregory
-        || use_biseptic_gregory
-        || use_two_stripe_gregory
-        || use_kp_binonic_gregory
-        || use_kp_polar_gregory;
+    let patches = blend_insert::PatchFamilies {
+        rational: use_rational_gregory,
+        deg5: use_deg5_gregory,
+        biquintic_full: use_biquintic_full_gregory,
+        biseptic: use_biseptic_gregory,
+        two_stripe: use_two_stripe_gregory,
+        kp_binonic: use_kp_binonic_gregory,
+        kp_polar: use_kp_polar_gregory,
+    };
+    let explicit_subpatch_family = patches.names_a_sub_patch();
     // PK-603: a stated setback/fitted preference keeps direct apex off
     // the corners its rung can reach, so the rung runs there first.
     let excluded_direct_apex_vertices: &std::collections::BTreeSet<VertexHandle> =
@@ -139,9 +140,10 @@ pub fn apply_blend_geometry(
     apply_cancel_poll(cancel)?; // §17 stage-boundary poll (post-trim).
 
     // Vertex blend handling. `BTreeMap` keyed on VertexHandle for
-    // deterministic insertion order across runs. The closure reports whether
-    // a cancel poll fired (early return happens outside the timing wrapper).
-    let (blend_cancelled, ms) = pipeline_timing::timed(|| {
+    // deterministic insertion order across runs. The closure reports what
+    // stopped it, if anything (the early return happens outside the timing
+    // wrapper).
+    let (stopped, ms) = pipeline_timing::timed(|| {
         if *vertex_mode == VertexMode::Mitred {
             unresolved_corners.extend(corner_resolution::requested_mitre_corners(
                 &result,
@@ -214,224 +216,50 @@ pub fn apply_blend_geometry(
                 // §17 per-corner poll: corner construction dominates apply
                 // wall-clock — bounds a cancelled run's stretch to one corner.
                 if apply_cancel_poll(cancel).is_err() {
-                    return true;
+                    return Some(ApplyBlendError::Cancelled);
                 }
                 if edge_indices.len() >= 2 {
                     let corner_started = popkern_core::time::Stopwatch::start();
                     let pre = precomputed.get(vertex).copied().unwrap_or(
                         crate::vertex_classifier::VertexBlendClassification::SameSideConvex,
                     );
-                    // PK-192: N=3 corners are claimed by the direct-apex
-                    // route (PK-099) and never reach the PnS dispatch
-                    // (PK-192 measured AGAINST releasing them:
-                    // pns_low_valence_gates.rs).
-                    // PK-258: the serving-retry exclusion binds the per-apex
-                    // flag directly — pruning promotion alone is a no-op when
-                    // the global flag is on (measured: byte-identical rerun).
-                    let use_direct_apex_for_this_apex = !excluded_direct_apex_vertices
-                        .contains(vertex)
-                        && (use_direct_apex_construction || promoted_apexes.contains(vertex));
-                    let direct_apex_outcome = if use_direct_apex_for_this_apex {
-                        Some(direct_apex_dispatch::try_direct_apex_construction(
-                            &mut result,
-                            *vertex,
+                    let closed = corner_climb::close_corner(
+                        &corner_climb::Corner {
+                            input: brep,
+                            vertex: *vertex,
                             edge_indices,
                             edge_geometries,
-                            &split_state.descendants,
                             tolerance,
-                            !use_direct_apex_construction,
-                        ))
-                    } else {
-                        None
-                    };
-                    let mut direct_apex_succeeded = false;
-                    let mut direct_apex_fell_back_to_vertex_blend = false;
-                    if let Some(outcome) = direct_apex_outcome {
-                        match outcome {
-                            Ok(success) => {
-                                repair_report.apex_routes.push(apex_route_decision(
-                                    ApexRouteDecisionInput {
-                                        vertex: *vertex,
-                                        edge_indices,
-                                        edge_geometries,
-                                        route: crate::types::ApexConstructionRoute::DirectApex,
-                                        built_faces: success.built_faces.clone(),
-                                        corner_patch_count: success.corner_patches.len(),
-                                        exact_boundary_sector_count: success
-                                            .exact_boundary_sector_count,
-                                        exact_boundary_prepared_curve_count: success
-                                            .exact_boundary_prepared_curve_count,
-                                        exact_boundary_inner_spoke_count: success
-                                            .exact_boundary_inner_spoke_count,
-                                        exact_boundary_ribbon_count: success
-                                            .exact_boundary_ribbon_count,
-                                        exact_boundary_solved_surface_count: success
-                                            .exact_boundary_solved_surface_count,
-                                        exact_boundary_pcurve_pair_count: success
-                                            .exact_boundary_pcurve_pair_count,
-                                        exact_boundary_performance: success
-                                            .exact_boundary_performance
-                                            .clone(),
-                                        exact_boundary_report: success
-                                            .exact_boundary_report
-                                            .clone()
-                                            .with_route_label("direct_apex"),
-                                        fallback_reason: None,
-                                    },
-                                ));
-                                repair_report.apex_diagnostics.extend(success.diagnostics);
-                                direct_apex_built_faces.extend(success.built_faces);
-                                corner_patches.extend(success.corner_patches);
-                                direct_apex_succeeded = true;
-                            }
-                            Err(error) => {
-                                direct_apex_fell_back_to_vertex_blend = true;
-                                let warn_edge = edge_geometries[edge_indices[0]].analysis.edge;
-                                let reason = error.reason;
-                                repair_report.apex_diagnostics.extend(error.diagnostics);
-                                repair_report.apex_routes.push(
-                                    route_decision::direct_apex_fallback_route(
-                                        *vertex,
-                                        edge_indices,
-                                        edge_geometries,
-                                        reason.clone(),
-                                    ),
-                                );
-                                warnings.push((
-                                    warn_edge,
-                                    BlendWarning::DirectApexFellBackToVertexBlend {
-                                        vertex: *vertex,
-                                        reason,
-                                    },
-                                ));
-                                // Fall through to the vertex-blend tail below.
-                            }
-                        }
-                    }
-                    if direct_apex_succeeded {
-                        apply_types::emit_corner_progress(
-                            &mut reporter,
-                            *vertex,
-                            &mut corner_index,
-                            total_corners,
-                            corner_started,
-                        );
-                        continue;
-                    }
-                    if !use_direct_apex_for_this_apex {
-                        repair_report.apex_routes.push(
-                            route_decision::vertex_blend_dispatch_route(
-                                *vertex,
-                                edge_indices,
-                                edge_geometries,
-                            ),
-                        );
-                    }
-
-                    // PK-516: the star the corner owned before the vertex
-                    // blend touched it — the territory the exit gate
-                    // measures if no corner blend is built here.
-                    let corner_star = corner_resolution::record_unresolved_corner(
-                        &result,
-                        *vertex,
-                        edge_geometries[edge_indices[0]].analysis.edge,
-                        corner_resolution::UnresolvedCornerCause::AllOrNothingRollback(Vec::new()),
-                    );
-                    match blend_insert::insert_vertex_blend(
-                        &mut result,
-                        *vertex,
-                        edge_indices,
-                        edge_geometries,
-                        tolerance,
-                        requested_continuity,
-                        use_rational_gregory,
-                        use_deg5_gregory,
-                        use_biquintic_full_gregory,
-                        use_biseptic_gregory,
-                        use_two_stripe_gregory,
-                        use_kp_binonic_gregory,
-                        use_kp_polar_gregory,
-                        Some(pre),
-                        cap_presolve.get(vertex),
-                        &super::blend_insert_setback_user::CornerRequest::at(
+                            requested_continuity,
+                            patches,
+                            classification: pre,
+                            cap_presolve: cap_presolve.get(vertex),
                             corner_cap,
                             corner_setback,
-                            *vertex,
-                            (edge_indices, edge_geometries),
-                            brep,
-                        ),
-                        explicit_subpatch_family,
-                    ) {
-                        Ok((infos, boundary_opt, diagnostics)) => {
-                            failures.extend(corner_cap_preference::strict_decline_failure(
-                                brep,
-                                &diagnostics,
-                                edge_geometries[edge_indices[0]].analysis.edge,
-                            ));
-                            if infos.is_empty() {
-                                let verdicts =
-                                    corner_resolution::route_decline_verdicts(&diagnostics);
-                                unresolved_corners.extend(corner_star.map(|mut corner| {
-                                    corner.cause = corner_resolution::UnresolvedCornerCause::
-                                        AllOrNothingRollback(verdicts);
-                                    corner
-                                }));
-                            }
-                            repair_report.apex_diagnostics.extend(diagnostics);
-                            route_decision::record_vertex_blend_serve_on_route(
-                                &result,
-                                &mut repair_report,
-                                *vertex,
-                                infos.iter().map(|info| info.face).collect(),
-                                direct_apex_fell_back_to_vertex_blend,
-                            );
-                            for emit in [
-                                bridge_warnings::emit_bridge_fallback_warnings,
-                                bridge_warnings::emit_tangent_corner_warning,
-                                bridge_warnings::emit_overlap_remediation_warning,
-                                bridge_warnings::emit_corner_continuity_relaxed_warning,
-                                bridge_warnings::emit_empty_blend_mitred_warning,
-                            ] {
-                                emit(
-                                    &infos,
-                                    *vertex,
-                                    edge_indices,
-                                    edge_geometries,
-                                    &mut warnings,
-                                );
-                            }
-                            if let Some(b) = boundary_opt {
-                                let face_handles: Vec<_> = infos.iter().map(|cp| cp.face).collect();
-                                if !face_handles.is_empty() {
-                                    support_seam_jobs.push((b.clone(), face_handles.clone()));
-                                }
-                                if b.sphere_fit_substituted {
-                                    late_wire_jobs.push((b, face_handles));
-                                }
-                            }
-                            corner_patches.extend(infos);
-                        }
-                        Err(err) => {
-                            trace_mitred(*vertex, &err);
-                            unresolved_corners.extend(corner_star.map(|mut corner| {
-                                corner.cause =
-                                    corner_resolution::UnresolvedCornerCause::SmoothBlendDeclined(
-                                        err.clone(),
-                                    );
-                                corner
-                            }));
-                            let edge_idx = edge_indices[0];
-                            if edge_idx < edge_geometries.len() {
-                                warnings.push((
-                                    edge_geometries[edge_idx].analysis.edge,
-                                    BlendWarning::VertexModeFallback {
-                                        requested: VertexMode::Smooth,
-                                        actual: VertexMode::Mitred,
-                                        vertex: Some(*vertex),
-                                    },
-                                ));
-                            }
-                        }
+                            // PK-258: the serving-retry exclusion binds the
+                            // per-apex flag directly: pruning promotion alone
+                            // is a no-op when the global flag is on (measured:
+                            // byte-identical rerun).
+                            direct_apex: !excluded_direct_apex_vertices.contains(vertex)
+                                && (use_direct_apex_construction
+                                    || promoted_apexes.contains(vertex)),
+                            use_direct_apex_construction,
+                            descendants: &split_state.descendants,
+                        },
+                        &mut result,
+                        &mut corner_climb::CornerSinks {
+                            failures: &mut failures,
+                            warnings: &mut warnings,
+                            corner_patches: &mut corner_patches,
+                            repair_report: &mut repair_report,
+                            unresolved_corners: &mut unresolved_corners,
+                            late_wire_jobs: &mut late_wire_jobs,
+                            support_seam_jobs: &mut support_seam_jobs,
+                            direct_apex_built_faces: &mut direct_apex_built_faces,
+                        },
+                    );
+                    if let Err(spent) = closed {
+                        return Some(ApplyBlendError::Exhausted(spent));
                     }
                     // Corner done (served, fell back, or mitred).
                     apply_types::emit_corner_progress(
@@ -445,11 +273,11 @@ pub fn apply_blend_geometry(
                 post_pipeline::determinism_trace(&format!("post_vertex_{vertex:?}"), &result);
             }
         }
-        false
+        None
     });
     pipeline_timing.vertex_blend_ms = ms;
-    if blend_cancelled {
-        return Err(ApplyBlendError::Cancelled);
+    if let Some(stopped) = stopped {
+        return Err(stopped);
     }
     // A strict corner-cap decline fails the operation (transactional).
     if !failures.is_empty() {

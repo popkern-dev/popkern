@@ -72,9 +72,25 @@ names: far holes peeled; whole face
 rungs: VerdictRung crates/popkern-bool/src/cellular/classify_fragments.rs
 names: seed and flip parity; one ray per fragment
 
-[fillet corners]
-pending: crates/popkern-blend/src/construct/blend_geometry_apply.rs
-task: PK-1425
+[whole fillet]
+rungs: FilletRung crates/popkern-blend/src/fillet_serving_retry.rs
+names: direct apex where promoted; direct apex excluded at the corners it served badly
+
+[fillet corner]
+rungs: CornerRung crates/popkern-blend/src/construct/corner_ladders.rs
+names: direct apex; setback caps; corner cut and covered; mitre
+
+[setback cap]
+rungs: CapRung crates/popkern-blend/src/construct/corner_ladders.rs
+names: KP20 cap; rolling ball; fitted cap
+
+[fitted cap]
+rungs: FitRung crates/popkern-blend/src/construct/corner_ladders.rs
+names: curvature-weighted on the corners border; tangent on the corners border; corner cells on the corners border; curvature-weighted on the bridged border; tangent on the bridged border; corner cells on the bridged border; tangent on flat-bowed bridges; corner cells on flat-bowed bridges; tangent on round-bowed bridges; corner cells on round-bowed bridges; corner patches on the bridged border; corner patches on flat-bowed bridges; corner patches on round-bowed bridges
+
+[corner surface]
+rungs: SurfaceRung crates/popkern-blend/src/construct/corner_ladders.rs
+names: polyhedral-net spline; rational Gregory patches; base patch
 
 [direct apex builders]
 pending: crates/popkern-blend/src/construct/direct_apex_dispatch.rs

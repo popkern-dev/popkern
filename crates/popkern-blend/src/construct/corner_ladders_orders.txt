@@ -1,0 +1,40 @@
+auto - G1 -: KP20 cap, rolling ball, fitted cap | 11 fits
+auto - G1 stations: fitted cap | 9 fits | or decline
+auto - G2 -: KP20 cap, fitted cap | 13 fits
+auto - G2 stations: fitted cap | 10 fits | or decline
+auto strict G1 -: KP20 cap, rolling ball, fitted cap | 11 fits
+auto strict G1 stations: fitted cap | 9 fits | or decline
+auto strict G2 -: KP20 cap, fitted cap | 13 fits
+auto strict G2 stations: fitted cap | 10 fits | or decline
+setback - G1 -: KP20 cap, fitted cap | 11 fits
+setback - G1 stations: fitted cap | 9 fits | or decline
+setback - G2 -: KP20 cap, fitted cap | 13 fits
+setback - G2 stations: fitted cap | 10 fits | or decline
+setback strict G1 -: KP20 cap | 11 fits | or decline
+setback strict G1 stations:  | 9 fits | or decline
+setback strict G2 -: KP20 cap | 13 fits | or decline
+setback strict G2 stations:  | 10 fits | or decline
+fitted - G1 -: fitted cap, KP20 cap, fitted cap | 11 fits
+fitted - G1 stations: fitted cap | 9 fits | or decline
+fitted - G2 -: fitted cap, KP20 cap, fitted cap | 13 fits
+fitted - G2 stations: fitted cap | 10 fits | or decline
+fitted strict G1 -: fitted cap | 11 fits | or decline
+fitted strict G1 stations: fitted cap | 9 fits | or decline
+fitted strict G2 -: fitted cap | 13 fits | or decline
+fitted strict G2 stations: fitted cap | 10 fits | or decline
+classic - G1 -:  | 11 fits
+classic - G1 stations:  | 9 fits | or decline
+classic - G2 -:  | 13 fits
+classic - G2 stations:  | 10 fits | or decline
+classic strict G1 -:  | 11 fits
+classic strict G1 stations:  | 9 fits | or decline
+classic strict G2 -:  | 13 fits
+classic strict G2 stations:  | 10 fits | or decline
+rolling_ball - G1 -: rolling ball, KP20 cap, fitted cap | 11 fits
+rolling_ball - G1 stations: fitted cap | 9 fits | or decline
+rolling_ball - G2 -: rolling ball, KP20 cap, fitted cap | 13 fits
+rolling_ball - G2 stations: fitted cap | 10 fits | or decline
+rolling_ball strict G1 -: rolling ball, KP20 cap, fitted cap | 11 fits | or decline
+rolling_ball strict G1 stations: fitted cap | 9 fits | or decline
+rolling_ball strict G2 -: rolling ball, KP20 cap, fitted cap | 13 fits | or decline
+rolling_ball strict G2 stations: fitted cap | 10 fits | or decline

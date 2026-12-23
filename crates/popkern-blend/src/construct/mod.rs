@@ -41,6 +41,8 @@ mod closed_fillet_seam; // seam bookkeeping split (500-line ratchet)
 pub(crate) mod corner_arc_boundaries;
 pub(crate) mod corner_cap_geometry;
 mod corner_chord_settle;
+pub(crate) mod corner_climb;
+pub(crate) mod corner_ladders;
 pub(crate) mod corner_patch_support_completion;
 pub mod corner_resolution;
 mod corner_wall_carve;

@@ -3,7 +3,7 @@
 # match would make each case say what it does. Only ever lowered; each
 # area of the foundations plan works its crates down.
 popkern-analysis-brep 3
-popkern-blend 351
+popkern-blend 348
 popkern-bool 126
 popkern-core 210
 popkern-draft 18

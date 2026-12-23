@@ -85,6 +85,10 @@ pub enum BlendError {
     #[error("no valid edges: {0}")]
     NoValidEdges(String),
 
+    /// The operation stopped after its limit of attempts.
+    #[error(transparent)]
+    AttemptsExhausted(#[from] popkern_core::attempt::AttemptsExhausted),
+
     /// Internal topology error bubbled up from `popkern-core`.
     #[error("topology error: {0}")]
     Topology(#[from] popkern_core::error::CoreError),

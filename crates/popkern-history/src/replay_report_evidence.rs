@@ -409,9 +409,10 @@ fn record_source(record: &DecisionRecord) -> RecordSource {
 /// the ladder, what served in place of what, and why each rung before it
 /// did not. In a ladder of equals no answer is a weaker one, and a climb
 /// no rung served failed inside something that did serve: both stay in
-/// the log.
+/// the log. So does a fillet corner's, whose warning is already the row
+/// and names the edge.
 fn climb_record(climb: &AttemptLog) -> Option<FallbackRecord> {
-    if climb.equal {
+    if climb.equal || climb.ladder == "fillet corner" {
         return None;
     }
     let (served, first) = (climb.served()?, climb.first_choice()?);

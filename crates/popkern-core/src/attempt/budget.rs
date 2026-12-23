@@ -10,12 +10,17 @@ use std::fmt;
 pub struct Budget {
     limit: usize,
     spent: usize,
+    refused: Option<AttemptsExhausted>,
 }
 
 impl Budget {
     /// A budget of `limit` attempts.
     pub fn new(limit: usize) -> Self {
-        Self { limit, spent: 0 }
+        Self {
+            limit,
+            spent: 0,
+            refused: None,
+        }
     }
 
     /// Count one attempt of `ladder`.
@@ -24,13 +29,21 @@ impl Budget {
     /// [`AttemptsExhausted`] when the limit was already spent.
     pub fn spend(&mut self, ladder: &'static str) -> Result<(), AttemptsExhausted> {
         if self.spent >= self.limit {
-            return Err(AttemptsExhausted {
+            let refused = AttemptsExhausted {
                 ladder,
                 limit: self.limit,
-            });
+            };
+            self.refused.get_or_insert(refused);
+            return Err(refused);
         }
         self.spent += 1;
         Ok(())
+    }
+
+    /// The first attempt refused, if one was: what an operation whose own
+    /// steps report plain reasons ends with, whatever they made of it.
+    pub fn refused(&self) -> Option<AttemptsExhausted> {
+        self.refused
     }
 
     /// Attempts counted so far.

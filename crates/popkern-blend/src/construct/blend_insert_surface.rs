@@ -230,6 +230,38 @@ pub(crate) fn reclassify_corner_methods(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::construct::blend_insert::{CornerBuild, PatchFamilies};
+    use crate::construct::blend_insert_setback_user::CornerRequest;
+    use crate::construct::corner_ladders::{CornerAsk, CornerOrders, CornerRung};
+
+    /// Close `vertex` with no fillet at it.
+    fn close_without_fillets(
+        brep: &mut BRep,
+        vertex: popkern_core::topology::VertexHandle,
+    ) -> Result<(), String> {
+        let cap = crate::types::CornerCapPreference::default();
+        let orders = CornerOrders::of(CornerAsk {
+            cap,
+            continuity: crate::types::ContinuityLevel::G1,
+            user_setback: false,
+        });
+        let build = CornerBuild {
+            vertex,
+            edge_indices: &[],
+            edge_geometries: &[],
+            tolerance: &Tolerance::default(),
+            requested_continuity: crate::types::ContinuityLevel::G1,
+            patches: PatchFamilies::default(),
+            classification: VertexBlendClassification::SameSideConvex,
+            cap_presolve: None,
+            corner: &CornerRequest::cap_only(cap),
+            orders: &orders,
+        };
+        let mut climb = popkern_core::attempt::Climb::new(&CornerRung::ALL);
+        insert_vertex_blend(brep, &build, &mut climb, &mut orders.budget(0))
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
 
     #[test]
     fn insert_vertex_blend_too_few_anchors() {
@@ -239,27 +271,7 @@ mod tests {
         // Instead, test with a default (non-existent) vertex handle.
         let mut brep = BRep::unit_cube().unwrap();
         let bogus = popkern_core::topology::VertexHandle::default();
-        let result = insert_vertex_blend(
-            &mut brep,
-            bogus,
-            &[],
-            &[],
-            &Tolerance::default(),
-            crate::types::ContinuityLevel::G1,
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            None,
-            None,
-            &crate::construct::blend_insert_setback_user::CornerRequest::cap_only(
-                crate::types::CornerCapPreference::default(),
-            ),
-            false,
-        );
+        let result = close_without_fillets(&mut brep, bogus);
         assert!(result.is_err(), "should fail for invalid vertex");
     }
 
@@ -271,27 +283,7 @@ mod tests {
         // get past the anchor check (3 anchors >= 2).
         let mut brep = BRep::unit_cube().unwrap();
         let vertex = brep.vertices.keys().next().unwrap();
-        let result = insert_vertex_blend(
-            &mut brep,
-            vertex,
-            &[],
-            &[],
-            &Tolerance::default(),
-            crate::types::ContinuityLevel::G1,
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            None,
-            None,
-            &crate::construct::blend_insert_setback_user::CornerRequest::cap_only(
-                crate::types::CornerCapPreference::default(),
-            ),
-            false,
-        );
+        let result = close_without_fillets(&mut brep, vertex);
         // This should fail (no edge geometries -> empty fillet surfaces
         // -> blend boundary computation fails), but NOT at the anchor check.
         assert!(result.is_err());

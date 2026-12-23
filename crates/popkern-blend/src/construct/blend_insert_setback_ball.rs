@@ -12,49 +12,25 @@ use super::{SetbackRung, commit};
 use crate::construct::rolling_ball_opening_fill::{Piece, fill_opening};
 use crate::construct::setback_decline::SetbackCapStrategy;
 use crate::rolling_ball_opening::CornerOpening;
-use crate::types::{ContinuityLevel, CornerConstruction, CornerMethod};
+use crate::types::{ContinuityLevel, CornerMethod};
 
 impl SetbackRung<'_> {
-    /// The rolling-ball cap when `cap` asks for it, no user setback is
-    /// named, and the corner's rounds carry a ball; else `None` (the
-    /// model untouched).
-    pub(super) fn ball_if_carried(
+    /// The rolling ball, or why the corner has none (the model as it
+    /// was): the ball of three rounds, or the opening of any number.
+    ///
+    /// Asked for, it runs first, without the KP20 cap it would replace
+    /// (PK-864). Under a tangent `Auto` request it runs ahead of the
+    /// fitted caps, once the KP20 cap has declined or bends past the
+    /// fairness bound (PK-1395): the ball's curvature is 1 / r
+    /// throughout, so by the ladder's own measure no fit is fairer, and it
+    /// cuts each round back no further than the ball's own section: the
+    /// bridged fit that served a pyramid's oblique base corners cut them
+    /// back 5.1 where the ball needs 2.1 (r 1) and left the solid 7% short
+    /// of the rounded one.
+    pub(super) fn rolling_ball(
         &self,
         brep: &mut BRep,
-        cap: crate::types::CornerCapPreference,
-        user_setback: bool,
-    ) -> Option<super::InsertVertexBlendOutput> {
-        if cap.construction != CornerConstruction::RollingBall || user_setback {
-            return None;
-        }
-        self.ball_or_opening(brep)
-    }
-
-    /// The rolling ball ahead of the fitted caps, once the KP20 cap has
-    /// declined or bends past the fairness bound (PK-1395). The ball's
-    /// curvature is 1 / r throughout, so by the ladder's own measure no
-    /// fit is fairer, and it cuts each round back no further than the
-    /// ball's own section: the bridged fit that served a pyramid's oblique
-    /// base corners cut them back 5.1 where the ball needs 2.1 (r 1) and
-    /// left the solid 7% short of the rounded one. Only for a tangent
-    /// request under `Auto`: a ball is G1 to its rounds, and a named
-    /// construction is the caller's choice.
-    pub(super) fn ball_before_fit(
-        &self,
-        brep: &mut BRep,
-        construction: CornerConstruction,
-    ) -> Option<super::InsertVertexBlendOutput> {
-        if construction != CornerConstruction::Auto
-            || self.requested_continuity == ContinuityLevel::G2
-            || self.stations.iter().any(Option::is_some)
-        {
-            return None;
-        }
-        self.ball_or_opening(brep)
-    }
-
-    /// The ball of three rounds, or the opening of any number.
-    fn ball_or_opening(&self, brep: &mut BRep) -> Option<super::InsertVertexBlendOutput> {
+    ) -> Result<super::InsertVertexBlendOutput, String> {
         if self.fillet_surfaces_pre.len() > 3 {
             return self.opening(brep);
         }
@@ -63,18 +39,21 @@ impl SetbackRung<'_> {
             self.tolerance.linear_at_least(1e-9),
         );
         if !carried {
-            return None;
+            return Err("the rounds carry no ball".to_string());
         }
         // The ring carve cuts where the crossing carve finds no strip
         // boundary to split.
-        self.ball(brep).or_else(|| self.opening(brep))
+        match self.ball(brep) {
+            Ok(served) => Ok(served),
+            Err(_) => self.opening(brep),
+        }
     }
 
     /// The rolling ball over four or more rounds (PK-1395): one sphere
     /// where a ball touches every face, else the balls at rest and the
-    /// cylinders between them. `None` (the model restored) when the corner
+    /// cylinders between them; its reason (the model restored) when the corner
     /// holds no such opening or the carve refuses.
-    fn opening(&self, brep: &mut BRep) -> Option<super::InsertVertexBlendOutput> {
+    fn opening(&self, brep: &mut BRep) -> Result<super::InsertVertexBlendOutput, String> {
         let tol = self.tolerance.linear_at_least(1e-9);
         let served = CornerOpening::of(self.fillet_surfaces_pre, tol).and_then(|opening| {
             let pieces = fill_opening(
@@ -91,8 +70,7 @@ impl SetbackRung<'_> {
             Ok(served) => served,
             Err(why) => {
                 *brep = self.commit_snapshot.clone();
-                super::record_decline(self.vertex, &format!("rolling ball: {why}"));
-                return None;
+                return Err(why);
             }
         };
         let infos = pieces
@@ -108,27 +86,23 @@ impl SetbackRung<'_> {
                 info
             })
             .collect();
-        Some((infos, None, Vec::new()))
+        Ok((infos, None, Vec::new()))
     }
 
-    /// The rolling-ball cap, or `None` (the model restored) when the
-    /// carve or the ball check refuses.
-    pub(super) fn ball(&self, brep: &mut BRep) -> Option<super::InsertVertexBlendOutput> {
-        let outcome = self.surgery(brep, SetbackCapStrategy::RollingBall).ok()?;
-        let mut served = match commit(brep, &self.commit_snapshot, &outcome, |f, _| {
+    /// The rolling-ball cap, or why the carve or the ball check refuses
+    /// (the model restored).
+    fn ball(&self, brep: &mut BRep) -> Result<super::InsertVertexBlendOutput, String> {
+        let outcome = self
+            .surgery(brep, SetbackCapStrategy::RollingBall)
+            .map_err(|d| d.reason)?;
+        let mut served = commit(brep, &self.commit_snapshot, &outcome, |f, _| {
             self.info(
                 f,
                 CornerMethod::RollingBallSphere,
                 ContinuityLevel::G1,
                 None,
             )
-        }) {
-            Ok(served) => served,
-            Err(_) => {
-                *brep = self.commit_snapshot.clone();
-                return None;
-            }
-        };
+        })?;
         for info in &mut served.0 {
             info.setback_cap = false;
             if let Some(SurfaceGeometry::Sphere { center, radius, .. }) = brep
@@ -140,6 +114,6 @@ impl SetbackRung<'_> {
                 info.cap_sphere = Some((*center, *radius));
             }
         }
-        Some(served)
+        Ok(served)
     }
 }

@@ -110,10 +110,6 @@ pub(crate) fn setback_topology_commit_enabled() -> bool {
     true
 }
 
-/// WIP checkpoint report channel for the integration probe test.
-pub(crate) static SETBACK_TOPOLOGY_LAST: std::sync::Mutex<Option<String>> =
-    std::sync::Mutex::new(None);
-
 /// Result of the setback boundary surgery.
 #[derive(Debug)]
 #[allow(dead_code)] // arc_edges/corner_vertices feed the upcoming acceptance sweep
