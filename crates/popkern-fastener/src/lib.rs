@@ -106,6 +106,9 @@ pub enum FastenerError {
     /// size box).
     #[error(transparent)]
     Core(#[from] popkern_core::error::CoreError),
+    /// No way of building a stage was left to try.
+    #[error(transparent)]
+    AttemptsExhausted(#[from] popkern_core::attempt::AttemptsExhausted),
     /// A thread designation string was not understood.
     #[error("unknown thread designation '{designation}': {detail}")]
     UnknownDesignation {

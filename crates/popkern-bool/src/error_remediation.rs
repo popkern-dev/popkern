@@ -164,6 +164,12 @@ impl BoolError {
                  cancellation token. No action needed — the input \
                  model is unchanged.",
             ),
+            BoolError::AttemptsExhausted(_) => Remediation::new(
+                RemediationAction::Precheck,
+                "The operation gave up after its limit of attempts. \
+                 Combine fewer bodies at once, or in an order that \
+                 keeps each step's result simple.",
+            ),
             BoolError::OpenShellNotSupported { .. } => Remediation::new(
                 RemediationAction::Precheck,
                 "At least one input is an open shell / sheet body. \

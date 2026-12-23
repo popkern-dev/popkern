@@ -448,6 +448,7 @@ popkern-constraint/src/jacobian.rs assemble_component number_default 1 data A pa
 popkern-constraint/src/sketch_query.rs is_construction option_bool 1 data None: no such entity, told to the caller.
 popkern-constraint/src/sketch_query.rs spline_periodic option_bool 1 data None: no such spline, told to the caller.
 popkern-core/src/constructors/mod.rs attach_planar_pcurves number_default 2 harmless A knot vector has ends; the defaults stand for an empty one, which no curve has.
+popkern-core/src/decision/discard.rs evict_discarded bool_default 1 harmless A place for every record; one without its record is kept.
 popkern-core/src/euler/boundary_side_separator_bridge_apply_types.rs duplicate_cycle_index bool_default 2 data An interval naming no edge of the plan runs through no separator.
 popkern-core/src/euler/corner_apex_diagnostics_live_primitives.rs has_multiple_solution_ambiguity bail 1 data A face without a surface is no sphere; diagnostics only.
 popkern-core/src/euler/corner_apex_diagnostics_live_primitives.rs has_singular_tangency_normal bail 1 data A face without a surface has no normal to vanish; diagnostics only.

@@ -1,0 +1,106 @@
+# The ladder register (docs/architecture/fallback-ladders.md §7).
+#
+# Every place the kernel tries a weaker way after a stronger one is a
+# ladder and has a block here. `structural_ladder_register` checks:
+#   declared  a `popkern_core::ladder!` enum: `rungs` names the enum and
+#             its file, `names` its rungs in order as reports name them;
+#   pending   still control flow: `file` is where it is, `task` who
+#             declares it, `sites` the fallback lines it writes outside a
+#             climb, if any. Their number only falls (`PENDING` in the
+#             test).
+#
+# A fallback line (a decision of kind `FellBack`) is written by a climb,
+# or its site is named by a pending block.
+#
+# Blocks: `[question the ladder answers]`, then `key: value` lines; a
+# value continues on lines indented by two spaces. Lists are separated by
+# `;`.
+
+[tapped hole cut]
+rungs: TapCutRung crates/popkern-fastener/src/tap_tool.rs
+names: one-tool tap cut; sequential bore, thread and chamfer cuts
+
+[imprint]
+rungs: ImprintRung crates/popkern-bool/src/ops/imprint.rs
+names: partition imprint; split along the intersection curves
+
+[boolean route]
+pending: crates/popkern-bool/src/operation_sense_rescue.rs
+task: PK-1425
+sites: TouchingUnionAnswer
+
+[boolean selection]
+pending: crates/popkern-bool/src/operation_serve.rs
+task: PK-1425
+sites: MergeFallback; PrimaryFallback
+
+[vertex identity]
+pending: crates/popkern-bool/src/cellular/vertex_identity.rs
+task: PK-1425
+sites: VertexTableFallback
+
+[N-body boolean]
+pending: crates/popkern-bool/src/partition/nary.rs
+task: PK-1425
+sites: PartitionFallback
+
+[sheet boolean]
+pending: crates/popkern-bool/src/sheet/dispatch.rs
+task: PK-1425
+sites: PartitionFallbackSheet
+
+[general glue]
+pending: crates/popkern-bool/src/general.rs
+task: PK-1425
+sites: GlueAtTouchesFallback
+
+[perturbation]
+pending: crates/popkern-bool/src/perturbation.rs
+task: PK-1425
+sites: PerturbationFallback
+
+[face walk]
+pending: crates/popkern-bool/src/chart_walk_fallback.rs
+task: PK-1425
+sites: ChartWalkFallback
+
+[fragment verdict]
+pending: crates/popkern-bool/src/propagation_report.rs
+task: PK-1425
+sites: PropagationDecline
+
+[fillet corners]
+pending: crates/popkern-blend/src/construct/blend_geometry_apply.rs
+task: PK-1425
+
+[direct apex builders]
+pending: crates/popkern-blend/src/construct/direct_apex_dispatch.rs
+task: PK-1430
+
+[shell body]
+pending: crates/popkern-shell/src/convex_cavity.rs
+task: PK-1463
+
+[draft of an adjacent face]
+pending: crates/popkern-draft/src/adjacent.rs
+task: PK-1463
+
+[sweep frame]
+pending: crates/popkern-sweep/src/frame/frenet.rs
+task: PK-1431
+
+[face triangulation]
+pending: crates/popkern-mesh/src/boundary_first_atlas.rs
+task: PK-1463
+
+[reference resolution]
+pending: crates/popkern-history/src/reference_rebind.rs
+task: PK-1463
+
+[pattern instance]
+pending: crates/popkern-history/src/pattern_execute.rs
+task: PK-1463
+
+[healing repairs]
+pending: crates/popkern-core/src/healing/mod.rs
+task: PK-1432

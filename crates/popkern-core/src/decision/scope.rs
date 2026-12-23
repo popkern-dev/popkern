@@ -1,13 +1,25 @@
 //! Scopes: the thread-local stack that collects emitted decisions.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::{CoreDecision, DecisionDetail, DecisionLog, DecisionRecord, SCOPE_CAP};
 
+#[path = "discard.rs"]
+mod discard;
+pub(crate) use discard::{Mark, Span, discard, mark};
+
 /// One open scope on a thread's stack.
 struct Scope {
     log: DecisionLog,
+    /// Each record's place in the order this scope received them, which
+    /// evicting a discarded one does not renumber.
+    places: Vec<u64>,
+    /// The next record's place.
+    next: u64,
+    /// Discarded records held.
+    discarded: usize,
     /// The site of the first emission past the cap.
     overflow_site: Option<&'static str>,
     /// A `record` scope appends its records to the scope beneath it when
@@ -21,14 +33,23 @@ impl Scope {
     fn new(passes_up: bool) -> Self {
         Self {
             log: DecisionLog::default(),
+            places: Vec::new(),
+            next: 0,
+            discarded: 0,
             overflow_site: None,
             passes_up,
         }
     }
 
     fn push(&mut self, record: DecisionRecord) {
+        if self.log.records.len() >= SCOPE_CAP {
+            self.evict_discarded();
+        }
         if self.log.records.len() < SCOPE_CAP {
+            self.discarded += usize::from(record.discarded);
             self.log.records.push(record);
+            self.places.push(self.next);
+            self.next += 1;
         } else {
             self.log.overflow += 1;
             self.overflow_site.get_or_insert(record.site);
@@ -288,19 +309,43 @@ pub fn extend_each<T>(items: Vec<(T, DecisionLog)>) -> Vec<T> {
 /// Emit one decision: rendered to the shadow file when one is named,
 /// and appended to this thread's innermost scope when one is open.
 pub fn emit(detail: impl DecisionDetail) {
+    announce(&detail);
+    let site = detail.site();
+    let mut detail = Some(detail);
+    deliver(site, || detail.take().map(DecisionRecord::new));
+}
+
+/// Emit the decision a rung's decline was recorded as, by the climb of
+/// `ladder` that closed it.
+pub(crate) fn emit_of_climb(detail: Arc<dyn DecisionDetail>, ladder: &'static str) {
+    announce(&*detail);
+    deliver(detail.site(), || {
+        Some(DecisionRecord {
+            ladder: Some(ladder),
+            ..DecisionRecord::of(Arc::clone(&detail))
+        })
+    });
+}
+
+/// Render an emission to the shadow file and the `undecided` trace.
+fn announce(detail: &dyn DecisionDetail) {
     if crate::trace::shadow_log_enabled() {
         crate::trace::shadow_line(&detail.render());
     }
     if detail.kind() == super::DecisionKind::Undecided && crate::trace::trace_enabled("undecided") {
         eprintln!("[undecided] {}", detail.render());
     }
-    let mut detail = Some(detail);
+}
+
+/// Hand a record to this thread's innermost scope, made only when one is
+/// open.
+fn deliver(site: &'static str, mut make: impl FnMut() -> Option<DecisionRecord>) {
     let received = STACK
         .try_with(|s| match s.try_borrow_mut() {
             Ok(mut stack) => match stack.last_mut() {
                 Some(scope) => {
-                    if let Some(d) = detail.take() {
-                        scope.push(DecisionRecord::new(d));
+                    if let Some(record) = make() {
+                        scope.push(record);
                     }
                     Reception::Received
                 }
@@ -318,13 +363,12 @@ pub fn emit(detail: impl DecisionDetail) {
             if forgotten_capture(on_parallel_worker(), OPEN.load(Ordering::Relaxed)) {
                 UNSCOPED.fetch_add(1, Ordering::Relaxed);
                 #[cfg(debug_assertions)]
-                if let Some(d) = &detail {
-                    panic!(
-                        "decision {} emitted on a rayon worker with no scope: \
-                         the parallel stage must run its tasks in decision::capture",
-                        d.site()
-                    );
-                }
+                panic!(
+                    "decision {site} emitted on a rayon worker with no scope: \
+                     the parallel stage must run its tasks in decision::capture"
+                );
+                #[cfg(not(debug_assertions))]
+                let _ = site;
             }
         }
     }

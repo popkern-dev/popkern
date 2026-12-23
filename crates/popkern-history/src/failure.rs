@@ -159,6 +159,7 @@ impl FeatureFailure {
             BoolError::SelfTrimFailed(_) => ("SelfTrimFailed", None),
             BoolError::CoreError(_) => ("CoreError", None),
             BoolError::Cancelled => ("Cancelled", None),
+            BoolError::AttemptsExhausted(_) => ("AttemptsExhausted", None),
             BoolError::OpenShellNotSupported { .. } => ("OpenShellNotSupported", None),
             BoolError::InterferenceFailed(_) => ("InterferenceFailed", None),
             BoolError::SystemError(_) => ("SystemError", None),

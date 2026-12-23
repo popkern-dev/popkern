@@ -5,12 +5,14 @@
 //! intersects it. Essential for downstream meshing, feature recognition,
 //! and staged boolean workflows.
 
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::edge_triple::{EdgeTripleOptions, compute_edge_geometry_unanchored};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip::{clip_curve_to_faces, edge_triple_to_curve_on_surface, face_vertex_positions};
+use crate::decision::BoolDecision;
 use crate::error::BoolError;
 use crate::intersect::{IntersectionRecord, compute_face_aabbs};
 use crate::split::{SplitSide, split_body_along_curves};
@@ -202,18 +204,41 @@ fn imprinted(
     tolerance: &Tolerance,
 ) -> Result<BRep, BoolError> {
     use popkern_core::topology::BodyKind;
-    if target.body_kind() == BodyKind::Solid && tool.body_kind() == BodyKind::Solid {
-        match crate::partition::partition(&[target, tool]).and_then(|p| p.imprinted(0)) {
-            Ok(body) => return Ok(body),
-            Err(declined) => {
-                popkern_core::decision::emit(crate::decision::BoolDecision::ImprintFallback {
-                    declined,
-                })
+    let solids = target.body_kind() == BodyKind::Solid && tool.body_kind() == BodyKind::Solid;
+    let mut climb = Climb::new(&ImprintRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            ImprintRung::Partition if !solids => climb.skipped("a sheet operand"),
+            ImprintRung::Partition => {
+                match crate::partition::partition(&[target, tool]).and_then(|p| p.imprinted(0)) {
+                    Ok(body) => {
+                        climb.served();
+                        return Ok(body);
+                    }
+                    Err(cancelled @ BoolError::Cancelled) => {
+                        return climb.settle(Err(cancelled));
+                    }
+                    Err(declined) => climb.fell_back(BoolDecision::ImprintFallback { declined }),
+                }
+            }
+            ImprintRung::AlongCurves => {
+                return climb.settle(
+                    split_body_along_curves(target.clone(), SplitSide::A, records, tolerance)
+                        .map(|(body, _)| body)
+                        .map_err(|diag| diag.into_error()),
+                );
             }
         }
     }
-    let (imprinted_target, _) =
-        split_body_along_curves(target.clone(), SplitSide::A, records, tolerance)
-            .map_err(|diag| diag.into_error())?;
-    Ok(imprinted_target)
+    Err(climb.exhausted().into())
+}
+
+popkern_core::ladder! {
+    /// How a target's faces are split by a tool.
+    pub(crate) enum ImprintRung: "imprint" {
+        /// As the cell complex splits them (two solids).
+        Partition => "partition imprint",
+        /// Along the records' target-side curves.
+        AlongCurves => "split along the intersection curves",
+    }
 }
