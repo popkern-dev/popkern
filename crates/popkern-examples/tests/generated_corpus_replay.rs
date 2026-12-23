@@ -117,6 +117,9 @@ fn write_decisions(path: &std::path::Path, log: &popkern_core::decision::Decisio
     let mut out = String::new();
     for r in log.records() {
         let mut row = serde_json::json!({ "site": r.site, "line": r.render() });
+        if r.discarded {
+            row["discarded"] = true.into();
+        }
         let kind = match r.kind {
             DecisionKind::Resolved => "Resolved",
             DecisionKind::Declined => "Declined",
@@ -125,6 +128,7 @@ fn write_decisions(path: &std::path::Path, log: &popkern_core::decision::Decisio
                 row["to"] = to.into();
                 "FellBack"
             }
+            DecisionKind::Climbed => "Climbed",
             DecisionKind::Capped => "Capped",
             DecisionKind::Terminated => "Terminated",
             DecisionKind::Undecided => "Undecided",

@@ -93,22 +93,17 @@ pub(crate) fn round_up_pow2(x: f64, unit: f64) -> f64 {
 
 #[cfg(test)]
 thread_local! {
-    /// Test switch: cut tapped holes in sequence only (the equivalence
-    /// reference for the one-tool cut).
-    pub(crate) static SEQUENTIAL_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Test probe: tools built on this thread.
     pub(crate) static BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Whether tapped holes take the one-tool cut first.
-pub(crate) fn one_tool_enabled() -> bool {
-    #[cfg(test)]
-    {
-        !SEQUENTIAL_ONLY.with(std::cell::Cell::get)
-    }
-    #[cfg(not(test))]
-    {
-        true
+popkern_core::ladder! {
+    /// How a tapped hole is cut.
+    pub(crate) enum TapCutRung: "tapped hole cut" {
+        /// One subtraction of the bore, thread and chamfer as one tool.
+        OneTool => "one-tool tap cut",
+        /// The bore, the thread and the chamfer subtracted in turn.
+        InSequence => "sequential bore, thread and chamfer cuts",
     }
 }
 
@@ -188,17 +183,6 @@ fn union(a: &BRep, b: &BRep, stage: &str, _tolerance: Tolerance) -> Result<BRep,
 pub struct TapToolFallback {
     /// The one-tool cut's decline.
     pub reason: FastenerError,
-}
-
-/// Record a fallback as a decision (and say so on the `fastener`
-/// trace).
-pub(crate) fn record_fallback(reason: FastenerError) {
-    if popkern_core::trace::trace_enabled("fastener") {
-        eprintln!("[fastener] tapped hole: one-tool cut declined ({reason}); cutting in sequence");
-    }
-    popkern_core::decision::emit(crate::decision::FastenerDecision::TapToolFallback(
-        TapToolFallback { reason },
-    ));
 }
 
 #[cfg(test)]

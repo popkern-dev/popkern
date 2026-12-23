@@ -8,6 +8,7 @@
 
 pub mod adaptive_precision;
 pub mod answer;
+pub mod attempt;
 pub mod cancellation;
 pub mod check_finite;
 pub mod constructors;

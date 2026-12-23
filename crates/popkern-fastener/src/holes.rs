@@ -8,6 +8,7 @@
 //! the same axis mates by construction: a tapped hole's entry cone
 //! clears the head-side runout of a screw seated flush on it.
 
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -15,12 +16,17 @@ use popkern_core::topology::BRep;
 use popkern_sketch::ProfileShape;
 
 use crate::FastenerError;
-use crate::engine::{cut_thread, extrude_shape, revolved_tool, subtract, thread_tool};
+use crate::decision::FastenerDecision;
+use crate::engine::{cut_thread, extrude_shape, revolved_tool, subtract};
 use crate::entry_ring::{EntryProbe, entry_ring_profile, probe_entry};
 use crate::spec::ThreadSpec;
 use crate::standards::ClearanceFit;
-use crate::tap_tool::{TapToolInputs, one_tool_enabled, record_fallback, round_up_pow2, tap_tool};
+use crate::tap_tool::{TapCutRung, TapToolFallback, TapToolInputs, round_up_pow2, tap_tool};
 use crate::thread_form::{self, external_groove, internal_bore_radius, internal_ridge};
+
+#[path = "holes_in_sequence.rs"]
+mod in_sequence;
+use in_sequence::cut_in_sequence;
 
 /// How deep a hole goes, measured along its axis from the origin.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -265,42 +271,41 @@ pub(crate) fn tapped_hole_cut(
         thread_span: (z_start, shared_end),
         ring: ring.as_deref(),
     };
-    if one_tool_enabled() {
-        match tap_tool(&inputs, stage, tolerance).and_then(|tool| {
-            subtract_placed(body, &tool, &placement, (stage, tolerance), &mut tools)
-        }) {
-            Ok(result) => return Ok((result, tools)),
-            Err(decline) => record_fallback(decline),
+    let mut climb = Climb::new(&TapCutRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            TapCutRung::OneTool => {
+                let cut = tap_tool(&inputs, stage, tolerance).and_then(|tool| {
+                    subtract_placed(body, &tool, &placement, (stage, tolerance), &mut tools)
+                });
+                match cut {
+                    Ok(result) => {
+                        climb.served();
+                        return Ok((result, tools));
+                    }
+                    Err(reason) => {
+                        climb.fell_back(FastenerDecision::TapToolFallback(TapToolFallback {
+                            reason,
+                        }))
+                    }
+                }
+            }
+            TapCutRung::InSequence => {
+                let ring = match options.entry_chamfer {
+                    true => Some(entry_ring(spec, options, r_bore, &entry, stage)?),
+                    false => None,
+                };
+                let inputs = TapToolInputs {
+                    bore_depth,
+                    thread_span: (z_start, thread_end),
+                    ring: ring.as_deref(),
+                    ..inputs
+                };
+                return climb.settle(cut_in_sequence(body, &inputs, &placement, stage, tolerance));
+            }
         }
     }
-    let bore = extrude_shape(
-        ProfileShape::Circle { radius: r_bore },
-        -up,
-        up + bore_depth,
-        "tap bore",
-        tolerance,
-    )?;
-    let mut result = subtract_placed(body, &bore, &placement, (stage, tolerance), &mut tools)?;
-    let thread = thread_tool(
-        spec,
-        &ridge,
-        z_start,
-        thread_end,
-        None,
-        Some(&placement),
-        stage,
-        tolerance,
-    )?;
-    if let Some(thread) = thread {
-        result = subtract(&result, &thread, stage, tolerance)?;
-        tools.push(thread);
-    }
-    if options.entry_chamfer {
-        let profile = entry_ring(spec, options, r_bore, &entry, stage)?;
-        let ring = revolved_tool(&profile, "tap entry chamfer", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
-    }
-    Ok((result, tools))
+    Err(climb.exhausted().into())
 }
 
 /// The tapped hole's 45° entry chamfer ring profile (local frame).

@@ -127,6 +127,12 @@ pub enum BoolError {
     #[error("boolean operation cancelled by caller")]
     Cancelled,
 
+    /// The operation stopped at its limit of attempts
+    /// ([`popkern_core::attempt::Budget`]). An answer: no other way is
+    /// tried after it. The input models are unchanged.
+    #[error(transparent)]
+    AttemptsExhausted(#[from] popkern_core::attempt::AttemptsExhausted),
+
     /// At least one input is an open shell / sheet body and the
     /// requested operation does not yet have a sheet-aware code
     /// path (§2.3). The input model is unchanged. Callers can

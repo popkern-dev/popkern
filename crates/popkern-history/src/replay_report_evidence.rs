@@ -16,7 +16,8 @@ use std::collections::BTreeSet;
 
 use popkern_blend::{BlendResult, BlendWarning, ContinuityLevel};
 use popkern_bool::decision::BoolDecision;
-use popkern_core::decision::{DecisionKind, DecisionLog, DecisionRecord};
+use popkern_core::attempt::AttemptLog;
+use popkern_core::decision::{CoreDecision, DecisionKind, DecisionLog, DecisionRecord};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 use popkern_draft::DraftWarning;
 use popkern_fastener::decision::FastenerDecision;
@@ -141,16 +142,29 @@ impl FeatureEvidence {
 
     /// Classify the decisions a served feature made (its log from one
     /// `popkern_core::decision` scope around its execution) into the
-    /// report (docs/architecture/decision-records.md §8): a fallback
-    /// taken is a [`FallbackRecord`], a stage declined while the feature
+    /// report (docs/architecture/decision-records.md §8): a ladder whose
+    /// first choice did not serve is a [`FallbackRecord`]
+    /// (docs/architecture/fallback-ladders.md §6), a stage declined while the feature
     /// still served a [`SkipRecord`], a sub-tolerance feature, an
     /// undecided outcome, a cap or an early termination a
     /// [`KernelWarning`]; other resolutions, assumptions (which cannot change
-    /// the shape) and observations stay in the log only.
+    /// the shape) and observations stay in the log only, as does every
+    /// decision made inside an attempt that did not serve.
     pub fn record_decisions(&mut self, log: &DecisionLog) {
-        for record in log.records() {
+        for climb in log
+            .standing()
+            .filter_map(|r| match r.detail_as::<CoreDecision>() {
+                Some(CoreDecision::Climbed(climb)) => Some(climb),
+                _ => None,
+            })
+        {
+            self.fallbacks.extend(climb_record(climb));
+        }
+        for record in log.standing() {
             let source = record_source(record);
             match record.kind {
+                // The line of one step of a climb: the climb is the row.
+                DecisionKind::FellBack { .. } if record.ladder.is_some() => {}
                 DecisionKind::FellBack { from, to } => {
                     self.fallbacks
                         .push(fallback_record(record, source, from, to));
@@ -176,7 +190,7 @@ impl FeatureEvidence {
                         message: record.render(),
                     });
                 }
-                DecisionKind::Assumed | DecisionKind::Observed => {}
+                DecisionKind::Assumed | DecisionKind::Observed | DecisionKind::Climbed => {}
             }
         }
     }
@@ -392,6 +406,29 @@ fn record_source(record: &DecisionRecord) -> RecordSource {
     } else {
         RecordSource::Core
     }
+}
+
+/// The report row of a climb a rung other than its first choice served:
+/// the ladder, what served in place of what, and why each rung before it
+/// did not. In a ladder of equals no answer is a weaker one, and a climb
+/// no rung served failed inside something that did serve: both stay in
+/// the log.
+fn climb_record(climb: &AttemptLog) -> Option<FallbackRecord> {
+    if climb.equal {
+        return None;
+    }
+    let (served, first) = (climb.served()?, climb.first_choice()?);
+    let source = match climb.owner {
+        "popkern-blend" => RecordSource::Blend,
+        "popkern-bool" => RecordSource::Boolean,
+        "popkern-fastener" => RecordSource::Fastener,
+        _ => RecordSource::Core,
+    };
+    Some(FallbackRecord {
+        source,
+        mechanism: format!("{}: {first} -> {served}", climb.ladder),
+        reason: climb.reasons(),
+    })
 }
 
 /// A fallback's report row: the boundary crossed and the record's line.

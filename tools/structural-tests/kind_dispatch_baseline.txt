@@ -1,0 +1,22 @@
+# Kind-dispatch RATCHET baseline: per crate, library places testing
+# one kind by hand (structural_kind_dispatch.rs) where an exhaustive
+# match would make each case say what it does. Only ever lowered; each
+# area of the foundations plan works its crates down.
+popkern-analysis-brep 3
+popkern-blend 351
+popkern-bool 126
+popkern-core 210
+popkern-draft 18
+popkern-examples 13
+popkern-fastener 3
+popkern-history 22
+popkern-io 16
+popkern-measure 10
+popkern-mesh 28
+popkern-part 2
+popkern-rhai 1
+popkern-script 3
+popkern-shell 24
+popkern-sketch 1
+popkern-viz 1
+# total 832

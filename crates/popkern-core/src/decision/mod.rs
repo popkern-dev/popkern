@@ -43,6 +43,7 @@ use std::sync::Arc;
 
 pub use core_decision::CoreDecision;
 pub use log::DecisionLog;
+pub(crate) use scope::{Mark, Span, discard, emit_of_climb, mark};
 pub use scope::{Recording, capture, emit, extend, extend_each, record, unscoped_count};
 
 /// The most records one scope holds; past it, emissions are counted
@@ -66,6 +67,9 @@ pub enum DecisionKind {
         /// The path taken instead.
         to: &'static str,
     },
+    /// A ladder tried more than one rung: its attempts, whichever served
+    /// ([`crate::attempt::AttemptLog`]).
+    Climbed,
     /// A process stopped at a named limit (a budget, a cap).
     Capped,
     /// A process ended at a typed event short of its natural end (an
@@ -123,15 +127,29 @@ pub struct DecisionRecord {
     pub kind: DecisionKind,
     /// The typed content.
     pub detail: Arc<dyn DecisionDetail>,
+    /// Whether it was made inside an attempt that did not serve (a rung
+    /// that declined, a result a better one replaced): kept for
+    /// debugging, and no part of how the result was made.
+    pub discarded: bool,
+    /// The ladder whose climb made it, when it is a fallback line written
+    /// as an attempt closed.
+    pub ladder: Option<&'static str>,
 }
 
 impl DecisionRecord {
     /// A record of `detail`.
     pub fn new(detail: impl DecisionDetail) -> Self {
+        Self::of(Arc::new(detail))
+    }
+
+    /// A record of a shared `detail`.
+    pub(crate) fn of(detail: Arc<dyn DecisionDetail>) -> Self {
         Self {
             site: detail.site(),
             kind: detail.kind(),
-            detail: Arc::new(detail),
+            detail,
+            discarded: false,
+            ladder: None,
         }
     }
 

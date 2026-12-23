@@ -2,6 +2,7 @@
 
 use super::{DecisionDetail, DecisionKind};
 use crate::answer::{Assumption, UndecidedReason};
+use crate::attempt::AttemptLog;
 use crate::topology::radial_order::RadialOrderDecline;
 
 /// A decision made in popkern-core: one variant per site.
@@ -47,6 +48,8 @@ pub enum CoreDecision {
         /// Why the evidence did not decide.
         reason: UndecidedReason,
     },
+    /// A ladder tried more than one rung ([`crate::attempt::Climb`]).
+    Climbed(AttemptLog),
     /// A scope reached [`super::SCOPE_CAP`] records: `dropped` more were
     /// counted and not kept, the first of them from `site`.
     ScopeCapped {
@@ -79,6 +82,7 @@ impl CoreDecision {
 impl DecisionDetail for CoreDecision {
     fn site(&self) -> &'static str {
         match self {
+            Self::Climbed(_) => "Climb",
             Self::ScopeCapped { .. } => "DecisionScopeCapped",
             Self::RadialOrderAmbiguous { .. } => "RadialOrderDecline::Ambiguous",
             Self::RadialOrderInconsistent { .. } => "RadialOrderDecline::Inconsistent",
@@ -91,6 +95,7 @@ impl DecisionDetail for CoreDecision {
 
     fn kind(&self) -> DecisionKind {
         match self {
+            Self::Climbed(_) => DecisionKind::Climbed,
             Self::ScopeCapped { .. } => DecisionKind::Capped,
             Self::Assumed { .. } => DecisionKind::Assumed,
             Self::RadialOrderAmbiguous { .. }
@@ -103,6 +108,7 @@ impl DecisionDetail for CoreDecision {
 
     fn render(&self) -> String {
         match self {
+            Self::Climbed(log) => format!("Climb {log}"),
             Self::ScopeCapped { site, dropped } => {
                 format!("DecisionScopeCapped {site} dropped {dropped}")
             }

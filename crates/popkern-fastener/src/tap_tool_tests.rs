@@ -92,9 +92,7 @@ fn the_one_tool_cut_matches_the_sequential_cuts() {
                 fell_back.is_empty(),
                 "{designation} {depth:?}: {fell_back:?}"
             );
-            super::SEQUENTIAL_ONLY.with(|c| c.set(true));
-            let seq = tap(&block(d, t), &spec, 0.0, t, depth);
-            super::SEQUENTIAL_ONLY.with(|c| c.set(false));
+            let seq = in_sequence(|| tap(&block(d, t), &spec, 0.0, t, depth));
             assert!(
                 one.validate().is_ok(),
                 "{designation} {depth:?}: one-tool invalid"
@@ -112,6 +110,36 @@ fn the_one_tool_cut_matches_the_sequential_cuts() {
     }
 }
 
+/// `f` with every tapped hole cut in sequence: the reference the
+/// one-tool cut is compared with.
+fn in_sequence<T>(f: impl FnOnce() -> T) -> T {
+    popkern_core::attempt::with_forced_decline(&[("tapped hole cut", "one-tool tap cut")], f)
+}
+
+/// The rungs of a tapped hole's cut: one tool serves without a record,
+/// and where it cannot serve the cuts in sequence do, saying so.
+#[test]
+fn a_tapped_hole_says_which_cut_served() {
+    let spec = ThreadSpec::parse("M4").expect("spec").in_length_unit(1.0);
+    let d = spec.major_diameter();
+    let t = 2.6 * d;
+    let cut = || tap(&block(d, t), &spec, 0.0, t, HoleDepth::Blind(1.7 * d));
+    let (_, log) = popkern_core::decision::record(cut);
+    assert_eq!(log.climbs_of("tapped hole cut").count(), 0);
+    let (_, log) = popkern_core::decision::record(|| in_sequence(cut));
+    let lines: Vec<String> = log
+        .climbs_of("tapped hole cut")
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "tapped hole cut: one-tool tap cut declined (forced by a test); \
+             sequential bore, thread and chamfer cuts served"
+        ]
+    );
+}
+
 /// A second hole of the same shape reuses the first's tool: one tool
 /// build, and both holes match the sequential cuts.
 #[test]
@@ -125,10 +153,10 @@ fn holes_of_one_shape_share_a_tool() {
     one = tap(&one, &spec, x2, t, HoleDepth::Blind(1.7 * d));
     let after = super::BUILDS.with(std::cell::Cell::get);
     assert_eq!(after, before, "the second hole built a new tool");
-    super::SEQUENTIAL_ONLY.with(|c| c.set(true));
-    let mut seq = tap(&block(d, t), &spec, 0.0, t, HoleDepth::Blind(1.7 * d));
-    seq = tap(&seq, &spec, x2, t, HoleDepth::Blind(1.7 * d));
-    super::SEQUENTIAL_ONLY.with(|c| c.set(false));
+    let seq = in_sequence(|| {
+        let one = tap(&block(d, t), &spec, 0.0, t, HoleDepth::Blind(1.7 * d));
+        tap(&one, &spec, x2, t, HoleDepth::Blind(1.7 * d))
+    });
     for x in [0.0, x2] {
         assert_eq!(disagreements(&one, &seq, d, x, t), 0, "hole at x {x}");
     }
