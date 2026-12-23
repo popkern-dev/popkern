@@ -502,6 +502,12 @@ FeatureReport { feature: {id, label, operation}, outcome: served|failed{error}|s
 BlendEvidenceRecord { edges_requested, corner_patches, requested_continuity, continuity?: {measured…}, downgraded }
 ```
 
+A fallback's `mechanism` names the question, the first choice and what
+served (`boolean selection: cell complex -> cellular classifier`), its
+`reason` why each earlier method declined. Methods whose answers are as
+good as one another make no row; nor does a try whose work was thrown
+away.
+
 `ReplayResult` additionally carries `tolerance`, `elapsed`, and
 `eval_warnings: [(parameter, warning)]`. A fillet always carries
 measured continuity evidence; a downgrade is a first-class fact

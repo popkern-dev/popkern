@@ -175,6 +175,17 @@ fn check(
                         l.question, l.names
                     ));
                 }
+                let tests: String = list(entry, "tests")
+                    .iter()
+                    .filter_map(|f| std::fs::read_to_string(root.join(f)).ok())
+                    .collect();
+                for name in l.names.iter().chain([&l.question]) {
+                    // Named whole, or in a climb's rendered line.
+                    let named = [format!("\"{name}\""), format!("{name} served")];
+                    if !named.iter().any(|n| tests.contains(n)) {
+                        problems.push(format!("[{}] no test reaches `{name}`", l.question));
+                    }
+                }
                 if entry.get("rungs") != Some(&format!("{} {}", l.name, l.file)) {
                     problems.push(format!("[{}] is {} {}", l.question, l.name, l.file));
                 }
@@ -241,8 +252,8 @@ fn every_fallback_is_a_rung_of_a_listed_ladder() {
 }
 
 /// The negative control: an unlisted ladder, a rung added to a listed
-/// one, a listed ladder nobody declares and a fallback line written
-/// outside a climb each fail.
+/// one, a rung no test names, a listed ladder nobody declares and a
+/// fallback line written outside a climb each fail.
 #[test]
 fn an_unlisted_rung_or_a_line_outside_a_climb_fails() {
     let root = workspace_root();
@@ -252,6 +263,10 @@ fn an_unlisted_rung_or_a_line_outside_a_climb_fails() {
         .get_mut("imprint")
         .expect("listed")
         .insert("names".into(), "partition imprint".into());
+    register
+        .get_mut("perturbation")
+        .expect("listed")
+        .insert("tests".into(), "AGENTS.md".into());
     let mut sources = library_sources(&root);
     sources.push((
         "crates/popkern-blend/src/planted.rs".into(),
@@ -263,6 +278,7 @@ fn an_unlisted_rung_or_a_line_outside_a_climb_fails() {
     for expected in [
         "planted (crates/popkern-blend/src/planted.rs) is not listed",
         "[imprint] rungs differ",
+        "[perturbation] no test reaches `perturbed retry`",
         "[nobody's] is declared nowhere",
         "writes TapToolFallback outside a climb",
     ] {
