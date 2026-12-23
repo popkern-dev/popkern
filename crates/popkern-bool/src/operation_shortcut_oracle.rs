@@ -12,6 +12,7 @@
 //! topology counts.
 
 use crate::decision::{BodyCounts, OracleVerdict};
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
@@ -129,8 +130,8 @@ fn membership(body: &BRep, boxes: &[(FaceHandle, Aabb)], p: &Point3) -> Option<b
         return Some(false);
     }
     match crate::classify::point_in_solid_final(p, body, boxes) {
-        Ok(PointClassification::Inside) => Some(true),
-        Ok(PointClassification::Outside) => Some(false),
+        Answer::Known(PointClassification::Inside) => Some(true),
+        Answer::Known(PointClassification::Outside) => Some(false),
         _ => None,
     }
 }

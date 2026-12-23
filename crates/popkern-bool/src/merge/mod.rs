@@ -8,8 +8,6 @@ pub(crate) mod assemble;
 mod assemble_pcurve;
 pub(crate) mod curve_split;
 pub(crate) mod fragment_classify;
-mod fragment_classify_overlap;
-pub(crate) mod fragment_sample;
 pub(crate) mod fragment_sample_interior;
 pub(crate) mod graph;
 pub(crate) mod graph_build;

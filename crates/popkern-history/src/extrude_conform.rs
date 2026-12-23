@@ -118,9 +118,13 @@ pub(crate) fn primary_end_distance(
     let end_at = far + 0.05 * (far - near) + 10.0 * tolerance.linear();
     let boxes = popkern_bool::face_bounding_boxes(body);
     let inside = |q: Point3| {
-        !matches!(
-            popkern_bool::point_in_solid(&q, body, &boxes),
-            Ok(popkern_bool::PointClassification::Outside) | Err(_)
+        // Undecided is not known to be inside: the end is refused.
+        matches!(
+            popkern_bool::point_in_solid(&q, body, &boxes).known(),
+            Some(
+                popkern_bool::PointClassification::Inside
+                    | popkern_bool::PointClassification::OnBoundary
+            )
         )
     };
     for (p, d) in points.iter().zip(&hits) {

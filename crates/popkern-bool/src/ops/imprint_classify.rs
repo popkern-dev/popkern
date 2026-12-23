@@ -9,6 +9,7 @@
 //! imprint did not split wholly on one side has one class by
 //! construction: every imprinted face is bounded by the tool's curves.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::tolerance::Tolerance;
@@ -75,8 +76,8 @@ fn class_at(
         });
     }
     match crate::classify::point_in_solid_final(p, tool, boxes) {
-        Ok(PointClassification::Inside) => Some(FaceClass::Inside),
-        Ok(PointClassification::Outside) => Some(FaceClass::Outside),
+        Answer::Known(PointClassification::Inside) => Some(FaceClass::Inside),
+        Answer::Known(PointClassification::Outside) => Some(FaceClass::Outside),
         _ => None,
     }
 }

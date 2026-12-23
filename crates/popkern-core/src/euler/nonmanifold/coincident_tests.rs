@@ -159,7 +159,10 @@ fn free_shells_join_the_cell_they_lie_in() {
     let outer = body
         .make_acorn(outside, crate::geometry::Point3::new(2.0, 0.5, 0.5))
         .expect("acorn");
-    assert!(body.fill_enclosed_cells().is_empty(), "no cells made");
+    assert!(
+        body.fill_enclosed_cells().unwrap().is_empty(),
+        "no cells made"
+    );
     let solid = body.solid_regions()[0];
     assert_eq!(region_of_sheet(&body, 6), Some(solid));
     assert_eq!(body.shells[inner.shell].region, solid);

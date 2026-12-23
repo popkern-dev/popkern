@@ -48,8 +48,10 @@ fn corner_probes_classify_correctly_on_the_filleted_cube() {
                 ) * (1.0 / 3f64.sqrt());
                 let p = c + dir * 0.1;
                 let outside = point_in_solid_final(&(p + dir * eps), &f.brep, &aabbs)
+                    .known()
                     .expect("probe classifies");
                 let inside = point_in_solid_final(&(p - dir * eps), &f.brep, &aabbs)
+                    .known()
                     .expect("probe classifies");
                 assert_eq!(
                     outside,

@@ -2,104 +2,25 @@
 //!
 //! The foundational types ([`DoublePrecision`] and [`adaptive_sign`]) live in
 //! `popkern_core::adaptive_precision` and are re-exported here for
-//! backwards compatibility. This module adds `robust_point_in_solid`,
-//! which depends on bool-specific types, and `body_face_aabbs`, the
+//! backwards compatibility. This module adds `body_face_aabbs`, the
 //! per-face boxes every point-in-solid query takes.
 
 pub use popkern_core::adaptive_precision::{DoublePrecision, adaptive_sign};
 
-use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
-use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
-use crate::classify::point_in_solid;
-use crate::classify_winding::point_in_solid_winding;
-use crate::error::PointClassification;
-
 /// The per-face boxes the point-in-solid queries take
-/// ([`robust_point_in_solid`], [`crate::point_in_solid`] and their
-/// `_final` forms): every face with surface geometry, boxed as the
+/// ([`crate::point_in_solid`] and [`crate::point_in_solid_final`]): every face with surface geometry, boxed as the
 /// boolean's intersection stage boxes it (trim-scale where the surface
 /// allows). Callers outside the boolean had no way to build them.
 pub fn body_face_aabbs(brep: &BRep) -> Vec<(FaceHandle, Aabb)> {
     crate::intersect::compute_face_aabbs(brep)
 }
 
-/// Robust point-in-solid classification with adaptive fallback.
-///
-/// First tries multi-ray classification (fast). If the result is
-/// ambiguous (OnBoundary), falls back to winding number (more robust
-/// but slower). This provides the best of both methods.
-pub fn robust_point_in_solid(
-    point: &Point3,
-    solid: &BRep,
-    face_aabbs: &[(FaceHandle, Aabb)],
-) -> PointClassification {
-    // Fast path: multi-ray classification
-    match point_in_solid(point, solid, face_aabbs) {
-        Ok(PointClassification::Inside) => PointClassification::Inside,
-        Ok(PointClassification::Outside) => PointClassification::Outside,
-        Ok(PointClassification::OnBoundary) | Err(_) => {
-            // Ambiguous or failed — fall back to winding number
-            point_in_solid_winding(point, solid)
-        }
-    }
-}
-
-/// [`robust_point_in_solid_final`] against a prepared solid (face
-/// windows kept across classifications).
-pub(crate) fn robust_point_in_solid_final_on(
-    point: &Point3,
-    rays: &crate::classify::RaySolid<'_>,
-    tolerance: &Tolerance,
-) -> PointClassification {
-    match crate::classify::point_in_solid_final_on(point, rays, tolerance) {
-        Ok(PointClassification::Inside) => PointClassification::Inside,
-        Ok(PointClassification::Outside) => PointClassification::Outside,
-        Ok(PointClassification::OnBoundary) | Err(_) => point_in_solid_winding(point, rays.solid),
-    }
-}
-
-/// [`robust_point_in_solid`] against a FINAL body: hits through the
-/// holes of holed faces are genuine voids and don't count (see
-/// `point_in_solid_final`).
-pub fn robust_point_in_solid_final(
-    point: &Point3,
-    solid: &BRep,
-    face_aabbs: &[(FaceHandle, Aabb)],
-) -> PointClassification {
-    match crate::classify::point_in_solid_final(point, solid, face_aabbs) {
-        Ok(PointClassification::Inside) => PointClassification::Inside,
-        Ok(PointClassification::Outside) => PointClassification::Outside,
-        Ok(PointClassification::OnBoundary) | Err(_) => {
-            // Ambiguous or failed — fall back to winding number
-            point_in_solid_winding(point, solid)
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn robust_classification_inside_cube() {
-        let cube = BRep::unit_cube().unwrap();
-        let aabbs = crate::intersect::compute_face_aabbs(&cube);
-        let pt = Point3::new(0.5, 0.5, 0.5);
-        let result = robust_point_in_solid(&pt, &cube, &aabbs);
-        assert_eq!(result, PointClassification::Inside);
-    }
-
-    #[test]
-    fn robust_classification_outside_cube() {
-        let cube = BRep::unit_cube().unwrap();
-        let aabbs = crate::intersect::compute_face_aabbs(&cube);
-        let pt = Point3::new(5.0, 5.0, 5.0);
-        let result = robust_point_in_solid(&pt, &cube, &aabbs);
-        assert_eq!(result, PointClassification::Outside);
-    }
 
     #[test]
     fn adaptive_sign_clear() {

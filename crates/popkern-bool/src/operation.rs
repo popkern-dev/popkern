@@ -360,25 +360,6 @@ pub(super) fn execute_boolean_pipeline(
         return result.map(|body| (body, touches));
     }
 
-    // §6.4: deferred ON audit. When the coincidence map contains
-    // partial-overlap pairs, log the count so callers (and debug
-    // builds) know how many ambiguous-on cases exist. The audit
-    // itself is read-only and runs after assembly via the
-    // public `classify_on_deferred::audit_ambiguous_on_classifications`
-    // helper for callers that want to inspect or override the
-    // immediate ON resolution.
-    #[cfg(debug_assertions)]
-    {
-        let ambiguous =
-            crate::classify_on_deferred::find_ambiguous_pairs(&intersection_result.coincidence);
-        if !ambiguous.is_empty() {
-            eprintln!(
-                "[boolean] {} ambiguous-on face pair(s) detected (partial overlaps)",
-                ambiguous.len()
-            );
-        }
-    }
-
     // Bodies that only touch (opposite contact faces, point records).
     if let Some(result) = contact::touching_only(op, a, b, &intersection_result, tolerance) {
         crate::complex_shadow::subsumed_pass_fired("touching_shortcut", 1, 0.0);

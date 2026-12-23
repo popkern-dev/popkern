@@ -208,7 +208,7 @@ pub fn boolean_with_sheets(
                 Err(decline) => super::complex_route::log_fallback(kind, &decline),
             }
             let imprint = crate::ops::imprint::imprint(sheet, solid)?;
-            let trimmed = trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Inside);
+            let trimmed = trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Inside)?;
             Ok(SheetBooleanResult::OpenShell(trimmed))
         }
         SheetOperationKind::SheetSheetUnion => {
@@ -301,7 +301,7 @@ pub fn boolean_with_sheets(
                 Err(decline) => {
                     super::complex_route::log_fallback(kind, &decline);
                     let imprint = crate::ops::imprint::imprint(sheet, solid)?;
-                    trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Outside)
+                    trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Outside)?
                 }
             };
             Ok(SheetBooleanResult::Mixed {

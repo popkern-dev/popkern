@@ -7,6 +7,7 @@
 //! gap measured above rounding was set by the caller, and its closing
 //! is reported, as an absorbed operand is.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
@@ -93,7 +94,7 @@ pub(crate) fn closed_slot_in(
             let past = q + (q - p) * step;
             if facing == CoincidenceOrientation::Opposite
                 && crate::classify::point_in_solid_final(&past, b, boxes_b)
-                    .is_ok_and(|c| c == crate::error::PointClassification::Inside)
+                    == Answer::Known(crate::error::PointClassification::Inside)
             {
                 return Some(Slot {
                     location: p + (q - p) * 0.5,
@@ -134,7 +135,7 @@ pub(crate) fn closed_slots_among(
             .copied()
             .filter(|&k| {
                 crate::classify::point_in_solid_final(p, bodies[k], &boxes[k])
-                    .is_ok_and(|c| c == crate::error::PointClassification::Inside)
+                    == Answer::Known(crate::error::PointClassification::Inside)
             })
             .collect()
     };

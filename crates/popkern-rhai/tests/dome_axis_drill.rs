@@ -265,10 +265,8 @@ fn points_in_the_turned_dome_classify_through_its_sphere_trim() {
                     (1.05, PointClassification::Outside),
                 ] {
                     let p = place([r * c, r * s, z]);
-                    let got = popkern_bool::adaptive_precision::robust_point_in_solid_final(
-                        &p, brep, &boxes,
-                    );
-                    if got != expect {
+                    let got = popkern_bool::point_in_solid_final(&p, brep, &boxes).known();
+                    if got != Some(expect) {
                         wrong.push((r, z, phi, got));
                     }
                 }

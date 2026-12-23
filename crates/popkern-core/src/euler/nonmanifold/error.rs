@@ -107,6 +107,15 @@ pub enum EulerError {
         /// The edge.
         edge: EdgeHandle,
     },
+    /// Whether a cell of the body holds a point of one of its shells is
+    /// not known: they touch there.
+    #[error("whether region {region:?} holds {at:?} is undecided")]
+    CellUndecided {
+        /// The cell.
+        region: RegionHandle,
+        /// The shell's point.
+        at: crate::geometry::Point3,
+    },
     /// Neither topology nor its pcurve tells which way a fin of the
     /// edge runs.
     #[error("the direction of fin {fin:?} along edge {edge:?} is not known")]

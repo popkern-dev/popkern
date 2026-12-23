@@ -71,6 +71,8 @@ impl DecisionDetail for BoolDecision {
     fn site(&self) -> &'static str {
         match self {
             Self::RelationUndecided { .. } => "BoolError::RelationUndecided",
+            Self::RaysDisputed { .. } => "RaysDisputed",
+            Self::RaysUndecided { .. } => "RaysUndecided",
             Self::TouchingUnionAnswer { .. } => "TouchingUnionAnswer",
             Self::PinchFaceSplit { .. } => "PinchFaceSplit",
             Self::TangentPinchUnmet { .. } => "TangentPinchUnmet",
@@ -107,8 +109,9 @@ impl DecisionDetail for BoolDecision {
     fn kind(&self) -> DecisionKind {
         use DecisionKind::{Declined, FellBack, Observed, Resolved, Undecided};
         match self {
-            Self::RelationUndecided { .. } => Undecided,
+            Self::RelationUndecided { .. } | Self::RaysUndecided { .. } => Undecided,
             Self::PinchFaceSplit { .. }
+            | Self::RaysDisputed { .. }
             | Self::ContactSidesDecided { .. }
             | Self::IdentityRepair { .. }
             | Self::PerturbationServed { .. }
@@ -203,6 +206,13 @@ impl DecisionDetail for BoolDecision {
                 ),
                 None => format!("MissedContact {search} 0"),
             },
+            Self::RaysUndecided { votes } => {
+                format!("RaysUndecided in {} out {}", votes.inside, votes.outside)
+            }
+            Self::RaysDisputed { votes, settled } => format!(
+                "RaysDisputed in {} out {} settled {settled:?}",
+                votes.inside, votes.outside
+            ),
             Self::ContactSidesDecided {
                 relation,
                 forward,

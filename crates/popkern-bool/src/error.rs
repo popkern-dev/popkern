@@ -232,6 +232,17 @@ pub enum BoolError {
         /// Probes on its boundary.
         on_boundary: usize,
     },
+    /// Whether a body holds a point is undecided: rays cast from it
+    /// disagree, it is on no face, and its winding number about the
+    /// faces is no whole number (they do not close). The operation
+    /// needed the answer. The input model is unchanged.
+    #[error("whether the body holds the point {point:?} is undecided: {reason}")]
+    MembershipUndecided {
+        /// The point.
+        point: Point3,
+        /// Why nothing decided.
+        reason: popkern_core::answer::UndecidedReason,
+    },
     /// Coincident copies in the result that cannot be glued into one
     /// entity (tangency design §6.1, R4.2): the construction failed to
     /// identify one point, or the copies meet in a way the glue cannot

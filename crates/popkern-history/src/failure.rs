@@ -168,6 +168,7 @@ impl FeatureFailure {
             BoolError::UnsupportedBodyKind { .. } => ("UnsupportedBodyKind", None),
             BoolError::TooManyBodies { .. } => ("TooManyBodies", None),
             BoolError::RelationUndecided { .. } => ("RelationUndecided", None),
+            BoolError::MembershipUndecided { .. } => ("MembershipUndecided", None),
             BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
             BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };

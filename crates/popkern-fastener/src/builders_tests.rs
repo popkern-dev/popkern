@@ -49,7 +49,9 @@ fn chamfered_nut_workpiece_classifies_void_and_wall_points() {
             for k in 0..16 {
                 let a = std::f64::consts::TAU * k as f64 / 16.0;
                 let p = Point3::new(r * a.cos(), r * a.sin(), z);
-                let got = point_in_solid_final(&p, &body, &aabbs).expect("classifies");
+                let got = point_in_solid_final(&p, &body, &aabbs)
+                    .known()
+                    .expect("classifies");
                 if got != expected {
                     wrong.push(format!("r={r} z={z} k={k}: {got:?}"));
                 }

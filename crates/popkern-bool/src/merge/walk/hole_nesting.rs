@@ -13,6 +13,7 @@
 
 use popkern_math::hash::FastHashSet as HashSet;
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, FaceHandle};
@@ -333,7 +334,7 @@ pub(super) fn promote_exterior_disjoint_holes(
     let outer_inside = loop_centroid(outer_loop).is_some_and(|c| {
         matches!(
             crate::classify::point_in_solid(&c, opp_brep, opp_aabbs),
-            Ok(crate::error::PointClassification::Inside)
+            Answer::Known(crate::error::PointClassification::Inside)
         )
     });
     let mut promoted: Vec<Vec<usize>> = Vec::new();
@@ -361,7 +362,7 @@ pub(super) fn promote_exterior_disjoint_holes(
             return true;
         };
         let pc = crate::classify::point_in_solid(&centroid, opp_brep, opp_aabbs);
-        let outside = matches!(pc, Ok(crate::error::PointClassification::Outside));
+        let outside = pc == Answer::Known(crate::error::PointClassification::Outside);
         if outside {
             promoted.push(hole.clone());
             false

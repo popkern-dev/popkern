@@ -1047,6 +1047,15 @@ consumer at a time.
   `None`, not an undecided answer. `undecided_audit.txt` lists every
   place in the kernel crates where an unknown can be lost, with why it is
   harmless; `structural_undecided_answers` holds it to the code.
+- **Whether a body holds a point** is `popkern_bool::classify`'s rays
+  (three that agree), and where they disagree or none is conclusive its
+  distance from the faces, then its winding number about them
+  (`classify_disputed.rs`, `BRep::material_holds_among`: summed over chart
+  cells refined toward the point until two sums settle on one whole
+  number). "On the boundary" is a measured distance, never a tied vote. A
+  dispute is recorded (`RaysDisputed`, `RaysUndecided`); one nothing
+  settles (faces that do not close) is `Answer::Undecided`, and a caller
+  that cannot ask elsewhere declines `BoolError::MembershipUndecided`.
 - **Decisions are typed records** (`popkern_core::decision`, FD1 of the
   foundations-first plan): a hard decision is emitted where it is made
   as a typed detail (one enum per crate, `CoreDecision`, `BoolDecision`);

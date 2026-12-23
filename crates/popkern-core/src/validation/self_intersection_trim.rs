@@ -25,7 +25,9 @@ mod self_intersection_uv_row_runs;
 pub use interior_overlap_samples::InteriorOverlapSample;
 pub(in crate::validation) use self_intersection_uv_containment::{
     TrimContainment as TrimContainmentForSense, UvPoint as UvPointForSense,
+    point_in_uv_loop_periodic as uv_loop_containment,
 };
+pub(in crate::validation) use self_intersection_uv_polygon::Refine as OutlineRefine;
 
 impl BRep {
     pub(super) fn intersection_overlaps_face_trims(
@@ -80,10 +82,8 @@ impl BRep {
                 return true;
             }
 
-            // Same two-tier semantics as `sampled_points_overlap_faces`
-            // below: any interior overlap flags immediately; contact
-            // where BOTH trims classify Boundary is served-boundary
-            // contact. Whether EXTENDED pure-Boundary contact is a
+            // Two tiers, as `sampled_points_overlap_faces`: any interior
+            // overlap flags; contact Boundary on BOTH trims is served. Whether EXTENDED pure-Boundary contact is a
             // defect is a topological question, not a metric one:
             // faces that share a vertex touch legitimately along
             // tangential bands around it (measured: the uniform-conic

@@ -46,8 +46,12 @@ fn disagreements(a: &BRep, b: &BRep, d: f64, x: f64, t: f64) -> usize {
                     -r + 2.0 * r * (j as f64 + 0.61) / 14.0,
                     t + 0.3 * d - (t + 0.6 * d) * (k as f64 + 0.43) / 22.0,
                 );
-                let ca = point_in_solid_final(&p, a, &ba).expect("classify a");
-                let cb = point_in_solid_final(&p, b, &bb).expect("classify b");
+                let ca = point_in_solid_final(&p, a, &ba)
+                    .known()
+                    .expect("classify a");
+                let cb = point_in_solid_final(&p, b, &bb)
+                    .known()
+                    .expect("classify b");
                 let boundary = matches!(ca, PointClassification::OnBoundary)
                     || matches!(cb, PointClassification::OnBoundary);
                 if !boundary && ca != cb {

@@ -162,8 +162,9 @@ impl Casting {
             ((self.boss_x.1 + 5.0, by, bz), false),
         ] {
             let point = Point3::new(p.0, p.1, p.2);
-            let got =
-                crate::classify::point_in_solid_final(&point, &body, &boxes).expect("classifies");
+            let got = crate::classify::point_in_solid_final(&point, &body, &boxes)
+                .known()
+                .expect("classifies");
             let want = if inside {
                 crate::PointClassification::Inside
             } else {

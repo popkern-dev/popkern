@@ -44,12 +44,35 @@ pub enum UndecidedReason {
         /// How much nearer one end is.
         gap: f64,
     },
+    /// A point's winding number about a set of faces did not settle on a
+    /// whole number: the point is on a face, or the faces do not close.
+    WindingUnsettled {
+        /// The last sum; `None` when the first already took too many cells.
+        winding: Option<f64>,
+    },
+    /// Rays cast from a point disagree on whether a solid holds it, or
+    /// none was conclusive (no votes), and nothing stronger decided.
+    RaysUndecided {
+        /// Rays saying inside.
+        inside: u32,
+        /// Rays saying outside.
+        outside: u32,
+    },
 }
 
 impl std::fmt::Display for UndecidedReason {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EndsAlike { gap } => write!(f, "both ends alike within {gap:e}"),
+            Self::WindingUnsettled { winding: Some(w) } => {
+                write!(f, "winding number {w:.3} is not whole")
+            }
+            Self::WindingUnsettled { winding: None } => {
+                write!(f, "the winding number takes too many cells to sum")
+            }
+            Self::RaysUndecided { inside, outside } => {
+                write!(f, "{inside} rays say inside and {outside} outside")
+            }
         }
     }
 }

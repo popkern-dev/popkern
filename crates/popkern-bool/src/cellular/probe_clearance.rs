@@ -9,6 +9,7 @@
 //! top-face fragment sat inside a cutter only 0.2 above and 0.5 below
 //! it; the 0.89 probe read Outside on both sides and kept the fragment).
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::geometry::intersection::surface_curve::{
     SurfaceCurveIntersection, intersect_surface_curve_dense,
@@ -23,7 +24,7 @@ use popkern_core::validation::FaceUvContainment;
 use crate::error::PointClassification;
 
 /// An offset pair's verdicts: the `+n` probe's, then the `-n` probe's.
-pub(super) type PairVerdict = (PointClassification, PointClassification);
+pub(super) type PairVerdict = (Answer<PointClassification>, Answer<PointClassification>);
 
 /// The verdict of a fragment's offset-pair probes, `pair_at(e)` probing
 /// at offset `e` along the outward normal.
@@ -63,7 +64,7 @@ pub(super) fn ladder_verdict(
     let agrees = fine.0 == fine.1
         && matches!(
             fine.0,
-            PointClassification::Inside | PointClassification::Outside
+            Answer::Known(PointClassification::Inside | PointClassification::Outside)
         );
     if agrees && !near_other_edge {
         return fine;

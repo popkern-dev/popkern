@@ -80,7 +80,7 @@ fn a_pin_proud_of_an_enclosed_window_wall_serves_every_operation() {
             } else {
                 PointClassification::Outside
             };
-            assert_eq!(got.ok(), Some(want), "{op:?} at {p:?}");
+            assert_eq!(got.known(), Some(want), "{op:?} at {p:?}");
         }
     }
 }

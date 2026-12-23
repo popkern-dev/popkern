@@ -41,12 +41,14 @@ pub use report::{
 };
 mod canonical_forward_arbitration;
 mod curve_window;
+mod face_outline;
 mod inner_loop_winding;
 mod loop_period_winding;
 mod pcurve_consistency;
 mod pcurve_presence;
 mod winding_honesty;
 mod winding_honesty_among;
+mod winding_number;
 mod winding_seam_foot;
 mod winding_singular_witness;
 

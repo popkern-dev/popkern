@@ -36,6 +36,7 @@
 //! and a cut must land on the other operand's wall to meet the
 //! ordinary record there.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::curve::CurveEval as _;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::tolerance::Tolerance;
@@ -80,8 +81,8 @@ impl OtherOperand<'_> {
         }
         // A FINAL operand: final-body gates (see drop_kept_flank_residues).
         match crate::classify::point_in_solid_final(point, brep, aabbs) {
-            Ok(PointClassification::Inside) => Some(true),
-            Ok(PointClassification::Outside) => Some(false),
+            Answer::Known(PointClassification::Inside) => Some(true),
+            Answer::Known(PointClassification::Outside) => Some(false),
             _ => None,
         }
     }

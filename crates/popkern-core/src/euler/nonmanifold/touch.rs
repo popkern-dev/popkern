@@ -117,7 +117,7 @@ impl BRep {
         });
         out.glued = work.glue_coincident()?;
         if out.glued != CoincidentGlue::default() {
-            out.enclosed = work.fill_enclosed_cells().len();
+            out.enclosed = work.fill_enclosed_cells()?.len();
         }
         *self = work;
         Ok(out)

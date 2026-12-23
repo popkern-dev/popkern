@@ -11,6 +11,7 @@
 //! subtraction served the block untouched (the peg's 0.63 of overlap
 //! lost), the intersection served empty.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceEval;
@@ -28,7 +29,8 @@ const STEP: f64 = 1e-3;
 
 /// Whether some face beside a rim of `face` (one of `x`'s contact faces)
 /// reaches into `other`: a point just past the rim on the neighbour
-/// face classifies strictly inside `other`.
+/// face classifies strictly inside `other`, or nothing says it does not
+/// (the contact is then left to the pipeline).
 pub(crate) fn rim_neighbour_enters(
     x: &BRep,
     face: FaceHandle,
@@ -49,9 +51,9 @@ pub(crate) fn rim_neighbour_enters(
                 break;
             };
             if let Some(p) = beyond_rim(x, he, tolerance)
-                && matches!(
+                && !matches!(
                     crate::classify::point_in_solid_final(&p, other, &boxes),
-                    Ok(PointClassification::Inside)
+                    Answer::Known(PointClassification::Outside | PointClassification::OnBoundary)
                 )
             {
                 if popkern_core::trace::trace_enabled("boolean") {

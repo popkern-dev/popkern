@@ -6,6 +6,7 @@
 //! counted. Odd crossings indicate inside, even indicate outside.
 
 use popkern_core::{
+    answer::Answer,
     geometry::{
         Point3, Vec3,
         curve::CurveGeometry,
@@ -17,7 +18,7 @@ use popkern_core::{
 };
 
 use crate::classify_uv_loops::{hit_inside_inner_loop, hit_inside_outer_loop};
-use crate::error::{BoolError, PointClassification};
+use crate::error::PointClassification;
 
 // ---------------------------------------------------------------------------
 // 1. Ray-AABB intersection (slab test)
@@ -239,9 +240,12 @@ fn face_vertex_positions(brep: &BRep, face_handle: FaceHandle) -> Vec<Point3> {
 
 #[path = "classify_ray.rs"]
 mod classify_ray;
+#[path = "classify_disputed.rs"]
+pub(crate) mod disputed;
 #[path = "classify_ray_solid.rs"]
 mod ray_solid;
 use classify_ray::ray_crossing_count;
+pub use disputed::RayVotes;
 pub(crate) use ray_solid::{RaySolid, UvWindow, point_in_solid_final_on};
 
 /// Directions for the multi-ray voting scheme.
@@ -282,22 +286,20 @@ const RAY_DIRECTIONS: [Vec3; 6] = [
 ];
 /// Classify a 3D point as inside, outside, or on the boundary of a solid.
 ///
-/// Uses multi-ray voting: casts several rays from `point` and counts
-/// transversal crossings with the solid's faces. An odd count means inside,
-/// even means outside. A majority vote from conclusive rays determines the
-/// result.
+/// Casts several rays from `point` and counts transversal crossings with
+/// the solid's faces: an odd count says inside, an even one outside. Rays
+/// that agree decide. Where they disagree, or none was conclusive, the
+/// question is asked of the geometry instead (`classify_disputed`): the
+/// point's distance from the faces, then its winding number about them.
 ///
-/// # Errors
-///
-/// Returns [`BoolError::ClassificationFailed`] if no conclusive ray can be
-/// found after exhausting all candidate directions.
+/// Undecided where that does not decide either (faces that do not close).
 pub fn point_in_solid(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-) -> Result<PointClassification, BoolError> {
+) -> Answer<PointClassification> {
     let tolerance = &popkern_core::tolerance::Tolerance::default();
-    point_in_solid_impl(point, solid, face_aabbs, tolerance, false, None).map(|(c, _)| c)
+    point_in_solid_impl(point, solid, face_aabbs, tolerance, false, None)
 }
 
 /// [`point_in_solid`] for FINAL bodies (boolean inputs/outputs, not
@@ -311,24 +313,7 @@ pub fn point_in_solid_final(
     point: &Point3,
     solid: &BRep,
     face_aabbs: &[(FaceHandle, Aabb)],
-) -> Result<PointClassification, BoolError> {
-    let tolerance = &popkern_core::tolerance::Tolerance::default();
-    point_in_solid_impl(point, solid, face_aabbs, tolerance, true, None).map(|(c, _)| c)
-}
-
-/// [`point_in_solid_final`] that also reports whether the ray vote was
-/// CONTESTED (conclusive rays on both sides). A contested verdict is
-/// the signature of a systematic per-ray miss — a radial ray from a
-/// thin multi-wrap helical shell's seam azimuth misses the shell on
-/// several directions while others count honestly (measured, PK-460:
-/// the M6 ×9-turn thread tool at (3, 0, 10.25) voted 3 outside / 2
-/// inside from strictly inside the tool). Callers with an independent
-/// second sample available should resample on a contested verdict.
-pub fn point_in_solid_final_with_confidence(
-    point: &Point3,
-    solid: &BRep,
-    face_aabbs: &[(FaceHandle, Aabb)],
-) -> Result<(PointClassification, bool), BoolError> {
+) -> Answer<PointClassification> {
     let tolerance = &popkern_core::tolerance::Tolerance::default();
     point_in_solid_impl(point, solid, face_aabbs, tolerance, true, None)
 }
@@ -340,31 +325,15 @@ fn point_in_solid_impl(
     tolerance: &Tolerance,
     skip_hole_hits: bool,
     rays: Option<&RaySolid<'_>>,
-) -> Result<(PointClassification, bool), BoolError> {
+) -> Answer<PointClassification> {
     if crate::face_box::outside_closed_body(point, solid, face_aabbs, tolerance) {
-        return Ok((PointClassification::Outside, false));
+        return Answer::Known(PointClassification::Outside);
     }
-    let mut inside_votes = 0u32;
-    let mut outside_votes = 0u32;
-
+    let mut votes = RayVotes::default();
     let ray_trace = popkern_core::trace::trace_enabled("ray-classify");
     for direction in &RAY_DIRECTIONS {
-        if ray_trace {
-            let r = ray_crossing_count(
-                point,
-                direction,
-                solid,
-                face_aabbs,
-                tolerance,
-                skip_hole_hits,
-                rays,
-            );
-            eprintln!(
-                "  [ray] p=({:.2},{:.2},{:.2}) d=({:.2},{:.2},{:.2}) -> {r:?}",
-                point.x, point.y, point.z, direction.x, direction.y, direction.z
-            );
-        }
-        match ray_crossing_count(
+        // An inconclusive ray is no vote.
+        let count = ray_crossing_count(
             point,
             direction,
             solid,
@@ -372,43 +341,33 @@ fn point_in_solid_impl(
             tolerance,
             skip_hole_hits,
             rays,
-        ) {
-            Ok(count) => {
-                if count % 2 == 1 {
-                    inside_votes += 1;
-                } else {
-                    outside_votes += 1;
-                }
-
-                // Early exit on THREE agreeing rays (was two): a
-                // solver bias that loses one root the same way on
-                // every radial direction (line × helical-flank
-                // misses, PK-460/464) flips parity consistently for
-                // the first two similar directions, while later
-                // directions with different geometry (an axial ray up
-                // a bore void crosses no flank at all) vote honestly.
-                // Verdicts that were 2–0 keep their outcome at 3–0;
-                // only the biased splits change.
-                if inside_votes >= 3 || outside_votes >= 3 {
-                    break;
-                }
-            }
-            Err(()) => {
-                // Inconclusive ray — try next direction.
-                continue;
-            }
+        );
+        if ray_trace {
+            eprintln!(
+                "  [ray] p=({:.2},{:.2},{:.2}) d=({:.2},{:.2},{:.2}) -> {count:?}",
+                point.x, point.y, point.z, direction.x, direction.y, direction.z
+            );
+        }
+        match count {
+            Ok(n) if n % 2 == 1 => votes.inside += 1,
+            Ok(_) => votes.outside += 1,
+            Err(()) => {}
+        }
+        // THREE rays (was two): a solver bias that loses one root the
+        // same way on every radial direction (line × helical-flank
+        // misses, PK-460/464) flips parity consistently for the first
+        // two similar directions, while later directions with different
+        // geometry (an axial ray up a bore void crosses no flank at all)
+        // vote honestly. A disagreement decides nothing, so it ends the
+        // vote.
+        if votes.inside.max(votes.outside) >= 3 || votes.inside.min(votes.outside) > 0 {
+            break;
         }
     }
-
-    let contested = inside_votes > 0 && outside_votes > 0;
-    if inside_votes > outside_votes {
-        Ok((PointClassification::Inside, contested))
-    } else if outside_votes > inside_votes {
-        Ok((PointClassification::Outside, contested))
-    } else {
-        // Tied or no conclusive rays at all — treat as on-boundary.
-        // This is a heuristic; a more robust approach would add more rays.
-        Ok((PointClassification::OnBoundary, contested))
+    match (votes.inside, votes.outside) {
+        (1.., 0) => Answer::Known(PointClassification::Inside),
+        (0, 1..) => Answer::Known(PointClassification::Outside),
+        _ => disputed::settle(point, solid, face_aabbs, tolerance, votes),
     }
 }
 

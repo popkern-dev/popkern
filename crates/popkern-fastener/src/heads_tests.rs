@@ -18,7 +18,9 @@ fn params(d: &str, head: HeadStyle, drive: HeadDrive) -> ScrewParams {
 }
 
 fn classify(body: &BRep, p: Point3) -> PointClassification {
-    point_in_solid_final(&p, body, &face_bounding_boxes(body)).expect("classification")
+    point_in_solid_final(&p, body, &face_bounding_boxes(body))
+        .known()
+        .expect("classification")
 }
 
 const HEADS: [HeadStyle; 5] = [

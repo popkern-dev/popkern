@@ -56,7 +56,9 @@ pub fn drive_axis_on_face(
     let step = probe_step(body, tolerance);
     let boxes = face_bounding_boxes(body);
     let inside = |p: Point3| {
-        point_in_solid_final(&p, body, &boxes).is_ok_and(|c| c == PointClassification::Inside)
+        point_in_solid_final(&p, body, &boxes)
+            .known()
+            .map(|c| c == PointClassification::Inside)
     };
     let chart = ChartDescriptor::of(surface, &tolerance);
     for (u, v) in candidates {
@@ -74,8 +76,8 @@ pub fn drive_axis_on_face(
             inside(origin + normal * step),
             inside(origin - normal * step),
         ) {
-            (true, false) => return Ok((origin, normal)),
-            (false, true) => return Ok((origin, normal * -1.0)),
+            (Some(true), Some(false)) => return Ok((origin, normal)),
+            (Some(false), Some(true)) => return Ok((origin, normal * -1.0)),
             _ => {}
         }
     }

@@ -141,3 +141,42 @@ permitted: internal
 corpus_count: none yet (the type landed 2026-12-22)
 mechanism: the stronger test each caller asks (Answer::or_ask)
 task: PK-1424
+
+[UndecidedReason::RaysUndecided]
+variant: crates/popkern-core/src/answer.rs UndecidedReason::RaysUndecided
+recorded_as: RaysUndecided
+outcome: a point no test places (popkern-bool classify_disputed.rs): the
+  caller tries another point, leaves the general path to decide, or
+  declines
+trigger: rays from the point disagree or none is conclusive, it is on no
+  face, and its winding number is no whole number (faces that do not
+  close)
+permitted: internal
+corpus_count: 0 (every fifth scene of the tier sample, 313; 3645 disputes in 128 scenes, all settled)
+mechanism: the point's distance from the faces, then its winding number
+  about them (BRep::material_holds_among)
+task: PK-1424
+
+[BoolError::MembershipUndecided]
+variant: crates/popkern-bool/src/error.rs BoolError::MembershipUndecided
+recorded_as: Answer::Undecided
+outcome: decline (the boolean returns the error, or its next rung runs)
+trigger: as UndecidedReason::RaysUndecided, at a point the operation
+  cannot do without (a fragment, a cavity, a region's interior point, a
+  sheet piece, a wire piece, a residue)
+permitted: none
+corpus_count: 0 (every fifth scene of the tier sample, 313; 3645 disputes in 128 scenes, all settled)
+mechanism: as UndecidedReason::RaysUndecided
+task: PK-1424
+
+[EulerError::CellUndecided]
+variant: crates/popkern-core/src/euler/nonmanifold/error.rs EulerError::CellUndecided
+recorded_as: Answer::Undecided
+outcome: the glue that sorts a general body's enclosed cells declines,
+  the body unchanged (GeneralBodyDeclined; a STEP import error)
+trigger: a cell's point whose winding number about another cell is no
+  whole number (the cells touch there, or do not close)
+permitted: none
+corpus_count: 0 (every fifth scene of the tier sample, 313; 3645 disputes in 128 scenes, all settled)
+mechanism: the settled winding number (BRep::winding_about)
+task: PK-1424

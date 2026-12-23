@@ -235,7 +235,7 @@ fn probe_votes(
             continue;
         };
         let at = surf.geometry.point_at(u, v);
-        let side = |p| crate::classify::point_in_solid_final(&p, brep, boxes).ok();
+        let side = |p| crate::classify::point_in_solid_final(&p, brep, boxes).known();
         use crate::error::PointClassification::{Inside, Outside};
         match (side(at + n * eps), side(at - n * eps)) {
             (Some(Outside), Some(Inside)) => votes.push(true),

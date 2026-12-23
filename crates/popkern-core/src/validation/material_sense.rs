@@ -17,6 +17,9 @@ use crate::geometry::surface::SurfaceEval;
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle};
 
+/// A face's chart window: its u and v ranges.
+pub(in crate::validation) type ChartWindow = ((f64, f64), (f64, f64));
+
 /// Which way a component's flag-folded surface normals face relative
 /// to its material.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -277,6 +280,66 @@ impl BRep {
         Some((wedge, magnitude, unsampled))
     }
 
+    /// The chart window `face`'s trim lies in, a period wide where its
+    /// boundary runs along a seam. `None` without a surface or where the
+    /// window is unbounded.
+    pub(in crate::validation) fn face_chart_window(&self, face: FaceHandle) -> Option<ChartWindow> {
+        let sof = self.faces.get(face)?.surface.as_ref()?;
+        let band = self.sense_parametric_band();
+        // Boundary CURVE samples, not just vertices: a min-vertex
+        // analytic body (cylinder: two seam vertices, caps: one rim
+        // vertex each) collapses every vertex-derived window to zero
+        // width, which used to make the whole component unsampleable
+        // (None) — the sign contract needs the loop's real extent.
+        //
+        // The window is the loops' pcurve box where they carry
+        // pcurves: the chart the trim is classified in, where a
+        // seam's two copies stand a period apart. Projected, both
+        // copies read one angle and a pole any angle (measured: a
+        // ball face bounded by its seam, both poles inside it, read
+        // u in [0, pi] of its period and its volume term a quarter
+        // of the truth, so region sense called the shell inside out).
+        let ((u0, mut u1), (v0, mut v1)) = super::face_uv_window::face_pcurve_uv_window(self, face)
+            .unwrap_or_else(|| {
+                let positions = self.face_boundary_sample_points(face, 8);
+                crate::geometry::uv_projection::exact_bounded_parameter_range(
+                    &positions,
+                    &sof.geometry,
+                )
+            });
+        if !(u1 - u0).is_finite() || !(v1 - v0).is_finite() {
+            return None;
+        }
+        // A seam-only boundary un-projects to one station on a
+        // periodic axis, collapsing that window to zero width —
+        // but a face whose boundary lies entirely on the seam IS
+        // the full wrap (the 1-face sphere's meridian, a closed
+        // torus chart), so the exact window is the full period.
+        // "Zero width" is the trim classifier's boundary band: the
+        // seam's projections scatter by ulps (measured: a pip
+        // sphere's window 2.2e-15 wide, past an ε·period cutoff),
+        // and a window inside the band has no interior to sample.
+        let (period_u, period_v) =
+            crate::geometry::chart::ChartDescriptor::evaluation_periods_of(&sof.geometry);
+        //
+        // Wider than a period, the window is one period: loops'
+        // pcurves may lie on different branches (measured: a ball
+        // face of four loops spanning u in [-2.77, 4.87]), and the
+        // classifier reads a sample at every period image, so a
+        // wider window counts the overlap twice.
+        if let Some(p) = period_u
+            && ((u1 - u0).abs() < band || u1 - u0 > p)
+        {
+            u1 = u0 + p;
+        }
+        if let Some(p) = period_v
+            && ((v1 - v0).abs() < band || v1 - v0 > p)
+        {
+            v1 = v0 + p;
+        }
+        Some(((u0, u1), (v0, v1)))
+    }
+
     /// Visit every interior sample of `faces` on a `grid` × `grid` grid
     /// per face (a sample counted when the trim classifier with
     /// parametric band `classify_band` reads it interior) with the
@@ -290,64 +353,15 @@ impl BRep {
         unsampled: &mut usize,
         integrand: &mut dyn FnMut(f64, crate::geometry::Point3, crate::geometry::Vec3),
     ) -> usize {
-        let band = self.sense_parametric_band();
         let mut sampled = 0usize;
         let mut hit = vec![false; faces.len()];
         for (k, &(face, sign)) in faces.iter().enumerate() {
             let Some(sof) = self.faces.get(face).and_then(|f| f.surface.as_ref()) else {
                 continue;
             };
-            // Boundary CURVE samples, not just vertices: a min-vertex
-            // analytic body (cylinder: two seam vertices, caps: one rim
-            // vertex each) collapses every vertex-derived window to zero
-            // width, which used to make the whole component unsampleable
-            // (None) — the sign contract needs the loop's real extent.
-            //
-            // The window is the loops' pcurve box where they carry
-            // pcurves: the chart the trim is classified in, where a
-            // seam's two copies stand a period apart. Projected, both
-            // copies read one angle and a pole any angle (measured: a
-            // ball face bounded by its seam, both poles inside it, read
-            // u in [0, pi] of its period and its volume term a quarter
-            // of the truth, so region sense called the shell inside out).
-            let ((u0, mut u1), (v0, mut v1)) =
-                super::face_uv_window::face_pcurve_uv_window(self, face).unwrap_or_else(|| {
-                    let positions = self.face_boundary_sample_points(face, 8);
-                    crate::geometry::uv_projection::exact_bounded_parameter_range(
-                        &positions,
-                        &sof.geometry,
-                    )
-                });
-            if !(u1 - u0).is_finite() || !(v1 - v0).is_finite() {
+            let Some(((u0, u1), (v0, v1))) = self.face_chart_window(face) else {
                 continue;
-            }
-            // A seam-only boundary un-projects to one station on a
-            // periodic axis, collapsing that window to zero width —
-            // but a face whose boundary lies entirely on the seam IS
-            // the full wrap (the 1-face sphere's meridian, a closed
-            // torus chart), so the exact window is the full period.
-            // "Zero width" is the trim classifier's boundary band: the
-            // seam's projections scatter by ulps (measured: a pip
-            // sphere's window 2.2e-15 wide, past an ε·period cutoff),
-            // and a window inside the band has no interior to sample.
-            let (period_u, period_v) =
-                crate::geometry::chart::ChartDescriptor::evaluation_periods_of(&sof.geometry);
-            //
-            // Wider than a period, the window is one period: loops'
-            // pcurves may lie on different branches (measured: a ball
-            // face of four loops spanning u in [-2.77, 4.87]), and the
-            // classifier reads a sample at every period image, so a
-            // wider window counts the overlap twice.
-            if let Some(p) = period_u
-                && ((u1 - u0).abs() < band || u1 - u0 > p)
-            {
-                u1 = u0 + p;
-            }
-            if let Some(p) = period_v
-                && ((v1 - v0).abs() < band || v1 - v0 > p)
-            {
-                v1 = v0 + p;
-            }
+            };
             let du = (u1 - u0) / grid as f64;
             let dv = (v1 - v0) / grid as f64;
             if du.abs() < f64::EPSILON || dv.abs() < f64::EPSILON {
@@ -384,47 +398,6 @@ impl BRep {
         }
         *unsampled += hit.iter().filter(|h| !**h).count();
         sampled
-    }
-
-    /// The winding number of `q` about the closed signed face set
-    /// `sides` (Gauss: the flux of (p − q) / |p − q|³ over it, over 4π):
-    /// about 1 inside the region the sides bound, 0 outside, on a 12 × 12
-    /// grid per face; `q` must lie off the faces.
-    pub fn winding_about(&self, sides: &[(FaceHandle, f64)], q: crate::geometry::Point3) -> f64 {
-        let mut flux = 0.0;
-        self.sample_sides(sides, 12, 1.0e-12, &mut 0, &mut |sign, p, n_da| {
-            let r = p - q;
-            let d = r.dot(&r).sqrt();
-            if d > 1e-12 {
-                flux += sign * r.dot(&n_da) / (d * d * d);
-            }
-        });
-        flux / (4.0 * std::f64::consts::PI)
-    }
-
-    /// The winding number of `q` about `region`'s boundary, every shell
-    /// of it read with its sides signed (+1 where the region lies behind
-    /// a face, −1 in front): about 1 inside the region, 0 outside it or
-    /// in a cavity of it. `q` must lie off the faces.
-    pub fn region_winding(
-        &self,
-        region: crate::topology::RegionHandle,
-        q: crate::geometry::Point3,
-    ) -> f64 {
-        let shells: std::collections::BTreeSet<_> =
-            self.region_shells(region).into_iter().collect();
-        let sides: Vec<(FaceHandle, f64)> = self
-            .faces
-            .iter()
-            .filter_map(
-                |(h, f)| match (shells.contains(&f.back), shells.contains(&f.front)) {
-                    (true, false) => Some((h, 1.0)),
-                    (false, true) => Some((h, -1.0)),
-                    _ => None,
-                },
-            )
-            .collect();
-        self.winding_about(&sides, q)
     }
 }
 

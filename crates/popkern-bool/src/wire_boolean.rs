@@ -195,12 +195,13 @@ fn wire_part(
         if on_boundary(&p) {
             return Ok(Lies::On);
         }
-        match crate::classify::point_in_solid_final(&p, solid, &boxes) {
-            Ok(PointClassification::Inside) => Ok(Lies::Inside),
-            Ok(PointClassification::Outside) => Ok(Lies::Outside),
-            Ok(PointClassification::OnBoundary) => Ok(Lies::On),
-            Err(e) => Err(declined(format!("classifying {p:?}: {e}"))),
-        }
+        let lies = crate::classify::point_in_solid_final(&p, solid, &boxes)
+            .or_decline(|reason| BoolError::MembershipUndecided { point: p, reason })?;
+        Ok(match lies {
+            PointClassification::Inside => Lies::Inside,
+            PointClassification::Outside => Lies::Outside,
+            PointClassification::OnBoundary => Lies::On,
+        })
     };
     let mut builder = BRepBuilder::new();
     // Output vertices standing for the wire's own vertices.

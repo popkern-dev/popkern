@@ -102,7 +102,11 @@ pub(crate) fn cellular_graph_merge(
         &intersection_result.aabbs_a,
         &intersection_result.aabbs_b,
         tolerance,
-    );
+    )
+    .map_err(|error| BoolDiagnostics {
+        error: Some(error),
+        ..BoolDiagnostics::default()
+    })?;
     // Multi-turn bands get a node where a record crosses their period
     // lattice above the seam (PK-919).
     let rotated = crate::intersect_band_lattice::split_records_at_band_lattice(

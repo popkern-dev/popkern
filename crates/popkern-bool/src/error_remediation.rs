@@ -247,6 +247,12 @@ impl BoolError {
                  other. Move one body slightly so they clearly overlap \
                  or clearly separate.",
             ),
+            BoolError::MembershipUndecided { .. } => Remediation::new(
+                RemediationAction::HealInput,
+                "It is unknown whether a point lies inside one of the bodies, \
+                 which happens when its faces do not close. Check and heal \
+                 the bodies.",
+            ),
             BoolError::VertexIdentityDefect { .. } => Remediation::new(
                 RemediationAction::RetryWithPerturbation,
                 "The result holds copies of one point or edge that could \

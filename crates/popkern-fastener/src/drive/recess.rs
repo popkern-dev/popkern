@@ -137,7 +137,12 @@ fn decline_buried(
         .chain([Point3::new(cx, cy, -0.99 * up)]);
     for p in top {
         let p = placement.apply_point(&p);
-        if point_in_solid_final(&p, body, &boxes).is_ok_and(|c| c == PointClassification::Inside) {
+        let lies = point_in_solid_final(&p, body, &boxes).or_decline(|reason| {
+            FastenerError::DrivePlacement {
+                detail: format!("whether the recess opens under material is undecided: {reason}"),
+            }
+        })?;
+        if lies == PointClassification::Inside {
             return Err(FastenerError::DrivePlacement {
                 detail: "the recess opens under material: start the axis on the surface, facing \
                          it within 45 degrees, with room above for the driver"

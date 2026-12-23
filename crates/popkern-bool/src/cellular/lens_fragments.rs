@@ -18,17 +18,14 @@
 use popkern_math::hash::FastHashMap;
 
 use crate::error::PointClassification;
-use popkern_core::geometry::Point3;
+use popkern_core::answer::Answer;
 
-use super::fragment_classify_one::ClassifyCtx;
+use super::fragment_classify_one::{ClassifyCtx, Reading as Verdict};
 use crate::merge::graph::{EdgeSource, FaceRef};
 use crate::merge::walk::Fragment;
 
-/// One fragment's verdict: sample, class, co-orientation.
-type Verdict = (Point3, PointClassification, Option<bool>);
-
-fn flipped(class: PointClassification) -> Option<PointClassification> {
-    match class {
+fn flipped(class: Answer<PointClassification>) -> Option<PointClassification> {
+    match class.known()? {
         PointClassification::Inside => Some(PointClassification::Outside),
         PointClassification::Outside => Some(PointClassification::Inside),
         _ => None,
@@ -152,7 +149,7 @@ pub(super) fn reclassify_lenses(
             continue;
         };
         if let Some(r) = results[i].as_mut()
-            && r.1 != side
+            && r.1 != Answer::Known(side)
         {
             if popkern_core::trace::trace_enabled("cellular") {
                 eprintln!(
@@ -162,7 +159,7 @@ pub(super) fn reclassify_lenses(
                     r.1
                 );
             }
-            r.1 = side;
+            r.1 = Answer::Known(side);
         }
     }
 }

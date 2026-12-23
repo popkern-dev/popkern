@@ -20,8 +20,11 @@
 //! front in the other, so it bounds both. Free shells of the outside (a
 //! sheet, wires, an acorn) lying in a bounded region join it.
 
+use super::EulerError;
 use crate::geometry::Point3;
-use crate::topology::{BRep, FaceHandle, Region, RegionHandle, RegionKind, ShellHandle};
+use crate::topology::{
+    BRep, EdgeHandle, FaceHandle, Region, RegionHandle, RegionKind, ShellHandle,
+};
 
 /// A bounded region read by its outer boundary.
 struct HostCell {
@@ -45,7 +48,50 @@ impl BRep {
     /// outside's shells are first separated into their pieces (sides
     /// connected through wedges); free shells then join the smallest
     /// region holding them. Returns the regions made.
-    pub fn fill_enclosed_cells(&mut self) -> Vec<RegionHandle> {
+    ///
+    /// # Errors
+    ///
+    /// [`EulerError::CellUndecided`] when it cannot be told whether a cell
+    /// holds a shell (every point of the shell read is on the cell); the body is unchanged.
+    pub fn fill_enclosed_cells(&mut self) -> Result<Vec<RegionHandle>, EulerError> {
+        let mut work = self.clone();
+        let made = work.sort_shells_into_cells()?;
+        *self = work;
+        Ok(made)
+    }
+
+    /// The smallest of `hosts` whose boundary winds round a shell, read at
+    /// `points` of it: cells touch and never cross, so the first point
+    /// clear of a cell's boundary speaks for the whole shell.
+    fn innermost_host<'a>(
+        &self,
+        hosts: impl Iterator<Item = &'a HostCell>,
+        points: &[Point3],
+    ) -> Result<Option<RegionHandle>, EulerError> {
+        let Some((&first, rest)) = points.split_first() else {
+            return Ok(None);
+        };
+        let mut best: Option<&HostCell> = None;
+        for cell in hosts {
+            let holds = rest
+                .iter()
+                .fold(self.winding_about(&cell.sides, first), |told, &q| {
+                    told.or_ask(|_| self.winding_about(&cell.sides, q))
+                })
+                .or_decline(|_| EulerError::CellUndecided {
+                    region: cell.region,
+                    at: first,
+                })?
+                > 0;
+            if holds && best.is_none_or(|b| cell.volume < b.volume) {
+                best = Some(cell);
+            }
+        }
+        Ok(best.map(|cell| cell.region))
+    }
+
+    /// [`BRep::fill_enclosed_cells`], in place.
+    fn sort_shells_into_cells(&mut self) -> Result<Vec<RegionHandle>, EulerError> {
         let outside = self.outside;
         let shells: Vec<ShellHandle> = self
             .shells
@@ -103,17 +149,20 @@ impl BRep {
         // them, never the cell on the far side of their own faces (a
         // cavity's material side and the void inside it share faces).
         for piece in pieces.iter().filter(|p| p.volume < 0.0) {
-            let Some(q) = self.piece_point(piece) else {
-                continue;
-            };
+            // The middle of two cavities touching along an edge is on the
+            // edge; a point of one of their faces is clear of it.
+            let inside = piece.sides.iter().map(|s| s.0);
+            let points: Vec<Point3> = self
+                .piece_point(piece)
+                .into_iter()
+                .chain(inside.filter_map(|f| self.face_interior_sample(f)))
+                .collect();
             let own: std::collections::BTreeSet<FaceHandle> =
                 piece.sides.iter().map(|s| s.0).collect();
-            let host = hosts
+            let others = hosts
                 .iter()
-                .filter(|cell| !cell.sides.iter().any(|s| own.contains(&s.0)))
-                .filter(|cell| self.winding_about(&cell.sides, q) > 0.5)
-                .min_by(|a, b| a.volume.total_cmp(&b.volume))
-                .map(|cell| cell.region);
+                .filter(|cell| !cell.sides.iter().any(|s| own.contains(&s.0)));
+            let host = self.innermost_host(others, &points)?;
             if let Some(region) = host {
                 self.shells[piece.shell].region = region;
             }
@@ -127,19 +176,13 @@ impl BRep {
             .filter(|&s| self.is_free_shell(s))
             .collect();
         for shell in free {
-            let Some(q) = self.free_shell_point(shell) else {
-                continue;
-            };
-            let host = hosts
-                .iter()
-                .filter(|cell| self.winding_about(&cell.sides, q) > 0.5)
-                .min_by(|a, b| a.volume.total_cmp(&b.volume))
-                .map(|cell| cell.region);
+            let points = self.free_shell_points(shell);
+            let host = self.innermost_host(hosts.iter(), &points)?;
             if let Some(region) = host {
                 self.shells[shell].region = region;
             }
         }
-        made
+        Ok(made)
     }
 
     /// Every bounded region with its outer shell's sides signed and the
@@ -169,38 +212,37 @@ impl BRep {
             .collect()
     }
 
-    /// A point of free shell `shell` off any other surface: an interior
-    /// sample of one of its faces, else a wire edge's midpoint, else its
-    /// acorn.
-    fn free_shell_point(&self, shell: ShellHandle) -> Option<Point3> {
-        if let Some(face) = self
+    /// Points of free shell `shell` to read its cell at: an interior
+    /// sample of each of its faces, else its wire edges' midpoints, else
+    /// its acorn.
+    fn free_shell_points(&self, shell: ShellHandle) -> Vec<Point3> {
+        let faces: Vec<Point3> = self
             .faces
             .iter()
-            .find(|(_, f)| f.back == shell)
-            .map(|(h, _)| h)
-        {
-            return self.face_interior_sample(face);
+            .filter(|(_, f)| f.back == shell)
+            .filter_map(|(h, _)| self.face_interior_sample(h))
+            .collect();
+        if !faces.is_empty() {
+            return faces;
         }
-        let data = self.shells.get(shell)?;
-        if let Some(&edge) = data.wire_edges.first() {
-            let (a, b) = self.edge_vertices(edge)?;
+        let Some(data) = self.shells.get(shell) else {
+            return Vec::new();
+        };
+        let at = |v| self.vertices.get(v).map(|v| v.position);
+        let middle = |&edge: &EdgeHandle| {
+            use crate::geometry::curve::CurveEval;
             if let Some(c) = self.edges.get(edge).and_then(|e| e.curve.as_ref()) {
-                use crate::geometry::curve::CurveEval;
                 return Some(c.geometry.point_at(0.5 * (c.t_start + c.t_end)));
             }
-            let (p, q) = (
-                self.vertices.get(a)?.position,
-                self.vertices.get(b)?.position,
-            );
-            return Some(Point3::new(
-                0.5 * (p.x + q.x),
-                0.5 * (p.y + q.y),
-                0.5 * (p.z + q.z),
-            ));
+            let (a, b) = self.edge_vertices(edge)?;
+            let (p, q) = (at(a)?, at(b)?);
+            Some(p + (q - p) * 0.5)
+        };
+        let wires: Vec<Point3> = data.wire_edges.iter().filter_map(middle).collect();
+        if !wires.is_empty() {
+            return wires;
         }
-        data.acorn
-            .and_then(|v| self.vertices.get(v))
-            .map(|v| v.position)
+        data.acorn.and_then(at).into_iter().collect()
     }
 
     /// A point inside the volume `piece` bounds: the mean of its faces'

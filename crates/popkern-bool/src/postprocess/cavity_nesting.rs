@@ -20,12 +20,13 @@
 //! pieces bounded by short arcs (a void of 0.66 read 0.50, its host of
 //! 19.9 read 10.8, the host's winding 0.5 inside).
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::topology::{BRep, FaceHandle, RegionHandle, RegionKind, ShellHandle};
 
 use crate::classify::point_in_solid_final;
-use crate::error::PointClassification;
+use crate::error::{BoolError, PointClassification};
 
 /// One solid region read by its outer shell.
 struct SolidCell {
@@ -37,7 +38,12 @@ struct SolidCell {
 
 /// Nest every solid region whose outer shell encloses negative volume in
 /// the smallest other solid holding its void. Returns how many moved.
-pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> usize {
+///
+/// # Errors
+///
+/// [`BoolError::MembershipUndecided`] where nothing says whether a solid
+/// holds the void.
+pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolError> {
     // A cell nests only in another solid: with one solid region there is
     // no host, and its volume (sampled over every face, each sample
     // classified against all its loops) is not read. Reading it anyway
@@ -50,11 +56,11 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> usize {
         .take(2)
         .count();
     if solids < 2 {
-        return 0;
+        return Ok(0);
     }
     let cells = solid_cells(brep);
     if !cells.iter().any(|c| c.volume < 0.0) {
-        return 0;
+        return Ok(0);
     }
     let boxes = crate::intersect::compute_face_aabbs(brep);
     let boxes_of = |faces: &[FaceHandle]| -> Vec<_> {
@@ -65,24 +71,27 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> usize {
             .collect()
     };
     let inside = |q: &Point3, faces: &[FaceHandle]| {
-        matches!(
-            point_in_solid_final(q, brep, &boxes_of(faces)),
-            Ok(PointClassification::Inside)
-        )
+        point_in_solid_final(q, brep, &boxes_of(faces)).map(|c| c == PointClassification::Inside)
     };
     let mut moves: Vec<(ShellHandle, RegionHandle, RegionHandle)> = Vec::new();
     for cell in cells.iter().filter(|c| c.volume < 0.0) {
         let Some(q) = void_point(brep, &cell.faces, &boxes_of(&cell.faces), &|q| {
-            inside(q, &cell.faces)
+            inside(q, &cell.faces) == Answer::Known(true)
         }) else {
             continue;
         };
-        let host = cells
+        let mut host: Option<&SolidCell> = None;
+        for h in cells
             .iter()
             .filter(|h| h.volume > 0.0 && h.region != cell.region)
             .filter(|h| !h.faces.iter().any(|f| cell.faces.contains(f)))
-            .filter(|h| inside(&q, &h.faces))
-            .min_by(|a, b| a.volume.total_cmp(&b.volume));
+        {
+            let holds = inside(&q, &h.faces)
+                .or_decline(|reason| BoolError::MembershipUndecided { point: q, reason })?;
+            if holds && host.is_none_or(|smallest| h.volume < smallest.volume) {
+                host = Some(h);
+            }
+        }
         if let Some(h) = host {
             moves.push((cell.shell, cell.region, h.region));
         }
@@ -91,7 +100,7 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> usize {
         brep.shells[shell].region = to;
         brep.regions.remove(from);
     }
-    moves.len()
+    Ok(moves.len())
 }
 
 /// Every solid region with its outer shell's faces and the signed volume
