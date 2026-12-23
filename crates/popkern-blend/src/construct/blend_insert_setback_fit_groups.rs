@@ -1,10 +1,13 @@
 //! The fit ladder's attempt groups and its deferred proofs (PK-620),
 //! split from `blend_insert_setback_fit_step` for the file budget.
 
+use popkern_core::attempt::Climb;
+use popkern_core::decision::DecisionLog;
 use popkern_core::topology::BRep;
 
 use super::super::{RungStep, SetbackRung};
-use super::{FitCandidate, HeldFit, SurgeryResult};
+use super::{FitCandidate, FitRun, HeldFit};
+use crate::construct::corner_ladders::FitRung;
 use crate::construct::setback_cap_fairness::CAP_FAIRNESS_BOUND;
 use crate::construct::setback_decline::{CapCommitError, SetbackCapStrategy};
 use crate::construct::setback_vertex_topology::{DeferredProof, prove_fit};
@@ -74,28 +77,29 @@ impl SetbackRung<'_> {
         candidates: &[FitCandidate],
         rival: Option<f64>,
         (held, defer): (Option<f64>, bool),
-    ) -> Vec<(BRep, SurgeryResult)> {
+    ) -> Vec<(FitRun, DecisionLog)> {
+        // Each attempt brings its decisions back with it, for the ladder
+        // to place where it takes the attempt up.
         let attempt = |&candidate: &FitCandidate| {
-            let mut model = self.commit_snapshot.clone();
-            let result = self.surgery(
-                &mut model,
-                self.fit_strategy(candidate, rival, (held, defer)),
-            );
-            (model, result)
+            popkern_core::decision::capture(|| {
+                let mut model = self.commit_snapshot.clone();
+                let result = self.surgery(
+                    &mut model,
+                    self.fit_strategy(candidate, rival, (held, defer)),
+                );
+                (model, result)
+            })
         };
         #[cfg(feature = "parallel")]
         if candidates.len() > 1 {
             use rayon::prelude::*;
             let overrides = crate::dispatch_overrides::ThreadOverrides::capture();
             // Called from outside the pool, the attempts run on pool
-            // workers: each carries the overrides, and brings back the
-            // decisions its commit's checks made.
-            return popkern_core::decision::extend_each(
-                candidates
-                    .par_iter()
-                    .map(|c| popkern_core::decision::capture(|| overrides.apply(|| attempt(c))))
-                    .collect(),
-            );
+            // workers: each carries the overrides.
+            return candidates
+                .par_iter()
+                .map(|c| overrides.apply(|| attempt(c)))
+                .collect();
         }
         candidates.iter().map(attempt).collect()
     }
@@ -136,6 +140,7 @@ impl SetbackRung<'_> {
         record: &mut SetbackFitDiagnostic,
         mut deferred: Vec<DeferredFit>,
         reasons: &mut Vec<String>,
+        climb: &mut Climb<FitRung>,
     ) -> RungStep {
         deferred.sort_by_key(|d| d.fit.attempt);
         let mut fairest: Vec<usize> = (0..deferred.len()).collect();
@@ -209,6 +214,7 @@ impl SetbackRung<'_> {
         match winner {
             Some(w) => {
                 let mut fit = deferred.swap_remove(w).fit;
+                climb.choose(fit.rung);
                 if let Some(model) = fit.brep.take() {
                     *brep = model;
                 }

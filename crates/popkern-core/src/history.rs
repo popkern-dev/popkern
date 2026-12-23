@@ -45,6 +45,7 @@ pub struct HistoryMap {
 ///
 /// [`finish`]: TrackingContext::finish
 /// [`enabled`]: TrackingContext::enabled
+#[derive(Debug, Clone)]
 pub struct TrackingContext {
     /// The operation being tracked.
     pub operation: OperationId,

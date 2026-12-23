@@ -1,20 +1,26 @@
-//! The setback rung's variational-fit step (PK-574): the fit modes a
-//! request admits, run in order (the two-mode ladder concurrently), each
+//! The setback rung's variational-fit step (PK-574): the fits a request
+//! admits (`FitRung`), climbed in order (the two-mode ladder concurrently), each
 //! attempt recorded. Split from `blend_insert_setback_rung` for the file
 //! budget; it shares that module's private rung state.
 
+use popkern_core::attempt::{AttemptsExhausted, Budget, Climb, Rung};
+use popkern_core::decision::{self, DecisionLog};
 use popkern_core::topology::{BRep, FaceHandle};
 
 use super::{RungStep, SetbackRung};
+use crate::construct::corner_ladders::FitRung;
 use crate::construct::setback_cap_fairness::{CAP_FAIRNESS_BOUND, cap_interior};
 use crate::construct::setback_decline::{SetbackDecline, SetbackStage};
 use crate::construct::setback_vertex_topology::{FitProof, SetbackTopologyOutcome};
 use crate::dispatch_overrides;
 use crate::types::{
-    ApexConstructionDiagnostic, BridgeBow, ContinuityLevel, CornerMethod, CornerSubPatchFamily,
-    CornerSubPatchProvenance, CornerSubPatchRole, SetbackFitAttempt, SetbackFitBorder,
-    SetbackFitDiagnostic, SetbackFitMode, SetbackFitOutcome,
+    ApexConstructionDiagnostic, CornerMethod, CornerSubPatchFamily, CornerSubPatchProvenance,
+    CornerSubPatchRole, SetbackFitAttempt, SetbackFitBorder, SetbackFitDiagnostic, SetbackFitMode,
+    SetbackFitOutcome,
 };
+
+/// One attempt's model and outcome.
+type FitRun = (BRep, SurgeryResult);
 
 /// One setback surgery's outcome.
 type SurgeryResult = Result<SetbackTopologyOutcome, SetbackDecline>;
@@ -24,71 +30,18 @@ mod groups;
 use groups::{DeferredFit, outranked};
 
 impl SetbackRung<'_> {
-    /// The fit modes the request admits: curvature-weighted under a G2
-    /// request, then tangent, then tangent with corner cells, then the
-    /// corner-patched fit (PK-619; the ladder runs it after every star
-    /// attempt).
-    pub(super) fn fit_modes(&self) -> &'static [SetbackFitMode] {
-        if self.requested_continuity == ContinuityLevel::G2 {
-            &[
-                SetbackFitMode::CurvatureWeighted,
-                SetbackFitMode::Tangent,
-                SetbackFitMode::TangentCornerCells,
-                SetbackFitMode::TangentCornerPatched,
-            ]
-        } else {
-            &[
-                SetbackFitMode::Tangent,
-                SetbackFitMode::TangentCornerCells,
-                SetbackFitMode::TangentCornerPatched,
-            ]
-        }
-    }
-
-    /// The ladder over `modes`: every star mode on the corners border,
-    /// then on the bridged border (PK-618), then the tangent modes on
-    /// the flat and then the round bowed-bridge borders (PK-619); then
-    /// the corner-patched fit on the bridged and bowed borders (PK-619
-    /// stage 3), less the attempts the record already holds. A later
-    /// attempt runs only while every earlier fit is past the fairness
-    /// bound, so a star cap fair on any border is never traded for the
-    /// patched cap's extra seams (measured: pyramid-4 h3 wide G2 served
-    /// the patched cap on the bridged border at 3.46 / r_min, before
-    /// the flat bow's star at 1.79). The corner-patched fit never served
-    /// on the corners border in the 160-row census, so it is not run
-    /// there.
-    pub(super) fn fit_ladder(
+    /// The fits of the request (`CornerOrders::fits`) in `modes` that the
+    /// record does not hold yet.
+    pub(super) fn fits_left(
         &self,
         record: &SetbackFitDiagnostic,
-        modes: &[SetbackFitMode],
+        modes: impl Fn(SetbackFitMode) -> bool,
     ) -> Vec<FitCandidate> {
-        const BORDERS: [SetbackFitBorder; 4] = [
-            SetbackFitBorder::Corners,
-            SetbackFitBorder::Bridged,
-            SetbackFitBorder::BowedBridges(BridgeBow::Flat),
-            SetbackFitBorder::BowedBridges(BridgeBow::Round),
-        ];
-        let patched = |mode: &SetbackFitMode| *mode == SetbackFitMode::TangentCornerPatched;
-        let star = BORDERS.into_iter().flat_map(|border| {
-            modes
-                .iter()
-                .filter(|m| !patched(m))
-                .map(move |&mode| FitCandidate { mode, border })
-        });
-        let corner_patched = BORDERS[1..].iter().flat_map(|&border| {
-            modes
-                .iter()
-                .filter(|m| patched(m))
-                .map(move |&mode| FitCandidate { mode, border })
-        });
-        star.chain(corner_patched)
-            // The bowed border runs the tangent fits only: no curvature-
-            // weighted fit served on it in the 160-row census.
-            .filter(|c| {
-                !(matches!(c.border, SetbackFitBorder::BowedBridges(_))
-                    && c.mode == SetbackFitMode::CurvatureWeighted)
-            })
-            .filter(|c| !c.ran(record))
+        self.orders
+            .fits
+            .iter()
+            .map(|&rung| FitCandidate::from(rung))
+            .filter(|c| modes(c.mode) && !c.ran(record))
             .collect()
     }
 
@@ -121,10 +74,11 @@ impl SetbackRung<'_> {
         ladder: &[FitCandidate],
         rival: Option<f64>,
         fan_bar: Option<f64>,
-    ) -> RungStep {
+        budget: &mut Budget,
+    ) -> Result<RungStep, AttemptsExhausted> {
         let mut reasons = Vec::new();
         // Each attempt's model and outcome, filled a group at a time.
-        let mut pending: Vec<Option<(BRep, SurgeryResult)>> = ladder.iter().map(|_| None).collect();
+        let mut pending: Vec<Option<(FitRun, DecisionLog)>> = ladder.iter().map(|_| None).collect();
         // The fairest served fit so far, held while later attempts run;
         // its model is held aside.
         let mut held: Option<HeldFit> = None;
@@ -132,10 +86,16 @@ impl SetbackRung<'_> {
         // end (PK-620, see `conclude_deferred`).
         let defer = !dispatch_overrides::cap_fairness_ladder_disabled();
         let mut deferred: Vec<DeferredFit> = Vec::new();
-        for (index, &candidate) in ladder.iter().enumerate() {
-            let FitCandidate { mode, .. } = candidate;
+        let mut climb = Climb::of(ladder.iter().map(|c| c.rung).collect());
+        while let Some(rung) = climb.next_rung() {
+            let Some(index) = ladder.iter().position(|c| c.rung == rung) else {
+                climb.skipped("not in the ladder");
+                continue;
+            };
+            let FitCandidate { mode, .. } = ladder[index];
             if pending[index].is_none() {
-                if candidate.ran(record) {
+                if ladder[index].ran(record) {
+                    climb.skipped("its border was tried already");
                     continue;
                 }
                 // A group's later attempts may already be on the record
@@ -156,9 +116,15 @@ impl SetbackRung<'_> {
                     pending[i] = Some(result);
                 }
             }
-            let Some((model, attempt)) = pending[index].take() else {
+            let Some(((model, attempt), log)) = pending[index].take() else {
+                climb.skipped("its group did not run it");
                 continue;
             };
+            decision::extend(log);
+            if let Err(spent) = budget.spend(FitRung::LADDER) {
+                climb.answered(spent);
+                return Err(spent);
+            }
             *brep = model;
             match attempt {
                 Ok(outcome) => {
@@ -166,6 +132,7 @@ impl SetbackRung<'_> {
                     let Some(serve) = outcome.fit.clone() else {
                         *brep = self.commit_snapshot.clone();
                         let reason = "fit surgery returned no fit record".to_string();
+                        climb.declined(reason.clone());
                         reasons.push(format!("{mode:?} fit ({border:?}): {reason}"));
                         record.attempts.push(SetbackFitAttempt {
                             mode,
@@ -178,6 +145,7 @@ impl SetbackRung<'_> {
                     if let Err(e) = brep.validate() {
                         *brep = self.commit_snapshot.clone();
                         let reason = format!("validation: {e}");
+                        climb.declined(e);
                         reasons.push(format!("{mode:?} fit ({border:?}): {reason}"));
                         record.attempts.push(SetbackFitAttempt {
                             mode,
@@ -223,6 +191,7 @@ impl SetbackRung<'_> {
                                         self.commit_snapshot.clone(),
                                     )),
                                     attempt: record.attempts.len() - 1,
+                                    rung,
                                     mode,
                                     border,
                                     cap_faces: outcome.cap_faces,
@@ -231,6 +200,7 @@ impl SetbackRung<'_> {
                                 },
                                 proof,
                             });
+                            climb.held();
                             continue;
                         }
                     };
@@ -243,6 +213,7 @@ impl SetbackRung<'_> {
                     let candidate = HeldFit {
                         brep: None,
                         attempt: record.attempts.len() - 1,
+                        rung,
                         mode,
                         border,
                         cap_faces: outcome.cap_faces,
@@ -275,12 +246,14 @@ impl SetbackRung<'_> {
                              the fan's {:.2}",
                             rival.unwrap_or(f64::INFINITY)
                         );
+                        climb.declined(reason.clone());
                         reasons.push(format!("{mode:?} fit ({border:?}): {reason}"));
                         if let Some(last) = record.attempts.last_mut() {
                             last.outcome = SetbackFitOutcome::Rejected { certified, reason };
                         }
                         continue;
                     }
+                    climb.held();
                     // The fairer of the held fit and this one; its model
                     // is left live in `brep`.
                     let best = match held.take() {
@@ -307,24 +280,33 @@ impl SetbackRung<'_> {
                         continue;
                     }
                     outranked(record, &deferred, &best);
-                    return self.serve_fit(record, best);
+                    climb.choose(best.rung);
+                    return Ok(self.serve_fit(record, best));
                 }
                 Err(d)
                     if d.stage == SetbackStage::Carve && d.border == SetbackFitBorder::Corners =>
                 {
                     // No construction on the corners carve can serve; the
                     // bridged border is a different carve.
+                    climb.declined(d.reason.clone());
                     if let Some(earlier) = held.take() {
-                        return self.serve_held(brep, record, earlier);
+                        climb.choose(earlier.rung);
+                        return Ok(self.serve_held(brep, record, earlier));
                     }
                     if !deferred.is_empty() {
-                        return self.conclude_deferred(brep, record, deferred, &mut reasons);
+                        return Ok(self.conclude_deferred(
+                            brep,
+                            record,
+                            deferred,
+                            &mut reasons,
+                            &mut climb,
+                        ));
                     }
                     if !ladder[index..]
                         .iter()
                         .any(|c| c.border != SetbackFitBorder::Corners)
                     {
-                        return RungStep::CarveDeclined(d.reason);
+                        return Ok(RungStep::CarveDeclined(d.reason));
                     }
                     reasons.push(format!("{mode:?} fit (Corners): {}", d.reason));
                     record.attempts.push(SetbackFitAttempt {
@@ -348,6 +330,7 @@ impl SetbackRung<'_> {
                             d.border, self.vertex, d.reason
                         );
                     }
+                    climb.declined(d.reason.clone());
                     reasons.push(format!("{mode:?} fit ({:?}): {}", d.border, d.reason));
                     record.attempts.push(SetbackFitAttempt {
                         mode,
@@ -366,12 +349,13 @@ impl SetbackRung<'_> {
         }
         // Every later attempt declined: the held (unfair) fit serves.
         if let Some(earlier) = held {
-            return self.serve_held(brep, record, earlier);
+            climb.choose(earlier.rung);
+            return Ok(self.serve_held(brep, record, earlier));
         }
         if !deferred.is_empty() {
-            return self.conclude_deferred(brep, record, deferred, &mut reasons);
+            return Ok(self.conclude_deferred(brep, record, deferred, &mut reasons, &mut climb));
         }
-        RungStep::Declined(reasons.join("; "))
+        Ok(RungStep::Declined(reasons.join("; ")))
     }
 
     /// Serve a held fit, restoring its model.
@@ -419,7 +403,7 @@ impl SetbackRung<'_> {
             })
             .collect();
         let diagnostics = vec![ApexConstructionDiagnostic::SetbackFit(record.clone())];
-        RungStep::Decided(Ok((infos, None, diagnostics)))
+        RungStep::Served((infos, None, diagnostics))
     }
 }
 
@@ -429,6 +413,7 @@ impl SetbackRung<'_> {
 struct HeldFit {
     brep: Option<BRep>,
     attempt: usize,
+    rung: FitRung,
     mode: SetbackFitMode,
     border: SetbackFitBorder,
     cap_faces: Vec<FaceHandle>,
@@ -455,8 +440,16 @@ fn reject_fairer(record: &mut SetbackFitDiagnostic, loser: &HeldFit, winner: &He
 /// One attempt of the fit ladder: a mode on a border.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct FitCandidate {
+    pub rung: FitRung,
     pub mode: SetbackFitMode,
     pub border: SetbackFitBorder,
+}
+
+impl From<FitRung> for FitCandidate {
+    fn from(rung: FitRung) -> Self {
+        let (mode, border) = rung.mode_and_border();
+        Self { rung, mode, border }
+    }
 }
 
 impl FitCandidate {

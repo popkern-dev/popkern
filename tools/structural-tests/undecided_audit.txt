@@ -87,7 +87,7 @@ popkern-blend/src/construct/bevel_growth_events.rs degenerate bail 1 fillets
 popkern-blend/src/construct/bevel_growth_events.rs expand number_default 2 fillets
 popkern-blend/src/construct/blend_geometry_apply.rs apply_blend_geometry class_default 1 fillets
 popkern-blend/src/construct/blend_insert_setback_fit_step.rs fit number_default 1 fillets
-popkern-blend/src/construct/blend_insert_setback_rung.rs kp20 number_default 1 fillets
+popkern-blend/src/construct/blend_insert_setback_fan.rs fairer_fit number_default 1 fillets
 popkern-blend/src/construct/blend_seam_corner_march_authoring.rs chord_params number_default 1 fillets
 popkern-blend/src/construct/blend_seam_corner_reflex_wall_end.rs same_branch number_default 1 fillets
 popkern-blend/src/construct/boundary_ring.rs carve_ring nearer 1 harmless a cap boundary or spoke runs between two different corners, so its ends lie apart

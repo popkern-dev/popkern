@@ -67,6 +67,13 @@ pub enum BlendDeclineKind {
     },
     /// Cancelled by the caller.
     Cancelled,
+    /// The operation stopped after its limit of attempts.
+    AttemptsExhausted {
+        /// The ladder being climbed.
+        ladder: String,
+        /// The limit reached.
+        limit: usize,
+    },
 }
 
 /// One failed edge of a partial blend failure.
@@ -373,6 +380,10 @@ impl BlendDeclined {
                     .collect(),
             },
             BlendError::Cancelled => BlendDeclineKind::Cancelled,
+            BlendError::AttemptsExhausted(spent) => BlendDeclineKind::AttemptsExhausted {
+                ladder: spent.ladder.to_string(),
+                limit: spent.limit,
+            },
         };
         BlendDeclined {
             message: corner_cap_message(error).unwrap_or_else(|| error.to_string()),

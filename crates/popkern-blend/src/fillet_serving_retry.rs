@@ -4,316 +4,295 @@
 //! See [`fillet_edges_internal`] for the contract; the pipeline body
 //! itself is [`crate::fillet_pipeline::fillet_edges_attempt`].
 
+use std::collections::BTreeSet;
+
+use popkern_core::attempt::Climb;
 use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::BRep;
+use popkern_core::topology::{BRep, VertexHandle};
 
 use crate::error::BlendError;
 use crate::fillet_pipeline::fillet_edges_attempt;
-use crate::types::{BlendResult, FilletOptions, FilletSpec};
+use crate::types::{BlendResult, FilletOptions, FilletSpec, ServingSelfIntersectionRetry};
 use crate::{cancellation, progress};
 
 #[path = "fillet_serving_retry_probes.rs"]
 mod probes;
+#[path = "fillet_serving_score.rs"]
+mod score;
 use probes::{
     served_direct_apex_creases, served_direct_apex_self_intersections,
     served_direct_apex_unbounded_trims, serving_shape_declined_corners,
 };
+use score::serve_score;
+
+popkern_core::ladder! {
+    /// Which corners the direct apex may claim. The better body serves,
+    /// so neither pass is weaker by its place.
+    enum FilletRung: "whole fillet", equal {
+        /// Every corner promotion gives it.
+        Promoted => "direct apex where promoted",
+        /// Not the corners it served badly.
+        Excluded => "direct apex excluded at the corners it served badly",
+    }
+}
 
 /// Entry for [`fillet_edges`] + cancellable/progress variants: one
-/// pipeline attempt, then the PK-250 serving-boundary check — each
+/// pipeline attempt, then the PK-250 serving-boundary check: each
 /// served direct-apex corner region must be free of face-face
 /// self-intersection (measured AFTER every tail pass; a mid-pipeline
 /// check is premature by the PK-165/PK-220 lessons and flipped 20
-/// clean serving fixtures when tried) — and, since PK-260, no corner
+/// clean serving fixtures when tried), and, since PK-260, no corner
 /// may carry a recorded serving-shape decline (the mid-pipeline
 /// fallback serves a degraded vertex-blend body built on
 /// direct-apex-convention anchors). Either trigger forces ONE re-run
 /// with the affected vertices excluded from direct-apex promotion so
 /// the vertex-blend dispatch serves those corners from clean vertex-blend
 /// anchors; the retry is recorded on the repair report. A failing
-/// retry keeps the first result — never serve worse than the
-/// measured first pass. Default ON since the PK-245 arming campaign
-/// (per-fixture triage of the pre-existing debt, 2026-08-07).
+/// retry keeps the first result: never serve worse than the
+/// measured first pass. A first pass the served-body gate declined gets
+/// the same re-run (PK-533): the gate fires inside the attempt, so without
+/// it the decline pre-empted the very re-run that serves those corners
+/// clean. A cancelled re-run is a cancel.
+///
+/// Each pass names its result in a tracking context of its own, and only
+/// the served one's reaches the caller's.
 fn fillet_edges_serving(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
     tolerance: Tolerance,
-    mut tracking: Option<&mut TrackingContext>,
+    tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
     mut reporter: Option<&mut dyn progress::ProgressReporter>,
 ) -> Result<BlendResult, BlendError> {
-    let mut gated = Vec::new();
-    let first = fillet_edges_attempt(
-        brep,
-        specs,
-        options,
-        tolerance,
-        &mut tracking,
-        cancel,
-        &mut reporter,
-        &std::collections::BTreeSet::new(),
-        &mut gated,
-    );
-    let mut first = match first {
-        Ok(first) => first,
-        // PK-533: a first pass the served-body gate declined still
-        // gets the exclusion re-run for its direct-apex corners. The
-        // gate fires inside the attempt, so without this the decline
-        // pre-empted the very re-run that serves those corners clean.
-        Err(error) if options.serving_self_intersection_retry && !gated.is_empty() => {
-            return retry_gated_decline(
-                brep,
-                specs,
-                options,
-                tolerance,
-                &mut tracking,
-                cancel,
-                &mut reporter,
-                error,
-                gated,
-            );
-        }
-        Err(error) => return Err(error),
+    let untouched = tracking.as_deref().cloned();
+    let mut pass = |excluded: &BTreeSet<VertexHandle>, gated: &mut Vec<_>| {
+        let mut names = untouched.clone();
+        let result = fillet_edges_attempt(
+            brep,
+            specs,
+            options,
+            tolerance,
+            &mut names.as_mut(),
+            cancel,
+            &mut reporter,
+            excluded,
+            gated,
+        );
+        result.map(|result| Pass { result, names })
     };
-    if !options.serving_self_intersection_retry {
-        return Ok(first);
-    }
-    let offending = served_direct_apex_self_intersections(&first);
-    // PK-260: serving-shape declines trigger the same exclusion
-    // re-run. The mid-pipeline fallback runs the vertex-blend builder on
-    // direct-apex-convention anchors and serves a degraded body
-    // (measured 8.5e-2 edge/surface deviations on the oblique
-    // base-corner class); excluding the corner BEFORE anchor splitting
-    // re-places perp-walk anchors and the vertex-blend dispatch serves clean.
-    let mut declined = serving_shape_declined_corners(&first);
-    declined.extend(served_direct_apex_unbounded_trims(&first));
-    declined.extend(served_direct_apex_creases(&first));
-    if offending.is_empty() && declined.is_empty() {
-        return Ok(first);
-    }
-    // PK-251's in-place footprint repair used to run here. Retired
-    // (PK-823): across 82 cube and pyramid corners it cleared its own
-    // region on 12, and on every one the recheck refused the repaired
-    // body and this exclusion re-run served the corner anyway — its up to
-    // 64 rounds of pair intersection were always discarded.
-    let excluded: std::collections::BTreeSet<popkern_core::topology::VertexHandle> = offending
-        .iter()
-        .map(|(vertex, _)| *vertex)
-        .chain(declined.iter().map(|(vertex, _)| *vertex))
-        .collect();
-    match fillet_edges_attempt(
-        brep,
-        specs,
-        options,
-        tolerance,
-        &mut tracking,
-        cancel,
-        &mut reporter,
-        &excluded,
-        &mut Vec::new(),
-    ) {
-        Ok(mut retried) => {
-            // PK-258 keep-better: adopt the retried body only when it is
-            // the better SERVE. Crossing-freedom is the hard floor (a
-            // self-intersecting body cannot pass the PK-165 serving
-            // gate, so no quality number buys it back — measured: the
-            // recordless modify fixture shipped a 9v3x7v5 crossing when
-            // bars outranked validity); served cap-outer quality decides
-            // between validity-EQUAL candidates, where the blind
-            // pre-contract adoption traded a g1 0.755 vertex-blend fan for a
-            // served direct cap without ever measuring either. Ties
-            // adopt the retry. An unmeasurable candidate (no served
-            // corner faces) fails the bars and ranks worst on quality —
-            // quality claims need evidence.
-            // A serving-shape decline counts against the candidate's
-            // validity floor exactly like a crossing: the declined
-            // corner's construction failed its postconditions and the
-            // mid-pipeline fallback body is degraded.
-            let first_score = serve_score(
-                &first,
-                &excluded,
-                !offending.is_empty() || !declined.is_empty(),
-            );
-            let retried_offending = served_direct_apex_self_intersections(&retried);
-            let mut retried_declined = serving_shape_declined_corners(&retried);
-            retried_declined.extend(served_direct_apex_unbounded_trims(&retried));
-            let retried_score = serve_score(
-                &retried,
-                &excluded,
-                !retried_offending.is_empty() || !retried_declined.is_empty(),
-            );
-            let adopt_retry = retried_score >= first_score;
-            let decision_detail = format!(
-                "; keep-better: first (bars={}, crossing_free={}, g0={:.3e}, g1={:.3e}) vs \
-                 retry (bars={}, crossing_free={}, g0={:.3e}, g1={:.3e}) -> {}",
-                first_score.meets_bars,
-                first_score.crossing_free,
-                first_score.worst_g0,
-                first_score.worst_g1,
-                retried_score.meets_bars,
-                retried_score.crossing_free,
-                retried_score.worst_g0,
-                retried_score.worst_g1,
-                if adopt_retry { "retry" } else { "first" }
-            );
-            let retries: Vec<crate::types::ServingSelfIntersectionRetry> = offending
-                .into_iter()
-                .chain(declined)
-                .map(
-                    |(vertex, detail)| crate::types::ServingSelfIntersectionRetry {
-                        vertex,
-                        detail: format!("{detail}{decision_detail}"),
-                    },
-                )
-                .collect();
-            if !adopt_retry {
-                first.repair_report.serving_self_intersection_retries = retries;
-                return Ok(first);
+    let mut first: Option<Result<FirstPass, (BlendError, Corners)>> = None;
+    let mut climb = Climb::new(&FilletRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            FilletRung::Promoted => {
+                let mut gated = Vec::new();
+                match pass(&BTreeSet::new(), &mut gated) {
+                    Ok(served) => {
+                        let offence = if options.serving_self_intersection_retry {
+                            Offence::of(&served.result)
+                        } else {
+                            Offence::default()
+                        };
+                        if offence.is_none() {
+                            climb.served();
+                            return Ok(served.into_result(tracking));
+                        }
+                        climb.held();
+                        first = Some(Ok(FirstPass { served, offence }));
+                    }
+                    Err(error)
+                        if options.serving_self_intersection_retry
+                            && !gated.is_empty()
+                            && !matches!(error, BlendError::Cancelled) =>
+                    {
+                        climb.declined(error.to_string());
+                        first = Some(Err((error, gated)));
+                    }
+                    Err(error) => return climb.settle(Err(error)),
+                }
             }
-            retried.repair_report.serving_self_intersection_retries = retries;
-            Ok(retried)
-        }
-        Err(_) => Ok(first),
-    }
-}
-
-/// The exclusion re-run for a first pass the served-body gate
-/// declined (PK-533). The first pass has no serve to keep, so the
-/// re-run is adopted whenever it passes every gate itself, with each
-/// excluded corner recorded on the report under the gate's reason.
-/// Otherwise the first pass's typed decline stands.
-#[allow(clippy::too_many_arguments)]
-fn retry_gated_decline(
-    brep: &BRep,
-    specs: &[FilletSpec],
-    options: &FilletOptions,
-    tolerance: Tolerance,
-    tracking: &mut Option<&mut TrackingContext>,
-    cancel: Option<&cancellation::CancellationToken>,
-    reporter: &mut Option<&mut dyn progress::ProgressReporter>,
-    first_decline: BlendError,
-    gated: Vec<(popkern_core::topology::VertexHandle, String)>,
-) -> Result<BlendResult, BlendError> {
-    let excluded = gated.iter().map(|(vertex, _)| *vertex).collect();
-    match fillet_edges_attempt(
-        brep,
-        specs,
-        options,
-        tolerance,
-        tracking,
-        cancel,
-        reporter,
-        &excluded,
-        &mut Vec::new(),
-    ) {
-        Ok(mut retried) => {
-            retried.repair_report.serving_self_intersection_retries = gated
-                .into_iter()
-                .map(
-                    |(vertex, detail)| crate::types::ServingSelfIntersectionRetry {
-                        vertex,
-                        detail: format!("{detail}; exclusion retry served"),
-                    },
-                )
-                .collect();
-            Ok(retried)
-        }
-        Err(_) => Err(first_decline),
-    }
-}
-
-/// Keep-better ranking for a served candidate over the retried corner
-/// set: crossing-freedom first (the hard serving-validity floor),
-/// commercial cap-outer bars second, then measured quality. Ordered
-/// so `>=` means "at least as good".
-#[derive(Clone, Copy)]
-struct ServeScore {
-    meets_bars: bool,
-    crossing_free: bool,
-    worst_g0: f64,
-    worst_g1: f64,
-}
-
-impl ServeScore {
-    const MAX_CAP_OUTER_G0: f64 = 5.0e-3;
-    const MAX_CAP_OUTER_G1: f64 = 5.0e-2;
-}
-
-impl PartialEq for ServeScore {
-    fn eq(&self, other: &Self) -> bool {
-        self.partial_cmp(other) == Some(std::cmp::Ordering::Equal)
-    }
-}
-
-impl PartialOrd for ServeScore {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        (
-            self.crossing_free,
-            self.meets_bars,
-            std::cmp::Reverse(ordered_float(self.worst_g1)),
-            std::cmp::Reverse(ordered_float(self.worst_g0)),
-        )
-            .partial_cmp(&(
-                other.crossing_free,
-                other.meets_bars,
-                std::cmp::Reverse(ordered_float(other.worst_g1)),
-                std::cmp::Reverse(ordered_float(other.worst_g0)),
-            ))
-    }
-}
-
-fn ordered_float(value: f64) -> u64 {
-    // Non-negative continuity measures order correctly through their
-    // IEEE bit patterns; NaN (unmeasured) ranks worst of all.
-    if value.is_nan() {
-        u64::MAX
-    } else {
-        value.to_bits()
-    }
-}
-
-/// Measure a candidate's serve over the retried corner set: worst
-/// served cap-outer continuity across the corners' recorded cap faces
-/// (direct AND vertex-blend routes record them), plus crossing state. A
-/// corner with no measurable seam contributes NaN, which fails the
-/// bars and ranks worst — quality claims need evidence.
-fn serve_score(
-    result: &BlendResult,
-    corners: &std::collections::BTreeSet<popkern_core::topology::VertexHandle>,
-    has_crossings: bool,
-) -> ServeScore {
-    let mut worst_g0 = 0.0f64;
-    let mut worst_g1 = 0.0f64;
-    for route in result
-        .repair_report
-        .apex_routes
-        .iter()
-        .filter(|route| corners.contains(&route.vertex))
-    {
-        match crate::construct::cap_outer_acceptance::worst_cap_support_continuity(
-            &result.brep,
-            &route.built_faces,
-        ) {
-            Some((g0, g1)) => {
-                worst_g0 = worst_g0.max(g0);
-                worst_g1 = worst_g1.max(g1);
-            }
-            None => {
-                worst_g0 = f64::NAN;
-                worst_g1 = f64::NAN;
-                break;
+            FilletRung::Excluded => {
+                let excluded = match &first {
+                    Some(Ok(first)) => first.offence.vertices(),
+                    Some(Err((_, gated))) => gated.iter().map(|(vertex, _)| *vertex).collect(),
+                    None => BTreeSet::new(),
+                };
+                // PK-251's in-place footprint repair used to run here. Retired
+                // (PK-823): across 82 cube and pyramid corners it cleared its own
+                // region on 12, and on every one the recheck refused the repaired
+                // body and this exclusion re-run served the corner anyway: its up
+                // to 64 rounds of pair intersection were always discarded.
+                let mut retried = match pass(&excluded, &mut Vec::new()) {
+                    Ok(retried) => retried,
+                    Err(BlendError::Cancelled) => {
+                        return climb.settle(Err(BlendError::Cancelled));
+                    }
+                    Err(error) => {
+                        climb.declined(error.to_string());
+                        continue;
+                    }
+                };
+                match first.take() {
+                    Some(Ok(mut first)) => {
+                        climb.held();
+                        let (keep_retry, records) =
+                            first.offence.judge(&first.served.result, &retried.result);
+                        let (rung, kept) = if keep_retry {
+                            (FilletRung::Excluded, &mut retried)
+                        } else {
+                            (FilletRung::Promoted, &mut first.served)
+                        };
+                        climb.choose(rung);
+                        kept.result.repair_report.serving_self_intersection_retries = records;
+                        let kept = if keep_retry { retried } else { first.served };
+                        return Ok(kept.into_result(tracking));
+                    }
+                    Some(Err((_, gated))) => {
+                        climb.served();
+                        retried
+                            .result
+                            .repair_report
+                            .serving_self_intersection_retries =
+                            retry_records(gated, "; exclusion retry served");
+                        return Ok(retried.into_result(tracking));
+                    }
+                    None => {
+                        climb.served();
+                        return Ok(retried.into_result(tracking));
+                    }
+                }
             }
         }
     }
-    ServeScore {
-        meets_bars: worst_g0 <= ServeScore::MAX_CAP_OUTER_G0
-            && worst_g1 <= ServeScore::MAX_CAP_OUTER_G1,
-        crossing_free: !has_crossings,
-        worst_g0,
-        worst_g1,
+    // The re-run did not serve: the first pass stands, whatever it was.
+    match first {
+        Some(Ok(first)) => {
+            climb.choose(FilletRung::Promoted);
+            Ok(first.served.into_result(tracking))
+        }
+        Some(Err((declined, _))) => Err(declined),
+        None => Err(climb.exhausted().into()),
     }
+}
+
+/// Corners and what was measured at each.
+type Corners = Vec<(VertexHandle, String)>;
+
+/// One pass's body and the names it minted.
+struct Pass {
+    result: BlendResult,
+    names: Option<TrackingContext>,
+}
+
+impl Pass {
+    /// The body, its names handed to the caller's context.
+    fn into_result(self, tracking: Option<&mut TrackingContext>) -> BlendResult {
+        if let (Some(tracking), Some(names)) = (tracking, self.names) {
+            *tracking = names;
+        }
+        self.result
+    }
+}
+
+/// A first pass that built a body with badly served corners.
+struct FirstPass {
+    served: Pass,
+    offence: Offence,
+}
+
+/// The corners a pass's direct apex served badly.
+#[derive(Default)]
+struct Offence {
+    /// Its faces cross each other there.
+    crossing: Corners,
+    /// PK-260: the corner's own shape declined. The mid-pipeline fallback
+    /// runs the vertex-blend builder on direct-apex-convention anchors and
+    /// serves a degraded body (measured 8.5e-2 edge/surface deviations on
+    /// the oblique base-corner class); excluding the corner BEFORE anchor
+    /// splitting re-places perp-walk anchors and the vertex-blend dispatch
+    /// serves clean.
+    declined: Corners,
+}
+
+impl Offence {
+    fn of(result: &BlendResult) -> Self {
+        let crossing = served_direct_apex_self_intersections(result);
+        let mut declined = serving_shape_declined_corners(result);
+        declined.extend(served_direct_apex_unbounded_trims(result));
+        declined.extend(served_direct_apex_creases(result));
+        Self { crossing, declined }
+    }
+
+    fn is_none(&self) -> bool {
+        self.crossing.is_empty() && self.declined.is_empty()
+    }
+
+    fn vertices(&self) -> BTreeSet<VertexHandle> {
+        let corners = self.crossing.iter().chain(&self.declined);
+        corners.map(|(vertex, _)| *vertex).collect()
+    }
+
+    /// Whether the re-run is the better serve (PK-258), and the record of
+    /// it at each corner.
+    ///
+    /// Crossing-freedom is the hard floor (a self-intersecting body cannot
+    /// pass the PK-165 serving gate, so no quality number buys it back;
+    /// measured: the recordless modify fixture shipped a 9v3x7v5 crossing
+    /// when bars outranked validity); served cap-outer quality decides
+    /// between validity-EQUAL candidates, where the blind pre-contract
+    /// adoption traded a g1 0.755 vertex-blend fan for a served direct cap
+    /// without ever measuring either. Ties adopt the retry. An
+    /// unmeasurable candidate (no served corner faces) fails the bars and
+    /// ranks worst on quality: quality claims need evidence. A
+    /// serving-shape decline counts against the validity floor exactly
+    /// like a crossing: the declined corner's construction failed its
+    /// postconditions and the mid-pipeline fallback body is degraded.
+    fn judge(
+        &mut self,
+        first: &BlendResult,
+        retried: &BlendResult,
+    ) -> (bool, Vec<ServingSelfIntersectionRetry>) {
+        let excluded = self.vertices();
+        let first_score = serve_score(first, &excluded, true);
+        let offending = served_direct_apex_self_intersections(retried);
+        let mut declined = serving_shape_declined_corners(retried);
+        declined.extend(served_direct_apex_unbounded_trims(retried));
+        let retried_score = serve_score(
+            retried,
+            &excluded,
+            !offending.is_empty() || !declined.is_empty(),
+        );
+        let adopt_retry = retried_score >= first_score;
+        let verdict = format!(
+            "; keep-better: first (bars={}, crossing_free={}, g0={:.3e}, g1={:.3e}) vs \
+             retry (bars={}, crossing_free={}, g0={:.3e}, g1={:.3e}) -> {}",
+            first_score.meets_bars,
+            first_score.crossing_free,
+            first_score.worst_g0,
+            first_score.worst_g1,
+            retried_score.meets_bars,
+            retried_score.crossing_free,
+            retried_score.worst_g0,
+            retried_score.worst_g1,
+            if adopt_retry { "retry" } else { "first" }
+        );
+        let mut corners = std::mem::take(&mut self.crossing);
+        corners.append(&mut self.declined);
+        (adopt_retry, retry_records(corners, &verdict))
+    }
+}
+
+/// The report's record of a re-run, one per corner it was for.
+fn retry_records(corners: Corners, verdict: &str) -> Vec<ServingSelfIntersectionRetry> {
+    corners
+        .into_iter()
+        .map(|(vertex, detail)| ServingSelfIntersectionRetry {
+            vertex,
+            detail: format!("{detail}{verdict}"),
+        })
+        .collect()
 }
 
 /// [`fillet_edges_serving`] plus the result's setback-corner
@@ -407,38 +386,5 @@ pub(crate) fn edge_ends(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::ServeScore;
-
-    fn score(crossing_free: bool, worst_g0: f64, worst_g1: f64) -> ServeScore {
-        ServeScore {
-            meets_bars: worst_g0 <= ServeScore::MAX_CAP_OUTER_G0
-                && worst_g1 <= ServeScore::MAX_CAP_OUTER_G1,
-            crossing_free,
-            worst_g0,
-            worst_g1,
-        }
-    }
-
-    /// PK-258 keep-better ranking: crossing-freedom is the hard
-    /// serving-validity floor, commercial bars second, measured
-    /// quality third, and unmeasured (NaN) ranks worst of all.
-    #[test]
-    fn keep_better_ranking_orders_validity_then_bars_then_quality() {
-        // A crossing-free serve beats a crossing-flagged one no matter
-        // the quality gap (the flagged body cannot pass the serving
-        // gate) — the 0.755 vertex-blend fan vs 1e-4 flagged direct case.
-        assert!(score(true, 1.0e-2, 0.755) > score(false, 1.0e-8, 1.0e-4));
-        // Between validity-equal candidates the commercial bars, then
-        // the measured quality, decide — the quality-blind adoption
-        // this contract replaces.
-        assert!(score(true, 1.0e-6, 1.0e-4) > score(true, 1.0e-2, 0.755));
-        assert!(score(false, 1.0e-6, 1.0e-4) > score(false, 1.0e-6, 2.0e-4));
-        // Unmeasured quality (no served corner faces) ranks worst
-        // among validity-equal candidates: quality claims need
-        // evidence.
-        assert!(score(true, 1.0e-2, 0.755) > score(true, f64::NAN, f64::NAN));
-        // Ties adopt the retry via `>=`.
-        assert!(score(true, 1.0e-6, 1.0e-4) >= score(true, 1.0e-6, 1.0e-4));
-    }
-}
+#[path = "fillet_serving_retry_tests.rs"]
+mod tests;

@@ -223,6 +223,12 @@ impl BlendError {
                      running `precheck_fillet()` before the next attempt."
                 ),
             ),
+            BlendError::AttemptsExhausted(_) => Remediation::new(
+                RemediationAction::UseAlternativeMode,
+                "The fillet gave up after its limit of attempts. Fillet \
+                 fewer of the corner's edges at once, or name one corner \
+                 construction instead of the automatic order.",
+            ),
             BlendError::Cancelled => Remediation::new(
                 RemediationAction::NoAction,
                 "The operation was cancelled by the caller via a \

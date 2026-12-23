@@ -40,11 +40,3 @@ pub fn disable_setback_topology_commit() {
     crate::construct::setback_vertex_topology::SETBACK_TOPOLOGY_COMMIT_SET
         .store(true, std::sync::atomic::Ordering::Relaxed);
 }
-
-/// Read the last WIP checkpoint report (integration tests).
-pub fn take_setback_topology_checkpoint() -> Option<String> {
-    crate::construct::setback_vertex_topology::SETBACK_TOPOLOGY_LAST
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .take()
-}

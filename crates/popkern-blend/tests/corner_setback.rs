@@ -5,8 +5,9 @@
 use std::collections::BTreeSet;
 
 use popkern_blend::{
-    BlendError, BlendFailure, BlendResult, ContinuityLevel, CornerSetback, FilletOptions,
-    FilletRadius, FilletSpec, VertexMode, fillet_edges,
+    BlendError, BlendFailure, BlendResult, ContinuityLevel, CornerCapPreference,
+    CornerConstruction, CornerSetback, FilletOptions, FilletRadius, FilletSpec, VertexMode,
+    fillet_edges,
 };
 use popkern_core::geometry::{Point3, SurfaceGeometry};
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
@@ -34,6 +35,13 @@ fn apex() -> (BRep, VertexHandle, Vec<EdgeHandle>) {
 }
 
 fn fillet(setback: CornerSetback) -> Result<BlendResult, BlendError> {
+    fillet_with(setback, CornerCapPreference::default())
+}
+
+fn fillet_with(
+    setback: CornerSetback,
+    corner_cap: CornerCapPreference,
+) -> Result<BlendResult, BlendError> {
     let (body, _, edges) = apex();
     let specs: Vec<FilletSpec> = edges
         .iter()
@@ -46,6 +54,7 @@ fn fillet(setback: CornerSetback) -> Result<BlendResult, BlendError> {
     let options = FilletOptions {
         continuity: ContinuityLevel::G1,
         corner_setback: setback,
+        corner_cap,
         ..Default::default()
     };
     fillet_edges(&body, &specs, &options, None)
@@ -243,4 +252,29 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
     let (_, requested, _, maximum) = out_of_range(&result).expect("overlapping setbacks refused");
     assert_eq!(requested, 0.6);
     assert!((maximum - 0.4).abs() < 1e-6, "room {maximum}");
+}
+
+/// A preference for setback caps leaves a user's stations to the fitted
+/// caps, the only ones that honour them; asked for strictly it says so.
+#[test]
+fn a_setback_cap_preference_still_honours_the_stations() {
+    let (_, _, minimum, _) = out_of_range(&fillet(CornerSetback::uniform(1e-3)))
+        .expect("a 1e-3 setback lies before the rail crossings");
+    let ask = |strict| {
+        fillet_with(
+            CornerSetback::uniform(1.5 * minimum),
+            CornerCapPreference {
+                construction: CornerConstruction::Setback,
+                strict,
+            },
+        )
+    };
+    let served = ask(false).expect("the fitted caps honour the stations");
+    assert!(served.brep.validate_all().is_empty());
+    assert!(!served.corner_patches.is_empty());
+    let Err(BlendError::PartialFailure { failures, .. }) = ask(true) else {
+        panic!("no strict setback cap honours a station");
+    };
+    let said = format!("{failures:?}");
+    assert!(said.contains("keep a user setback"), "{said}");
 }

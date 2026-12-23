@@ -1,5 +1,6 @@
 //! Vertex blend face insertion into BRep topology.
 
+use popkern_core::attempt::{Budget, Climb, Rung};
 use popkern_core::geometry::surface::SurfaceOnFace;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
@@ -10,8 +11,9 @@ use crate::construct::EdgeGeometry;
 use crate::construct::blend_topo::{
     build_fillet_surface_list, collect_faces_around_vertex, repair_vertex_outgoing,
 };
+use crate::construct::corner_climb::close_attempt;
+use crate::construct::corner_ladders::{CornerOrders, CornerRung};
 use crate::construct::poke_hex::face_has_2n_outer_half_edges;
-use crate::construct::three_quad_apply::apply_three_quad_decomposition_to_blend;
 
 #[path = "blend_insert_cross_face.rs"]
 mod blend_insert_cross_face;
@@ -31,19 +33,17 @@ mod blend_insert_surface;
 mod blend_insert_three_quad_acceptance;
 #[path = "blend_insert_topology.rs"]
 mod blend_insert_topology;
+#[path = "blend_insert_cover.rs"]
+mod cover;
 use crate::construct::direct_apex_promotion::cylinder_axes_mutually_orthogonal;
 use crate::types::{
     ApexConstructionDiagnostic, ContinuityLevel, CornerMethod, CornerPatchInfo, VertexMode,
 };
 use crate::vertex_classifier::VertexBlendClassification;
 pub(crate) use blend_insert_cross_face::kef_cross_face_v_edges;
-use blend_insert_diagnostics::{
-    pns_dispatch_declined_diagnostic, rational_gregory_dispatch_declined_diagnostic,
-    rational_gregory_dispatch_precondition_reason,
-};
+use blend_insert_setback_rung::CapsOutcome;
 use blend_insert_surface::{assign_blend_surface, corner_radii_uniform, sphere_owns_corner};
 pub(crate) use blend_insert_surface::{reclassify_corner_methods, setback_min_n_for};
-use blend_insert_three_quad_acceptance::record_fallback_cap_support_continuity;
 pub(crate) use blend_insert_topology::{kev_v_bridge, remove_orphaned_vertex};
 use blend_insert_topology::{normalize_underresolved_face_loop_to_n, split_corner_triangles};
 
@@ -53,50 +53,69 @@ type InsertVertexBlendOutput = (
     Vec<ApexConstructionDiagnostic>,
 );
 
-/// Insert a smooth G1 vertex blend face at a multi-fillet vertex.
-///
-/// For each face touching the vertex, splits off the corner triangle with `mef()`,
-/// merges the triangles into one N-gon by removing edges through the vertex with
-/// `kef()`, and assigns the blend surface geometry to the merged face.
+/// What closing one corner takes from the request and the fillets.
+pub(crate) struct CornerBuild<'a> {
+    pub vertex: VertexHandle,
+    /// The fillets that meet here, as indices into `edge_geometries`.
+    pub edge_indices: &'a [usize],
+    pub edge_geometries: &'a [EdgeGeometry],
+    pub tolerance: &'a Tolerance,
+    pub requested_continuity: ContinuityLevel,
+    pub patches: PatchFamilies,
+    /// Read off the body before the fillets were cut in, where the
+    /// original edges still are (§5.3 item #5).
+    pub classification: VertexBlendClassification,
+    pub cap_presolve: Option<&'a crate::construct::setback_cap_presolve::SetbackCapPresolveEntry>,
+    pub corner: &'a super::blend_insert_setback_user::CornerRequest,
+    pub orders: &'a CornerOrders,
+}
+
+/// The patch families a request enables over a cut corner.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct PatchFamilies {
+    pub rational: bool,
+    pub deg5: bool,
+    pub biquintic_full: bool,
+    pub biseptic: bool,
+    pub two_stripe: bool,
+    pub kp_binonic: bool,
+    pub kp_polar: bool,
+}
+
+impl PatchFamilies {
+    /// Whether one sub-patch family is asked for by name: the corners
+    /// that are its reaching fixtures then keep the cut.
+    pub(crate) fn names_a_sub_patch(self) -> bool {
+        self.biquintic_full || self.biseptic || self.two_stripe || self.kp_binonic || self.kp_polar
+    }
+}
+
+/// Close the corner of `build` with a smooth blend: the rungs of `climb`
+/// after the direct apex. An output of no patches is a corner left
+/// mitred.
 ///
 /// # Errors
-///
-/// Returns a descriptive string if any topology operation fails.
-#[allow(clippy::too_many_arguments)]
+/// Why the corner cannot be read or cut, or that `budget` is spent.
 pub(crate) fn insert_vertex_blend(
     brep: &mut BRep,
-    vertex: VertexHandle,
-    edge_indices: &[usize],
-    edge_geometries: &[EdgeGeometry],
-    tolerance: &Tolerance,
-    requested_continuity: ContinuityLevel,
-    use_rational_gregory: bool,
-    use_deg5_gregory: bool,
-    use_biquintic_full_gregory: bool,
-    use_biseptic_gregory: bool,
-    use_two_stripe_gregory: bool,
-    use_kp_binonic_gregory: bool,
-    use_kp_polar_gregory: bool,
-    precomputed_classification: Option<VertexBlendClassification>,
-    cap_presolve: Option<&crate::construct::setback_cap_presolve::SetbackCapPresolveEntry>,
-    corner: &super::blend_insert_setback_user::CornerRequest,
-    explicit_subpatch_family: bool,
+    build: &CornerBuild<'_>,
+    climb: &mut Climb<CornerRung>,
+    budget: &mut Budget,
 ) -> Result<InsertVertexBlendOutput, String> {
-    // §5.3 item #5 — callers pre-compute classification against the pre-modification BRep; post-Phase-C original edge handles are stale. Fallback for tests that call us on an untouched BRep.
-    let classification = precomputed_classification.unwrap_or_else(|| {
-        let filleted_edges: Vec<_> = edge_indices
-            .iter()
-            .filter_map(|&i| edge_geometries.get(i).map(|g| g.analysis.edge))
-            .collect();
-        crate::vertex_classifier::classify_vertex_blend(brep, vertex, &filleted_edges, tolerance)
-            .classification
-    });
-
+    let &CornerBuild {
+        vertex,
+        edge_indices,
+        edge_geometries,
+        tolerance,
+        requested_continuity,
+        classification,
+        ..
+    } = build;
     // PK-089: N >= 5 corners are all-or-nothing — an accepted PnS or
     // N-patch decomposition, or a full rollback to the mitred corner.
     // A lone undecomposed N-gon Gregory misrepresents the tiling and
     // shipped unmeasured; snapshot so partial routes can restore.
-    let mut n5_entry_snapshot = (edge_indices.len() >= 5).then(|| brep.clone());
+    let n5_entry_snapshot = (edge_indices.len() >= 5).then(|| brep.clone());
 
     // Repair the vertex's outgoing half-edge if it has become stale
     // due to prior topology operations (edge splitting, face splitting).
@@ -113,8 +132,6 @@ pub(crate) fn insert_vertex_blend(
     // §5.3 item #5 — `OppositeSide` flows through Gregory with a
     // saddle-specific central point. `Mixed` stays on polar-NURBS.
     let fillet_surfaces_pre = build_fillet_surface_list(edge_indices, edge_geometries);
-    // Setback rung (setback_vertex_topology docs; PK-225/226; order PK-603; gate PK-597);
-    // declines are transactional. Seams: SETBACK_DISABLE / with_setback_forced_to_decline.
     let radii_uniform_pre = corner_radii_uniform(edge_indices, edge_geometries, tolerance);
     let ball_owned = sphere_owns_corner(radii_uniform_pre, &fillet_surfaces_pre, classification);
     let setback_min_n = setback_min_n_for(
@@ -123,32 +140,136 @@ pub(crate) fn insert_vertex_blend(
         &fillet_surfaces_pre,
         classification,
         tolerance,
-        explicit_subpatch_family,
+        build.patches.names_a_sub_patch(),
     );
-    let setback_attempted =
+    // The boundary ring opens a corner the caps reach and do not serve.
+    let setback_declined =
         crate::construct::setback_vertex_topology::setback_topology_commit_enabled()
             && edge_indices.len() >= setback_min_n;
-    let (setback_served, setback_diagnostics) = blend_insert_setback_rung::try_setback_rung(
-        brep,
+    let mut diagnostics = Vec::new();
+    while let Some(rung) = climb.next_rung() {
+        if let Err(spent) = budget.spend(CornerRung::LADDER) {
+            climb.answered(spent);
+            return Err(spent.to_string());
+        }
+        match rung {
+            CornerRung::DirectApex => climb.skipped("tried before the corner was opened"),
+            CornerRung::SetbackCaps => {
+                let capped = blend_insert_setback_rung::setback_caps(
+                    brep,
+                    vertex,
+                    edge_indices,
+                    &fillet_surfaces_pre,
+                    tolerance,
+                    requested_continuity,
+                    classification,
+                    setback_min_n,
+                    build.cap_presolve,
+                    build.corner,
+                    build.orders,
+                    blend_insert_surface::corner_min_radius(edge_indices, edge_geometries),
+                    budget,
+                );
+                match capped {
+                    Ok(CapsOutcome::Served(output)) => {
+                        climb.served();
+                        return Ok(output);
+                    }
+                    Ok(CapsOutcome::Refused(why)) => {
+                        climb.answered("the corner cap asked for is not available here");
+                        return Ok((Vec::new(), None, why));
+                    }
+                    Ok(CapsOutcome::Declined {
+                        reason,
+                        diagnostics: why,
+                    }) => {
+                        climb.declined(reason);
+                        diagnostics = why;
+                    }
+                    Ok(CapsOutcome::NotReached) => climb.skipped("the caps do not reach it"),
+                    Err(e) => {
+                        close_attempt(climb, budget, &e);
+                        return Err(e);
+                    }
+                }
+            }
+            CornerRung::CutAndCover => {
+                let covered = cut_and_cover(
+                    brep,
+                    build,
+                    CutInputs {
+                        entry: n5_entry_snapshot,
+                        face_info: &face_info,
+                        fillet_surfaces: &fillet_surfaces_pre,
+                        radii_uniform: radii_uniform_pre,
+                        ball_owned,
+                        setback_declined,
+                    },
+                    diagnostics,
+                    budget,
+                );
+                return match covered {
+                    Ok(output) if output.0.is_empty() => {
+                        climb.declined("no surface tiled the corner");
+                        Ok(output)
+                    }
+                    Ok(output) => {
+                        climb.served();
+                        Ok(output)
+                    }
+                    Err(e) => {
+                        close_attempt(climb, budget, &e);
+                        Err(e)
+                    }
+                };
+            }
+            CornerRung::Mitre => climb.served(),
+        }
+    }
+    Ok((Vec::new(), None, diagnostics))
+}
+
+/// What the cut takes from the corner as it was opened.
+struct CutInputs<'a> {
+    /// The body before the corner was touched, for a corner of five or
+    /// more sides: it is tiled whole or left mitred (PK-089).
+    entry: Option<BRep>,
+    face_info: &'a [(FaceHandle, popkern_core::topology::HalfEdgeHandle)],
+    fillet_surfaces: &'a [crate::fillet_surface::FilletSurfaceResult],
+    radii_uniform: bool,
+    ball_owned: bool,
+    setback_declined: bool,
+}
+
+/// Cut the corner off and cover the cut.
+///
+/// For each face touching the vertex, splits off the corner triangle
+/// with `mef()`, merges the triangles into one N-gon by removing edges
+/// through the vertex with `kef()`, and gives the merged face the first
+/// surface of `SurfaceRung` that is accepted.
+fn cut_and_cover(
+    brep: &mut BRep,
+    build: &CornerBuild<'_>,
+    cut: CutInputs<'_>,
+    setback_diagnostics: Vec<ApexConstructionDiagnostic>,
+    budget: &mut Budget,
+) -> Result<InsertVertexBlendOutput, String> {
+    let &CornerBuild {
         vertex,
         edge_indices,
-        &fillet_surfaces_pre,
+        edge_geometries,
         tolerance,
-        requested_continuity,
         classification,
-        setback_min_n,
-        cap_presolve,
-        corner,
-        blend_insert_surface::corner_min_radius(edge_indices, edge_geometries),
-    );
-    if let Some(outcome) = setback_served {
-        return outcome;
-    }
-    // Reaching here with `setback_attempted` set means the surgery
-    // ran and declined transactionally (a served setback returned
-    // above) — the fact the boundary-ring gate consumes.
-    let setback_declined = setback_attempted;
-
+        ..
+    } = build;
+    let CutInputs {
+        entry,
+        face_info,
+        fillet_surfaces: fillet_surfaces_pre,
+        radii_uniform: radii_uniform_pre,
+        ball_owned,
+        setback_declined,
+    } = cut;
     let local_indices_pre: Vec<usize> = (0..fillet_surfaces_pre.len()).collect();
     let n_sides = edge_indices.len();
 
@@ -182,7 +303,7 @@ pub(crate) fn insert_vertex_blend(
         match blend::compute_blend_boundary_with_options(
             vertex,
             &local_indices_pre,
-            &fillet_surfaces_pre,
+            fillet_surfaces_pre,
             brep,
             tolerance,
             boundary_options,
@@ -207,13 +328,13 @@ pub(crate) fn insert_vertex_blend(
             brep,
             vertex,
             classification,
-            use_rational_gregory,
+            build.patches.rational,
             setback_declined,
             sphere_claim_false,
             &mut n_gon_boundary,
             boundary_options,
             &local_indices_pre,
-            &fillet_surfaces_pre,
+            fillet_surfaces_pre,
             n_sides,
             tolerance,
         );
@@ -227,7 +348,7 @@ pub(crate) fn insert_vertex_blend(
             // depending on how many intermediate cube-sub-split vertices
             // sit between V and the anchors).
             let _corner_faces =
-                split_corner_triangles(brep, vertex, &face_info, edge_geometries, tolerance)?;
+                split_corner_triangles(brep, vertex, face_info, edge_geometries, tolerance)?;
 
             // Kef every V-edge separating two distinct faces;
             // last V-edge may become a same-face "bridge" handled by
@@ -327,178 +448,20 @@ pub(crate) fn insert_vertex_blend(
         ring_decline.as_ref(),
     ));
 
-    // Record WHY the PnS route was not entered. Until this existed, a
-    // corner that failed the boundary preconditions was
-    // indistinguishable from one where PnS was never enabled — both
-    // produced zero diagnostics — which is precisely what hid the
-    // n=3 / n=4 dispatch gap.
-    if n_sides >= crate::blend::pns_promote::PNS_MIN_VALENCE {
-        let segments = n_gon_boundary.as_ref().map(|b| b.segments.len());
-        let precondition_failure = match segments {
-            None => Some("no_n_gon_boundary".to_string()),
-            Some(len) if len != 2 * n_sides => {
-                Some(format!("segment_count={len}, expected={}", 2 * n_sides))
-            }
-            Some(_) => None,
-        };
-        if let Some(detail) = precondition_failure {
-            diagnostics.push(pns_dispatch_declined_diagnostic(
-                n_sides,
-                "precondition_failed",
-                Some(detail),
-            ));
-        }
-    }
-
-    if n_sides >= crate::blend::pns_promote::PNS_MIN_VALENCE
-        && let Some(boundary) = n_gon_boundary.as_ref()
-        && boundary.segments.len() == 2 * n_sides
-        && let Some(patches) = blend_insert_pns_acceptance::try_pns_dispatch_with_acceptance(
-            blend_insert_pns_acceptance::PnsDispatchAcceptanceInput {
-                brep,
-                blend_face,
-                boundary,
-                fillet_surfaces: &fillet_surfaces_pre,
-                vertex,
-                classification,
-                n_sides,
-                diagnostics: &mut diagnostics,
-            },
-        )
-    {
-        return Ok((patches, n_gon_boundary, Vec::new()));
-    }
-
-    if use_rational_gregory
-        && use_kp_polar_gregory
-        && rational_gregory_compatible
-        && n_sides >= 5
-        && dispatch_boundary.segments.len() == 2 * n_sides
-        && !crate::construct::poke_hex::face_has_2n_outer_half_edges_with(
-            brep,
+    cover::cover(
+        brep,
+        build,
+        cover::Cut {
+            entry,
             blend_face,
-            n_sides,
-            dispatch_boundary.sphere_fit_substituted,
-        )
-        && let Err(reason) = normalize_underresolved_face_loop_to_n(brep, blend_face, n_sides)
-    {
-        diagnostics.push(rational_gregory_dispatch_declined_diagnostic(
-            n_sides,
-            "normalization_failed",
-            Some(reason),
-        ));
-    }
-
-    // PK-222: N = 3 corners whose the cross-face kef pass collapsed the arc+bridge
-    // pairs carry the physical N-half-edge loop — demanding the 2N
-    // form starved the rational dispatch (polar-NURBS heuristic at
-    // g0 ~ 0.2). The N-form arm is new dispatch reach with no fixture
-    // history, so its commits must pass the same cap/support
-    // acceptance the N >= 5 routes answer to; 2N keeps its historical
-    // unconditional acceptance.
-    let accept_n3_he = n_sides == 3 && !ball_owned;
-    let n3_n_form_route = accept_n3_he && !face_has_2n_outer_half_edges(brep, blend_face, n_sides);
-    let rational_dispatch_preconditions_met = dispatch_boundary.segments.len() == 2 * n_sides
-        && crate::construct::poke_hex::face_has_2n_outer_half_edges_with_n3(
-            brep,
-            blend_face,
-            n_sides,
-            dispatch_boundary.sphere_fit_substituted,
-            accept_n3_he,
-        );
-    // Record WHY dispatch didn't apply for ANY rational route (was
-    // polar-gated: pyramid4_mixed binonic bailed with zero diagnostics
-    // while its fallback cap shipped at g0 = 1.34).
-    if use_rational_gregory && rational_gregory_compatible && !rational_dispatch_preconditions_met {
-        diagnostics.push(rational_gregory_dispatch_declined_diagnostic(
-            n_sides,
-            "precondition_failed",
-            Some(rational_gregory_dispatch_precondition_reason(
-                brep,
-                blend_face,
-                n_sides,
-                dispatch_boundary,
-                accept_n3_he,
-            )),
-        ));
-    }
-
-    if use_rational_gregory && rational_gregory_compatible && rational_dispatch_preconditions_met {
-        use crate::construct::three_quad_apply::ThreeQuadFailure;
-        let three_quad_snapshot = brep.clone();
-        match apply_three_quad_decomposition_to_blend(
-            brep,
-            blend_face,
-            dispatch_boundary,
-            &fillet_surfaces_pre,
-            vertex,
-            edge_indices.len(),
-            classification,
-            use_deg5_gregory,
-            use_biquintic_full_gregory,
-            use_biseptic_gregory,
-            use_two_stripe_gregory,
-            use_kp_binonic_gregory,
-            use_kp_polar_gregory,
-        ) {
-            Ok(result) => {
-                match blend_insert_three_quad_acceptance::accept_three_quad_result(
-                    brep,
-                    result,
-                    n_sides,
-                    n3_n_form_route,
-                ) {
-                    blend_insert_three_quad_acceptance::ThreeQuadAcceptance::Accepted(result) => {
-                        diagnostics.extend(result.diagnostics);
-                        return Ok((result.patches, Some(dispatch_boundary.clone()), diagnostics));
-                    }
-                    blend_insert_three_quad_acceptance::ThreeQuadAcceptance::Declined(
-                        decline_diagnostics,
-                    ) => {
-                        diagnostics.extend(decline_diagnostics);
-                        *brep = three_quad_snapshot;
-                    }
-                }
-            }
-            Err(ThreeQuadFailure::Overlap) => {
-                *brep = three_quad_snapshot;
-                diagnostics.push(rational_gregory_dispatch_declined_diagnostic(
-                    n_sides,
-                    "self_intersection_overlap",
-                    None,
-                ));
-                if let Some(snapshot) = n5_entry_snapshot.take() {
-                    *brep = snapshot;
-                    return Ok((Vec::new(), None, diagnostics));
-                }
-                let mut r = base_patch.clone();
-                r.overlap_remediated = true;
-                return Ok((vec![r], Some(dispatch_boundary.clone()), diagnostics));
-            }
-            Err(ThreeQuadFailure::Other(reason)) => {
-                *brep = three_quad_snapshot;
-                diagnostics.push(rational_gregory_dispatch_declined_diagnostic(
-                    n_sides,
-                    "construction_error",
-                    Some(reason),
-                ));
-            }
-        }
-    }
-
-    if let Some(snapshot) = n5_entry_snapshot.take() {
-        // PK-089: no route produced an accepted N-patch tiling — restore
-        // the corner (mitred) instead of shipping the partial base patch.
-        // The dispatch-decline diagnostics above record why; the caller
-        // records the vertex-mode fallback warning.
-        *brep = snapshot;
-        diagnostics.push(rational_gregory_dispatch_declined_diagnostic(
-            n_sides,
-            "n5_all_or_nothing_rollback",
-            None,
-        ));
-        return Ok((Vec::new(), None, diagnostics));
-    }
-    record_fallback_cap_support_continuity(brep, base_patch.face, &mut diagnostics);
-    Ok((vec![base_patch], n_gon_boundary, diagnostics))
+            fillet_surfaces: fillet_surfaces_pre,
+            ball_owned,
+            compatible: rational_gregory_compatible,
+            n_gon_boundary,
+            blend_boundary,
+            base_patch,
+        },
+        diagnostics,
+        budget,
+    )
 }
