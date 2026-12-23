@@ -145,8 +145,8 @@ impl FeatureEvidence {
     /// taken is a [`FallbackRecord`], a stage declined while the feature
     /// still served a [`SkipRecord`], a sub-tolerance feature, an
     /// undecided outcome, a cap or an early termination a
-    /// [`KernelWarning`]; other resolutions and observations stay in the
-    /// log only.
+    /// [`KernelWarning`]; other resolutions, assumptions (which cannot change
+    /// the shape) and observations stay in the log only.
     pub fn record_decisions(&mut self, log: &DecisionLog) {
         for record in log.records() {
             let source = record_source(record);
@@ -176,7 +176,7 @@ impl FeatureEvidence {
                         message: record.render(),
                     });
                 }
-                DecisionKind::Observed => {}
+                DecisionKind::Assumed | DecisionKind::Observed => {}
             }
         }
     }

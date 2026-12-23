@@ -128,6 +128,7 @@ fn write_decisions(path: &std::path::Path, log: &popkern_core::decision::Decisio
             DecisionKind::Capped => "Capped",
             DecisionKind::Terminated => "Terminated",
             DecisionKind::Undecided => "Undecided",
+            DecisionKind::Assumed => "Assumed",
             DecisionKind::Observed => "Observed",
         };
         row["kind"] = kind.into();

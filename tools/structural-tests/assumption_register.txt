@@ -1,0 +1,4 @@
+# Deliberate assumptions (structural_undecided_answers; AGENTS.md, "An
+# undecided answer is an answer"): every `Assumption::registered("name")`
+# in library code, one line each, `name: why it cannot change a shape`.
+# A direction, a material side or inside/outside is never assumed.

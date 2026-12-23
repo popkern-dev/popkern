@@ -1,6 +1,7 @@
 //! Decisions made in popkern-core.
 
 use super::{DecisionDetail, DecisionKind};
+use crate::answer::{Assumption, UndecidedReason};
 use crate::topology::radial_order::RadialOrderDecline;
 
 /// A decision made in popkern-core: one variant per site.
@@ -31,6 +32,20 @@ pub enum CoreDecision {
     ContactUndecided {
         /// Why, as the classifier reports it.
         reason: crate::geometry::intersection::contact_classify::ContactUndecidedReason,
+    },
+    /// A question declined because its evidence did not decide
+    /// ([`crate::answer::Answer::or_decline`]).
+    AnswerUndecided {
+        /// Why.
+        reason: UndecidedReason,
+    },
+    /// A value taken on purpose where the evidence did not decide
+    /// ([`crate::answer::Answer::assume`]).
+    Assumed {
+        /// The registered assumption.
+        why: Assumption,
+        /// Why the evidence did not decide.
+        reason: UndecidedReason,
     },
     /// A scope reached [`super::SCOPE_CAP`] records: `dropped` more were
     /// counted and not kept, the first of them from `site`.
@@ -68,6 +83,8 @@ impl DecisionDetail for CoreDecision {
             Self::RadialOrderAmbiguous { .. } => "RadialOrderDecline::Ambiguous",
             Self::RadialOrderInconsistent { .. } => "RadialOrderDecline::Inconsistent",
             Self::RingCrossingUndecided { .. } => "BoundedRingCrossing::Undecided",
+            Self::AnswerUndecided { .. } => "Answer::Undecided",
+            Self::Assumed { .. } => "Assumed",
             Self::ContactUndecided { .. } => "SurfaceContactKind::Undecided",
         }
     }
@@ -75,9 +92,11 @@ impl DecisionDetail for CoreDecision {
     fn kind(&self) -> DecisionKind {
         match self {
             Self::ScopeCapped { .. } => DecisionKind::Capped,
+            Self::Assumed { .. } => DecisionKind::Assumed,
             Self::RadialOrderAmbiguous { .. }
             | Self::RadialOrderInconsistent { .. }
             | Self::RingCrossingUndecided { .. }
+            | Self::AnswerUndecided { .. }
             | Self::ContactUndecided { .. } => DecisionKind::Undecided,
         }
     }
@@ -96,6 +115,8 @@ impl DecisionDetail for CoreDecision {
             Self::RingCrossingUndecided { pair: (a, b) } => {
                 format!("Undecided {} pair {a} {b}", self.site())
             }
+            Self::AnswerUndecided { reason } => format!("Undecided {} {reason}", self.site()),
+            Self::Assumed { why, reason } => format!("Assumed {} ({reason})", why.name()),
             Self::ContactUndecided { reason } => format!("Undecided {} {reason}", self.site()),
         }
     }
