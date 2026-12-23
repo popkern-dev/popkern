@@ -6,13 +6,16 @@
 //! and the triangle's unit normal. The moment rasteriser, loads,
 //! supports and Robin terms all integrate over these same pieces.
 //!
-//! Cells are half-open for ties: a piece lying flat on a cell's upper
-//! plane belongs to the next cell, so a facet on a grid plane is
-//! counted once, and one whose vertices lie an ulp to either side of a
-//! plane is flattened first (`flattened`). Pieces are ordered by (cell,
-//! triangle).
+//! A facet lying on a grid plane belongs to the cell its own material is
+//! in (its normal points out of it), so it is counted once and never
+//! handed across a gap to the cell of another part. A facet within
+//! [`PLANE_SNAP`] of a plane is on it: `snapped` moves the solid's
+//! vertices there, all facets together, so the surface stays closed.
+//! Pieces are ordered by (cell, triangle).
 
 pub mod polygon;
+
+use std::borrow::Cow;
 
 use crate::grid::Grid;
 use crate::model::{FaceId, SolidMesh};
@@ -45,6 +48,9 @@ pub struct ClippedSolid {
     pub pieces: Vec<FacetPiece>,
     /// Triangles skipped because they have zero area.
     pub degenerate_triangles: usize,
+    /// The volume the clipped surface encloses: the mesh's own, but for
+    /// facets moved onto grid planes.
+    pub enclosed_volume: f64,
 }
 
 /// Why a solid could not be clipped.
@@ -80,9 +86,10 @@ fn axis_range(grid: &Grid, axis: usize, lo: f64, hi: f64) -> Option<(usize, usiz
     Some((first, last))
 }
 
-/// Clips `polygon` to the closed box of cell `ijk`, then applies the
-/// half-open tie rule.
-pub fn clip_to_cell(grid: &Grid, ijk: [usize; 3], polygon: &Polygon) -> Polygon {
+/// Clips `polygon` (unit outward `normal`) to the closed box of cell
+/// `ijk`. A polygon lying on one of the cell's planes is the cell's only
+/// when its material is on the cell's side.
+pub fn clip_to_cell(grid: &Grid, ijk: [usize; 3], polygon: &Polygon, normal: [f64; 3]) -> Polygon {
     let lo = grid.cell_min(ijk);
     let hi = grid.cell_min([ijk[0] + 1, ijk[1] + 1, ijk[2] + 1]);
     let mut p = *polygon;
@@ -96,41 +103,54 @@ pub fn clip_to_cell(grid: &Grid, ijk: [usize; 3], polygon: &Polygon) -> Polygon 
             return p;
         }
     }
-    if (0..3).any(|axis| p.lies_on(axis, hi[axis])) {
+    let across = |axis: usize| {
+        (p.lies_on(axis, lo[axis]) && normal[axis] > 0.0)
+            || (p.lies_on(axis, hi[axis]) && normal[axis] < 0.0)
+    };
+    if (0..3).any(across) {
         return Polygon::empty();
     }
     p
 }
 
-/// How far from a grid plane a facet's vertices may lie and the facet be
-/// flat on it, in units of the last place of the coordinates they were
-/// computed from: a unit conversion and a chart evaluation round a few
-/// times.
-const ROUNDING_ULPS: f64 = 8.0;
+/// How far from a grid plane a facet may lie and be on it, in cell
+/// sizes. Beyond the 1e-6 of a cell at which the fragments of a cell
+/// are probed on either side of its walls: nearer, a wall lies between a
+/// probe and the plane, and the probe finds the wrong material.
+pub const PLANE_SNAP: f64 = 2.0e-6;
 
-/// `v` made exactly flat across each axis where it lies within rounding
-/// of one grid plane but its vertices disagree about the side. Cuts
-/// across such a tilt round onto the plane, and the cells on both sides
-/// would hold the facet. It goes to the vertex farthest into its own
-/// material (`normal` points out of it), so a wall is never handed across
-/// a gap; a facet all on one side keeps the cell it had.
-fn flattened(grid: &Grid, mut v: [[f64; 3]; 3], normal: [f64; 3]) -> [[f64; 3]; 3] {
+/// Per axis, the grid plane all of `v` lies on (to [`PLANE_SNAP`]).
+fn planes_of(grid: &Grid, v: &[[f64; 3]; 3]) -> [Option<f64>; 3] {
     let (h, origin) = (grid.cell_size(), grid.origin());
-    for axis in 0..3 {
-        let x = v.map(|p| p[axis]);
-        let (lo, hi) = (x[0].min(x[1]).min(x[2]), x[0].max(x[1]).max(x[2]));
-        let o = origin[axis];
+    std::array::from_fn(|axis| {
         // As `Grid::cell_min` places the plane.
-        let plane = o + h * ((lo - o) / h).round();
-        let reach = ROUNDING_ULPS * f64::EPSILON * lo.abs().max(hi.abs()).max(o.abs()).max(h);
-        if lo < hi && plane - lo <= reach && hi - plane <= reach {
-            let flat = if normal[axis] > 0.0 { lo } else { hi };
-            for p in &mut v {
-                p[axis] = flat;
+        let plane = origin[axis] + h * ((v[0][axis] - origin[axis]) / h).round();
+        v.iter()
+            .all(|p| (p[axis] - plane).abs() <= PLANE_SNAP * h)
+            .then_some(plane)
+    })
+}
+
+/// `solid` with the vertices of every facet on a grid plane moved
+/// exactly onto it.
+fn snapped<'a>(grid: &Grid, solid: &'a SolidMesh) -> Cow<'a, SolidMesh> {
+    let mut out = Cow::Borrowed(solid);
+    for corners in &solid.triangles {
+        let [Some(a), Some(b), Some(c)] = corners.map(|i| solid.vertices.get(i as usize)) else {
+            continue;
+        };
+        for (axis, plane) in planes_of(grid, &[*a, *b, *c]).into_iter().enumerate() {
+            let Some(plane) = plane else {
+                continue;
+            };
+            for &i in corners {
+                if solid.vertices[i as usize][axis] != plane {
+                    out.to_mut().vertices[i as usize][axis] = plane;
+                }
             }
         }
     }
-    v
+    out
 }
 
 /// Clips triangle `v` (index and face `source`) to the cells of `grid`,
@@ -138,16 +158,20 @@ fn flattened(grid: &Grid, mut v: [[f64; 3]; 3], normal: [f64; 3]) -> [[f64; 3]; 
 pub fn clip_triangle(
     grid: &Grid,
     (triangle, face): (u32, FaceId),
-    v: [[f64; 3]; 3],
+    mut v: [[f64; 3]; 3],
     pieces: &mut Vec<FacetPiece>,
 ) -> Result<bool, ClipError> {
+    for (axis, plane) in planes_of(grid, &v).into_iter().enumerate() {
+        if let Some(plane) = plane {
+            v.iter_mut().for_each(|p| p[axis] = plane);
+        }
+    }
     let n = cross(sub(v[1], v[0]), sub(v[2], v[0]));
     let length = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
     if length == 0.0 {
         return Ok(false);
     }
     let normal = n.map(|c| c / length);
-    let v = flattened(grid, v, normal);
     let source = Polygon::triangle(v[0], v[1], v[2]);
     let mut range = [(0, 0); 3];
     for (axis, r) in range.iter_mut().enumerate() {
@@ -158,7 +182,7 @@ pub fn clip_triangle(
     for k in range[2].0..=range[2].1 {
         for j in range[1].0..=range[1].1 {
             for i in range[0].0..=range[0].1 {
-                let polygon = clip_to_cell(grid, [i, j, k], &source);
+                let polygon = clip_to_cell(grid, [i, j, k], &source, normal);
                 if polygon.len() < 3 {
                     continue;
                 }
@@ -184,6 +208,7 @@ pub fn clip_triangle(
 
 /// Clips every triangle of `solid` to the cells of `grid`.
 pub fn clip_solid(grid: &Grid, solid: &SolidMesh) -> Result<ClippedSolid, ClipError> {
+    let solid = snapped(grid, solid);
     let mut pieces = Vec::new();
     let mut degenerate_triangles = 0;
     for (t, corners) in solid.triangles.iter().enumerate() {
@@ -203,6 +228,7 @@ pub fn clip_solid(grid: &Grid, solid: &SolidMesh) -> Result<ClippedSolid, ClipEr
     Ok(ClippedSolid {
         pieces,
         degenerate_triangles,
+        enclosed_volume: solid.enclosed_volume(),
     })
 }
 

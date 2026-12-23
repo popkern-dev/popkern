@@ -21,7 +21,7 @@ impl DisplacementField {
             let mut g = [[0.0; 3]; 3];
             let mut found = true;
             for (i, v) in values.iter().enumerate() {
-                match point_eval(&self.grid, moments, extension, v, p)? {
+                match point_eval(&self.grid, moments, extension, v, p, None)? {
                     Some((x, grad)) => {
                         u[i] = x;
                         g[i] = grad;

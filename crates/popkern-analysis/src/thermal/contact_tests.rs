@@ -64,17 +64,24 @@ fn problem(contacts: Vec<ThermalContact>) -> ConductionProblem {
 fn blocks_in_series_through_a_contact_have_the_series_resistance_profile() {
     let model = two_blocks();
     let hc = 5000.0;
-    let contact = ThermalContact {
-        patch: interface(),
-        conductance: hc,
+    let patch = interface();
+    let reversed = ContactPatch {
+        solids: (patch.solids.1, patch.solids.0),
+        triangles: patch.triangles.iter().map(|t| [t[0], t[2], t[1]]).collect(),
     };
     // Cells cutting the interface and cells whose planes hold it (the
-    // patch on a grid plane is given to one cell; the other block's
-    // fragment is across it).
-    for h in [0.7, 0.5, 1.0, 2.0] {
-        let r = solve_conduction(&model, &problem(vec![contact.clone()]), &options(h))
-            .unwrap_or_else(|e| panic!("h {h}: {e}"));
-        check(&model, &r, hc, h);
+    // patch on a grid plane is given to its first body's cell; the other
+    // body's is across it), either body first.
+    for patch in [patch, reversed] {
+        let contact = ThermalContact {
+            patch,
+            conductance: hc,
+        };
+        for h in [0.7, 0.5, 1.0, 2.0] {
+            let r = solve_conduction(&model, &problem(vec![contact.clone()]), &options(h))
+                .unwrap_or_else(|e| panic!("h {h}: {e}"));
+            check(&model, &r, hc, h);
+        }
     }
 }
 

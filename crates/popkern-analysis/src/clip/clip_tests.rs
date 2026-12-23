@@ -129,6 +129,31 @@ fn faces_on_grid_planes_are_counted_once() {
     assert!(naive.iter().all(|&a| (a - 8.0).abs() < 1e-12), "{naive:?}");
 }
 
+/// Every face of a box on (or within rounding of) grid planes is held by
+/// the box's own cells, on both sides (PK-1458): none by the cells
+/// beyond it, where another part's material may be.
+#[test]
+fn a_face_on_a_grid_plane_belongs_to_its_own_material() {
+    let g = Grid::covering([-2.0; 3], [4.0; 3], 0.5).unwrap_or_else(|e| panic!("{e}"));
+    for off in [0.0, 4e-16, -4e-16, 1e-9, -1e-9, 9e-7, -9e-7] {
+        let mesh = box_mesh([-off; 3], [2.0 + off; 3]);
+        let c = clipped(&mesh, &g);
+        for (f, a) in piece_areas(&c, 6).iter().enumerate() {
+            assert_close(*a, 4.0, 1e-12, &format!("{off:e} face {f}"));
+        }
+        for p in &c.pieces {
+            let ijk = g.cell_ijk(p.cell).unwrap_or_else(|| panic!("cell"));
+            let lo = g.cell_min(ijk);
+            assert!(
+                lo.iter().all(|&x| (0.0..2.0).contains(&x)),
+                "{off:e}: a piece of face {} in the cell at {lo:?}",
+                p.face.0
+            );
+        }
+        assert_close(c.enclosed_volume, 8.0, 1e-12, "volume");
+    }
+}
+
 #[test]
 fn a_triangle_outside_the_grid_is_an_error() {
     let mesh = box_mesh([0.0; 3], [1.0; 3]);
@@ -193,7 +218,7 @@ fn bored_block(half: f64, r: f64, length: f64, segments: usize) -> SolidMesh {
 /// bore's ring, one ulp below the grid plane z = 10, out to the square,
 /// exactly on it (the bracket's end face as the boolean left it,
 /// PK-956). The fan's pieces near its on-plane corners have every
-/// clipped vertex on the plane, and the half-open tie rule gives them to
+/// clipped vertex on the plane, and a half-open tie rule gave them to
 /// the next cell, which clipped the triangle whole against that plane
 /// first and holds only a sliver: a third of their area is lost and the
 /// rasterised volume reads low.

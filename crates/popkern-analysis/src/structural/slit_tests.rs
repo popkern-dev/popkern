@@ -347,8 +347,8 @@ fn linear_field_error(shift: [f64; 3], split: Splitting) -> (f64, usize, usize) 
 fn lf1_is_exact_on_the_slit_plate_and_lattice_moments_are_the_control() {
     // |G x| reaches about 1.2e-2 on the plate. At zero shift the slot
     // is centred on a cell face (no split cell) and the top face lies on
-    // a grid plane: its pieces sit in empty cells above the plate and
-    // must bond to the plate's dofs (before that fix: 1.5e-3).
+    // a grid plane: its pieces belong to the plate's own cells (on
+    // detached dofs beyond them: 1.5e-3).
     // Measured: exact 3.5e-13 to 4.8e-12 over the shifts with 100-104
     // split cells; lattice moments 7.4e-5 to 2.1e-4.
     let (mut control_worst, mut split) = (0.0f64, 0);

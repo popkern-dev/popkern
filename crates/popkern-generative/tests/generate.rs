@@ -7,6 +7,7 @@
 
 use std::ops::ControlFlow;
 
+use popkern_analysis::structural::generative::surface::design_surface;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::history::TrackingContext;
@@ -365,7 +366,7 @@ fn closed(mesh: &DisplayMesh) -> bool {
 
 /// A solved design keeps its history under its id (PK-959): records
 /// from the first update to the last, each a closed surface; the first
-/// shows little more than the kept material, the last about the body;
+/// shows little more than the kept material, the last is the design;
 /// the space is the design space; and the history survives its bytes.
 #[test]
 fn a_solved_design_keeps_its_history_under_its_id() {
@@ -396,15 +397,18 @@ fn a_solved_design_keeps_its_history_under_its_id() {
         .collect();
     let body = result.report.facet.mesh_volume;
     assert!(volumes[0] < 0.5 * body, "{volumes:?} body {body}");
-    assert!(
-        (volumes[2] / body - 1.0).abs() < 0.15,
-        "{volumes:?} body {body}"
-    );
     assert!((mesh_volume(&history.space) / MM.powi(3) - 12.0 * 4.0 * 4.0).abs() < 1e-4);
     // The same id from the uncached path; the history through bytes.
-    let (uncached, _) =
+    let (uncached, design) =
         generate(&space, &r, &mut |_| ControlFlow::Continue(())).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(uncached.design, result.design);
+    // The last frame is the final design's own surface, to the records'
+    // byte per cell.
+    let surface = design_surface(&design, 0.5).volume() * MM.powi(3);
+    assert!(
+        (volumes[2] / surface - 1.0).abs() < 0.01,
+        "{volumes:?} surface {surface}"
+    );
     let bytes = export_histories(std::slice::from_ref(&result.design))
         .unwrap_or_else(|| panic!("nothing exported"));
     assert_eq!(import_histories(&bytes), Ok(1));

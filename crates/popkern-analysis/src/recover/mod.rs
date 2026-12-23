@@ -18,7 +18,7 @@
 pub mod cell;
 pub mod core;
 pub mod interior;
-mod locate;
+pub(crate) mod locate;
 mod normal;
 pub mod sample;
 pub mod spr;

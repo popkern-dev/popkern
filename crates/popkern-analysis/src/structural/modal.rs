@@ -393,10 +393,12 @@ fn vertex_shapes(
         let components: [Vec<f64>; 3] =
             std::array::from_fn(|c| u.iter().skip(c).step_by(3).copied().collect());
         let mut shape = Vec::with_capacity(model.solids[s].vertices.len());
-        for v in &model.solids[s].vertices {
+        let inward = crate::recover::locate::vertex_inward(&model.solids[s]);
+        for (v, n) in model.solids[s].vertices.iter().zip(inward) {
             let mut d = [0.0; 3];
             for (slot, values) in d.iter_mut().zip(&components) {
-                *slot = point_value(&prepared.grid, moments, e, values, *v)?.unwrap_or(0.0);
+                *slot =
+                    point_value(&prepared.grid, moments, e, values, *v, Some(n))?.unwrap_or(0.0);
             }
             shape.push(d);
         }

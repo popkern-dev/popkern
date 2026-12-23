@@ -72,18 +72,32 @@ pub(crate) struct Side<'a> {
 }
 
 /// Each corner's active-node row in `side`, for the patch piece in
-/// `cell` at `centre`: the side's fragment in that cell, found by
-/// stepping `inward` (a patch on a grid plane lies in a face-only entry
-/// of the body beyond it, measured at cell sizes dividing the offset).
-/// A corner the entry lacks has `None`.
+/// `cell` at `centre`: the side's fragment there, found by stepping
+/// `inward`. A piece on a wall of its cell has one side's material
+/// across the wall, in the next cell (`wall` its normal axis); the two
+/// cells share the wall's corners, and a corner the entry lacks has
+/// `None`.
 fn side_rows(
     grid: &Grid,
     side: &Side<'_>,
-    cell: usize,
+    (cell, wall): (usize, Option<usize>),
     centre: [f64; 3],
     inward: [f64; 3],
     corners: [usize; 8],
 ) -> Option<[Option<usize>; 8]> {
+    let mut ijk = grid.cell_ijk(cell)?;
+    if let Some(a) = wall {
+        let middle = grid.cell_min(ijk)[a] + 0.5 * grid.cell_size();
+        // Into the cell from the wall, or out of it.
+        if (middle - centre[a]) * inward[a] < 0.0 {
+            ijk[a] = if inward[a] > 0.0 {
+                ijk[a] + 1
+            } else {
+                ijk[a].checked_sub(1)?
+            };
+        }
+    }
+    let cell = grid.cell_index(ijk)?;
     let entry = side.moments.entry_at(grid, cell, centre, Some(inward))?;
     let keys = side.moments.node_keys(grid, entry)?;
     let copies = crate::moments::fragments::NODE_COPIES;
@@ -124,12 +138,15 @@ pub(crate) fn coupling_triplets(
         let centre = [0, 1, 2].map(|a| v.iter().map(|x| x[a]).sum::<f64>() / nv);
         let n = piece.normal;
         let into_a = n.map(|c| -c);
+        let hi = grid.cell_min(ijk.map(|i| i + 1));
+        let wall =
+            (0..3).find(|&a| piece.polygon.lies_on(a, lo[a]) || piece.polygon.lies_on(a, hi[a]));
         let corners = grid
             .cell_nodes(ijk)
             .ok_or(declined("a contact cell has no nodes"))?;
         let rows =
             |side: &Side<'_>, inward: [f64; 3]| -> Result<[Option<usize>; 8], AnalysisError> {
-                side_rows(grid, side, piece.cell, centre, inward, corners)
+                side_rows(grid, side, (piece.cell, wall), centre, inward, corners)
                     .ok_or(declined("a contact patch lies off one of its bodies"))
             };
         let (ra, rb) = (rows(sides.0, into_a)?, rows(sides.1, n)?);

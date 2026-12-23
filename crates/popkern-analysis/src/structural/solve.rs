@@ -142,7 +142,7 @@ pub(super) fn prepare(
         )?;
         volume_parity(
             &moments,
-            solid.enclosed_volume(),
+            clipped.enclosed_volume,
             crate::thermal::VOLUME_PARITY_TOL,
         )?;
         report.volume_parity.push(VolumeParity {
@@ -419,10 +419,11 @@ pub(super) fn finish(
         let components: [Vec<f64>; 3] =
             std::array::from_fn(|c| u.iter().skip(c).step_by(3).copied().collect());
         let mut disp = Vec::with_capacity(model.solids[s].vertices.len());
-        for v in &model.solids[s].vertices {
+        let inward = crate::recover::locate::vertex_inward(&model.solids[s]);
+        for (v, n) in model.solids[s].vertices.iter().zip(inward) {
             let mut d = [0.0; 3];
             for (slot, values) in d.iter_mut().zip(&components) {
-                *slot = point_value(&grid, moments, e, values, *v)?.ok_or_else(|| {
+                *slot = point_value(&grid, moments, e, values, *v, Some(n))?.ok_or_else(|| {
                     AnalysisError::Internal {
                         stage: "sample",
                         detail: "vertex in no active cell".to_string(),

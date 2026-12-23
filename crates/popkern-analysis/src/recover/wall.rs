@@ -112,7 +112,9 @@ pub fn ray_to_surface(
             })
             .fold((f64::INFINITY, 0.0), |a, b| if b.0 < a.0 { b } else { a });
         let exit = t_next.iter().copied().fold(f64::INFINITY, f64::min);
-        if best.0 <= exit {
+        // A face on the plane the ray leaves by is this cell's: rounding
+        // must not put its hit past the exit, where no cell looks for it.
+        if best.0 <= exit + 1e-9 * h {
             // The first surface met ends the material along the ray: a
             // wall only when it faces back at the start (never when it
             // is unreliable: NaN fails the comparison).

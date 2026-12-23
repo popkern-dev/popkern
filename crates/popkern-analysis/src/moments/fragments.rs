@@ -10,7 +10,7 @@
 //!   exact moments.
 //! - Material on two sides of a cell face touches when lattice points
 //!   of both entries face each other across it. Touching is evaluated
-//!   for every face pair among candidate cells: cut cells holding
+//!   for every face pair among candidate cells: cells holding
 //!   pieces that face each other across empty space (opposing normals,
 //!   each in front of the other: a slot's walls, not a thin wall's
 //!   faces), inside the cell or across a face (a slot centred on a cell
@@ -33,8 +33,6 @@ mod access;
 mod copies;
 #[path = "fragment_exact.rs"]
 mod exact;
-#[path = "fragment_faces.rs"]
-mod faces;
 #[path = "fragment_pieces.rs"]
 mod pieces;
 #[path = "fragment_ray.rs"]
@@ -184,8 +182,11 @@ fn component_moments(grid: &Grid, ijk: [usize; 3], depth: u8, labels: &[u8], tag
     m
 }
 
-/// (centroid, unit normal) of the pieces of `cell`.
-fn faces_of(clipped: &ClippedSolid, cell: usize) -> Vec<([f64; 3], [f64; 3])> {
+/// A piece's centroid and unit normal.
+type Facing = ([f64; 3], [f64; 3]);
+
+/// The pieces of `cell`, as they face.
+fn faces_of(clipped: &ClippedSolid, cell: usize) -> Vec<Facing> {
     let pieces = &clipped.pieces;
     let lo = pieces.partition_point(|p| p.cell < cell);
     let hi = pieces.partition_point(|p| p.cell <= cell);
@@ -205,7 +206,7 @@ fn faces_of(clipped: &ClippedSolid, cell: usize) -> Vec<([f64; 3], [f64; 3])> {
 /// Whether two pieces face each other across empty space: opposing
 /// normals, each in front of the other (a slot's walls). A thin wall's
 /// two faces oppose too but point away from each other.
-fn facing(a: &[([f64; 3], [f64; 3])], b: &[([f64; 3], [f64; 3])]) -> bool {
+fn facing(a: &[Facing], b: &[Facing]) -> bool {
     a.iter().any(|(ca, na)| {
         b.iter().any(|(cb, nb)| {
             let d = [cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2]];
@@ -254,9 +255,16 @@ pub(super) fn fragment(
     exact_moments: bool,
 ) -> Result<(Vec<CellMoments>, Fragments), FragmentError> {
     let depth = depth.max(SPLIT_DEPTH);
-    let n = 1usize << depth;
     let index_of = |cell: usize| cells.binary_search_by_key(&cell, |c| c.cell).ok();
-    // Candidates: cut cells with opposing normals inside or across a face.
+    let faces: BTreeMap<usize, Vec<Facing>> = clipped
+        .pieces
+        .iter()
+        .map(|p| p.cell)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(|c| (c, faces_of(clipped, c)))
+        .collect();
+    // Candidates: cells with opposing normals inside or across a face.
     let mut candidate: BTreeSet<usize> = BTreeSet::new();
     let neighbours = |cell: usize| -> Vec<usize> {
         let Some(ijk) = grid.cell_ijk(cell) else {
@@ -279,17 +287,14 @@ pub(super) fn fragment(
         out
     };
     let mut internal: BTreeSet<usize> = BTreeSet::new();
-    for c in cells.iter().filter(|c| c.kind == CellKind::Cut) {
-        let mine = faces_of(clipped, c.cell);
-        if facing(&mine, &mine) {
-            candidate.insert(c.cell);
-            internal.insert(c.cell);
+    for (&c, mine) in &faces {
+        if facing(mine, mine) {
+            candidate.insert(c);
+            internal.insert(c);
         }
-        for d in neighbours(c.cell) {
-            if index_of(d).is_some_and(|k| cells[k].kind == CellKind::Cut)
-                && facing(&mine, &faces_of(clipped, d))
-            {
-                candidate.insert(c.cell);
+        for d in neighbours(c) {
+            if faces.get(&d).is_some_and(|theirs| facing(mine, theirs)) {
+                candidate.insert(c);
                 candidate.insert(d);
             }
         }
@@ -318,34 +323,9 @@ pub(super) fn fragment(
         labels.insert(c, cell);
     }
     // Entries and fragment moments.
-    let face_only = faces::face_only_splits(grid, clipped, &cells, &labels, depth);
-    // Their face pairs are evaluated like a candidate's (an unevaluated
-    // pair touches, which would weld the entries through a neighbour).
-    for &c in face_only.keys() {
-        need.insert(c);
-        need.extend(neighbours(c).into_iter().filter(|d| index_of(*d).is_some()));
-    }
     let mut entries = Vec::with_capacity(cells.len());
     let mut split = Vec::new();
     for c in &cells {
-        if let Some(index) = face_only.get(&c.cell) {
-            // No volume: the first entry keeps the (round-off) moments.
-            let count = index.iter().copied().max().unwrap_or(0) + 1;
-            for k in 0..count {
-                let m = if k == 0 { c.m } else { [0.0; 27] };
-                entries.push(CellMoments {
-                    m,
-                    fragment: k,
-                    ..*c
-                });
-            }
-            split.push(SplitCell {
-                cell: c.cell,
-                labels: vec![0; n * n * n],
-                slivers: Vec::new(),
-            });
-            continue;
-        }
         let count = labels.get(&c.cell).map_or(1, CellLabels::count);
         let (Some(cl), Some(ijk), true) = (labels.get(&c.cell), grid.cell_ijk(c.cell), count > 1)
         else {
@@ -404,28 +384,11 @@ pub(super) fn fragment(
         corner_copy: vec![[0; 8]; entries.len()],
         lattice_moment_cells: 0,
     };
-    // Pieces of split cells: face-only cells by the material they bound,
-    // the others by their surface components (fragment_pieces).
-    for (i, piece) in clipped.pieces.iter().enumerate() {
-        if let Some(index) = face_only.get(&piece.cell) {
-            let first = clipped.pieces.partition_point(|p| p.cell < piece.cell);
-            out.piece_fragment[i] = index.get(i - first).copied().unwrap_or(0);
-        }
-    }
-    let face_only_cell = |cell: usize| face_only.contains_key(&cell);
-    pieces::assign(
-        grid,
-        clipped,
-        &out.split,
-        depth,
-        &face_only_cell,
-        &mut out.piece_fragment,
-    );
+    pieces::assign(grid, clipped, &out.split, depth, &mut out.piece_fragment);
     if exact_moments {
-        let skip = |cell: usize| face_only.contains_key(&cell);
-        exact::apply(grid, clipped, &cells, &mut entries, &mut out, &skip);
+        exact::apply(grid, clipped, &cells, &mut entries, &mut out);
     } else {
-        out.lattice_moment_cells = out.split.len() - face_only.len();
+        out.lattice_moment_cells = out.split.len();
     }
     // Touching across faces among candidates and their neighbours:
     // material crosses a face exactly where clipped pieces have edges on
@@ -445,7 +408,6 @@ pub(super) fn fragment(
         depth,
         piece_fragment: &out.piece_fragment,
         split: &split_cell,
-        face_only: &face_only_cell,
     };
     let mut pairs: BTreeMap<(usize, usize), bool> = BTreeMap::new();
     for &c in &need {
