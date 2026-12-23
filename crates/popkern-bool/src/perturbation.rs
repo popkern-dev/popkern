@@ -10,10 +10,35 @@
 //! Spec §7.4: perturb by 0.01–0.1× tolerance, retry up to 3 times
 //! with different random seeds.
 
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::{Transform3, Vec3};
 use popkern_core::topology::BRep;
 
+use crate::decision::BoolDecision;
 use crate::error::{BoolError, BoolOperation};
+
+popkern_core::ladder! {
+    /// Where the second operand stands. `Perturbed` is tried once per
+    /// direction.
+    pub(crate) enum PerturbationRung: "perturbation" {
+        /// Where it was given.
+        Unperturbed => "unperturbed boolean",
+        /// Moved a fraction of the tolerance.
+        Perturbed => "perturbed retry",
+    }
+}
+
+/// The directions of the retries, in order.
+const DIRECTIONS: [[f64; 3]; 8] = [
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 0.0, 1.0],
+    [0.577, 0.577, 0.577],
+    [-0.577, 0.577, 0.577],
+    [0.707, -0.707, 0.0],
+    [0.0, 0.707, -0.707],
+    [-0.707, 0.0, 0.707],
+];
 
 /// Configuration for perturbation retry.
 #[derive(Debug, Clone)]
@@ -50,68 +75,67 @@ pub fn boolean_with_perturbation(
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
-        // First try without perturbation, straight to the execution core.
-        match crate::operation::execute_boolean(op, a, b, &tolerance) {
-            Ok(result) => return Ok(result),
-            Err(e) => {
-                // Only retry for errors that perturbation can fix
-                if !is_perturbable_error(&e) {
-                    return Err(e);
-                }
-                // Each retry ladder is logged (observability for the
-                // explicit opt-in).
-                popkern_core::decision::emit(crate::decision::BoolDecision::PerturbationFallback {
-                    operation: op,
-                    declined: e,
-                });
-            }
-        }
-
         let magnitude = tolerance.linear() * config.magnitude_fraction;
-
-        // Perturbation directions: 6 cardinal + 2 diagonal
-        let directions = [
-            Vec3::new(1.0, 0.0, 0.0),
-            Vec3::new(0.0, 1.0, 0.0),
-            Vec3::new(0.0, 0.0, 1.0),
-            Vec3::new(0.577, 0.577, 0.577),  // diagonal
-            Vec3::new(-0.577, 0.577, 0.577), // alt diagonal
-            Vec3::new(0.707, -0.707, 0.0),
-            Vec3::new(0.0, 0.707, -0.707),
-            Vec3::new(-0.707, 0.0, 0.707),
-        ];
-
-        let mut last_error = BoolError::DegenerateInput("all perturbation attempts failed".into());
-
-        for dir in directions.iter().take(config.max_retries) {
-            let offset = *dir * magnitude;
-            let transform = Transform3::translation(offset.x, offset.y, offset.z);
-
-            let perturbed_b = match b.transform(&transform) {
-                Ok(pb) => pb,
-                Err(_) => continue,
-            };
-
-            match crate::operation::execute_boolean(op, a, &perturbed_b, &tolerance) {
-                Ok(mut result) => {
-                    // Project result vertices back toward original surfaces.
-                    // For small perturbations this is approximately correct.
-                    project_back(&mut result, a, b);
-                    popkern_core::decision::emit(
-                        crate::decision::BoolDecision::PerturbationServed {
-                            operation: op,
-                            offset,
-                        },
-                    );
-                    return Ok(result);
+        let tries = config.max_retries.min(DIRECTIONS.len());
+        let mut order = vec![PerturbationRung::Unperturbed];
+        order.resize(1 + tries, PerturbationRung::Perturbed);
+        let mut directions = DIRECTIONS.iter();
+        let mut last_error = None;
+        let mut climb = Climb::of(order);
+        while let Some(rung) = climb.next_rung() {
+            match rung {
+                PerturbationRung::Unperturbed => {
+                    match crate::operation::execute_boolean(op, a, b, &tolerance) {
+                        Err(e) if is_perturbable_error(&e) => {
+                            climb.fell_back(BoolDecision::PerturbationFallback {
+                                operation: op,
+                                declined: e,
+                            });
+                        }
+                        settled => return climb.settle(settled),
+                    }
                 }
-                Err(e) => {
-                    last_error = e;
+                PerturbationRung::Perturbed => {
+                    let Some(&[x, y, z]) = directions.next() else {
+                        climb.skipped("no direction left");
+                        continue;
+                    };
+                    let offset = Vec3::new(x, y, z) * magnitude;
+                    let moved = b.transform(&Transform3::translation(offset.x, offset.y, offset.z));
+                    let moved = match moved {
+                        Ok(moved) => moved,
+                        Err(e) => {
+                            climb.declined(e);
+                            continue;
+                        }
+                    };
+                    match crate::operation::execute_boolean(op, a, &moved, &tolerance) {
+                        Ok(mut result) => {
+                            // Project result vertices back toward original
+                            // surfaces. For small perturbations this is
+                            // approximately correct.
+                            project_back(&mut result, a, b);
+                            climb.line(BoolDecision::PerturbationServed {
+                                operation: op,
+                                offset,
+                            });
+                            climb.served();
+                            return Ok(result);
+                        }
+                        Err(BoolError::Cancelled) => {
+                            return climb.settle(Err(BoolError::Cancelled));
+                        }
+                        Err(e) => {
+                            climb.declined(e.clone());
+                            last_error = Some(e);
+                        }
+                    }
                 }
             }
         }
-
-        Err(last_error)
+        Err(last_error.unwrap_or_else(|| {
+            BoolError::DegenerateInput("all perturbation attempts failed".into())
+        }))
     })
 }
 

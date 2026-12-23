@@ -21,10 +21,7 @@ impl DecisionDetail for Line {
         "ProbeLine"
     }
     fn kind(&self) -> DecisionKind {
-        DecisionKind::FellBack {
-            from: "exact",
-            to: "close",
-        }
+        DecisionKind::Observed
     }
     fn render(&self) -> String {
         format!("ProbeLine {}", self.0)
@@ -244,4 +241,31 @@ fn a_budget_ends_in_a_typed_error() {
     );
     assert_eq!(end.to_string(), "gave up after 2 attempts (probe)");
     assert_eq!(budget.spent(), 2);
+}
+
+/// A fallback emitted by no climb stops a debug build.
+#[test]
+#[cfg(debug_assertions)]
+#[should_panic(expected = "written by the climb")]
+fn a_fallback_outside_a_climb_is_a_bug() {
+    #[derive(Debug)]
+    struct Stray;
+    impl DecisionDetail for Stray {
+        fn site(&self) -> &'static str {
+            "Stray"
+        }
+        fn kind(&self) -> DecisionKind {
+            DecisionKind::FellBack {
+                from: "exact",
+                to: "close",
+            }
+        }
+        fn render(&self) -> String {
+            "Stray".into()
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    decision::emit(Stray);
 }

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 /// Ladders still written as control flow. Lower it when one is declared;
 /// it never rises: a new fallback is declared from the start.
-const PENDING: usize = 17;
+const PENDING: usize = 9;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

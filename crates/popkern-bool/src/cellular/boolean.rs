@@ -305,9 +305,6 @@ impl<'a> Arrangement<'a> {
             tolerance,
         );
 
-        for (face_ref, reason) in &walk_fallbacks {
-            crate::chart_walk_fallback::record_chart_walk_fallback(face_ref, reason.clone());
-        }
         // A face's own hole the walk filed apart rejoins the piece around
         // it, for every classifier: served as a piece it is an inverted
         // patch over a face that lost its hole.

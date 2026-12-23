@@ -84,6 +84,7 @@ impl DecisionDetail for BoolDecision {
             Self::IdentityRepair { .. } => "IdentityRepair",
             Self::PerturbationFallback { .. } => "PerturbationFallback",
             Self::PerturbationServed { .. } => "PerturbationServed",
+            Self::SheetFlattened { .. } => "SheetFlattened",
             Self::SubTolerance(_) => "SubTolerance",
             Self::ChartWalkFallback(_) => "ChartWalkFallback",
             Self::PropagationDecline(_) => "PropagationDecline",
@@ -106,6 +107,7 @@ impl DecisionDetail for BoolDecision {
             | Self::ContactSidesDecided { .. }
             | Self::IdentityRepair { .. }
             | Self::PerturbationServed { .. }
+            | Self::SheetFlattened { .. }
             | Self::SubTolerance(_) => Resolved,
             Self::TangentPinchUnmet { .. }
             | Self::ContactCurveUnmarked { .. }
@@ -244,6 +246,9 @@ impl DecisionDetail for BoolDecision {
             } => format!("PerturbationFallback {operation:?} {declined}"),
             Self::PerturbationServed { operation, offset } => {
                 format!("PerturbationServed {operation:?} offset {offset:?}")
+            }
+            Self::SheetFlattened { deviation } => {
+                format!("SheetFlattened off_plane {deviation:.3e}")
             }
             Self::SubTolerance(feature) => format!("SubTolerance {feature}"),
             Self::ChartWalkFallback(e) => format!(

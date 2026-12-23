@@ -108,6 +108,12 @@ impl<R: Rung> Climb<R> {
         decision::emit_of_climb(detail, R::LADDER);
     }
 
+    /// Emit a catalogued line of this ladder (a decision its record alone
+    /// does not carry), without closing the attempt.
+    pub fn line(&self, decision: impl DecisionDetail) {
+        decision::emit_of_climb(Arc::new(decision), R::LADDER);
+    }
+
     /// The rung is in the list and does not apply here.
     pub fn skipped(&mut self, why: &'static str) {
         self.close(AttemptOutcome::Skipped(why));

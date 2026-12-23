@@ -164,25 +164,22 @@ impl FeatureEvidence {
             let source = record_source(record);
             match record.kind {
                 // The line of one step of a climb: the climb is the row.
-                DecisionKind::FellBack { .. } if record.ladder.is_some() => {}
-                DecisionKind::FellBack { from, to } => {
-                    self.fallbacks
-                        .push(fallback_record(record, source, from, to));
-                }
+                DecisionKind::FellBack { .. } => {}
                 DecisionKind::Declined => self.skipped.push(SkipRecord {
                     source,
                     what: record.site.to_string(),
                     reason: record.render(),
                 }),
                 DecisionKind::Resolved => {
-                    if let Some(BoolDecision::SubTolerance(feature)) =
-                        record.detail_as::<BoolDecision>()
-                    {
-                        self.warnings.push(KernelWarning {
-                            source,
-                            message: feature.to_string(),
-                        });
-                    }
+                    let message = match record.detail_as::<BoolDecision>() {
+                        Some(BoolDecision::SubTolerance(feature)) => feature.to_string(),
+                        Some(BoolDecision::SheetFlattened { deviation }) => format!(
+                            "the cutting sheet is nearly flat and was taken as a plane: its \
+                             corners lie up to {deviation:.1e} m off it"
+                        ),
+                        _ => continue,
+                    };
+                    self.warnings.push(KernelWarning { source, message });
                 }
                 DecisionKind::Undecided | DecisionKind::Capped | DecisionKind::Terminated => {
                     self.warnings.push(KernelWarning {
@@ -429,18 +426,4 @@ fn climb_record(climb: &AttemptLog) -> Option<FallbackRecord> {
         mechanism: format!("{}: {first} -> {served}", climb.ladder),
         reason: climb.reasons(),
     })
-}
-
-/// A fallback's report row: the boundary crossed and the record's line.
-fn fallback_record(
-    record: &DecisionRecord,
-    source: RecordSource,
-    from: &str,
-    to: &str,
-) -> FallbackRecord {
-    FallbackRecord {
-        source,
-        mechanism: format!("{from} -> {to}"),
-        reason: record.render(),
-    }
 }

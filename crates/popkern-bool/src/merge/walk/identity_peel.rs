@@ -12,12 +12,23 @@
 //! chart-walked); chart views are read only by the torus sampler, and
 //! only planar faces peel.
 
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::topology::{BRep, LoopHandle};
 
 use super::super::graph::{EdgeSource, FaceRef, IntersectionGraph, Operand};
 use super::identity::{OperandHalfEdgeMaps, closes_in_graph, mapped_loop};
 use super::{FaceWalk, Fragment, walk_face};
+
+popkern_core::ladder! {
+    /// How much of a face its walk sees.
+    pub(crate) enum FaceExtentRung: "face walk extent", equal {
+        /// Without its far, untouched holes, given back after.
+        Peeled => "far holes peeled",
+        /// Every piece.
+        Whole => "whole face",
+    }
+}
 
 /// Walk one face, peeling its far untouched holes when `peel` holds
 /// them; `compare` (`POPKERN_BOOL_SCOPE=compare`) also walks the whole
@@ -34,17 +45,33 @@ pub(super) fn walk_face_peeling(
         return;
     };
     let (start, fallbacks) = (ctx.fragments.len(), ctx.walk_fallbacks.len());
-    walk_face(ctx, face_ref, &peel.rest);
-    let reattached = reattach_peeled(ctx.graph, &mut ctx.fragments[start..], &peel, ctx.tolerance);
-    if reattached && !compare {
-        return;
+    let mut compared: Option<Vec<Fragment>> = None;
+    let mut climb = Climb::new(&FaceExtentRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            FaceExtentRung::Peeled => {
+                walk_face(ctx, face_ref, &peel.rest);
+                let reattached =
+                    reattach_peeled(ctx.graph, &mut ctx.fragments[start..], &peel, ctx.tolerance);
+                if reattached && !compare {
+                    climb.served();
+                    return;
+                }
+                let peeled: Vec<Fragment> = ctx.fragments.drain(start..).collect();
+                ctx.walk_fallbacks.truncate(fallbacks);
+                ctx.chart_views.remove(face_ref);
+                if reattached {
+                    compared = Some(peeled);
+                    climb.skipped("compared with the whole walk");
+                } else {
+                    climb.declined("a hole's piece is not decided");
+                }
+            }
+            FaceExtentRung::Whole => climb.served(),
+        }
     }
-    // Not decided (or compare mode): walk the whole face.
-    let peeled: Vec<Fragment> = ctx.fragments.drain(start..).collect();
-    ctx.walk_fallbacks.truncate(fallbacks);
-    ctx.chart_views.remove(face_ref);
     walk_face(ctx, face_ref, he_indices);
-    if reattached {
+    if let Some(peeled) = compared {
         compare_peeled(&peeled, &ctx.fragments[start..]);
     }
 }

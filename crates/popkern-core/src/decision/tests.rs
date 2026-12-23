@@ -4,29 +4,26 @@ use crate::geometry::intersection::contact_classify::{ContactUndecidedReason, Ri
 /// A detail for these tests only.
 #[derive(Debug, Clone, PartialEq)]
 enum Probe {
-    Fell(u32),
+    Settled(u32),
     Looked(u32),
 }
 
 impl DecisionDetail for Probe {
     fn site(&self) -> &'static str {
         match self {
-            Self::Fell(_) => "ProbeFell",
+            Self::Settled(_) => "ProbeSettled",
             Self::Looked(_) => "ProbeLooked",
         }
     }
     fn kind(&self) -> DecisionKind {
         match self {
-            Self::Fell(_) => DecisionKind::FellBack {
-                from: "strong",
-                to: "weak",
-            },
+            Self::Settled(_) => DecisionKind::Resolved,
             Self::Looked(_) => DecisionKind::Observed,
         }
     }
     fn render(&self) -> String {
         match self {
-            Self::Fell(n) => format!("ProbeFell {n}"),
+            Self::Settled(n) => format!("ProbeSettled {n}"),
             Self::Looked(n) => format!("ProbeLooked {n}"),
         }
     }
@@ -41,40 +38,40 @@ fn values(log: &DecisionLog) -> Vec<Probe> {
 
 #[test]
 fn a_scope_collects_what_ran_inside_it_in_order() {
-    emit(Probe::Fell(0)); // no scope: nobody listening, nothing counted
+    emit(Probe::Settled(0)); // no scope: nobody listening, nothing counted
     let ((), log) = record(|| {
-        emit(Probe::Fell(1));
+        emit(Probe::Settled(1));
         emit(Probe::Looked(2));
     });
-    assert_eq!(values(&log), vec![Probe::Fell(1), Probe::Looked(2)]);
-    assert_eq!(log.fallbacks().count(), 1);
+    assert_eq!(values(&log), vec![Probe::Settled(1), Probe::Looked(2)]);
+    assert_eq!(log.by_site("ProbeSettled").count(), 1);
     assert_eq!(log.by_site("ProbeLooked").count(), 1);
-    assert_eq!(log.rendered(), vec!["ProbeFell 1", "ProbeLooked 2"]);
+    assert_eq!(log.rendered(), vec!["ProbeSettled 1", "ProbeLooked 2"]);
 }
 
 #[test]
 fn a_record_scope_passes_its_records_to_the_scope_around_it() {
     let (inner, outer) = record(|| {
-        emit(Probe::Fell(1));
+        emit(Probe::Settled(1));
         let ((), inner) = record(|| emit(Probe::Looked(2)));
-        emit(Probe::Fell(3));
+        emit(Probe::Settled(3));
         inner
     });
     assert_eq!(values(&inner), vec![Probe::Looked(2)]);
     assert_eq!(
         values(&outer),
-        vec![Probe::Fell(1), Probe::Looked(2), Probe::Fell(3)]
+        vec![Probe::Settled(1), Probe::Looked(2), Probe::Settled(3)]
     );
 }
 
 #[test]
 fn a_capture_scope_appends_nowhere_until_extended() {
     let ((), outer) = record(|| {
-        let ((), captured) = capture(|| emit(Probe::Fell(1)));
+        let ((), captured) = capture(|| emit(Probe::Settled(1)));
         emit(Probe::Looked(2));
         extend(captured);
     });
-    assert_eq!(values(&outer), vec![Probe::Looked(2), Probe::Fell(1)]);
+    assert_eq!(values(&outer), vec![Probe::Looked(2), Probe::Settled(1)]);
 }
 
 #[cfg(feature = "parallel")]
@@ -109,7 +106,7 @@ fn an_emission_on_a_worker_with_no_scope_is_caught() {
         .expect("pool");
     let before = unscoped_count();
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        record(|| pool.install(|| rayon::join(|| emit(Probe::Fell(9)), || ())))
+        record(|| pool.install(|| rayon::join(|| emit(Probe::Settled(9)), || ())))
     }));
     assert!(unscoped_count() > before);
     // The test profile has debug assertions: the forgotten capture panics.
@@ -120,7 +117,7 @@ fn an_emission_on_a_worker_with_no_scope_is_caught() {
 fn a_panic_inside_a_scope_leaves_no_scope_open() {
     let outcome = std::panic::catch_unwind(|| {
         record(|| {
-            emit(Probe::Fell(1));
+            emit(Probe::Settled(1));
             panic!("boom");
         })
     });
@@ -152,9 +149,9 @@ fn a_scope_past_its_cap_counts_and_closes_with_one_capped_record() {
 
 #[test]
 fn logs_compare_by_site_kind_and_line() {
-    let a = record(|| emit(Probe::Fell(1))).1;
-    let b = record(|| emit(Probe::Fell(1))).1;
-    let c = record(|| emit(Probe::Fell(2))).1;
+    let a = record(|| emit(Probe::Settled(1))).1;
+    let b = record(|| emit(Probe::Settled(1))).1;
+    let c = record(|| emit(Probe::Settled(2))).1;
     assert_eq!(a, b);
     assert_ne!(a, c);
     assert_eq!(DecisionLog::default(), record(|| ()).1);
@@ -208,18 +205,18 @@ fn core_sites_render_their_lines_unchanged() {
 fn a_recording_reads_what_ran_since_its_last_take_and_passes_the_rest_up() {
     let ((), outer) = record(|| {
         let mut recording = Recording::start();
-        emit(Probe::Fell(1));
-        assert_eq!(values(&recording.log()), vec![Probe::Fell(1)]);
-        assert_eq!(values(&recording.take()), vec![Probe::Fell(1)]);
+        emit(Probe::Settled(1));
+        assert_eq!(values(&recording.log()), vec![Probe::Settled(1)]);
+        assert_eq!(values(&recording.take()), vec![Probe::Settled(1)]);
         emit(Probe::Looked(2));
         assert_eq!(values(&recording.take()), vec![Probe::Looked(2)]);
-        emit(Probe::Fell(3));
+        emit(Probe::Settled(3));
         drop(recording);
         emit(Probe::Looked(4));
     });
     // Taken records were the recording's; what it still held when it
     // closed passed up, as a `record` scope's do.
-    assert_eq!(values(&outer), vec![Probe::Fell(3), Probe::Looked(4)]);
+    assert_eq!(values(&outer), vec![Probe::Settled(3), Probe::Looked(4)]);
     assert_eq!(super::scope::open_scopes(), 0);
 }
 
@@ -239,15 +236,15 @@ fn an_emission_on_a_worker_with_nobody_listening_is_not_caught() {
 fn a_finished_recording_returns_its_log_and_passes_it_up_as_record_does() {
     let ((), outer) = record(|| {
         let recording = Recording::start();
-        emit(Probe::Fell(1));
+        emit(Probe::Settled(1));
         emit(Probe::Looked(2));
         let log = recording.finish();
-        assert_eq!(values(&log), vec![Probe::Fell(1), Probe::Looked(2)]);
-        emit(Probe::Fell(3));
+        assert_eq!(values(&log), vec![Probe::Settled(1), Probe::Looked(2)]);
+        emit(Probe::Settled(3));
     });
     assert_eq!(
         values(&outer),
-        vec![Probe::Fell(1), Probe::Looked(2), Probe::Fell(3)]
+        vec![Probe::Settled(1), Probe::Looked(2), Probe::Settled(3)]
     );
     assert_eq!(super::scope::open_scopes(), 0);
 }

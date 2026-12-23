@@ -3,10 +3,8 @@
 //! The sheet enters the partition as a lamina: sheet ∩ solid and
 //! sheet − solid keep its faces inside or outside the solid
 //! (`Partition::lamina_part`), solid − sheet keeps the solid's regions
-//! as pieces (`split`). A decline is returned to the dispatcher, which
-//! falls back to the planar split or the imprint-and-trim path where
-//! one exists and records the fallback as a `PartitionFallback` shadow
-//! line.
+//! as pieces (`split`). A decline goes to the sheet ladder (`ladder.rs`), whose
+//! next rung stands in where the operation has one.
 
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -28,14 +26,6 @@ pub(super) fn solid_pieces(
 ) -> Result<Vec<BRep>, BoolError> {
     let cut = crate::split(solid, &[sheet])?;
     Ok(cut.pieces.into_iter().map(|p| p.body).collect())
-}
-
-/// Record that `kind` fell back from the complex after `decline`.
-pub(super) fn log_fallback(kind: super::SheetOperationKind, decline: &BoolError) {
-    popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallbackSheet {
-        kind,
-        declined: decline.clone(),
-    });
 }
 
 /// A one-face sheet for the constructors' two-face form (a front face

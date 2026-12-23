@@ -8,9 +8,7 @@
 //! intersection curves depending on the case.
 
 use super::classify::{SheetOperationKind, classify_sheet_operation};
-use super::detect::{is_approximately_planar_sheet, is_planar_sheet, is_sheet_body};
-use super::split::split_solid_by_plane;
-use super::trim::{KeepSide, trim_sheet};
+use super::detect::is_sheet_body;
 use popkern_core::topology::BRep;
 
 /// Result of a [`boolean_with_sheets`] call.
@@ -126,90 +124,11 @@ pub fn boolean_with_sheets(
             let curves = section.curves.into_iter().map(|c| c.curve).collect();
             Ok(SheetBooleanResult::Curves(curves))
         }
-        SheetOperationKind::SolidMinusSheet => {
-            // Multi-piece dispatch (§2.3). Two paths:
-            //
-            // 1. Exact planar fast path: if every face of the sheet
-            //    has a SurfaceGeometry::Plane surface on a single
-            //    supporting plane, call split_solid_by_plane with
-            //    that analytic plane.
-            //
-            // 2. Approximate planar fallback: if the sheet's vertex
-            //    positions lie within `tol.linear() * 1e3` of a best-
-            //    fit plane, use that best-fit plane for the split.
-            //    This catches NURBS/spherical/cylindrical sheets that
-            //    are actually near-flat (slight bow, triangulation
-            //    noise). The 1e3 factor over tol.linear() is the
-            //    "planarity budget" — larger deviations route to the
-            //    single-piece imprint fallback so the user doesn't
-            //    silently get a planar cut in place of a curved one.
-            //
-            // 3. Curved fallback: single-piece imprint that adds the
-            //    cut curves to the solid's boundary without splitting
-            //    it into sub-solids. Fully general curved splitting
-            //    would need a sheet-aware merge pipeline (documented
-            //    as future work in docs/reports/coverage/).
+        SheetOperationKind::SolidMinusSheet
+        | SheetOperationKind::SheetIntersectSolid
+        | SheetOperationKind::SolidUnionSheet => {
             let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            match super::complex_route::solid_pieces(solid, sheet, tol) {
-                Ok(mut pieces) if pieces.len() == 1 => {
-                    return Ok(SheetBooleanResult::Solid(pieces.remove(0)));
-                }
-                Ok(pieces) if pieces.len() > 1 => return Ok(SheetBooleanResult::Pieces(pieces)),
-                Ok(_) => {}
-                Err(decline) => super::complex_route::log_fallback(kind, &decline),
-            }
-            if let Some((origin, normal)) = is_planar_sheet(sheet) {
-                let pieces = split_solid_by_plane(solid, origin, normal)?;
-                return match pieces.len() {
-                    0 => Err(crate::BoolError::OpenShellNotSupported {
-                        a: a_is_sheet,
-                        b: b_is_sheet,
-                    }),
-                    1 => Ok(SheetBooleanResult::Solid(pieces.into_iter().next().ok_or(
-                        crate::BoolError::OpenShellNotSupported {
-                            a: a_is_sheet,
-                            b: b_is_sheet,
-                        },
-                    )?)),
-                    _ => Ok(SheetBooleanResult::Pieces(pieces)),
-                };
-            }
-            let planarity_budget = tol.linear() * 1.0e3;
-            if let Some((centroid, normal)) = is_approximately_planar_sheet(sheet, planarity_budget)
-            {
-                let pieces = split_solid_by_plane(solid, centroid, normal)?;
-                return match pieces.len() {
-                    0 => Err(crate::BoolError::OpenShellNotSupported {
-                        a: a_is_sheet,
-                        b: b_is_sheet,
-                    }),
-                    1 => Ok(SheetBooleanResult::Solid(pieces.into_iter().next().ok_or(
-                        crate::BoolError::OpenShellNotSupported {
-                            a: a_is_sheet,
-                            b: b_is_sheet,
-                        },
-                    )?)),
-                    _ => Ok(SheetBooleanResult::Pieces(pieces)),
-                };
-            }
-            // Curved sheet fallback: single-piece imprint.
-            let imprint = crate::ops::imprint::imprint(a, b)?;
-            Ok(SheetBooleanResult::Solid(imprint.imprinted_target))
-        }
-        SheetOperationKind::SheetIntersectSolid => {
-            // Imprint the solid's intersection curves onto the sheet,
-            // then walk the resulting fragments and remove the ones
-            // whose centroid is outside the solid. The remaining
-            // fragments form the portion of the sheet inside the
-            // solid — itself an open shell.
-            let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            match super::complex_route::sheet_part(sheet, solid, true) {
-                Ok(inside) => return Ok(SheetBooleanResult::OpenShell(inside)),
-                Err(decline) => super::complex_route::log_fallback(kind, &decline),
-            }
-            let imprint = crate::ops::imprint::imprint(sheet, solid)?;
-            let trimmed = trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Inside)?;
-            Ok(SheetBooleanResult::OpenShell(trimmed))
+            super::ladder::climb(kind, sheet, solid, (a, b), &tol)
         }
         SheetOperationKind::SheetSheetUnion => {
             // §2.3 SheetSheetUnion: combine two open shells into one
@@ -287,33 +206,7 @@ pub fn boolean_with_sheets(
             super::weld::weld_coincident_edges(&mut combined);
             Ok(SheetBooleanResult::OpenShell(combined))
         }
-        SheetOperationKind::SolidUnionSheet => {
-            // §2.3 SolidUnionSheet: the solid stays unchanged, and the
-            // portion of the sheet that lies OUTSIDE the solid is
-            // attached as an open-shell appendage. Mirror of
-            // SheetIntersectSolid — same imprint pipeline but the
-            // opposite side of the trim result. The returned `Mixed`
-            // variant pairs the original solid with the trimmed
-            // outside-of-solid fragment.
-            let (sheet, solid) = if a_is_sheet { (a, b) } else { (b, a) };
-            let outside = match super::complex_route::sheet_part(sheet, solid, false) {
-                Ok(outside) => outside,
-                Err(decline) => {
-                    super::complex_route::log_fallback(kind, &decline);
-                    let imprint = crate::ops::imprint::imprint(sheet, solid)?;
-                    trim_sheet(imprint.imprinted_target, solid, &tol, KeepSide::Outside)?
-                }
-            };
-            Ok(SheetBooleanResult::Mixed {
-                solid: solid.clone(),
-                open_shell: Box::new(outside),
-            })
-        }
-        SheetOperationKind::SheetMinusSolid => {
-            // The sheet's part outside the solid; no older path to
-            // fall back to, so the complex's decline is the answer.
-            super::complex_route::sheet_part(a, b, false).map(SheetBooleanResult::OpenShell)
-        }
+        SheetOperationKind::SheetMinusSolid => super::ladder::climb(kind, a, b, (a, b), &tol),
         SheetOperationKind::Unsupported => Err(crate::BoolError::OpenShellNotSupported {
             a: a_is_sheet,
             b: b_is_sheet,

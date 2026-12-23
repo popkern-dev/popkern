@@ -10,7 +10,21 @@
 
 use popkern_core::topology::{BRep, BodyKind};
 
+use popkern_core::attempt::Climb;
+
+use crate::decision::BoolDecision;
 use crate::error::BoolError;
+
+popkern_core::ladder! {
+    /// How touching pieces are glued into one general body.
+    pub(crate) enum GlueRung: "general glue" {
+        /// At the touches the boolean's construction found.
+        AtTouches => "glue at the found touches",
+        /// Where a search of the pieces finds them touching: a found
+        /// contact the glue cannot take (a curve core cannot imprint yet).
+        Detecting => "glue where a search finds touches",
+    }
+}
 
 /// `body` as an operand the split pipeline reads: a general body taken
 /// apart into its manifold pieces, any other kind as it is.
@@ -71,7 +85,7 @@ pub(crate) fn glue_result(
         Err(e) => crate::decision::GeneralDeclineCause::GlueFailed(e),
     };
     let reason = cause.to_string();
-    popkern_core::decision::emit(crate::decision::BoolDecision::GeneralDeclined { cause });
+    popkern_core::decision::emit(BoolDecision::GeneralDeclined { cause });
     Err(BoolError::GeneralBodyDeclined { reason })
 }
 
@@ -94,18 +108,27 @@ pub(crate) fn glue_at_touches(
     if touches.contacts.is_empty() || (touches.points.is_empty() && touches.curves.is_empty()) {
         return Ok(pieces);
     }
-    let mut body = pieces.clone();
-    match body.glue_touching_with(&touches.points, &touches.curves) {
-        Ok(_) if body.validate_all().is_empty() => Ok(body),
-        // The given contacts declined (a curve core cannot imprint yet):
-        // the detecting glue, recorded (temporary containment).
-        outcome => {
-            popkern_core::decision::emit(crate::decision::BoolDecision::GlueAtTouchesFallback {
-                glue: outcome.err(),
-            });
-            glue_result(pieces, &touches.contacts)
+    let mut climb = Climb::new(&GlueRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            GlueRung::AtTouches => {
+                let mut body = pieces.clone();
+                match body.glue_touching_with(&touches.points, &touches.curves) {
+                    Ok(_) if body.validate_all().is_empty() => {
+                        climb.served();
+                        return Ok(body);
+                    }
+                    outcome => climb.fell_back(BoolDecision::GlueAtTouchesFallback {
+                        glue: outcome.err(),
+                    }),
+                }
+            }
+            GlueRung::Detecting => {
+                return climb.settle(glue_result(pieces, &touches.contacts));
+            }
         }
     }
+    Err(climb.exhausted().into())
 }
 
 #[cfg(test)]
