@@ -89,7 +89,7 @@ fn seam_straddling_partial_cylinders_cut_by_a_box_serve() {
         let cut = boolean(BoolOperation::Subtraction, body, tooth(), None)
             .unwrap_or_else(|e| panic!("{pieces} pieces at phase {phase}: {e}"));
         cut.validate().expect("valid");
-        let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let events = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
         assert!(events.is_empty(), "{pieces} at {phase}: {events:?}");
     }
 }

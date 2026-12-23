@@ -1,18 +1,17 @@
 //! How each bool decision names its site, its kind and its shadow line,
 //! and typed readers of a log.
 
+use popkern_core::attempt::{AttemptLog, Rung};
 use popkern_core::decision::{DecisionDetail, DecisionKind, DecisionLog};
 
 use super::*;
 
 impl BoolDecision {
-    /// The merge fallbacks of `log`, in order.
-    pub fn merge_fallbacks(log: &DecisionLog) -> Vec<MergeFallbackEvent> {
-        log.details::<Self>()
-            .filter_map(|d| match d {
-                Self::MergeFallback(e) => Some(e.clone()),
-                _ => None,
-            })
+    /// The booleans of `log` whose fragments the cell complex did not
+    /// decide at the first try: each one's selection climb.
+    pub fn selection_climbs(log: &DecisionLog) -> Vec<AttemptLog> {
+        log.climbs_of(crate::complex::serve::SelectionRung::LADDER)
+            .cloned()
             .collect()
     }
 
@@ -46,16 +45,6 @@ impl BoolDecision {
             .collect()
     }
 
-    /// The complex rescues of `log`, in order.
-    pub fn complex_rescues(log: &DecisionLog) -> Vec<ComplexRescueEvent> {
-        log.details::<Self>()
-            .filter_map(|d| match d {
-                Self::ComplexRescue(e) => Some(e.clone()),
-                _ => None,
-            })
-            .collect()
-    }
-
     /// The complex shadow comparisons of `log`, in order.
     pub fn complex_shadows(log: &DecisionLog) -> Vec<ComplexShadowEvent> {
         log.details::<Self>()
@@ -84,7 +73,6 @@ impl DecisionDetail for BoolDecision {
             Self::ImprintFaceUndecided { .. } => "ImprintFaceUndecided",
             Self::UndecidedContact { .. } => "UndecidedContact",
             Self::ImprintFallback { .. } => "ImprintFallback",
-            Self::MergeFallback(_) => "MergeFallback",
             Self::PrimaryFallback { .. } => "PrimaryFallback",
             Self::VertexTableFallback { .. } => "VertexTableFallback",
             Self::PartitionFallback { .. } | Self::PartitionFallbackSheet { .. } => {
@@ -99,7 +87,6 @@ impl DecisionDetail for BoolDecision {
             Self::SubTolerance(_) => "SubTolerance",
             Self::ChartWalkFallback(_) => "ChartWalkFallback",
             Self::PropagationDecline(_) => "PropagationDecline",
-            Self::ComplexRescue(_) => "ComplexRescue",
             Self::ComplexShadow(_) => "ComplexShadowEvent",
             Self::ResolutionShadow(_) => "ResolutionShadow",
             Self::ShortcutOracle { .. } => "ShortcutOracle",
@@ -134,10 +121,6 @@ impl DecisionDetail for BoolDecision {
                 from: "partition imprint",
                 to: "split along the intersection curves",
             },
-            Self::MergeFallback(_) => FellBack {
-                from: "cellular selection",
-                to: "graph-merge selection",
-            },
             Self::PrimaryFallback { .. } => FellBack {
                 from: "cell complex",
                 to: "cellular classifier",
@@ -169,10 +152,6 @@ impl DecisionDetail for BoolDecision {
             Self::PropagationDecline(_) => FellBack {
                 from: "verdict propagation",
                 to: "per-fragment classification",
-            },
-            Self::ComplexRescue(e) => match e.outcome {
-                ComplexRescueOutcome::Served | ComplexRescueOutcome::NonManifold => Resolved,
-                _ => Declined,
             },
             Self::MissedContact { .. }
             | Self::TouchesDisagree { .. }
@@ -233,9 +212,6 @@ impl DecisionDetail for BoolDecision {
                 c.face_a, c.face_b, c.point, c.gap
             ),
             Self::ImprintFallback { declined } => format!("ImprintFallback {declined}"),
-            Self::MergeFallback(e) => {
-                format!("MergeFallback {:?} {}", e.operation, e.reason.debug_line())
-            }
             Self::PrimaryFallback {
                 operation,
                 declined,
@@ -279,7 +255,6 @@ impl DecisionDetail for BoolDecision {
             Self::PropagationDecline(d) => {
                 format!("PropagationDecline {} {:?}", d.component_size, d.reason)
             }
-            Self::ComplexRescue(e) => format!("ComplexRescue {:?} {:?}", e.operation, e.outcome),
             Self::ComplexShadow(e) => format!("{e:?}"),
             Self::ResolutionShadow(s) => format!("{s:?}"),
             Self::ShortcutOracle {

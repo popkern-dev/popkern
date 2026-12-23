@@ -3,7 +3,7 @@
 //! intersection curve crosses the disc's seam at every relative angle,
 //! including the curve's apex exactly on the seam. The scenes are
 //! congruent (the boss turns about the disc's axis), so every azimuth
-//! serves on its charts — no graph-merge fallback, no face walked
+//! serves on its charts — the cell complex deciding, no face walked
 //! off-chart — watertight, with one volume.
 
 use popkern_bool::{BoolOperation, boolean};
@@ -89,7 +89,7 @@ fn the_boss_unions_from_every_azimuth_across_the_disc_seam() {
             failures.push(format!("seam {seam}°: invalid {e}"));
             continue;
         }
-        let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let merges = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
         let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
         if !merges.is_empty() || !walks.is_empty() {
             failures.push(format!("seam {seam}°: fallbacks {merges:?} {walks:?}"));

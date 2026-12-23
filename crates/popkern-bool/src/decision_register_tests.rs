@@ -75,7 +75,7 @@ fn registered_sites_have_their_registered_kinds() {
 #[test]
 fn a_site_registered_with_the_wrong_kind_is_caught() {
     let kinds = kinds();
-    let planted = "recorded_as: MergeFallback\n";
+    let planted = "recorded_as: PrimaryFallback\n";
     let wrong: Vec<String> = registered(planted, "recorded_as")
         .into_iter()
         .filter(|n| {
@@ -84,5 +84,5 @@ fn a_site_registered_with_the_wrong_kind_is_caught() {
                 .is_some_and(|k| *k != DecisionKind::Undecided)
         })
         .collect();
-    assert_eq!(wrong, vec!["MergeFallback".to_string()]);
+    assert_eq!(wrong, vec!["PrimaryFallback".to_string()]);
 }

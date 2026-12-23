@@ -263,7 +263,7 @@ fn a_list_a_second_writer_or_a_kernel_recorder_fails() {
         ),
         (
             "crates/popkern-draft/src/decision.rs",
-            "impl DecisionDetail for DraftDecision {\n    fn site(&self) -> &'static str {\n        \"MergeFallback\"\n    }\n}\n",
+            "impl DecisionDetail for DraftDecision {\n    fn site(&self) -> &'static str {\n        \"PrimaryFallback\"\n    }\n}\n",
         ),
     ];
     for (file, text) in planted {
@@ -276,7 +276,7 @@ fn a_list_a_second_writer_or_a_kernel_recorder_fails() {
         "writes the shadow file outside decision/",
         "planted_recorder.rs records decisions in kernel code",
         "planted_capture.rs captures but",
-        "site MergeFallback is catalogued in",
+        "site PrimaryFallback is catalogued in",
         "catalogue DraftDecision is not sourced",
     ];
     for e in expected {

@@ -4,7 +4,7 @@
 //! placement: on either tangent line (the box's cut line takes the seam
 //! over), on the far side, inside the box (the seam vertex lies in the
 //! coplanar overlap), and at a generic azimuth. Every placement serves
-//! the same half stadium on its charts — no graph-merge fallback, no
+//! the same half stadium on its charts — the cell complex deciding, no
 //! face walked off-chart — watertight, with its volume.
 //!
 //! Each placement has failed differently (PK-777 added the last two): rays crossing the cap plane
@@ -113,7 +113,7 @@ fn a_seamed_rod_unions_with_the_flush_tangent_box_wherever_its_seam_lies() {
             failures.push(format!("{seam_deg}°: invalid {e}"));
             continue;
         }
-        let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let merges = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
         let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
         if !merges.is_empty() || !walks.is_empty() {
             failures.push(format!("{seam_deg}°: fallbacks {merges:?} {walks:?}"));

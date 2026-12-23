@@ -5,7 +5,7 @@
 //! exactly on the tangent line), so the box's x-face cut line takes
 //! over the rod's seam and the rod's near rim arc is a coincident
 //! record. The union must serve on the cellular path with every face
-//! walked on its chart: no graph-merge fallback and no 3D-Newell walk.
+//! walked on its chart: the cell complex deciding and no 3D-Newell walk.
 
 use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::{Point3, Vec3};
@@ -63,8 +63,11 @@ fn serve_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
     let decisions = popkern_core::decision::Recording::start();
     let out = boolean(BoolOperation::Union, a, b, None).unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
-    let merges = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
-    assert!(merges.is_empty(), "{name}: graph-merge fallback {merges:?}");
+    let merges = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
+    assert!(
+        merges.is_empty(),
+        "{name}: left the cell complex {merges:?}"
+    );
     let walks = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
     assert!(walks.is_empty(), "{name}: faces walked off-chart {walks:?}");
     out

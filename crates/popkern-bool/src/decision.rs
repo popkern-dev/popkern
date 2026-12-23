@@ -11,10 +11,9 @@ use popkern_core::geometry::Vec3;
 
 pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
 pub use crate::classify::RayVotes;
-pub use crate::complex_shadow::{ComplexRescueEvent, ComplexRescueOutcome, ComplexShadowEvent};
+pub use crate::complex_shadow::ComplexShadowEvent;
 pub use crate::error::NonManifoldContact;
 pub use crate::error::{BoolError, BoolOperation, PointClassification};
-pub use crate::merge_fallback::{MergeFallbackEvent, MergeFallbackReason};
 pub use crate::operation::contact_sides::{Relation, Sides};
 pub use crate::operation::relation_probes::ProbeTally;
 pub use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
@@ -146,9 +145,6 @@ pub enum BoolDecision {
         /// The partition's decline.
         declined: BoolError,
     },
-    /// The cellular selection did not serve; graph-merge selection
-    /// decided.
-    MergeFallback(MergeFallbackEvent),
     /// The complex declined; the cellular classifier decided.
     PrimaryFallback {
         /// The operation.
@@ -224,8 +220,6 @@ pub enum BoolDecision {
     /// A verdict-propagation component declined to per-fragment
     /// classification.
     PropagationDecline(PropagationDecline),
-    /// The cell complex's rescue of a cellular decline.
-    ComplexRescue(ComplexRescueEvent),
     /// One comparison of the complex against the cellular classifier.
     ComplexShadow(ComplexShadowEvent),
     /// The vertex table's resolution beside the graph's identity.

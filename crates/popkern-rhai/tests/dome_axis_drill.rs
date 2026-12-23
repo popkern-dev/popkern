@@ -165,8 +165,8 @@ fn the_drilled_dome_serves_exactly_upright_and_turned() {
         assert_eq!(parts.len(), 1, "{label}: one body");
         let brep = parts[0].brep();
 
-        let merge = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
-        assert!(merge.is_empty(), "{label}: graph-merge fallback {merge:?}");
+        let merge = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
+        assert!(merge.is_empty(), "{label}: left the cell complex {merge:?}");
         let walk = popkern_bool::decision::BoolDecision::chart_walk_fallbacks(&decisions.log());
         assert!(walk.is_empty(), "{label}: 3D-Newell walk fallback {walk:?}");
 

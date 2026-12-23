@@ -13,19 +13,39 @@ use crate::error::{
 };
 use crate::merge::fragment_classify::FragmentSelection;
 
-/// Which classifier decides a cellular boolean's fragments.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SelectionSource {
-    /// Per-fragment point classification (the cellular classifier).
-    Cellular,
-    /// Region membership in the merged cell complex.
-    Complex,
-    /// The complex, falling back to the cellular classifier when the
-    /// complex declines (a non-manifold verdict is final).
-    ComplexFirst,
-    /// The complex, a non-manifold boundary split into manifold
-    /// pieces by its split plan (`NonManifoldPolicy::SplitToManifold`).
-    ComplexSplit,
+popkern_core::ladder! {
+    /// Which classifier decides a boolean's fragments.
+    pub(crate) enum SelectionRung: "boolean selection" {
+        /// Region membership in the merged cell complex.
+        Complex => "cell complex",
+        /// The complex, a non-manifold boundary split into manifold
+        /// pieces by its split plan: the answer to a non-manifold verdict
+        /// under a policy that serves one.
+        ComplexSplit => "cell complex, split into bodies",
+        /// Per-fragment point classification, where the complex declines
+        /// (never after its verdict, nor after a body of its that does
+        /// not stand).
+        Cellular => "cellular classifier",
+    }
+}
+
+impl SelectionRung {
+    /// The order a boolean climbs. Only a test turning
+    /// `Mechanism::ComplexPrimary` off, to compare the two classifiers on
+    /// one cut, has the cellular classifier first.
+    pub(crate) fn order() -> &'static [SelectionRung] {
+        use popkern_core::mechanism::{Mechanism, enabled};
+        const CELLULAR_FIRST: [SelectionRung; 3] = [
+            SelectionRung::Cellular,
+            SelectionRung::Complex,
+            SelectionRung::ComplexSplit,
+        ];
+        if enabled(Mechanism::ComplexPrimary) {
+            &SelectionRung::ALL
+        } else {
+            &CELLULAR_FIRST
+        }
+    }
 }
 
 /// A point on an edge of the complex: its curve's midpoint, else the
@@ -60,100 +80,6 @@ fn failure(error: BoolError, message: String) -> BoolDiagnostics {
         remediation: None,
     });
     diag
-}
-
-/// Which classifier decides the primary cellular attempt: the complex,
-/// with the cellular classifier as its fallback (plan Stage 7c; a
-/// decline records a `PrimaryFallback` shadow line). Only a test
-/// turning `Mechanism::ComplexPrimary` off makes the cellular
-/// classifier primary, the complex its rescue (the environment kill
-/// switches were deleted, foundations plan W6.1).
-pub(crate) fn primary_source() -> SelectionSource {
-    use popkern_core::mechanism::{Mechanism, enabled};
-    if enabled(Mechanism::ComplexPrimary) {
-        SelectionSource::ComplexFirst
-    } else {
-        SelectionSource::Cellular
-    }
-}
-
-/// Serve an unscoped cellular boolean with complex selections, under
-/// the cellular acceptance rules (valid body, complete pcurves).
-/// `Ok(None)`: the complex declined or its body failed acceptance —
-/// the caller falls back. `Err`: the result is non-manifold.
-pub(crate) fn rescue(
-    a: &popkern_core::topology::BRep,
-    b: &popkern_core::topology::BRep,
-    intersection: &crate::intersect::IntersectionResult,
-    op: BoolOperation,
-    tolerance: &popkern_core::tolerance::Tolerance,
-) -> Result<Option<(popkern_core::topology::BRep, crate::serve_region::Carried)>, BoolError> {
-    rescue_from(a, b, intersection, op, tolerance, SelectionSource::Complex)
-}
-
-/// `rescue` with the non-manifold boundary split into manifold pieces
-/// by the complex's split plan (`NonManifoldPolicy::SplitToManifold`).
-/// The pieces still meet at their contacts: the caller records them.
-pub(crate) fn rescue_split(
-    a: &popkern_core::topology::BRep,
-    b: &popkern_core::topology::BRep,
-    intersection: &crate::intersect::IntersectionResult,
-    op: BoolOperation,
-    tolerance: &popkern_core::tolerance::Tolerance,
-) -> Result<Option<(popkern_core::topology::BRep, crate::serve_region::Carried)>, BoolError> {
-    rescue_from(
-        a,
-        b,
-        intersection,
-        op,
-        tolerance,
-        SelectionSource::ComplexSplit,
-    )
-}
-
-fn rescue_from(
-    a: &popkern_core::topology::BRep,
-    b: &popkern_core::topology::BRep,
-    intersection: &crate::intersect::IntersectionResult,
-    op: BoolOperation,
-    tolerance: &popkern_core::tolerance::Tolerance,
-    source: SelectionSource,
-) -> Result<Option<(popkern_core::topology::BRep, crate::serve_region::Carried)>, BoolError> {
-    use crate::complex_shadow::{ComplexRescueOutcome, record_complex_rescue};
-    let merged = crate::cellular::boolean::cellular_graph_merge(
-        a,
-        b,
-        intersection,
-        op,
-        tolerance,
-        None,
-        source,
-    );
-    match merged {
-        Ok((mut r, carried)) => {
-            if let Err(e) = r.validate() {
-                record_complex_rescue(op, ComplexRescueOutcome::Invalid(e));
-                return Ok(None);
-            }
-            let _ = r.recompute_pcurves_where_missing();
-            if let Some(face) = crate::operation::first_missing_pcurve_face(&r) {
-                record_complex_rescue(op, ComplexRescueOutcome::PcurveIncomplete { face });
-                return Ok(None);
-            }
-            record_complex_rescue(op, ComplexRescueOutcome::Served);
-            Ok(Some((r, carried)))
-        }
-        Err(diag) => match diag.into_error() {
-            nm @ BoolError::NonManifoldResult { .. } => {
-                record_complex_rescue(op, ComplexRescueOutcome::NonManifold);
-                Err(nm)
-            }
-            other => {
-                record_complex_rescue(op, ComplexRescueOutcome::Declined(other));
-                Ok(None)
-            }
-        },
-    }
 }
 
 /// Whether the complex's selections reverse operand B against its own
@@ -234,4 +160,20 @@ pub(crate) fn complex_selections(
             ))
         }
     }
+}
+
+/// The body `rung` selects of the whole operands, for tests that look at
+/// one rung alone.
+#[cfg(test)]
+pub(crate) fn body_of(
+    rung: SelectionRung,
+    a: &popkern_core::topology::BRep,
+    b: &popkern_core::topology::BRep,
+    intersection: &crate::intersect::IntersectionResult,
+    op: BoolOperation,
+    tolerance: &popkern_core::tolerance::Tolerance,
+) -> Result<popkern_core::topology::BRep, BoolError> {
+    crate::cellular::boolean::cellular_graph_merge(a, b, intersection, op, tolerance, None, rung)
+        .map_err(BoolDiagnostics::into_error)
+        .and_then(|(body, _)| crate::operation::serve::complete(body))
 }

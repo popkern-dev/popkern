@@ -83,6 +83,6 @@ fn a_long_piano_leaf_bores_without_fallback() {
     for c in [HingeComponent::LeafA, HingeComponent::LeafB] {
         hinge_component(HingeKind::Butt, c, &piano(10)).expect("leaf");
     }
-    let events = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let events = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(events.is_empty(), "{events:?}");
 }

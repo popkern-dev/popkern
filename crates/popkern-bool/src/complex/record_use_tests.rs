@@ -46,9 +46,15 @@ fn a_record_across_a_hole_does_not_decline_the_complex() {
     let block = bored_block();
     let key = key();
     let ix = crate::intersect::find_intersections(&block, &key, &tol).expect("intersections");
-    let served = crate::complex::serve::rescue(&block, &key, &ix, BoolOperation::Subtraction, &tol)
-        .expect("manifold");
-    let (body, _) = served.expect("the complex serves the keyway cut");
+    let served = crate::complex::serve::body_of(
+        crate::complex::serve::SelectionRung::Complex,
+        &block,
+        &key,
+        &ix,
+        BoolOperation::Subtraction,
+        &tol,
+    );
+    let body = served.expect("the complex serves the keyway cut");
     body.validate().expect("valid");
     // Material where the block stays, none in the bore or the slot.
     let boxes = crate::intersect::compute_face_aabbs(&body);

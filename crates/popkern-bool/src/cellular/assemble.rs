@@ -538,8 +538,8 @@ pub(crate) fn cellular_assemble(
 
     // A disconnecting boolean needs one shell/solid per component or
     // the Euler gate rejects the whole (correct) assembly. Declines
-    // (nested-AABB ambiguity) keep the single-shell result and route
-    // through the recorded graph-merge fallback as before.
+    // (nested-AABB ambiguity) keep the single-shell result, which the
+    // Euler gate then declines.
     let _ = super::assemble_cleanup::partition_shells(&mut builder);
 
     Ok(builder.build_unchecked())

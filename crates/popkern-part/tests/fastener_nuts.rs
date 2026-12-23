@@ -102,9 +102,9 @@ fn assert_nuts_serve(cases: &[(&str, f64)]) {
                 continue;
             }
         };
-        let fallbacks = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+        let fallbacks = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
         if !fallbacks.is_empty() {
-            failures.push(format!("{size}: graph-merge fallbacks {fallbacks:?}"));
+            failures.push(format!("{size}: left the cell complex {fallbacks:?}"));
         }
         let open = nut.open_edge_count().expect("mesh");
         if open != 0 {

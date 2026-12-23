@@ -432,22 +432,12 @@ fn climb_record(climb: &AttemptLog) -> Option<FallbackRecord> {
 }
 
 /// A fallback's report row: the boundary crossed and the record's line.
-/// The boolean's cellular → graph-merge fallback keeps the text its
-/// rows had before decisions were records (its operation, the reason's
-/// `Debug`).
 fn fallback_record(
     record: &DecisionRecord,
     source: RecordSource,
     from: &str,
     to: &str,
 ) -> FallbackRecord {
-    if let Some(BoolDecision::MergeFallback(event)) = record.detail_as::<BoolDecision>() {
-        return FallbackRecord {
-            source,
-            mechanism: format!("{:?}: {from} -> {to}", event.operation),
-            reason: event.reason.debug_line(),
-        };
-    }
     FallbackRecord {
         source,
         mechanism: format!("{from} -> {to}"),

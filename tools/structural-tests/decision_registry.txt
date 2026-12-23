@@ -64,7 +64,7 @@ note: the touches decide, probes off the other boundary confirm (W3d);
 
 [region membership]
 owner: crates/popkern-bool/src/complex/serve.rs
-entry: crates/popkern-bool/src/complex/serve.rs fn primary_source
+entry: crates/popkern-bool/src/operation_select.rs fn select_within
 rungs: PrimaryFallback; PartitionFallback
 retired: complex_rescue_enabled
 note: the cell complex is primary; the cellular classifier on its

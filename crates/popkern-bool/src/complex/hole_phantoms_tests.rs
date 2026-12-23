@@ -27,9 +27,15 @@ fn a_disc_over_a_faces_own_bore_bounds_nothing() {
     let race = ring(29.0, 34.0, 9.0);
     for (a, b) in [(&hub, &race), (&race, &hub)] {
         let ix = crate::intersect::find_intersections(a, b, &tol).expect("intersections");
-        let served =
-            crate::complex::serve::rescue(a, b, &ix, BoolOperation::Union, &tol).expect("manifold");
-        let (body, _) = served.expect("the complex serves the union");
+        let served = crate::complex::serve::body_of(
+            crate::complex::serve::SelectionRung::Complex,
+            a,
+            b,
+            &ix,
+            BoolOperation::Union,
+            &tol,
+        );
+        let body = served.expect("the complex serves the union");
         body.validate().expect("valid");
         let boxes = crate::intersect::compute_face_aabbs(&body);
         for (p, inside) in [
@@ -85,9 +91,15 @@ fn a_hole_ring_filed_apart_rejoins_the_piece_around_it() {
     let slab = block((0.0, 45.0, 19.0), (80.0, 55.0, 21.0));
     for op in [BoolOperation::Intersection, BoolOperation::Union] {
         let ix = crate::intersect::find_intersections(&tabbed, &slab, &tol).expect("intersections");
-        let served =
-            crate::complex::serve::rescue(&tabbed, &slab, &ix, op, &tol).expect("manifold");
-        let (body, _) = served.unwrap_or_else(|| panic!("the complex serves the {op:?}"));
+        let served = crate::complex::serve::body_of(
+            crate::complex::serve::SelectionRung::Complex,
+            &tabbed,
+            &slab,
+            &ix,
+            op,
+            &tol,
+        );
+        let body = served.unwrap_or_else(|_| panic!("the complex serves the {op:?}"));
         body.validate().expect("valid");
     }
 }

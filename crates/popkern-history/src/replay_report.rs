@@ -25,13 +25,10 @@
 //!   live references.
 //! - Fallback firings are recorded once, as [`FallbackRecord`]s, not as
 //!   warnings — a downgraded route is a first-class fact, not a note.
-//! - The boolean cellular→graph-merge registry
-//!   ([`popkern_bool::merge_fallback`]) is process-global; the replay
-//!   loop drains it immediately before and after each boolean so a
-//!   record is attributed to the feature whose boolean fired it. A
-//!   concurrent boolean in another thread of the same process during
-//!   that window would be attributed here too — the registry is a
-//!   process census, and this channel reports it as observed.
+//! - One climb of a fallback ladder (`popkern_core::attempt`) is one
+//!   record: the rung that served, in place of what, and why each rung
+//!   before it did not. It is read from the decision log of the
+//!   feature's own scope, so it belongs to the feature that made it.
 
 use popkern_math::hash::FastHashMap as HashMap;
 use std::time::Duration;
@@ -407,7 +404,7 @@ pub struct FallbackRecord {
     /// The subsystem that fell back.
     pub source: RecordSource,
     /// The boundary that was crossed, in mechanism terms
-    /// (`"cellular selection -> graph-merge selection"`).
+    /// (`"boolean selection: cell complex -> cellular classifier"`).
     pub mechanism: String,
     /// Why the stronger path did not apply.
     pub reason: String,

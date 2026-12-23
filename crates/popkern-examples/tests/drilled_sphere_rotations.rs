@@ -89,7 +89,7 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
             );
         }
     }
-    let declines = popkern_bool::decision::BoolDecision::merge_fallbacks(&decisions.log());
+    let declines = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(
         declines.is_empty(),
         "the cellular stage serves every case: {declines:?}"

@@ -202,24 +202,33 @@ fn classified(emits: impl FnOnce()) -> FeatureEvidence {
 fn boolean_fallback_events_name_the_selection_boundary() {
     use popkern_bool::decision::BoolDecision;
     let evidence = classified(|| {
-        popkern_core::decision::emit(BoolDecision::MergeFallback(
-            popkern_bool::merge_fallback::MergeFallbackEvent {
-                operation: popkern_bool::BoolOperation::Union,
-                reason: popkern_bool::merge_fallback::MergeFallbackReason::FreeHalfEdges {
-                    open: 3,
-                },
-            },
-        ))
+        popkern_core::ladder! {
+            /// The shape of the boolean's own selection ladder.
+            enum Probe: "boolean selection" {
+                /// First.
+                Complex => "cell complex",
+                /// Second.
+                Cellular => "cellular classifier",
+            }
+        }
+        let mut climb = popkern_core::attempt::Climb::new(&Probe::ALL);
+        climb.next_rung();
+        climb.fell_back(BoolDecision::PrimaryFallback {
+            operation: popkern_bool::BoolOperation::Union,
+            declined: None,
+        });
+        climb.next_rung();
+        climb.served();
     });
+    // One row for the climb: the line written on the way is part of it.
     assert_eq!(counts(&evidence), (0, 1, 0));
     let record = &evidence.fallbacks[0];
-    assert_eq!(record.source, RecordSource::Boolean);
     assert_eq!(
         record.mechanism,
-        "Union: cellular selection -> graph-merge selection"
+        "boolean selection: cell complex -> cellular classifier"
     );
     assert!(
-        record.reason.contains("3 free half-edge(s)"),
+        record.reason.contains("PrimaryFallback Union no error"),
         "{}",
         record.reason
     );
