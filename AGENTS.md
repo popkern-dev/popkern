@@ -1035,6 +1035,18 @@ consumer at a time.
   entry, and each is a site of a decision catalogue, emitted as a typed
   record (`popkern_core::decision::emit`) and rendered as an
   `Undecided <name>` shadow line.
+- **An undecided answer is an answer.** A question its evidence may not
+  decide (rays that disagree, a point as near one end of an edge as the
+  other) returns `popkern_core::answer::Answer`, never a guess, and
+  never another answer's value ("on the boundary" for "the rays tied").
+  The caller asks a stronger test (`or_ask`), passes the unknown on,
+  declines with a typed error (`or_decline`), or assumes a value under a
+  registered name (`assume`, `assumption_register.txt`): only for a
+  choice that cannot change the shape, never a direction, a material side
+  or inside/outside. Missing data (a face with no surface) is an error or
+  `None`, not an undecided answer. `undecided_audit.txt` lists every
+  place in the kernel crates where an unknown can be lost, with why it is
+  harmless; `structural_undecided_answers` holds it to the code.
 - **Decisions are typed records** (`popkern_core::decision`, FD1 of the
   foundations-first plan): a hard decision is emitted where it is made
   as a typed detail (one enum per crate, `CoreDecision`, `BoolDecision`);

@@ -118,3 +118,16 @@ permitted: internal
 corpus_count: outside the boolean corpus
 mechanism: certified separation by subdivision within a budget
 task: PK-1324
+
+[Answer::Undecided]
+variant: crates/popkern-core/src/answer.rs Answer::Undecided
+recorded_as: Answer::Undecided
+outcome: a question a function could not decide, returned with its
+  reason (UndecidedReason): the caller asks a stronger test, passes it on,
+  declines, or assumes a value under a registered name; recorded where a
+  caller declines on it (Answer::or_decline)
+trigger: as each reason says
+permitted: internal
+corpus_count: none yet (the type landed 2026-12-22)
+mechanism: the stronger test each caller asks (Answer::or_ask)
+task: PK-1424

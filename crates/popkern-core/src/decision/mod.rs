@@ -74,6 +74,11 @@ pub enum DecisionKind {
     /// The evidence did not decide; the site is an entry of the
     /// `Undecided` register (`tools/structural-tests/undecided_register.txt`).
     Undecided,
+    /// A value taken on purpose where the evidence did not decide, under
+    /// a name of the assumption register
+    /// (`tools/structural-tests/assumption_register.txt`); it cannot
+    /// change the shape.
+    Assumed,
     /// A measurement, not a decision (shadow comparisons, oracle
     /// verdicts, pass counters, discovery statistics).
     Observed,
