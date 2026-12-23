@@ -10,10 +10,12 @@
 //! A fallback is recorded (`PartitionFallback` shadow line), never
 //! silent; one that itself fails returns the partition's decline.
 
+use popkern_core::attempt::{Budget, Climb, Rung};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{BodySet, SetExpr, partition};
+use crate::decision::BoolDecision;
 use crate::error::{BoolError, BoolOperation, ContactKind, NonManifoldContact};
 use crate::options::BoolOptions;
 use crate::split_serve::Pieces;
@@ -21,6 +23,21 @@ use crate::split_serve::Pieces;
 /// The most bodies a counting expression's fallback expands over (its
 /// disjunctive form has up to 2ⁿ terms).
 pub const FALLBACK_COUNTING_LIMIT: usize = 6;
+
+/// The two-operand booleans a declined partition's fallback may make
+/// before it gives up ([`BoolError::AttemptsExhausted`]): four times the
+/// most any body of the test suite or the corpus sample needed.
+const PAIRWISE_LIMIT: usize = 8;
+
+popkern_core::ladder! {
+    /// How a selection of many bodies is evaluated.
+    pub(crate) enum NaryRung: "N-body boolean" {
+        /// One partition of space by all the bodies.
+        Partition => "partition",
+        /// Two bodies at a time.
+        Pairwise => "pairwise booleans",
+    }
+}
 
 /// The body `expr` keeps of `bodies`: the partition's selection, or the
 /// pairwise fallback when the partition declines.
@@ -76,10 +93,18 @@ fn nary_pieces(
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    let served = partition(&bodies)
-        .map(|p| p.holding(held.iter().flatten().cloned()))
-        .and_then(|p| p.select_pieces(expr, options));
-    or_fold(served, &bodies, &held, expr, tolerance, options)
+    let work = Work {
+        bodies: &bodies,
+        held: &held,
+        tolerance,
+        options,
+    };
+    evaluate(
+        &work,
+        Some(expr),
+        |p| p.select_pieces(expr, options),
+        |budget| fold(&work, expr, budget),
+    )
 }
 
 /// Under the general policy, where the bodies touch themselves
@@ -122,37 +147,109 @@ fn general_operands(
     Ok(Some(pieces))
 }
 
-/// The partition's answer, or on a decline the fold of `expr` by
-/// two-operand booleans (the seam [`nary_boolean`] answers through).
-pub(super) fn or_fold(
-    served: Result<Pieces, BoolError>,
-    bodies: &[&BRep],
-    held: &[Vec<NonManifoldContact>],
-    expr: &SetExpr,
+/// The bodies of one evaluation, the contacts each held
+/// (`held_contacts`), and how it is asked for.
+struct Work<'a> {
+    bodies: &'a [&'a BRep],
+    held: &'a [Vec<NonManifoldContact>],
     tolerance: Tolerance,
-    options: &BoolOptions,
-) -> Result<Pieces, BoolError> {
-    let decline = match decline_of(served) {
-        Ok(body) => return Ok(body),
-        Err(Ok(answer)) => return Err(answer),
-        Err(Err(decline)) => decline,
-    };
-    match fold(bodies, held, expr, tolerance, options).map(decline_of) {
-        Some(Ok(body)) => {
-            popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallback {
-                bodies: bodies.len(),
-                expr: Some(expr.clone()),
-                declined: decline,
-            });
-            Ok(body)
+    options: &'a BoolOptions,
+}
+
+impl Work<'_> {
+    /// Body `k` as a fold operand, with the contacts it held.
+    fn operand(&self, k: usize) -> Pieces {
+        Pieces {
+            body: self.bodies[k].clone(),
+            contacts: self.held.get(k).cloned().unwrap_or_default(),
         }
-        // The fold's answer (a non-manifold result) over the partition's
-        // decline: two balls exactly a tolerance apart declined an
-        // invalid edge where the fold declined non-manifold at their
-        // contact, as the two-operand union does (PK-1183).
-        Some(Err(Ok(answer))) => Err(answer),
-        _ => Err(decline),
     }
+
+    /// The two-operand booleans a fallback over these bodies may make:
+    /// [`PAIRWISE_LIMIT`], and never less than one evaluation of them all.
+    /// That is a fold, or, for as few as a counting expression expands
+    /// over, the expansion: at most one boolean for each body in each of
+    /// its `2ⁿ` terms.
+    fn budget(&self) -> Budget {
+        let n = self.bodies.len();
+        let once = if n <= FALLBACK_COUNTING_LIMIT {
+            n << n
+        } else {
+            n
+        };
+        Budget::new(PAIRWISE_LIMIT.max(once))
+    }
+}
+
+/// What `select` keeps of the partition of the bodies, or on a decline
+/// the same selection by `pairwise` booleans (`None`: it has no such
+/// form).
+fn evaluate(
+    work: &Work<'_>,
+    expr: Option<&SetExpr>,
+    select: impl Fn(super::Partition) -> Result<Pieces, BoolError>,
+    pairwise: impl Fn(&mut Budget) -> Option<Result<Pieces, BoolError>>,
+) -> Result<Pieces, BoolError> {
+    let mut declined: Option<BoolError> = None;
+    let mut climb = Climb::new(&NaryRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            NaryRung::Partition => {
+                let selected = partition(work.bodies)
+                    .map(|p| p.holding(work.held.iter().flatten().cloned()))
+                    .and_then(&select);
+                match selected {
+                    Err(e) if !is_answer(&e) => {
+                        climb.declined(e.clone());
+                        declined = Some(e);
+                    }
+                    settled => return climb.settle(settled),
+                }
+            }
+            NaryRung::Pairwise => {
+                let mut budget = work.budget();
+                match pairwise(&mut budget) {
+                    None => climb.skipped("the selection has no pairwise form"),
+                    Some(Ok(body)) => {
+                        if let Some(declined) = declined.take() {
+                            climb.line(BoolDecision::PartitionFallback {
+                                bodies: work.bodies.len(),
+                                expr: expr.cloned(),
+                                declined,
+                            });
+                        }
+                        climb.served();
+                        return Ok(body);
+                    }
+                    // Its answer (a non-manifold result) over the
+                    // partition's decline: two balls exactly a tolerance
+                    // apart declined an invalid edge where the fold declined
+                    // non-manifold at their contact, as the two-operand
+                    // union does (PK-1183).
+                    Some(Err(e)) if is_answer(&e) => return climb.settle(Err(e)),
+                    Some(Err(e)) => {
+                        climb.declined(e.clone());
+                        declined.get_or_insert(e);
+                    }
+                }
+            }
+        }
+    }
+    Err(declined.unwrap_or_else(|| climb.exhausted().into()))
+}
+
+/// Whether an error settles the evaluation: it is about the bodies, the
+/// expression or the result, or the caller stopped it.
+fn is_answer(e: &BoolError) -> bool {
+    matches!(
+        e,
+        BoolError::NonManifoldResult { .. }
+            | BoolError::UnsupportedBodyKind { .. }
+            | BoolError::TooManyBodies { .. }
+            | BoolError::DegenerateInput(_)
+            | BoolError::AttemptsExhausted(_)
+            | BoolError::Cancelled
+    )
 }
 
 /// [`nary_boolean`] by a predicate on each region's bodies (the
@@ -206,54 +303,20 @@ fn nary_where_pieces(
         Some(pieces) => pieces.iter().collect(),
         None => bodies.to_vec(),
     };
-    nary_boolean_where_under(&bodies, keep, tolerance, options, &held)
-}
-
-fn nary_boolean_where_under(
-    bodies: &[&BRep],
-    keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
-    options: &BoolOptions,
-    held: &[Vec<NonManifoldContact>],
-) -> Result<Pieces, BoolError> {
-    let decline = match decline_of(
-        partition(bodies)
-            .map(|p| p.holding(held.iter().flatten().cloned()))
-            .and_then(|p| p.select_where_pieces(&keep, options)),
-    ) {
-        Ok(body) => return Ok(body),
-        Err(Ok(answer)) => return Err(answer),
-        Err(Err(decline)) => decline,
+    let work = Work {
+        bodies: &bodies,
+        held: &held,
+        tolerance,
+        options,
     };
-    if bodies.len() > FALLBACK_COUNTING_LIMIT {
-        return Err(decline);
-    }
-    match disjunctive((bodies, held), &keep, tolerance, options) {
-        Ok(body) => {
-            popkern_core::decision::emit(crate::decision::BoolDecision::PartitionFallback {
-                bodies: bodies.len(),
-                expr: None,
-                declined: decline,
-            });
-            Ok(body)
-        }
-        Err(_) => Err(decline),
-    }
-}
-
-/// The partition's body; else its error, split into an answer (a
-/// non-manifold result, an unsupported body kind, too many bodies, a
-/// bad expression, cancellation: `Ok`) or a decline the fallback may
-/// rescue (`Err`).
-fn decline_of<T>(served: Result<T, BoolError>) -> Result<T, Result<BoolError, BoolError>> {
-    served.map_err(|e| match e {
-        BoolError::NonManifoldResult { .. }
-        | BoolError::UnsupportedBodyKind { .. }
-        | BoolError::TooManyBodies { .. }
-        | BoolError::DegenerateInput(_)
-        | BoolError::Cancelled => Ok(e),
-        e => Err(e),
-    })
+    evaluate(
+        &work,
+        None,
+        |p| p.select_where_pieces(&keep, options),
+        |budget| {
+            (bodies.len() <= FALLBACK_COUNTING_LIMIT).then(|| disjunctive(&work, &keep, budget))
+        },
+    )
 }
 
 /// `a op b` with an empty body as the identity it is. The contacts
@@ -263,11 +326,11 @@ fn decline_of<T>(served: Result<T, BoolError>) -> Result<T, Result<BoolError, Bo
 /// between one operand's own pieces (the fold is the partition's
 /// fallback rung, W3e).
 fn combine(
+    work: &Work<'_>,
     op: BoolOperation,
     a: Pieces,
     b: Pieces,
-    tolerance: Tolerance,
-    options: &BoolOptions,
+    budget: &mut Budget,
 ) -> Result<Pieces, BoolError> {
     let empty = |x: &Pieces| x.body.faces.is_empty();
     match (op, empty(&a), empty(&b)) {
@@ -277,14 +340,15 @@ fn combine(
         (BoolOperation::Intersection, _, true) => Ok(b),
         (BoolOperation::Subtraction, _, true) => Ok(a),
         _ => {
+            budget.spend(NaryRung::LADDER)?;
             let carried: Vec<_> = a.contacts.into_iter().chain(b.contacts).collect();
             let mut out = crate::bool_api_core::boolean_under(
                 op,
                 a.body,
                 b.body,
-                tolerance,
+                work.tolerance,
                 None,
-                options.non_manifold,
+                work.options.non_manifold,
             )?;
             if !carried.is_empty() && !out.body.faces.is_empty() {
                 let boxes = crate::intersect::compute_face_aabbs(&out.body);
@@ -293,7 +357,7 @@ fn combine(
                         &c.location,
                         &out.body,
                         &boxes,
-                        &tolerance,
+                        &work.tolerance,
                     )
                 }));
             }
@@ -302,96 +366,76 @@ fn combine(
     }
 }
 
-/// Body `k` as a fold operand, with the contacts it held
-/// (`held_contacts`).
-fn operand(bodies: &[&BRep], held: &[Vec<NonManifoldContact>], k: usize) -> Pieces {
-    Pieces {
-        body: bodies[k].clone(),
-        contacts: held.get(k).cloned().unwrap_or_default(),
-    }
+/// `expr` by two-operand booleans; `None` when it cannot be expanded.
+fn fold(work: &Work<'_>, expr: &SetExpr, budget: &mut Budget) -> Option<Result<Pieces, BoolError>> {
+    let n = work.bodies.len();
+    let (op, x, y) = match expr {
+        SetExpr::Body(i) => return (*i < n).then(|| Ok(work.operand(*i))),
+        SetExpr::Any => return Some(all(work, BoolOperation::Union, budget)),
+        SetExpr::All => return Some(all(work, BoolOperation::Intersection, budget)),
+        SetExpr::And(x, y) => (BoolOperation::Intersection, x, y),
+        SetExpr::Or(x, y) => (BoolOperation::Union, x, y),
+        SetExpr::Minus(x, y) => (BoolOperation::Subtraction, x, y),
+        counting => {
+            return (n <= FALLBACK_COUNTING_LIMIT)
+                .then(|| disjunctive(work, |m| counting.holds(m, n), budget));
+        }
+    };
+    let a = fold(work, x, budget)?;
+    let b = fold(work, y, budget)?;
+    Some(a.and_then(|a| b.and_then(|b| combine(work, op, a, b, budget))))
 }
 
-/// `expr` by two-operand booleans; `None` when it cannot be expanded.
-fn fold(
-    bodies: &[&BRep],
-    held: &[Vec<NonManifoldContact>],
-    expr: &SetExpr,
-    tolerance: Tolerance,
-    options: &BoolOptions,
-) -> Option<Result<Pieces, BoolError>> {
-    let n = bodies.len();
-    let all = |op| {
-        let mut acc = Pieces::whole(BRep::new());
-        for k in 0..n {
-            acc = if k == 0 {
-                operand(bodies, held, k)
-            } else {
-                combine(op, acc, operand(bodies, held, k), tolerance, options)?
-            };
-        }
-        Ok(acc)
-    };
-    let pair = |op, x: &SetExpr, y: &SetExpr| -> Option<Result<Pieces, BoolError>> {
-        let a = fold(bodies, held, x, tolerance, options)?;
-        let b = fold(bodies, held, y, tolerance, options)?;
-        Some(a.and_then(|a| b.and_then(|b| combine(op, a, b, tolerance, options))))
-    };
-    match expr {
-        SetExpr::Body(i) => (*i < n).then(|| Ok(operand(bodies, held, *i))),
-        SetExpr::Any => Some(all(BoolOperation::Union)),
-        SetExpr::All => Some(all(BoolOperation::Intersection)),
-        SetExpr::And(x, y) => pair(BoolOperation::Intersection, x, y),
-        SetExpr::Or(x, y) => pair(BoolOperation::Union, x, y),
-        SetExpr::Minus(x, y) => pair(BoolOperation::Subtraction, x, y),
-        counting => {
-            if n > FALLBACK_COUNTING_LIMIT {
-                return None;
-            }
-            Some(disjunctive(
-                (bodies, held),
-                |m| counting.holds(m, n),
-                tolerance,
-                options,
-            ))
-        }
+/// Every body combined by `op`, in order.
+fn all(work: &Work<'_>, op: BoolOperation, budget: &mut Budget) -> Result<Pieces, BoolError> {
+    let mut acc = Pieces::whole(BRep::new());
+    for k in 0..work.bodies.len() {
+        acc = match k {
+            0 => work.operand(k),
+            _ => combine(work, op, acc, work.operand(k), budget)?,
+        };
     }
+    Ok(acc)
 }
 
 /// ∪ over the membership subsets `keep` accepts of (∩ the subset − ∪
 /// the rest).
 fn disjunctive(
-    (bodies, held): (&[&BRep], &[Vec<NonManifoldContact>]),
+    work: &Work<'_>,
     keep: impl Fn(&BodySet) -> bool,
-    tolerance: Tolerance,
-    options: &BoolOptions,
+    budget: &mut Budget,
 ) -> Result<Pieces, BoolError> {
-    let n = bodies.len();
+    let n = work.bodies.len();
     let mut acc = Pieces::whole(BRep::new());
     for mask in 1u64..(1u64 << n) {
         let inside: Vec<usize> = (0..n).filter(|&i| mask & (1 << i) != 0).collect();
         if !keep(&BodySet::of(&inside)) {
             continue;
         }
-        let mut term = operand(bodies, held, inside[0]);
+        let mut term = work.operand(inside[0]);
         for &i in &inside[1..] {
             term = combine(
+                work,
                 BoolOperation::Intersection,
                 term,
-                operand(bodies, held, i),
-                tolerance,
-                options,
+                work.operand(i),
+                budget,
             )?;
         }
         for i in (0..n).filter(|i| mask & (1 << i) == 0) {
             term = combine(
+                work,
                 BoolOperation::Subtraction,
                 term,
-                operand(bodies, held, i),
-                tolerance,
-                options,
+                work.operand(i),
+                budget,
             )?;
         }
-        acc = combine(BoolOperation::Union, acc, term, tolerance, options)?;
+        acc = combine(work, BoolOperation::Union, acc, term, budget)?;
     }
     Ok(acc)
 }
+
+#[cfg(test)]
+#[path = "nary_tests.rs"]
+mod tests;

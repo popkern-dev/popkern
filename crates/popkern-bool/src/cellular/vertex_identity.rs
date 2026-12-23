@@ -10,9 +10,12 @@
 
 use popkern_math::hash::FastHashMap as HashMap;
 
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::Point3;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
+use crate::decision::BoolDecision;
 use crate::intersect::{IntersectionRecord, IntersectionResult};
 use crate::intersect_edge_face::EdgeFaceHit;
 use crate::tolerance_zone::table::{RecordEdgeBlock, RecordEnds};
@@ -76,27 +79,62 @@ impl VertexIdentity {
     }
 }
 
-/// Build the table over `records` and decide the graph's vertices,
-/// returning the records as the graph inserts them: a closed record
-/// whose closure no other entity needs closes at one of its paves
-/// (`tolerance_zone::closure`), and the table is rebuilt over the moved
-/// records, so its ends, paves and blocks describe them. Under graph
-/// identity the records close at an edge-face hit on them instead
-/// (`record_rotation`) after the table declines.
+popkern_core::ladder! {
+    /// Who decides a boolean's vertices.
+    pub(crate) enum IdentityRung: "vertex identity" {
+        /// The vertex table: every candidate resolved together.
+        Table => "vertex table",
+        /// The graph as it is built: snap to a node, or make one.
+        Graph => "graph identity",
+    }
+}
+
+/// Decide the graph's vertices over `records`, returning the records as
+/// the graph inserts them.
 pub(super) fn decide(
-    (a, b): (&BRep, &BRep),
+    operands: (&BRep, &BRep),
     ix: &IntersectionResult,
     mut records: Vec<IntersectionRecord>,
-    tolerance: &popkern_core::tolerance::Tolerance,
+    tolerance: &Tolerance,
     partial_overlaps: bool,
 ) -> (Vec<IntersectionRecord>, VertexIdentity) {
+    let mut climb = Climb::new(&IdentityRung::ALL);
+    while let Some(rung) = climb.next_rung() {
+        match rung {
+            IdentityRung::Table => {
+                match by_table(operands, ix, &mut records, tolerance, partial_overlaps) {
+                    Ok(identity) => {
+                        climb.served();
+                        return (records, identity);
+                    }
+                    Err(decline) => climb.fell_back(BoolDecision::VertexTableFallback { decline }),
+                }
+            }
+            IdentityRung::Graph => climb.served(),
+        }
+    }
+    by_graph(operands, ix, records, tolerance)
+}
+
+/// The table over `records`: a closed record whose closure no other
+/// entity needs closes at one of its paves (`tolerance_zone::closure`),
+/// and the table is rebuilt over the moved records, so its ends, paves
+/// and blocks describe them. A moved record is the same curve closed
+/// elsewhere, and stays moved when the table then declines.
+fn by_table(
+    (a, b): (&BRep, &BRep),
+    ix: &IntersectionResult,
+    records: &mut [IntersectionRecord],
+    tolerance: &Tolerance,
+    partial_overlaps: bool,
+) -> Result<VertexIdentity, Option<crate::tolerance_zone::resolve::ResolutionDecline>> {
     use crate::tolerance_zone::{candidates, table};
     let linear = tolerance.linear();
     // The operand edges split only at the hits that are interferences
     // (on their face), the table's own candidates.
-    let mut hits = candidates::interfering_hits((a, b), ix, &records, linear);
-    let mut table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
-    let moves = table.closure_moves(&records);
+    let mut hits = candidates::interfering_hits((a, b), ix, records, linear);
+    let mut table = table::build((a, b), (&hits, &ix.contacts), records, linear);
+    let moves = table.closure_moves(records);
     if moves.iter().any(Option::is_some) {
         for (record, mv) in records.iter_mut().zip(&moves) {
             let moved =
@@ -110,55 +148,59 @@ pub(super) fn decide(
             moves.iter().flatten().count(),
             0.0,
         );
-        hits = candidates::interfering_hits((a, b), ix, &records, linear);
-        table = table::build((a, b), (&hits, &ix.contacts), &records, linear);
+        hits = candidates::interfering_hits((a, b), ix, records, linear);
+        table = table::build((a, b), (&hits, &ix.contacts), records, linear);
     }
     let Some(ends) = table.record_ends(records.len()) else {
-        popkern_core::decision::emit(crate::decision::BoolDecision::VertexTableFallback {
-            decline: table.resolution.as_ref().err().cloned(),
-        });
-        let records = records
-            .iter()
-            .map(|r| {
-                super::record_rotation::rotate_closed_record_to_hits(
-                    r,
-                    &ix.edge_face_hits,
-                    tolerance,
-                )
-            })
-            .collect();
-        // The touches unresolved: each surface contact once by place
-        // (within the tolerance), for the contact reading (W3b).
-        let mut contacts: Vec<Point3> = Vec::new();
-        for c in &ix.contacts {
-            if contacts.iter().all(|p| p.distance_to(&c.point) > linear) {
-                contacts.push(c.point);
-            }
-        }
-        let identity = VertexIdentity {
-            hits,
-            contacts,
-            ..VertexIdentity::default()
-        };
-        return (records, identity);
+        return Err(table.resolution.as_ref().err().cloned());
     };
-    let identity = VertexIdentity {
+    Ok(VertexIdentity {
         vertex_anchors: table.operand_vertex_anchors(),
         operand_paves: table.operand_edge_paves(),
         hit_paves: table.hit_edge_paves(),
         common_blocks: if partial_overlaps {
             table.record_edge_blocks(
                 crate::tolerance_zone::operands::Operands::two([a, b]),
-                &records,
+                records,
                 linear,
             )
         } else {
             Vec::new()
         },
         ends: Some(ends),
-        reaches: table.vertex_reaches(&records),
+        reaches: table.vertex_reaches(records),
         contacts: table.isolated_contacts((a, b), linear),
         hits,
+    })
+}
+
+/// The graph's own identity: the closed records close at an edge-face
+/// hit on them (`record_rotation`), and each surface contact is kept once
+/// by place (within the tolerance), for the contact reading (W3b).
+fn by_graph(
+    operands: (&BRep, &BRep),
+    ix: &IntersectionResult,
+    records: Vec<IntersectionRecord>,
+    tolerance: &Tolerance,
+) -> (Vec<IntersectionRecord>, VertexIdentity) {
+    let linear = tolerance.linear();
+    let hits = crate::tolerance_zone::candidates::interfering_hits(operands, ix, &records, linear);
+    let records = records
+        .iter()
+        .map(|r| {
+            super::record_rotation::rotate_closed_record_to_hits(r, &ix.edge_face_hits, tolerance)
+        })
+        .collect();
+    let mut contacts: Vec<Point3> = Vec::new();
+    for c in &ix.contacts {
+        if contacts.iter().all(|p| p.distance_to(&c.point) > linear) {
+            contacts.push(c.point);
+        }
+    }
+    let identity = VertexIdentity {
+        hits,
+        contacts,
+        ..VertexIdentity::default()
     };
     (records, identity)
 }

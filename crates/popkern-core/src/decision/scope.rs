@@ -308,7 +308,16 @@ pub fn extend_each<T>(items: Vec<(T, DecisionLog)>) -> Vec<T> {
 
 /// Emit one decision: rendered to the shadow file when one is named,
 /// and appended to this thread's innermost scope when one is open.
+///
+/// A fallback is a step of a ladder's climb and is written by it
+/// ([`crate::attempt::Climb::fell_back`]); one emitted here is a bug, and
+/// a debug build stops.
 pub fn emit(detail: impl DecisionDetail) {
+    debug_assert!(
+        !matches!(detail.kind(), super::DecisionKind::FellBack { .. }),
+        "{}: a fallback is written by the climb that took it",
+        detail.site()
+    );
     announce(&detail);
     let site = detail.site();
     let mut detail = Some(detail);

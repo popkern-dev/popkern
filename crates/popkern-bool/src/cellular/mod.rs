@@ -22,6 +22,7 @@ pub(crate) mod assemble_split;
 pub mod boolean;
 pub mod cell;
 pub(crate) mod classify_fragments;
+mod classify_witness;
 pub(crate) mod fragment_classify_one;
 mod fragment_far;
 pub(crate) mod fragment_interior;

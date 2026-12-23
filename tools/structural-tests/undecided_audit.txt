@@ -392,6 +392,7 @@ popkern-bool/src/operation_contact.rs reaches_into bail 1 harmless unknown count
 popkern-bool/src/operation_contact_rim.rs rim_neighbour_enters bail 1 data a face the body does not hold; a neighbour not probed counts as entering
 popkern-bool/src/operation_pcurve_coherence.rs reregister_use_pcurve_anchored bail 1 harmless declined: the pcurve is untouched
 popkern-bool/src/operation_select.rs serve_split bool_default 2 harmless a body not told clear of itself is not served as clean; an error of last resort
+popkern-bool/src/operation_sense_rescue.rs torn number_default 1 data a body with no vertices has no edge to tear
 popkern-bool/src/operation_shortcut_oracle.rs membership option_bool 1 harmless None: the diagnostic does not count the probe
 popkern-bool/src/operation_tangent_pinch.rs on_skin bail 1 harmless not on the skin: no pinch is claimed there, and the contact search still runs
 popkern-bool/src/ops/imprint_classify.rs on_face bail 1 harmless no tool face found: the face is Unclassified

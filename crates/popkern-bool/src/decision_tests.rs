@@ -182,6 +182,10 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             format!("PartitionFallback {} bodies (predicate): {e}", 3),
         ),
         (
+            BoolDecision::SheetFlattened { deviation: 0.00125 },
+            "SheetFlattened off_plane 1.250e-3".to_string(),
+        ),
+        (
             BoolDecision::PartitionFallbackSheet {
                 kind: SheetOperationKind::SolidMinusSheet,
                 declined: e.clone(),

@@ -211,6 +211,12 @@ pub enum BoolDecision {
         /// The offset applied to the second operand.
         offset: Vec3,
     },
+    /// A solid was cut by the plane nearest a sheet that is only nearly
+    /// flat: the cut's shape is approximate.
+    SheetFlattened {
+        /// How far the sheet's vertices lie off the plane at most.
+        deviation: f64,
+    },
     /// A feature at or under the linear tolerance resolved as a
     /// coincidence.
     SubTolerance(SubToleranceFeature),

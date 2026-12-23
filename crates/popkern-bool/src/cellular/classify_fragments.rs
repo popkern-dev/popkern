@@ -6,6 +6,7 @@
 //! O(components + audits) on multi-wrap workpiece faces.
 
 use popkern_core::answer::Answer;
+use popkern_core::attempt::Climb;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 
 /// A face and its bounding box.
@@ -27,7 +28,7 @@ use crate::merge::walk::Fragment;
 /// surface — the union of the two materials makes it interior
 /// (drop), while a subtract leaves the wall intact (keep). Unknown
 /// orientation keeps the historical cooriented assumption.
-fn selection_for(
+pub(super) fn selection_for(
     op: BoolOperation,
     own_operand: Operand,
     class: PointClassification,
@@ -68,6 +69,17 @@ fn flipped(class: Answer<PointClassification>) -> Answer<PointClassification> {
         PointClassification::Outside => PointClassification::Inside,
         other => other,
     })
+}
+
+popkern_core::ladder! {
+    /// How the fragments of one connected group are told inside from
+    /// outside.
+    pub(crate) enum VerdictRung: "fragment verdict" {
+        /// From one of them, turned over at each crossing and audited.
+        Propagated => "seed and flip parity",
+        /// Each by its own rays: the same verdicts, slower.
+        OneRayEach => "one ray per fragment",
+    }
 }
 
 /// Classify fragments using cellular logic: determine which volumetric
@@ -230,97 +242,119 @@ pub(super) fn classify_fragments_cellular(
     let mut component_audited = vec![false; n];
     if let Some(plan) = &plan {
         for comp in &plan.components {
-            let seed_class = results[comp.seed].as_ref().map(|r| r.1);
-            let propagatable = matches!(
-                seed_class,
-                Some(Answer::Known(
-                    PointClassification::Inside | PointClassification::Outside
-                ))
-            );
-            // Audits decide in depth order. One that is not plain
-            // In/Out (its sample sits on operand B's boundary) is
-            // inconclusive: it neither confirms nor contradicts, and
-            // the next reserve is ray-classified in its place. Any
-            // decisive disagreement declines the component.
-            use crate::propagation_report::PropagationDeclineReason as Decline;
-            let decline = if propagatable {
-                let mut decisive = 0usize;
-                let mut agree = true;
-                let mut candidates = comp.audits.iter().chain(&comp.reserves);
-                while agree && decisive < comp.audits.len() {
-                    let Some(&(a, par)) = candidates.next() else {
-                        break;
-                    };
-                    let got = results[a]
-                        .get_or_insert_with(|| {
-                            super::fragment_classify_one::sample_and_classify(&ctx, &fragments[a])
-                        })
-                        .1;
-                    if matches!(
-                        got,
-                        Answer::Known(PointClassification::Inside | PointClassification::Outside)
-                    ) {
-                        decisive += 1;
-                        agree = seed_class.map(|c| if par { flipped(c) } else { c }) == Some(got);
-                    }
-                }
-                if !agree {
-                    Some(Decline::AuditDisagrees)
-                } else if decisive < comp.audits.len() {
-                    Some(Decline::AuditsInconclusive)
-                } else {
-                    None
-                }
-            } else {
-                Some(Decline::SeedNotPlain)
-            };
-            if decline.is_none() {
-                let mut filled = 0usize;
-                for &(m, par) in &comp.members {
-                    // EVERY member of an accepted component is
-                    // component-audited: the seed and audit rays were
-                    // verified mutually consistent under flip parity,
-                    // and the rest derive from them. Marking them all
-                    // exempts them from the witness override
-                    // post-pass — overriding a seed while its
-                    // dependents keep seed-derived verdicts is
-                    // incoherent by construction, and under the
-                    // post-PK-496 SPARSE vote consensus exactly that
-                    // happened (PK-512, measured at len 110: two wall
-                    // seed/audit fragments flipped Outside->Inside by
-                    // a thin calibration, two wall pieces dropped,
-                    // their boundary records went half-claimed, and
-                    // the assembly declined non-manifold).
-                    component_audited[m] = true;
-                    if deferred[m].is_some()
-                        && results[m].is_none()
-                        && let Some(seed) = seed_class
-                    {
-                        let class = if par { flipped(seed) } else { seed };
-                        let sample = super::fragment_sample_helpers::sample_fragment_point(
-                            graph,
-                            &fragments[m].outer_loop,
+            let mut climb = Climb::new(&VerdictRung::ALL);
+            while let Some(rung) = climb.next_rung() {
+                match rung {
+                    VerdictRung::Propagated => {
+                        let seed_class = results[comp.seed].as_ref().map(|r| r.1);
+                        let propagatable = matches!(
+                            seed_class,
+                            Some(Answer::Known(
+                                PointClassification::Inside | PointClassification::Outside
+                            ))
                         );
-                        results[m] = Some((sample, class, None));
-                        filled += 1;
+                        // Audits decide in depth order. One that is not plain
+                        // In/Out (its sample sits on operand B's boundary) is
+                        // inconclusive: it neither confirms nor contradicts, and
+                        // the next reserve is ray-classified in its place. Any
+                        // decisive disagreement declines the component.
+                        use crate::propagation_report::PropagationDeclineReason as Decline;
+                        let decline = if propagatable {
+                            let mut decisive = 0usize;
+                            let mut agree = true;
+                            let mut candidates = comp.audits.iter().chain(&comp.reserves);
+                            while agree && decisive < comp.audits.len() {
+                                let Some(&(a, par)) = candidates.next() else {
+                                    break;
+                                };
+                                let got = results[a]
+                                    .get_or_insert_with(|| {
+                                        super::fragment_classify_one::sample_and_classify(
+                                            &ctx,
+                                            &fragments[a],
+                                        )
+                                    })
+                                    .1;
+                                if matches!(
+                                    got,
+                                    Answer::Known(
+                                        PointClassification::Inside | PointClassification::Outside
+                                    )
+                                ) {
+                                    decisive += 1;
+                                    agree = seed_class.map(|c| if par { flipped(c) } else { c })
+                                        == Some(got);
+                                }
+                            }
+                            if !agree {
+                                Some(Decline::AuditDisagrees)
+                            } else if decisive < comp.audits.len() {
+                                Some(Decline::AuditsInconclusive)
+                            } else {
+                                None
+                            }
+                        } else {
+                            Some(Decline::SeedNotPlain)
+                        };
+                        if decline.is_none() {
+                            let mut filled = 0usize;
+                            for &(m, par) in &comp.members {
+                                // EVERY member of an accepted component is
+                                // component-audited: the seed and audit rays were
+                                // verified mutually consistent under flip parity,
+                                // and the rest derive from them. Marking them all
+                                // exempts them from the witness override
+                                // post-pass — overriding a seed while its
+                                // dependents keep seed-derived verdicts is
+                                // incoherent by construction, and under the
+                                // post-PK-496 SPARSE vote consensus exactly that
+                                // happened (PK-512, measured at len 110: two wall
+                                // seed/audit fragments flipped Outside->Inside by
+                                // a thin calibration, two wall pieces dropped,
+                                // their boundary records went half-claimed, and
+                                // the assembly declined non-manifold).
+                                component_audited[m] = true;
+                                if deferred[m].is_some()
+                                    && results[m].is_none()
+                                    && let Some(seed) = seed_class
+                                {
+                                    let class = if par { flipped(seed) } else { seed };
+                                    let sample =
+                                        super::fragment_sample_helpers::sample_fragment_point(
+                                            graph,
+                                            &fragments[m].outer_loop,
+                                        );
+                                    results[m] = Some((sample, class, None));
+                                    filled += 1;
+                                }
+                            }
+                            if popkern_core::trace::trace_enabled("cellular") {
+                                eprintln!(
+                                    "  [propagate] component of {}: seed {:?} {seed_class:?}, {} audits agree, {filled} propagated",
+                                    comp.members.len(),
+                                    fragments[comp.seed].face,
+                                    comp.audits.len()
+                                );
+                            }
+                            climb.served();
+                        } else if let Some(reason) = decline {
+                            climb.fell_back(crate::propagation_report::decline(
+                                comp.members.len(),
+                                reason,
+                            ));
+                        }
                     }
-                }
-                if popkern_core::trace::trace_enabled("cellular") {
-                    eprintln!(
-                        "  [propagate] component of {}: seed {:?} {seed_class:?}, {} audits agree, {filled} propagated",
-                        comp.members.len(),
-                        fragments[comp.seed].face,
-                        comp.audits.len()
-                    );
-                }
-            } else if let Some(reason) = decline {
-                crate::propagation_report::record_propagation_decline(comp.members.len(), reason);
-                for &(m, _) in &comp.members {
-                    if results[m].is_none() {
-                        results[m] = Some(super::fragment_classify_one::sample_and_classify(
-                            &ctx,
-                            &fragments[m],
-                        ));
+                    VerdictRung::OneRayEach => {
+                        for &(m, _) in &comp.members {
+                            if results[m].is_none() {
+                                results[m] =
+                                    Some(super::fragment_classify_one::sample_and_classify(
+                                        &ctx,
+                                        &fragments[m],
+                                    ));
+                            }
+                        }
+                        climb.served();
                     }
                 }
             }
@@ -332,12 +366,7 @@ pub(super) fn classify_fragments_cellular(
 
     // Pass 3: selections in fragment order + witness vote collection.
     let mut selections = Vec::with_capacity(n);
-    let mut witness_pending: Vec<(
-        usize,
-        PointClassification,
-        Option<bool>,
-        Vec<crate::record_side_witness::RecordVote>,
-    )> = Vec::new();
+    let mut witness_pending: Vec<super::classify_witness::PendingWitness> = Vec::new();
     for (i, fragment) in fragments.iter().enumerate() {
         if degenerate[i] {
             if popkern_core::trace::trace_enabled("cellular") {
@@ -437,49 +466,6 @@ pub(super) fn classify_fragments_cellular(
         selections.push(selection_for(op, own_operand, class, cooriented));
     }
 
-    // Post-pass: calibrate per-face outward signs from the ray-verdict
-    // consensus and override minority mismatches (PK-494 layer 3).
-    if !witness_pending.is_empty() {
-        let all: Vec<(
-            PointClassification,
-            Vec<crate::record_side_witness::RecordVote>,
-        )> = witness_pending
-            .iter()
-            .map(|(_, c, _, v)| (*c, v.clone()))
-            .collect();
-        let signs = crate::record_side_witness::calibrate_face_signs(&all);
-        for (idx, class, cooriented, votes) in &witness_pending {
-            // OPERAND-A-ONLY overrides (see the collection comment):
-            // tool-side fragments carry walk phantom semantics that
-            // their ray verdicts encode deliberately (PK-428
-            // keyed-bore class — both measured regressions were
-            // B-side, and confidence does not discriminate: the
-            // keyed phantom was contested while the coil-end
-            // void-backed sliver reads confidently wrong at 50+
-            // turns). Workpiece-side fragments have no such
-            // semantics.
-            if fragments[*idx].face.operand != Operand::A {
-                continue;
-            }
-            let Some(witness) = crate::record_side_witness::calibrated_verdict(votes, &signs)
-            else {
-                continue;
-            };
-            if witness == *class {
-                continue;
-            }
-            let fragment = &fragments[*idx];
-            if popkern_core::trace::trace_enabled("cellular")
-                || popkern_core::trace::trace_enabled("boolean")
-            {
-                eprintln!(
-                    "  [record-side] {:?} ray {class:?} -> calibrated witness {witness:?}",
-                    fragment.face
-                );
-            }
-            selections[*idx] = selection_for(op, fragment.face.operand, witness, *cooriented);
-        }
-    }
-
+    super::classify_witness::override_minorities(op, fragments, &witness_pending, &mut selections);
     Ok(selections)
 }

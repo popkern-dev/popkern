@@ -12,7 +12,7 @@ crates/popkern-bool/src/clip/clip_uv.rs 636
 crates/popkern-bool/src/intersect.rs 659
 crates/popkern-bool/src/merge/graph_split.rs 517
 crates/popkern-bool/src/merge/walk/chart_subdivision.rs 683
-crates/popkern-bool/src/merge/walk/mod.rs 937
+crates/popkern-bool/src/merge/walk/mod.rs 613
 crates/popkern-bool/src/split.rs 631
 crates/popkern-core/src/geometry/gregory/kp15_bi6_cap_f5_solve.rs 615
 crates/popkern-core/src/geometry/gregory/kp15_bi6_local_constraint.rs 2570

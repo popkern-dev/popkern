@@ -25,9 +25,12 @@ rungs: ImprintRung crates/popkern-bool/src/ops/imprint.rs
 names: partition imprint; split along the intersection curves
 
 [boolean route]
-pending: crates/popkern-bool/src/operation_sense_rescue.rs
-task: PK-1425
-sites: TouchingUnionAnswer
+rungs: RouteRung crates/popkern-bool/src/operation_sense_rescue.rs
+names: boolean pipeline; touching operands side by side
+
+[operand senses]
+rungs: SenseRung crates/popkern-bool/src/operation_sense_rescue.rs
+names: as given; inward operand reversed
 
 [boolean extent]
 rungs: ExtentRung crates/popkern-bool/src/operation_select.rs
@@ -38,39 +41,36 @@ rungs: SelectionRung crates/popkern-bool/src/complex/serve.rs
 names: cell complex; cell complex, split into bodies; cellular classifier
 
 [vertex identity]
-pending: crates/popkern-bool/src/cellular/vertex_identity.rs
-task: PK-1425
-sites: VertexTableFallback
+rungs: IdentityRung crates/popkern-bool/src/cellular/vertex_identity.rs
+names: vertex table; graph identity
 
 [N-body boolean]
-pending: crates/popkern-bool/src/partition/nary.rs
-task: PK-1425
-sites: PartitionFallback
+rungs: NaryRung crates/popkern-bool/src/partition/nary.rs
+names: partition; pairwise booleans
 
 [sheet boolean]
-pending: crates/popkern-bool/src/sheet/dispatch.rs
-task: PK-1425
-sites: PartitionFallbackSheet
+rungs: SheetRung crates/popkern-bool/src/sheet/ladder.rs
+names: cell complex; split along the sheet's plane; split along the plane nearest a nearly flat sheet; imprint and trim
 
 [general glue]
-pending: crates/popkern-bool/src/general.rs
-task: PK-1425
-sites: GlueAtTouchesFallback
+rungs: GlueRung crates/popkern-bool/src/general.rs
+names: glue at the found touches; glue where a search finds touches
 
 [perturbation]
-pending: crates/popkern-bool/src/perturbation.rs
-task: PK-1425
-sites: PerturbationFallback
+rungs: PerturbationRung crates/popkern-bool/src/perturbation.rs
+names: unperturbed boolean; perturbed retry
 
 [face walk]
-pending: crates/popkern-bool/src/chart_walk_fallback.rs
-task: PK-1425
-sites: ChartWalkFallback
+rungs: FaceWalkRung crates/popkern-bool/src/merge/walk/face_loops.rs
+names: chart walk; 3D-Newell walk
+
+[face walk extent]
+rungs: FaceExtentRung crates/popkern-bool/src/merge/walk/identity_peel.rs
+names: far holes peeled; whole face
 
 [fragment verdict]
-pending: crates/popkern-bool/src/propagation_report.rs
-task: PK-1425
-sites: PropagationDecline
+rungs: VerdictRung crates/popkern-bool/src/cellular/classify_fragments.rs
+names: seed and flip parity; one ray per fragment
 
 [fillet corners]
 pending: crates/popkern-blend/src/construct/blend_geometry_apply.rs

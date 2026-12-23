@@ -198,27 +198,34 @@ fn classified(emits: impl FnOnce()) -> FeatureEvidence {
     evidence
 }
 
+popkern_core::ladder! {
+    /// Shaped as the boolean's own selection ladder.
+    enum ProbeRung: "boolean selection" {
+        /// First.
+        Complex => "cell complex",
+        /// Second.
+        Cellular => "cellular classifier",
+    }
+}
+
+/// A climb whose first rung falls back with `line` and whose second
+/// serves.
+fn fall_back(line: impl popkern_core::decision::DecisionDetail) {
+    let mut climb = popkern_core::attempt::Climb::new(&ProbeRung::ALL);
+    climb.next_rung();
+    climb.fell_back(line);
+    climb.next_rung();
+    climb.served();
+}
+
 #[test]
 fn boolean_fallback_events_name_the_selection_boundary() {
     use popkern_bool::decision::BoolDecision;
     let evidence = classified(|| {
-        popkern_core::ladder! {
-            /// The shape of the boolean's own selection ladder.
-            enum Probe: "boolean selection" {
-                /// First.
-                Complex => "cell complex",
-                /// Second.
-                Cellular => "cellular classifier",
-            }
-        }
-        let mut climb = popkern_core::attempt::Climb::new(&Probe::ALL);
-        climb.next_rung();
-        climb.fell_back(BoolDecision::PrimaryFallback {
+        fall_back(BoolDecision::PrimaryFallback {
             operation: popkern_bool::BoolOperation::Union,
             declined: None,
         });
-        climb.next_rung();
-        climb.served();
     });
     // One row for the climb: the line written on the way is part of it.
     assert_eq!(counts(&evidence), (0, 1, 0));
@@ -243,7 +250,7 @@ fn each_kind_of_decision_lands_in_its_report_field() {
     use popkern_bool::decision::BoolDecision;
     use popkern_core::decision::{CoreDecision, emit};
     let evidence = classified(|| {
-        emit(BoolDecision::VertexTableFallback { decline: None });
+        fall_back(BoolDecision::VertexTableFallback { decline: None });
         emit(BoolDecision::TangentPinchUnmet { unmet: Vec::new() });
         emit(CoreDecision::RingCrossingUndecided { pair: (0, 1) });
         emit(BoolDecision::IdentityRepair { repaired: 2 });
@@ -256,34 +263,32 @@ fn each_kind_of_decision_lands_in_its_report_field() {
         });
     });
     assert_eq!(counts(&evidence), (1, 1, 1));
-    assert_eq!(evidence.fallbacks[0].source, RecordSource::Boolean);
-    assert_eq!(
-        evidence.fallbacks[0].mechanism,
-        "vertex table -> graph identity"
-    );
-    assert!(
-        evidence.fallbacks[0]
-            .reason
-            .starts_with("VertexTableFallback")
-    );
+    assert!(evidence.fallbacks[0].reason.contains("VertexTableFallback"));
     assert_eq!(evidence.skipped[0].what, "TangentPinchUnmet");
     assert_eq!(evidence.warnings[0].source, RecordSource::Core);
     assert!(evidence.warnings[0].message.starts_with("Undecided "));
 }
 
-/// A tap tool's sequential-cut fallback is the fastener's row.
+/// A climb's row is the crate's that declares the ladder.
 #[test]
 fn a_fastener_fallback_is_sourced_to_the_fastener() {
-    use popkern_fastener::decision::FastenerDecision;
+    use popkern_core::attempt::{Attempt, AttemptLog, AttemptOutcome};
     let evidence = classified(|| {
-        popkern_core::decision::emit(FastenerDecision::TapToolFallback(
-            popkern_fastener::TapToolFallback {
-                reason: popkern_fastener::FastenerError::UnknownDesignation {
-                    designation: "M0".into(),
-                    detail: "test".into(),
+        popkern_core::decision::emit(popkern_core::decision::CoreDecision::Climbed(AttemptLog {
+            ladder: "tapped hole cut",
+            owner: "popkern-fastener",
+            equal: false,
+            attempts: vec![
+                Attempt {
+                    rung: "one-tool tap cut",
+                    outcome: AttemptOutcome::Beaten,
                 },
-            },
-        ))
+                Attempt {
+                    rung: "sequential bore, thread and chamfer cuts",
+                    outcome: AttemptOutcome::Served,
+                },
+            ],
+        }))
     });
     assert_eq!(counts(&evidence), (0, 1, 0));
     assert_eq!(evidence.fallbacks[0].source, RecordSource::Fastener);

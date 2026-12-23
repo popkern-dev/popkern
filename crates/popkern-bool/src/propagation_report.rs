@@ -36,16 +36,14 @@ pub struct PropagationDecline {
     pub reason: PropagationDeclineReason,
 }
 
-/// Record a decline as a decision and say so once on stderr. A
-/// decline is a cost cliff, so it is never silent.
-pub(crate) fn record_propagation_decline(component_size: usize, reason: PropagationDeclineReason) {
-    eprintln!(
-        "[boolean] verdict propagation declined for a component of {component_size} fragments: {reason:?}"
-    );
-    popkern_core::decision::emit(crate::decision::BoolDecision::PropagationDecline(
-        PropagationDecline {
-            component_size,
-            reason,
-        },
-    ));
+/// The decision a declined component is recorded as: a decline is a cost
+/// cliff, so the log always says it.
+pub(crate) fn decline(
+    component_size: usize,
+    reason: PropagationDeclineReason,
+) -> crate::decision::BoolDecision {
+    crate::decision::BoolDecision::PropagationDecline(PropagationDecline {
+        component_size,
+        reason,
+    })
 }

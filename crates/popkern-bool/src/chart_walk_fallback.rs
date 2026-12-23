@@ -13,7 +13,6 @@
 //! ([`crate::decision::BoolDecision::ChartWalkFallback`], read from a
 //! caller's log with `BoolDecision::chart_walk_fallbacks`).
 
-use crate::merge::graph::Operand;
 pub use crate::merge::walk::chart_subdivision::SubdivisionIssue;
 
 /// Why the chart substrate declined a face.
@@ -51,18 +50,4 @@ pub struct ChartWalkFallbackEvent {
     pub face: popkern_core::topology::FaceHandle,
     /// Why the chart substrate declined.
     pub reason: ChartWalkFallbackReason,
-}
-
-/// Record one face's chart-walk fallback as a decision.
-pub(crate) fn record_chart_walk_fallback(
-    face: &crate::merge::graph::FaceRef,
-    reason: ChartWalkFallbackReason,
-) {
-    popkern_core::decision::emit(crate::decision::BoolDecision::ChartWalkFallback(
-        ChartWalkFallbackEvent {
-            operand_a: face.operand == Operand::A,
-            face: face.face,
-            reason,
-        },
-    ));
 }
