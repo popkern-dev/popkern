@@ -26,7 +26,8 @@
 //!
 //! For each half-edge of the requested faces: the distance between
 //! the pcurve's image on its face surface and the edge's 3D curve, at
-//! matched fractions, with orientation resolved from the endpoints.
+//! matched fractions, with orientation resolved first
+//! (`BRep::fin_image_along_curve`: a closed rim's endpoints tie).
 //! That is the agreement validation and tessellation consume — the
 //! same quantity `cap_outer_acceptance_measure` gates on.
 
@@ -151,18 +152,15 @@ fn measure_pcurve_fidelity_filtered(
             if keep(he)
                 && let Some(pc) = hd.pcurve.as_ref()
                 && let Some(curve) = brep.edges.get(hd.edge).and_then(|e| e.curve.as_ref())
+                // Resolve orientation before measuring anything — see
+                // the module docs.
+                && let Some(forward) = brep.fin_image_along_curve(he)
             {
                 let img_at = |t: f64| {
                     let uv = pc.point_at(t);
                     surface.geometry.point_at(uv.x, uv.y)
                 };
                 let c_at = |t: f64| (&curve.geometry as &dyn CurveEval).point_at(t);
-                let (c_lo, c_hi) = (c_at(curve.t_start), c_at(curve.t_end));
-                // Resolve orientation from the endpoints before
-                // measuring anything — see the module docs.
-                let forward = c_lo.distance_to(&img_at(pc.t_start))
-                    + c_hi.distance_to(&img_at(pc.t_end))
-                    <= c_lo.distance_to(&img_at(pc.t_end)) + c_hi.distance_to(&img_at(pc.t_start));
                 measured += 1;
                 // Dense reference samples for the nearest-point arm.
                 let reference: Vec<_> = (0..=64)

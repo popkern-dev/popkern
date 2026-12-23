@@ -169,9 +169,7 @@ pub(super) fn pcurve_agrees_with_curve(
     let (plo, phi) = pcurve.parameter_range();
     // Direction-strict: the pcurve must follow the half-edge's own
     // traversal (origin -> dest), which the shell validators assume.
-    let origin_pos = brep.vertices.get(data.origin)?.position;
-    let forward = origin_pos.distance_to(&curve.geometry.point_at(curve.t_start))
-        <= origin_pos.distance_to(&curve.geometry.point_at(curve.t_end));
+    let forward = brep.fin_along_curve(he)?.known()?;
     let ok = (0..3).all(|i| {
         let s = i as f64 / 2.0;
         let curve_s = if forward { s } else { 1.0 - s };
@@ -219,13 +217,12 @@ pub(super) fn author_exact_pcurve(
     };
     // A pcurve follows its OWN half-edge's traversal; when the
     // half-edge runs against the edge curve, author in reverse.
-    let origin_pos = brep
-        .vertices
-        .get(data.origin)
-        .map(|v| v.position)
-        .unwrap_or_else(|| curve.geometry.point_at(curve.t_start));
-    let forward = origin_pos.distance_to(&curve.geometry.point_at(curve.t_start))
-        <= origin_pos.distance_to(&curve.geometry.point_at(curve.t_end));
+    let Some(forward) = brep
+        .fin_along_curve(he)
+        .and_then(popkern_core::answer::Answer::known)
+    else {
+        return false;
+    };
     let line_on_plane = matches!(curve.geometry, CurveGeometry::Line { .. })
         && matches!(surface, SurfaceGeometry::Plane { .. });
     let n = if line_on_plane { 2 } else { 17 };

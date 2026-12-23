@@ -106,11 +106,12 @@ pub(super) fn reproject_loop_pcurves_onto_gregory(
         let source = if let Some(c) = curve_on_edge {
             // Determine direction — does the half-edge run with the
             // 3-D curve or against it?
-            let v_origin = brep.half_edges[he].origin;
-            let p_origin = brep.vertices[v_origin].position;
-            let p_t_start = c.geometry.point_at(c.t_start);
-            let p_t_end = c.geometry.point_at(c.t_end);
-            let forward = p_origin.distance_to(&p_t_start) <= p_origin.distance_to(&p_t_end);
+            let Some(forward) = brep
+                .fin_along_curve(he)
+                .and_then(popkern_core::answer::Answer::known)
+            else {
+                continue;
+            };
             Source::Curve3D(c, forward)
         } else if let (Some(os), Some(opc)) = (old_surface, old_pcurve) {
             Source::OldSurfPcurve(os.clone(), opc)

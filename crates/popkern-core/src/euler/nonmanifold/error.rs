@@ -107,6 +107,15 @@ pub enum EulerError {
         /// The edge.
         edge: EdgeHandle,
     },
+    /// Neither topology nor its pcurve tells which way a fin of the
+    /// edge runs.
+    #[error("the direction of fin {fin:?} along edge {edge:?} is not known")]
+    FinSenseUnknown {
+        /// The edge.
+        edge: EdgeHandle,
+        /// The fin.
+        fin: HalfEdgeHandle,
+    },
     /// Ungluing would leave a bounded region's shell in pieces.
     #[error("ungluing would split the boundary of region {region:?}")]
     UnglueSplitsRegion {

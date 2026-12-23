@@ -83,6 +83,11 @@ pub enum CoreError {
     /// A topological precondition was not met.
     #[error("precondition failed: {0}")]
     PreconditionFailed(String),
+    /// Which way a half-edge runs its edge's curve is not known: its ends
+    /// lie alike to the curve's and topology does not tell, or a piece of
+    /// it is missing.
+    #[error("the direction of half-edge {0:?} along its edge's curve is not known")]
+    FinDirectionUnknown(crate::topology::HalfEdgeHandle),
 
     /// A topology operator's change broke what it guarantees: its
     /// entity counts or a link it wrote (FD2 S5). A kernel defect, not a

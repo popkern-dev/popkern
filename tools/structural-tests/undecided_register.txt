@@ -119,6 +119,16 @@ corpus_count: outside the boolean corpus
 mechanism: certified separation by subdivision within a budget
 task: PK-1324
 
+[ExactBoundaryRibbonDeclineReason::SupportDirectionUndecided]
+variant: crates/popkern-blend/src/apex_construction/exact_boundary_cap/ribbon.rs ExactBoundaryRibbonDeclineReason::SupportDirectionUndecided
+recorded_as: Answer::Undecided
+outcome: the exact-boundary cap declines and the corner ladder goes on
+trigger: a support edge whose curve's ends lie alike to the half-edge's
+permitted: none
+corpus_count: 0
+mechanism: the ends, then topology (BRep::fin_along_curve)
+task: PK-1424
+
 [Answer::Undecided]
 variant: crates/popkern-core/src/answer.rs Answer::Undecided
 recorded_as: Answer::Undecided

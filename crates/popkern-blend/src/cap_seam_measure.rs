@@ -62,8 +62,8 @@ pub(crate) fn resolve_edge_seam<'a>(
     jets: &'a SurfaceJetCache,
 ) -> Option<EdgeSeam<'a>> {
     let curve = edge.curve.as_ref()?;
-    let side_a = seam_side(brep, adjacency.half_edge, curve, jets)?;
-    let side_b = seam_side(brep, adjacency.twin, curve, jets)?;
+    let side_a = seam_side(brep, adjacency.half_edge, jets)?;
+    let side_b = seam_side(brep, adjacency.twin, jets)?;
     Some(EdgeSeam {
         side_a,
         side_b,

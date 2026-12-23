@@ -15,12 +15,11 @@
 //!
 //! ```no_run
 //! # use popkern_history::FeatureTree;
-//! # use popkern_core::tolerance::Tolerance;
 //! let mut tree = FeatureTree::new();
 //! // … add features …
 //! let bytes = tree.save().expect("save failed");
 //! let mut loaded = FeatureTree::load(&bytes).expect("load failed");
-//! loaded.replay(Tolerance::default()).expect("replay failed");
+//! loaded.replay().expect("replay failed");
 //! ```
 
 use serde::{Deserialize, Serialize};

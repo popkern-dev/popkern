@@ -8,37 +8,30 @@ use popkern_core::constructors::builder::BRepBuilder;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::uv_projection::project_point_to_uv;
-use popkern_core::geometry::{NurbsCurve, Point3};
+use popkern_core::geometry::{CurveGeometry, CurveOnEdge, NurbsCurve, Point3};
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
 /// Whether half-edge `he` traverses its cap `curve` in increasing
 /// parameter.
 ///
-/// Cap curves are authored along the edge's CANONICAL half-edge
-/// (`edge.half_edge`, the one `add_edge` returns first — the side
-/// face's profile-direction half), which is the PK-303 convention.
-/// On a SELF-LOOP edge (a full-circle profile: one vertex at both
-/// curve ends) that convention is the only evidence: an
-/// origin-vs-endpoint distance test ties and always read "forward",
-/// so the start cap — whose half-edge is the twin — took the end
-/// cap's winding and its normal pointed into the solid (PK-565). Open
-/// edges keep the endpoint test, which measures the geometry
-/// directly and holds for any producer.
+/// Cap curves are authored along the edge's canonical half-edge (the
+/// side face's profile-direction half), so a self-loop's cap (a
+/// full-circle profile: one vertex at both curve ends) reads its sense
+/// from that convention ([`BRep::fin_along`]); by its ends, which tie,
+/// the start cap took the end cap's winding and its normal pointed into
+/// the solid (PK-565). `None` where nothing tells.
 pub(super) fn half_edge_runs_curve_forward(
     brep: &BRep,
     he: HalfEdgeHandle,
     curve: &NurbsCurve,
-) -> bool {
-    let half_edge = &brep.half_edges[he];
-    let Some(twin_origin) = half_edge.mate().map(|m| brep.half_edges[m].origin) else {
-        return false;
+) -> Option<bool> {
+    let (t_start, t_end) = curve.parameter_range();
+    let curve = CurveOnEdge {
+        geometry: CurveGeometry::Nurbs(curve.clone()),
+        t_start,
+        t_end,
     };
-    if half_edge.origin == twin_origin {
-        return brep.edges[half_edge.edge].half_edge == he;
-    }
-    let (t0, t1) = curve.parameter_range();
-    let origin = brep.vertices[half_edge.origin].position;
-    origin.distance_to(&curve.point_at(t0)) <= origin.distance_to(&curve.point_at(t1))
+    brep.fin_along(he, &curve)?.known()
 }
 
 /// Author the pcurve of a self-loop cap half-edge: an exact rational
@@ -60,7 +53,9 @@ pub(super) fn attach_self_loop_pcurve(
     const SAMPLES: usize = 16;
     let brep = builder.brep();
     let vertex = brep.vertices[brep.half_edges[he].origin].position;
-    let forward = half_edge_runs_curve_forward(brep, he, curve);
+    let Some(forward) = half_edge_runs_curve_forward(brep, he, curve) else {
+        return;
+    };
     let (t0, t1) = curve.parameter_range();
     let mut ring: Vec<(f64, f64)> = Vec::with_capacity(SAMPLES);
     for k in 0..SAMPLES {

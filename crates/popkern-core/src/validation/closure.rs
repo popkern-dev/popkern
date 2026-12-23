@@ -361,27 +361,15 @@ impl BRep {
             // The cyl-side and sliver-side pcurves run in opposite
             // parameter directions: one goes pcurve_a(t_min)→pcurve_a(t_max)
             // matching curve(t_min)→curve(t_max), the other reversed.
-            // Detect direction by comparing 3-D positions at both ends.
             let curve_p_min = curve_on_edge.geometry.point_at(curve_t_min);
             let curve_p_max = curve_on_edge.geometry.point_at(curve_t_max);
-            let p_a_at_min = surf_a
-                .geometry
-                .point_at(pcurve_a.point_at(pa_min).x, pcurve_a.point_at(pa_min).y);
-            let p_a_at_max = surf_a
-                .geometry
-                .point_at(pcurve_a.point_at(pa_max).x, pcurve_a.point_at(pa_max).y);
-            let pcurve_a_forward = curve_p_min.distance_to(&p_a_at_min)
-                + curve_p_max.distance_to(&p_a_at_max)
-                <= curve_p_min.distance_to(&p_a_at_max) + curve_p_max.distance_to(&p_a_at_min);
-            let p_b_at_min = surf_b
-                .geometry
-                .point_at(pcurve_b.point_at(pb_min).x, pcurve_b.point_at(pb_min).y);
-            let p_b_at_max = surf_b
-                .geometry
-                .point_at(pcurve_b.point_at(pb_max).x, pcurve_b.point_at(pb_max).y);
-            let pcurve_b_forward = curve_p_min.distance_to(&p_b_at_min)
-                + curve_p_max.distance_to(&p_b_at_max)
-                <= curve_p_min.distance_to(&p_b_at_max) + curve_p_max.distance_to(&p_b_at_min);
+            let Some(pcurve_a_forward) = self.fin_image_along_curve(edge_data.half_edge) else {
+                continue;
+            };
+            let Some(pcurve_b_forward) = he.mate().and_then(|m| self.fin_image_along_curve(m))
+            else {
+                continue;
+            };
 
             let mut max_div = 0.0_f64;
             let mut max_at = curve_p_min;

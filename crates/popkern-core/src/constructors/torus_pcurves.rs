@@ -41,24 +41,13 @@ pub(super) fn attach_torus_pcurves(brep: &mut BRep) -> Result<(), CoreError> {
         {
             let curve_start = curve.geometry.point_at(curve.t_start);
             let curve_end = curve.geometry.point_at(curve.t_end);
-            // Compare against the curve's OWN endpoints: the previous
-            // comparison against the next half-edge's origin was a
-            // perfect tie for every TWIN (its far end IS the canonical
-            // origin), so floating-point noise decided the direction
-            // and a handful of pcurves were authored reversed (PK-304
-            // — three faces' rings failed exact chaining and lost
-            // cell resolution).
-            let forward = start_pos.distance_to(&curve_start) < start_pos.distance_to(&curve_end);
-            if forward {
-                (
-                    curve.geometry.point_at(curve.t_start),
-                    curve.geometry.point_at(curve.t_end),
-                )
+            // (Read against the next half-edge's origin, every twin tied
+            // and rounding authored a handful of pcurves reversed: three
+            // faces' rings lost their chaining, PK-304.)
+            if brep.require_fin_along(heh, curve)? {
+                (curve_start, curve_end)
             } else {
-                (
-                    curve.geometry.point_at(curve.t_end),
-                    curve.geometry.point_at(curve.t_start),
-                )
+                (curve_end, curve_start)
             }
         } else {
             (start_pos, end_pos)

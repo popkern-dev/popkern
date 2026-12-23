@@ -246,23 +246,25 @@ impl BRep {
                     });
                 if let Some(n3d) = curved_nurbs {
                     use crate::geometry::curve::CurveEval;
-                    // A closed edge (one vertex at both ends) cannot
-                    // take its sense from the endpoints, which tie:
-                    // its canonical half traverses the curve forward
-                    // and the twin backward (the closed-edge
-                    // convention, PK-478). Measured: a full-circle
-                    // base disc turned with its dome re-derived its
-                    // pcurve forward on the twin half, so the loop
-                    // wound against its orientation flag.
-                    let edge_handle = self.half_edges[heh].edge;
-                    let closed = self.half_edges[heh].origin == self.half_edges[next_heh].origin;
-                    let forward = if closed {
-                        self.edges
-                            .get(edge_handle)
-                            .is_none_or(|e| e.half_edge == heh)
-                    } else {
-                        let p_first = n3d.point_at(n3d.parameter_range().0);
-                        p_first.distance_to(&origin_pos) <= p_first.distance_to(&dest_pos)
+                    // The sense is `n3d`'s, whatever the stored window's
+                    // order. Measured where a closed edge's ends were
+                    // compared: a full-circle base disc turned with its
+                    // dome re-derived its pcurve forward on the twin
+                    // half, so the loop wound against its orientation
+                    // flag.
+                    let (t_start, t_end) = n3d.parameter_range();
+                    let run = crate::geometry::CurveOnEdge {
+                        geometry: crate::geometry::curve::CurveGeometry::Nurbs(n3d.clone()),
+                        t_start,
+                        t_end,
+                    };
+                    let Some(forward) = self
+                        .fin_along(heh, &run)
+                        .and_then(crate::answer::Answer::known)
+                    else {
+                        return Err(CoreError::PreconditionFailed(
+                            "a half-edge's direction along its curve is undecided".into(),
+                        ));
                     };
                     let mut pc = NurbsCurve {
                         degree: n3d.degree,

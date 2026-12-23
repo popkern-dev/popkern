@@ -7,7 +7,7 @@
 //! CURVES (not the polygon through the vertices) is what makes a
 //! circular hole bounded by one closed edge count (PK-771).
 
-use popkern_core::geometry::{CurveEval, CurveGeometry, CurveOnEdge};
+use popkern_core::geometry::{CurveEval, CurveGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle, LoopHandle};
 
@@ -149,38 +149,13 @@ fn half_edge_moment(brep: &BRep, half_edge: HalfEdgeHandle, o: Point3) -> Option
     if matches!(curve.geometry, CurveGeometry::Line { .. }) {
         return Some(chord);
     }
-    let forward = traverses_forward(brep, half_edge, curve, from, to);
+    let forward = brep.fin_along_curve(half_edge)?.known()?;
     let (t0, t1) = if forward {
         (curve.t_start, curve.t_end)
     } else {
         (curve.t_end, curve.t_start)
     };
     Some(curve_moment(&curve.geometry, t0, t1, o))
-}
-
-/// Whether the half-edge runs its edge's curve in increasing `t`.
-/// Open edges answer by their endpoints. A closed edge's endpoints
-/// coincide, so it answers by the PK-303 convention: the edge's
-/// canonical half-edge runs the stored curve forward.
-pub(crate) fn traverses_forward(
-    brep: &BRep,
-    half_edge: HalfEdgeHandle,
-    curve: &CurveOnEdge,
-    from: Point3,
-    to: Point3,
-) -> bool {
-    let p0 = curve.geometry.point_at(curve.t_start);
-    let p1 = curve.geometry.point_at(curve.t_end);
-    let span = p0.distance_to(&p1);
-    let scale = from.distance_to(&to).max(span);
-    if span > 1e-9 * scale.max(1.0) {
-        return from.distance_to(&p0) + to.distance_to(&p1)
-            <= from.distance_to(&p1) + to.distance_to(&p0);
-    }
-    brep.half_edges
-        .get(half_edge)
-        .and_then(|he| brep.edges.get(he.edge))
-        .is_some_and(|edge| edge.half_edge == half_edge)
 }
 
 /// Composite Gauss–Legendre `∫ (p − o) × p′ dt` over `[t0, t1]`

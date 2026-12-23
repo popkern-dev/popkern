@@ -32,12 +32,14 @@ impl BRep {
         let pos_a = self.vertices[vertex_a].position;
         let pos_b = self.vertices[vertex_b].position;
 
+        // Which way the surviving fin runs the curve.
+        let aligned = match curve_on_edge {
+            Some(curve) => self.require_fin_along(he_ab, curve)?,
+            None => true,
+        };
         let split_pos = match curve_on_edge {
             Some(curve) => {
                 use crate::geometry::curve::CurveEval;
-                let p_start = curve.geometry.point_at(curve.t_start);
-                let aligned = pos_a.distance_to(&p_start)
-                    <= pos_a.distance_to(&curve.geometry.point_at(curve.t_end));
                 let at = if aligned { t } else { 1.0 - t };
                 let t_param = curve.t_start + at * (curve.t_end - curve.t_start);
                 curve.geometry.point_at(t_param)
@@ -85,9 +87,6 @@ impl BRep {
         self.vertices[vertex_v].outgoing = he_vb;
         if let Some(curve) = curve_on_edge {
             use crate::geometry::curve::{CurveEval, CurveGeometry};
-            let p_start = curve.geometry.point_at(curve.t_start);
-            let aligned = pos_a.distance_to(&p_start)
-                <= pos_a.distance_to(&curve.geometry.point_at(curve.t_end));
             let at = if aligned { t } else { 1.0 - t };
             let t_param = curve.t_start + at * (curve.t_end - curve.t_start);
             // Convert over the ASCENDING range: a curve authored

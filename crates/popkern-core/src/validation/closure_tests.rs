@@ -186,3 +186,13 @@ fn watertight_gap_end_detected() {
     let result = brep.validate_watertight();
     assert!(result.is_err());
 }
+
+/// A cylinder's closed rims read no tear between their faces: both
+/// pcurves were taken to run the curve's way (a closed curve's ends tie),
+/// so one was read backwards, a diameter off (PK-1424).
+#[test]
+fn a_cylinders_rims_have_no_interior_tears() {
+    let cylinder = crate::topology::BRep::cylinder(1.0, 2.0).unwrap();
+    let tears = cylinder.find_tessellation_non_manifold_edges(9, 1e-6);
+    assert!(tears.is_empty(), "{tears:?}");
+}

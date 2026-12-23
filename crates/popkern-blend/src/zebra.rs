@@ -222,14 +222,10 @@ fn shared_edge_sample_points(
         // Pcurves are loop-aligned (start at the half-edge origin);
         // map the shared 3D fraction onto each side's own traversal
         // direction of the edge curve.
-        let start_3d = curve.geometry.point_at(curve.t_start);
         let seed_at = |heh: popkern_core::topology::HalfEdgeHandle, f: f64| -> Option<(f64, f64)> {
             let data = brep.half_edges.get(heh)?;
             let pc = data.pcurve.as_ref()?;
-            let origin = brep.vertices.get(data.origin)?.position;
-            let forward = origin.distance_to(&start_3d) <= 1.0e-9
-                || origin.distance_to(&start_3d)
-                    <= origin.distance_to(&curve.geometry.point_at(curve.t_end));
+            let forward = brep.fin_along_curve(heh)?.known()?;
             let (p0, p1) = pc.parameter_range();
             let fp = if forward { f } else { 1.0 - f };
             let q = pc.point_at(p0 + (p1 - p0) * fp);

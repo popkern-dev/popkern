@@ -231,20 +231,7 @@ impl BRep {
     ) -> Option<Vec<Point3>> {
         let data = self.half_edges.get(side)?;
         let curve = self.edges.get(data.edge)?.curve.as_ref()?;
-        let origin = self.vertices.get(data.origin)?.position;
-        let start_pos = curve.geometry.point_at(curve.t_start);
-        let end_pos = curve.geometry.point_at(curve.t_end);
-        let closed = start_pos.distance_to(&end_pos) < (1e-9 * crate::tuned_scale());
-        let forward = if closed {
-            self.edges.get(data.edge)?.half_edge == side
-        } else {
-            origin.distance_to(&start_pos) <= origin.distance_to(&end_pos)
-        };
-        let (t_lo, t_hi) = if forward {
-            (curve.t_start, curve.t_end)
-        } else {
-            (curve.t_end, curve.t_start)
-        };
+        let (t_lo, t_hi) = self.fin_curve_window(side)?;
         const SAMPLES: usize = 17;
         let mut points = Vec::with_capacity(SAMPLES);
         let mut previous_u: Option<f64> = None;

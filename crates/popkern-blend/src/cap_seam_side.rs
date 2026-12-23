@@ -13,7 +13,6 @@ use std::cell::RefCell;
 
 use popkern_core::geometry::NurbsSurface;
 use popkern_core::geometry::certify::surface_jet::gregory_exact_form;
-use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
@@ -83,27 +82,20 @@ pub(crate) struct SeamSide<'a> {
     pcurve: &'a Pcurve,
     /// Pcurve runs opposite to the edge curve (twin half-edges trace
     /// the loop direction, not the curve direction) — resolved once
-    /// per side by matching pcurve-endpoint surface images to the
-    /// curve endpoints.
+    /// per side (`BRep::fin_image_along_curve`).
     reversed: bool,
 }
 
 pub(crate) fn seam_side<'a>(
     brep: &'a BRep,
     he: HalfEdgeHandle,
-    curve: &CurveOnEdge,
     jets: &'a SurfaceJetCache,
 ) -> Option<SeamSide<'a>> {
     let he_data = brep.half_edges.get(he)?;
     let pcurve = he_data.pcurve.as_ref()?;
     let face = brep.loops.get(he_data.loop_)?.face;
     let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
-    let curve_start = (&curve.geometry as &dyn CurveEval).point_at(curve.t_start);
-    let uv0 = pcurve.point_at(pcurve.t_start);
-    let uv1 = pcurve.point_at(pcurve.t_end);
-    let s0 = surface.point_at(uv0.x, uv0.y);
-    let s1 = surface.point_at(uv1.x, uv1.y);
-    let reversed = s1.distance_to(&curve_start) < s0.distance_to(&curve_start);
+    let reversed = !brep.fin_image_along_curve(he)?;
     Some(SeamSide {
         surface,
         face,
@@ -279,3 +271,7 @@ fn normal_curvature_from_jet(jet: &[Vec3; 5], dir: Vec3, normal: Vec3) -> Option
     let second = a * a * suu.dot(&n) + 2.0 * a * b * suv.dot(&n) + b * b * svv.dot(&n);
     Some(second / first)
 }
+
+#[cfg(test)]
+#[path = "cap_seam_side_tests.rs"]
+mod tests;

@@ -52,3 +52,39 @@ fn repair_declines_when_face_surface_cannot_support_loop_vertices() {
     assert!(failure.report.before.loop_ownership_mismatches > 0);
     assert!(failure.report.after.has_blocking_findings());
 }
+
+/// The pcurve synthesized for each fin of a cylinder's closed rims runs its fin's own way, not the other's
+/// (PK-1424; the ends of a closed curve were compared, which tie, so
+/// the rim's second fin got its pcurve backwards and the gap check,
+/// asking the same question, passed it).
+#[test]
+fn a_rims_synthesized_pcurve_runs_its_own_fins_way() {
+    use crate::geometry::SurfaceEval;
+    let cylinder = BRep::cylinder(1.0, 2.0).unwrap();
+    let loose = BrepFaceUseTrimAuthorityOptions {
+        tolerance: 1e-3,
+        ..options()
+    };
+    let mut rims = 0;
+    for (fin, data) in &cylinder.half_edges {
+        if cylinder.fin_end(fin) != Some(data.origin) {
+            continue;
+        }
+        rims += 1;
+        let face = cylinder.loops[data.loop_].face;
+        let surface = &cylinder.faces[face].surface.as_ref().unwrap().geometry;
+        let quarter = |p: &Pcurve| {
+            let (a, b) = p.parameter_range();
+            let uv = p.point_at(a + 0.25 * (b - a));
+            surface.point_at(uv.x, uv.y)
+        };
+        let stored = quarter(data.pcurve.as_ref().unwrap());
+        let made = synthesize_face_use_pcurve(&cylinder, face, fin, loose).expect("synthesized");
+        let made = quarter(&made);
+        assert!(
+            made.distance_to(&stored) < 1e-3,
+            "{fin:?}: a quarter along at {made:?}, its pcurve at {stored:?}"
+        );
+    }
+    assert_eq!(rims, 4);
+}

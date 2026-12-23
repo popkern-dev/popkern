@@ -51,7 +51,7 @@ struct BoundaryPiece<'a> {
 }
 
 /// The original face's boundary pieces with their traversal sense.
-fn boundary_pieces<'a>(brep: &'a BRep, face: &FaceRef, linear: f64) -> Vec<BoundaryPiece<'a>> {
+fn boundary_pieces<'a>(brep: &'a BRep, face: &FaceRef) -> Vec<BoundaryPiece<'a>> {
     let Some(f) = brep.faces.get(face.face) else {
         return Vec::new();
     };
@@ -68,20 +68,18 @@ fn boundary_pieces<'a>(brep: &'a BRep, face: &FaceRef, linear: f64) -> Vec<Bound
             if let Some(edge) = brep.edges.get(h.edge)
                 && let Some(curve) = edge.curve.as_ref()
             {
-                let origin = brep.vertices.get(h.origin).map(|v| v.position);
-                let a = curve.geometry.point_at(curve.t_start);
-                let b = curve.geometry.point_at(curve.t_end);
-                // A closed edge (or a missing vertex) follows the
-                // canonical-forward convention (the canonical half runs
-                // in increasing t); an open edge's sense is its
-                // endpoints' against the stored window's order (a
-                // reversed arc stores t_start > t_end).
-                let forward = match origin {
-                    Some(o) if a.distance_to(&b) > linear => {
-                        (a.distance_to(&o) <= b.distance_to(&o)) == (curve.t_end >= curve.t_start)
+                // Forward is increasing t: the half-edge's sense against
+                // the stored window's order (a reversed arc stores
+                // t_start > t_end). A piece no evidence orients is left
+                // out: the pairs it would orient stay unresolved.
+                let Some((from, to)) = brep.fin_curve_window(he) else {
+                    he = h.next;
+                    if he == start {
+                        break;
                     }
-                    _ => edge.half_edge == he,
+                    continue;
                 };
+                let forward = to >= from;
                 // A SEAM edge bounds the face in both directions (one
                 // per chart border): a record on it keeps both, and
                 // the seam machinery owns it.
@@ -113,10 +111,16 @@ fn record_curve(graph: &IntersectionGraph, h: usize) -> Option<(&CurveOnEdge, bo
         .curve
         .as_ref()
         .or_else(|| graph.half_edges[he.twin].curve.as_ref())?;
-    let origin = graph.nodes[he.origin].position;
-    let dest = graph.nodes[graph.half_edges[he.twin].origin].position;
-    let start = curve.geometry.point_at(curve.t_start);
-    let from_start = start.distance_to(&origin) <= start.distance_to(&dest);
+    let dest = graph.half_edges[he.twin].origin;
+    let from_start = if he.origin == dest {
+        // A closed record's ends tie: the half that stores the curve
+        // runs it.
+        he.curve.is_some()
+    } else {
+        let start = curve.geometry.point_at(curve.t_start);
+        start.distance_to(&graph.nodes[he.origin].position)
+            <= start.distance_to(&graph.nodes[dest].position)
+    };
     Some((curve, from_start == (curve.t_end >= curve.t_start)))
 }
 
@@ -144,7 +148,7 @@ pub(super) fn resolve_periodic_boundary_substitutes(
     if pairs.is_empty() {
         return;
     }
-    let pieces = boundary_pieces(original_brep, face, tolerance.linear());
+    let pieces = boundary_pieces(original_brep, face);
     if pieces.is_empty() {
         return;
     }

@@ -116,13 +116,7 @@ pub(super) fn pcurve_curve_trace_gap(
     pcurve: &Pcurve,
     curve: &CurveOnEdge,
 ) -> Option<f64> {
-    let origin = brep
-        .vertices
-        .get(brep.half_edges.get(half_edge)?.origin)?
-        .position;
-    let curve_start = curve.geometry.point_at(curve.t_start);
-    let curve_end = curve.geometry.point_at(curve.t_end);
-    let forward = origin.distance_to(&curve_start) <= origin.distance_to(&curve_end);
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let (pc_start, pc_end) = pcurve.parameter_range();
     let mut worst = 0.0_f64;
     for index in 0..17 {

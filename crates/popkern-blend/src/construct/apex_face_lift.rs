@@ -285,17 +285,12 @@ pub(super) fn write_analytic_boundary_pcurve_on_support_side(
         return;
     }
 
-    let v_origin = brep.half_edges[support_he].origin;
-    let p_origin = brep.vertices[v_origin].position;
-    let p_t_start = {
-        use popkern_core::geometry::curve::CurveEval;
-        coe.geometry.point_at(t_start)
+    let Some(forward) = brep
+        .fin_along_curve(support_he)
+        .and_then(popkern_core::answer::Answer::known)
+    else {
+        return;
     };
-    let p_t_end = {
-        use popkern_core::geometry::curve::CurveEval;
-        coe.geometry.point_at(t_end)
-    };
-    let forward = p_origin.distance_to(&p_t_start) <= p_origin.distance_to(&p_t_end);
     let (start_uv, end_uv) = if forward {
         ((u_value, 0.0), (u_value, 1.0))
     } else {
@@ -366,11 +361,12 @@ pub(super) fn refit_face_outer_loop_pcurves(brep: &mut BRep, face: FaceHandle) {
             continue;
         };
         // Direction sense: does this half-edge run with the curve?
-        let v_origin = brep.half_edges[he].origin;
-        let p_origin = brep.vertices[v_origin].position;
-        let p_t_start = coe.geometry.point_at(coe.t_start);
-        let p_t_end = coe.geometry.point_at(coe.t_end);
-        let forward = p_origin.distance_to(&p_t_start) <= p_origin.distance_to(&p_t_end);
+        let Some(forward) = brep
+            .fin_along_curve(he)
+            .and_then(popkern_core::answer::Answer::known)
+        else {
+            continue;
+        };
         let mut points = Vec::with_capacity(n_samples);
         let mut params = Vec::with_capacity(n_samples);
         for i in 0..n_samples {

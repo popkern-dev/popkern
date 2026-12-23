@@ -209,7 +209,6 @@ pub struct FilletOptions {
     /// ```no_run
     /// use popkern_blend::{ContinuityLevel, FilletOptions, FilletSpec, FilletRadius, fillet_edges};
     /// # use popkern_core::topology::BRep;
-    /// # use popkern_core::tolerance::Tolerance;
     /// # let brep: BRep = unimplemented!();
     /// # let edge = unimplemented!();
     /// let specs = vec![FilletSpec {
@@ -220,7 +219,7 @@ pub struct FilletOptions {
     ///     continuity: ContinuityLevel::G2,
     ///     ..FilletOptions::default()
     /// };
-    /// let result = fillet_edges(&brep, &specs, &opts, Tolerance::default(), None);
+    /// let result = fillet_edges(&brep, &specs, &opts, None);
     /// ```
     pub continuity: ContinuityLevel,
     /// **§13.4 soft-supports mode** for low-precision input

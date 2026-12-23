@@ -247,7 +247,7 @@ pub(super) fn project_curve_to_half_edge_pcurve(
     curve: &CurveOnEdge,
     surface: &SurfaceGeometry,
 ) -> Option<Pcurve> {
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let samples = 33usize;
     // Periodic surfaces (fillet cylinders) need branch unwrapping: a seam
     // crossing the parameter seam otherwise interpolates across the 2-pi
@@ -278,20 +278,6 @@ pub(super) fn project_curve_to_half_edge_pcurve(
     popkern_core::geometry::fitting::interpolate_curve(&uv_points, &parameters, degree)
         .ok()
         .map(Pcurve::from_nurbs)
-}
-
-fn half_edge_curve_forward(
-    brep: &BRep,
-    half_edge: HalfEdgeHandle,
-    curve: &CurveOnEdge,
-) -> Option<bool> {
-    let origin = brep
-        .vertices
-        .get(brep.half_edges.get(half_edge)?.origin)?
-        .position;
-    let curve_start = curve.geometry.point_at(curve.t_start);
-    let curve_end = curve.geometry.point_at(curve.t_end);
-    Some(origin.distance_to(&curve_start) <= origin.distance_to(&curve_end))
 }
 
 pub(super) fn reversed_pcurve(pcurve: &Pcurve) -> Pcurve {

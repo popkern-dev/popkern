@@ -10,7 +10,6 @@
 use crate::geometry::Vec3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 /// The cosine between the left step and the seam under which the foot
@@ -63,13 +62,7 @@ impl BRep {
         let h = self.half_edges.get(he)?;
         let edge = self.edges.get(h.edge)?;
         let c = edge.curve.as_ref()?;
-        let (a, b) = (c.geometry.point_at(c.t_start), c.geometry.point_at(c.t_end));
-        let forward = if a.distance_to(&b) <= Tolerance::default().linear() {
-            edge.half_edge == he
-        } else {
-            let o = self.vertices.get(h.origin)?.position;
-            o.distance_to(&a) <= o.distance_to(&b)
-        };
+        let forward = self.fin_along_curve(he)?.known()?;
         let t = if forward == end { c.t_end } else { c.t_start };
         let run = if forward == (c.t_end >= c.t_start) {
             1.0

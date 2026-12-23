@@ -93,7 +93,7 @@ fn synthesize_face_use_pcurve(
     let half_edge_data = brep.half_edges.get(half_edge)?;
     let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
     let curve = brep.edges.get(half_edge_data.edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let samples = options.samples.max(33);
     let (period_u, period_v) =
         crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface);
@@ -135,7 +135,7 @@ fn sampled_gap(
     let half_edge_data = brep.half_edges.get(half_edge)?;
     let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
     let curve = brep.edges.get(half_edge_data.edge)?.curve.as_ref()?;
-    let forward = half_edge_curve_forward(brep, half_edge, curve)?;
+    let forward = brep.fin_along(half_edge, curve)?.known()?;
     let samples = samples.max(2);
     let mut max_gap = 0.0_f64;
     for index in 0..samples {
@@ -152,21 +152,6 @@ fn sampled_gap(
         );
     }
     Some(max_gap)
-}
-
-fn half_edge_curve_forward(
-    brep: &BRep,
-    half_edge: crate::topology::HalfEdgeHandle,
-    curve: &crate::geometry::CurveOnEdge,
-) -> Option<bool> {
-    let origin = brep
-        .vertices
-        .get(brep.half_edges.get(half_edge)?.origin)?
-        .position;
-    Some(
-        origin.distance_to(&curve.geometry.point_at(curve.t_start))
-            <= origin.distance_to(&curve.geometry.point_at(curve.t_end)),
-    )
 }
 
 fn unwrap_periodic_uv(

@@ -61,19 +61,7 @@ pub(super) fn loop_to_wire_chain(
                 // quarter chord (measured: gap 1.414 on an r = 1
                 // drilled rim).
                 let nurbs = normalized_domain(c.geometry.to_nurbs_in_range((c.t_start, c.t_end)));
-                let (t0, t1) = nurbs.parameter_range();
-                let s = nurbs.point_at(t0);
-                let e = nurbs.point_at(t1);
-                let forward = if origin.distance_to(&end) > Tolerance::default().linear() {
-                    // Open span: orient by endpoint matching.
-                    s.distance_to(&origin) + e.distance_to(&end)
-                        <= s.distance_to(&end) + e.distance_to(&origin)
-                } else {
-                    // Closed span (a full circle rim): endpoints
-                    // cannot orient it; the canonical half-edge runs
-                    // the stored curve forward (PK-303 convention).
-                    edge.half_edge == current
-                };
+                let forward = brep.require_fin_along(current, c)?;
                 if forward {
                     nurbs
                 } else {
