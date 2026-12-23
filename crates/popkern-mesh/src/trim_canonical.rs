@@ -76,9 +76,7 @@ pub(crate) fn sample_loop_canonical(
             return None;
         }
         let origin = brep.vertices.get(he.origin)?.position;
-        // Traversal direction along the canonical stations. For a
-        // closed rim (coincident endpoints) direction is decided by
-        // the verification probe below, not the endpoints.
+        // Traversal direction along the canonical stations.
         let d_first = origin.distance_to(&es.points[0]);
         let d_last = origin.distance_to(&es.points[n - 1]);
         let endpoints_distinct =
@@ -113,11 +111,9 @@ pub(crate) fn sample_loop_canonical(
         let forward = if endpoints_distinct {
             d_first <= d_last
         } else {
-            let (df, dr) = (
-                deviation(true).unwrap_or(f64::MAX),
-                deviation(false).unwrap_or(f64::MAX),
-            );
-            df <= dr
+            // A closed rim's ends are one point, and its images at the
+            // stations' ends and middle fit either way round.
+            brep.fin_along_curve(current)?.known()?
         };
         if deviation(forward)? > band {
             if trace {
@@ -168,3 +164,7 @@ pub(crate) fn sample_loop_canonical(
     }
     Some((uv_points, points_3d))
 }
+
+#[cfg(test)]
+#[path = "trim_canonical_tests.rs"]
+mod tests;

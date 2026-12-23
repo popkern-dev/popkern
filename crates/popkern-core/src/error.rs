@@ -88,6 +88,10 @@ pub enum CoreError {
     /// it is missing.
     #[error("the direction of half-edge {0:?} along its edge's curve is not known")]
     FinDirectionUnknown(crate::topology::HalfEdgeHandle),
+    /// Which side of a face is material is not known: its outline winds
+    /// round nothing and no edge of it tells.
+    #[error("the material side of face {0:?} is not known")]
+    FaceOrientationUnknown(crate::topology::FaceHandle),
 
     /// A topology operator's change broke what it guarantees: its
     /// entity counts or a link it wrote (FD2 S5). A kernel defect, not a

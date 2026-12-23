@@ -119,3 +119,43 @@ fn a_ball_crossing_the_rim_of_two_joined_balls_serves_at_every_turn() {
         assert_eq!(joined.faces.len(), 3, "turn {k}");
     }
 }
+
+/// A record whose crossings with the window's rim cannot be computed (its
+/// parameter window is empty) lies across the rim all the same: "could
+/// not tell" was read as "does not cross", which drops it by a vote.
+#[test]
+fn a_record_that_cannot_be_intersected_is_not_said_to_miss_the_rim() {
+    let (plate, _) = plate_and_pin();
+    let holed = plate
+        .faces
+        .iter()
+        .find(|(_, f)| !f.inner_loops.is_empty())
+        .map(|(h, _)| h)
+        .expect("a face with the window's rim");
+    // The middle of the rim, in the chart.
+    let boundary = crate::clip::face_uv_inner_boundary_refs(&plate, holed);
+    let (mut middle, mut count) = ([0.0, 0.0], 0.0);
+    for (_, pc) in boundary.iter().flatten() {
+        let (a, b) = pc.parameter_range();
+        for k in 0..8 {
+            let at = pc.point_at(a + (b - a) * f64::from(k) / 8.0);
+            middle = [middle[0] + at.x, middle[1] + at.y];
+            count += 1.0;
+        }
+    }
+    let (u, v) = (middle[0] / count, middle[1] / count);
+    let line = |knots: [f64; 4], off: f64| popkern_core::geometry::nurbs_curve::NurbsCurve {
+        degree: 1,
+        control_points: vec![
+            Point3::new(u - 10.0, v + off, 0.0),
+            Point3::new(u + 10.0, v + off, 0.0),
+        ],
+        weights: vec![1.0; 2],
+        knots: knots.to_vec(),
+    };
+    let tolerance = popkern_core::tolerance::Tolerance::default();
+    let crosses = |c| super::crosses_inner_loop(&plate, holed, &c, &tolerance);
+    assert!(crosses(line([0.0, 0.0, 1.0, 1.0], 0.0)));
+    assert!(!crosses(line([0.0, 0.0, 1.0, 1.0], 100.0)));
+    assert!(crosses(line([0.5; 4], 0.0)));
+}

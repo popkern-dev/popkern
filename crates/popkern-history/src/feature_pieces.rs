@@ -81,12 +81,19 @@ pub(crate) fn select_pieces(
             holding
         }
         PieceRule::Largest(n) => {
-            let mut by_volume: Vec<(usize, f64)> = (0..count)
-                .map(|i| {
-                    let v = popkern_measure::body_volume(pieces[i]).unwrap_or(0.0);
-                    (i, v)
-                })
-                .collect();
+            let mut by_volume = Vec::with_capacity(count);
+            for (i, piece) in pieces.iter().enumerate() {
+                let volume = popkern_measure::body_volume(piece).map_err(|e| {
+                    FeatureFailure::InvalidParameter {
+                        parameter: "rule".into(),
+                        value: format!("{rule:?}"),
+                        reason: format!(
+                            "the volume of piece {i} of {feature} is not measured: {e}"
+                        ),
+                    }
+                })?;
+                by_volume.push((i, volume));
+            }
             // Largest first; equal volumes keep the pieces' order.
             by_volume.sort_by(|a, b| b.1.total_cmp(&a.1));
             let mut kept: Vec<usize> = by_volume.into_iter().take(*n).map(|(i, _)| i).collect();
@@ -103,4 +110,27 @@ pub(crate) fn select_pieces(
         .into());
     }
     Ok(kept)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use popkern_core::topology::BRep;
+
+    /// A piece whose volume is not measured counted as empty, so the
+    /// largest of two could be left out.
+    #[test]
+    fn the_largest_piece_is_not_chosen_past_one_not_measured() {
+        let small = BRep::unit_cube().unwrap();
+        let mut large = BRep::cylinder(2.0, 2.0).unwrap();
+        let largest = |pieces: &[&BRep]| {
+            let tolerance = popkern_core::tolerance::Tolerance::default();
+            select_pieces("split-1", &PieceRule::Largest(1), pieces, None, &tolerance)
+        };
+        assert_eq!(largest(&[&small, &large]).unwrap(), [1]);
+        for face in large.faces.values_mut() {
+            face.surface = None;
+        }
+        assert!(largest(&[&small, &large]).is_err());
+    }
 }

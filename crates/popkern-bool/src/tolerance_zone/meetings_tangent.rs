@@ -53,16 +53,14 @@ pub(super) fn tangent_crossing(
     let reach = popkern_core::tolerance::Tolerance::default()
         .with_linear(linear)
         .linear_reach();
+    // A flat or unread bending bounds no zone: which meeting the contact
+    // stands for is not told, and the meeting keeps its own place.
     let lambda = contact
         .classification
         .eigenvalues
         .map(|[l0, l1]| l0.abs().min(l1.abs()))
-        .unwrap_or(0.0);
-    let zone = if lambda > 0.0 {
-        (2.0 * reach / lambda).sqrt()
-    } else {
-        f64::INFINITY
-    };
+        .filter(|l| *l > 0.0)?;
+    let zone = (2.0 * reach / lambda).sqrt();
     if contact.point.distance_to(&near) > zone {
         return None;
     }

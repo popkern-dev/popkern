@@ -47,7 +47,6 @@ pub fn rescale_length(v: f64, from: f64, to: f64) -> f64 {
 
 pub mod builders;
 mod builders_shank;
-mod closed_side_census_probe;
 pub mod decision;
 #[cfg(test)]
 mod deep_plunge_probe_tests;

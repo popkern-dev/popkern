@@ -151,7 +151,7 @@ impl ExportContext {
             let curve_id =
                 self.maybe_wrap_surface_curve(brep, curve_3d_id, eh, &surface_map, &branch_shifts);
 
-            let same_sense = super::export_edge_sense::edge_same_sense(brep, eh, &branch_shifts);
+            let same_sense = super::export_edge_sense::edge_same_sense(brep, eh);
             let ec_id = self.emit(
                 "EDGE_CURVE",
                 vec![
@@ -359,7 +359,7 @@ impl ExportContext {
         he_handle: popkern_core::topology::HalfEdgeHandle,
         face_handle: FaceHandle,
         surface_map: &HashMap<FaceHandle, ExportedFaceSurface>,
-        branch_shifts: &super::export_periodic_branches::PeriodicNormalization,
+        branch_shifts: &super::export_periodic_branches::BranchShifts,
     ) -> Option<EntityId> {
         let he = brep.half_edges.get(he_handle)?;
         if he.edge != edge_handle {
@@ -391,7 +391,7 @@ impl ExportContext {
             &surface.surface,
             &pcurve,
         );
-        if let Some(&(du, dv)) = branch_shifts.shifts.get(&(face_handle, he_handle)) {
+        if let Some(&(du, dv)) = branch_shifts.get(&(face_handle, he_handle)) {
             for p in &mut nurbs.control_points {
                 p.x += du;
                 p.y += dv;
@@ -408,7 +408,7 @@ impl ExportContext {
         edge_handle: EdgeHandle,
         he_handle: popkern_core::topology::HalfEdgeHandle,
         surface_map: &HashMap<FaceHandle, ExportedFaceSurface>,
-        branch_shifts: &super::export_periodic_branches::PeriodicNormalization,
+        branch_shifts: &super::export_periodic_branches::BranchShifts,
     ) -> Option<EntityId> {
         let he = brep.half_edges.get(he_handle)?;
         let loop_ = brep.loops.get(he.loop_)?;

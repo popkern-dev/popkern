@@ -59,7 +59,8 @@ pub enum UndecidedReason {
         outside: u32,
     },
     /// A point just off a face on either side reads alike against the
-    /// body, so neither side is known to be its material.
+    /// body, or the face's outline winds round nothing, so neither side is
+    /// known to be its material.
     SidesAlike,
     /// A point on a face's surface, where the face's trims do not say
     /// whether the face reaches it (an edge without a pcurve).

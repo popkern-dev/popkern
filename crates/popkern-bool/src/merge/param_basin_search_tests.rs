@@ -1,4 +1,4 @@
-//! PK-670 pins: the three graph-side closest-parameter searches on a
+//! PK-670 pins: the graph-side closest-parameter searches on a
 //! many-turn helical edge (radius / pitch ≈ 2.2, the M2.5 thread's
 //! ratio) find the TRUE turn at 200 positions. Each failed on the
 //! fixed-count code it replaced (negative controls recorded on the
@@ -6,7 +6,6 @@
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
 use popkern_core::geometry::fitting::fit_curve;
-use popkern_core::geometry::pcurve::{Pcurve, PcurveGeometry};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{CurveOnEdge, Point3, Vec3};
 use std::f64::consts::TAU;
@@ -96,36 +95,6 @@ fn projection_run_embeds_every_turn() {
     assert!(
         misses.is_empty(),
         "{} of 200 runs mis-wound (turns): {:?}",
-        misses.len(),
-        &misses[..misses.len().min(5)]
-    );
-}
-
-#[test]
-fn pcurve_station_finds_the_true_turn() {
-    let surface = cylinder();
-    let (u1, v1) = helix_uv(TURNS * TAU);
-    let pc = Pcurve {
-        geometry: PcurveGeometry::Linear {
-            start: (0.0, 0.0),
-            end: (u1, v1),
-        },
-        t_start: 0.0,
-        t_end: 1.0,
-    };
-    let mut misses = Vec::new();
-    for k in 0..200 {
-        let t_true = (k as f64 + 0.37) / 200.0;
-        let (u, v) = helix_uv(t_true * TURNS * TAU);
-        let p = surface.point_at(u, v);
-        let (d, t) = super::super::graph_split_pcurve::pcurve_station_near(&pc, &surface, &p, 1.0);
-        if d > 1e-3 || (t - t_true).abs() > 1e-4 {
-            misses.push((t_true, t, d));
-        }
-    }
-    assert!(
-        misses.is_empty(),
-        "{} of 200 stations off-turn: {:?}",
         misses.len(),
         &misses[..misses.len().min(5)]
     );

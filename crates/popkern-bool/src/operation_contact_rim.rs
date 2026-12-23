@@ -50,14 +50,15 @@ pub(crate) fn rim_neighbour_enters(
             let Some(h) = x.half_edges.get(he) else {
                 break;
             };
-            if let Some(p) = beyond_rim(x, he, tolerance)
-                && !matches!(
+            let turns_away = beyond_rim(x, he, tolerance).is_some_and(|p| {
+                matches!(
                     crate::classify::point_in_solid_final(&p, other, &boxes),
                     Answer::Known(PointClassification::Outside | PointClassification::OnBoundary)
                 )
-            {
+            });
+            if !turns_away {
                 if popkern_core::trace::trace_enabled("boolean") {
-                    eprintln!("  [exec] contact rim neighbour enters the other body at {p:?}");
+                    eprintln!("  [exec] contact rim neighbour at {he:?} may enter the other body");
                 }
                 return true;
             }
@@ -114,4 +115,40 @@ fn beyond_rim(
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A wall beside the rim that no point is found on may enter the
+    /// other body: it was passed over, and the contact read as ending
+    /// there.
+    #[test]
+    fn a_wall_that_cannot_be_probed_does_not_end_the_contact() {
+        let tolerance = Tolerance::default();
+        let mut block = BRep::unit_cube().unwrap();
+        let below = BRep::unit_cube()
+            .unwrap()
+            .transform(&popkern_core::geometry::Transform3::translation(
+                0.0, 0.0, -1.0,
+            ))
+            .unwrap();
+        let level = |b: &BRep, f: FaceHandle| {
+            b.face_outer_loop_positions(f)
+                .iter()
+                .all(|p| p.z.abs() < 1e-9)
+        };
+        let bottom = block.faces.keys().find(|&f| level(&block, f)).unwrap();
+        assert!(!rim_neighbour_enters(&block, bottom, &below, &tolerance));
+        let wall = block.faces.keys().find(|&f| {
+            f != bottom
+                && block
+                    .face_outer_loop_positions(f)
+                    .iter()
+                    .any(|p| p.z.abs() < 1e-9)
+        });
+        block.faces[wall.unwrap()].surface = None;
+        assert!(rim_neighbour_enters(&block, bottom, &below, &tolerance));
+    }
 }

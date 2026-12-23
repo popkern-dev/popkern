@@ -81,7 +81,7 @@ fn a_closed_edge_is_walked_its_pcurves_way_however_it_is_sampled() {
                 &plane(),
                 &samples(fractions),
                 None,
-                &origin,
+                (&origin, None),
             )
             .unwrap();
             assert_eq!(walk, (true, None, along), "{fractions:?} sense {sense}");
@@ -98,14 +98,32 @@ fn a_pcurves_end_rounding_does_not_turn_the_walk() {
     let uniform = samples(&[0.0, 0.2, 0.4, 0.6, 0.8, 1.0]);
     for slack in [1e-12, -1e-12] {
         for exit in [(1.0, 0.5), (1.0, -0.5)] {
-            let (_, entry, forward) =
-                ring_walk_direction(&circle(1.0, slack), &plane(), &uniform, Some(exit), &origin)
-                    .unwrap();
+            let (_, entry, forward) = ring_walk_direction(
+                &circle(1.0, slack),
+                &plane(),
+                &uniform,
+                Some(exit),
+                (&origin, None),
+            )
+            .unwrap();
             assert_eq!(
                 (entry, forward),
                 (None, true),
                 "slack {slack} exit {exit:?}"
             );
         }
+    }
+}
+
+/// Three samples go out and back along one chord: their one middle point
+/// is second from either end, and the walk read `true` whichever way the
+/// pcurve ran. The fin's own way decides, and without one there is no walk.
+#[test]
+fn three_samples_of_a_closed_edge_are_walked_as_the_fin_runs() {
+    let origin = Point3::new(1.0, 0.0, 0.0);
+    let three = samples(&[0.0, 0.5, 1.0]);
+    for told in [Some(true), Some(false), None] {
+        let walk = ring_walk_direction(&circle(-1.0, 0.0), &plane(), &three, None, (&origin, told));
+        assert_eq!(walk.map(|w| w.2), told);
     }
 }

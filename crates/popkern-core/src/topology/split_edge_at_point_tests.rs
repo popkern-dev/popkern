@@ -31,8 +31,8 @@ fn a_closed_edge_splits_where_asked() {
             {
                 let mut b = body.clone();
                 if against {
-                    // The same circle run the other way: its curve against
-                    // the primary half-edge, its pcurves along it.
+                    // The same circle run the other way, its mate its first
+                    // fin: the curve runs the first fin's way.
                     let c = b.edges[edge].curve.clone().unwrap();
                     let n = c.geometry.to_nurbs_in_range((c.t_start, c.t_end));
                     let (a, z) = n.parameter_range();
@@ -46,6 +46,8 @@ fn a_closed_edge_splits_where_asked() {
                         t_start: ws,
                         t_end: we,
                     });
+                    let first = b.edges[edge].half_edge;
+                    b.edges[edge].half_edge = b.mate(first).unwrap();
                 }
                 let c = b.edges[edge].curve.clone().unwrap();
                 let point = c

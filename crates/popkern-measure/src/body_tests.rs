@@ -384,3 +384,28 @@ fn a_cone_near_the_size_box_measures_exactly() {
     let exact = std::f64::consts::PI * r * r * h / 3.0;
     assert!(((v - exact) / exact).abs() < 1e-12, "{v} for {exact}");
 }
+
+/// A body with a face that has no surface has no known volume: the mesh
+/// left the face out, and a third of a cylinder's boundary counted as
+/// nothing.
+#[test]
+fn a_body_missing_a_surface_has_no_volume() {
+    let mut body = popkern_core::topology::BRep::cylinder(0.01, 0.02).unwrap();
+    assert!(body_volume(&body).is_ok());
+    let cap = body
+        .faces
+        .iter()
+        .find(|(_, f)| {
+            matches!(
+                f.surface.as_ref().unwrap().geometry,
+                popkern_core::geometry::surface::SurfaceGeometry::Plane { .. }
+            )
+        })
+        .map(|(h, _)| h)
+        .unwrap();
+    body.set_face_surface(cap, None);
+    assert!(matches!(
+        body_volume(&body),
+        Err(MeasureError::MissingSurface)
+    ));
+}

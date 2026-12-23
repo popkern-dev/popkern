@@ -14,6 +14,29 @@ use super::{FacePairTask, PairInputs};
 use crate::clip::clip_curve_to_faces_cached;
 use crate::intersect::IntersectionRecord;
 
+/// How far `p`, a record's point at `t`, lies off its carrier `s`: the
+/// nearer of its projection and its own pcurve's image. The pcurve is the
+/// chart-true witness (PK-474): on a multi-turn helical NURBS the cold
+/// multisheet projection converges into the WRONG TURN and reads a phantom
+/// ~pitch (measured 0.87 for the quarter-pitch rod's on-surface seam helix:
+/// the honest record was dropped and the seam ladder lost one link). A
+/// tangency BRIDGE stays caught either way: its 3D curve sits off the
+/// surface its own pcurve evaluates onto (0.65 measured on the hex-corner
+/// cone). A point that does not project is read by its pcurve alone.
+fn off_carrier(
+    s: &popkern_core::geometry::surface::SurfaceGeometry,
+    uv_curve: &popkern_core::geometry::NurbsCurve,
+    t: f64,
+    p: &popkern_core::geometry::Point3,
+) -> f64 {
+    let q = uv_curve.point_at(t);
+    let via_pcurve = s.point_at(q.x, q.y).distance_to(p);
+    popkern_core::geometry::uv_projection::project_point_to_uv_multisheet(s, p)
+        .map_or(via_pcurve, |(u, v)| {
+            s.point_at(u, v).distance_to(p).min(via_pcurve)
+        })
+}
+
 /// Clip one pair's shared SSI curves to the two faces and classify
 /// tangency — the per-pair tail of the retired `process_one_pair`.
 pub(super) fn clip_and_classify(
@@ -186,7 +209,6 @@ pub(super) fn clip_and_classify(
                     );
                     {
                         use popkern_core::geometry::curve::CurveEval as _;
-                        use popkern_core::geometry::surface::SurfaceEval as _;
                         let (c0, c1) = clipped.curve_3d.parameter_range();
                         // Analytic-analytic pairs use the tight band
                         // (their projected distances are exact). A
@@ -211,29 +233,7 @@ pub(super) fn clip_and_classify(
                                 (inp.surf_a, &clipped.curve_uv1),
                                 (inp.surf_b, &clipped.curve_uv2),
                             ] {
-                                let projected =
-                                    popkern_core::geometry::uv_projection::project_point_to_uv_multisheet(
-                                        s, &p,
-                                    )
-                                    .map(|(u, v)| s.point_at(u, v).distance_to(&p))
-                                    .unwrap_or(0.0);
-                                // The piece's own PCURVE is the
-                                // chart-true witness (PK-474): on a
-                                // multi-turn helical NURBS the cold
-                                // multisheet projection converges
-                                // into the WRONG TURN and reads a
-                                // phantom ~pitch (measured 0.87 for
-                                // the quarter-pitch rod's on-surface
-                                // seam helix — the honest record was
-                                // dropped and the seam ladder lost
-                                // one link). A tangency BRIDGE stays
-                                // caught either way: its 3D curve
-                                // sits off the surface its own
-                                // pcurve evaluates onto (0.65
-                                // measured on the hex-corner cone).
-                                let q = uv_curve.point_at(t);
-                                let via_pcurve = s.point_at(q.x, q.y).distance_to(&p);
-                                worst = worst.max(projected.min(via_pcurve));
+                                worst = worst.max(off_carrier(s, uv_curve, t, &p));
                             }
                         }
                         if worst > band {
@@ -325,4 +325,43 @@ pub(super) fn clip_and_classify(
         tolerance,
     );
     records
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use popkern_core::geometry::surface::SurfaceGeometry;
+    use popkern_core::geometry::uv_projection::project_point_to_uv_multisheet;
+    use popkern_core::geometry::{NurbsCurve, NurbsSurface, Point3};
+
+    /// A point far off a free-form surface does not project: it counted as
+    /// on the surface, and its pcurve was not asked.
+    #[test]
+    fn a_point_that_does_not_project_is_not_on_the_surface() {
+        let knots = vec![0.0, 0.0, 1.0, 1.0];
+        let patch = SurfaceGeometry::Nurbs(NurbsSurface {
+            degree_u: 1,
+            degree_v: 1,
+            knots_u: knots.clone(),
+            knots_v: knots.clone(),
+            control_points: vec![
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(0.0, 1.0, 0.0),
+                Point3::new(1.0, 0.0, 0.0),
+                Point3::new(1.0, 1.0, 0.0),
+            ],
+            weights: vec![1.0; 4],
+            num_u: 2,
+            num_v: 2,
+        });
+        let uv = NurbsCurve {
+            degree: 1,
+            control_points: vec![Point3::new(0.5, 0.0, 0.0), Point3::new(0.5, 1.0, 0.0)],
+            weights: vec![1.0; 2],
+            knots,
+        };
+        let p = Point3::new(0.5, 0.5, 50.0);
+        assert_eq!(project_point_to_uv_multisheet(&patch, &p), None);
+        assert!((off_carrier(&patch, &uv, 0.5, &p) - 50.0).abs() < 1e-9);
+    }
 }

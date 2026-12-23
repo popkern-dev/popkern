@@ -100,10 +100,6 @@ pub(crate) mod scope;
 pub(crate) mod serve_region;
 pub(crate) mod serve_tolerances;
 
-/// PK-478 E1 diagnostic export (see `merge::closed_side_census`):
-/// closed-edge witness census for the sense-aware-merge exploration.
-#[doc(hidden)]
-pub use merge::graph_build::closed_side_census::{ClosedSideCensusRow, closed_side_census};
 pub mod multi_body;
 pub(crate) mod operation;
 mod operation_postprocess_trace;
