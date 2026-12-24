@@ -611,6 +611,8 @@ popkern-io/src/step/export_topology.rs export_face bool_default 2 data A face wi
 popkern-io/src/step/mapping/geometry/curves_complex.rs resolve_bspline_curve_complex number_default 2 harmless A knot vector has ends.
 popkern-io/src/step/mapping/geometry/pcurves.rs surface_chart_transform number_default 1 harmless A reference direction along the axis names no start: the kernel's own stands, and a pcurve straying from its edge is projected again.
 popkern-io/src/step/mapping/topology/surface_curve_normalization.rs reconcile_step_surface_curve_edges number_default 1 harmless A gap that cannot be measured is infinite: not reconciled.
+popkern-math/src/roots.rs sign option_bool 1 harmless None is the interval that holds zero: every reader treats it as either sign, never as one.
+popkern-math/src/roots.rs sign_at option_bool 1 harmless As sign: a place the equation cannot be told from zero at gets a bracket round it.
 popkern-measure/src/body.rs body_volume bool_default 1 harmless Not all planar: the general integral runs.
 popkern-measure/src/body.rs tessellate_fine number_default 1 harmless No extent, the preset's chord.
 popkern-measure/src/body_quadrature_singular.rs face_vertices number_default 1 data A vertex without its own tolerance has none.

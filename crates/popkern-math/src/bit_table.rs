@@ -7,6 +7,7 @@
 use std::fmt::Write;
 
 use crate::interval::{Interval, PeriodSpan};
+use crate::roots::{Certainty, Roots, real_roots};
 
 /// What the table must read.
 pub const EXPECTED: &str = include_str!("bit_table.txt");
@@ -15,7 +16,7 @@ pub const EXPECTED: &str = include_str!("bit_table.txt");
 /// bits of its numbers.
 pub fn bit_table() -> String {
     let mut out = String::new();
-    for (name, i) in intervals() {
+    for (name, i) in intervals().into_iter().chain(roots()) {
         // Writing to a string cannot fail.
         let _ = writeln!(
             out,
@@ -68,8 +69,50 @@ fn intervals() -> Vec<(String, Interval)> {
     rows
 }
 
+/// The roots of equations of each degree: apart, repeated, one step apart
+/// and at an end of the window, the kind of each in its name.
+fn roots() -> Vec<(String, Interval)> {
+    let equations: [&[f64]; 9] = [
+        &[-0.3, 0.7],
+        &[-2.0, 0.0, 1.0],
+        &[1.0, -2.0, 1.0],
+        &[1.0, -2.000_000_000_000_1, 1.0],
+        &[-0.006, 0.11, -0.6, 1.0],
+        &[-1.0, 3.0, -3.0, 1.0],
+        &[0.0024, -0.05, 0.35, -1.0, 1.0],
+        &[0.0, 0.0, 0.0, 0.0, 0.3],
+        &[1e-6, -3e-3, 2.0],
+    ];
+    let window = Interval::spanning(-1.0, 3.0);
+    let mut rows = Vec::new();
+    for (k, equation) in equations.into_iter().enumerate() {
+        let equation: Vec<Interval> = equation.iter().map(|&c| Interval::point(c)).collect();
+        let Ok(Roots::Brackets(found)) = real_roots(&equation, window) else {
+            continue;
+        };
+        for (j, bracket) in found.iter().enumerate() {
+            let kind = match bracket.certainty {
+                Certainty::Simple => String::from("one"),
+                Certainty::Cluster { count, crosses } => format!("{count}{crosses}"),
+            };
+            rows.push((format!("root{k}{j}{kind}"), bracket.span));
+            let place = Interval::point(bracket.place(&equation));
+            rows.push((format!("place{k}{j}"), place));
+        }
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
+    /// Writes the table again, after a deliberate change to it.
+    #[test]
+    #[ignore = "rewrites bit_table.txt"]
+    fn write_the_table() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/bit_table.txt");
+        std::fs::write(path, super::bit_table()).unwrap_or_else(|e| panic!("{e}"));
+    }
+
     #[test]
     fn this_build_answers_the_table() {
         let now = super::bit_table();

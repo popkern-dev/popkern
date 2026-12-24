@@ -1,7 +1,7 @@
 //! Tests for pencil operations: characteristic polynomial,
 //! degenerate-fiber search.
 
-use super::pencil::{char_poly_in_lambda, det4, find_degenerate_fiber, linear_comb};
+use super::pencil::{det4, find_degenerate_fiber, linear_comb, pencil_equation};
 use super::quadric::{Mat4Sym, surface_to_quadric};
 use crate::geometry::{Point3, Vec3, surface::SurfaceGeometry};
 
@@ -68,14 +68,42 @@ fn char_poly_recovers_known_polynomial() {
     };
     let a = surface_to_quadric(&s1).unwrap();
     let b = surface_to_quadric(&s2).unwrap();
-    let coefs = char_poly_in_lambda(&a, &b);
-    let expected = [-1.0, -7.0, -15.0, -13.0, -4.0];
-    for i in 0..5 {
+    let found = pencil_equation(&a, &b);
+    for (k, expected) in [-4.0, -13.0, -15.0, -7.0, -1.0].into_iter().enumerate() {
         assert!(
-            (coefs[i] - expected[i]).abs() < TOL,
-            "coef[{i}]: {} vs {}",
-            coefs[i],
-            expected[i]
+            found[k].contains(expected),
+            "λ^{k}: {:?} vs {expected}",
+            found[k]
+        );
+        assert!(found[k].width() < 1e-12);
+    }
+}
+
+/// Two crossing cylinders of one radius share two planes at any size: the
+/// double root of their pencil is found as sharply as the planes need.
+/// The former solver compared the equation's numbers with fixed ones, and
+/// took any root of a millimetre pencil.
+#[test]
+fn crossing_cylinders_split_into_planes_at_every_size() {
+    for size in [1e-4, 1e-2, 1.0] {
+        let cylinder = |axis: Vec3| SurfaceGeometry::Cylinder {
+            origin: Point3::new(3.0 * size, -size, 2.0 * size),
+            axis,
+            radius: size,
+        };
+        let one = surface_to_quadric(&cylinder(Vec3::Z)).unwrap();
+        let tilted = Vec3::new(0.6, 0.0, 0.8);
+        let other = surface_to_quadric(&cylinder(tilted)).unwrap();
+        let fiber = find_degenerate_fiber(&one, &other).expect("should find a fiber");
+        assert!(
+            (fiber.lambda + 1.0).abs() < 1e-12,
+            "{size}: {}",
+            fiber.lambda
+        );
+        let shape = super::decompose::classify_degenerate(&fiber.quadric, 1.0);
+        assert!(
+            matches!(shape, super::decompose::DegenerateShape::TwoPlanes(..)),
+            "{size}: {shape:?}"
         );
     }
 }

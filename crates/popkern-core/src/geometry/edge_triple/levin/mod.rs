@@ -1,6 +1,6 @@
 // Stage 2b.34 wires `try_levin_pair` into `try_dispatch_trig`, so
 // the helpers it depends on are reachable from non-test code. The
-// supporting modules below (`pencil`, `polynomial`, `eigen`,
+// supporting modules below (`pencil`, `eigen`,
 // `decompose`, `quadric`) expose only what `dispatch` needs; cargo
 // would otherwise flag the deeper helpers as dead. We keep the
 // module-level allow until 2b.35 lands the cone-rank parameteriser.
@@ -54,7 +54,6 @@ mod dispatch_nested;
 mod eigen;
 mod multi_branch;
 mod pencil;
-mod polynomial;
 mod qsqrtd;
 mod qsqrtd_decompose;
 mod qsqrtd_nested;
@@ -79,8 +78,6 @@ mod dispatch_tests;
 mod eigen_tests;
 #[cfg(test)]
 mod pencil_tests;
-#[cfg(test)]
-mod polynomial_tests;
 #[cfg(test)]
 mod qsqrtd_decompose_tests;
 #[cfg(test)]

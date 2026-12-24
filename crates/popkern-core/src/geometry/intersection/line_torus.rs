@@ -1,129 +1,153 @@
 //! Line-torus intersection algorithm.
 //!
-//! Produces a degree-4 polynomial from the torus implicit equation and finds
-//! real roots via sign-change bracketing + Newton-bisection refinement.
+//! Along the line the torus's equation is a quartic, positive outside the
+//! tube and negative in it. Its stationary points are the places where the
+//! line is nearest the surface or deepest in the tube, and they are what
+//! decides: one within the tangency band of the surface is a touch, a
+//! single contact there; between two that are not, one in the tube and one
+//! out of it, the line crosses once. So a touch is decided by distance, as
+//! the line x cylinder arm decides it, never by how the equation's roots
+//! happened to round (PK-789, PK-1144).
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
-use crate::geometry::intersection::SurfaceCurveIntersection;
+use crate::geometry::intersection::{SurfaceCurveIntersection, coordinate_scale};
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::interval::Interval;
+use popkern_math::roots::{Bracket, Certainty, Roots, derivative, real_roots};
 
-/// Evaluate a quartic polynomial `a4*t^4 + a3*t^3 + a2*t^2 + a1*t + a0` using
-/// Horner's method for numerical stability.
-fn eval_quartic(coeffs: &[f64; 5], t: f64) -> f64 {
-    // coeffs = [a0, a1, a2, a3, a4]
-    let (a0, a1, a2, a3, a4) = (coeffs[0], coeffs[1], coeffs[2], coeffs[3], coeffs[4]);
-    ((((a4 * t + a3) * t) + a2) * t + a1) * t + a0
+/// A torus read along a line, whose parameter is counted from the point
+/// of the line nearest the torus's centre: the numbers are then the size
+/// of the torus, wherever the line's own origin is.
+struct TorusAlongLine {
+    /// The nearest point and the direction, from the centre.
+    near: Vec3,
+    direction: Vec3,
+    axis: Vec3,
+    major: f64,
+    minor: f64,
 }
 
-/// Evaluate the derivative of the quartic: `4*a4*t^3 + 3*a3*t^2 + 2*a2*t + a1`.
-fn eval_quartic_deriv(coeffs: &[f64; 5], t: f64) -> f64 {
-    let (a1, a2, a3, a4) = (coeffs[1], coeffs[2], coeffs[3], coeffs[4]);
-    (((4.0 * a4 * t) + 3.0 * a3) * t + 2.0 * a2) * t + a1
-}
+impl TorusAlongLine {
+    /// The quartic's coefficients, ascending. With `s(t) = |p + t d|² +
+    /// R² − r²` it is `s² − 4R² ρ²`, `ρ²` the squared distance from the
+    /// axis.
+    fn equation(&self) -> [Interval; 5] {
+        let of = |v: &Vec3| [v.x, v.y, v.z].map(Interval::point);
+        let dot = |a: [Interval; 3], b: [Interval; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let (p, d, a) = (of(&self.near), of(&self.direction), of(&self.axis));
+        let (major, minor) = (Interval::point(self.major), Interval::point(self.minor));
+        let (pa, da) = (dot(p, a), dot(d, a));
+        let (pp, pd, dd) = (dot(p, p), dot(p, d), dot(d, d));
+        let gamma = pp + major.sqr() - minor.sqr();
+        let four = major.sqr().scale(4.0);
+        [
+            gamma.sqr() - four * (pp - pa.sqr()),
+            (pd * gamma - four * (pd - pa * da).scale(0.5)).scale(4.0),
+            pd.sqr().scale(4.0) + (dd * gamma).scale(2.0) - four * (dd - da.sqr()),
+            (dd * pd).scale(4.0),
+            dd.sqr(),
+        ]
+    }
 
-/// Find real roots of a quartic polynomial within `[lo, hi]` using sign-change
-/// bracketing followed by Newton-bisection hybrid refinement. `scale` is
-/// the torus's size in the line's parameter (`(R + r) / |d|`): the monic
-/// quartic's values scale as its fourth power, so its zero and duplicate
-/// bands are relative to it (G4: at a millimetre torus on a unit
-/// direction the values near a root were all under an absolute 1e-15,
-/// every sample there read as an exact zero, and one graze gave two
-/// roots 3e-4 rad apart on the tube).
-fn find_quartic_roots(coeffs: &[f64; 5], lo: f64, hi: f64, scale: f64) -> Vec<f64> {
-    let zero = 1e-15 * scale.powi(4);
-    let apart = 1e-10 * scale;
-    // Number of sample points for bracketing
-    let n_samples = 2048;
-    let dt = (hi - lo) / n_samples as f64;
+    /// The distance from the axis and the height at `t`.
+    fn section(&self, t: f64) -> (f64, f64) {
+        let p = self.near + self.direction * t;
+        let height = p.dot(&self.axis);
+        ((p - self.axis * height).length(), height)
+    }
 
-    let mut roots = Vec::with_capacity(4);
-    let mut prev_t = lo;
-    let mut prev_val = eval_quartic(coeffs, lo);
+    /// How far outside the tube the line is at `t`, negative inside. On a
+    /// torus that crosses itself, the nearer of its two sheets, negative
+    /// between them: the sign is always the quartic's.
+    fn depth(&self, t: f64) -> f64 {
+        let (rho, height) = self.section(t);
+        let sheet = |centre: f64| (rho - centre).phypot(height) - self.minor;
+        let (outer, inner) = (sheet(self.major), sheet(-self.major));
+        outer.abs().min(inner.abs()).copysign(outer * inner)
+    }
 
-    for i in 1..=n_samples {
-        let t = lo + i as f64 * dt;
-        let val = eval_quartic(coeffs, t);
-
-        if prev_val.is_sign_positive() != val.is_sign_positive() && prev_val != 0.0 && val != 0.0 {
-            // Sign change — bracket contains a root. Refine with Newton-bisection.
-            if let Some(root) = refine_root(coeffs, prev_t, t, scale) {
-                // Avoid duplicate roots (e.g., a double root straddling two brackets)
-                if roots
-                    .last()
-                    .is_none_or(|&last: &f64| (last - root).abs() > apart)
-                {
-                    roots.push(root);
-                }
+    /// Where the line touches or crosses the torus, ascending. `reach` is
+    /// a parameter either way beyond which it is clear of the torus. A
+    /// place less than `inside` deep in the surface, or `outside` clear of
+    /// it, touches. `None` where the places it turns at were not settled.
+    fn contacts(&self, reach: f64, inside: f64, outside: f64) -> Option<Vec<f64>> {
+        let equation = self.equation();
+        let window = Interval::spanning(-reach, reach);
+        let slope = derivative(&equation);
+        let Ok(Roots::Brackets(turns)) = real_roots(&slope, window) else {
+            return None;
+        };
+        let turns: Vec<f64> = turns.iter().map(|b| b.place(&slope)).collect();
+        // Where the line turns back after coming nearer the tube's middle it
+        // may touch from outside, and after going away from it, from inside.
+        let rises = |k: usize| {
+            let before = if k == 0 { -reach } else { turns[k - 1] };
+            self.depth(turns[k]) > self.depth(before)
+        };
+        let touches = |k: usize| {
+            let depth = self.depth(turns[k]);
+            if rises(k) {
+                -outside <= depth && depth < inside
+            } else {
+                -inside < depth && depth <= outside
             }
-        }
-
-        // Check for exact zero at sample point
-        if val.abs() < zero
-            && roots
-                .last()
-                .is_none_or(|&last: &f64| (last - t).abs() > apart)
+        };
+        let mut contacts = Vec::new();
+        // The last place clear of the surface, and the touches since.
+        let mut clear = -reach;
+        let mut touched: Vec<f64> = Vec::new();
+        for (k, at) in turns
+            .iter()
+            .copied()
+            .enumerate()
+            .chain([(turns.len(), reach)])
         {
-            roots.push(t);
+            if k < turns.len() && touches(k) {
+                touched.push(at);
+                continue;
+            }
+            let nearest = |a: &f64, b: &f64| self.depth(*a).abs().total_cmp(&self.depth(*b).abs());
+            if let Some(at) = touched.drain(..).min_by(nearest) {
+                contacts.push(at);
+            } else if (self.depth(clear) < 0.0) != (self.depth(at) < 0.0) {
+                contacts.push(self.crossing(&equation, clear, at));
+            }
+            clear = at;
         }
-
-        prev_t = t;
-        prev_val = val;
-
-        if roots.len() >= 4 {
-            break;
-        }
+        Some(contacts)
     }
 
-    roots
-}
-
-/// Refine a root bracketed in `[a, b]` using Newton-bisection hybrid.
-fn refine_root(coeffs: &[f64; 5], mut a: f64, mut b: f64, scale: f64) -> Option<f64> {
-    let mut fa = eval_quartic(coeffs, a);
-    let _fb = eval_quartic(coeffs, b);
-
-    let mut root = 0.5 * (a + b);
-    let max_iter = 64;
-
-    for _ in 0..max_iter {
-        let f_root = eval_quartic(coeffs, root);
-
-        if f_root.abs() < 1e-14 * scale.powi(4) {
-            return Some(root);
+    /// The one crossing between a place in the tube and one out of it, the
+    /// line not turning between them.
+    fn crossing(&self, equation: &[Interval], from: f64, to: f64) -> f64 {
+        let found = match real_roots(equation, Interval::spanning(from, to)) {
+            Ok(Roots::Brackets(found)) => found,
+            Ok(Roots::Everywhere) | Err(_) => Vec::new(),
+        };
+        let crosses = |b: &&Bracket| match b.certainty {
+            Certainty::Simple => true,
+            Certainty::Cluster { crosses, .. } => crosses,
+        };
+        if let Some(root) = found.iter().find(crosses) {
+            return root.place(equation).clamp(from, to);
         }
-
-        // Try Newton step
-        let df = eval_quartic_deriv(coeffs, root);
-        let mut used_newton = false;
-        if df.abs() > 1e-30 {
-            let newton = root - f_root / df;
-            if newton > a && newton < b {
-                root = newton;
-                used_newton = true;
+        // The equation could not tell: the distance itself can.
+        let (mut from, mut to) = (from, to);
+        let inside = self.depth(from) < 0.0;
+        loop {
+            let middle = 0.5 * (from + to);
+            if middle <= from || middle >= to {
+                return middle;
+            }
+            if (self.depth(middle) < 0.0) == inside {
+                from = middle;
+            } else {
+                to = middle;
             }
         }
-
-        if !used_newton {
-            // Fall back to bisection
-            root = 0.5 * (a + b);
-        }
-
-        let f_mid = eval_quartic(coeffs, root);
-        if fa.is_sign_positive() != f_mid.is_sign_positive() {
-            b = root;
-        } else {
-            a = root;
-            fa = f_mid;
-        }
-
-        if (b - a).abs() < 1e-14 * scale {
-            return Some(0.5 * (a + b));
-        }
     }
-
-    Some(0.5 * (a + b))
 }
 
 /// Normalize an angle into `[0, 2*pi)`.
@@ -159,7 +183,9 @@ fn angle_in_range(angle: f64, start: f64, end: f64) -> bool {
 /// The torus surface is parameterised as:
 ///   `u` = angle around major circle (longitude), `v` = angle around tube (latitude).
 ///
-/// Returns intersection points filtered to the given parameter ranges.
+/// Returns intersection points filtered to the given parameter ranges;
+/// `None` where the line's equation was not settled, for the general solver
+/// to answer.
 #[allow(dead_code, clippy::too_many_arguments)]
 pub(crate) fn intersect_line_torus(
     line_origin: &Point3,
@@ -172,120 +198,49 @@ pub(crate) fn intersect_line_torus(
     u_range: (f64, f64),
     v_range: (f64, f64),
     tolerance: &Tolerance,
-) -> Vec<SurfaceCurveIntersection> {
-    let big_r = torus_major_radius;
-    let small_r = torus_minor_radius;
-
+) -> Option<Vec<SurfaceCurveIntersection>> {
     // Build the local coordinate frame: axis along Z, perp1 along X, perp2 along Y.
-    let axis = match torus_axis.normalized() {
-        Some(a) => a,
-        None => return Vec::new(),
+    let Some(axis) = torus_axis.normalized() else {
+        return Some(Vec::new());
     };
     let (perp1, perp2) = orthonormal_basis(axis);
-
-    // Transform line origin into the torus local frame.
     let offset = *line_origin - *torus_center;
-    let p_local = Vec3::new(offset.dot(&perp1), offset.dot(&perp2), offset.dot(&axis));
-
-    // Transform line direction into the torus local frame.
-    let d_local = Vec3::new(
-        line_dir.dot(&perp1),
-        line_dir.dot(&perp2),
-        line_dir.dot(&axis),
-    );
-
-    // Torus implicit equation (axis along Z, center at origin):
-    //   (x² + y² + z² + R² - r²)² = 4R²(x² + y²)
-    //
-    // Substitute ray: x = px + t*dx, y = py + t*dy, z = pz + t*dz
-    //
-    // Let:
-    //   alpha = D·D (all 3 components)
-    //   beta  = 2*(P·D)
-    //   gamma = P·P + R² - r²
-    //   delta = dx² + dy²  (XY projection of D)
-    //   eps   = 2*(px*dx + py*dy) (XY projection dot)
-    //   zeta  = px² + py²  (XY projection of P)
-    //
-    //   sum(t) = alpha*t² + beta*t + gamma  = |P+tD|² + R² - r²
-    //   The equation is: sum(t)² = 4*R²*(delta*t² + eps*t + zeta)
-    //
-    // Expand sum² and subtract RHS to get quartic coefficients.
-
-    let alpha = d_local.dot(&d_local);
-    let beta = 2.0 * p_local.dot(&d_local);
-    let gamma = p_local.dot(&p_local) + big_r * big_r - small_r * small_r;
-
-    let delta = d_local.x * d_local.x + d_local.y * d_local.y;
-    let eps = 2.0 * (p_local.x * d_local.x + p_local.y * d_local.y);
-    let zeta = p_local.x * p_local.x + p_local.y * p_local.y;
-
-    let four_r2 = 4.0 * big_r * big_r;
-
-    // sum(t)² = (alpha*t² + beta*t + gamma)²
-    // Expand:
-    //   a4 = alpha²
-    //   a3 = 2*alpha*beta
-    //   a2 = beta² + 2*alpha*gamma
-    //   a1 = 2*beta*gamma
-    //   a0 = gamma²
-    //
-    // Subtract 4*R²*(delta*t² + eps*t + zeta):
-    //   a4 = alpha²
-    //   a3 = 2*alpha*beta
-    //   a2 = beta² + 2*alpha*gamma - 4*R²*delta
-    //   a1 = 2*beta*gamma - 4*R²*eps
-    //   a0 = gamma² - 4*R²*zeta
-
-    let a4 = alpha * alpha;
-    let a3 = 2.0 * alpha * beta;
-    let a2 = beta * beta + 2.0 * alpha * gamma - four_r2 * delta;
-    let a1 = 2.0 * beta * gamma - four_r2 * eps;
-    let a0 = gamma * gamma - four_r2 * zeta;
-
-    // Degenerate: if a4 is essentially zero, the line direction is zero-length
-    if a4.abs() < 1e-30 {
-        return Vec::new();
+    let speed = line_dir.length();
+    if !(speed > 0.0 && speed.is_finite()) {
+        return Some(Vec::new());
     }
 
-    // Normalize coefficients by a4 for better numerical conditioning
-    let coeffs = [a0 / a4, a1 / a4, a2 / a4, a3 / a4, 1.0];
-
-    // Ball-clip the root search (PK-304): every intersection point
-    // lies inside the torus's bounding ball |X_local| ≤ R + r, so
-    // roots can only exist in the ray's transit through that ball.
-    // The old "t_range with generous padding" interval broke on huge
-    // caller ranges — classification rays pass t ∈ (0, 1e6), and 2048
-    // uniform samples over ±1e6 step ~1500 units wide, straddling all
-    // four roots inside ONE step with no sign change (measured: every
-    // ray vs every torus face reported zero hits, so every boolean
-    // fragment classified Outside and unions retained both operands
-    // whole).
-    let ball_r = big_r + small_r + tolerance.linear();
-    let t_center = -p_local.dot(&d_local) / alpha;
-    let closest = Vec3::new(
-        p_local.x + t_center * d_local.x,
-        p_local.y + t_center * d_local.y,
-        p_local.z + t_center * d_local.z,
-    );
-    let closest2 = closest.dot(&closest);
-    if closest2 > ball_r * ball_r {
-        return Vec::new();
+    // Every contact lies in the torus's bounding ball: roots are looked
+    // for in the line's transit through it, whatever range the caller
+    // asks for (a classification ray's 0..1e6, PK-304).
+    let t_center = -offset.dot(line_dir) / (speed * speed);
+    let along = TorusAlongLine {
+        near: offset + *line_dir * t_center,
+        direction: *line_dir,
+        axis,
+        major: torus_major_radius,
+        minor: torus_minor_radius,
+    };
+    let ball = torus_major_radius + torus_minor_radius + tolerance.linear();
+    let nearest = along.near.length();
+    if nearest > ball {
+        return Some(Vec::new());
     }
-    let reach = ((ball_r * ball_r - closest2) / alpha).sqrt();
-    let pad = reach * 1.0e-3 + tolerance.parametric_base();
-    let search_lo = (t_center - reach - pad).max(t_range.0 - pad);
-    let search_hi = (t_center + reach + pad).min(t_range.1 + pad);
-    if search_lo >= search_hi {
-        return Vec::new();
-    }
+    // Past the ball by enough that its ends are clear of the torus.
+    let reach = (ball * ball - nearest * nearest).sqrt() / speed;
+    let reach = reach * 1.001 + tolerance.linear() / speed;
 
-    let scale = (big_r + small_r) / alpha.sqrt();
-    let raw_roots = find_quartic_roots(&coeffs, search_lo, search_hi, scale);
+    // One contact where the line is less than a tolerance deep, none
+    // where it is clear by more than rounding.
+    let coordinates = coordinate_scale(&[*line_origin, *torus_center]);
+    let band = tolerance.tangency_band(coordinates);
+    let rounding = 64.0 * f64::EPSILON * (coordinates + ball);
+    let contacts = along.contacts(reach, band, rounding)?;
 
     let mut results = Vec::new();
 
-    for root in raw_roots {
+    for contact in contacts {
+        let root = t_center + contact;
         // Check t is within the line's parameter range (with small tolerance)
         if root < t_range.0 - tolerance.parametric_base()
             || root > t_range.1 + tolerance.parametric_base()
@@ -296,22 +251,21 @@ pub(crate) fn intersect_line_torus(
         // Clamp to exact range boundary
         let t = root.clamp(t_range.0, t_range.1);
 
-        // Compute intersection point in local frame
+        let world_pt = *line_origin + *line_dir * t;
+        let from_center = world_pt - *torus_center;
         let local_pt = Vec3::new(
-            p_local.x + t * d_local.x,
-            p_local.y + t * d_local.y,
-            p_local.z + t * d_local.z,
+            from_center.dot(&perp1),
+            from_center.dot(&perp2),
+            from_center.dot(&axis),
         );
 
-        // Verify the point actually lies on the torus (within tolerance)
-        let dist_xy = (local_pt.x * local_pt.x + local_pt.y * local_pt.y).sqrt();
-        let tube_dist = ((dist_xy - big_r).powi(2) + local_pt.z * local_pt.z).sqrt();
-        if (tube_dist - small_r).abs() > tolerance.linear_at_least(1e-6) {
+        // A torus that crosses itself has an inner sheet its chart does
+        // not cover.
+        let dist_xy = local_pt.x.phypot(local_pt.y);
+        let tube_dist = (dist_xy - torus_major_radius).phypot(local_pt.z);
+        if (tube_dist - torus_minor_radius).abs() > tolerance.linear_at_least(1e-6) {
             continue;
         }
-
-        // Compute world-space intersection point
-        let world_pt = *torus_center + perp1 * local_pt.x + perp2 * local_pt.y + axis * local_pt.z;
 
         // Compute torus surface parameters
         // u = angle around major circle = atan2(y_local, x_local)
@@ -319,7 +273,7 @@ pub(crate) fn intersect_line_torus(
 
         // v = angle around tube cross-section
         // v = atan2(z_local, dist_to_axis - R)
-        let v = normalize_angle(local_pt.z.patan2(dist_xy - big_r));
+        let v = normalize_angle(local_pt.z.patan2(dist_xy - torus_major_radius));
 
         // Filter to u and v ranges
         if !angle_in_range(u, u_range.0, u_range.1) {
@@ -337,20 +291,7 @@ pub(crate) fn intersect_line_torus(
         });
     }
 
-    // Sort by t parameter
-    results.sort_by(|a, b| {
-        let ta = match a {
-            SurfaceCurveIntersection::Point { t, .. } => *t,
-            SurfaceCurveIntersection::Overlap { t_range } => t_range.0,
-        };
-        let tb = match b {
-            SurfaceCurveIntersection::Point { t, .. } => *t,
-            SurfaceCurveIntersection::Overlap { t_range } => t_range.0,
-        };
-        ta.partial_cmp(&tb).unwrap_or(std::cmp::Ordering::Equal)
-    });
-
-    results
+    Some(results)
 }
 
 #[cfg(test)]

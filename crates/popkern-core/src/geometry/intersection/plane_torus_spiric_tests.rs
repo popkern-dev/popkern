@@ -95,7 +95,8 @@ fn oracle_check(
             (0.0, TAU),
             (0.0, TAU),
             &tol,
-        );
+        )
+        .expect("settled");
         for hit in &hits {
             let SurfaceCurveIntersection::Point { point: p, .. } = hit else {
                 continue;

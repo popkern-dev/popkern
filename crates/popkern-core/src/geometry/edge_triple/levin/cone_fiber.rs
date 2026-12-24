@@ -29,7 +29,7 @@
 
 use super::decompose::{DegenerateShape, classify_degenerate};
 use super::pencil::find_degenerate_fiber;
-use super::quadric::{Mat4Sym, surface_to_quadric};
+use super::quadric::surface_to_quadric;
 use crate::geometry::edge_triple::error::EdgeTripleError;
 use crate::geometry::edge_triple::inputs::EdgeAnchors;
 use crate::geometry::edge_triple::types::{
@@ -39,8 +39,11 @@ use crate::geometry::edge_triple::types::{
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
+use crate::resolution::size_box_half;
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::interval::Interval;
+use popkern_math::roots::{Roots, real_roots};
 
 const N_SAMPLES: usize = 129;
 const FIT_DEGREE: usize = 5;
@@ -172,25 +175,33 @@ pub(crate) fn try_rank3_cone_fiber(
         // Quadratic α·s² + β·s + γ = 0 from A(V + s·u) = 0.
         let u4 = [u.x, u.y, u.z, 0.0];
         let v4 = [v_affine.x, v_affine.y, v_affine.z, 1.0];
-        let alpha = quadratic_form(&a_q, &u4);
-        let beta = 2.0 * bilinear_form(&a_q, &v4, &u4);
-        let gamma = quadratic_form(&a_q, &v4);
-        if alpha.abs() < 1e-14 {
-            return None;
-        }
-        let disc = beta * beta - 4.0 * alpha * gamma;
-        if disc < -1e-9 {
-            return None; // ruling doesn't intersect surf_a (real solution range broken)
-        }
-        let sd = disc.max(0.0).sqrt();
-        let s_plus = (-beta + sd) / (2.0 * alpha);
-        let s_minus = (-beta - sd) / (2.0 * alpha);
-        // Pick branch closer to previous σ (continuity tracking).
-        let sigma = if (s_plus - sigma_prev).abs() <= (s_minus - sigma_prev).abs() {
-            s_plus
-        } else {
-            s_minus
+        let equation = [
+            a_q.enclosed_form(&v4, &v4),
+            a_q.enclosed_form(&v4, &u4).scale(2.0),
+            a_q.enclosed_form(&u4, &u4),
+        ];
+        // A ruling that turns back at surf_a touches it: within a
+        // tolerance of doing so it still does.
+        let far = 2.0
+            * (size_box_half() * 3.0_f64.sqrt() + (v_affine - Point3::new(0.0, 0.0, 0.0)).length());
+        let far = far / u.length();
+        let mut places = match real_roots(&equation, Interval::spanning(-far, far)) {
+            Ok(Roots::Brackets(found)) => found.iter().map(|r| r.place(&equation)).collect(),
+            Ok(Roots::Everywhere) | Err(_) => Vec::new(),
         };
+        if places.is_empty() {
+            let turn = -equation[1].mid() / (2.0 * equation[2].mid());
+            let at = v_affine + u * turn;
+            if !(turn.is_finite() && tol.within_linear(a_q.distance_near(at))) {
+                return None;
+            }
+            places.push(turn);
+        }
+        // The branch nearest the previous σ (continuity tracking).
+        let from = |s: &f64| (s - sigma_prev).abs();
+        let sigma = places
+            .into_iter()
+            .min_by(|a, b| from(a).total_cmp(&from(b)))?;
         let p = v_affine + u * sigma;
         points.push(p);
         sigma_prev = sigma;
@@ -311,26 +322,6 @@ fn jacobi_eigh_3x3(input: [[f64; 3]; 3]) -> ([f64; 3], [[f64; 3]; 3]) {
         }
     }
     ([a[0][0], a[1][1], a[2][2]], q)
-}
-
-fn quadratic_form(m: &Mat4Sym, v: &[f64; 4]) -> f64 {
-    let mut s = 0.0;
-    for (i, vi) in v.iter().enumerate() {
-        for (j, vj) in v.iter().enumerate() {
-            s += vi * m.0[i][j] * vj;
-        }
-    }
-    s
-}
-
-fn bilinear_form(m: &Mat4Sym, u: &[f64; 4], v: &[f64; 4]) -> f64 {
-    let mut s = 0.0;
-    for (i, ui) in u.iter().enumerate() {
-        for (j, vj) in v.iter().enumerate() {
-            s += ui * m.0[i][j] * vj;
-        }
-    }
-    s
 }
 
 fn matrix_max_abs(m: &[[f64; 4]; 4]) -> f64 {
