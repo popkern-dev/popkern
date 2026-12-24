@@ -62,7 +62,12 @@ use crate::naming_store::ChunkedVec;
 ///   its own to descend from, a tangent contact curve imprinted on both
 ///   faces, is [`RoleCategory::Contact`], named by the faces it lies on;
 ///   scheme 6 named it an `Intersection` of those faces.
-pub const NAMING_SCHEME_VERSION: u32 = 7;
+/// - **8** (PK-1465): every feature's result is named. An operation that
+///   leaves an entity unnamed (thicken, face deletion and offset, a solid
+///   offset, fasteners, hinges) has its result named as a boolean's is,
+///   by what each entity is a piece of on the feature's input; scheme 7
+///   served those bodies with no names.
+pub const NAMING_SCHEME_VERSION: u32 = 8;
 
 /// The oldest naming scheme this kernel still replays.
 pub const OLDEST_NAMING_SCHEME: u32 = 1;
