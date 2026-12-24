@@ -79,6 +79,10 @@ pub enum CertifyDecline {
     /// there.
     #[error("parameter box straddles a knot")]
     SpanStraddle,
+    /// The smooth branches of a side leave part of the interval to none
+    /// of them, so a bound over them would not bound the seam.
+    #[error("the branches do not cover the interval")]
+    Uncovered,
     /// An enclosure overflowed or became undefined.
     #[error("non-finite enclosure")]
     NonFinite,

@@ -115,8 +115,7 @@ fn a_cube_edge_fillet_reads_g1_and_honestly_refuses_g2() {
         .seams
         .iter()
         .filter_map(|s| s.certified())
-        .filter(|c| c.lower[2] > 1.0)
-        .map(|c| (c.lower[2], c.g2_upper))
+        .filter_map(|c| Some((c.certified_above(2, 1.0)?, c.g2_upper)))
         .collect();
     assert!(!rail_jumps.is_empty(), "{evidence:?}");
     for (lower, upper) in rail_jumps {

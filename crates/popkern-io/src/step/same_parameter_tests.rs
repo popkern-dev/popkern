@@ -229,3 +229,19 @@ fn a_rebuild_across_a_parametric_kink_is_fitted_piecewise() {
         );
     }
 }
+
+/// A pcurve accepted at a loose tolerance is still rebuilt to the
+/// resolution. A cubic round a 30 m rim cannot reach it, and the second
+/// try then aimed no lower than its own tolerance: the rim of a turned
+/// part was written 2e-7 off its circle.
+#[test]
+fn a_loosely_accepted_pcurve_is_rebuilt_to_the_resolution() {
+    let mut edge = arc_edge(0.0, 2.0 * std::f64::consts::PI);
+    if let CurveGeometry::Arc { radius, .. } = &mut edge.geometry {
+        *radius = 30.0;
+    }
+    let repair = same_parameter_repair(&rational_full_circle(30.0), &edge, &xy_plane(), true, TOL)
+        .unwrap_or_else(|| panic!("the circle follows its edge"));
+    let gap = same_fraction_gap(&repair.pcurve, &edge, true);
+    assert!(gap <= Tolerance::default().linear(), "{gap:e} off the rim");
+}

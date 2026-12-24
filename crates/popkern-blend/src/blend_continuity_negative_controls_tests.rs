@@ -24,7 +24,7 @@ use crate::types::{ContinuityLevel, FilletOptions, FilletRadius, FilletSpec};
 use crate::{BlendResult, fillet_edges};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{NurbsSurface, Vec3};
-use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 fn g2_rim() -> BlendResult {
     let brep = BRep::cylinder(1.0, 2.0).expect("cylinder");
@@ -154,7 +154,7 @@ fn certified_witness(evidence: &crate::BlendContinuityEvidence, k: usize) -> f64
         .seams
         .iter()
         .filter_map(|s| s.certificate.as_ref())
-        .map(|c| c.lower[k])
+        .filter_map(|c| c.lower.map(|l| l[k]))
         .fold(0.0, f64::max)
 }
 
@@ -242,7 +242,6 @@ fn a_tilt_past_the_intent_bound_is_caught_by_the_sharp_seam_census() {
 /// correspondence at the tight default targets: G1 below 1e-6 and G2
 /// below 1e-3 over the whole seam.
 #[test]
-#[ignore = "known gap: PK-1451 the seam certifier reads G0 to 1.7e-8, past the 1e-8 resolution"]
 fn the_g2_rim_rails_certify_under_projected_correspondence() {
     use popkern_core::geometry::certify::SeamCorrespondence;
     use popkern_core::topology::edge_seam_certificate::{certify_edge_seam, seam_certify_options};
@@ -251,17 +250,9 @@ fn the_g2_rim_rails_certify_under_projected_correspondence() {
     let brep = &result.brep;
     let options = seam_certify_options(brep);
     let mut rails = 0;
-    for (edge, data) in brep.edges.iter() {
-        let he = &brep.half_edges[data.half_edge];
-        let faces = [
-            brep.loops[he.loop_].face,
-            brep.loops[brep.half_edges[he.mate().unwrap_or_default()].loop_].face,
-        ];
-        if !faces.contains(&face) || faces[0] == faces[1] {
-            continue;
-        }
+    for edge in strip_edges(brep, face) {
         let cert = certify_edge_seam(brep, edge, &options);
-        if cert.lower[1] > 0.5 {
+        if cert.certified_above(1, 0.5).is_some() {
             continue; // the strip's designed end crease
         }
         rails += 1;
@@ -270,4 +261,40 @@ fn the_g2_rim_rails_certify_under_projected_correspondence() {
         assert!(cert.g1_upper < 1e-6 && cert.g2_upper < 1e-3, "{cert:?}");
     }
     assert_eq!(rails, 2, "the strip has two rails");
+}
+
+/// The strip moved 2e-8 m along its axis, twice the resolution: a seam
+/// that far open is measured open, and is not certified.
+#[test]
+fn a_rim_moved_past_the_resolution_does_not_certify() {
+    use popkern_core::topology::edge_seam_certificate::{certify_edge_seam, seam_certify_options};
+    let result = g2_rim();
+    let (face, surface) = strip(&result);
+    let mut brep = result.brep;
+    let options = seam_certify_options(&brep);
+    let mut moved = surface;
+    for p in &mut moved.control_points {
+        p.z += 2.0e-8;
+    }
+    brep.edit_face_surface(face, |s| {
+        if let Some(s) = s {
+            s.geometry = SurfaceGeometry::Nurbs(moved);
+        }
+    });
+    // The lid lies square to the move: its gap is all of it.
+    let open = strip_edges(&brep, face)
+        .map(|edge| certify_edge_seam(&brep, edge, &options))
+        .filter(|cert| !cert.is_certified() && cert.certified_above(0, 1.9e-8).is_some())
+        .count();
+    assert!(open >= 1);
+}
+
+/// The edges between `face` and another face.
+fn strip_edges(brep: &BRep, face: FaceHandle) -> impl Iterator<Item = EdgeHandle> + '_ {
+    brep.edges.iter().filter_map(move |(edge, data)| {
+        let he = &brep.half_edges[data.half_edge];
+        let mate = &brep.half_edges[he.mate()?];
+        let faces = [brep.loops[he.loop_].face, brep.loops[mate.loop_].face];
+        (faces.contains(&face) && faces[0] != faces[1]).then_some(edge)
+    })
 }

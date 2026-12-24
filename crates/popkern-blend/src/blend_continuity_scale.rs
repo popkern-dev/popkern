@@ -103,19 +103,17 @@ impl SeamContinuityRecord {
             return [None; 3];
         };
         let g0_gate = gates.g0_gap.max(self.recorded_tolerance.unwrap_or(0.0));
-        let decide = |upper: f64, lower: f64, gate: f64| {
+        let decide = |upper: f64, k: usize, gate: f64| {
             if upper <= gate {
                 Some(upper)
-            } else if lower > gate {
-                Some(lower)
             } else {
-                None
+                c.certified_above(k, gate)
             }
         };
         [
-            decide(c.g0_upper, c.lower[0], g0_gate),
-            decide(c.g1_upper, c.lower[1], gates.g1_normal),
-            decide(c.g2_upper, c.lower[2], self.g2_gate(gates)),
+            decide(c.g0_upper, 0, g0_gate),
+            decide(c.g1_upper, 1, gates.g1_normal),
+            decide(c.g2_upper, 2, self.g2_gate(gates)),
         ]
     }
 

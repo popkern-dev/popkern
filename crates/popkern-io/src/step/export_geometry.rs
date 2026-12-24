@@ -276,7 +276,7 @@ impl ExportContext {
                     super::export::GregoryExportForm::Conditioned => {
                         super::export_surface_conditioning::conditioned_gregory_nurbs(
                             &surface.geometry,
-                            self.surface_conditioning_tolerance,
+                            self.surface_uncertainty,
                         )
                     }
                 };

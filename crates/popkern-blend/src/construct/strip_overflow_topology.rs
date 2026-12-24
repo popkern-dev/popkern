@@ -119,17 +119,15 @@ pub(super) fn same_surface(a: &SurfaceGeometry, c: &SurfaceGeometry, reach: f64)
     }
 }
 
-/// The shared support face in the applied body: the planned handle when
-/// it survives, else (a splice before this one merged it away) the face
-/// on the support surface with an edge through P1.
+/// The shared support face in the applied body: the face on the support
+/// surface with an edge through P1. The planned handle surviving says
+/// nothing: a splice before this one cut the support, and either piece may
+/// have kept it, the one that became the overflow's too.
 pub(super) fn support_face(
     b: &BRep,
     plan: &OverflowPlan,
     reach: f64,
 ) -> Result<FaceHandle, String> {
-    if b.faces.contains_key(plan.face_f) {
-        return Ok(plan.face_f);
-    }
     faces_with_surface(b, &plan.support_surface)
         .into_iter()
         .find(|&face| {

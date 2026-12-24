@@ -299,6 +299,16 @@ impl ProjectedSide {
             let Some(root) = krawczyk(a, a_at_m, &b_point, &b_over, point, sigma, offset_s)? else {
                 continue; // certified: no root on this branch
             };
+            // Its root is where the branch stands for nothing: the true
+            // corresponding point is on another.
+            let shift = Interval::point(branch.shift);
+            if self
+                .source
+                .branch_range(root - shift, branch.knots)
+                .is_none()
+            {
+                continue;
+            }
             // Series of σ(s) on the (tighter) root set.
             let b_root = self.branch_state(branch, root)?;
             let (f_sigma, _) = derivatives(a, &b_point, &b_root, root - point);

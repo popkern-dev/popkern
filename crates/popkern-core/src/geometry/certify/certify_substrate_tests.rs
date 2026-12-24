@@ -64,6 +64,23 @@ fn interval_arithmetic_encloses_random_point_operations() {
     assert_eq!(Interval::spanning(1.5, 1.6).sin().hi(), 1.0);
 }
 
+/// The width of an enclosure follows how much the polynomial changes,
+/// not how large it is: blended with an interval for its parameter, a
+/// height of 1.8 came out 5e-10 wide over a box 1e-10 wide, and the seam
+/// certifier stalled above the resolution (PK-1451).
+#[test]
+fn a_height_that_does_not_change_is_enclosed_narrowly() {
+    let small = Interval::spanning(0.41, 0.41 + 1e-10);
+    let flat = [[Interval::point(1.8)]; 4];
+    let [height] = bernstein::de_casteljau_point(&flat, small);
+    assert!(height.contains(1.8) && height.width() < 1e-14, "{height:?}");
+    // A rising one keeps the width its slope of 3 gives it.
+    let rising = [1.8, 2.8, 3.8, 4.8].map(|c| [Interval::point(c)]);
+    let [height] = bernstein::de_casteljau_point(&rising, small);
+    assert!(height.contains(1.8 + 3.0 * 0.41) && height.contains(1.8 + 3.0 * small.hi()));
+    assert!(height.width() < 3.1e-10, "{height:?}");
+}
+
 #[test]
 fn taylor_arithmetic_matches_closed_form_series() {
     // Series about s = 0.5 of the identity: 0.5 + δ.

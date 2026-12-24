@@ -98,3 +98,32 @@ fn a_well_conditioned_form_is_written_exactly() {
         "the exact form is kept"
     );
 }
+
+/// A fit within the uncertainty is written though it misses the tenth of
+/// it aimed for, and a finer grid is tried before giving up. Taking a
+/// miss of the aim for a failure wrote a 0.1 m corner cap 5e-9 m off as
+/// the exact form with weights of 1e-14, which readers cannot evaluate.
+#[test]
+fn a_fit_within_the_uncertainty_is_written_though_it_misses_the_aim() {
+    let patch = quarter_cylinder(2.0);
+    let chart = ((0.0, 1.0), (0.0, 1.0));
+    let deviation = |fit: &NurbsSurface, count: usize| {
+        let nodes = clustered(0.0, 1.0, count);
+        midpoint_deviation(fit, &patch, &nodes, &nodes)
+    };
+    let finest = conditioned_fit(&patch, chart.0, chart.1, 1.0)
+        .and_then(|_| conditioned_fit(&patch, chart.0, chart.1, 1e-9))
+        .unwrap_or_else(|| panic!("a fit within 1e-9"));
+    assert_eq!(finest.num_u, 65);
+    let off = deviation(&finest, 65);
+    // Between the aim and the uncertainty: still written.
+    let near = conditioned_fit(&patch, chart.0, chart.1, 2.0 * off)
+        .unwrap_or_else(|| panic!("within the uncertainty"));
+    assert_eq!(near.num_u, 65);
+    // Past what 65 x 65 holds, the last grid serves.
+    let last = conditioned_fit(&patch, chart.0, chart.1, 0.5 * off)
+        .unwrap_or_else(|| panic!("the last grid"));
+    assert_eq!(last.num_u, LAST_GRID_COUNT);
+    // Past what any grid holds, nothing does.
+    assert!(conditioned_fit(&patch, chart.0, chart.1, 1e-18).is_none());
+}

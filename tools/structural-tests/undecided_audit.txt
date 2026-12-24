@@ -471,6 +471,7 @@ popkern-core/src/euler/seam_whole_face.rs distance number_default 1 harmless Inf
 popkern-core/src/euler/sweep/extrude_geometry.rs align_curve_to_endpoints nearer 1 harmless a closed curve's ends tie and it keeps the way it was made
 popkern-core/src/geometry/certify/chord_rectangle.rs piece_bound number_default 1 harmless An unread jet bounds nothing: infinite, and the piece splits.
 popkern-core/src/geometry/certify/chord_triangle.rs piece_bound number_default 1 harmless An unread jet bounds nothing: infinite, and the piece splits.
+popkern-core/src/geometry/certify/seam_branches.rs branch_range number_default 2 harmless A span with no knot on that side runs on past the pcurve's end: no bound.
 popkern-core/src/geometry/certify/seam_interval.rs interval_bounds bool_default 1 harmless A witness only lowers the reported sup; the certified bound beside it holds either way.
 popkern-core/src/geometry/certify/seam_projection.rs guess number_default 1 harmless A starting guess for Newton; the enclosure proves what it finds.
 popkern-core/src/geometry/chart/ops.rs corner_on_singular_row number_default 1 harmless A row without a resolution has none, the stricter test.
