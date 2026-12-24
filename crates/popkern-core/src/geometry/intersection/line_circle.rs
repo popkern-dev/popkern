@@ -2,6 +2,7 @@
 
 use crate::geometry::analytic_curves::circle_basis;
 use crate::geometry::intersection::CurveIntersection;
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
@@ -92,30 +93,22 @@ fn in_plane_intersections(
     angle_range: (f64, f64),
     tolerance: &Tolerance,
 ) -> Vec<CurveIntersection> {
-    // |line_origin + t*line_dir - circle_center|^2 = circle_radius^2
-    // Let w = line_origin - circle_center
-    // |w + t*D|^2 = R^2
-    // t^2 * |D|^2 + 2t*(w·D) + |w|^2 - R^2 = 0
-    let w = *line_origin - *circle_center;
-    let a = line_dir.dot(line_dir);
-    let b = 2.0 * w.dot(line_dir);
-    let c = w.dot(&w) - circle_radius * circle_radius;
-
-    let discriminant = b * b - 4.0 * a * c;
-
-    if discriminant < -(tolerance.linear() * tolerance.linear() * a) {
-        // No real intersection.
+    // Two curves meet where they pass within the tolerance of each other:
+    // the line's nearest place to the centre, passing outside by up to it
+    // or inside by less than a touch's band.
+    let Some(line) = LinePastRound::centre(*line_origin - *circle_center, *line_dir) else {
         return Vec::new();
-    }
-
+    };
+    let scale = super::coordinate_scale(&[*line_origin, *circle_center]) + circle_radius;
     let (u, v) = circle_basis(*circle_normal);
-
-    let mut results = Vec::new();
-
-    if discriminant <= tolerance.linear() * tolerance.linear() * a {
-        // Tangent — one solution.
-        let t = -b / (2.0 * a);
-        if let Some(isect) = make_intersection(
+    line.contacts(
+        circle_radius,
+        tolerance.tangency_band(scale),
+        tolerance.linear_reach(),
+    )
+    .into_iter()
+    .filter_map(|t| {
+        make_intersection(
             line_origin,
             line_dir,
             t,
@@ -125,43 +118,9 @@ fn in_plane_intersections(
             &v,
             angle_range,
             tolerance,
-        ) {
-            results.push(isect);
-        }
-    } else {
-        // Two solutions.
-        let sqrt_disc = discriminant.sqrt();
-        let t1 = (-b - sqrt_disc) / (2.0 * a);
-        let t2 = (-b + sqrt_disc) / (2.0 * a);
-        if let Some(isect) = make_intersection(
-            line_origin,
-            line_dir,
-            t1,
-            t_line_range,
-            circle_center,
-            &u,
-            &v,
-            angle_range,
-            tolerance,
-        ) {
-            results.push(isect);
-        }
-        if let Some(isect) = make_intersection(
-            line_origin,
-            line_dir,
-            t2,
-            t_line_range,
-            circle_center,
-            &u,
-            &v,
-            angle_range,
-            tolerance,
-        ) {
-            results.push(isect);
-        }
-    }
-
-    results
+        )
+    })
+    .collect()
 }
 
 /// Build a CurveIntersection for a candidate parameter t, filtering by t_line_range and angle_range.

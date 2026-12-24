@@ -4,6 +4,7 @@
 //! orchestration and authoring).
 
 use popkern_core::geometry::analytic_surfaces::orthonormal_basis;
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -54,7 +55,6 @@ pub(super) fn march_seam(
     let r = cyl_on.radius;
     let a_on = cyl_on.axis;
     let a_off = cyl_off.axis;
-    let c = a_on.dot(&a_off);
     let cross_len = a_on.cross(&a_off).length();
     if cross_len < 1e-6 {
         return Err(Reason::ParallelAxes);
@@ -62,20 +62,12 @@ pub(super) fn march_seam(
     let point_on = |u: f64, t: f64| -> Point3 {
         cyl_on.origin + p1 * (r * u.pcos()) + p2 * (r * u.psin()) + a_on * t
     };
-    // The strip_off membership constraint is quadratic in the axial
-    // coordinate t at fixed chart angle u.
+    // Where the line along the strip at chart angle u meets strip_off.
     let solve_roots = |u: f64| -> Option<(f64, f64)> {
         let base = cyl_on.origin + p1 * (r * u.pcos()) + p2 * (r * u.psin());
-        let d0 = base - cyl_off.origin;
-        let a_ = 1.0 - c * c;
-        let b_ = d0.dot(&a_on) - c * d0.dot(&a_off);
-        let c0 = d0.dot(&d0) - d0.dot(&a_off).powi(2) - cyl_off.radius * cyl_off.radius;
-        let disc = b_ * b_ - a_ * c0;
-        if disc < 0.0 {
-            return None;
-        }
-        let sq = disc.sqrt();
-        Some(((-b_ + sq) / a_, (-b_ - sq) / a_))
+        let [t2, t1] =
+            LinePastRound::axis(base - cyl_off.origin, a_on, a_off)?.crossings(cyl_off.radius)?;
+        Some((t1, t2))
     };
     let solve_t = |u: f64, t_prev: f64| -> Option<f64> {
         let (t1, t2) = solve_roots(u)?;

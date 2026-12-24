@@ -149,26 +149,16 @@ fn live_three_face_tangency_accepts_analytic_cylinder_support() {
 #[test]
 fn live_three_face_tangency_accepts_analytic_cone_support() {
     use cone_fixture::cone_support_cube;
-    // The cone through the vertex leaves no exact common tangent ball:
-    // the best stands 3.5e-7 off a support, a floor that scales with the
-    // part. Read at 2^-7 the size (the resolution scaled by 2^7, scale
-    // covariance) it is a tangency; a unit cube at 1e-8 is not.
+    // The line the ball's centre runs along only touches the cone moved out
+    // by the radius. A root taken of a discriminant there stood 3.5e-7 off
+    // the supports, and a unit cube read as having no such ball.
+    let (cube, vertex) = cone_support_cube();
+    assert_three_face_ready(&cube, vertex, 1_000_000);
+    // The same at 2^-7 the size (the resolution scaled by 2^7).
     crate::resolution::with_scale(7, || {
         let (cube, vertex) = cone_support_cube();
         assert_three_face_ready(&cube, vertex, 1_000_000);
     });
-    let (cube, vertex) = cone_support_cube();
-    let edges = incident_edges(&cube, vertex);
-    let report = cube.diagnose_corner_apex(request(
-        vertex,
-        &edges,
-        BlendKind::FilletConstantRadius,
-        1_000_000,
-    ));
-    assert_eq!(
-        report.strategy.readiness,
-        CornerApexStrategyReadiness::RequiresMissingPrimitive("three-face-tangency-no-solution")
-    );
 }
 
 #[test]

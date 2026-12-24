@@ -10,6 +10,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::{ClearanceFit, ClearanceHoleOptions, HoleDepth};
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 use popkern_sketch::{PathSegment, ProfileShape};
 
 use crate::HingeError;
@@ -172,7 +173,7 @@ fn leaf_profile(sx: f64, r: f64, t: f64, w: f64) -> ProfileShape<f64> {
     // below the axis (−90°) counter-clockwise round the far side to the
     // front line y = −R + t on the plate side.
     let y_front = -r + t;
-    let x_front = -(r * r - y_front * y_front).max(0.0).sqrt();
+    let x_front = -half_chord_or_touch(r, y_front);
     let start = -std::f64::consts::FRAC_PI_2;
     let mut end = y_front.patan2(x_front);
     if end < 0.0 {

@@ -1,6 +1,7 @@
 //! Line-sphere intersection algorithm.
 
 use crate::geometry::intersection::SurfaceCurveIntersection;
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
@@ -31,39 +32,18 @@ pub(crate) fn intersect_line_sphere(
     let d = *line_dir;
     let r = sphere_radius;
 
-    // |W + t*D|² = R²
-    // t²*(D·D) + 2t*(W·D) + (W·W - R²) = 0
-    let a = d.dot(&d);
-    let b = 2.0 * w.dot(&d);
-    let c = w.dot(&w) - r * r;
-
-    let disc = b * b - 4.0 * a * c;
-    let eps2 = tolerance.linear() * tolerance.linear();
-    if a < eps2 {
-        // Degenerate: zero-length direction — no parameterised intersection
+    // The line's distance from the centre decides, as a length: a tangent
+    // amplifies a gap error δ to √(2Rδ) along the line, so judged on a
+    // discriminant's rounding a touch became two hits 2e-6 apart (an
+    // ice-cream cone's seam ruling, tangent to its ball at the rim; the
+    // union's loops then failed to close, PK-1133). The tolerance is the
+    // gap's, its band open at a whole tolerance as every distance-decided
+    // touch's (`Tolerance::tangency_band`).
+    let Some(line) = LinePastRound::centre(w, d) else {
         return Vec::new();
-    }
-    // The line's distance h from the centre decides, as a length:
-    // h² = R² − disc / 4a. Judged on `disc` against ε² (an area times
-    // |D|⁴), rounding in the coordinates read a tangent line as a
-    // crossing: a thousand units from the origin `disc` carried 2e-11
-    // of noise, and the touch became two hits 2e-6 apart along the
-    // line (an ice-cream cone's seam ruling, tangent to its ball at the
-    // rim; the union's loops then failed to close, PK-1133). A tangent
-    // amplifies a gap error δ to √(2Rδ) along the line; the tolerance
-    // is the gap's, its band open at a whole tolerance as every
-    // distance-decided touch's (`Tolerance::tangency_band`).
-    let h = (r * r - disc / (4.0 * a)).max(0.0).sqrt();
-    let scale = super::coordinate_scale(&[*line_origin, *sphere_center]) + r;
-    let candidates: Vec<f64> = if h > r + tolerance.linear() {
-        return Vec::new();
-    } else if r - h < tolerance.tangency_band(scale) {
-        // Tangent: the foot of the perpendicular from the centre.
-        vec![-b / (2.0 * a)]
-    } else {
-        let sqrt_disc = disc.sqrt();
-        vec![(-b - sqrt_disc) / (2.0 * a), (-b + sqrt_disc) / (2.0 * a)]
     };
+    let scale = super::coordinate_scale(&[*line_origin, *sphere_center]) + r;
+    let candidates = line.contacts(r, tolerance.tangency_band(scale), tolerance.linear());
 
     let tau = std::f64::consts::TAU;
 

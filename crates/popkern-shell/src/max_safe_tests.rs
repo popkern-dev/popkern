@@ -74,3 +74,18 @@ fn smallest_positive_root_arms() {
     let r = smallest_positive_root(2.0, -3.0, 1.0).unwrap();
     assert!((r - 1.0).abs() < 1e-12);
 }
+
+#[test]
+fn smallest_positive_root_at_every_size() {
+    // (1 - d/a)(1 - d/b), folding at a: as a metre part and as one of
+    // 0.1 mm.
+    for a in [1e-4, 1e-2, 1.0] {
+        for b in [a, a * (1.0 + 1e-9), 3.0 * a, -a, 1e9 * a] {
+            let fold = smallest_positive_root(1.0, -(1.0 / a + 1.0 / b), 1.0 / (a * b)).unwrap();
+            assert!((fold - a).abs() <= 1e-8 * a, "{a} {b}: {fold}");
+        }
+    }
+    // Nothing folds a face that only grows, or stays.
+    assert!(smallest_positive_root(1.0, 0.0, 0.0).is_none());
+    assert!(smallest_positive_root(1.0, 2e3, 1e6).is_none());
+}

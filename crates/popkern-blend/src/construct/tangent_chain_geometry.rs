@@ -11,6 +11,7 @@ use popkern_core::topology::{
     BRep, Edge, EdgeHandle, FaceHandle, HalfEdge, HalfEdgeHandle, LoopHandle, VertexHandle,
 };
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 
 pub(super) type Circle = Option<(Point3, Vec3, f64)>;
 
@@ -223,7 +224,7 @@ pub(super) fn ball_center(
     }
     let mid = cp + chord * 0.5;
     let w = n.cross(&chord).normalized()?;
-    let h = (r * r - half * half).max(0.0).sqrt();
+    let h = half_chord_or_touch(r, half);
     let (u, v) = support_p.closest_point(&cp)?;
     let normal = support_p.normal_at(u, v).normalized()?;
     [mid + w * h, mid + w * (-h)].into_iter().max_by(|a, b| {

@@ -15,6 +15,7 @@
 //! exact linear plane pcurves), and each is gated by the caller's
 //! validation.
 
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{CurveEval, CurveGeometry, CurveOnEdge, Point3, SurfaceEval};
@@ -109,20 +110,10 @@ pub(super) fn fan_edge_crossing(
 fn line_cylinder_crossing(cyl: &StripCylinder, from: Point3, to: Point3) -> Option<Point3> {
     let axis = cyl.axis.normalized()?;
     let d = to - from;
-    let w = from - cyl.origin;
-    let d_perp = d - axis * d.dot(&axis);
-    let w_perp = w - axis * w.dot(&axis);
-    let a = d_perp.dot(&d_perp);
-    let b = 2.0 * d_perp.dot(&w_perp);
-    let cc = w_perp.dot(&w_perp) - cyl.radius * cyl.radius;
-    let disc = b * b - 4.0 * a * cc;
-    if a < 1e-18 || disc < 0.0 {
-        return None;
-    }
-    let sq = disc.sqrt();
-    let mut roots = [(-b - sq) / (2.0 * a), (-b + sq) / (2.0 * a)];
-    roots.sort_by(f64::total_cmp);
-    let t = roots.into_iter().find(|t| *t > 1e-12 && *t < 1.0 - 1e-12)?;
+    let t = LinePastRound::axis(from - cyl.origin, d, axis)?
+        .crossings(cyl.radius)?
+        .into_iter()
+        .find(|t| *t > 1e-12 && *t < 1.0 - 1e-12)?;
     Some(from + d * t)
 }
 
@@ -243,3 +234,7 @@ pub(super) fn reauthor_fan_edge(
     }
     Err(Reason::FanEndRejected)
 }
+
+#[cfg(test)]
+#[path = "terminal_fan_end_edges_tests.rs"]
+mod tests;

@@ -6,6 +6,7 @@
 //! pipeline.
 
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 use std::f64::consts::FRAC_1_SQRT_2;
 
 use crate::geometry::curve_on_surface::CurveOnSurface;
@@ -121,7 +122,9 @@ fn intersect_plane_sphere(
     }
 
     // Circle radius and projected centre.
-    let r_circle = (sphere_radius * sphere_radius - d * d).sqrt();
+    let Some(r_circle) = half_chord(sphere_radius, d) else {
+        return vec![];
+    };
     let center_proj = sphere_center - plane_normal * d;
 
     // Build in-plane axes perpendicular to the plane normal.

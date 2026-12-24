@@ -41,6 +41,7 @@ use crate::geometry::edge_triple::types::{
     AnalyticPair, BranchSelector, EdgeTopology, EdgeTriple, EdgeTripleProvenance,
     EdgeTripleQuality, ParameterMap,
 };
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
@@ -60,42 +61,22 @@ pub(super) fn try_cyl_cone_general(
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
     let (perp1, perp2) = crate::geometry::analytic_surfaces::orthonormal_basis(cone_axis);
     let big_e = cone_apex - cyl_origin;
-    let e_a = big_e.dot(&cone_axis);
-    let e_axial = big_e.dot(&cyl_axis);
-    let e_p1 = big_e.dot(&perp1);
-    let e_p2 = big_e.dot(&perp2);
-    let e_len_sq = big_e.dot(&big_e);
-    let alpha_axial = cone_axis.dot(&cyl_axis);
-    let beta_p1 = perp1.dot(&cyl_axis);
-    let beta_p2 = perp2.dot(&cyl_axis);
     let t = half_angle.ptan();
-    let sec_sq = 1.0 + t * t;
-    let r_sq = cyl_radius * cyl_radius;
-    let c = e_len_sq - e_axial * e_axial - r_sq;
 
-    // Constants used in B(u): linear-in-(cos u, sin u) coefficients.
-    let b_const = 2.0 * (e_a - e_axial * alpha_axial);
-    let b_cos = 2.0 * t * (e_p1 - e_axial * beta_p1);
-    let b_sin = 2.0 * t * (e_p2 - e_axial * beta_p2);
-
-    let v_at = |u: f64, branch_sign: f64| -> Option<f64> {
-        let cu = u.pcos();
-        let su = u.psin();
-        let inner = alpha_axial + t * (beta_p1 * cu + beta_p2 * su);
-        let a_u = sec_sq - inner * inner;
-        if a_u.abs() < tol.solver() {
-            return None; // degenerate at this u (linear-in-v case)
-        }
-        let b_u = b_const + b_cos * cu + b_sin * su;
-        let disc = b_u * b_u - 4.0 * a_u * c;
-        if disc < 0.0 {
+    // The heights where the cone's ruling at `u` meets the cylinder: it may
+    // pass outside by the tolerance where the curve turns back. None for a
+    // ruling along the cylinder's axis.
+    let heights_at = |u: f64| -> Option<[f64; 2]> {
+        let ruling = cone_axis + (perp1 * u.pcos() + perp2 * u.psin()) * t;
+        let across = ruling - cyl_axis * ruling.dot(&cyl_axis);
+        if across.dot(&across) < tol.solver() {
             return None;
         }
-        let v = (-b_u + branch_sign * disc.sqrt()) / (2.0 * a_u);
-        if v <= tol.linear() {
-            return None;
-        }
-        Some(v)
+        LinePastRound::axis(big_e, ruling, cyl_axis)?.crossings_within(cyl_radius, tol.linear())
+    };
+    let v_at = |u: f64, upper: bool| -> Option<f64> {
+        // A negative height is the other nappe.
+        Some(heights_at(u)?[usize::from(upper)]).filter(|v| *v > tol.linear())
     };
 
     // Solve for cone-(u, v) at an anchor and validate it's on both
@@ -149,27 +130,9 @@ pub(super) fn try_cyl_cone_general(
         u_end_raw
     };
 
-    // Branch sign by which root reproduces the start anchor's v.
-    let cu = u_start.pcos();
-    let su = u_start.psin();
-    let inner = alpha_axial + t * (beta_p1 * cu + beta_p2 * su);
-    let a_u = sec_sq - inner * inner;
-    if a_u.abs() < tol.solver() {
-        return None;
-    }
-    let b_u = b_const + b_cos * cu + b_sin * su;
-    let disc = b_u * b_u - 4.0 * a_u * c;
-    if disc < -tol.linear() {
-        return None;
-    }
-    let sqrt_disc = disc.max(0.0).sqrt();
-    let v_pos = (-b_u + sqrt_disc) / (2.0 * a_u);
-    let v_neg = (-b_u - sqrt_disc) / (2.0 * a_u);
-    let branch_sign = if (v_pos - v_start_truth).abs() <= (v_neg - v_start_truth).abs() {
-        1.0
-    } else {
-        -1.0
-    };
+    // The branch is the one that goes through the start anchor.
+    let [low, high] = heights_at(u_start)?;
+    let upper = (high - v_start_truth).abs() <= (low - v_start_truth).abs();
 
     // Sample the curve.
     let n_samples = 65;
@@ -181,7 +144,7 @@ pub(super) fn try_cyl_cone_general(
     for i in 0..n_samples {
         let frac = i as f64 / (n_samples as f64 - 1.0);
         let u = u_start + frac * span;
-        let v = v_at(u, branch_sign)?;
+        let v = v_at(u, upper)?;
         let r = v * t;
         let p3 = cone_apex + cone_axis * v + perp1 * (r * u.pcos()) + perp2 * (r * u.psin());
         pts_3d.push(p3);

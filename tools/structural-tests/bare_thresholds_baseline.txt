@@ -4,11 +4,11 @@
 popkern-analysis 22
 popkern-analysis-fixtures 2
 popkern-assembly 20
-popkern-blend 1098
+popkern-blend 1093
 popkern-bool 265
 popkern-cli 5
 popkern-constraint 5
-popkern-core 665
+popkern-core 659
 popkern-draft 18
 popkern-examples 40
 popkern-fastener 19
@@ -21,7 +21,7 @@ popkern-measure 18
 popkern-mesh 202
 popkern-part 14
 popkern-rhai 5
-popkern-shell 60
+popkern-shell 58
 popkern-sketch 9
 popkern-sweep 83
 popkern-viz 30

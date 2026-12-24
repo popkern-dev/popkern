@@ -17,6 +17,7 @@ use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{NurbsCurve, Point3};
 use popkern_core::topology::{BRep, FaceHandle, HalfEdgeHandle};
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 #[cfg(test)]
 #[path = "three_quad_planned_seam_authoring_tests.rs"]
@@ -254,14 +255,13 @@ fn build_sphere_plane_intersection_triple(
         .normalized()
         .ok_or_else(|| "plane normal is degenerate".to_string())?;
     let signed_distance = (sphere_center - plane_origin).dot(&normal);
-    let radius_sq = sphere_radius * sphere_radius - signed_distance * signed_distance;
-    if radius_sq <= 0.0 {
+    let Some(circle_radius) = half_chord(sphere_radius, signed_distance).filter(|r| *r > 0.0)
+    else {
         return Err(format!(
             "sphere-plane seam is empty or tangent: sphere radius {sphere_radius:.6e}, \
              plane offset {signed_distance:.6e}"
         ));
-    }
-    let circle_radius = radius_sq.sqrt();
+    };
     let circle_center = sphere_center - normal * signed_distance;
     let start_vec = start - circle_center;
     let end_vec = end - circle_center;

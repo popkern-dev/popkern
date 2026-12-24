@@ -22,9 +22,11 @@
 //! samples miss every candidate, declines to the generic sweep.
 
 use popkern_core::geometry::curve::CurveEval;
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
+use popkern_math::roots::{CirclesMeet, circles_meet};
 
 use crate::center_curve::CenterCurveResult;
 use crate::fillet_surface::FilletSurfaceResult;
@@ -214,28 +216,32 @@ fn crossings(a: Section, b: Section) -> Vec<(f64, f64)> {
         }
         (Section::Line { p, d }, Section::Circle { c, r })
         | (Section::Circle { c, r }, Section::Line { p, d }) => {
-            // |p + t d - c|² = r², |d| = 1.
-            let w = (p.0 - c.0, p.1 - c.1);
-            let b = w.0 * d.0 + w.1 * d.1;
-            let disc = b * b - (w.0 * w.0 + w.1 * w.1 - r * r);
-            if disc < 0.0 {
-                return Vec::new();
-            }
-            let s = disc.sqrt();
-            let mut out = vec![(p.0 + (-b - s) * d.0, p.1 + (-b - s) * d.1)];
-            if s > 0.0 {
-                out.push((p.0 + (-b + s) * d.0, p.1 + (-b + s) * d.1));
-            }
-            out
+            let from = Vec3::new(p.0 - c.0, p.1 - c.1, 0.0);
+            let line = LinePastRound::centre(from, Vec3::new(d.0, d.1, 0.0));
+            let touch = popkern_core::resolution::linear();
+            line.map(|line| line.contacts(r, touch, touch))
+                .unwrap_or_default()
+                .into_iter()
+                .map(|t| (p.0 + t * d.0, p.1 + t * d.1))
+                .collect()
         }
         (Section::Circle { c, r }, Section::Circle { c: k, r: q }) => {
             let (dx, dy) = (k.0 - c.0, k.1 - c.1);
             let dist = dx.phypot(dy);
-            if dist < 1e-15 || dist > r + q || dist < (r - q).abs() {
+            let touch = popkern_core::resolution::linear();
+            let apart = (dist - (r + q)).max((r - q).abs() - dist);
+            if dist < 1e-15 || apart > touch {
                 return Vec::new();
             }
-            let along = (r * r - q * q + dist * dist) / (2.0 * dist);
-            let across = (r * r - along * along).max(0.0).sqrt();
+            let met = circles_meet(dist, r, q).filter(|_| apart < -touch);
+            let CirclesMeet {
+                along,
+                half: across,
+            } = met.unwrap_or(CirclesMeet {
+                // Touching, they meet on the line of centres.
+                along: r.copysign(dist * dist + (r - q) * (r + q)),
+                half: 0.0,
+            });
             let (ux, uy) = (dx / dist, dy / dist);
             let m = (c.0 + along * ux, c.1 + along * uy);
             let mut out = vec![(m.0 - across * uy, m.1 + across * ux)];

@@ -24,6 +24,8 @@ pub mod edge_triple;
 pub mod fitting;
 pub mod gregory;
 pub mod intersection;
+pub mod line_past_cone;
+pub mod line_past_round;
 pub mod n_sided_fill;
 pub mod nurbs_curve;
 pub mod nurbs_ops;

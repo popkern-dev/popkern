@@ -15,6 +15,7 @@
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 
 /// Below this sine of the angle between two segments they are parallel
@@ -116,12 +117,11 @@ fn segment_zone(
     let (l1, l2) = (d1.dot(&d1), d2.dot(&d2));
     let x = p0 + d1 * u;
     let q1 = q0 + d2;
-    let r2 = radius * radius;
-    // The larger root of |c + t e|² = r² (t from 0, starting inside),
-    // or None when the distance does not grow along e.
+    // Where c + t e leaves the radius (t from 0, starting inside), or None
+    // when the distance does not grow along e.
     let exit = |c: Vec3, e: Vec3| {
-        let (ee, ce, cc) = (e.dot(&e), c.dot(&e), c.dot(&c));
-        (ee > 0.0).then(|| (-ce + (ce * ce - ee * (cc - r2)).max(0.0).sqrt()) / ee)
+        let line = LinePastRound::centre(c, e)?;
+        Some(line.crossings(radius).map_or(line.nearest, |[_, out]| out))
     };
     let mut widest: f64 = 0.0;
     for dir in [1.0_f64, -1.0] {

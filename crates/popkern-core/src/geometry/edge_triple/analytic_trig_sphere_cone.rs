@@ -23,6 +23,7 @@ use crate::geometry::edge_triple::types::{
     AnalyticPair, BranchSelector, EdgeTopology, EdgeTriple, EdgeTripleProvenance,
     EdgeTripleQuality, ParameterMap,
 };
+use crate::geometry::intersection::sphere_cone::circle_stations;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
@@ -54,18 +55,11 @@ pub(super) fn try_sphere_cone_axial(
 
     let axis_sign = cone_axis.dot(&polar).signum();
     let d = cap.dot(&cone_axis); // signed offset apex → sphere centre, along cone axis
-    let cos_t = half_angle.pcos();
-    let sin_t = half_angle.psin();
-    let r = sphere_radius;
-    // Quadratic: v² − 2d·cos²θ·v + (d² − r²)·cos²θ = 0
-    // discriminant / 4 = cos²θ · (r² − d²·sin²θ)
-    let disc_inner = r * r - d * d * sin_t * sin_t;
-    if disc_inner < tol.linear() {
+    // A ruling passes `d sinθ` from the sphere's centre.
+    if sphere_radius - (d * half_angle.psin()).abs() <= tol.linear() {
         return None; // tangent or non-intersecting
     }
-    let sqrt_disc = cos_t * disc_inner.sqrt();
-    let v_outer = d * cos_t * cos_t + sqrt_disc;
-    let v_inner = d * cos_t * cos_t - sqrt_disc;
+    let [v_inner, v_outer] = circle_stations(d, sphere_radius, half_angle)?;
 
     // Pick branch by anchor radial distance.
     let (start, end) = match anchors {

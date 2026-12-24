@@ -13,6 +13,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 /// Plane × sphere when the plane normal is parallel to the sphere's
 /// UV polar axis `(0, 0, 1)` (popkern's sphere parameterisation).
@@ -41,7 +42,7 @@ pub(super) fn try_plane_sphere_polar(
     if h.abs() >= sphere_radius - tol.linear() {
         return None; // tangent or non-intersecting
     }
-    let circle_radius = (sphere_radius * sphere_radius - h * h).sqrt();
+    let circle_radius = half_chord(sphere_radius, h)?;
     let circle_center = sphere_center + polar * h;
 
     // Arc uses circle_basis(polar). Sphere u-coordinate corresponds

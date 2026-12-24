@@ -23,6 +23,7 @@
 //!   the sample array.
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, EdgeHandle};
 
@@ -87,18 +88,17 @@ pub(crate) fn ray_arc_edge_intersection(
             ));
         }
     };
-    let u = t1 - center;
-    let b = u.dot(&ray_dir);
-    let c = u.dot(&u) - radius * radius;
-    let disc = b * b - c;
-    if disc < 0.0 {
-        return Err(format!(
-            "ray-arc intersection has no real solution (discriminant = {disc:.6})"
-        ));
-    }
-    let sqrt_d = disc.sqrt();
-    let r_near = -b - sqrt_d;
-    let r_far = -b + sqrt_d;
+    ray_arc_distance(t1 - center, ray_dir, radius)
+}
+
+/// How far the ray runs to the arc's circle, its start given from the
+/// centre: the first place ahead.
+fn ray_arc_distance(from_centre: Vec3, ray_dir: Vec3, radius: f64) -> Result<f64, String> {
+    let Some([r_near, r_far]) = LinePastRound::centre(from_centre, ray_dir)
+        .and_then(|ray| ray.crossings_within(radius, popkern_core::resolution::linear()))
+    else {
+        return Err("the chamfer ray passes outside the arc".into());
+    };
     if r_near >= -1.0e-9 {
         Ok(r_near.max(0.0))
     } else if r_far >= -1.0e-9 {
@@ -227,3 +227,7 @@ fn refine_bracket(f: &dyn Fn(f64) -> f64, t_a: f64, t_b: f64, f_a: f64, f_b: f64
     }
     0.5 * (lo + hi)
 }
+
+#[cfg(test)]
+#[path = "chamfer_2d_ray_tests.rs"]
+mod tests;

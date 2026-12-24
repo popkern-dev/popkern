@@ -42,6 +42,7 @@ use crate::constructors::sheet_helpers::rewrite_edge_as_arc;
 use crate::error::CoreError;
 use crate::geometry::Point3;
 use crate::topology::BRep;
+use popkern_math::roots::half_chord_or_touch;
 
 impl BRep {
     /// Construct an axis-aligned planar quad sheet body in the
@@ -358,8 +359,6 @@ fn biased_arch_centers(
     radius_right: f64,
     z_plane: f64,
 ) -> (Point3, Point3) {
-    let chord_half_sq = 0.25 * (1.0 + apex_y * apex_y);
-
     // Arc a: chord (-1, 0) → (0, apex_y). Midpoint (-0.5, apex_y/2).
     // Chord direction normalised (1, apex_y) / chord_len. Perpendicular
     // rotated 90° clockwise (that's the **right** side of the walk
@@ -370,7 +369,7 @@ fn biased_arch_centers(
     let chord_len = (1.0_f64 + apex_y * apex_y).sqrt();
     let mid_a = Point3::new(-0.5, apex_y * 0.5, z_plane);
     let perp_a = crate::geometry::Vec3::new(apex_y / chord_len, -1.0 / chord_len, 0.0);
-    let offset_a = (radius_left * radius_left - chord_half_sq).sqrt();
+    let offset_a = half_chord_or_touch(radius_left, 0.5 * chord_len);
     let center_a = mid_a + perp_a * offset_a;
 
     let mid_b = Point3::new(0.5, apex_y * 0.5, z_plane);
@@ -378,7 +377,7 @@ fn biased_arch_centers(
     // The exterior perpendicular (90° CW of the chord direction)
     // points to `(-apex_y, -1)/chord_len` — down-left.
     let perp_b = crate::geometry::Vec3::new(-apex_y / chord_len, -1.0 / chord_len, 0.0);
-    let offset_b = (radius_right * radius_right - chord_half_sq).sqrt();
+    let offset_b = half_chord_or_touch(radius_right, 0.5 * chord_len);
     let center_b = mid_b + perp_b * offset_b;
 
     (center_a, center_b)

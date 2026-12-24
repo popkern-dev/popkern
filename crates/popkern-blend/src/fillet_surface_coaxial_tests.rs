@@ -79,3 +79,31 @@ fn a_cone_section_is_its_generator() {
         "{q:?}"
     );
 }
+
+#[test]
+fn sections_touch_by_distance_at_every_size() {
+    for r in [1e-4, 1e-2, 1.0] {
+        let round = Section::Circle { c: (0.0, 0.0), r };
+        for (depth, places) in [(3e-8, 2), (0.5e-8, 1), (0.0, 1), (-0.5e-8, 1), (-3e-8, 0)] {
+            let line = Section::Line {
+                p: (-3.0 * r, r - depth),
+                d: (1.0, 0.0),
+            };
+            let beside = Section::Circle {
+                c: (1.7 * r - depth, 0.0),
+                r: 0.7 * r,
+            };
+            let inside = Section::Circle {
+                c: (0.0, 0.3 * r + depth),
+                r: 0.7 * r,
+            };
+            for other in [line, beside, inside] {
+                let met = crossings(round, other);
+                assert_eq!(met.len(), places, "{r} {depth:e}");
+                for (x, y) in met {
+                    assert!((x.hypot(y) - r).abs() <= 1e-8, "{r} {depth:e}");
+                }
+            }
+        }
+    }
+}

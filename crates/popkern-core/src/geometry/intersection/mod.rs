@@ -376,3 +376,6 @@ mod surface_surface_crease_tests;
 #[cfg(test)]
 #[path = "surface_surface_order_tests.rs"]
 mod surface_surface_order_tests;
+#[cfg(test)]
+#[path = "touch_by_distance_tests.rs"]
+mod touch_by_distance_tests;
