@@ -23,6 +23,10 @@ use crate::geometry::surface::SurfaceGeometry;
 use popkern_math::interval::Interval;
 use std::ops::Div;
 
+#[path = "seam_branches.rs"]
+mod branches;
+pub use branches::SeamBranch;
+
 /// A seam quantity's Taylor series in `s`.
 pub type Series = Taylor<SEAM_TERMS>;
 
@@ -247,59 +251,6 @@ impl SeamSideSource {
         }
         Ok((state, straddled))
     }
-
-    /// One state per smooth branch the s-interval meets: each pairs a
-    /// pcurve span with a surface span, both polynomials extended over
-    /// the whole interval. Every `s ∈ T` is represented exactly by the
-    /// branch whose spans contain its images, and every branch is
-    /// smooth on `T`, so a quantity's Taylor forms may be taken per
-    /// branch and united.
-    pub fn state_branches(
-        &mut self,
-        s: Interval,
-    ) -> Result<Vec<(SeamBranch, SideState)>, CertifyDecline> {
-        let (t, dt) = self.pcurve_parameter(s);
-        let mut out = Vec::new();
-        for pcurve in self.pcurve.spans_touching(t) {
-            let pc = self.pcurve.jet_in(t, pcurve)?;
-            let (du, dv) = increments(&pc, dt);
-            for surface in self.surface.spans_touching(pc.d[0].u, pc.d[0].v)? {
-                let jet = self.surface.jet_in(pc.d[0].u, pc.d[0].v, surface)?;
-                let state = self.with_umbilic(assemble(&jet, du, dv));
-                out.push((SeamBranch { pcurve, surface }, state));
-            }
-        }
-        Ok(out)
-    }
-
-    /// State over `s` of one branch (see [`Self::state_branches`]).
-    pub fn state_in(
-        &mut self,
-        s: Interval,
-        branch: SeamBranch,
-    ) -> Result<SideState, CertifyDecline> {
-        if let Some((key, known, state)) = self.last_single_branch
-            && key == (s.lo().to_bits(), s.hi().to_bits())
-            && known == branch
-        {
-            return Ok(state);
-        }
-        let (t, dt) = self.pcurve_parameter(s);
-        let pc = self.pcurve.jet_in(t, branch.pcurve)?;
-        let (du, dv) = increments(&pc, dt);
-        let jet = self.surface.jet_in(pc.d[0].u, pc.d[0].v, branch.surface)?;
-        Ok(self.with_umbilic(assemble(&jet, du, dv)))
-    }
-}
-
-/// A smooth branch of a side: which pcurve span and which surface
-/// span (`None` for kinds with a single smooth branch).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SeamBranch {
-    /// Pcurve knot span.
-    pub pcurve: Option<usize>,
-    /// Surface knot span `(u, v)`.
-    pub surface: Option<(usize, usize)>,
 }
 
 /// Increment series `Δu`, `Δv` in s: coefficient k is

@@ -132,7 +132,7 @@ fn a_rail_that_misses_its_partner_certifies_the_miss() {
     let mut b = side(&cylinder, &rim);
     let cert = certify_seam(&mut a, &mut b, &SeamCertifyOptions::for_model(R, 1e-6));
     assert!(
-        cert.lower[0] >= 1e-4 * 0.999 && cert.g0_upper <= 1e-4 * 1.01,
+        cert.certified_above(0, 1e-4 * 0.999).is_some() && cert.g0_upper <= 1e-4 * 1.01,
         "{cert:?}"
     );
     assert!(

@@ -118,7 +118,7 @@ fn pentagon5_fan_seams_certify_over_the_whole_edge() {
                 // from both sides. The rim reconciles' cluster fields
                 // brought it from ~0.52 to 0.093 (PK-575).
                 assert!(
-                    cert.lower[2] > 0.05 && cert.g2_upper < 0.15,
+                    cert.certified_above(2, 0.05).is_some() && cert.g2_upper < 0.15,
                     "strip-cap {edge:?}: {cert:?}"
                 );
             }
@@ -138,7 +138,7 @@ fn pentagon5_fan_seams_certify_over_the_whole_edge() {
                 // 1/r jump, attained within 1e-4 of a seam end.
                 let at = cert.worst_at[2];
                 assert!(
-                    cert.lower[2] > 19.9 && cert.g2_upper < 20.2,
+                    cert.certified_above(2, 19.9).is_some() && cert.g2_upper < 20.2,
                     "corner rim {edge:?}: {cert:?}"
                 );
                 assert!(

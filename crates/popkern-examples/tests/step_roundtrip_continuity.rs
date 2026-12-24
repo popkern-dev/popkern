@@ -20,7 +20,7 @@ use popkern_blend::blend_continuity_certification::evidence_certify_options;
 use std::collections::BTreeMap;
 
 use popkern_core::geometry::Point3;
-use popkern_core::geometry::certify::SeamCertifyOptions;
+use popkern_core::geometry::certify::{SeamCertificate, SeamCertifyOptions};
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::topology::edge_seam_certificate::certify_edge_seam;
@@ -91,19 +91,33 @@ fn matched_edge(key: &EdgeKey, imported: &BRep, tol: f64) -> Option<EdgeHandle> 
 }
 
 /// Refinement budget per seam. Construction evidence certifies under
-/// 256 intervals; the audit affords more so that a level is decided,
-/// not stopped by budget (measured: 256 -> 4096 changed two of ~900
-/// verdicts; 1024 settles both).
-const AUDIT_CERTIFY_BUDGET: usize = 1024;
+/// 256 intervals; the audit affords more so that a level is decided, not
+/// stopped by budget. A circle tens of metres across, its two sides
+/// parameterized apart, takes some 2,000 to be shown closed to 1e-7 m.
+const AUDIT_CERTIFY_BUDGET: usize = 4096;
+
+/// The budget on the exact cap form, whose corner blocks no budget
+/// encloses: enough for the seams that can be.
+const EXACT_FORM_BUDGET: usize = 1024;
+
+/// The seam's certificate, and its gates made absolute.
+fn certificate(
+    brep: &BRep,
+    edge: EdgeHandle,
+    gates: &ContinuityGates,
+    budget: usize,
+) -> (SeamCertificate, ContinuityGates) {
+    let gates = seam_gates(brep, edge, gates);
+    let options = SeamCertifyOptions {
+        budget,
+        ..evidence_certify_options(brep, &gates)
+    };
+    (certify_edge_seam(brep, edge, &options), gates)
+}
 
 /// A seam's certified level: the highest gate every upper bound meets.
-fn certify(brep: &BRep, edge: EdgeHandle, gates: &ContinuityGates) -> Level {
-    let gates = &seam_gates(brep, edge, gates);
-    let options = SeamCertifyOptions {
-        budget: AUDIT_CERTIFY_BUDGET,
-        ..evidence_certify_options(brep, gates)
-    };
-    let c = certify_edge_seam(brep, edge, &options);
+fn certify(brep: &BRep, edge: EdgeHandle, gates: &ContinuityGates, budget: usize) -> Level {
+    let (c, gates) = certificate(brep, edge, gates, budget);
     if !c.bounds_cover_seam() {
         Level::Unbounded
     } else if c.g0_upper > gates.g0_gap {
@@ -128,7 +142,12 @@ fn native_levels(native: &BRep) -> Vec<(EdgeKey, Level)> {
     native
         .edges
         .keys()
-        .filter_map(|edge| Some((edge_key(native, edge)?, certify(native, edge, &gates))))
+        .filter_map(|edge| {
+            Some((
+                edge_key(native, edge)?,
+                certify(native, edge, &gates, AUDIT_CERTIFY_BUDGET),
+            ))
+        })
         .collect()
 }
 
@@ -137,7 +156,8 @@ fn audit_leg(native: &[(EdgeKey, Level)], imported: &[BRep]) -> Drops {
     let mut drops = Drops::new();
     for (key, before) in native {
         let after = imported.iter().find_map(|body| {
-            matched_edge(key, body, gates.g0_gap).map(|e| certify(body, e, &gates))
+            matched_edge(key, body, gates.g0_gap)
+                .map(|e| certify(body, e, &gates, AUDIT_CERTIFY_BUDGET))
         });
         if after.is_none_or(|after| after < *before) {
             let to = after.map_or("Unmatched".to_string(), |l| format!("{l:?}"));
@@ -258,17 +278,14 @@ fn fixtures() -> Vec<Fixture> {
 }
 
 /// Recorded level drops per fixture on the popkern leg; `[]` = every
-/// seam keeps its certified level. The remaining row is ACCEPTED under
-/// the STEP interchange continuity contract
+/// seam keeps its certified level. The two remaining rows are ACCEPTED
+/// under the STEP interchange continuity contract
 /// (`docs/decisions/2026-09-26-interchange-continuity-at-setback-corners.md`,
-/// PK-556): the pentagonal pyramid cap's corner-cell near-base point
-/// is not resolved by any conditioned export fit of a writable size
-/// (<= 65 x 65) within the pyramid's G2 margin, so G2 degrades to G1
-/// in a measured neighbourhood of its setback corners. The exact
-/// opt-in (`GregoryExportForm::Exact`) keeps it; see
-/// `exact_gregory_export_keeps_cap_continuity`. Retired: PK-550 the conic/sinusoid
-/// pcurve class (13 `G0->Open`, 31 `G0|G1->Unbounded`), PK-551 the
-/// position-only Gregory fit (cube corner 6 `G2->G1`). Update a row
+/// PK-556): the cap's corner-cell near-base point is not resolved by any
+/// conditioned export fit of a writable size within the part's G2
+/// margin, so G2 degrades to G1 in a measured neighbourhood of its
+/// setback corners. The exact opt-in (`GregoryExportForm::Exact`) keeps
+/// it; see `exact_gregory_export_keeps_cap_continuity`. Update a row
 /// only with the measured delta.
 const POPKERN_BASELINE: &[(&str, &[(&str, usize)])] = &[
     ("mounting_bracket", &[]),
@@ -294,14 +311,13 @@ const POPKERN_BASELINE: &[(&str, &[(&str, usize)])] = &[
     ("double_boss_plate", &[]),
     ("notched_flange", &[]),
     // PK-575 made the blunt tower's cap natively G2. Its 10
-    // corner-layer seams cross the export at G1, the class
-    // kp_pyramid_apex already carries (PK-556 interchange contract).
+    // corner-layer seams cross the export at G1.
     ("pentagon_tower", &[("G2->G1", 10)]),
-    ("kp_pyramid_apex", &[("G2->G1", 10)]),
+    ("kp_pyramid_apex", &[]),
     ("kp_cube_corner", &[]),
-    // PK-575 raised 3 saddle cap seams to native G2; they cross the
-    // export at G1 (the same corner-layer class).
-    ("kp_notched_saddle", &[("G2->G1", 3)]),
+    // Its 12 cap seams are G1 natively at a gate scaled to their bending
+    // (certified 0.5 to 0.8 against 0.2 to 0.5), so none has G2 to lose.
+    ("kp_notched_saddle", &[]),
     // PK-595: the curvature-weighted fit serves dual-jet corner-cell
     // sectors at certified G2, and every seam crosses the export at G2.
     ("fit_cube_corner", &[]),
@@ -310,40 +326,18 @@ const POPKERN_BASELINE: &[(&str, &[(&str, usize)])] = &[
 
 /// Total recorded drops on the OCC leg (OpenCASCADE reads the export
 /// and writes it back with shape processing off; popkern-io imports
-/// that): the pyramid cap's 10 corner-layer seams, accepted under the
-/// interchange continuity contract (PK-556), plus since PK-575 the
-/// blunt tower's 10 and the saddle's 3 (the same class; the popkern
-/// leg carries identical rows). Retired: PK-552 the 55
-/// foreign-pcurve drops, PK-554 the 4 exported-polyline drops, PK-551
-/// the position-only Gregory fits, PK-555/PK-558 tilted_hole_plate's
-/// drill-exit seam (popkern wrote pcurve control points as 3-D points,
-/// so OpenCASCADE discarded every popkern pcurve and re-projected; the
-/// same-parameter rebuild and the native recompute interpolated across
-/// the rim's parametric C0 knots). Since PK-595 the fit pyramid apex's
-/// 10 corner-layer seams join the same class, as on the popkern leg
-/// (the fit cube corner crosses at G2). Since PK-600 (2026-10-21)
-/// two of the saddle's corner-layer seams also drop on this leg: they
-/// certify G2 natively and on the popkern leg at 4.9e-2 against the
-/// 5e-2 gate, and OpenCASCADE's rewrite of them reads 5.7e-2 and
-/// 6.7e-2 at any refinement budget (1e-3 relative cap changes from the
-/// supernodal factorisation moved them off 4.89e-2 and 4.94e-2 on this
-/// leg). PK-915: OCC writes 12 significant digits, and at that
-/// precision the conditioned corner block puts a certified curvature
-/// jump at the gate within 1.2e-4 of these seams' corner ends
-/// (geometric, pinned by `step_twelve_digit_corner`; see the decision
-/// record's 2026-10-23 addendum). Since solids face out of their
-/// material (2026-11-06) the saddle's corner rounds clear of the gate
-/// at 12 digits and those two seams cross at G2 again, on this leg as
-/// on the 12-digit one: phase luck in the corner control points, as
-/// the addendum records.
-const OCC_BASELINE_DROPS: usize = 33;
+/// that): the 10 corner-layer seams each of the blunt tower and the fit
+/// pyramid apex, as on the popkern leg. OpenCASCADE writes 12
+/// significant digits, so an arc's trim comes back a few ulps from a
+/// quarter turn: a split there must leave no sliver span beside the knot
+/// (PK-1451; it left the seams of five analytic parts unproved).
+const OCC_BASELINE_DROPS: usize = 20;
 
 fn as_drops(row: &[(&str, usize)]) -> Drops {
     row.iter().map(|&(k, n)| (k.to_string(), n)).collect()
 }
 
 #[test]
-#[ignore = "known gap: PK-1451 seam certification stalls near 1.7e-8 under the 1e-8 resolution"]
 fn certified_seam_continuity_survives_the_step_round_trip() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("step_roundtrip_continuity");
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
@@ -403,8 +397,8 @@ fn certified_seam_continuity_survives_the_step_round_trip() {
 ///   (`to_nurbs()`) comes back through popkern's importer within
 ///   1e-12 — the file carries the kernel's exact form, so the native
 ///   certified levels are the file's;
-/// - no seam's certified level drops, except to `Unbounded` (nothing
-///   proved): the interval certifier cannot enclose the exact form's
+/// - no seam's certified level drops, except where nothing is measured
+///   past a gate (not proved, rather than worse): the interval certifier cannot enclose the exact form's
 ///   ε-regularized corner block (weights 1e-14 against ~1; the
 ///   Jacobian enclosure reaches zero) — natively the same seams
 ///   certify through the patch's polynomial boundary surrogate
@@ -446,28 +440,37 @@ fn exact_gregory_export_keeps_cap_continuity() {
                 );
             }
         }
-        let mut unbounded = 0;
+        let mut unproved = 0;
         for edge in body.edges.keys() {
             let Some(key) = edge_key(&body, edge) else {
                 continue;
             };
-            let before = certify(&body, edge, &gates);
+            let before = certify(&body, edge, &gates, EXACT_FORM_BUDGET);
             let matched = imported
                 .iter()
                 .find_map(|b| matched_edge(&key, b, gates.g0_gap).map(|e| (b, e)));
             let Some((ib, ie)) = matched else {
                 panic!("{name}: {edge:?} unmatched after the exact round trip");
             };
-            let after = certify(ib, ie, &gates);
+            let after = certify(ib, ie, &gates, EXACT_FORM_BUDGET);
             if after >= before {
                 continue;
             }
-            assert_eq!(
-                after,
-                Level::Unbounded,
-                "{name}: {edge:?} {before:?}->{after:?}"
-            );
-            unbounded += 1;
+            // Not proved, never proved worse: no point of the seam is
+            // measured past a gate.
+            let (c, g) = certificate(ib, ie, &gates, EXACT_FORM_BUDGET);
+            for (k, gate) in [g.g0_gap, g.g1_normal, g.g2_curvature]
+                .into_iter()
+                .enumerate()
+            {
+                assert_eq!(
+                    c.certified_above(k, gate)
+                        .filter(|_| before as usize > k + 1),
+                    None,
+                    "{name}: {edge:?} {before:?}->{after:?}"
+                );
+            }
+            unproved += 1;
             let seam = seam_gates(&body, edge, &gates);
             let native = sampled_seam(&body, edge);
             let file = sampled_seam(ib, ie);
@@ -483,7 +486,7 @@ fn exact_gregory_export_keeps_cap_continuity() {
                 assert!(g1f <= gates.g1_normal && g2f <= seam.g2_curvature);
             }
         }
-        eprintln!("[pk556] {name} exact: {unbounded} seams uncertifiable on the rational form");
+        eprintln!("[pk556] {name} exact: {unproved} seams not proved on the rational form");
         if let Some(passed) = occ_oracle(&path) {
             eprintln!("[pk556] {name} exact OCC oracle passed={passed}");
             assert!(passed, "{name}: OCC oracle rejects the exact export");

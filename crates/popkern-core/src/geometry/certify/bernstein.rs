@@ -191,14 +191,49 @@ pub fn de_casteljau_point<const D: usize>(net: &[Coef<D>], t: Interval) -> Coef<
 }
 
 /// [`de_casteljau_point`] reusing `work`.
+///
+/// The value at the middle of `t`, plus the slope over all of `t` times
+/// the way from there (the mean value theorem). Blending `(1 − t)·a + t·b`
+/// with `t` an interval forgets that the two weights sum to one, and
+/// widens the answer by the size of the coefficients however little they
+/// differ: a height of 1.8 m that does not change came out 2.9e-8 m wide
+/// over a parameter known to 1.6e-12 (PK-1451). Here the width follows
+/// the slope.
 fn de_casteljau_point_with<const D: usize>(
     net: &[Coef<D>],
     t: Interval,
     work: &mut Vec<Coef<D>>,
 ) -> Coef<D> {
-    let one_minus = Interval::point(1.0) - t;
+    let middle = Interval::point(t.mid());
     work.clear();
     work.extend_from_slice(net);
+    let mut value = collapse(work, middle);
+    if net.len() == 1 || t.width() == 0.0 {
+        return value;
+    }
+    let step = |w: &[Coef<D>]| -> Coef<D> { std::array::from_fn(|k| w[1][k] - w[0][k]) };
+    let slope = if t.lo() >= 0.0 && t.hi() <= 1.0 {
+        // Within the net the slope is a blend of the steps, so their hull
+        // holds it; `t` is short enough here that a closer one gains
+        // nothing.
+        let mut steps = net.windows(2).map(step);
+        let first = steps.next().unwrap_or([Interval::ZERO; D]);
+        steps.fold(first, |hull, s| std::array::from_fn(|k| hull[k].hull(s[k])))
+    } else {
+        work.clear();
+        work.extend(net.windows(2).map(step));
+        collapse(work, t)
+    };
+    let away = (t - middle).scale((net.len() - 1) as f64);
+    for (value, slope) in value.iter_mut().zip(slope) {
+        *value = *value + slope * away;
+    }
+    value
+}
+
+/// De Casteljau's triangle over `work` at `t`, down to its one value.
+fn collapse<const D: usize>(work: &mut [Coef<D>], t: Interval) -> Coef<D> {
+    let one_minus = Interval::point(1.0) - t;
     let n = work.len();
     for level in 1..n {
         for i in 0..n - level {
@@ -209,16 +244,16 @@ fn de_casteljau_point_with<const D: usize>(
 }
 
 /// Local-parameter width below which a box is enclosed by one
-/// interval de Casteljau evaluation instead of a restricted net: the
-/// interval extension already encloses the range, tightly for such a
-/// box, and re-parameterizing a near-point box is ill-conditioned.
+/// interval evaluation instead of a restricted net: its value and slope
+/// enclose the range tightly for such a box, and re-parameterizing a
+/// near-point box is ill-conditioned.
 pub(super) const POINT_BOX_WIDTH: f64 = 1e-9;
 
 /// Enclosure net of the polynomial over the local interval
 /// `[alpha, beta]` (endpoints given as enclosures), whose hull
 /// encloses its range there.
 ///
-/// - A near-point box returns the single interval de Casteljau value
+/// - A near-point box returns the single interval value
 ///   over `alpha ∪ beta`.
 /// - Otherwise the net is split at one end and re-split at the other
 ///   end's ratio, choosing the order whose ratio denominator

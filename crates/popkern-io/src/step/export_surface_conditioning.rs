@@ -17,9 +17,9 @@
 //! non-rational bi-quintic interpolation of the patch over the SAME
 //! `(u, v)` chart, so every pcurve the exporter writes stays valid.
 //! The fit is measured, not assumed, on a doubling grid:
-//! - position: the worst deviation at every cell midpoint must be
-//!   within the export's conditioning tolerance (a tenth of the
-//!   representation's length uncertainty);
+//! - position: the worst deviation at every cell midpoint aims at a
+//!   tenth of the representation's length uncertainty and must be
+//!   within the uncertainty itself;
 //! - curvature (PK-551): the 3D normal curvatures along and across
 //!   each boundary, sampled densely and clustered toward the corners,
 //!   must match the patch within [`CURVATURE_FIDELITY`] of its
@@ -35,8 +35,10 @@
 //! keeps its most faithful fit up to 65 x 65: the pyramid and saddle
 //! caps' ε-regularized corner cells (a near-base-point 2x2 weight block
 //! of 1e-14 at one corner) pollute interpolation near that corner, and
-//! no tensor grid resolves them at a writable size (PK-556). One whose
-//! fits never reach the position bar keeps the exact form.
+//! no tensor grid resolves them at a writable size (PK-556). Only
+//! where no such fit lies within the uncertainty (a cap hundreds of
+//! millimetres across, at 1e-8 m) is a 129 x 129 one tried, and the
+//! exact form is what is left when that misses too.
 //! Well-conditioned patches never enter this path.
 
 use popkern_core::geometry::surface::SurfaceEval;
@@ -52,6 +54,13 @@ const MIN_INTERCHANGE_WEIGHT_RATIO: f64 = 1.0e-8;
 /// cap's corner layer to 2.4e-2 but wrote 9 MB per cap and slowed
 /// OpenCASCADE's self-interference check more than fourfold.
 const GRID_COUNTS: [usize; 3] = [17, 33, 65];
+
+/// The grid tried when none of [`GRID_COUNTS`] is within the
+/// uncertainty.
+const LAST_GRID_COUNT: usize = 129;
+
+/// The part of the length uncertainty a fit aims for.
+const POSITION_AIM: f64 = 0.1;
 
 /// Degree of the conditioned fit in both directions.
 const FIT_DEGREE: usize = 5;
@@ -71,9 +80,12 @@ const CORNER_SAMPLES: usize = 40;
 /// The B-spline to write for a Gregory `surface`: its exact rational
 /// conversion, or — when that conversion's weights are too spread for
 /// consumers — the first fit on the doubling grid whose measured
-/// midpoint deviation is within `tolerance` and whose boundary
+/// midpoint deviation aims within `uncertainty` and whose boundary
 /// curvature matches the patch (see the module docs).
-pub(super) fn conditioned_gregory_nurbs(surface: &SurfaceGeometry, tolerance: f64) -> NurbsSurface {
+pub(super) fn conditioned_gregory_nurbs(
+    surface: &SurfaceGeometry,
+    uncertainty: f64,
+) -> NurbsSurface {
     let exact = surface.to_nurbs();
     let (min_w, max_w) = exact
         .weights
@@ -88,45 +100,55 @@ pub(super) fn conditioned_gregory_nurbs(surface: &SurfaceGeometry, tolerance: f6
     if !(u0.is_finite() && u1.is_finite() && v0.is_finite() && v1.is_finite()) {
         return exact;
     }
-    conditioned_fit(surface, (u0, u1), (v0, v1), tolerance).unwrap_or(exact)
+    conditioned_fit(surface, (u0, u1), (v0, v1), uncertainty).unwrap_or(exact)
 }
 
 /// The conditioned non-rational fit of `surface` over its chart
 /// `[u0, u1] x [v0, v1]`: the first clustered grid meeting both the
-/// position and the curvature bar, else the most curvature-faithful
-/// position-valid fit, else `None`.
+/// position aim and the curvature bar; else the most curvature-faithful
+/// fit at the aim, or failing that within `uncertainty`; else the last
+/// grid's if that is within it; else `None`.
 fn conditioned_fit(
     surface: &SurfaceGeometry,
     (u0, u1): (f64, f64),
     (v0, v1): (f64, f64),
-    tolerance: f64,
+    uncertainty: f64,
 ) -> Option<NurbsSurface> {
     let boundary = boundary_samples(surface, (u0, u1), (v0, v1));
     let curvature_tolerance = CURVATURE_FIDELITY * boundary.curvature_scale;
-    let mut best: Option<(NurbsSurface, f64)> = None;
-    for &count in &GRID_COUNTS {
+    let measured = |count: usize| {
         let (us, vs) = (clustered(u0, u1, count), clustered(v0, v1, count));
         let grid: Vec<Vec<Point3>> = vs
             .iter()
             .map(|&v| us.iter().map(|&u| surface.point_at(u, v)).collect())
             .collect();
-        let Ok(fit) = popkern_core::geometry::fitting::interpolate_surface_grid(
+        let fit = popkern_core::geometry::fitting::interpolate_surface_grid(
             &grid, &us, &vs, FIT_DEGREE, FIT_DEGREE,
-        ) else {
+        )
+        .ok()?;
+        let deviation = midpoint_deviation(&fit, surface, &us, &vs);
+        (deviation <= uncertainty).then_some((fit, deviation))
+    };
+    // The best so far: whether it misses the position aim, then its
+    // curvature error.
+    let mut best: Option<(NurbsSurface, (bool, f64))> = None;
+    for &count in &GRID_COUNTS {
+        let Some((fit, deviation)) = measured(count) else {
             continue;
         };
-        if midpoint_deviation(&fit, surface, &us, &vs) > tolerance {
-            continue;
-        }
-        let curvature_error = boundary.curvature_error(&fit);
-        if curvature_error <= curvature_tolerance {
+        let rank = (
+            deviation > POSITION_AIM * uncertainty,
+            boundary.curvature_error(&fit),
+        );
+        if !rank.0 && rank.1 <= curvature_tolerance {
             return Some(fit);
         }
-        if best.as_ref().is_none_or(|(_, e)| curvature_error < *e) {
-            best = Some((fit, curvature_error));
+        if best.as_ref().is_none_or(|(_, held)| rank < *held) {
+            best = Some((fit, rank));
         }
     }
     best.map(|(fit, _)| fit)
+        .or_else(|| measured(LAST_GRID_COUNT).map(|(fit, _)| fit))
 }
 
 /// `count` Chebyshev-Lobatto nodes on `[a, b]` (endpoints included).

@@ -155,8 +155,10 @@ pub struct SeamCertificate {
     pub g2_upper: f64,
     /// Certified lower bounds of the sup of (gap, sine, curvature):
     /// values attained at some interval midpoint. A lower bound above
-    /// a gate is a certified failure.
-    pub lower: [f64; 3],
+    /// a gate is a certified failure ([`Self::certified_above`]).
+    /// `None` when no point of the seam was measured, which says
+    /// nothing about how small the values are.
+    pub lower: Option<[f64; 3]>,
     /// Lower bound of each side's `|S_u × S_v|` along the seam.
     pub jacobian_lower: [f64; 2],
     /// Seam fractions of the intervals attaining `g0`, `g1`, `g2`.
@@ -184,7 +186,7 @@ impl SeamCertificate {
             g1_upper: f64::INFINITY,
             g2_upper: f64::INFINITY,
             jacobian_lower: [0.0, 0.0],
-            lower: [0.0; 3],
+            lower: None,
             worst_at: [(0.0, 1.0); 3],
             correspondence: SeamCorrespondence::Fraction,
             intervals: 0,
@@ -194,6 +196,14 @@ impl SeamCertificate {
                 at: (0.0, 1.0),
             },
         }
+    }
+
+    /// The value of quantity `k` (0 gap, 1 sine, 2 curvature) attained
+    /// on the seam, when it is above `gate`: a certified failure.
+    pub fn certified_above(&self, k: usize, gate: f64) -> Option<f64> {
+        self.lower
+            .and_then(|l| l.get(k).copied())
+            .filter(|&l| l > gate)
     }
 
     /// True only for a full certification.
@@ -284,8 +294,10 @@ pub fn certify_seam(
     // (a certified gap witness under a tenth of the tolerance): finish
     // in fraction mode. A genuine mismatch (a phase shift, a
     // rational-arc parameter) has witnesses above tolerance.
-    let witnesses_coincide =
-        probe_ran_out && fraction.lower[0] <= 0.1 * options.correspondence_tolerance;
+    let witnesses_coincide = probe_ran_out
+        && fraction
+            .lower
+            .is_some_and(|l| l[0] <= 0.1 * options.correspondence_tolerance);
     if !failed_correspondence && (!loose_gap || witnesses_coincide) {
         return if probe_ran_out && options.budget > fraction_options.budget {
             certify_with(a, &mut SideB::Fraction(b), options, Some(&mut memo))

@@ -90,7 +90,7 @@ fn sampled_seam_evidence_reaches_the_certified_lower_bound() {
         let worst_lower = evidence
             .seams
             .iter()
-            .filter_map(|s| s.certificate.as_ref().map(|c| c.lower[2]))
+            .filter_map(|s| s.certificate.as_ref()?.lower.map(|l| l[2]))
             .fold(0.0, f64::max);
         eprintln!(
             "{name}: achieved {:?}, worst sampled g2 {:.3e}, worst certified lower {worst_lower:.3e}, unmeasured {}",
@@ -102,13 +102,11 @@ fn sampled_seam_evidence_reaches_the_certified_lower_bound() {
                 "{name}: seam {:?} skipped curvature samples",
                 seam.edge
             );
-            let Some(cert) = seam.certificate.as_ref() else {
+            // Below 1e-3, under any gate, sampling noise dominates.
+            let certified = seam.certificate.as_ref();
+            let Some(lower) = certified.and_then(|c| c.certified_above(2, 1e-3)) else {
                 continue;
             };
-            let lower = cert.lower[2];
-            if lower < 1e-3 {
-                continue; // below any gate: sampling noise dominates
-            }
             let ratio = seam.worst_g2_residual / lower;
             worst_ratio = worst_ratio.min(ratio);
             assert!(

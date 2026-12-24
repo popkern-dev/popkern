@@ -134,7 +134,7 @@ pub fn export_step_with_report(
     let report = super::export_tolerance::declared_uncertainty(doc);
     let mut ctx = ExportContext::new();
     ctx.declared_uncertainty = report.declared_uncertainty;
-    ctx.surface_conditioning_tolerance = 0.1 * doc.units.context.uncertainty;
+    ctx.surface_uncertainty = doc.units.context.uncertainty;
     ctx.gregory_form = options.gregory_form;
 
     // Stage 1–2: Export geometry and topology from each BRep solid
@@ -197,10 +197,9 @@ pub(crate) struct ExportContext {
     /// Cached ID of the shared 2-D parametric representation context.
     pub(crate) param_repr_context_id: Option<EntityId>,
     /// Accuracy a written surface must keep when its exact form is
-    /// replaced by a better-conditioned one (a tenth of the
-    /// representation's length uncertainty; see
-    /// `export_surface_conditioning`).
-    pub(crate) surface_conditioning_tolerance: f64,
+    /// replaced by a better-conditioned one: the representation's length
+    /// uncertainty (see `export_surface_conditioning`).
+    pub(crate) surface_uncertainty: f64,
     /// How Gregory patches are written (from [`StepExportOptions`]).
     pub(crate) gregory_form: GregoryExportForm,
     /// The length uncertainty the representation context declares
@@ -250,8 +249,7 @@ impl ExportContext {
             point_2d_cache: HashMap::default(),
             direction_cache: HashMap::default(),
             param_repr_context_id: None,
-            surface_conditioning_tolerance: 0.1
-                * super::document::RepresentationContext::default().uncertainty,
+            surface_uncertainty: super::document::RepresentationContext::default().uncertainty,
             gregory_form: GregoryExportForm::Conditioned,
             declared_uncertainty: super::document::RepresentationContext::default().uncertainty,
             reverse_face_uses: false,

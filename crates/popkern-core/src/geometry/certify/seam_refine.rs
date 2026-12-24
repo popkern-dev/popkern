@@ -71,7 +71,8 @@ pub(super) fn certify_with(
         options.targets.normal_sine,
         options.targets.curvature,
     ];
-    let mut lower = [0.0_f64; 3];
+    let mut lower: Option<[f64; 3]> = None;
+    let above = |lower: Option<[f64; 3]>, k: usize, gate: f64| lower.is_some_and(|l| l[k] > gate);
     let mut pending: Vec<((f64, f64), IntervalBounds, f64, u8)> = Vec::new();
     let mut settled: Vec<((f64, f64), IntervalBounds)> = Vec::new();
     let mut failure: Option<(InconclusiveReason, (f64, f64))> = None;
@@ -91,7 +92,7 @@ pub(super) fn certify_with(
         while let Some(((lo, hi), parent_over, parent_stall)) = to_evaluate.pop() {
             // A certified fraction mismatch settles the mode: stop and
             // let the caller switch to projected correspondence.
-            if fraction_mode && lower[0] > options.correspondence_tolerance {
+            if fraction_mode && above(lower, 0, options.correspondence_tolerance) {
                 break;
             }
             evaluated += 1;
@@ -108,9 +109,12 @@ pub(super) fn certify_with(
             };
             match result {
                 Ok(bounds) => {
-                    for (held, witness) in lower.iter_mut().zip(bounds.lower) {
-                        *held = held.max(witness);
-                    }
+                    lower = match (lower, bounds.lower) {
+                        (Some(held), Some(found)) => {
+                            Some(std::array::from_fn(|k| held[k].max(found[k])))
+                        }
+                        (held, found) => held.or(found),
+                    };
                     pending.push(((lo, hi), bounds, parent_over, parent_stall));
                 }
                 Err(reason) => {
@@ -124,11 +128,12 @@ pub(super) fn certify_with(
                         to_evaluate.extend(split((lo, hi)).map(|c| (c, f64::INFINITY, 0)));
                         continue;
                     }
-                    let reason = match reason {
-                        InconclusiveReason::Resolution if hi - lo > options.min_width => {
-                            InconclusiveReason::Budget
-                        }
-                        other => other,
+                    // Still wide enough to split: what failed here is the
+                    // budget, whatever the enclosure tripped over.
+                    let reason = if hi - lo > floor {
+                        InconclusiveReason::Budget
+                    } else {
+                        reason
                     };
                     record(reason, (lo, hi));
                     uncertified += hi - lo;
@@ -149,19 +154,21 @@ pub(super) fn certify_with(
                 }
             }
         }
-        if structural_stop || (fraction_mode && lower[0] > options.correspondence_tolerance) {
+        if structural_stop || (fraction_mode && above(lower, 0, options.correspondence_tolerance)) {
             break;
         }
+        // With no point measured the target is the absolute one.
+        let witness = lower.unwrap_or_default();
         let overshoot = |bounds: &IntervalBounds| -> f64 {
             (0..3)
                 .map(|k| {
                     if let Some(gates) = options.decision_gates
-                        && (lower[k] > gates[k] || bounds.upper[k] <= gates[k])
+                        && (above(lower, k, gates[k]) || bounds.upper[k] <= gates[k])
                     {
                         return -1.0; // decided: certified fail or pass
                     }
-                    let tol = targets[k] + options.targets.relative * lower[k];
-                    (bounds.upper[k] - lower[k] - tol) / tol
+                    let tol = targets[k] + options.targets.relative * witness[k];
+                    (bounds.upper[k] - witness[k] - tol) / tol
                 })
                 .fold(f64::NEG_INFINITY, f64::max)
         };
@@ -226,7 +233,7 @@ pub(super) fn certify_with(
     }
     // Correspondence fails only when a gap above tolerance is
     // certified; a loose upper bound is a budget matter.
-    if out.lower[0] > options.correspondence_tolerance {
+    if above(out.lower, 0, options.correspondence_tolerance) {
         record(InconclusiveReason::Correspondence, out.worst_at[0]);
     } else if out.g0_upper > options.correspondence_tolerance {
         record(InconclusiveReason::Budget, out.worst_at[0]);

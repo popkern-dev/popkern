@@ -77,7 +77,7 @@ fn decisions(c: &SeamCertificate, gates: [f64; 3]) -> [Option<bool>; 3] {
     std::array::from_fn(|k| {
         if upper[k] <= gates[k] {
             Some(true)
-        } else if c.lower[k] > gates[k] {
+        } else if c.certified_above(k, gates[k]).is_some() {
             Some(false)
         } else {
             None

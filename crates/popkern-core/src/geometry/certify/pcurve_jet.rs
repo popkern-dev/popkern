@@ -205,6 +205,18 @@ impl PcurveJetSource {
         }
     }
 
+    /// The parameters span `span` stands for: its knots, open at the
+    /// pcurve's own ends, past which the first and last spans extend.
+    /// `None` for the kinds with one smooth branch, which stand for all.
+    pub fn span_range(&self, span: Option<usize>) -> Option<(Option<f64>, Option<f64>)> {
+        let (Kind::Nurbs { degree, knots, .. }, Some(span)) = (&self.kind, span) else {
+            return None;
+        };
+        let (lo, hi) = (knots[*degree], knots[knots.len() - degree - 1]);
+        let inside = |k: f64| (k > lo && k < hi).then_some(k);
+        Some((inside(knots[span]), inside(knots[span + 1])))
+    }
+
     /// Jet over `t` of one NURBS span's (extended) polynomial, or of
     /// the analytic pcurve.
     pub fn jet_in(&self, t: Interval, span: Option<usize>) -> Result<PcurveJet, CertifyDecline> {

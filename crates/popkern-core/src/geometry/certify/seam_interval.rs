@@ -31,12 +31,17 @@ pub(super) enum SideB<'x> {
 /// falling back to the hulled natural enclosure.
 const MAX_BRANCH_PAIRS: usize = 16;
 
+/// The width of the part a span stands for where it is met only at its
+/// knot, in seam fractions: the rounding of the knot's place.
+const KNOT_WIDTH: f64 = 16.0 * f64::EPSILON;
+
 /// Bounds of one interval for (gap, sine, curvature): upper bounds
-/// over the interval and certified lower witnesses at its midpoint.
+/// over the interval, and certified lower witnesses at its midpoint,
+/// `None` where no point of side b was certified to correspond to it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct IntervalBounds {
     pub(super) upper: [f64; 3],
-    pub(super) lower: [f64; 3],
+    pub(super) lower: Option<[f64; 3]>,
     pub(super) jacobian: [f64; 2],
 }
 
@@ -52,31 +57,56 @@ pub(super) fn interval_bounds(
     // The true midpoint state (hulled at a knot) supplies the witness
     // and the hemisphere of side b's normal.
     let (a_m, _) = a.state(point).map_err(side(0))?;
-    // Each piece: (midpoint quantities, interval quantities, whether
-    // only the natural enclosure is sound).
-    let mut pieces: Vec<(SeamQuantities, SeamQuantities, bool)> = Vec::new();
+    // Each piece: (midpoint quantities, interval quantities, the way
+    // from the midpoint over the interval). Without a way only the
+    // natural enclosure is sound.
+    let mut pieces: Vec<(SeamQuantities, SeamQuantities, Option<Interval>)> = Vec::new();
+    let middle = |part: Interval| Interval::point(part.mid());
+    // Over a part as short as its rounding (a span met only at its knot)
+    // the state is the middle's too.
+    let at_once = |part: Interval| part.width() <= KNOT_WIDTH;
     // Certified true values at the midpoint: the witness is the least
-    // of them (none certified: no witness, lower bound 0).
+    // of them (none certified: the interval measures no point).
     let witness_quantities: Vec<SeamQuantities> = match b {
         SideB::Fraction(src) => {
             let (b_m, _) = src.state(point).map_err(side(1))?;
             let flip = seam_quantities(&a_m, &b_m, false).normal_dot.mid() < 0.0;
-            let branches_a = a.state_branches(whole).map_err(side(0))?;
-            let branches_b = src.state_branches(whole).map_err(side(1))?;
+            let branches_a = a.state_pieces(whole).map_err(side(0))?;
+            let branches_b = src.state_pieces(whole).map_err(side(1))?;
             if branches_a.len() * branches_b.len() > MAX_BRANCH_PAIRS {
                 let (a_t, _) = a.state(whole).map_err(side(0))?;
                 let (b_t, _) = src.state(whole).map_err(side(1))?;
                 let q_m = seam_quantities(&a_m, &b_m, flip);
-                pieces.push((q_m, seam_quantities(&a_t, &b_t, flip), true));
+                pieces.push((q_m, seam_quantities(&a_t, &b_t, flip), None));
             } else {
-                for (key_a, a_t) in &branches_a {
-                    let a_mk = a.state_in(point, *key_a).map_err(side(0))?;
-                    for (key_b, b_t) in &branches_b {
-                        let b_mk = src.state_in(point, *key_b).map_err(side(1))?;
+                for (key_a, part_a, a_t) in &branches_a {
+                    for (key_b, part_b, b_t) in &branches_b {
+                        let Some(part) = part_a.intersect(*part_b) else {
+                            continue;
+                        };
+                        let m = middle(part);
+                        let a_t = if part == *part_a {
+                            *a_t
+                        } else {
+                            a.state_in(part, *key_a).map_err(side(0))?
+                        };
+                        let b_t = if part == *part_b {
+                            *b_t
+                        } else {
+                            src.state_in(part, *key_b).map_err(side(1))?
+                        };
+                        let (a_mk, b_mk) = if at_once(part) {
+                            (a_t, b_t)
+                        } else {
+                            (
+                                a.state_in(m, *key_a).map_err(side(0))?,
+                                src.state_in(m, *key_b).map_err(side(1))?,
+                            )
+                        };
                         pieces.push((
                             seam_quantities(&a_mk, &b_mk, flip),
-                            seam_quantities(a_t, b_t, flip),
-                            false,
+                            seam_quantities(&a_t, &b_t, flip),
+                            Some(part - m),
                         ));
                     }
                 }
@@ -88,17 +118,22 @@ pub(super) fn interval_bounds(
                 ProjectionFailure::Side(e) => InconclusiveReason::Side(1, e),
                 ProjectionFailure::NotContracting => InconclusiveReason::Correspondence,
             };
-            let branches_a = a.state_branches(whole).map_err(side(0))?;
+            let branches_a = a.state_pieces(whole).map_err(side(0))?;
             let mut witnesses = Vec::new();
             let mut flip = None;
-            for (key_a, a_t) in &branches_a {
-                let a_mk = a.state_in(point, *key_a).map_err(side(0))?;
+            for (key_a, part, a_t) in &branches_a {
+                let m = middle(*part);
+                let a_mk = if at_once(*part) {
+                    *a_t
+                } else {
+                    a.state_in(m, *key_a).map_err(side(0))?
+                };
                 let states = match &mut *b {
                     SideB::Shifted { side, phase, dir } => side
-                        .shifted_states(whole, m, *phase, *dir)
+                        .shifted_states(*part, m.mid(), *phase, *dir)
                         .map_err(failure)?,
                     SideB::Projected(projected) => projected
-                        .states_along(a_t, whole, &a_mk, m)
+                        .states_along(a_t, *part, &a_mk, m.mid())
                         .map_err(failure)?,
                     SideB::Fraction(_) => return Err(InconclusiveReason::Correspondence),
                 };
@@ -109,12 +144,13 @@ pub(super) fn interval_bounds(
                     pieces.push((
                         seam_quantities(&a_mk, b_m, flip),
                         seam_quantities(a_t, b_t, flip),
-                        false,
+                        Some(*part - m),
                     ));
                 }
+                let (a_true, _) = a.state(m).map_err(side(0))?;
                 for truth in &states.witnesses {
                     let flip = flip.unwrap_or(false);
-                    witnesses.push(seam_quantities(&a_m, truth, flip));
+                    witnesses.push(seam_quantities(&a_true, truth, flip));
                 }
             }
             witnesses
@@ -134,22 +170,16 @@ pub(super) fn interval_bounds(
     {
         return Err(InconclusiveReason::Jacobian);
     }
-    let offset = whole - point;
-    let enclose = |at_m: Series, over: Series, natural_only: bool| -> Interval {
-        if natural_only {
-            over.c[0]
-        } else {
-            at_m.enclose_over(&over, offset)
-        }
+    let enclose = |at_m: Series, over: Series, way: Option<Interval>| -> Interval {
+        way.map_or(over.c[0], |way| at_m.enclose_over(&over, way))
     };
     let max = |v: [f64; 3]| v.iter().copied().fold(0.0_f64, f64::max);
     // Upper bound: the worst branch piece; witness: the true midpoint.
     let bound = |pick: fn(&SeamQuantities) -> [Series; 3], euclidean: bool| {
         let mut upper = 0.0_f64;
-        for (q_m, q_t, natural_only) in &pieces {
+        for (q_m, q_t, way) in &pieces {
             let (at_m, over) = (pick(q_m), pick(q_t));
-            let parts: [Interval; 3] =
-                std::array::from_fn(|k| enclose(at_m[k], over[k], *natural_only));
+            let parts: [Interval; 3] = std::array::from_fn(|k| enclose(at_m[k], over[k], *way));
             upper = upper.max(if euclidean {
                 IntervalVec3::from_array(parts).norm_upper()
             } else {
@@ -168,7 +198,7 @@ pub(super) fn interval_bounds(
                 }
             })
             .fold(f64::INFINITY, f64::min);
-        (upper, if lower.is_finite() { lower } else { 0.0 })
+        (upper, lower)
     };
     let (gap, sine, curvature) = (
         bound(|q| q.gap, true),
@@ -181,7 +211,7 @@ pub(super) fn interval_bounds(
     }
     Ok(IntervalBounds {
         upper,
-        lower: [gap.1, sine.1, curvature.1],
+        lower: (!witness_quantities.is_empty()).then_some([gap.1, sine.1, curvature.1]),
         jacobian,
     })
 }

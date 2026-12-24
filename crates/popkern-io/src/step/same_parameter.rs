@@ -23,6 +23,7 @@ use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 use popkern_core::geometry::fitting::interpolate_curve;
 use popkern_core::geometry::pcurve::{Pcurve, PcurveGeometry};
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceOnFace};
+use popkern_core::tolerance::Tolerance;
 
 use crate::step::diagnostics::{DiagnosticLog, Phase};
 
@@ -41,13 +42,16 @@ const GOLDEN_STEPS: usize = 64;
 /// Initial and maximum edge spans of the rebuilt pcurve.
 const INITIAL_SPANS: usize = 16;
 const MAX_SPANS: usize = 256;
-/// Degree of the rebuilt pcurve.
-const FIT_DEGREE: usize = 3;
+/// Degree of the rebuilt pcurve. A cubic of `MAX_SPANS` spans round a
+/// circle strays from it by 1e-9 of its radius, past the resolution on
+/// a part metres across; a quintic by 1e-14.
+const FIT_DEGREE: usize = 5;
 /// uv gap allowed where two rebuilt pieces meet: both interpolate the
 /// same breakpoint node, so they share it to round-off.
 const JOIN_TOLERANCE: f64 = 1e-9;
-/// Fraction of the tolerance the rebuilt pcurve aims for, leaving
-/// the rest of the tolerance to the file's own geometric gap.
+/// Fraction of the linear resolution the rebuilt pcurve aims for,
+/// whatever tolerance its source is accepted at: a source that strays
+/// is no reason to stray further.
 const FIT_TARGET_FRACTION: f64 = 0.1;
 
 /// A rebuilt pcurve and its largest distance from the edge curve at the
@@ -83,6 +87,7 @@ pub(crate) fn same_parameter_repair(
     }
     bounds.extend(interior);
     bounds.push(e1);
+    let target = FIT_TARGET_FRACTION * tolerance.min(Tolerance::default().linear());
     let mut spans = INITIAL_SPANS;
     let mut best: Option<SameParameterRepair> = None;
     loop {
@@ -96,8 +101,7 @@ pub(crate) fn same_parameter_repair(
         let converging = best
             .as_ref()
             .is_none_or(|b| repair.max_gap < 0.5 * b.max_gap);
-        let done =
-            repair.max_gap <= FIT_TARGET_FRACTION * tolerance || spans >= MAX_SPANS || !converging;
+        let done = repair.max_gap <= target || spans >= MAX_SPANS || !converging;
         if best.as_ref().is_none_or(|b| repair.max_gap < b.max_gap) {
             best = Some(repair);
         }

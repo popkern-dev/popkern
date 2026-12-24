@@ -126,11 +126,12 @@ fn assert_claims_are_certified(result: &popkern_blend::BlendResult) {
                 continue;
             }
             let cert = certify_edge_seam(brep, edge, &options);
-            sines.push((edge, cert.g1_upper, cert.lower[1], cert.bounds_cover_seam()));
+            let fails = cert.certified_above(1, 5.0e-2);
+            sines.push((edge, cert.g1_upper, fails, cert.bounds_cover_seam()));
         }
         match patch.achieved_continuity {
             popkern_blend::ContinuityLevel::G0 => assert!(
-                sines.iter().any(|&(_, _, lower, _)| lower > 5.0e-2),
+                sines.iter().any(|&(_, _, fails, _)| fails.is_some()),
                 "a G0 claim needs a certified G1 failure: {sines:?}"
             ),
             _ => assert!(
