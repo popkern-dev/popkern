@@ -98,6 +98,7 @@ if (envelope.outcome === "served") {
 console.log(
   JSON.stringify({
     protocol_version: pkg.protocol_version(),
+    bit_table: pkg.bit_table(),
     clock_available: clock,
     outcome: envelope.outcome,
     kind: envelope.kind ?? null,

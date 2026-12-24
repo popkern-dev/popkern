@@ -152,7 +152,7 @@ fn a_box_ending_within_rounding_of_an_activated_corner_encloses_like_one_on_it()
     // corner pieces never certified. Box ends that near a knot snap to
     // it.
     use popkern_core::geometry::SurfaceEval;
-    use popkern_core::geometry::certify::{Iv, IvVec3, SurfaceJetSource};
+    use popkern_core::geometry::certify::{Interval, IntervalVec3, SurfaceJetSource};
     let part = build_pentagon_tower().expect("pentagon tower");
     let mut caps = 0;
     for (_, face) in part.brep().faces.iter() {
@@ -163,12 +163,12 @@ fn a_box_ending_within_rounding_of_an_activated_corner_encloses_like_one_on_it()
             continue;
         }
         let mut source = SurfaceJetSource::new(surface).expect("jet source");
-        let corner = IvVec3::from_point(surface.point_at(1.0, 1.0));
+        let corner = IntervalVec3::from_point(surface.point_at(1.0, 1.0));
         let mut spread = |hi: f64| {
             let hull = source
-                .position_hull(Iv::new(0.97, hi), Iv::new(0.97, 1.0))
+                .position_hull(Interval::spanning(0.97, hi), Interval::spanning(0.97, 1.0))
                 .expect("hull");
-            (hull - corner).norm().hi
+            (hull - corner).norm().hi()
         };
         let (on, near) = (spread(1.0), spread(1.0 - 1.06e-13));
         assert!(

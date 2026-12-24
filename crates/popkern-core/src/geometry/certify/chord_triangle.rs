@@ -12,13 +12,13 @@
 //! target.
 
 use super::super::CertifyDecline;
-use super::super::interval::Iv;
 use super::super::surface_jet::SurfaceJetSource;
 use super::chord_affine::Affine;
 use super::chord_bend::Bend;
 use super::chord_waldron::waldron;
 use super::{ROUNDING, magnitude, point_to_box};
 use crate::geometry::Point3;
+use popkern_math::interval::Interval;
 
 /// Bisection depth of a triangle (4^depth sub-triangles at most).
 const TRIANGLE_DEPTH: usize = 3;
@@ -124,7 +124,7 @@ pub fn bent_triangle_chord_bound(
         bend = bend.clipped_to(&controls, domain);
     }
     let (bu, bv) = bend.map_box(&w);
-    let crosses = |lines: &[f64], x: Iv| lines.iter().any(|&k| x.lo < k && k < x.hi);
+    let crosses = |lines: &[f64], x: Interval| lines.iter().any(|&k| x.lo() < k && k < x.hi());
     if cut(vec![w], breaks).len() != 1 || crosses(&breaks.u, bu) || crosses(&breaks.v, bv) {
         return Ok(None);
     }
@@ -272,18 +272,22 @@ fn wrap_shift(t: &[Uv], breaks: &C0Breaks, source: &SurfaceJetSource) -> Uv {
 /// The surface parameters a piece's points pair with, as a box in the
 /// spline's chart: the hull of `t` (affine correspondence) or of `φ(t)`
 /// (bent), shifted into a periodic domain.
-fn chart_box(source: &SurfaceJetSource, ctx: &Ctx<'_>, t: &[Uv]) -> (Iv, Iv) {
+fn chart_box(source: &SurfaceJetSource, ctx: &Ctx<'_>, t: &[Uv]) -> (Interval, Interval) {
     shifted_chart_box(source, ctx, t).0
 }
 
 /// [`chart_box`] and the shift it applied.
-fn shifted_chart_box(source: &SurfaceJetSource, ctx: &Ctx<'_>, t: &[Uv]) -> ((Iv, Iv), Uv) {
+fn shifted_chart_box(
+    source: &SurfaceJetSource,
+    ctx: &Ctx<'_>,
+    t: &[Uv],
+) -> ((Interval, Interval), Uv) {
     let (u, v) = match ctx.bend {
         Some(bend) => bend.map_box(t),
         None => {
             let span = |k: usize| {
                 let xs = t.iter().map(|q| coord(*q, k));
-                Iv::new(
+                Interval::spanning(
                     xs.clone().fold(f64::INFINITY, f64::min),
                     xs.fold(f64::NEG_INFINITY, f64::max),
                 )
@@ -291,12 +295,18 @@ fn shifted_chart_box(source: &SurfaceJetSource, ctx: &Ctx<'_>, t: &[Uv]) -> ((Iv
             (span(0), span(1))
         }
     };
-    let shift = wrap_shift(&[(u.lo, v.lo), (u.hi, v.hi)], ctx.breaks, source);
+    let shift = wrap_shift(&[(u.lo(), v.lo()), (u.hi(), v.hi())], ctx.breaks, source);
     let (lo, hi) = (
-        (u.lo + shift.0, v.lo + shift.1),
-        (u.hi + shift.0, v.hi + shift.1),
+        (u.lo() + shift.0, v.lo() + shift.1),
+        (u.hi() + shift.0, v.hi() + shift.1),
     );
-    ((Iv::new(lo.0, hi.0), Iv::new(lo.1, hi.1)), shift)
+    (
+        (
+            Interval::spanning(lo.0, hi.0),
+            Interval::spanning(lo.1, hi.1),
+        ),
+        shift,
+    )
 }
 
 /// `|L(q) − S(φ(q))|` (`φ` the identity unbent), bounded above;
@@ -407,7 +417,7 @@ fn own_bound(
     // Second partials of S (unbent), or of S∘φ by the chain rule.
     let [a, b, c] = match ctx.bend {
         Some(bend) => bend.second_partials(&t, &jet),
-        None => [(2, 0), (1, 1), (0, 2)].map(|(i, j)| jet.partial(i, j).norm().hi),
+        None => [(2, 0), (1, 1), (0, 2)].map(|(i, j)| jet.partial(i, j).norm().hi()),
     };
     Ok(waldron(&t, [a, b, c]) + disc)
 }

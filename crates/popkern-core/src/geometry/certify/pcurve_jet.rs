@@ -4,13 +4,13 @@
 //! (`Pcurve::point_at`).
 
 use super::bernstein::{self, Coef};
-use super::interval::Iv;
-use super::interval_vec::IvVec2;
+use super::interval_vec::IntervalVec2;
 use super::pcurve_affine::AffinePolyline;
 use super::taylor::{SEAM_TAYLOR_ORDER, Taylor};
 use super::{CertifyDecline, UnsupportedGeometry};
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::pcurve::{Pcurve, PcurveGeometry};
+use popkern_math::interval::Interval;
 use std::ops::Div;
 
 /// Derivative count a pcurve jet carries: the seam position series
@@ -23,7 +23,7 @@ pub const PCURVE_JET_TERMS: usize = SEAM_TAYLOR_ORDER + 2;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PcurveJet {
     /// Derivatives, `d[0]` the value.
-    pub d: [IvVec2; PCURVE_JET_TERMS],
+    pub d: [IntervalVec2; PCURVE_JET_TERMS],
 }
 
 impl PcurveJet {
@@ -77,8 +77,8 @@ enum Kind {
     },
 }
 
-fn pt(x: f64) -> Iv {
-    Iv::point(x)
+fn pt(x: f64) -> Interval {
+    Interval::point(x)
 }
 
 impl PcurveJetSource {
@@ -162,20 +162,24 @@ impl PcurveJetSource {
     }
 
     /// `s = (t − t_start)/(t_end − t_start)` and `ds/dt`.
-    fn normalised(&self, t: Iv) -> (Iv, Iv) {
+    fn normalised(&self, t: Interval) -> (Interval, Interval) {
         let span = pt(self.t_range.1) - pt(self.t_range.0);
         ((t - pt(self.t_range.0)).div(span), pt(1.0).div(span))
     }
 
     /// Enclosure over any parameter interval, hulled across the NURBS
     /// knots it contains; the flag says whether it straddled one.
-    pub fn jet_piecewise(&self, t: Iv) -> Result<(PcurveJet, bool), CertifyDecline> {
-        let mut cuts = vec![t.lo];
-        cuts.extend(self.breaks().into_iter().filter(|&k| k > t.lo && k < t.hi));
-        cuts.push(t.hi);
+    pub fn jet_piecewise(&self, t: Interval) -> Result<(PcurveJet, bool), CertifyDecline> {
+        let mut cuts = vec![t.lo()];
+        cuts.extend(
+            self.breaks()
+                .into_iter()
+                .filter(|&k| k > t.lo() && k < t.hi()),
+        );
+        cuts.push(t.hi());
         let mut out: Option<PcurveJet> = None;
         for w in cuts.windows(2) {
-            let jet = self.jet(Iv::new(w[0], w[1]))?;
+            let jet = self.jet(Interval::spanning(w[0], w[1]))?;
             out = Some(match out {
                 Some(acc) => acc.hull(&jet),
                 None => jet,
@@ -187,7 +191,7 @@ impl PcurveJetSource {
 
     /// NURBS knot spans meeting `t` (`None`: a single smooth branch,
     /// for the analytic kinds).
-    pub fn spans_touching(&self, t: Iv) -> Vec<Option<usize>> {
+    pub fn spans_touching(&self, t: Interval) -> Vec<Option<usize>> {
         match &self.kind {
             Kind::Nurbs {
                 degree,
@@ -203,7 +207,7 @@ impl PcurveJetSource {
 
     /// Jet over `t` of one NURBS span's (extended) polynomial, or of
     /// the analytic pcurve.
-    pub fn jet_in(&self, t: Iv, span: Option<usize>) -> Result<PcurveJet, CertifyDecline> {
+    pub fn jet_in(&self, t: Interval, span: Option<usize>) -> Result<PcurveJet, CertifyDecline> {
         match (&self.kind, span) {
             (
                 Kind::Nurbs {
@@ -227,14 +231,14 @@ impl PcurveJetSource {
     }
 
     /// Enclosure of the jet over the parameter interval `t`.
-    pub fn jet(&self, t: Iv) -> Result<PcurveJet, CertifyDecline> {
-        let zero = IvVec2::new(pt(0.0), pt(0.0));
+    pub fn jet(&self, t: Interval) -> Result<PcurveJet, CertifyDecline> {
+        let zero = IntervalVec2::new(pt(0.0), pt(0.0));
         let mut d = [zero; PCURVE_JET_TERMS];
         match &self.kind {
             Kind::Linear { start, end } => {
                 let (s, ds) = self.normalised(t);
-                let delta = IvVec2::new(pt(end.0) - pt(start.0), pt(end.1) - pt(start.1));
-                d[0] = IvVec2::new(pt(start.0), pt(start.1)) + delta.scale(s);
+                let delta = IntervalVec2::new(pt(end.0) - pt(start.0), pt(end.1) - pt(start.1));
+                d[0] = IntervalVec2::new(pt(start.0), pt(start.1)) + delta.scale(s);
                 d[1] = delta.scale(ds);
             }
             Kind::Elliptical {
@@ -247,16 +251,16 @@ impl PcurveJetSource {
                 let sweep = pt(angles.1) - pt(angles.0);
                 let alpha = pt(angles.0) + s * sweep;
                 let da = sweep * ds;
-                let (ca, sa) = (Iv::cos(alpha), Iv::sin(alpha));
-                let (cr, sr) = (Iv::cos(pt(*rotation)), Iv::sin(pt(*rotation)));
+                let (ca, sa) = (Interval::cos(alpha), Interval::sin(alpha));
+                let (cr, sr) = (Interval::cos(pt(*rotation)), Interval::sin(pt(*rotation)));
                 let (ru, rv) = (pt(radii.0), pt(radii.1));
                 let mut rate = pt(1.0);
                 for (k, slot) in d.iter_mut().enumerate() {
                     // dᵏ/dαᵏ of (ru cos α, rv sin α), rotated.
                     let (lu, lv) = (ru * cos_deriv(k, ca, sa), rv * sin_deriv(k, ca, sa));
-                    let rotated = IvVec2::new(lu * cr - lv * sr, lu * sr + lv * cr);
+                    let rotated = IntervalVec2::new(lu * cr - lv * sr, lu * sr + lv * cr);
                     *slot = if k == 0 {
-                        IvVec2::new(pt(center.0), pt(center.1)) + rotated
+                        IntervalVec2::new(pt(center.0), pt(center.1)) + rotated
                     } else {
                         rotated.scale(rate)
                     };
@@ -269,7 +273,7 @@ impl PcurveJetSource {
                 v_cos,
                 v_sin,
             } => {
-                let (c, s) = (Iv::cos(t), Iv::sin(t));
+                let (c, s) = (Interval::cos(t), Interval::sin(t));
                 let (kc, ks) = (pt(*v_cos), pt(*v_sin));
                 for (k, slot) in d.iter_mut().enumerate() {
                     let v = kc * cos_deriv(k, c, s) + ks * sin_deriv(k, c, s);
@@ -279,9 +283,9 @@ impl PcurveJetSource {
                         _ => pt(0.0),
                     };
                     *slot = if k == 0 {
-                        IvVec2::new(u, pt(*v_const) + v)
+                        IntervalVec2::new(u, pt(*v_const) + v)
                     } else {
-                        IvVec2::new(u, v)
+                        IntervalVec2::new(u, v)
                     };
                 }
             }
@@ -306,7 +310,7 @@ impl PcurveJetSource {
 }
 
 /// `dᵏ/dxᵏ cos x` from enclosures of `cos x`, `sin x`.
-fn cos_deriv(k: usize, c: Iv, s: Iv) -> Iv {
+fn cos_deriv(k: usize, c: Interval, s: Interval) -> Interval {
     match k % 4 {
         0 => c,
         1 => -s,
@@ -316,7 +320,7 @@ fn cos_deriv(k: usize, c: Iv, s: Iv) -> Iv {
 }
 
 /// `dᵏ/dxᵏ sin x`.
-fn sin_deriv(k: usize, c: Iv, s: Iv) -> Iv {
+fn sin_deriv(k: usize, c: Interval, s: Interval) -> Interval {
     match k % 4 {
         0 => s,
         1 => c,
@@ -332,12 +336,12 @@ fn sin_deriv(k: usize, c: Iv, s: Iv) -> Iv {
 fn arc_via_rational_quad(
     theta: (f64, f64),
     v_const: f64,
-    s: Iv,
-    ds: Iv,
-) -> [IvVec2; PCURVE_JET_TERMS] {
+    s: Interval,
+    ds: Interval,
+) -> [IntervalVec2; PCURVE_JET_TERMS] {
     let alpha = (pt(theta.1) - pt(theta.0)).scale(0.5);
     let theta_m = (pt(theta.0) + pt(theta.1)).scale(0.5);
-    let (sa, ca) = (Iv::sin(alpha), Iv::cos(alpha));
+    let (sa, ca) = (Interval::sin(alpha), Interval::cos(alpha));
     let one_minus_c = pt(1.0) - ca;
     // x(s+δ) = x + x′δ + ½x″δ², y(s+δ) = y + y′δ.
     let d = (s * (pt(1.0) - s)).scale(2.0);
@@ -349,7 +353,7 @@ fn arc_via_rational_quad(
     y[0] = sa * (s.scale(2.0) - pt(1.0));
     y[1] = sa.scale(2.0);
     let angle = Taylor::atan(Taylor::new(y) / Taylor::new(x));
-    let mut out = [IvVec2::new(pt(0.0), pt(0.0)); PCURVE_JET_TERMS];
+    let mut out = [IntervalVec2::new(pt(0.0), pt(0.0)); PCURVE_JET_TERMS];
     let (mut factorial, mut rate) = (1.0, pt(1.0));
     for (k, slot) in out.iter_mut().enumerate() {
         if k > 0 {
@@ -357,9 +361,9 @@ fn arc_via_rational_quad(
         }
         let dk = angle.c[k].scale(factorial) * rate;
         *slot = if k == 0 {
-            IvVec2::new(theta_m + angle.c[0], pt(v_const))
+            IntervalVec2::new(theta_m + angle.c[0], pt(v_const))
         } else {
-            IvVec2::new(dk, pt(0.0))
+            IntervalVec2::new(dk, pt(0.0))
         };
         rate = rate * ds;
     }
@@ -393,8 +397,8 @@ fn nurbs_jet(
     degree: usize,
     knots: &[f64],
     homogeneous: &[Coef<3>],
-    t: Iv,
-) -> Result<[IvVec2; PCURVE_JET_TERMS], CertifyDecline> {
+    t: Interval,
+) -> Result<[IntervalVec2; PCURVE_JET_TERMS], CertifyDecline> {
     let n = homogeneous.len();
     let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
     let last = *spans.last().ok_or(CertifyDecline::MalformedNurbs)?;
@@ -405,8 +409,8 @@ fn nurbs_jet(
             .find(|&k| x < knots[k + 1])
             .unwrap_or(last)
     };
-    let (a, b) = (locate(t.lo), locate(t.hi));
-    let span = if a == b || t.hi == knots[a + 1] {
+    let (a, b) = (locate(t.lo()), locate(t.hi()));
+    let span = if a == b || t.hi() == knots[a + 1] {
         a
     } else {
         return Err(CertifyDecline::SpanStraddle);
@@ -415,14 +419,14 @@ fn nurbs_jet(
 }
 
 /// The NURBS pcurve's knot spans whose closed intervals meet `t`.
-fn nurbs_spans_touching(degree: usize, knots: &[f64], n: usize, t: Iv) -> Vec<usize> {
+fn nurbs_spans_touching(degree: usize, knots: &[f64], n: usize, t: Interval) -> Vec<usize> {
     let spans: Vec<usize> = (degree..n).filter(|&k| knots[k] < knots[k + 1]).collect();
     let (first, last) = (spans.first().copied(), spans.last().copied());
     spans
         .iter()
         .copied()
         .filter(|&k| {
-            (t.hi >= knots[k] || Some(k) == first) && (t.lo <= knots[k + 1] || Some(k) == last)
+            (t.hi() >= knots[k] || Some(k) == first) && (t.lo() <= knots[k + 1] || Some(k) == last)
         })
         .collect()
 }
@@ -433,14 +437,14 @@ fn nurbs_jet_in_span(
     degree: usize,
     knots: &[f64],
     homogeneous: &[Coef<3>],
-    t: Iv,
+    t: Interval,
     span: usize,
-) -> Result<[IvVec2; PCURVE_JET_TERMS], CertifyDecline> {
+) -> Result<[IntervalVec2; PCURVE_JET_TERMS], CertifyDecline> {
     let ctrl = &homogeneous[span - degree..=span];
     let width = pt(knots[span + 1]) - pt(knots[span]);
     let (lo, hi) = (
-        bernstein::local_param(t.lo, knots[span], knots[span + 1]),
-        bernstein::local_param(t.hi, knots[span], knots[span + 1]),
+        bernstein::local_param(t.lo(), knots[span], knots[span + 1]),
+        bernstein::local_param(t.hi(), knots[span], knots[span + 1]),
     );
     // Homogeneous derivative hulls h[k] = dᵏ(wu, wv, w)/dtᵏ.
     let mut net = bernstein::bspline_span_to_bernstein(degree, knots, span, ctrl);
@@ -470,5 +474,5 @@ fn nurbs_jet_in_span(
             c[k][axis] = acc.div(w);
         }
     }
-    Ok(c.map(|[u, v]| IvVec2::new(u, v)))
+    Ok(c.map(|[u, v]| IntervalVec2::new(u, v)))
 }

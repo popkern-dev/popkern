@@ -42,7 +42,6 @@ pub mod defects;
 pub mod deviation;
 pub mod diagnostics;
 pub mod fairing;
-pub mod interval;
 pub mod interval_curvature;
 pub mod options;
 pub mod parallel;
@@ -84,7 +83,6 @@ pub use diagnostics::{
     Remediation, RemediationAction, Severity,
 };
 pub use fairing::FairingResult;
-pub use interval::Interval;
 pub use interval_curvature::GuaranteedCurvatureBounds;
 pub use options::{
     AnalysisOptions, CheckSet, HealOptions, HealStrategy, SampleDensity, ToleranceBounds,

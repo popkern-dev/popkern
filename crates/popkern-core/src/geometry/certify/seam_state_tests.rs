@@ -3,10 +3,10 @@
 use super::*;
 
 fn series(seed: f64) -> Series {
-    let mut c = [Iv::point(0.0); SEAM_TERMS];
+    let mut c = [Interval::point(0.0); SEAM_TERMS];
     for (k, slot) in c.iter_mut().enumerate() {
         let mid = (seed * (k as f64 + 1.3)).sin() * 2.0 + if k == 0 { 3.0 } else { 0.0 };
-        *slot = Iv::new(mid - 1e-9 * (k as f64 + 1.0), mid + 2e-9 * (k as f64 + 1.0));
+        *slot = Interval::spanning(mid - 1e-9 * (k as f64 + 1.0), mid + 2e-9 * (k as f64 + 1.0));
     }
     Taylor::new(c)
 }
@@ -21,7 +21,7 @@ fn vector(seed: f64) -> SeriesVec {
 
 fn bits(s: &Series) -> Vec<(u64, u64)> {
     s.c.iter()
-        .map(|i| (i.lo.to_bits(), i.hi.to_bits()))
+        .map(|i| (i.lo().to_bits(), i.hi().to_bits()))
         .collect()
 }
 

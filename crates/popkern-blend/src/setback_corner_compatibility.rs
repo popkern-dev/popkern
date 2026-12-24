@@ -16,7 +16,7 @@
 //! |ΔII| <= 2e-9, since both strips are flat where the rim meets them.
 //! The large rim residuals PK-575 retired were construction-limited.
 
-use popkern_core::geometry::certify::{Iv, SurfaceJetSource};
+use popkern_core::geometry::certify::{Interval, SurfaceJetSource};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{Point3, Vec3};
@@ -56,7 +56,7 @@ fn second_form_at(
 ) -> Option<SecondForm> {
     let (u, v) = project_point_to_uv(surface, p)?;
     let mut source = SurfaceJetSource::new(surface).ok()?;
-    let (iu, iv) = (Iv::point(u), Iv::point(v));
+    let (iu, iv) = (Interval::point(u), Interval::point(v));
     let span = source.spans_touching(iu, iv).ok()?.first().copied()?;
     let jet = source.jet_in(iu, iv, span).ok()?;
     let (su, sv) = (jet.partial(1, 0).mid(), jet.partial(0, 1).mid());

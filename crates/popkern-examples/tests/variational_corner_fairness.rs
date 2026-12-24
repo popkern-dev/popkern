@@ -268,7 +268,7 @@ fn read(result: &BlendResult, radii: &[f64], camera: &Camera, png: &std::path::P
             unbounded_faces += 1;
             mean_bound = None;
         } else if let (Some(m), Some(b)) = (mean_bound.as_mut(), bounds) {
-            *m = m.max(b.mean.lo.abs().max(b.mean.hi.abs()));
+            *m = m.max(b.mean.lo().abs().max(b.mean.hi().abs()));
         }
         // Interior samples: a Gregory patch's rational blend is 0/0 at
         // its parameter corners, which read spurious curvature.

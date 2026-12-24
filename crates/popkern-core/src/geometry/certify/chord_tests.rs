@@ -283,7 +283,7 @@ fn a_bound_from_vertex_curvature_alone_undercuts_the_bump() {
     let mut sampled_m = 0.0_f64;
     for (u, v) in w {
         let jet = source
-            .jet_piecewise(Iv::point(u), Iv::point(v))
+            .jet_piecewise(Interval::point(u), Interval::point(v))
             .expect("jet")
             .0;
         let [a, b, c] = [(2, 0), (1, 1), (0, 2)].map(|(i, j)| jet.partial(i, j).mid().length());
@@ -342,7 +342,9 @@ fn the_sphere_jet_follows_a_tilted_pole() {
     };
     let mut source = SurfaceJetSource::new(&s).expect("source");
     for (u, v) in [(0.3, 0.4), (2.0, 1.2), (5.0, 2.9)] {
-        let jet = source.jet(Iv::point(u), Iv::point(v)).expect("jet");
+        let jet = source
+            .jet(Interval::point(u), Interval::point(v))
+            .expect("jet");
         let p = s.point_at(u, v);
         assert!(point_to_box(p, jet.partial(0, 0)) < 1e-12, "({u}, {v})");
         let du = s.partial_u(u, v);

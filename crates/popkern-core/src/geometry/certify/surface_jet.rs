@@ -5,13 +5,13 @@
 #![allow(clippy::needless_range_loop)]
 
 use super::analytic_jet::{AnalyticJetSource, frame_of};
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
 use super::nurbs_jet::NurbsJetSource;
 use super::{CertifyDecline, UnsupportedGeometry};
 use crate::geometry::gregory::GregoryPatch;
 use crate::geometry::nurbs_surface::NurbsSurface;
 use crate::geometry::surface::SurfaceGeometry;
+use popkern_math::interval::Interval;
 
 /// Highest total partial order a jet carries: the order-4 Taylor form
 /// of the second fundamental form needs `S` to order 6.
@@ -57,7 +57,7 @@ pub fn jet_slot(a: usize, b: usize) -> usize {
 /// [`MAX_JET_ORDER`]) over a box; partials past it read as unbounded.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SurfaceJet {
-    partials: [IvVec3; JET_SLOTS],
+    partials: [IntervalVec3; JET_SLOTS],
     order: usize,
 }
 
@@ -65,7 +65,7 @@ impl SurfaceJet {
     /// A jet with every partial unbounded.
     pub fn entire() -> Self {
         Self {
-            partials: [IvVec3::ENTIRE; JET_SLOTS],
+            partials: [IntervalVec3::ENTIRE; JET_SLOTS],
             order: MAX_JET_ORDER,
         }
     }
@@ -73,7 +73,7 @@ impl SurfaceJet {
     /// A jet with every partial exactly zero.
     pub fn zero() -> Self {
         Self {
-            partials: [IvVec3::ZERO; JET_SLOTS],
+            partials: [IntervalVec3::ZERO; JET_SLOTS],
             order: MAX_JET_ORDER,
         }
     }
@@ -88,22 +88,22 @@ impl SurfaceJet {
     pub fn truncated(mut self, order: usize) -> Self {
         self.order = self.order.min(order);
         for p in &mut self.partials[jet_slots(self.order)..] {
-            *p = IvVec3::ENTIRE;
+            *p = IntervalVec3::ENTIRE;
         }
         self
     }
 
     /// Enclosure of `∂u^a ∂v^b S` (`a + b ≤` the jet's order; higher
     /// orders read as unbounded).
-    pub fn partial(&self, a: usize, b: usize) -> IvVec3 {
+    pub fn partial(&self, a: usize, b: usize) -> IntervalVec3 {
         if a + b > self.order {
-            return IvVec3::ENTIRE;
+            return IntervalVec3::ENTIRE;
         }
         self.partials[jet_slot(a, b)]
     }
 
     /// Set the enclosure of `∂u^a ∂v^b S`.
-    pub fn set(&mut self, a: usize, b: usize, value: IvVec3) {
+    pub fn set(&mut self, a: usize, b: usize, value: IntervalVec3) {
         if a + b <= self.order {
             self.partials[jet_slot(a, b)] = value;
         }
@@ -133,21 +133,21 @@ impl SurfaceJet {
 #[derive(Debug, Clone, Copy)]
 pub struct ParamMap {
     /// Origin of `α` in `u`.
-    pub u0: Iv,
+    pub u0: Interval,
     /// Origin of `β` in `v`.
-    pub v0: Iv,
+    pub v0: Interval,
     /// Scale of `α` in `u`.
-    pub hu: Iv,
+    pub hu: Interval,
     /// Scale of `β` in `v`.
-    pub hv: Iv,
+    pub hv: Interval,
     /// The image of `α = β = 0`.
-    pub p: IvVec3,
+    pub p: IntervalVec3,
     /// The `α` term.
-    pub q: IvVec3,
+    pub q: IntervalVec3,
     /// The `β` term.
-    pub r: IvVec3,
+    pub r: IntervalVec3,
     /// The `α·β` term.
-    pub t: IvVec3,
+    pub t: IntervalVec3,
 }
 
 /// A surface prepared for rigorous jet enclosure.
@@ -292,7 +292,7 @@ impl SurfaceJetSource {
     /// Enclosure of every partial up to [`MAX_JET_ORDER`] over the box
     /// `u × v`,
     /// which must lie in one knot span.
-    pub fn jet(&mut self, u: Iv, v: Iv) -> Result<SurfaceJet, CertifyDecline> {
+    pub fn jet(&mut self, u: Interval, v: Interval) -> Result<SurfaceJet, CertifyDecline> {
         let jet = match self {
             SurfaceJetSource::Analytic(source) => source.jet(u, v),
             SurfaceJetSource::Spline(source) => source.jet(u, v)?,
@@ -308,8 +308,8 @@ impl SurfaceJetSource {
     /// have a single smooth branch).
     pub fn spans_touching(
         &self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
     ) -> Result<Vec<Option<(usize, usize)>>, CertifyDecline> {
         match self {
             SurfaceJetSource::Analytic(_) => Ok(vec![None]),
@@ -323,8 +323,8 @@ impl SurfaceJetSource {
     /// of the analytic surface.
     pub fn jet_in(
         &mut self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
         span: Option<(usize, usize)>,
     ) -> Result<SurfaceJet, CertifyDecline> {
         let jet = match (self, span) {
@@ -342,7 +342,11 @@ impl SurfaceJetSource {
     /// Enclosure over any box, hulled across knot spans; the flag
     /// says whether the box straddled a knot (see
     /// [`NurbsJetSource::jet_piecewise`]).
-    pub fn jet_piecewise(&mut self, u: Iv, v: Iv) -> Result<(SurfaceJet, bool), CertifyDecline> {
+    pub fn jet_piecewise(
+        &mut self,
+        u: Interval,
+        v: Interval,
+    ) -> Result<(SurfaceJet, bool), CertifyDecline> {
         self.jet_piecewise_to(u, v, MAX_JET_ORDER)
     }
 
@@ -351,8 +355,8 @@ impl SurfaceJetSource {
     /// higher nets are neither restricted nor divided).
     pub fn jet_piecewise_to(
         &mut self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
         order: usize,
     ) -> Result<(SurfaceJet, bool), CertifyDecline> {
         let (jet, straddled) = match self {
@@ -370,7 +374,12 @@ impl SurfaceJetSource {
     /// from a spline's nets alone (see
     /// [`NurbsJetSource::difference_hull`]); unbounded for the analytic
     /// kinds, whose Taylor bounds do not need it.
-    pub fn difference_hull(&mut self, u: Iv, v: Iv, l: &ParamMap) -> Result<f64, CertifyDecline> {
+    pub fn difference_hull(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        l: &ParamMap,
+    ) -> Result<f64, CertifyDecline> {
         match self {
             SurfaceJetSource::Analytic(_) => Ok(f64::INFINITY),
             SurfaceJetSource::Spline(source) => source.difference_hull(u, v, l),
@@ -379,7 +388,11 @@ impl SurfaceJetSource {
 
     /// Enclosure of the position alone over a box, where the jets'
     /// quotient may decline (see [`NurbsJetSource::position_hull`]).
-    pub fn position_hull(&mut self, u: Iv, v: Iv) -> Result<IvVec3, CertifyDecline> {
+    pub fn position_hull(
+        &mut self,
+        u: Interval,
+        v: Interval,
+    ) -> Result<IntervalVec3, CertifyDecline> {
         let at = match self {
             SurfaceJetSource::Analytic(source) => source.jet(u, v).partial(0, 0),
             SurfaceJetSource::Spline(source) => source.position_hull(u, v)?,

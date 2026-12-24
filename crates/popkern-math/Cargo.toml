@@ -4,7 +4,8 @@ version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Portable transcendental functions: the same bits on every target"
+description = "Portable maths: transcendentals and intervals with the same bits on every target"
 
 [dependencies]
 libm = "0.2.16"
+thiserror.workspace = true

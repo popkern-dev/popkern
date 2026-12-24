@@ -14,13 +14,13 @@
 
 use super::CertifyDecline;
 use super::boundary_surrogate::boundary_surrogate_surface;
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
 use super::pcurve_jet::{PCURVE_JET_TERMS, PcurveJetSource};
 use super::surface_jet::{SurfaceJet, SurfaceJetSource};
 use super::taylor::{SEAM_TERMS, Taylor, TaylorVec3};
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
+use popkern_math::interval::Interval;
 use std::ops::Div;
 
 /// A seam quantity's Taylor series in `s`.
@@ -73,9 +73,9 @@ pub struct SideState {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Umbilic {
     /// Center.
-    pub center: IvVec3,
+    pub center: IntervalVec3,
     /// Radius.
-    pub radius: Iv,
+    pub radius: Interval,
 }
 
 impl SideState {
@@ -129,7 +129,7 @@ fn expand<const M: usize>(
     (a, b): (usize, usize),
     weights: &[Taylor<M>],
 ) -> TaylorVec3<M> {
-    let zero = Taylor::<M>::constant(Iv::point(0.0));
+    let zero = Taylor::<M>::constant(Interval::point(0.0));
     let mut out = TaylorVec3 {
         x: zero,
         y: zero,
@@ -156,10 +156,10 @@ fn expand<const M: usize>(
 /// `Δ^i / i!` for `i < M`.
 fn scaled_powers<const M: usize>(delta: Taylor<M>) -> Vec<Taylor<M>> {
     let mut out = Vec::with_capacity(M);
-    let mut power = Taylor::<M>::constant(Iv::point(1.0));
+    let mut power = Taylor::<M>::constant(Interval::point(1.0));
     for i in 0..M {
         if i > 0 {
-            power = (power * delta).scale(Iv::point(1.0) / Iv::point(i as f64));
+            power = (power * delta).scale(Interval::point(1.0) / Interval::point(i as f64));
         }
         out.push(power);
     }
@@ -189,8 +189,8 @@ impl SeamSideSource {
     /// Attach the surface's chart-free data (a sphere) to a state.
     fn with_umbilic(&self, mut state: SideState) -> SideState {
         state.umbilic = self.surface.sphere().map(|(center, radius)| Umbilic {
-            center: IvVec3::from_point(center),
-            radius: Iv::point(radius),
+            center: IntervalVec3::from_point(center),
+            radius: Interval::point(radius),
         });
         state
     }
@@ -210,13 +210,16 @@ impl SeamSideSource {
     }
 
     /// `t(s)` and `dt/ds`.
-    fn pcurve_parameter(&self, s: Iv) -> (Iv, Iv) {
-        let (t0, t1) = (Iv::point(self.t_range.0), Iv::point(self.t_range.1));
+    fn pcurve_parameter(&self, s: Interval) -> (Interval, Interval) {
+        let (t0, t1) = (
+            Interval::point(self.t_range.0),
+            Interval::point(self.t_range.1),
+        );
         let span = t1 - t0;
         let (g, dg) = if self.reversed {
-            (Iv::point(1.0) - s, Iv::point(-1.0))
+            (Interval::point(1.0) - s, Interval::point(-1.0))
         } else {
-            (s, Iv::point(1.0))
+            (s, Interval::point(1.0))
         };
         (t0 + g * span, dg * span)
     }
@@ -224,7 +227,7 @@ impl SeamSideSource {
     /// State over the s-interval `s`, hulled across every knot branch
     /// it meets, and whether it met more than one (the Taylor forms
     /// are then unsound for quantities that jump at a knot).
-    pub fn state(&mut self, s: Iv) -> Result<(SideState, bool), CertifyDecline> {
+    pub fn state(&mut self, s: Interval) -> Result<(SideState, bool), CertifyDecline> {
         let (t, dt) = self.pcurve_parameter(s);
         let (pc, pc_straddle) = self.pcurve.jet_piecewise(t)?;
         let (du, dv) = increments(&pc, dt);
@@ -240,7 +243,7 @@ impl SeamSideSource {
             && let [surface] = spans[..]
         {
             let branch = SeamBranch { pcurve, surface };
-            self.last_single_branch = Some(((s.lo.to_bits(), s.hi.to_bits()), branch, state));
+            self.last_single_branch = Some(((s.lo().to_bits(), s.hi().to_bits()), branch, state));
         }
         Ok((state, straddled))
     }
@@ -253,7 +256,7 @@ impl SeamSideSource {
     /// branch and united.
     pub fn state_branches(
         &mut self,
-        s: Iv,
+        s: Interval,
     ) -> Result<Vec<(SeamBranch, SideState)>, CertifyDecline> {
         let (t, dt) = self.pcurve_parameter(s);
         let mut out = Vec::new();
@@ -270,9 +273,13 @@ impl SeamSideSource {
     }
 
     /// State over `s` of one branch (see [`Self::state_branches`]).
-    pub fn state_in(&mut self, s: Iv, branch: SeamBranch) -> Result<SideState, CertifyDecline> {
+    pub fn state_in(
+        &mut self,
+        s: Interval,
+        branch: SeamBranch,
+    ) -> Result<SideState, CertifyDecline> {
         if let Some((key, known, state)) = self.last_single_branch
-            && key == (s.lo.to_bits(), s.hi.to_bits())
+            && key == (s.lo().to_bits(), s.hi().to_bits())
             && known == branch
         {
             return Ok(state);
@@ -299,15 +306,15 @@ pub struct SeamBranch {
 /// `dᵏu/dtᵏ · (dt/ds)ᵏ / k!`.
 fn increments(
     pc: &super::pcurve_jet::PcurveJet,
-    dt: Iv,
-) -> ([Iv; PCURVE_JET_TERMS], [Iv; PCURVE_JET_TERMS]) {
-    let mut du = [Iv::point(0.0); PCURVE_JET_TERMS];
-    let mut dv = [Iv::point(0.0); PCURVE_JET_TERMS];
-    let (mut rate, mut factorial) = (Iv::point(1.0), 1.0);
+    dt: Interval,
+) -> ([Interval; PCURVE_JET_TERMS], [Interval; PCURVE_JET_TERMS]) {
+    let mut du = [Interval::point(0.0); PCURVE_JET_TERMS];
+    let mut dv = [Interval::point(0.0); PCURVE_JET_TERMS];
+    let (mut rate, mut factorial) = (Interval::point(1.0), 1.0);
     for k in 1..PCURVE_JET_TERMS {
         rate = rate * dt;
         factorial *= k as f64;
-        let scale = rate / Iv::point(factorial);
+        let scale = rate / Interval::point(factorial);
         du[k] = pc.d[k].u * scale;
         dv[k] = pc.d[k].v * scale;
     }
@@ -315,7 +322,11 @@ fn increments(
 }
 
 /// The side state from a surface jet and pcurve increments.
-fn assemble(jet: &SurfaceJet, du: [Iv; PCURVE_JET_TERMS], dv: [Iv; PCURVE_JET_TERMS]) -> SideState {
+fn assemble(
+    jet: &SurfaceJet,
+    du: [Interval; PCURVE_JET_TERMS],
+    dv: [Interval; PCURVE_JET_TERMS],
+) -> SideState {
     // Position one order longer: its derivative is the tangent.
     let (du_long, dv_long) = (Taylor::new(du), Taylor::new(dv));
     let position = expand(
@@ -354,9 +365,9 @@ pub struct SeamQuantities {
     /// `(11, 12, 22)`.
     pub curvature: [Series; 3],
     /// `|S_u × S_v|` on each side (Jacobian magnitude).
-    pub jacobian: [Iv; 2],
+    pub jacobian: [Interval; 2],
     /// `n_a · n_b` (hemisphere of side b's normal).
-    pub normal_dot: Iv,
+    pub normal_dot: Interval,
 }
 
 fn components(v: SeriesVec) -> [Series; 3] {
@@ -366,10 +377,10 @@ fn components(v: SeriesVec) -> [Series; 3] {
 /// The unit normal of a side oriented like its chart normal `S_u ×
 /// S_v`, and the Jacobian magnitude reported for it. An umbilic side
 /// uses `(C − P)/R`: the kernel's sphere chart normal points inward.
-fn side_normal(side: &SideState) -> (SeriesVec, Iv) {
+fn side_normal(side: &SideState) -> (SeriesVec, Interval) {
     match side.umbilic {
         Some(u) => {
-            let inv_r = Series::constant(Iv::point(1.0) / u.radius);
+            let inv_r = Series::constant(Interval::point(1.0) / u.radius);
             (
                 (SeriesVec::constant(u.center) - side.p).scale(inv_r),
                 u.radius,
@@ -379,7 +390,7 @@ fn side_normal(side: &SideState) -> (SeriesVec, Iv) {
             let n = side.su.cross(side.sv);
             let len = n.norm();
             (
-                n.scale(Series::constant(Iv::point(1.0)).div(len)),
+                n.scale(Series::constant(Interval::point(1.0)).div(len)),
                 len.value(),
             )
         }
@@ -456,11 +467,11 @@ fn second_forms(
 /// once per seam interval from its midpoint).
 pub fn seam_quantities(a: &SideState, b: &SideState, flip_b: bool) -> SeamQuantities {
     let ((unit_a, len_a), (normal_b, len_b)) = (side_normal(a), side_normal(b));
-    let sign = Series::constant(Iv::point(if flip_b { -1.0 } else { 1.0 }));
+    let sign = Series::constant(Interval::point(if flip_b { -1.0 } else { 1.0 }));
     let unit_b = normal_b.scale(sign);
     let e1 = a
         .tangent
-        .scale(Series::constant(Iv::point(1.0)).div(a.tangent.norm()));
+        .scale(Series::constant(Interval::point(1.0)).div(a.tangent.norm()));
     let e2 = unit_a.cross(e1);
     let form = |side: &SideState, unit: SeriesVec| second_forms(side, unit, e1, e2);
     let (ii_a, ii_b) = (form(a, unit_a), form(b, unit_b));

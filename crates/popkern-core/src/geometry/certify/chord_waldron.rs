@@ -2,8 +2,8 @@
 //! interpolant over a triangle, in the smallest of three metric forms
 //! (see `chord_triangle`).
 
-use super::super::interval::Iv;
 use super::chord_triangle::{Uv, coord};
+use popkern_math::interval::Interval;
 
 /// `(M/2) R²` for the smallest valid `M R²` given bounds `a ≥ |f_uu|`,
 /// `b ≥ |f_uv|`, `c ≥ |f_vv|` over triangle `t`: the deviation of `f`
@@ -17,22 +17,27 @@ pub(super) fn waldron(t: &[Uv; 3], [a, b, c]: [f64; 3]) -> f64 {
     // ε = the triangle's v/u extent ratio, which balances the cross
     // term on long strips (a cylinder's or a far cone's: the isotropic
     // form charges the axial length with the ring curvature).
-    let (half_sum, half_diff) = (Iv::point(a + c).scale(0.5), Iv::point(a - c).scale(0.5));
-    let m = (half_sum + (half_diff.sqr() + Iv::point(b).sqr()).sqrt()).hi;
-    let isotropic = (Iv::point(m) * Iv::point(enclosing_radius_sqr(t)))
+    let (half_sum, half_diff) = (
+        Interval::point(a + c).scale(0.5),
+        Interval::point(a - c).scale(0.5),
+    );
+    let m = (half_sum + (half_diff.sqr() + Interval::point(b).sqr()).sqrt()).hi();
+    let isotropic = (Interval::point(m) * Interval::point(enclosing_radius_sqr(t)))
         .scale(0.5)
-        .hi;
+        .hi();
     let extent = |k: usize| {
         let xs = t.iter().map(|q| coord(*q, k));
         xs.clone().fold(f64::NEG_INFINITY, f64::max) - xs.fold(f64::INFINITY, f64::min)
     };
     let ratio = (extent(1) / extent(0)).clamp(1e-6, 1e6);
     let diagonal = |eps: f64| {
-        let (eps, b) = (Iv::point(eps), Iv::point(b));
-        let su = (Iv::point(a) + eps * b).sqrt().hi;
-        let sv = (Iv::point(c) + b / eps).sqrt().hi;
+        let (eps, b) = (Interval::point(eps), Interval::point(b));
+        let su = (Interval::point(a) + eps * b).sqrt().hi();
+        let sv = (Interval::point(c) + b / eps).sqrt().hi();
         let scaled = t.map(|q| (q.0 * su, q.1 * sv));
-        Iv::point(enclosing_radius_sqr(&scaled)).scale(0.5).hi
+        Interval::point(enclosing_radius_sqr(&scaled))
+            .scale(0.5)
+            .hi()
     };
     let quad = if ratio.is_finite() {
         diagonal(ratio)

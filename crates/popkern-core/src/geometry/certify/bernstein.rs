@@ -1,6 +1,6 @@
 //! Interval Bernstein and B-spline primitives.
 //!
-//! Coefficients are `[Iv; D]` homogeneous tuples (`D = 4` for
+//! Coefficients are `[Interval; D]` homogeneous tuples (`D = 4` for
 //! surfaces, `D = 3` for pcurves). Everything runs in outward-rounded
 //! interval arithmetic, so each output encloses the exact coefficient
 //! of the exact input.
@@ -10,18 +10,23 @@
 //! in the convex hull of its coefficients, so the coefficient hull is
 //! a rigorous enclosure of its range there.
 
-use super::interval::Iv;
+use popkern_math::interval::Interval;
 use std::ops::Div;
 
 /// A homogeneous coefficient tuple.
-pub type Coef<const D: usize> = [Iv; D];
+pub type Coef<const D: usize> = [Interval; D];
 
-fn lerp<const D: usize>(a: &Coef<D>, b: &Coef<D>, t: Iv) -> Coef<D> {
-    lerp_weighted(a, b, t, Iv::point(1.0) - t)
+fn lerp<const D: usize>(a: &Coef<D>, b: &Coef<D>, t: Interval) -> Coef<D> {
+    lerp_weighted(a, b, t, Interval::point(1.0) - t)
 }
 
 /// `(1 − t)·a + t·b` with `one_minus = 1 − t` precomputed.
-fn lerp_weighted<const D: usize>(a: &Coef<D>, b: &Coef<D>, t: Iv, one_minus: Iv) -> Coef<D> {
+fn lerp_weighted<const D: usize>(
+    a: &Coef<D>,
+    b: &Coef<D>,
+    t: Interval,
+    one_minus: Interval,
+) -> Coef<D> {
     let mut out = *a;
     for k in 0..D {
         out[k] = one_minus * a[k] + t * b[k];
@@ -34,13 +39,13 @@ fn lerp_weighted<const D: usize>(a: &Coef<D>, b: &Coef<D>, t: Iv, one_minus: Iv)
 /// coefficient for coefficient as [`de_casteljau_split`] builds it.
 fn de_casteljau_side<const D: usize>(
     net: &[Coef<D>],
-    t: Iv,
+    t: Interval,
     keep_left: bool,
     work: &mut Vec<Coef<D>>,
     out: &mut Vec<Coef<D>>,
 ) {
     let n = net.len();
-    let one_minus = Iv::point(1.0) - t;
+    let one_minus = Interval::point(1.0) - t;
     work.clear();
     work.extend_from_slice(net);
     out.clear();
@@ -72,20 +77,20 @@ pub struct RestrictScratch<const D: usize> {
 /// arithmetic, operation for operation, without allocating.
 pub fn restrict_into<const D: usize>(
     net: &[Coef<D>],
-    alpha: Iv,
-    beta: Iv,
+    alpha: Interval,
+    beta: Interval,
     scratch: &mut RestrictScratch<D>,
     out: &mut Vec<Coef<D>>,
 ) {
-    if net.len() == 1 || beta.hi - alpha.lo <= POINT_BOX_WIDTH {
+    if net.len() == 1 || beta.hi() - alpha.lo() <= POINT_BOX_WIDTH {
         let point = de_casteljau_point_with(net, alpha.hull(beta), &mut scratch.work);
         out.clear();
         out.push(point);
         return;
     }
-    let one = Iv::point(1.0);
+    let one = Interval::point(1.0);
     let RestrictScratch { work, half } = scratch;
-    if beta.lo >= 1.0 - alpha.hi {
+    if beta.lo() >= 1.0 - alpha.hi() {
         de_casteljau_side(net, beta, true, work, half);
         de_casteljau_side(half, alpha / beta, false, work, out);
     } else {
@@ -112,7 +117,8 @@ pub fn bspline_blossom<const D: usize>(
         for i in (level..=degree).rev() {
             let k = span - degree + i;
             let (left, right) = (knots[k], knots[k + degree + 1 - level]);
-            let alpha = (Iv::point(t) - Iv::point(left)).div(Iv::point(right) - Iv::point(left));
+            let alpha = (Interval::point(t) - Interval::point(left))
+                .div(Interval::point(right) - Interval::point(left));
             work[i] = lerp(&work[i - 1], &work[i], alpha);
         }
     }
@@ -142,9 +148,9 @@ pub fn bspline_span_to_bernstein<const D: usize>(
 /// Bernstein coefficients of the derivative of a degree-`n`
 /// polynomial on an interval of width `span_width`:
 /// `n · (c_{i+1} − c_i) / span_width`.
-pub fn derivative_net<const D: usize>(net: &[Coef<D>], span_width: Iv) -> Vec<Coef<D>> {
+pub fn derivative_net<const D: usize>(net: &[Coef<D>], span_width: Interval) -> Vec<Coef<D>> {
     let n = net.len().saturating_sub(1);
-    let factor = Iv::point(n as f64).div(span_width);
+    let factor = Interval::point(n as f64).div(span_width);
     net.windows(2)
         .map(|w| {
             let mut out = w[0];
@@ -158,7 +164,10 @@ pub fn derivative_net<const D: usize>(net: &[Coef<D>], span_width: Iv) -> Vec<Co
 
 /// De Casteljau at a (possibly interval) local parameter `t`,
 /// returning the value and the left and right sub-nets.
-fn de_casteljau_split<const D: usize>(net: &[Coef<D>], t: Iv) -> (Vec<Coef<D>>, Vec<Coef<D>>) {
+fn de_casteljau_split<const D: usize>(
+    net: &[Coef<D>],
+    t: Interval,
+) -> (Vec<Coef<D>>, Vec<Coef<D>>) {
     let n = net.len();
     let mut work = net.to_vec();
     let mut left = Vec::with_capacity(n);
@@ -177,17 +186,17 @@ fn de_casteljau_split<const D: usize>(net: &[Coef<D>], t: Iv) -> (Vec<Coef<D>>, 
 }
 
 /// Enclosure of the net's polynomial at local parameter `t`.
-pub fn de_casteljau_point<const D: usize>(net: &[Coef<D>], t: Iv) -> Coef<D> {
+pub fn de_casteljau_point<const D: usize>(net: &[Coef<D>], t: Interval) -> Coef<D> {
     de_casteljau_point_with(net, t, &mut Vec::new())
 }
 
 /// [`de_casteljau_point`] reusing `work`.
 fn de_casteljau_point_with<const D: usize>(
     net: &[Coef<D>],
-    t: Iv,
+    t: Interval,
     work: &mut Vec<Coef<D>>,
 ) -> Coef<D> {
-    let one_minus = Iv::point(1.0) - t;
+    let one_minus = Interval::point(1.0) - t;
     work.clear();
     work.extend_from_slice(net);
     let n = work.len();
@@ -217,12 +226,12 @@ pub(super) const POINT_BOX_WIDTH: f64 = 1e-9;
 ///   by a possibly tiny interval (measured: a pcurve on the `u = 0`
 ///   patch edge gave `alpha/beta ∈ [−2, −0.5]` and a weight hull
 ///   containing zero).
-pub fn restrict<const D: usize>(net: &[Coef<D>], alpha: Iv, beta: Iv) -> Vec<Coef<D>> {
-    if net.len() == 1 || beta.hi - alpha.lo <= POINT_BOX_WIDTH {
+pub fn restrict<const D: usize>(net: &[Coef<D>], alpha: Interval, beta: Interval) -> Vec<Coef<D>> {
+    if net.len() == 1 || beta.hi() - alpha.lo() <= POINT_BOX_WIDTH {
         return vec![de_casteljau_point(net, alpha.hull(beta))];
     }
-    let one = Iv::point(1.0);
-    if beta.lo >= 1.0 - alpha.hi {
+    let one = Interval::point(1.0);
+    if beta.lo() >= 1.0 - alpha.hi() {
         // [0, 1] → [0, β] (left part), then [0, β] → [α/β, 1] (right).
         let (left, _) = de_casteljau_split(net, beta);
         let (_, inner) = de_casteljau_split(&left, alpha / beta);
@@ -248,6 +257,6 @@ pub fn hull<const D: usize>(net: &[Coef<D>]) -> Coef<D> {
 
 /// Local parameter enclosure `(x − a) / (b − a)` of a float `x` in a
 /// knot span `[a, b]`.
-pub fn local_param(x: f64, a: f64, b: f64) -> Iv {
-    (Iv::point(x) - Iv::point(a)).div(Iv::point(b) - Iv::point(a))
+pub fn local_param(x: f64, a: f64, b: f64) -> Interval {
+    (Interval::point(x) - Interval::point(a)).div(Interval::point(b) - Interval::point(a))
 }

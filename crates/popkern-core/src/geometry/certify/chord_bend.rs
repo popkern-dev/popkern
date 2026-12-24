@@ -26,22 +26,22 @@
 //! of a whole mesh cover the face is the caller's (see the mesh crate's
 //! `chordal_bend`).
 
-use super::super::interval::Iv;
-use super::super::interval_vec::IvVec3;
+use super::super::interval_vec::IntervalVec3;
 use super::super::surface_jet::{ParamMap, SurfaceJet, SurfaceJetSource};
 use super::chord_triangle::Uv;
 use super::chord_waldron::waldron;
 use crate::geometry::Point3;
+use popkern_math::interval::Interval;
 
 /// The bent map of one parameter triangle, enclosed.
 #[derive(Debug, Clone)]
 pub(super) struct Bend {
     w: [Uv; 3],
     /// `∂λ_i / ∂(u, v)`.
-    grad: [[Iv; 2]; 3],
+    grad: [[Interval; 2]; 3],
     /// Midpoint displacement `δ_k` of edge `k`.
-    d: [[Iv; 2]; 3],
-    det: Iv,
+    d: [[Interval; 2]; 3],
+    det: Interval,
     /// A box `φ(T)` is known to lie in (its control net does): image
     /// enclosures are clipped to it, so their rounding does not leave a
     /// spline's domain.
@@ -53,7 +53,7 @@ impl Bend {
     /// (`None`: straight); `None` for a degenerate triangle (no
     /// barycentric coordinates).
     pub(super) fn new(w: [Uv; 3], controls: [Option<Uv>; 3]) -> Option<Bend> {
-        let p = |x: f64| Iv::point(x);
+        let p = |x: f64| Interval::point(x);
         let (e1, e2) = (
             [p(w[1].0) - p(w[0].0), p(w[1].1) - p(w[0].1)],
             [p(w[2].0) - p(w[0].0), p(w[2].1) - p(w[0].1)],
@@ -67,7 +67,7 @@ impl Bend {
         let g2 = [-e1[1] / det, e1[0] / det];
         let g0 = [-(g1[0] + g2[0]), -(g1[1] + g2[1])];
         // δ_k = c_k / 2 − (w_k + w_{k+1}) / 4.
-        let mut d = [[Iv::point(0.0); 2]; 3];
+        let mut d = [[Interval::point(0.0); 2]; 3];
         for (k, dk) in d.iter_mut().enumerate() {
             let Some(c) = controls[k] else { continue };
             let (a, b) = (w[k], w[(k + 1) % 3]);
@@ -102,8 +102,8 @@ impl Bend {
     }
 
     /// Barycentric coordinates of `q`, enclosed.
-    fn lambda(&self, q: Uv) -> [Iv; 3] {
-        let p = |x: f64| Iv::point(x);
+    fn lambda(&self, q: Uv) -> [Interval; 3] {
+        let p = |x: f64| Interval::point(x);
         let w = &self.w;
         let r = [p(q.0) - p(w[0].0), p(q.1) - p(w[0].1)];
         let (e1, e2) = (
@@ -117,8 +117,8 @@ impl Bend {
 
     /// Ranges of the barycentric coordinates over piece `t` (each is
     /// affine, so its range is the hull of its vertex values).
-    fn lambda_over(&self, t: &[Uv]) -> [Iv; 3] {
-        let mut out: Option<[Iv; 3]> = None;
+    fn lambda_over(&self, t: &[Uv]) -> [Interval; 3] {
+        let mut out: Option<[Interval; 3]> = None;
         for &q in t {
             let l = self.lambda(q);
             out = Some(match out {
@@ -126,16 +126,16 @@ impl Bend {
                 Some(acc) => [acc[0].hull(l[0]), acc[1].hull(l[1]), acc[2].hull(l[2])],
             });
         }
-        out.unwrap_or([Iv::point(0.0); 3])
+        out.unwrap_or([Interval::point(0.0); 3])
     }
 
     /// `φ` over the points `t` (their hull, with the bubbles over the
     /// hull's barycentric ranges): a box holding `φ(conv t)`.
-    pub(super) fn map_box(&self, t: &[Uv]) -> (Iv, Iv) {
+    pub(super) fn map_box(&self, t: &[Uv]) -> (Interval, Interval) {
         let l = self.lambda_over(t);
         let hull = |k: usize| {
             let xs = t.iter().map(|q| if k == 0 { q.0 } else { q.1 });
-            Iv::new(
+            Interval::spanning(
                 xs.clone().fold(f64::INFINITY, f64::min),
                 xs.fold(f64::NEG_INFINITY, f64::max),
             )
@@ -148,9 +148,9 @@ impl Bend {
             }
         }
         if let Some(((u0, u1), (v0, v1))) = self.clip {
-            let cut = |x: Iv, lo: f64, hi: f64| {
-                let (a, b) = (x.lo.max(lo), x.hi.min(hi));
-                Iv::new(a.min(b), b)
+            let cut = |x: Interval, lo: f64, hi: f64| {
+                let (a, b) = (x.lo().max(lo), x.hi().min(hi));
+                Interval::spanning(a.min(b), b)
             };
             out = [cut(out[0], u0, u1), cut(out[1], v0, v1)];
         }
@@ -158,11 +158,11 @@ impl Bend {
     }
 
     /// `∂φ_k / ∂y_j` over piece `t`, as `[k][j]`.
-    fn jacobian(&self, t: &[Uv]) -> [[Iv; 2]; 2] {
+    fn jacobian(&self, t: &[Uv]) -> [[Interval; 2]; 2] {
         let l = self.lambda_over(t);
         let mut j = [
-            [Iv::point(1.0), Iv::point(0.0)],
-            [Iv::point(0.0), Iv::point(1.0)],
+            [Interval::point(1.0), Interval::point(0.0)],
+            [Interval::point(0.0), Interval::point(1.0)],
         ];
         for e in 0..3 {
             let (a, b) = (e, (e + 1) % 3);
@@ -177,8 +177,8 @@ impl Bend {
     }
 
     /// `∂_i∂_j φ_k` (constant), as `[k][i][j]`.
-    fn hessian(&self) -> [[[Iv; 2]; 2]; 2] {
-        let mut h = [[[Iv::point(0.0); 2]; 2]; 2];
+    fn hessian(&self) -> [[[Interval; 2]; 2]; 2] {
+        let mut h = [[[Interval::point(0.0); 2]; 2]; 2];
         for e in 0..3 {
             let (a, b) = (e, (e + 1) % 3);
             for i in 0..2 {
@@ -209,7 +209,7 @@ impl Bend {
         source: &mut SurfaceJetSource,
         t: &[Uv; 3],
         at: [Point3; 3],
-        (u, v): (Iv, Iv),
+        (u, v): (Interval, Interval),
         shift: Uv,
     ) -> Option<f64> {
         let mapped = t.map(|q| self.map_box(&[q]));
@@ -227,16 +227,16 @@ impl Bend {
         let mu = (d1 * e2.1 - d2 * e1.1) * (1.0 / det);
         let mv = (d2 * e1.0 - d1 * e2.0) * (1.0 / det);
         let m0 = at[0] - mu * x[0].0 - mv * x[0].1;
-        let p = Iv::point;
+        let p = Interval::point;
         let map = ParamMap {
             u0: p(0.0),
             v0: p(0.0),
             hu: p(1.0),
             hv: p(1.0),
-            p: IvVec3::from_point(m0),
-            q: IvVec3::from_vec(mu),
-            r: IvVec3::from_vec(mv),
-            t: IvVec3::new(p(0.0), p(0.0), p(0.0)),
+            p: IntervalVec3::from_point(m0),
+            q: IntervalVec3::from_vec(mu),
+            r: IntervalVec3::from_vec(mv),
+            t: IntervalVec3::new(p(0.0), p(0.0), p(0.0)),
         };
         let surface = source.difference_hull(u, v, &map).ok()?;
         // M∘φ − L at the vertices, enclosed through φ.
@@ -245,7 +245,7 @@ impl Bend {
             .zip(at)
             .map(|(&(a, b), l)| {
                 let m = map.p + map.q.scale(a + p(shift.0)) + map.r.scale(b + p(shift.1));
-                (m - IvVec3::from_point(l)).norm().hi
+                (m - IntervalVec3::from_point(l)).norm().hi()
             })
             .fold(0.0_f64, f64::max);
         // Its second partials: Σ_k ∂M/∂x_k · ∂_i∂_j φ_k.
@@ -253,7 +253,7 @@ impl Bend {
         let g = |i: usize, j: usize| {
             (map.q.scale(h[0][i][j]) + map.r.scale(h[1][i][j]))
                 .norm()
-                .hi
+                .hi()
         };
         let bow = waldron(t, [g(0, 0), g(0, 1), g(1, 1)]);
         Some(surface + ends + bow)
@@ -267,14 +267,14 @@ impl Bend {
         let h = self.hessian();
         let (s_u, s_v) = (jet.partial(1, 0), jet.partial(0, 1));
         let (s_uu, s_uv, s_vv) = (jet.partial(2, 0), jet.partial(1, 1), jet.partial(0, 2));
-        let g = |a: usize, b: usize| -> IvVec3 {
+        let g = |a: usize, b: usize| -> IntervalVec3 {
             s_uu.scale(j[0][a] * j[0][b])
                 + s_uv.scale(j[0][a] * j[1][b] + j[1][a] * j[0][b])
                 + s_vv.scale(j[1][a] * j[1][b])
                 + s_u.scale(h[0][a][b])
                 + s_v.scale(h[1][a][b])
         };
-        [g(0, 0), g(0, 1), g(1, 1)].map(|x| x.norm().hi)
+        [g(0, 0), g(0, 1), g(1, 1)].map(|x| x.norm().hi())
     }
 }
 

@@ -51,7 +51,9 @@ fn pcurve_jets_match_the_kernel_and_contain_dense_samples() {
             if breaks.iter().any(|b| (b - t).abs() < 5e-3) {
                 continue;
             }
-            let jet = source.jet(Iv::point(t)).unwrap_or_else(|e| panic!("{e}"));
+            let jet = source
+                .jet(Interval::point(t))
+                .unwrap_or_else(|e| panic!("{e}"));
             let p = pcurve.point_at(t);
             let at = |t: f64| pcurve.point_at(t);
             let (h1, h2) = (1e-6, 1e-4);
@@ -76,7 +78,7 @@ fn pcurve_jets_match_the_kernel_and_contain_dense_samples() {
             for k in 3..PCURVE_JET_TERMS {
                 let prev_at = |t: f64| {
                     source
-                        .jet(Iv::point(t))
+                        .jet(Interval::point(t))
                         .map(|j| (j.d[k - 1].u.mid(), j.d[k - 1].v.mid()))
                 };
                 if let (Ok(p), Ok(m)) = (prev_at(t + h1), prev_at(t - h1)) {
@@ -96,18 +98,22 @@ fn pcurve_jets_match_the_kernel_and_contain_dense_samples() {
             let width = [0.2, 1e-3][trial % 2] * (t1 - t0);
             let a = rng.range(t0, t1 - width);
             let (a, b) = aligned(a, a + width, &breaks);
-            let boxed = source.jet(Iv::new(a, b)).unwrap_or_else(|e| panic!("{e}"));
+            let boxed = source
+                .jet(Interval::spanning(a, b))
+                .unwrap_or_else(|e| panic!("{e}"));
             for k in 0..=24 {
                 let t = a + (b - a) * k as f64 / 24.0;
                 let p = pcurve.point_at(t);
                 let slack = 1e-13;
                 let value = boxed.d[0];
                 assert!(
-                    value.u.lo - slack <= p.x && p.x <= value.u.hi + slack,
+                    value.u.lo() - slack <= p.x && p.x <= value.u.hi() + slack,
                     "pcurve box [{a}, {b}] misses t = {t}"
                 );
-                assert!(value.v.lo - slack <= p.y && p.y <= value.v.hi + slack);
-                let inner = source.jet(Iv::point(t)).unwrap_or_else(|e| panic!("{e}"));
+                assert!(value.v.lo() - slack <= p.y && p.y <= value.v.hi() + slack);
+                let inner = source
+                    .jet(Interval::point(t))
+                    .unwrap_or_else(|e| panic!("{e}"));
                 // Derivatives past the continuity order are one-sided
                 // exactly at a (C²) knot.
                 let on_break = breaks.contains(&t);
@@ -120,8 +126,8 @@ fn pcurve_jets_match_the_kernel_and_contain_dense_samples() {
                             inner.d[k]
                         },
                     );
-                    assert!(o.u.lo <= i.u.hi && i.u.lo <= o.u.hi);
-                    assert!(o.v.lo <= i.v.hi && i.v.lo <= o.v.hi);
+                    assert!(o.u.lo() <= i.u.hi() && i.u.lo() <= o.u.hi());
+                    assert!(o.v.lo() <= i.v.hi() && i.v.lo() <= o.v.hi());
                 }
             }
         }
@@ -156,7 +162,9 @@ fn an_affine_polyline_pcurve_is_one_branch_and_encloses_every_span() {
     for _ in 0..50 {
         let a = rng.range(0.0, 0.97);
         let b = a + rng.range(1e-6, 0.03);
-        let jet = source.jet(Iv::new(a, b)).unwrap_or_else(|e| panic!("{e}"));
+        let jet = source
+            .jet(Interval::spanning(a, b))
+            .unwrap_or_else(|e| panic!("{e}"));
         for k in 0..=20 {
             let t = a + (b - a) * k as f64 / 20.0;
             let p = affine.point_at(t);

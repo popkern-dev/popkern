@@ -17,11 +17,11 @@
 
 use super::CertifyDecline;
 use super::bernstein::{self, Coef};
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
 use crate::geometry::curve::CurveGeometry;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::{Point3, PortableMath};
+use popkern_math::interval::Interval;
 
 #[path = "chord_affine.rs"]
 mod chord_affine;
@@ -93,10 +93,10 @@ fn dist_to_segment(q: Point3, a: Point3, b: Point3) -> f64 {
 
 /// Largest distance from the box `c` to the segment `a b`: distance to
 /// a convex set is convex, so it peaks at a corner.
-fn box_to_segment(c: IvVec3, a: Point3, b: Point3) -> f64 {
+fn box_to_segment(c: IntervalVec3, a: Point3, b: Point3) -> f64 {
     let mut worst = 0.0_f64;
     for k in 0..8 {
-        let pick = |iv: Iv, bit: usize| if k & bit == 0 { iv.lo } else { iv.hi };
+        let pick = |iv: Interval, bit: usize| if k & bit == 0 { iv.lo() } else { iv.hi() };
         let q = Point3::new(pick(c.x, 1), pick(c.y, 2), pick(c.z, 4));
         worst = worst.max(dist_to_segment(q, a, b));
     }
@@ -104,9 +104,9 @@ fn box_to_segment(c: IvVec3, a: Point3, b: Point3) -> f64 {
 }
 
 /// Distance upper bound between a point and an enclosure.
-pub(crate) fn point_to_box(p: Point3, c: IvVec3) -> f64 {
-    let d = c - IvVec3::from_point(p);
-    d.norm().hi
+pub(crate) fn point_to_box(p: Point3, c: IntervalVec3) -> f64 {
+    let d = c - IntervalVec3::from_point(p);
+    d.norm().hi()
 }
 
 /// A certified upper bound of the distance (both ways) between the
@@ -178,20 +178,21 @@ pub fn curve_piece_bound(
 fn own_chord(curve: &CurveGeometry, a: f64, b: f64) -> f64 {
     match curve {
         CurveGeometry::Circle { radius, .. } | CurveGeometry::Arc { radius, .. } => {
-            let half = Iv::point(b - a).scale(0.5);
-            (Iv::point(*radius) * (Iv::point(1.0) - Iv::cos(half))).hi
+            let half = Interval::point(b - a).scale(0.5);
+            (Interval::point(*radius) * (Interval::point(1.0) - Interval::cos(half))).hi()
         }
         CurveGeometry::Ellipse {
             u_basis, v_basis, ..
         } => {
             // |C''| = |cos t u + sin t v| ≤ sqrt(|u|² + |v|²).
-            let m = (IvVec3::from_vec(*u_basis).norm_sqr() + IvVec3::from_vec(*v_basis).norm_sqr())
-                .sqrt()
-                .hi;
+            let m = (IntervalVec3::from_vec(*u_basis).norm_sqr()
+                + IntervalVec3::from_vec(*v_basis).norm_sqr())
+            .sqrt()
+            .hi();
             second_derivative_bound(m, b - a)
         }
         CurveGeometry::Parabola { quadratic, .. } => {
-            second_derivative_bound(2.0 * IvVec3::from_vec(*quadratic).norm().hi, b - a)
+            second_derivative_bound(2.0 * IntervalVec3::from_vec(*quadratic).norm().hi(), b - a)
         }
         CurveGeometry::Hyperbola {
             semi_major,
@@ -201,8 +202,8 @@ fn own_chord(curve: &CurveGeometry, a: f64, b: f64) -> f64 {
             // |C''| = |cosh t a + sinh t b| ≤ cosh m |a| + sinh m |b|.
             let m = a.abs().max(b.abs());
             let (ch, sh) = (up(m.pcosh(), 1.0), up(m.psinh(), 1.0));
-            let bound = ch * IvVec3::from_vec(*semi_major).norm().hi
-                + sh * IvVec3::from_vec(*semi_minor).norm().hi;
+            let bound = ch * IntervalVec3::from_vec(*semi_major).norm().hi()
+                + sh * IntervalVec3::from_vec(*semi_minor).norm().hi();
             second_derivative_bound(bound, b - a)
         }
         // A line piece is its own chord.
@@ -241,11 +242,11 @@ fn analytic_piece(
 
 /// The 1-D interpolation bound `h²/8 · sup |C''|`.
 fn second_derivative_bound(m: f64, h: f64) -> f64 {
-    (Iv::point(h).sqr() * Iv::point(m) / Iv::point(8.0)).hi
+    (Interval::point(h).sqr() * Interval::point(m) / Interval::point(8.0)).hi()
 }
 
 /// An enclosure of the curve's point at `t`.
-fn curve_point(curve: &CurveGeometry, t: f64) -> Result<IvVec3, CertifyDecline> {
+fn curve_point(curve: &CurveGeometry, t: f64) -> Result<IntervalVec3, CertifyDecline> {
     match curve {
         CurveGeometry::Nurbs(n) => {
             let (span, net) = nurbs_span_net(n, t)?;
@@ -261,8 +262,8 @@ fn curve_point(curve: &CurveGeometry, t: f64) -> Result<IvVec3, CertifyDecline> 
             // covers it rigorously at that scale).
             let p = crate::geometry::curve::CurveEval::point_at(other, t);
             let pad = ROUNDING * (1.0 + magnitude(p));
-            let iv = |x: f64| Iv::new(x - pad, x + pad);
-            let out = IvVec3::new(iv(p.x), iv(p.y), iv(p.z));
+            let iv = |x: f64| Interval::spanning(x - pad, x + pad);
+            let out = IntervalVec3::new(iv(p.x), iv(p.y), iv(p.z));
             if out.is_finite() {
                 Ok(out)
             } else {
@@ -277,11 +278,11 @@ fn homogeneous(n: &NurbsCurve, k: usize) -> Result<Coef<4>, CertifyDecline> {
     if !(w > 0.0 && w.is_finite()) {
         return Err(CertifyDecline::NonPositiveWeight);
     }
-    let w = Iv::point(w);
+    let w = Interval::point(w);
     Ok([
-        Iv::point(p.x) * w,
-        Iv::point(p.y) * w,
-        Iv::point(p.z) * w,
+        Interval::point(p.x) * w,
+        Interval::point(p.y) * w,
+        Interval::point(p.z) * w,
         w,
     ])
 }
@@ -321,11 +322,11 @@ fn span_net(n: &NurbsCurve, span: usize) -> Result<Vec<Coef<4>>, CertifyDecline>
 }
 
 /// The projected point of a homogeneous coefficient.
-fn project(c: Coef<4>) -> Result<IvVec3, CertifyDecline> {
-    if c[3].lo <= 0.0 {
+fn project(c: Coef<4>) -> Result<IntervalVec3, CertifyDecline> {
+    if c[3].lo() <= 0.0 {
         return Err(CertifyDecline::DenominatorContainsZero);
     }
-    let out = IvVec3::new(c[0] / c[3], c[1] / c[3], c[2] / c[3]);
+    let out = IntervalVec3::new(c[0] / c[3], c[1] / c[3], c[2] / c[3]);
     if out.is_finite() {
         Ok(out)
     } else {

@@ -28,8 +28,8 @@ fn sphere_bounds_contain_exact_curvature() {
     assert!(
         bounds.gaussian.contains(exact_k),
         "Gaussian bounds [{}, {}] should contain exact K={exact_k}",
-        bounds.gaussian.lo,
-        bounds.gaussian.hi
+        bounds.gaussian.lo(),
+        bounds.gaussian.hi()
     );
 }
 
@@ -47,14 +47,14 @@ fn plane_bounds_contain_zero() {
     assert!(
         bounds.gaussian.contains(0.0),
         "Plane Gaussian bounds [{}, {}] should contain K=0",
-        bounds.gaussian.lo,
-        bounds.gaussian.hi
+        bounds.gaussian.lo(),
+        bounds.gaussian.hi()
     );
     assert!(
         bounds.mean.contains(0.0),
         "Plane mean bounds [{}, {}] should contain H=0",
-        bounds.mean.lo,
-        bounds.mean.hi
+        bounds.mean.lo(),
+        bounds.mean.hi()
     );
 }
 
@@ -114,8 +114,8 @@ fn cylinder_bounds_contain_zero_gaussian() {
     assert!(
         bounds.gaussian.contains(0.0),
         "Cylinder Gaussian bounds [{}, {}] should contain K=0",
-        bounds.gaussian.lo,
-        bounds.gaussian.hi
+        bounds.gaussian.lo(),
+        bounds.gaussian.hi()
     );
 }
 
@@ -131,8 +131,8 @@ fn guaranteed_bounds_results_have_fields() {
     let bounds = guaranteed_curvature_bounds(&plane, (0.0, 1.0), (0.0, 1.0), 0.01, 2);
 
     assert!(bounds.gaussian_width >= 0.0);
-    assert!(bounds.gaussian.lo <= bounds.gaussian.hi);
-    assert!(bounds.mean.lo <= bounds.mean.hi);
+    assert!(bounds.gaussian.lo() <= bounds.gaussian.hi());
+    assert!(bounds.mean.lo() <= bounds.mean.hi());
 }
 
 /// PK-510 counterexample: the retired sampled-Lipschitz estimate
@@ -198,10 +198,10 @@ fn the_rigorous_bound_contains_extremes_the_sampled_estimate_missed() {
     let bounds = guaranteed_curvature_bounds(&torus, u_range, v_range, 0.5, 6);
     assert_eq!(bounds.degenerate_cells, 0);
     assert!(
-        bounds.gaussian.lo <= true_lo && true_hi <= bounds.gaussian.hi,
+        bounds.gaussian.lo() <= true_lo && true_hi <= bounds.gaussian.hi(),
         "rigorous [{}, {}] must contain [{true_lo}, {true_hi}]",
-        bounds.gaussian.lo,
-        bounds.gaussian.hi
+        bounds.gaussian.lo(),
+        bounds.gaussian.hi()
     );
 }
 
@@ -217,5 +217,5 @@ fn a_chart_singularity_reads_unbounded() {
     let pole = crate::geometry::surface::SurfaceEval::parameter_range(&sphere).1;
     let bounds = guaranteed_curvature_bounds(&sphere, (0.0, 1.0), (pole.1 - 0.3, pole.1), 0.1, 3);
     assert!(bounds.degenerate_cells > 0);
-    assert!(bounds.gaussian.lo.is_infinite() && bounds.gaussian.hi.is_infinite());
+    assert!(bounds.gaussian.lo().is_infinite() && bounds.gaussian.hi().is_infinite());
 }
