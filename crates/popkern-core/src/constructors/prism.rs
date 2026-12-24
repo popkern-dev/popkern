@@ -15,7 +15,7 @@ impl BRep {
     /// Returns [`CoreError`] if the profile has fewer than 3 points,
     /// or if any Euler operation or validation fails.
     pub fn prism(profile: &[Point3], direction: Vec3, distance: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if profile.len() < 3 {
                 return Err(CoreError::PreconditionFailed(
                     "prism profile must have at least 3 vertices".into(),

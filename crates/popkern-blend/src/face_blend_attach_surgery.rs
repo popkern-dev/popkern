@@ -36,7 +36,7 @@ pub(crate) fn surgery(
     bulge: Option<Vec3>,
     tolerance: Tolerance,
 ) -> Result<AttachOutcome, BlendError> {
-    let mut work = brep.clone();
+    let mut work = brep.clone().as_result();
     let skin = strip_skin(chain, spec.radius, bulge);
 
     let wall_a = split_wall(

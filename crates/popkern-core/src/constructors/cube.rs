@@ -11,7 +11,7 @@ impl BRep {
     ///
     /// Returns [`CoreError`] if any Euler operation or validation fails.
     pub fn unit_cube() -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             let mut brep = BRep::new();
 
             // 1. mvfs at (0,0,0)

@@ -80,6 +80,11 @@ fn chamfer_edges_internal(
     tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
 ) -> Result<BlendResult, BlendError> {
+    // Every stage works on copies of this one, so what each says of its
+    // faces is said of the caller's body.
+    let started = brep.clone().as_result();
+    let operand = brep;
+    let brep = &started;
     brep.require_kind("chamfer", &[popkern_core::topology::BodyKind::Solid])?;
     let chamfered: Vec<_> = specs.iter().map(|s| s.edge).collect();
     brep.require_no_pinch_use(
@@ -87,9 +92,9 @@ fn chamfer_edges_internal(
         Some(&crate::fillet_serving_retry::edge_ends(brep, &chamfered)),
     )?;
     let mixed = crate::chamfer_mixed_corner::mixed_corners(brep, specs);
-    if mixed.is_empty() {
+    let result = if mixed.is_empty() {
         let mut tracking = tracking;
-        return match chamfer_pipeline(
+        match chamfer_pipeline(
             brep,
             specs,
             options,
@@ -111,17 +116,20 @@ fn chamfer_edges_internal(
                     chamfer_pipeline(body, stage, options, tolerance, None, cancel)
                 },
             ),
-        };
-    }
-    crate::chamfer_mixed_corner::chamfer_fills_first(
-        brep,
-        specs,
-        tolerance,
-        tracking,
-        cancel,
-        &mixed,
-        |body, stage, cancel| chamfer_pipeline(body, stage, options, tolerance, None, cancel),
-    )
+        }
+    } else {
+        crate::chamfer_mixed_corner::chamfer_fills_first(
+            brep,
+            specs,
+            tolerance,
+            tracking,
+            cancel,
+            &mixed,
+            |body, stage, cancel| chamfer_pipeline(body, stage, options, tolerance, None, cancel),
+        )
+    }?;
+    result.brep.answer_for("chamfer", &[operand]);
+    Ok(result)
 }
 
 /// Shared chamfer pipeline: cooperative polls between stages and the

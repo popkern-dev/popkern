@@ -104,7 +104,7 @@ pub fn fillet_corner_2d(
         let plan = corner_plan(brep, vertex, radius)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         apply_corner_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
@@ -142,9 +142,9 @@ pub fn fillet_corner_2d(
 /// this is an all-or-nothing batch, not a best-effort one.
 pub fn fillet_corners_2d(brep: &BRep, specs: &[(VertexHandle, f64)]) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for &(vertex, radius) in specs {
-            current = fillet_corner_2d(&current, vertex, radius)?;
+            current = fillet_corner_2d(&current, vertex, radius)?.after(&current);
         }
         Ok(current)
     })
@@ -219,6 +219,8 @@ pub(crate) fn apply_corner_plan(
         canonical: Default::default(),
         role: Default::default(),
     });
+
+    brep.made_from(arc_edge, [corner.into()]);
 
     // Gather the loop and predecessor data we need BEFORE inserting
     // the new half-edges, because both belong to the same half-edge

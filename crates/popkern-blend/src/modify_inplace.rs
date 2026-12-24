@@ -81,7 +81,7 @@ pub fn modify_closed_in_place(
             new_radius,
         );
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         out.set_vertex_position(layout.v_plane_side, new_plane_pos);
         out.set_vertex_position(layout.v_cyl_side, new_cyl_pos);
 
@@ -133,11 +133,11 @@ pub fn modify_closed_in_place(
             major_radius: cyl_geom.radius + signs.s_radial * new_radius,
             minor_radius: new_radius,
         };
-        let face_surface = Some(SurfaceOnFace {
+        let face_surface = SurfaceOnFace {
             geometry: torus,
             orientation: true,
-        });
-        out.set_face_surface(fillet_face, face_surface);
+        };
+        out.resurface(fillet_face, face_surface);
         crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
             &mut out,
             fillet_face,
@@ -266,7 +266,7 @@ fn modify_open_in_place_general(
     let signed_perp_a = pick_signed_perpendicular(&perp_a, &plan, &loop_vertices, brep);
     let signed_perp_b = pick_signed_perpendicular(&perp_b, &plan, &loop_vertices, brep);
 
-    let mut out = brep.clone();
+    let mut out = brep.clone().as_result();
     let mut welded: Vec<VertexHandle> = Vec::with_capacity(4);
 
     for (endpoint, local_radius) in [
@@ -328,11 +328,11 @@ fn modify_open_in_place_general(
             r_start,
         )
     };
-    let face_surface = Some(SurfaceOnFace {
+    let face_surface = SurfaceOnFace {
         geometry: new_surface,
         orientation: true,
-    });
-    out.set_face_surface(fillet_face, face_surface);
+    };
+    out.resurface(fillet_face, face_surface);
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,
         fillet_face,

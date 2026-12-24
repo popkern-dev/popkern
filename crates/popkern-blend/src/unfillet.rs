@@ -174,7 +174,7 @@ pub fn unfillet_face(brep: &BRep, blend_face: FaceHandle) -> Result<BRep, BlendE
 
         // 4. Topology surgery. We do all mutation on a clone so the
         //    input BRep is unchanged on failure.
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
 
         // 4a. KEF the long boundary on F-A so that F is killed and A's
         //     loop wraps around F's old area. KEF kills the *twin's*

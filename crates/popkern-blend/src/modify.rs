@@ -162,7 +162,7 @@ fn modify_open_fillet_radius(
                 .collect();
             let result =
                 crate::fillet_edges(&restore.brep, &specs, &FilletOptions::default(), None)?;
-            return Ok(result.brep);
+            return Ok(result.brep.after(&restore.brep));
         }
     };
     let p_start = plan.restored_edge_start;
@@ -182,7 +182,7 @@ fn modify_open_fillet_radius(
         radius: new_radius,
     }];
     let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
-    Ok(result.brep)
+    Ok(result.brep.after(&unfilleted))
 }
 
 /// Closed-fillet (annulus) path — tries the in-place geometry
@@ -262,7 +262,7 @@ fn modify_closed_fillet_radius(
         radius: new_radius,
     }];
     let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
-    Ok(result.brep)
+    Ok(result.brep.after(&unfilleted))
 }
 
 /// True when `face` is a closed-fillet annulus (one outer + one

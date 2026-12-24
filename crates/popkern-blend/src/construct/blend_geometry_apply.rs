@@ -114,6 +114,9 @@ pub fn apply_blend_geometry(
             &mut failures,
         )
     });
+    let strips =
+        crate::blend_origins::Strips::of(brep, edge_geometries, &trim_outcome.fillet_faces);
+    strips.state(&mut result);
     repair_report.region_resolved_trims = trim_outcome.region_or_curved_trims;
     pipeline_timing.face_trim_ms = ms;
     post_pipeline::determinism_trace("post_face_trim", &result);
@@ -258,6 +261,15 @@ pub fn apply_blend_geometry(
                             direct_apex_built_faces: &mut direct_apex_built_faces,
                         },
                     );
+                    // Every face the corner made is there for the corner.
+                    let cause = crate::blend_origins::corner_cause(
+                        brep,
+                        *vertex,
+                        edge_indices
+                            .iter()
+                            .map(|&i| edge_geometries[i].analysis.edge),
+                    );
+                    result.rest_made_from(&cause);
                     if let Err(spent) = closed {
                         return Some(ApplyBlendError::Exhausted(spent));
                     }
@@ -308,6 +320,9 @@ pub fn apply_blend_geometry(
         })
     });
     pipeline_timing.post_pipeline_ms = ms;
+    // A strip a later stage merged a trimmed-off scrap into is still the
+    // strip.
+    strips.state(&mut result);
     repair_report
         .apex_diagnostics
         .push(pipeline_timing.diagnostic(

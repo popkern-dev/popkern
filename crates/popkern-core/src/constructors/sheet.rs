@@ -65,7 +65,7 @@ impl BRep {
         y_max: f64,
         z_plane: f64,
     ) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if x_min >= x_max || y_min >= y_max {
                 return Err(CoreError::PreconditionFailed(format!(
                     "sheet_quad: invalid extents x=[{x_min},{x_max}] y=[{y_min},{y_max}]"
@@ -97,7 +97,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
     pub fn sheet_triangle(p0: Point3, p1: Point3, p2: Point3) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             let tolerance = crate::tolerance::Tolerance::default();
             let e1 = p1 - p0;
             let e2 = p2 - p0;
@@ -125,7 +125,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if any downstream Euler operator
     ///   or validation pass fails.
     pub fn sheet_polygon(vertices: &[Point3]) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if vertices.len() < 3 {
                 return Err(CoreError::PreconditionFailed(format!(
                     "sheet_polygon: need ≥ 3 vertices, got {}",
@@ -210,7 +210,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if any downstream Euler
     ///   operator or validation pass fails.
     pub fn sheet_arched_triangle(radius: f64, z_plane: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if radius <= 0.0 || !radius.is_finite() {
                 return Err(CoreError::PreconditionFailed(format!(
                     "sheet_arched_triangle: radius must be positive and finite, got {radius}"
@@ -304,7 +304,7 @@ impl BRep {
         radius_right: f64,
         z_plane: f64,
     ) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             const APEX_Y: f64 = 1.5;
             let chord_half = (1.0_f64 + APEX_Y * APEX_Y).sqrt() * 0.5;
 

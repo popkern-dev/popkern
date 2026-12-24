@@ -324,13 +324,6 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             ),
         ),
         (
-            BoolDecision::HistoryUnstated {
-                operation: "boolean",
-                entities: Vec::new(),
-            },
-            "HistoryUnstated boolean 0 None".to_string(),
-        ),
-        (
             BoolDecision::HistoryDisagreement(HistoryDisagreement {
                 operation: "boolean",
                 entity: popkern_core::topology::FaceHandle::default().into(),

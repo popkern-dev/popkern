@@ -119,7 +119,7 @@ pub fn chamfer_corner_2d(
         let plan = chamfer_plan(brep, vertex, dist_a, dist_b)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         apply_chamfer_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
@@ -146,9 +146,9 @@ pub fn chamfer_corners_2d(
     specs: &[(VertexHandle, f64, f64)],
 ) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for &(vertex, dist_a, dist_b) in specs {
-            current = chamfer_corner_2d(&current, vertex, dist_a, dist_b)?;
+            current = chamfer_corner_2d(&current, vertex, dist_a, dist_b)?.after(&current);
         }
         Ok(current)
     })
@@ -283,6 +283,8 @@ pub(crate) fn apply_chamfer_plan(
         canonical: Default::default(),
         role: Default::default(),
     });
+
+    brep.made_from(chamfer_edge, [corner.into()]);
 
     // 4. Create the two new half-edges for the chamfer edge and
     //    splice them into the two face loops. The canonical

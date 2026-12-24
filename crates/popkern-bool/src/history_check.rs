@@ -2,7 +2,7 @@
 //! (`popkern_core::topology::entity_history`) is right.
 //!
 //! Every entity must have an answer said of the operands
-//! ([`BoolDecision::HistoryUnstated`]); this is asked of every result in
+//! ([`BRep::answer_for`]); this is asked of every result in
 //! a build with checks on (`popkern_core::euler::CHECKING`).
 //! Where decisions are logged (the corpus), each answer "a piece of" is
 //! also held to the geometry, which reads the relation without knowing
@@ -68,17 +68,8 @@ impl std::fmt::Display for HistoryDisagreement {
 
 /// Hold `result`'s account of itself to `operands` (module docs).
 pub(crate) fn check(operation: &'static str, result: &BRep, operands: &[&BRep], tol: &Tolerance) {
-    if !popkern_core::euler::CHECKING {
-        return;
-    }
-    let entities = result.unstated(operands);
-    if !entities.is_empty() {
-        popkern_core::decision::emit(BoolDecision::HistoryUnstated {
-            operation,
-            entities,
-        });
-    }
-    if crate::complex_shadow::log_enabled() {
+    result.answer_for(operation, operands);
+    if popkern_core::euler::CHECKING && crate::complex_shadow::log_enabled() {
         for found in disagreements(operation, result, operands, tol) {
             popkern_core::decision::emit(BoolDecision::HistoryDisagreement(found));
         }
@@ -187,6 +178,44 @@ fn meet(
         }
         _ => false,
     }
+}
+
+/// Whether the surfaces of two faces, together at `point`, are still
+/// together a `step` away from it, one way or the other: two that only
+/// touch there (a ball resting on a wall) part by the square of the step.
+fn one_surface(
+    (a, f): (&BRep, FaceHandle),
+    (b, g): (&BRep, FaceHandle),
+    point: &Point3,
+    step: f64,
+    on: f64,
+) -> bool {
+    use popkern_core::geometry::surface::SurfaceEval;
+    use popkern_core::geometry::uv_projection::project_point_to_uv;
+    let surface = |body: &BRep, face| {
+        let surface = body.faces.get(face)?.surface.as_ref()?;
+        Some(surface.geometry.clone())
+    };
+    let (Some(first), Some(second)) = (surface(a, f), surface(b, g)) else {
+        return false;
+    };
+    let Some((u, v)) = project_point_to_uv(&first, point) else {
+        return false;
+    };
+    let ways = [first.partial_u(u, v), first.partial_v(u, v)];
+    let ways = ways.iter().filter_map(Vec3::normalized);
+    // Along each way of the chart, to one side or the other: a surface
+    // may end within the step.
+    ways.into_iter().all(|way| {
+        [step, -step].iter().any(|&s| {
+            let q = project_point_to_uv(&first, &(*point + way * s));
+            let q = q.map(|(u, v)| first.point_at(u, v));
+            q.is_some_and(|q| {
+                project_point_to_uv(&second, &q)
+                    .is_some_and(|(u, v)| second.point_at(u, v).distance_to(&q) <= on)
+            })
+        })
+    })
 }
 
 /// Whether an inner point of `face` lies on `on_face`.
@@ -304,6 +333,10 @@ impl<'a> Boxes<'a> {
             .faces
             .iter()
             .filter(|(k, f, b)| contains(b, point) && holds(*k, *f, point, normal))
+            .filter(|(k, f, b)| {
+                let step = 0.1 * (b.max - b.min).length();
+                one_surface((result, face), (self.operands[*k], *f), point, step, on)
+            })
             .map(|(k, f, _)| (*k, *f))
             .collect();
         if lies.len() > 1 {

@@ -8,7 +8,6 @@
 
 use popkern_core::euler::EulerError;
 use popkern_core::geometry::Vec3;
-use popkern_core::precision::EntityHandle;
 
 pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
 pub use crate::classify::RayVotes;
@@ -240,14 +239,6 @@ pub enum BoolDecision {
         operation: BoolOperation,
         /// What it found.
         verdict: OracleVerdict,
-    },
-    /// A result's entities nothing says the origin of, or whose origin is
-    /// no operand's entity: the operation did not say what it did.
-    HistoryUnstated {
-        /// The operation.
-        operation: &'static str,
-        /// The entities.
-        entities: Vec<EntityHandle>,
     },
     /// A result entity said to be a piece of operand entities it does not
     /// lie on, or lying on one it is not said to be a piece of

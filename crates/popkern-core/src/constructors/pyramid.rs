@@ -37,7 +37,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if the downstream validate
     ///   pass fails (shouldn't happen for well-formed inputs).
     pub fn square_pyramid(side: f64, height: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if !side.is_finite() || side <= 0.0 {
                 return Err(CoreError::PreconditionFailed(format!(
                     "square_pyramid: side must be positive and finite, got {side}"
@@ -257,7 +257,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if the downstream validate
     ///   pass fails.
     pub fn n_gonal_pyramid(n: usize, base_radius: f64, height: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if n < 3 {
                 return Err(CoreError::PreconditionFailed(format!(
                     "n_gonal_pyramid: n must be ≥ 3, got {n}"

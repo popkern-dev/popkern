@@ -125,7 +125,7 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
         //    below was written against; the op self-verifies its Euler
         //    postconditions.
         if let Some(bridge) = seamed_band_bridge(brep, fillet_face) {
-            let mut unseamed = brep.clone();
+            let mut unseamed = brep.clone().as_result();
             unseamed
                 .kemr(bridge)
                 .map_err(|e| BlendError::InvalidParameter {
@@ -133,7 +133,7 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
                     value: format!("{bridge:?}"),
                     reason: format!("un-seaming the closed-fillet band failed: {e}"),
                 })?;
-            return unfillet_closed_annulus(&unseamed, fillet_face);
+            return Ok(unfillet_closed_annulus(&unseamed, fillet_face)?.after(&unseamed));
         }
 
         // 1. Validate the fillet face is an annulus.
@@ -278,7 +278,7 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
         let new_rim_vertex_pos =
             compute_rim_vertex_position(&v_keep_pos_old, &rim_center, &cyl_geom, rim_radius);
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
 
         // 5. Move v_keep to the new rim position.
         out.set_vertex_position(v_keep, new_rim_vertex_pos);

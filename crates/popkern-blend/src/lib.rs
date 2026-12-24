@@ -7,6 +7,7 @@ pub mod blend;
 pub mod blend_continuity_certification;
 pub mod blend_continuity_evidence;
 pub mod blend_diagnostics;
+mod blend_origins;
 pub(crate) mod blend_warnings;
 pub mod cancellation;
 pub mod cap;

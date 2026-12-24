@@ -21,6 +21,7 @@ use popkern_math::hash::FastHashSet;
 use slotmap::SecondaryMap;
 
 use super::{BRep, EdgeHandle, FaceHandle, VertexHandle};
+use crate::geometry::surface::SurfaceOnFace;
 use crate::precision::EntityHandle;
 
 /// Which body an entity is of. A clone shares it (the same handles name
@@ -163,6 +164,15 @@ impl HistoryStep {
             Origin::Between | Origin::Unstated if !piece => Origin::New,
             origin => origin,
         }
+    }
+}
+
+fn record_unstated(operation: &'static str, entities: Vec<EntityHandle>) {
+    if !entities.is_empty() {
+        crate::decision::emit(crate::decision::CoreDecision::HistoryUnstated {
+            operation,
+            entities,
+        });
     }
 }
 
@@ -315,6 +325,34 @@ impl BRep {
             .collect()
     }
 
+    /// In a build with checks on ([`crate::euler::CHECKING`]), record
+    /// every entity this result of `operation` on `operands` does not
+    /// answer for ([`Self::unstated`]).
+    pub fn answer_for(&self, operation: &'static str, operands: &[&BRep]) {
+        if crate::euler::CHECKING {
+            record_unstated(operation, self.unstated(operands));
+        }
+    }
+
+    /// In a build with checks on, record the entities the operation at
+    /// `site` served without saying where they came from at all.
+    pub(crate) fn answer_somehow(&self, site: &'static str) {
+        if crate::euler::CHECKING {
+            let silent = self
+                .entities()
+                .filter(|&e| self.origin(e) == Origin::Unstated);
+            record_unstated(site, silent.collect());
+        }
+    }
+
+    /// Every entity of this body is new.
+    pub(crate) fn state_new(&mut self) {
+        let entities: Vec<EntityHandle> = self.entities().collect();
+        for entity in entities {
+            self.set_origin(entity, Origin::New);
+        }
+    }
+
     /// `entity` is a piece of `source` too.
     pub fn also_piece_of(&mut self, entity: impl Into<EntityHandle>, source: Source) {
         let entity = entity.into();
@@ -347,14 +385,50 @@ impl BRep {
         }
     }
 
+    /// This body, made from `step` by a call that answers for `step`,
+    /// answering for what `step` was made from
+    /// ([`Self::follow_history`]).
+    #[must_use]
+    pub fn after(mut self, step: &BRep) -> Self {
+        self.follow_history(&step.step());
+        self
+    }
+
+    /// Every entity nobody has said the origin of was made because of
+    /// `causes`: said by a stage that did all its work for one reason.
+    pub fn rest_made_from(&mut self, causes: &[Source]) {
+        let origin = if causes.is_empty() {
+            Origin::New
+        } else {
+            Origin::From(causes.to_vec())
+        };
+        let rest: Vec<EntityHandle> = self
+            .entities()
+            .filter(|&e| self.origin(e) == Origin::Unstated)
+            .collect();
+        for entity in rest {
+            self.set_origin(entity, origin.clone());
+        }
+    }
+
+    /// Give `face` another surface in its place (a fillet of another
+    /// radius, a wall moved out): it is made from what it was.
+    pub fn resurface(&mut self, face: FaceHandle, surface: SurfaceOnFace) {
+        let was = self.sources_of([face.into()]);
+        self.set_face_surface(face, Some(surface));
+        let origin = if was.is_empty() {
+            Origin::New
+        } else {
+            Origin::From(was)
+        };
+        self.set_origin(face, origin);
+    }
+
     /// Every entity of this body is new: a tool an operation made for
     /// itself (a half-space, a bore's cutter), none of its operands.
     #[must_use]
     pub fn as_made(mut self) -> Self {
-        let entities: Vec<EntityHandle> = self.entities().collect();
-        for entity in entities {
-            self.set_origin(entity, Origin::New);
-        }
+        self.state_new();
         self
     }
 

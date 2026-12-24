@@ -3,6 +3,7 @@
 use super::{DecisionDetail, DecisionKind};
 use crate::answer::{Assumption, UndecidedReason};
 use crate::attempt::AttemptLog;
+use crate::precision::EntityHandle;
 use crate::topology::radial_order::RadialOrderDecline;
 
 /// A decision made in popkern-core: one variant per site.
@@ -50,6 +51,15 @@ pub enum CoreDecision {
     },
     /// A ladder tried more than one rung ([`crate::attempt::Climb`]).
     Climbed(AttemptLog),
+    /// A result's entities nothing says the origin of, or whose origin is
+    /// no operand's entity: the operation did not say what it did
+    /// ([`crate::topology::BRep::answer_for`]).
+    HistoryUnstated {
+        /// The operation.
+        operation: &'static str,
+        /// The entities.
+        entities: Vec<EntityHandle>,
+    },
     /// A scope reached [`super::SCOPE_CAP`] records: `dropped` more were
     /// counted and not kept, the first of them from `site`.
     ScopeCapped {
@@ -84,6 +94,7 @@ impl DecisionDetail for CoreDecision {
         match self {
             Self::Climbed(_) => "Climb",
             Self::ScopeCapped { .. } => "DecisionScopeCapped",
+            Self::HistoryUnstated { .. } => "HistoryUnstated",
             Self::RadialOrderAmbiguous { .. } => "RadialOrderDecline::Ambiguous",
             Self::RadialOrderInconsistent { .. } => "RadialOrderDecline::Inconsistent",
             Self::RingCrossingUndecided { .. } => "BoundedRingCrossing::Undecided",
@@ -97,6 +108,7 @@ impl DecisionDetail for CoreDecision {
         match self {
             Self::Climbed(_) => DecisionKind::Climbed,
             Self::ScopeCapped { .. } => DecisionKind::Capped,
+            Self::HistoryUnstated { .. } => DecisionKind::Observed,
             Self::Assumed { .. } => DecisionKind::Assumed,
             Self::RadialOrderAmbiguous { .. }
             | Self::RadialOrderInconsistent { .. }
@@ -109,6 +121,14 @@ impl DecisionDetail for CoreDecision {
     fn render(&self) -> String {
         match self {
             Self::Climbed(log) => format!("Climb {log}"),
+            Self::HistoryUnstated {
+                operation,
+                entities,
+            } => format!(
+                "HistoryUnstated {operation} {} {:?}",
+                entities.len(),
+                entities.first()
+            ),
             Self::ScopeCapped { site, dropped } => {
                 format!("DecisionScopeCapped {site} dropped {dropped}")
             }

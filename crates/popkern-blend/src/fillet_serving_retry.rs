@@ -308,6 +308,11 @@ pub(crate) fn fillet_edges_internal(
     cancel: Option<&cancellation::CancellationToken>,
     reporter: Option<&mut dyn progress::ProgressReporter>,
 ) -> Result<BlendResult, BlendError> {
+    // Every stage works on copies of this one, so what each says of its
+    // faces is said of the caller's body.
+    let started = brep.clone().as_result();
+    let operand = brep;
+    let brep = &started;
     // A sheet's free boundary ends the strip in an open cap (PK-530).
     brep.require_kind(
         "fillet",
@@ -363,6 +368,7 @@ pub(crate) fn fillet_edges_internal(
         result.repair_report.setback_rims =
             crate::setback_rim_landing::setback_rim_landing(&result.brep, &caps);
     }
+    result.brep.answer_for("fillet", &[operand]);
     Ok(result)
 }
 

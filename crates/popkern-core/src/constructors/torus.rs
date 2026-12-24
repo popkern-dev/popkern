@@ -27,7 +27,7 @@ impl BRep {
     /// Returns [`CoreError::PreconditionFailed`] if either radius is
     /// non-positive, or if `minor_radius >= major_radius`.
     pub fn torus(major_radius: f64, minor_radius: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if major_radius <= 0.0 || minor_radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
                     "Radii must be positive".into(),

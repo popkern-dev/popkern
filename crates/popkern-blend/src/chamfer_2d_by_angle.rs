@@ -103,7 +103,7 @@ pub fn chamfer_corner_2d_by_angle(
         let plan = chamfer_plan_by_angle(brep, vertex, dist_a, angle_rad)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         apply_chamfer_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 

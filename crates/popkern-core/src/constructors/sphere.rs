@@ -40,7 +40,7 @@ impl BRep {
     /// Returns [`CoreError`] if `radius` is not positive,
     /// or if validation fails.
     pub fn sphere(radius: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
                     "sphere radius must be positive".into(),

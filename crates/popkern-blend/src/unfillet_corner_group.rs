@@ -208,7 +208,7 @@ pub(crate) fn restore_corner_group(
     }
 
     // --- 3. Transactional surgery ------------------------------------------
-    let mut out = brep.clone();
+    let mut out = brep.clone().as_result();
     let mut group: Vec<FaceHandle> = Vec::new();
     group.extend(&supports);
     group.extend(&strips);

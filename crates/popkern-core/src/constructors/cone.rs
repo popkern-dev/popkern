@@ -101,7 +101,7 @@ impl BRep {
     /// Returns [`CoreError`] if `radius` or `height` is not positive,
     /// or if validation fails.
     pub fn cone(radius: f64, height: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
                     "cone radius must be positive".into(),

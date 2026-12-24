@@ -96,21 +96,43 @@ impl<T: CarriesBodies> HeldInSizeBox for Option<T> {
 /// Each body in `result` with a current report covering the serving
 /// profile: kept now, or reused when one is current. A result holding a
 /// body past the size box is refused instead.
-pub fn keep_serving_report<T: HeldInSizeBox>(result: T) -> T {
+///
+/// In a build with checks on, a body with entities the entry point at
+/// `site` says nothing of the origin of is recorded
+/// (`CoreDecision::HistoryUnstated`).
+pub fn keep_serving_report<T: HeldInSizeBox>(site: &'static str, result: T) -> T {
     let mut result = result.held_in_size_box();
     let request = CheckRequest::new(CheckProfile::Serving);
     result.for_each_body(&mut |body| {
         body.checked(&request);
+        body.answer_somehow(site);
     });
     result
 }
 
+/// [`keep_serving_report`] of bodies a constructor made of nothing: every
+/// entity of them is new.
+pub fn keep_made_report<T: HeldInSizeBox>(site: &'static str, mut result: T) -> T {
+    result.for_each_body(&mut BRep::state_new);
+    keep_serving_report(site, result)
+}
+
 /// The body of a kernel entry point, its result's bodies keeping their
 /// check reports and held to the size box ([`keep_serving_report`]). `?` and `return` inside the
-/// block return from the entry point as before.
+/// block return from the entry point as before. A constructor, whose body
+/// comes from nothing, says `kept_report!(made { .. })`.
 #[macro_export]
 macro_rules! kept_report {
     ($body:block) => {
-        $crate::validation::report::keep_serving_report((move || $body)())
+        $crate::validation::report::keep_serving_report(
+            concat!(module_path!(), ":", line!()),
+            (move || $body)(),
+        )
+    };
+    (made $body:block) => {
+        $crate::validation::report::keep_made_report(
+            concat!(module_path!(), ":", line!()),
+            (move || $body)(),
+        )
     };
 }

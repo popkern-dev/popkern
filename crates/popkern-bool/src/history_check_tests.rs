@@ -62,3 +62,23 @@ fn a_wrong_account_is_found() {
     result.set_origin(one, Origin::Unstated);
     assert_eq!(result.unstated(&[&a, &b]), [one.into()]);
 }
+
+/// A ball sunk into a wall by half the tolerance dents it by less than
+/// the tolerance: the dent is the ball's alone, though every point of it
+/// lies on the wall too.
+#[test]
+fn surfaces_that_only_touch_are_not_one() {
+    let wall = block((-0.5, -0.5, -1.25), (1.0, 1.0, 1.0));
+    let ball = BRep::sphere(0.25).unwrap();
+    let top = |f: &FaceHandle| {
+        let ring = wall.face_outer_loop_positions(*f);
+        ring.iter().all(|p| p.z == -0.25)
+    };
+    let top = wall.faces.keys().find(top).unwrap();
+    let round = ball.faces.keys().next().unwrap();
+    let touch = Point3::new(0.0, 0.0, -0.25);
+    let on = 10.0 * Tolerance::default().linear();
+    assert!(!one_surface((&ball, round), (&wall, top), &touch, 0.1, on));
+    assert!(one_surface((&wall, top), (&wall, top), &touch, 0.1, on));
+    assert!(one_surface((&ball, round), (&ball, round), &touch, 0.1, on));
+}

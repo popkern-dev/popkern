@@ -86,7 +86,7 @@ pub fn hermite_corner_2d(
         let (he_a, he_b) =
             outgoing_pair(brep, vertex).map_err(|r| topology_failure(brep, vertex, r))?;
         let plan = crate::fillet_2d_plan::CornerPlan::for_curve(he_a, he_b, curve);
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         crate::fillet_2d::apply_corner_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
         out.attach_planar_pcurves()
