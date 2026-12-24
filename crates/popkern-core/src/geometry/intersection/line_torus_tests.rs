@@ -21,7 +21,8 @@ fn line_through_torus_four_points() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     assert_eq!(
         r.len(),
         4,
@@ -67,7 +68,8 @@ fn line_missing_torus() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     assert!(r.is_empty(), "expected no intersections, got {}", r.len());
 }
 
@@ -85,7 +87,8 @@ fn line_tangent_to_torus() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     // Tangent to outer edge at y=4 = R+r = 3+1
     assert!(
         r.len() <= 2,
@@ -109,7 +112,8 @@ fn line_two_points_through_tube() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     assert_eq!(
         r.len(),
         2,
@@ -153,7 +157,8 @@ fn tilted_torus_axis() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     // Line in XZ plane through center, perpendicular to Y axis
     // Same geometry as the 4-point test, just rotated
     assert_eq!(
@@ -178,7 +183,8 @@ fn offset_torus_center() {
         (0.0, TAU),
         (0.0, TAU),
         &Tolerance::default(),
-    );
+    )
+    .expect("settled");
     assert_eq!(r.len(), 4, "expected 4 intersections, got {}", r.len());
 
     let t_values: Vec<f64> = r
@@ -223,6 +229,7 @@ fn a_scaled_torus_and_line_cross_at_the_scaled_parameters() {
             (0.0, TAU),
             &Tolerance::default(),
         )
+        .expect("settled")
         .into_iter()
         .filter_map(|i| match i {
             SurfaceCurveIntersection::Point { t, point, .. } => Some((t, point)),
@@ -240,5 +247,133 @@ fn a_scaled_torus_and_line_cross_at_the_scaled_parameters() {
             let back = Point3::new(p.x / s, p.y / s, p.z / s);
             assert!(back.distance_to(p1) < 1e-9, "scale {s}: {back:?} vs {p1:?}");
         }
+    }
+}
+
+/// The parameters where a line meets a torus of radii `size` and a third
+/// of it, turned and moved with the line.
+fn met(size: f64, origin: Point3, direction: Vec3, turn: f64) -> Vec<f64> {
+    let about = Vec3::new(0.6, 0.0, 0.8);
+    let turned = |v: Vec3| {
+        let along = about * v.dot(&about);
+        along + (v - along) * turn.cos() + about.cross(&v) * turn.sin()
+    };
+    let centre = Vec3::new(0.3, -0.7, 0.2) * (if turn == 0.0 { 0.0 } else { size });
+    let zero = Point3::new(0.0, 0.0, 0.0);
+    let hits = intersect_line_torus(
+        &(zero + centre + turned(origin - zero)),
+        &turned(direction),
+        (-1e3, 1e3),
+        &(zero + centre),
+        &turned(Vec3::Z),
+        size,
+        size / 3.0,
+        (0.0, TAU),
+        (0.0, TAU),
+        &Tolerance::default(),
+    )
+    .expect("settled");
+    hits.iter()
+        .map(|hit| match hit {
+            SurfaceCurveIntersection::Point { t, .. } => *t,
+            SurfaceCurveIntersection::Overlap { .. } => panic!("no line lies in a torus"),
+        })
+        .collect()
+}
+
+/// A line resting on a torus's outside touches it once; one less than a
+/// tolerance deep does too; one a hundred deep crosses twice; one clear of
+/// it misses. At any size, turned any way. The former solver looked for
+/// changes of sign between samples: a resting line met nothing, or two
+/// places a rounding apart.
+#[test]
+fn a_line_near_the_surface_touches_by_distance() {
+    for size in [1e-3, 1e-2, 1.0] {
+        for turn in [0.0, 0.7, 2.3] {
+            let beside = |deep: f64| {
+                let x = size + size / 3.0 - deep;
+                met(
+                    size,
+                    Point3::new(x, -0.2 * size, 0.0),
+                    Vec3::new(0.0, 1.0, 0.0),
+                    turn,
+                )
+            };
+            for deep in [0.0, 1e-9] {
+                let hits = beside(deep);
+                assert_eq!(hits.len(), 1, "{size} {turn} {deep}: {hits:?}");
+                assert!((hits[0] - 0.2 * size).abs() < 1e-7 * size, "{hits:?}");
+            }
+            let hits = beside(1e-6);
+            let half = (2.0 * (size + size / 3.0) * 1e-6 - 1e-12_f64).sqrt();
+            assert_eq!(hits.len(), 2, "{size} {turn}: {hits:?}");
+            assert!(
+                (hits[1] - hits[0] - 2.0 * half).abs() < 1e-6 * half,
+                "{hits:?}"
+            );
+            assert!(beside(-1e-9).is_empty(), "{size} {turn}");
+        }
+    }
+}
+
+/// A line resting on the top of the ring, along it, has all four roots in
+/// one place, and one across the top has two in each of two places.
+#[test]
+fn a_line_resting_on_the_top_touches() {
+    for turn in [0.0, 0.7, 2.3] {
+        let along = met(
+            1.0,
+            Point3::new(1.0, -0.4, 1.0 / 3.0),
+            Vec3::new(0.0, 1.0, 0.0),
+            turn,
+        );
+        assert_eq!(along.len(), 1, "{turn}: {along:?}");
+        // The four roots are one: the place is known to a quarter of the
+        // digits, the distance to all of them.
+        assert!((along[0] - 0.4).abs() < 1e-3, "{along:?}");
+        let across = met(
+            1.0,
+            Point3::new(-2.0, 0.0, 1.0 / 3.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            turn,
+        );
+        assert_eq!(across.len(), 2, "{turn}: {across:?}");
+        assert!((across[0] - 1.0).abs() < 1e-7 && (across[1] - 3.0).abs() < 1e-7);
+    }
+}
+
+/// A line through the ring's hole that rests on its waist from inside the
+/// tube touches there and crosses where it leaves the tube.
+#[test]
+fn a_line_touching_from_inside_the_tube_touches_once() {
+    for turn in [0.0, 0.7, 2.3] {
+        let hits = met(
+            1.0,
+            Point3::new(2.0 / 3.0, -2.0, 0.0),
+            Vec3::new(0.0, 1.0, 0.0),
+            turn,
+        );
+        let half = ((4.0_f64 / 3.0).powi(2) - (2.0_f64 / 3.0).powi(2)).sqrt();
+        assert_eq!(hits.len(), 3, "{turn}: {hits:?}");
+        for (hit, expected) in hits.iter().zip([2.0 - half, 2.0, 2.0 + half]) {
+            assert!((hit - expected).abs() < 1e-7, "{turn}: {hits:?}");
+        }
+    }
+}
+
+/// A line whose origin is far away meets the torus where a near one does.
+#[test]
+fn a_far_origin_costs_no_contact() {
+    for back in [1.0, 100.0, 400.0] {
+        let from = Point3::new(-back, 0.05, 0.1);
+        let hits = met(0.01, from, Vec3::new(1.0, 0.0, 0.0), 0.0);
+        assert!(hits.is_empty(), "{hits:?}");
+        let hits = met(
+            0.01,
+            Point3::new(-back, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            0.7,
+        );
+        assert_eq!(hits.len(), 4, "{back}: {hits:?}");
     }
 }

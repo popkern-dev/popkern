@@ -19,9 +19,10 @@
 //! and are out of scope here. The dispatch layer should call
 //! `surface_to_quadric` only for `Plane | Sphere | Cylinder | Cone`.
 
-use crate::geometry::Vec3;
 use crate::geometry::surface::SurfaceGeometry;
+use crate::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
+use popkern_math::interval::Interval;
 
 /// 4×4 symmetric matrix in row-major layout.
 ///
@@ -59,6 +60,27 @@ impl Mat4Sym {
             }
         }
         max
+    }
+
+    /// `uᵀ·A·v`, enclosed.
+    pub(crate) fn enclosed_form(&self, u: &[f64; 4], v: &[f64; 4]) -> Interval {
+        let mut sum = Interval::ZERO;
+        for (row, &ui) in self.0.iter().zip(u) {
+            for (&entry, &vj) in row.iter().zip(v) {
+                sum = sum + Interval::point(ui) * Interval::point(entry) * Interval::point(vj);
+            }
+        }
+        sum
+    }
+
+    /// How far a point near the quadric is from it, to first order.
+    pub(crate) fn distance_near(&self, p: Point3) -> f64 {
+        let p = [p.x, p.y, p.z, 1.0];
+        let half = self
+            .0
+            .map(|row| row.iter().zip(&p).map(|(m, p)| m * p).sum::<f64>());
+        let value: f64 = half.iter().zip(&p).map(|(h, p)| h * p).sum();
+        value.abs() / (2.0 * Vec3::new(half[0], half[1], half[2]).length())
     }
 }
 

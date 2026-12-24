@@ -21,26 +21,29 @@
 
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use popkern_math::PortableMath;
+use crate::resolution::size_box_half;
+use popkern_math::interval::Interval;
+use popkern_math::roots::{Roots, real_roots};
 
-/// Solve `a·t² + b·t + c = 0` over the reals. Returns the roots in
-/// arbitrary order, or empty if there are no real roots. Handles the
-/// degenerate `a = 0` (linear) case.
-pub(crate) fn solve_quadratic_real_roots(a: f64, b: f64, c: f64) -> Vec<f64> {
-    const TINY: f64 = 1e-15;
-    if a.abs() < TINY {
-        if b.abs() < TINY {
-            return Vec::new();
-        }
-        return vec![-c / b];
+/// The places where `a·t² + b·t + c = 0` on a line whose unit direction
+/// makes `t` a length, ascending: two crossings, or the one place where
+/// the line touches. None where the line lies in the surface, since no
+/// place on it is then special.
+fn places_on_line([a, b, c]: [Interval; 3], origin: Point3) -> Vec<f64> {
+    // Anywhere in the size box from the line's own origin.
+    let far =
+        2.0 * (size_box_half() * 3.0_f64.sqrt() + (origin - Point3::new(0.0, 0.0, 0.0)).length());
+    let equation = [c, b, a];
+    match real_roots(&equation, Interval::spanning(-far, far)) {
+        Ok(Roots::Brackets(found)) => found.iter().map(|r| r.place(&equation)).collect(),
+        Ok(Roots::Everywhere) | Err(_) => Vec::new(),
     }
-    let disc = b * b - 4.0 * a * c;
-    if disc < 0.0 {
-        return Vec::new();
-    }
-    let sqrt_d = disc.sqrt();
-    let two_a = 2.0 * a;
-    vec![(-b + sqrt_d) / two_a, (-b - sqrt_d) / two_a]
+}
+
+/// The dot product, enclosed.
+fn dot(a: Vec3, b: Vec3) -> Interval {
+    let term = |x: f64, y: f64| Interval::point(x) * Interval::point(y);
+    term(a.x, b.x) + term(a.y, b.y) + term(a.z, b.z)
 }
 
 /// Line of intersection of two planes (each in 4-vector form
@@ -89,7 +92,7 @@ pub(crate) fn line_of_two_planes(p1: &[f64; 4], p2: &[f64; 4]) -> Option<(Point3
 }
 
 /// Find where the parametric line `p(t) = origin + t·dir` meets a
-/// quadric surface. Returns the real `t` roots (0, 1, or 2).
+/// quadric surface. Returns the real `t` roots (0, 1, or 2), ascending.
 /// Supported quadrics: `Cylinder`, `Cone`, `Sphere`. Returns empty
 /// vec for unsupported variants (Plane, Torus, NURBS).
 pub(crate) fn line_meets_quadric_surface(
@@ -103,17 +106,13 @@ pub(crate) fn line_meets_quadric_surface(
             axis,
             radius,
         } => {
-            // |(p − o_c)_⊥|² = r² where (·)_⊥ removes the axial component.
+            // |p − o_c|² − ((p − o_c)·a)² = r²
             let q = origin - *o_c;
-            let q_dot_a = q.dot(axis);
-            let q_perp = q - (*axis * q_dot_a);
-            let dir_dot_a = dir.dot(axis);
-            let dir_perp = dir - (*axis * dir_dot_a);
-            // |q_perp + t·dir_perp|² = r²
-            let aa = dir_perp.dot(&dir_perp);
-            let bb = 2.0 * dir_perp.dot(&q_perp);
-            let cc = q_perp.dot(&q_perp) - radius * radius;
-            solve_quadratic_real_roots(aa, bb, cc)
+            let (q_a, d_a) = (dot(q, *axis), dot(dir, *axis));
+            let aa = dot(dir, dir) - d_a.sqr();
+            let bb = (dot(q, dir) - q_a * d_a).scale(2.0);
+            let cc = dot(q, q) - q_a.sqr() - Interval::point(*radius).sqr();
+            places_on_line([aa, bb, cc], origin)
         }
         SurfaceGeometry::Cone {
             apex,
@@ -121,25 +120,20 @@ pub(crate) fn line_meets_quadric_surface(
             half_angle,
         } => {
             // ((p − apex)·a)² = cos²θ · |p − apex|²
-            let cos2 = half_angle.pcos().powi(2);
+            let cos2 = Interval::cos(Interval::point(*half_angle)).sqr();
             let q = origin - *apex;
-            let q_a = q.dot(axis);
-            let d_a = dir.dot(axis);
-            let q_q = q.dot(&q);
-            let d_d = dir.dot(&dir);
-            let q_d = q.dot(&dir);
-            let aa = d_a * d_a - cos2 * d_d;
-            let bb = 2.0 * (q_a * d_a - cos2 * q_d);
-            let cc = q_a * q_a - cos2 * q_q;
-            solve_quadratic_real_roots(aa, bb, cc)
+            let (q_a, d_a) = (dot(q, *axis), dot(dir, *axis));
+            let aa = d_a.sqr() - cos2 * dot(dir, dir);
+            let bb = (q_a * d_a - cos2 * dot(q, dir)).scale(2.0);
+            let cc = q_a.sqr() - cos2 * dot(q, q);
+            places_on_line([aa, bb, cc], origin)
         }
         SurfaceGeometry::Sphere { center, radius, .. } => {
             // |p − c|² = r²
             let q = origin - *center;
-            let aa = dir.dot(&dir);
-            let bb = 2.0 * q.dot(&dir);
-            let cc = q.dot(&q) - radius * radius;
-            solve_quadratic_real_roots(aa, bb, cc)
+            let bb = dot(q, dir).scale(2.0);
+            let cc = dot(q, q) - Interval::point(*radius).sqr();
+            places_on_line([dot(dir, dir), bb, cc], origin)
         }
         _ => Vec::new(),
     }
@@ -164,10 +158,8 @@ pub(crate) fn branch_points_on_kernel_line(
 ) -> Option<(Point3, Point3)> {
     let (origin, dir) = line_of_two_planes(plane_a, plane_b)?;
     let ts = line_meets_quadric_surface(origin, dir, surf);
-    if ts.len() < 2 {
+    let [low, high] = ts[..] else {
         return None;
-    }
-    let p1 = origin + (dir * ts[0]);
-    let p2 = origin + (dir * ts[1]);
-    Some((p1, p2))
+    };
+    Some((origin + dir * high, origin + dir * low))
 }

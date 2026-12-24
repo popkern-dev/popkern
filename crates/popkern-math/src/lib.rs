@@ -280,3 +280,4 @@ pub mod hash;
 pub mod interval;
 pub mod linalg;
 pub mod periodic;
+pub mod roots;
