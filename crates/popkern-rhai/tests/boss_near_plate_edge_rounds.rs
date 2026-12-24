@@ -8,6 +8,7 @@
 //! (`construct::strip_overflow`), with G1 arcs or G2 sections.
 
 use popkern_core::geometry::surface::SurfaceGeometry;
+use popkern_core::naming::RoleCategory;
 use popkern_core::topology::BRep;
 
 /// The issue's script, the boss moved to `(bx, by)`, the model turned
@@ -39,6 +40,18 @@ fn serve(source: &str) -> Result<BRep, String> {
     Ok(model.to_parts_all().map_err(|e| e.to_string())?[0]
         .brep()
         .clone())
+}
+
+/// The plate and boss are planes and cylinders: a free-form face is the
+/// rounds' own, and no piece of theirs, whichever handle it was built on.
+fn only_new_faces_are_free_form(b: &BRep) {
+    for (f, face) in &b.faces {
+        let surface = face.surface.as_ref().map(|s| &s.geometry);
+        if matches!(surface, Some(SurfaceGeometry::Nurbs(_))) {
+            let name = face.name.and_then(|n| b.name_pool.get(n)).unwrap();
+            assert_eq!(name.role.category, RoleCategory::Generated, "{f:?}");
+        }
+    }
 }
 
 /// Faces, volume, area; the body validated (self-intersection included)
@@ -115,10 +128,14 @@ fn mirrored_placements_read_alike() {
         ],
         vec![(0.72, 0.1, 0.0), (-0.72, -0.2, 0.0), (0.2, 0.32, 0.0)],
     ] {
-        let reads: Vec<(usize, f64, f64)> = group
+        let bodies: Vec<BRep> = group
             .iter()
-            .map(|&(x, y, t)| measure(&serve(&script(x, y, t, 0.08, "g1")).unwrap()))
+            .map(|&(x, y, t)| serve(&script(x, y, t, 0.08, "g1")).unwrap())
             .collect();
+        for body in &bodies {
+            only_new_faces_are_free_form(body);
+        }
+        let reads: Vec<(usize, f64, f64)> = bodies.iter().map(measure).collect();
         for (k, r) in reads.iter().enumerate() {
             assert_eq!(r.0, reads[0].0, "{:?} faces", group[k]);
             assert!(

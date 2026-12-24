@@ -228,10 +228,10 @@ impl BRepBuilder {
     /// Open shells are settled as sheets ([`BRep::settle_open_shells`])
     /// and wire edges into shells of the outside
     /// ([`BRep::settle_wire_edges`]), then the full validation suite
-    /// runs. Returns
+    /// runs. What the caller said nothing of the origin of is new. Returns
     /// `CoreError::Validation` if any check fails.
     pub fn build(self) -> Result<BRep, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             let brep = self.build_unchecked();
             brep.validate().map_err(CoreError::from)?;
             Ok(brep)

@@ -99,3 +99,41 @@ fn a_body_that_only_touches_is_no_source() {
         .count();
     assert_eq!(faces, 5, "all but the side inside the longer block");
 }
+
+/// A union that keeps a step one and a half tolerances high leaves edges
+/// that long, their middles within the tolerance of the edges they stand
+/// on: no pieces of those.
+#[test]
+fn an_edge_as_short_as_the_tolerance_is_no_piece_of_what_it_ends_on() {
+    let step = 1.5 * Tolerance::default().linear();
+    let a = block((0.0, 0.0, 0.0), (0.01, 0.01, 0.01));
+    let b = block((0.01, 0.0, 0.0), (0.01, 0.01, 0.01 + step));
+    let joined = boolean(BoolOperation::Union, a.clone(), b.clone()).unwrap();
+    assert_eq!(joined.faces.len(), 8, "the step stays");
+    assert!(found(&joined, &[&a, &b]).is_empty());
+}
+
+/// A point on one turn of a coil is found there, wherever the general
+/// search ends.
+#[test]
+fn a_point_on_a_coil_is_found_on_its_own_turn() {
+    use popkern_core::geometry::PortableMath;
+    let turns = 12.0;
+    let at = |s: f64| {
+        let angle = TAU * turns * s;
+        Point3::new(angle.pcos(), angle.psin(), 0.45 * turns * s)
+    };
+    let params: Vec<f64> = (0..=600).map(|i| f64::from(i) / 600.0).collect();
+    let points: Vec<Point3> = params.iter().map(|&s| at(s)).collect();
+    let coil = popkern_core::geometry::fitting::interpolate_curve(&points, &params, 3).unwrap();
+    let on = CurveOnEdge {
+        geometry: CurveGeometry::Nurbs(coil),
+        t_start: 0.0,
+        t_end: 1.0,
+    };
+    for i in 1..60 {
+        let p = on.geometry.point_at(f64::from(i) / 60.0);
+        let t = foot_on_some_turn(&on, &p).unwrap();
+        assert!(on.geometry.point_at(t).distance_to(&p) < 1e-7, "{i}");
+    }
+}

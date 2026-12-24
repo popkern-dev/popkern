@@ -411,7 +411,10 @@ pub(crate) fn fillet_edges_attempt(
     let _ = construct::periodic_branch_finalize::reconcile_all_periodic_pcurve_branches(
         &mut apply_result.brep,
     );
+    // The splice makes new faces on the handles of old ones and says so.
+    origins.state(&mut apply_result.brep);
     construct::splice_overflows(&mut apply_result.brep, &overflow_plans, &tolerance)?;
+    let origins = crate::blend_origins::FaceOrigins::of(&apply_result.brep);
     emit!(
         progress::FilletPhase::RepairPcurves,
         t5,

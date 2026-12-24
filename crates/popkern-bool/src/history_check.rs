@@ -13,7 +13,7 @@
 
 use std::f64::consts::TAU;
 
-use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
+use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::precision::EntityHandle;
@@ -23,7 +23,8 @@ use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 use crate::decision::BoolDecision;
 use crate::entity_lineage::{
-    contains, foot, in_range, interior_point, interior_point_where, lies_on, padded, parallel,
+    contains, foot, foot_on_some_turn, in_range, interior_point, interior_point_where,
+    lies_on_some_turn, padded, parallel,
 };
 
 /// How an account and the geometry differ.
@@ -95,7 +96,7 @@ pub(crate) fn disagreements(
     tol: &Tolerance,
 ) -> Vec<HistoryDisagreement> {
     let mut found = read_against(operation, result, operands, tol);
-    found.retain(|d| d.mismatch == Mismatch::NotThere || took_part(result, operands, d));
+    found.retain(|d| d.mismatch == Mismatch::NotThere || took_part(result, operands, d, tol));
     found
 }
 
@@ -186,9 +187,15 @@ fn read_against(
 
 /// Whether what `d` lies on could be part of it: a body that only touched
 /// the result from outside has faces against its faces, looking the other
-/// way, and gives the edges and vertices they meet at nothing.
-fn took_part(result: &BRep, operands: &[&BRep], d: &HistoryDisagreement) -> bool {
+/// way, and gives the edges and vertices they meet at nothing. An edge
+/// within the tolerance of its own ends is as near whatever ends there.
+fn took_part(result: &BRep, operands: &[&BRep], d: &HistoryDisagreement, tol: &Tolerance) -> bool {
     let operand = operands[d.operand];
+    if let EntityHandle::Edge(e) = d.entity
+        && length_through_middle(result, e).is_some_and(|l| l <= 2.0 * tol.linear_reach())
+    {
+        return false;
+    }
     match (d.entity, d.source) {
         (EntityHandle::Face(f), EntityHandle::Face(g)) => {
             let ways = out_of(result, f, &d.at).zip(out_of(operand, g, &d.at));
@@ -297,11 +304,12 @@ fn face_runs_on(
     on: f64,
 ) -> Option<()> {
     use popkern_core::geometry::surface::SurfaceEval;
+    use popkern_core::geometry::uv_projection::project_point_to_uv_multisheet;
     let surface = body.faces.get(face)?.surface.as_ref()?;
     let there = |q: &Point3| {
-        popkern_core::geometry::uv_projection::project_point_to_uv(&surface.geometry, q)
+        project_point_to_uv_multisheet(&surface.geometry, q)
             .and_then(|(u, v)| surface.geometry.normal_at(u, v).normalized())
-            .is_some_and(|n| lies_on(other, on_face, q, &n, on))
+            .is_some_and(|n| lies_on_some_turn(other, on_face, q, &n, on))
     };
     // A face across its chart's seam has no point between its chart
     // bounds: points beside its boundary answer for it.
@@ -329,14 +337,17 @@ fn edge_runs_on(
 
 /// Whether `edge` of `body` runs through `point` along `way`.
 fn along(body: &BRep, edge: EdgeHandle, point: &Point3, way: &Vec3, on: f64) -> bool {
-    let read = || -> Option<bool> {
-        let c = body.edges.get(edge)?.curve.as_ref()?;
-        let s = foot(&c.geometry, point)?;
+    let read = |c: &CurveOnEdge, s: Option<f64>| -> Option<bool> {
+        let s = s?;
         let near = c.geometry.point_at(s).distance_to(point) <= on
             && within(&c.geometry, s, (c.t_start, c.t_end));
         Some(near && parallel(&c.geometry.tangent_at(s).normalized()?, way))
     };
-    read() == Some(true)
+    let Some(c) = body.edges.get(edge).and_then(|e| e.curve.as_ref()) else {
+        return false;
+    };
+    read(c, foot(&c.geometry, point)) == Some(true)
+        || read(c, foot_on_some_turn(c, point)) == Some(true)
 }
 
 /// Whether parameter `t` of `curve` falls in `span`, a round curve's read
@@ -367,6 +378,15 @@ fn middle(body: &BRep, edge: EdgeHandle) -> Option<(Point3, Vec3)> {
     let t = 0.5 * (curve.t_start + curve.t_end);
     let way = curve.geometry.tangent_at(t).normalized()?;
     Some((curve.geometry.point_at(t), way))
+}
+
+/// The length of `edge`, read through its middle.
+fn length_through_middle(body: &BRep, edge: EdgeHandle) -> Option<f64> {
+    let curve = body.edges.get(edge)?.curve.as_ref()?;
+    let at = |t| curve.geometry.point_at(t);
+    let (start, end) = (at(curve.t_start), at(curve.t_end));
+    let middle = at(0.5 * (curve.t_start + curve.t_end));
+    Some(start.distance_to(&middle) + middle.distance_to(&end))
 }
 
 /// The operands' entities with padded bounds.
@@ -405,8 +425,9 @@ impl<'a> Boxes<'a> {
         (point, normal): (&Point3, &Vec3),
         on: f64,
     ) -> Vec<(usize, EntityHandle)> {
-        let holds =
-            |k: usize, f: FaceHandle, p: &Point3, n: &Vec3| lies_on(self.operands[k], f, p, n, on);
+        let holds = |k: usize, f: FaceHandle, p: &Point3, n: &Vec3| {
+            lies_on_some_turn(self.operands[k], f, p, n, on)
+        };
         let mut lies: Vec<(usize, FaceHandle)> = self
             .faces
             .iter()
