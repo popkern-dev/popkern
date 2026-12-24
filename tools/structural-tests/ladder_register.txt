@@ -145,3 +145,8 @@ task: PK-1463
 [healing repairs]
 pending: crates/popkern-core/src/healing/mod.rs
 task: PK-1432
+
+[close call]
+rungs: CloseCallRung crates/popkern-core/src/geometry/close_call.rs
+names: plain arithmetic; exact arithmetic; interval arithmetic
+tests: crates/popkern-core/src/geometry/close_call_tests.rs

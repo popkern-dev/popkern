@@ -12,8 +12,11 @@
 //! transitive.
 
 use super::brep::BRep;
+use crate::answer::Answer;
+use crate::geometry::close_call::distance_against;
 use crate::tolerance::Tolerance;
 use crate::topology::VertexHandle;
+use std::cmp::Ordering;
 
 impl Tolerance {
     /// The radius of precise data: half the linear reach, so two precise
@@ -50,11 +53,8 @@ impl BRep {
             return false;
         };
         let reach = self.vertex_coincidence_radius(a) + self.vertex_coincidence_radius(b);
-        crate::adaptive_precision::adaptive_dist_sq_lt(
-            (pa.position.x, pa.position.y, pa.position.z),
-            (pb.position.x, pb.position.y, pb.position.z),
-            reach * reach,
-        ) || pa.position.distance_to(&pb.position) <= reach
+        distance_against(&pa.position, &pb.position, reach).map(Ordering::is_le)
+            == Answer::Known(true)
     }
 }
 

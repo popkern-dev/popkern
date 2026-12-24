@@ -26,6 +26,8 @@
 //! Where P_00, P_10, P_01, P_11 are the four corner points. This gives
 //! G0 continuity with all four boundary curves by construction.
 
+use crate::answer::Answer;
+use crate::geometry::close_call::closer_than;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::nurbs_surface::NurbsSurface;
@@ -196,14 +198,10 @@ pub fn construct_coons_patch(
     let r_start = boundary.right.point_at(t0_r);
     let r_end = boundary.right.point_at(t1_r);
 
-    // Adaptive corner-match check: rejects the patch if any of the
-    // 4 corners is farther than `tolerance` from its expected
-    // boundary endpoint. Routed through adaptive_dist_sq_lt
-    // (negated since we want > tolerance) so the rejection is
-    // deterministic at the boundary.
-    let tol_sq = tolerance * tolerance;
+    // Reject the patch if any of the 4 corners is farther than
+    // `tolerance` from its expected boundary endpoint.
     let corner_check = |a: &crate::geometry::Point3, b: &crate::geometry::Point3| -> bool {
-        crate::adaptive_precision::adaptive_dist_sq_lt((a.x, a.y, a.z), (b.x, b.y, b.z), tol_sq)
+        closer_than(a, b, tolerance) == Answer::Known(true)
     };
     if !corner_check(&p00, &l_start) {
         return None;

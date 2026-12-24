@@ -6,6 +6,7 @@
 
 use popkern_core::answer::{Answer, UndecidedReason};
 use popkern_core::geometry::Point3;
+use popkern_core::geometry::close_call::closer_than;
 use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::surface::SurfaceEval;
@@ -124,18 +125,11 @@ fn detect_edge_overlaps(a: &BRep, b: &BRep, tol: &BoolTolerance, map: &mut Coinc
                 continue;
             }
 
-            // Check if A's endpoints lie on B's curve (both checks
-            // use adaptive_dist_sq_lt so the decision is deterministic
-            // at the snap threshold).
-            let snap_sq = tol.snap * tol.snap;
+            // Check if A's endpoints lie on B's curve.
             let a_start_on_b = if let Some(t) = cb.geometry.closest_point(&a_start) {
                 let t_clamped = t.clamp(cb.t_start.min(cb.t_end), cb.t_start.max(cb.t_end));
                 let p = cb.geometry.point_at(t_clamped);
-                popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                    (p.x, p.y, p.z),
-                    (a_start.x, a_start.y, a_start.z),
-                    snap_sq,
-                )
+                closer_than(&p, &a_start, tol.snap) == Answer::Known(true)
             } else {
                 false
             };
@@ -143,11 +137,7 @@ fn detect_edge_overlaps(a: &BRep, b: &BRep, tol: &BoolTolerance, map: &mut Coinc
             let a_end_on_b = if let Some(t) = cb.geometry.closest_point(&a_end) {
                 let t_clamped = t.clamp(cb.t_start.min(cb.t_end), cb.t_start.max(cb.t_end));
                 let p = cb.geometry.point_at(t_clamped);
-                popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                    (p.x, p.y, p.z),
-                    (a_end.x, a_end.y, a_end.z),
-                    snap_sq,
-                )
+                closer_than(&p, &a_end, tol.snap) == Answer::Known(true)
             } else {
                 false
             };
@@ -182,22 +172,12 @@ fn detect_edge_overlaps(a: &BRep, b: &BRep, tol: &BoolTolerance, map: &mut Coinc
 
 /// Detect vertex pairs that should be merged.
 ///
-/// Uses [`popkern_core::adaptive_precision::adaptive_dist_sq_lt`] for
-/// the `dist² < snap²` comparison: the f64 fast path handles clear
-/// cases in one subtraction and one compare, and the double-
-/// precision slow path kicks in only when the f64 answer lands
-/// inside the ambiguity margin (`4 * ε * max(dist_sq, snap_sq)`).
-/// This gives consistent, order-independent merge decisions for
-/// vertex pairs that are near the snap threshold — the failure
-/// mode that caused tolerance-induced predicate inconsistency in
-/// the old naive-f64 path.
+/// A close call is told exactly, so the order the pairs come in does not
+/// change what merges.
 fn detect_vertex_merges(a: &BRep, b: &BRep, tol: &BoolTolerance, map: &mut CoincidenceMap) {
-    let snap_sq = tol.snap * tol.snap;
     for (va_h, va) in &a.vertices {
         for (vb_h, vb) in &b.vertices {
-            let p_a = (va.position.x, va.position.y, va.position.z);
-            let p_b = (vb.position.x, vb.position.y, vb.position.z);
-            if popkern_core::adaptive_precision::adaptive_dist_sq_lt(p_a, p_b, snap_sq) {
+            if closer_than(&va.position, &vb.position, tol.snap) == Answer::Known(true) {
                 // For the recorded `distance` field, the naive f64
                 // magnitude is fine — it's diagnostic output, not a
                 // decision point.
@@ -329,7 +309,6 @@ fn is_near_coincident(
     let mut within_count = 0;
     let total = GRID * GRID;
 
-    let coincidence_sq = tol.coincidence * tol.coincidence;
     for i in 0..GRID {
         let u = u_min + (u_max - u_min) * (i as f64 + 0.5) / (GRID as f64);
         for j in 0..GRID {
@@ -341,11 +320,7 @@ fn is_near_coincident(
             // produce a deterministic classification.
             if let Some((u2, v2)) = surf_b.closest_point(&p) {
                 let closest = surf_b.point_at(u2, v2);
-                if popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                    (p.x, p.y, p.z),
-                    (closest.x, closest.y, closest.z),
-                    coincidence_sq,
-                ) {
+                if closer_than(&p, &closest, tol.coincidence) == Answer::Known(true) {
                     within_count += 1;
                 }
             }

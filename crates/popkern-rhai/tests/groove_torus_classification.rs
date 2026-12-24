@@ -60,7 +60,7 @@ fn classify_grid(
             .is_some_and(|s| s.geometry.kind_name() == "Torus")),
         "the groove is an exact torus face"
     );
-    let boxes = popkern_bool::adaptive_precision::body_face_aabbs(b);
+    let boxes = popkern_bool::face_boxes::body_face_aabbs(b);
     let (mut ok, mut wrong, mut inconclusive) = (0, 0, 0);
     for k in 0..8 {
         let phi = k as f64 * 0.785 + 0.13;

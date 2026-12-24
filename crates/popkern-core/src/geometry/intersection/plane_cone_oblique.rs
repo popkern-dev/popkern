@@ -4,6 +4,8 @@
 //! [`case_oblique`] for the shoulder-point construction notes.
 
 use super::*;
+use crate::answer::Answer;
+use crate::geometry::close_call::{ConicKind, conic_kind};
 use crate::geometry::line_past_cone::LinePastCone;
 use popkern_math::PortableMath;
 
@@ -79,10 +81,11 @@ pub(super) fn case_oblique(
     let b = perp1.dot(&pn) * tan_ha;
     let d = perp2.dot(&pn) * tan_ha;
 
-    // Ellipse condition: a² > b² + d² (denominator never zero).
-    let disc = a * a - b * b - d * d;
-    if disc < tol.angular() * tol.angular() {
-        // Parabola or hyperbola: fall through to marching.
+    // An ellipse where a² > b² + d² (the denominator is never zero), a
+    // nearly parabolic one too. The others, and one too near a parabola to
+    // tell, are marched.
+    let band = tol.angular() * tol.angular();
+    if conic_kind(&pn, &ca, half_angle, band) != Answer::Known(ConicKind::Ellipse) {
         return None;
     }
 

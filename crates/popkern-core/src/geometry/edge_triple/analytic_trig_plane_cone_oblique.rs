@@ -51,20 +51,13 @@ pub(super) fn try_plane_cone_oblique_ellipse(
     anchors: &EdgeAnchors,
     tol: &Tolerance,
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
-    // Reject perpendicular (perpendicular dispatcher owns it).
-    let cn = plane_normal.dot(&cone_axis);
-    if cn.abs() >= 1.0 - tol.angular() {
-        return None;
-    }
-
-    // Classify the conic. Working in plane-uv coords (s, r):
+    // The conic, in plane-uv coords (s, r):
     //   point on plane: P = po + s · pu + r · pv
     //   axial component: axial(s, r) = delta_a + s mu + r nu
     //     where delta_a = (po - apex)·a, mu = pu·a, nu = pv·a
     //   cone equation: axial² = cos²theta · |P - apex|²
     //
     // Expanding gives a quadratic A·s² + B·s·r + C·r² + D·s + E·r + F = 0.
-    // Discriminant B² − 4AC tells the conic type.
     let delta = plane_origin - cone_apex;
     let delta_a = delta.dot(&cone_axis);
     let mu = plane_u.dot(&cone_axis);
@@ -84,12 +77,6 @@ pub(super) fn try_plane_cone_oblique_ellipse(
     let coef_d = 2.0 * (delta_a * mu - ch2 * dpu);
     let coef_e = 2.0 * (delta_a * nu - ch2 * dpv);
     let coef_f = delta_a * delta_a - ch2 * d2;
-
-    let disc = coef_b * coef_b - 4.0 * coef_a * coef_c;
-    if disc >= -tol.angular() {
-        // Parabola (disc ≈ 0) or hyperbola (disc > 0). Defer.
-        return None;
-    }
 
     // Ellipse centre in plane-uv coords. Solve
     //   2A·s_c +   B·r_c = −D

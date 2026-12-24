@@ -169,6 +169,20 @@ corpus_count: 0 (every fifth scene of the tier sample, 313; 3645 disputes in 128
 mechanism: as UndecidedReason::RaysUndecided
 task: PK-1424
 
+[UndecidedReason::WithinRounding]
+variant: crates/popkern-core/src/answer.rs UndecidedReason::WithinRounding
+recorded_as: Answer::Undecided
+outcome: a length, angle or area against its limit no rung of the close
+  call ladder tells (popkern-core geometry/close_call.rs); each caller acts
+  on a sure answer only, by the row of undecided_audit.txt that says why
+trigger: a number that is not finite, a direction of no length, a limit
+  under about 1e-146, or a conic within rounding of the parabola band edge
+permitted: internal
+corpus_count: 0 (every fifth scene of the tier sample, 313)
+mechanism: exact arithmetic (popkern_math::exact), or intervals where the
+  value already carries an error
+task: PK-1427
+
 [EulerError::CellUndecided]
 variant: crates/popkern-core/src/euler/nonmanifold/error.rs EulerError::CellUndecided
 recorded_as: Answer::Undecided

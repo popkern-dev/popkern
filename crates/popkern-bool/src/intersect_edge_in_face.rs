@@ -28,6 +28,8 @@
 //! face's region is imprinted. Curved receiving faces, and edges that
 //! leave the plane part-way, are follow-ups.
 
+use popkern_core::answer::Answer;
+use popkern_core::geometry::close_call::nearer_parallel_than;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, closest_point_in_window};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
@@ -369,19 +371,8 @@ fn edge_record(
     let mid = curve_3d.point_at(0.5 * (t0 + t1));
     let (ug, vg) = surf_g.closest_point(&mid)?;
     let (uf, vf) = surf_f.closest_point(&mid)?;
-    // Chart normals (lengths squared) in tuned units: the predicate's
-    // degenerate guard is absolute on their squared product
-    // (fixed-resolution.md S2; PK-1445 its proper fix).
-    let tuned_sq = popkern_core::tuned_scale().powi(2);
-    let (ng, nf) = (
-        surf_g.normal_at(ug, vg) * (1.0 / tuned_sq),
-        surf_f.normal_at(uf, vf) * (1.0 / tuned_sq),
-    );
-    let is_tangent = popkern_core::adaptive_precision::adaptive_cross_ratio_sq_lt(
-        (ng.x, ng.y, ng.z),
-        (nf.x, nf.y, nf.z),
-        tolerance.angular(),
-    );
+    let (ng, nf) = (surf_g.normal_at(ug, vg), surf_f.normal_at(uf, vf));
+    let is_tangent = nearer_parallel_than(&ng, &nf, tolerance.angular()) == Answer::Known(true);
     let (face_a, face_b, curve_uv1, curve_uv2) = if x_is_a {
         (g, f, uv_g, uv_f)
     } else {

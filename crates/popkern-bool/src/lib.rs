@@ -24,7 +24,6 @@
 //! let result = boolean(BoolOperation::Union, solid_a, solid_b)?;
 //! ```
 
-pub mod adaptive_precision;
 mod bool_api_core;
 mod bool_api_extras;
 mod bool_api_ref;
@@ -64,6 +63,7 @@ pub mod error;
 mod error_remediation;
 mod face_box;
 mod face_box_analytic;
+pub mod face_boxes;
 mod face_region_probe;
 mod general;
 pub mod history;

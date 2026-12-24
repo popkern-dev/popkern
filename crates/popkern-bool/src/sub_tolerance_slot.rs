@@ -122,7 +122,8 @@ pub(crate) fn closed_slot_in(
 /// facing across a gap at or under the tolerance, the slot whose two
 /// sides `keep` both keeps (a union-like expression fuses across it; a
 /// selection keeping one side leaves a face where it was). Each side's
-/// membership is read by classifying its point against every solid.
+/// membership is read by classifying its point against every solid; a
+/// slot with a side some solid may or may not hold is left as it is.
 pub(crate) fn closed_slots_among(
     bodies: &[&BRep],
     keep: impl Fn(&[usize]) -> bool,
@@ -139,15 +140,16 @@ pub(crate) fn closed_slots_among(
         .iter()
         .map(|b| crate::intersect::compute_face_aabbs(b))
         .collect();
-    let members = |p: &Point3| -> Vec<usize> {
-        solids
-            .iter()
-            .copied()
-            .filter(|&k| {
-                crate::classify::point_in_solid_final(p, bodies[k], &boxes[k])
-                    == Answer::Known(crate::error::PointClassification::Inside)
-            })
-            .collect()
+    let kept = |p: &Point3| -> Answer<bool> {
+        let mut members = Vec::new();
+        for &k in &solids {
+            match crate::classify::point_in_solid_final(p, bodies[k], &boxes[k]) {
+                Answer::Known(crate::error::PointClassification::Inside) => members.push(k),
+                Answer::Known(_) => {}
+                Answer::Undecided(reason) => return Answer::Undecided(reason),
+            }
+        }
+        Answer::Known(keep(&members))
     };
     let mut out = Vec::new();
     for (n, &i) in solids.iter().enumerate() {
@@ -155,7 +157,10 @@ pub(crate) fn closed_slots_among(
             let Some(slot) = closed_slot(bodies[i], bodies[j], tolerance) else {
                 continue;
             };
-            if keep(&members(&slot.into_a)) && keep(&members(&slot.into_b)) {
+            if [slot.into_a, slot.into_b]
+                .iter()
+                .all(|p| kept(p) == Answer::Known(true))
+            {
                 out.push(slot);
             }
         }

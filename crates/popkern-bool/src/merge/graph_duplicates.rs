@@ -25,7 +25,9 @@
 //! (the cell complex) see the surviving half and the record as one
 //! edge.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
+use popkern_core::geometry::close_call::closer_than;
 use popkern_core::geometry::curve::{CurveEval, CurveOnEdge};
 
 use super::graph::{EdgeSource, IntersectionGraph};
@@ -72,11 +74,7 @@ pub(crate) fn remove_collinear_duplicates(graph: &mut IntersectionGraph, linear:
             // Adaptive squared-distance predicate: the decision is
             // order-independent at the tolerance boundary.
             let close = |a: &Point3, b: &Point3| -> bool {
-                popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                    (a.x, a.y, a.z),
-                    (b.x, b.y, b.z),
-                    ENDPOINT_TOL * ENDPOINT_TOL,
-                )
+                closer_than(a, b, ENDPOINT_TOL) == Answer::Known(true)
             };
             let dup_of = shared.iter().copied().find(|&s| {
                 let (sp0, sp1) = ends(s);

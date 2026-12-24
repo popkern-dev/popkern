@@ -9,7 +9,9 @@
 //! into snapping range. The [`snap_points`] function uses a worklist to
 //! handle cascading with a bounded iteration count.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::Point3;
+use popkern_core::geometry::close_call::closer_than;
 
 /// Result of a snap decision.
 #[derive(Debug, Clone)]
@@ -119,9 +121,5 @@ pub fn snap_to_nearest(
 /// Uses the adaptive squared-distance predicate so decisions at the
 /// micro-edge threshold are deterministic.
 pub fn is_micro_edge(p1: &Point3, p2: &Point3, micro_edge_tolerance: f64) -> bool {
-    popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-        (p1.x, p1.y, p1.z),
-        (p2.x, p2.y, p2.z),
-        micro_edge_tolerance * micro_edge_tolerance,
-    )
+    closer_than(p1, p2, micro_edge_tolerance) == Answer::Known(true)
 }

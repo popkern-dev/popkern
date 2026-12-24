@@ -6,7 +6,6 @@
 //! (BRep) solid modeling: topological entities (Vertex, Edge, Face, Shell, Solid),
 //! geometric entities (Point, Curve, Surface), and validation utilities.
 
-pub mod adaptive_precision;
 pub mod answer;
 pub mod attempt;
 pub mod cancellation;

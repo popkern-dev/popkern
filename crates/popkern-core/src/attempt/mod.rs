@@ -66,6 +66,7 @@ mod tests;
 
 pub use budget::{AttemptsExhausted, Budget};
 pub use climb::Climb;
+pub(crate) use forced::is_forced;
 #[cfg(any(test, feature = "negative-controls"))]
 pub use forced::with_forced_decline;
 pub use log::{Attempt, AttemptEvidence, AttemptLog, AttemptOutcome, Evidence};

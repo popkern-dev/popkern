@@ -7,6 +7,8 @@
 // they will be consumed by later pipeline stages.
 #![allow(dead_code)]
 
+use popkern_core::answer::Answer;
+use popkern_core::geometry::close_call::closer_than;
 use popkern_math::hash::FastHashMap as HashMap;
 use std::collections::BTreeMap;
 
@@ -84,6 +86,13 @@ pub(crate) struct GraphNode {
     pub source: NodeSource,
     /// Indices of outgoing half-edges in the graph's `half_edges` array.
     pub outgoing: Vec<usize>,
+}
+
+impl GraphNode {
+    /// Whether it stands within `tolerance` of `position`.
+    fn is_within(&self, position: &Point3, tolerance: f64) -> bool {
+        closer_than(&self.position, position, tolerance) == Answer::Known(true)
+    }
 }
 
 /// A directed half-edge in the intersection graph.
@@ -263,15 +272,10 @@ impl IntersectionGraph {
     /// Find a node whose position is within `tolerance` of `position`.
     /// Returns `None` if no such node exists. O(N) scan.
     ///
-    /// Uses [`popkern_core::adaptive_precision::adaptive_dist_sq_lt`]
-    /// for the distance comparison — avoids the sqrt in
-    /// [`Point3::distance_to`] and escalates to double-precision
-    /// when the f64 answer falls inside the ambiguity margin, so
-    /// snap decisions at the edge of the tolerance envelope are
-    /// deterministic and order-independent.
+    /// A close call is told exactly
+    /// ([`popkern_core::geometry::close_call`]), so a snap at the edge of
+    /// the tolerance does not depend on the order asked.
     pub fn find_node(&self, position: &Point3, tolerance: f64) -> Option<usize> {
-        let threshold_sq = tolerance * tolerance;
-        let p = (position.x, position.y, position.z);
         // The slab is widened past the predicate's reach (relative
         // and absolute slack), so every node the exact distance test
         // accepts is in it; the lowest accepted index is the linear
@@ -279,19 +283,12 @@ impl IntersectionGraph {
         let reach = tolerance.abs() * (1.0 + 1e-6) + position.x.abs() * 1e-12 + 1e-300;
         let (lo, hi) = (order_key(position.x - reach), order_key(position.x + reach));
         if !(lo <= hi) || !tolerance.is_finite() {
-            return self.find_node_linear(p, threshold_sq);
+            return self.find_node_linear(position, tolerance);
         }
         self.node_index
             .range(lo..=hi)
             .flat_map(|(_, ids)| ids.iter().copied())
-            .filter(|&i| {
-                let n = &self.nodes[i];
-                popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                    (n.position.x, n.position.y, n.position.z),
-                    p,
-                    threshold_sq,
-                )
-            })
+            .filter(|&i| self.nodes[i].is_within(position, tolerance))
             .min()
     }
 
@@ -317,14 +314,10 @@ impl IntersectionGraph {
             .min()
     }
 
-    fn find_node_linear(&self, p: (f64, f64, f64), threshold_sq: f64) -> Option<usize> {
-        self.nodes.iter().position(|n| {
-            popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                (n.position.x, n.position.y, n.position.z),
-                p,
-                threshold_sq,
-            )
-        })
+    fn find_node_linear(&self, position: &Point3, tolerance: f64) -> Option<usize> {
+        self.nodes
+            .iter()
+            .position(|n| n.is_within(position, tolerance))
     }
 
     /// Assign a face to a half-edge and update the `face_edges` index.
@@ -458,7 +451,7 @@ mod tests {
         for (k, p) in positions.iter().enumerate() {
             for tol in [0.0, 1e-9, 1e-6, 1e-3, 0.3, 5.0] {
                 let q = Point3::new(p.x + tol * 0.999 * (k % 3) as f64 - tol, p.y, p.z);
-                let linear = g.find_node_linear((q.x, q.y, q.z), tol * tol);
+                let linear = g.find_node_linear(&q, tol);
                 assert_eq!(g.find_node(&q, tol), linear, "query {q:?} tol {tol}");
             }
         }

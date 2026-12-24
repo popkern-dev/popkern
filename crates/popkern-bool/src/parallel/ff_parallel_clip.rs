@@ -1,6 +1,8 @@
 //! Per-pair clip-and-classify tail of the parallel face-pair scan —
 //! split from `ff_parallel.rs` under the 500-line budget (PK-511).
 
+use popkern_core::answer::Answer;
+use popkern_core::geometry::close_call::nearer_parallel_than;
 use popkern_core::geometry::intersection::SurfaceSurfaceIntersection;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -257,27 +259,14 @@ pub(super) fn clip_and_classify(
                     // window (measured: the z=0.45 band-grind pin
                     // tore at 1021 open edges).
                     // Classify tangency at curve midpoint.
-                    // Uses popkern_core::adaptive_precision::
-                    // adaptive_cross_ratio_sq_lt so near-parallel
-                    // normals produce deterministic decisions —
-                    // the f64 fast path handles clear cases,
-                    // and double-precision recomputation kicks
-                    // in only when the comparison lands inside
-                    // the ambiguity margin.
                     let (t0, t1) = clipped.curve_3d.parameter_range();
                     let t_mid = (t0 + t1) * 0.5;
                     let mid_uv1 = clipped.curve_uv1.point_at(t_mid);
                     let mid_uv2 = clipped.curve_uv2.point_at(t_mid);
-                    // Chart normals in tuned units (as
-                    // `intersect_edge_in_face`; PK-1445).
-                    let tuned_sq = popkern_core::tuned_scale().powi(2);
-                    let n1 = inp.surf_a.normal_at(mid_uv1.x, mid_uv1.y) * (1.0 / tuned_sq);
-                    let n2 = inp.surf_b.normal_at(mid_uv2.x, mid_uv2.y) * (1.0 / tuned_sq);
-                    let is_tangent = popkern_core::adaptive_precision::adaptive_cross_ratio_sq_lt(
-                        (n1.x, n1.y, n1.z),
-                        (n2.x, n2.y, n2.z),
-                        tolerance.angular(),
-                    );
+                    let n1 = inp.surf_a.normal_at(mid_uv1.x, mid_uv1.y);
+                    let n2 = inp.surf_b.normal_at(mid_uv2.x, mid_uv2.y);
+                    let is_tangent =
+                        nearer_parallel_than(&n1, &n2, tolerance.angular()) == Answer::Known(true);
 
                     records.push(IntersectionRecord {
                         residue_owner_a: None,
