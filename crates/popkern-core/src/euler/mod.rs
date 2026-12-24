@@ -11,7 +11,7 @@ mod cap_boundary_ring;
 mod cap_boundary_ring_fan;
 mod construction_residual_retire;
 pub(crate) mod contract;
-pub use contract::EulerDelta;
+pub use contract::{CHECKING, EulerDelta};
 mod corner_apex_diagnostics;
 mod cylinder_mediated_support;
 mod cylinder_mediated_support_apply;

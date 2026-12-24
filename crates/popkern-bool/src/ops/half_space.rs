@@ -79,6 +79,6 @@ pub(crate) fn half_space(
         at(ua - margin, vb + margin),
     ];
     BRep::prism(&profile, d, below + margin)
-        .map(Some)
+        .map(|tool| Some(tool.as_made()))
         .map_err(BoolError::CoreError)
 }

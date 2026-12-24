@@ -14,11 +14,13 @@
 //! a piece of that face, so a body holds one origin for each live entity
 //! at most, however many edits made it.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use popkern_math::hash::FastHashSet;
+use slotmap::SecondaryMap;
 
-use super::BRep;
+use super::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 use crate::precision::EntityHandle;
 
 /// Which body an entity is of. A clone shares it (the same handles name
@@ -114,6 +116,56 @@ fn merged<'a>(origins: impl IntoIterator<Item = &'a Origin>) -> Origin {
     }
 }
 
+/// A body's history without the body ([`BRep::step`]).
+#[derive(Debug, Clone)]
+pub struct HistoryStep {
+    lineage: Lineage,
+    vertices: Arc<SecondaryMap<VertexHandle, Origin>>,
+    edges: Arc<SecondaryMap<EdgeHandle, Origin>>,
+    faces: Arc<SecondaryMap<FaceHandle, Origin>>,
+}
+
+impl HistoryStep {
+    /// Where the step had `entity` from.
+    fn origin(&self, entity: EntityHandle) -> Origin {
+        let said = match entity {
+            EntityHandle::Vertex(h) => self.vertices.get(h),
+            EntityHandle::Edge(h) => self.edges.get(h),
+            EntityHandle::Face(h) => self.faces.get(h),
+        };
+        said.cloned().unwrap_or_else(|| {
+            Origin::Piece(vec![Source {
+                body: self.lineage.before,
+                entity,
+            }])
+        })
+    }
+
+    /// `said` of the step's entities, said of the step's own sources.
+    fn resolve(&self, said: Origin) -> Origin {
+        let (of, piece) = match &said {
+            Origin::Piece(of) => (of, true),
+            Origin::From(of) => (of, false),
+            Origin::Between | Origin::New | Origin::Unstated => return said,
+        };
+        let through: Vec<Origin> = of
+            .iter()
+            .map(|s| {
+                if s.body == self.lineage.identity {
+                    self.origin(s.entity)
+                } else {
+                    Origin::Piece(vec![*s])
+                }
+            })
+            .collect();
+        match merged(&through) {
+            Origin::Piece(of) if !piece => Origin::From(of),
+            Origin::Between | Origin::Unstated if !piece => Origin::New,
+            origin => origin,
+        }
+    }
+}
+
 impl BRep {
     /// This body's identity.
     pub fn identity(&self) -> BodyIdentity {
@@ -131,6 +183,13 @@ impl BRep {
         self.vertices.forget_origins();
         self.edges.forget_origins();
         self.faces.forget_origins();
+    }
+
+    /// This body unchanged, as the result of an operation on it.
+    #[must_use]
+    pub fn as_result(mut self) -> Self {
+        self.begin_history();
+        self
     }
 
     /// Where `entity` came from; an entity nothing was said of is the
@@ -170,7 +229,7 @@ impl BRep {
     /// removed: it comes from where both do.
     pub fn merge_into(&mut self, kept: impl Into<EntityHandle>, gone: impl Into<EntityHandle>) {
         let kept = kept.into();
-        let origin = merged([&self.origin(kept), &self.origin(gone.into())]);
+        let origin = self.joined([kept, gone.into()]);
         self.set_origin(kept, origin);
     }
 
@@ -222,36 +281,81 @@ impl BRep {
         }
     }
 
-    /// This body was made by one step from `step`, itself made by the
-    /// steps before: read its entities against what those began with.
-    pub fn follow_history(&mut self, step: &BRep) {
-        let resolve = |said: Origin| -> Origin {
-            let (of, piece) = match &said {
-                Origin::Piece(of) => (of, true),
-                Origin::From(of) => (of, false),
-                Origin::Between | Origin::New | Origin::Unstated => return said,
-            };
-            let through: Vec<Origin> = of
-                .iter()
-                .map(|s| {
-                    if s.body == step.lineage.identity {
-                        step.origin(s.entity)
-                    } else {
-                        Origin::Piece(vec![*s])
-                    }
-                })
-                .collect();
-            match merged(&through) {
-                Origin::Piece(of) if !piece => Origin::From(of),
-                Origin::Between | Origin::Unstated if !piece => Origin::New,
-                origin => origin,
-            }
-        };
+    /// Whether this body was made from `operand` in place, keeping its
+    /// handles ([`Self::begin_history`]).
+    pub fn made_of(&self, operand: &BRep) -> bool {
+        self.lineage.before == operand.lineage.identity
+    }
+
+    /// Whether this body has `entity`.
+    pub fn holds(&self, entity: EntityHandle) -> bool {
+        match entity {
+            EntityHandle::Vertex(h) => self.vertices.contains_key(h),
+            EntityHandle::Edge(h) => self.edges.contains_key(h),
+            EntityHandle::Face(h) => self.faces.contains_key(h),
+        }
+    }
+
+    /// The origin of one entity made of `parts`.
+    pub fn joined(&self, parts: impl IntoIterator<Item = EntityHandle>) -> Origin {
+        let origins: Vec<Origin> = parts.into_iter().map(|e| self.origin(e)).collect();
+        merged(&origins)
+    }
+
+    /// The entities of this body whose origin is no answer about
+    /// `operands`: unstated, or said of a body that is none of them.
+    pub fn unstated(&self, operands: &[&BRep]) -> Vec<EntityHandle> {
+        let known = |s: &Source| operands.iter().any(|b| b.identity() == s.body);
+        self.entities()
+            .filter(|&e| match self.origin(e) {
+                Origin::Piece(of) | Origin::From(of) => !of.iter().all(known),
+                Origin::Between | Origin::New => false,
+                Origin::Unstated => true,
+            })
+            .collect()
+    }
+
+    /// `entity` is a piece of `source` too.
+    pub fn also_piece_of(&mut self, entity: impl Into<EntityHandle>, source: Source) {
+        let entity = entity.into();
+        let origin = merged([&self.origin(entity), &Origin::Piece(vec![source])]);
+        self.set_origin(entity, origin);
+    }
+
+    /// What this body says of its entities, kept cheaply (the origins are
+    /// shared) for a later step made from it to be read through
+    /// ([`Self::follow_history`]) once the body itself is consumed.
+    pub fn step(&self) -> HistoryStep {
+        HistoryStep {
+            lineage: self.lineage,
+            vertices: self.vertices.origins(),
+            edges: self.edges.origins(),
+            faces: self.faces.origins(),
+        }
+    }
+
+    /// This body's origins said of what `step` was made from: every
+    /// entity of `step` this body names as a source is replaced by where
+    /// `step` had it from. An operation built of several calls each
+    /// `follow`s its steps, and answers for its own operands.
+    pub fn follow_history(&mut self, step: &HistoryStep) {
         let entities: Vec<EntityHandle> = self.entities().collect();
         for entity in entities {
-            let origin = resolve(self.origin(entity));
+            let said = self.origin(entity);
+            let origin = step.resolve(said);
             self.set_origin(entity, origin);
         }
+    }
+
+    /// Every entity of this body is new: a tool an operation made for
+    /// itself (a half-space, a bore's cutter), none of its operands.
+    #[must_use]
+    pub fn as_made(mut self) -> Self {
+        let entities: Vec<EntityHandle> = self.entities().collect();
+        for entity in entities {
+            self.set_origin(entity, Origin::New);
+        }
+        self
     }
 
     /// Every vertex, edge and face.

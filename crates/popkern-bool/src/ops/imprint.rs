@@ -179,7 +179,7 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
 
         // If no intersections, the target is unchanged.
         let imprinted_target = if records.is_empty() {
-            target.clone()
+            target.clone().as_result()
         } else {
             imprinted(target, tool, &records, tolerance)?
         };
@@ -223,9 +223,14 @@ fn imprinted(
             }
             ImprintRung::AlongCurves => {
                 return climb.settle(
-                    split_body_along_curves(target.clone(), SplitSide::A, records, tolerance)
-                        .map(|(body, _)| body)
-                        .map_err(|diag| diag.into_error()),
+                    split_body_along_curves(
+                        target.clone().as_result(),
+                        SplitSide::A,
+                        records,
+                        tolerance,
+                    )
+                    .map(|(body, _)| body)
+                    .map_err(|diag| diag.into_error()),
                 );
             }
         }

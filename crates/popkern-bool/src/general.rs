@@ -32,6 +32,7 @@ pub(crate) fn operand_pieces(mut body: BRep, operand: usize) -> Result<BRep, Boo
     if body.body_kind() != BodyKind::General {
         return Ok(body);
     }
+    body.begin_history();
     body.separate_at_contacts()
         .map_err(|_| BoolError::UnsupportedBodyKind {
             operation: "boolean",

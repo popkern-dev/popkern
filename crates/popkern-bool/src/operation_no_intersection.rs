@@ -105,7 +105,7 @@ fn handle_disjoint(op: BoolOperation, a: BRep, b: BRep) -> Result<BRep, BoolErro
         }
         BoolOperation::Subtraction => {
             // A minus nothing = A.
-            Ok(a)
+            Ok(a.as_result())
         }
     }
 }
@@ -115,11 +115,11 @@ pub(super) fn handle_containment(op: BoolOperation, a: BRep, b: BRep) -> Result<
     match op {
         BoolOperation::Union => {
             // B fully contains A, so union is just B.
-            Ok(b)
+            Ok(b.as_result())
         }
         BoolOperation::Intersection => {
             // A is inside B, so intersection is A.
-            Ok(a)
+            Ok(a.as_result())
         }
         BoolOperation::Subtraction => {
             // A − B when A is inside B: A is entirely consumed by B, result is empty.
@@ -137,11 +137,11 @@ pub(super) fn handle_reverse_containment(
     match op {
         BoolOperation::Union => {
             // A fully contains B, so union is just A.
-            Ok(a)
+            Ok(a.as_result())
         }
         BoolOperation::Intersection => {
             // B is inside A, so intersection is B.
-            Ok(b)
+            Ok(b.as_result())
         }
         BoolOperation::Subtraction => {
             // A − B when B is inside A: hollow solid (A with B-shaped void).

@@ -327,7 +327,7 @@ impl crate::topology::BRep {
                     .to_string(),
             )
         })?;
-        let mut result = self.clone();
+        let mut result = self.clone().as_result();
         result.map_vertex_positions(|p| t.apply_point(&p));
         // Rotational charts (cylinder/cone/sphere/torus) anchor U to
         // orthonormal_basis(axis) — a convention of the axis

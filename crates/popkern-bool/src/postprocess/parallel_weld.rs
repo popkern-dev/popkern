@@ -112,10 +112,12 @@ pub(crate) fn weld_parallel_self_twins_in(
                 for h in leaving {
                     brep.set_fin_origin(h, keep);
                 }
+                brep.merge_into(keep, kill);
                 brep.take_vertex(kill);
             }
         }
         if edge_b != edge_a && !brep.half_edges.iter().any(|(_, he)| he.edge == edge_b) {
+            brep.merge_into(edge_a, edge_b);
             brep.take_edge(edge_b);
         }
         // The unified edge needs curve geometry (the masking stripped

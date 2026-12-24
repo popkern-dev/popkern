@@ -227,6 +227,7 @@ fn append_far_faces(
                 s.orientation ^= reversed;
             }
             r.copy_face_records(rf, face);
+            r.taken_from(rf, a, fh);
         }
         let loops: Vec<LoopHandle> = std::iter::once(face.outer_loop)
             .chain(face.inner_loops.iter().copied())
@@ -318,6 +319,7 @@ fn carry_vertex(
     let rv = builder.add_vertex(src.position);
     let r = builder.brep_mut();
     r.copy_vertex_records(rv, src);
+    r.taken_from(rv, a, v);
     maps.vertices.insert(v, rv);
     Ok(rv)
 }
@@ -365,6 +367,7 @@ fn carry_half_edge(
             let r = builder.brep_mut();
             r.set_edge_curve(re, edge.curve.clone());
             r.copy_edge_records(re, edge);
+            r.taken_from(re, a, e);
             maps.edges.insert(e, re);
             re
         }

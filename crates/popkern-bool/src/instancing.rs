@@ -59,11 +59,13 @@ pub fn boolean_pattern(
     op: BoolOperation,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
-        let mut result = target.clone();
+        let mut result = target.clone().as_result();
 
         for transform in transforms {
             let instance = tool.at_transform(transform)?;
+            let step = result.step();
             result = crate::boolean(op, result, instance.tool, None)?;
+            result.follow_history(&step);
         }
 
         Ok(result)

@@ -94,12 +94,20 @@ pub(crate) fn dissolve_collinear_valence2_vertices(
         else {
             break;
         };
+        let gone_edge = brep.half_edges[keep_he].edge;
+        let far = brep.half_edges[keep_he].origin;
+        let far_origin = brep.origin(far.into());
+        let joined = brep.joined([survivor_edge.into(), gone_edge.into()]);
         if brep.kve(keep_he).is_err() {
             // Transactional decline (would break structure): record
             // nothing here — the vertex simply stays, exactly the
             // pre-pass behavior.
             break;
         }
+        // The two edges are one; the vertex between them is gone, not
+        // moved onto the far end.
+        brep.set_origin(survivor_edge, joined);
+        brep.set_origin(far, far_origin);
         let dir = b_pos - a_pos;
         let len = dir.length();
         if len > tol

@@ -279,6 +279,7 @@ impl<'a> Arrangement<'a> {
                 (face(Operand::A, o.face_a), face(Operand::B, o.face_b))
             })
             .collect();
+        graph.coincident_faces.clone_from(&overlap_pairs);
         let mut walk_fallbacks: Vec<(
             crate::merge::graph::FaceRef,
             crate::chart_walk_fallback::ChartWalkFallbackReason,
@@ -382,9 +383,6 @@ impl<'a> Arrangement<'a> {
         }
 
         // Order-independent assembly from selected fragments.
-        let kept: Vec<usize> = (0..fragments.len())
-            .filter(|&i| selections[i].keep)
-            .collect();
 
         let mut carried = crate::serve_region::Carried::default();
         let result = super::assemble::cellular_assemble(
@@ -437,9 +435,6 @@ impl<'a> Arrangement<'a> {
         result.record_measured_edge_tolerances_admitting(|e| !unchanged.contains_key(e));
         // Every vertex an edge's carried or measured tube exceeds holds it.
         result.settle_vertices_under_their_edges();
-        // Build provenance map (available via boolean_with_provenance).
-        let _provenance =
-            super::assemble_cleanup::build_face_provenance(&result, &kept, fragments, selections);
 
         // The touches on no record ride to the serve, which gives the
         // result a vertex there once its trims are final (W3b).

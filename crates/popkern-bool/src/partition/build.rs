@@ -144,6 +144,8 @@ pub(super) fn build(
     crate::merge::radial::sort_all_radial(&mut graph);
     mark_lamina_boundary_nodes(&mut graph, lamina_edges);
 
+    graph.coincident_faces.clone_from(&overlaps);
+
     let mut fallbacks = Vec::new();
     let fragments = crate::merge::walk::walk_all_fragments_ext(
         &graph,

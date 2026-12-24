@@ -46,31 +46,15 @@ pub(crate) fn cellular_assemble(
     super::assemble_edge_geometry::carry_imprecision_ceiling(builder.brep_mut(), operands);
     let solid = builder.add_solid();
     let shell = builder.add_shell(solid);
+    let origins = super::assemble_origins::GraphOrigins::new(graph, fragments, operands);
 
     // Step 1: Collect all nodes needed by kept fragments.
-    let mut needed_nodes = std::collections::BTreeSet::new();
     let kept: Vec<usize> = (0..fragments.len())
         .filter(|&i| selections[i].keep)
         .collect();
 
-    for &fi in &kept {
-        let sel = &selections[fi];
-        let frag = &fragments[fi];
-        for &ghe in frag
-            .outer_loop
-            .iter()
-            .chain(frag.inner_loops.iter().flat_map(|l| l.iter()))
-        {
-            let ghe = if sel.flip {
-                graph.half_edges[ghe].twin
-            } else {
-                ghe
-            };
-            needed_nodes.insert(graph.half_edges[ghe].origin);
-            let twin = graph.half_edges[ghe].twin;
-            needed_nodes.insert(graph.half_edges[twin].origin);
-        }
-    }
+    let needed_nodes =
+        super::assemble_cleanup::nodes_of(graph, kept.iter().map(|&f| &fragments[f]));
 
     // Step 2: Create vertices (sorted by node index for determinism).
     let mut node_to_vertex: HashMap<usize, VertexHandle> = HashMap::default();
@@ -78,6 +62,7 @@ pub(crate) fn cellular_assemble(
         let vh = builder.add_vertex(graph.nodes[node].position);
         node_to_vertex.insert(node, vh);
         carry.vertex(&graph.nodes[node].source, vh);
+        origins.vertex(&mut builder, node, vh);
     }
 
     // Step 3: Collect all unique edges. CANONICAL KEY = the graph
@@ -130,6 +115,8 @@ pub(crate) fn cellular_assemble(
         tolerance.linear() * 10.0,
         tolerance.linear_reach(),
     );
+    // The graph edges each built edge stands for, by the first.
+    let mut built_from: HashMap<usize, Vec<usize>> = HashMap::default();
     let span_points = |key: usize| super::assemble_edge_geometry::span_sample_points(graph, key);
     for (&key, &sample_ghe) in &canonical_edges {
         if is_degenerate_key(key) {
@@ -156,6 +143,10 @@ pub(crate) fn cellular_assemble(
                 (prior_pair.1, prior_pair.0)
             };
             edge_he_map.insert(key, pair);
+            let same = built_from.entry(prior_key).or_default();
+            same.push(key);
+            let edge = builder.brep().half_edges[pair.0].edge;
+            origins.edge(&mut builder, same, edge);
             if popkern_core::trace::trace_enabled("boolean") {
                 eprintln!(
                     "  [assemble] edge key {key}: UNIFIED with key {prior_key} (same_dir={same_dir})"
@@ -169,6 +160,8 @@ pub(crate) fn cellular_assemble(
         let vh_b = node_to_vertex[&nb];
         let (edge_h, he_fwd, he_twin) = builder.add_edge(vh_a, vh_b);
         carry.edge(&graph.half_edges[key].source, edge_h, carried);
+        built_from.insert(key, vec![key]);
+        origins.edge(&mut builder, &[key], edge_h);
 
         edge_he_map.insert(key, (he_fwd, he_twin));
         if popkern_core::trace::trace_enabled("boolean") {
@@ -202,6 +195,7 @@ pub(crate) fn cellular_assemble(
         &node_to_vertex,
         &mut carry,
         carried,
+        &origins,
     );
     // Step 5: Wire fragment loops.
     // Track which half-edges have been used (to handle shared edges).
@@ -230,6 +224,7 @@ pub(crate) fn cellular_assemble(
         assemble_material_audit::trace_material_sides(graph, frag, sel, operands);
         let face_h = builder.add_face(shell);
         carry.face(frag.face, face_h, sel.flip, carried);
+        origins.face(&mut builder, fi, face_h);
 
         // This fragment's face surface — needed to orient installed
         // pcurves by sampled comparison. Installs are scoped to
@@ -408,7 +403,8 @@ pub(crate) fn cellular_assemble(
                             node_to_vertex.get(&origin_node),
                             node_to_vertex.get(&end_node),
                         ) {
-                            let (_dup_edge, dup_fwd, dup_twin) = builder.add_edge(vh_start, vh_end);
+                            let (dup_edge, dup_fwd, dup_twin) = builder.add_edge(vh_start, vh_end);
+                            origins.edge(builder, &[key], dup_edge);
                             let _ = dup_twin;
                             used_hes.insert(dup_fwd);
                             install_pcurve(builder, dup_fwd);

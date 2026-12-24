@@ -40,19 +40,21 @@ pub fn split_solid_by_plane(
         let above = crate::ops::half_space::half_space(solid, plane_origin, normal, tol)?;
         let (Some(below), Some(above)) = (below, above) else {
             // The solid lies wholly on one side: no cut.
-            return Ok(vec![solid.clone()]);
+            return Ok(vec![solid.clone().as_result()]);
         };
         // Each half by SUBTRACTING the opposite half-space: `solid - below`
         // leaves the positive half.
         let mut pieces = Vec::new();
-        if let Ok(positive) = crate::subtraction_ref(solid, &below, None)
+        if let Ok(mut positive) = crate::subtraction_ref(solid, &below, None)
             && !positive.faces.is_empty()
         {
+            positive.follow_history(&below.step());
             pieces.push(positive);
         }
-        if let Ok(negative) = crate::subtraction_ref(solid, &above, None)
+        if let Ok(mut negative) = crate::subtraction_ref(solid, &above, None)
             && !negative.faces.is_empty()
         {
+            negative.follow_history(&above.step());
             pieces.push(negative);
         }
         Ok(pieces)

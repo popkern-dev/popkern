@@ -103,6 +103,11 @@ pub(crate) fn contains(aabb: &Aabb, p: &Point3) -> bool {
         && (aabb.min.z..=aabb.max.z).contains(&p.z)
 }
 
+/// Whether the unit directions `a` and `b` run along one line, either way.
+pub(crate) fn parallel(a: &Vec3, b: &Vec3) -> bool {
+    a.dot(b).abs() >= 1.0 - 1e-6
+}
+
 /// Whether the surface point `p` (normal `n`) lies on `face` of `input`:
 /// on its surface, normals parallel, inside its trim.
 pub(crate) fn lies_on(input: &BRep, face: FaceHandle, p: &Point3, n: &Vec3, tol: f64) -> bool {
@@ -118,7 +123,7 @@ pub(crate) fn lies_on(input: &BRep, face: FaceHandle, p: &Point3, n: &Vec3, tol:
     }
     let raw = geometry.normal_at(u, v);
     let m = raw.normalized().unwrap_or(raw);
-    if n.dot(&m).abs() < 1.0 - 1e-6 {
+    if !parallel(n, &m) {
         return false;
     }
     matches!(

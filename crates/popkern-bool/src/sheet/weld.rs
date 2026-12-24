@@ -164,6 +164,7 @@ pub(super) fn weld_coincident_edges(brep: &mut BRep) -> usize {
 
         // Delete the non-canonical edges.
         for &eh in &edges[1..] {
+            brep.merge_into(canonical, eh);
             brep.take_edge(eh);
             welds += 1;
         }

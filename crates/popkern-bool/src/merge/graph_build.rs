@@ -85,6 +85,7 @@ pub(crate) fn insert_operand_topology_scoped(
                 .find_node_exact(&at)
                 .unwrap_or_else(|| graph.add_node(at, source));
             vertex_map.insert(vh, node);
+            graph.hold_vertex(node, operand, vh);
             continue;
         }
         let node_idx = if let Some(existing) = graph.find_node(&vertex.position, tolerance) {
@@ -99,6 +100,7 @@ pub(crate) fn insert_operand_topology_scoped(
             graph.add_node(vertex.position, source)
         };
         vertex_map.insert(vh, node_idx);
+        graph.hold_vertex(node_idx, operand, vh);
     }
 
     // 2. Insert all edges as half-edge pairs.
@@ -233,6 +235,16 @@ fn walk_loop_and_assign(
         if current == start_he {
             break;
         }
+    }
+}
+
+impl IntersectionGraph {
+    /// Node `node` holds `operand`'s vertex `v`.
+    pub fn hold_vertex(&mut self, node: usize, operand: Operand, v: VertexHandle) {
+        self.node_vertices
+            .entry(node)
+            .or_default()
+            .push((operand, v));
     }
 }
 

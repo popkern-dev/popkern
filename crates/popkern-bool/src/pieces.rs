@@ -44,7 +44,7 @@ pub fn piece_handles(body: &BRep) -> Vec<RegionHandle> {
 /// a half-edge, edge or vertex (the body is not separable pieces).
 pub fn retain_pieces(body: &BRep, keep: &[RegionHandle]) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
-        body.retain_pieces(keep).map_err(|e| {
+        body.retain_pieces(keep).map(BRep::as_result).map_err(|e| {
             BoolError::DegenerateInput(format!("{e}: its pieces cannot be taken apart"))
         })
     })

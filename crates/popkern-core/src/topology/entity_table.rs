@@ -187,6 +187,11 @@ impl<K: EntityKey, V> EntityTable<K, V> {
         self.map.values_mut()
     }
 
+    /// Every origin said, shared.
+    pub(crate) fn origins(&self) -> Arc<SecondaryMap<K, Origin>> {
+        Arc::clone(&self.origins)
+    }
+
     /// What was said of where `key` came from; `None` for the body's own.
     pub(crate) fn origin(&self, key: K) -> Option<&Origin> {
         self.origins.get(key)

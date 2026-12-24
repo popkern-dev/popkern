@@ -137,7 +137,7 @@ fn a_step_is_followed_to_the_bodies_the_steps_began_with() {
     second.split_edge(edge, 0.5).expect("split");
     let unread = second.history_of(&[&before]);
     assert!(!unread.unstated.is_empty(), "a step nobody followed shows");
-    second.follow_history(&first);
+    second.follow_history(&first.step());
     let history = second.history_of(&[&before]);
     assert!(history.unstated.is_empty(), "{:?}", history.unstated);
     assert_eq!(second.origin(half.into()), piece(&before, face));

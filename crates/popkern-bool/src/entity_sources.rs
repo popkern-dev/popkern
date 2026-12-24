@@ -17,7 +17,7 @@ use popkern_core::naming::{EntityName, NameId};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, Edge, EdgeHandle, FaceHandle};
 
-use crate::entity_lineage::{contains, foot, in_range, interior_point, lies_on, padded};
+use crate::entity_lineage::{contains, foot, in_range, interior_point, lies_on, padded, parallel};
 
 /// An operand entity a result entity is a piece of: the operand and
 /// the entity's name id in that operand's pool.
@@ -199,7 +199,7 @@ impl<'a> EdgeSources<'a> {
                 }
                 let along = c.geometry.tangent_at(s);
                 let along = along.normalized().unwrap_or(along);
-                if along.dot(&tangent).abs() < 1.0 - 1e-6 {
+                if !parallel(&along, &tangent) {
                     continue;
                 }
                 out.push((*input, id));

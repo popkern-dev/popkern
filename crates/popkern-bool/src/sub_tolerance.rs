@@ -387,8 +387,8 @@ fn trimmed_distance(brep: &BRep, g: FaceHandle, p: &Point3, tolerance: &Toleranc
 pub(crate) fn resolve(op: BoolOperation, a: &BRep, b: &BRep, thin: usize) -> BRep {
     let empty = || BRep::new();
     match (op, thin) {
-        (BoolOperation::Union, 0) => b.clone(),
-        (BoolOperation::Union, _) | (BoolOperation::Subtraction, 1) => a.clone(),
+        (BoolOperation::Union, 0) => b.clone().as_result(),
+        (BoolOperation::Union, _) | (BoolOperation::Subtraction, 1) => a.clone().as_result(),
         _ => empty(),
     }
 }

@@ -8,12 +8,14 @@
 
 use popkern_core::euler::EulerError;
 use popkern_core::geometry::Vec3;
+use popkern_core::precision::EntityHandle;
 
 pub use crate::chart_walk_fallback::{ChartWalkFallbackEvent, ChartWalkFallbackReason};
 pub use crate::classify::RayVotes;
 pub use crate::complex_shadow::ComplexShadowEvent;
 pub use crate::error::NonManifoldContact;
 pub use crate::error::{BoolError, BoolOperation, PointClassification};
+pub use crate::history_check::{HistoryDisagreement, Mismatch};
 pub use crate::operation::contact_sides::{Relation, Sides};
 pub use crate::operation::relation_probes::ProbeTally;
 pub use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
@@ -239,6 +241,18 @@ pub enum BoolDecision {
         /// What it found.
         verdict: OracleVerdict,
     },
+    /// A result's entities nothing says the origin of, or whose origin is
+    /// no operand's entity: the operation did not say what it did.
+    HistoryUnstated {
+        /// The operation.
+        operation: &'static str,
+        /// The entities.
+        entities: Vec<EntityHandle>,
+    },
+    /// A result entity said to be a piece of operand entities it does not
+    /// lie on, or lying on one it is not said to be a piece of
+    /// (`history_check`).
+    HistoryDisagreement(HistoryDisagreement),
     /// A pass the vertex table subsumes changed something.
     SubsumedPass {
         /// The pass.

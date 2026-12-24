@@ -8,6 +8,20 @@ use popkern_core::topology::{BRep, BodyKind};
 use crate::error::BoolError;
 use crate::{BoolOperation, TrackingContext, entity_naming_result, operation, options};
 
+/// `result`'s history said of the operands as `given`, where a general one
+/// was read as its pieces.
+fn of_the_given(
+    result: &mut BRep,
+    given: [popkern_core::topology::entity_history::BodyIdentity; 2],
+    read: [&BRep; 2],
+) {
+    for (given, read) in given.into_iter().zip(read) {
+        if given != read.identity() {
+            result.follow_history(&read.step());
+        }
+    }
+}
+
 /// [`crate::boolean`] under `policy`, a non-manifold result as the
 /// pipeline answers it: manifold pieces in one body under the split and
 /// general policies (`crate::split_serve` serves them).
@@ -34,6 +48,7 @@ pub(crate) fn boolean_under(
     } else {
         Vec::new()
     };
+    let given = [a.identity(), b.identity()];
     let (a, b) = if policy == options::NonManifoldPolicy::General {
         (
             crate::general::operand_pieces(a, 0)?,
@@ -79,9 +94,9 @@ pub(crate) fn boolean_under(
                 measured_width: thin.width,
                 tolerance: tol.linear(),
             });
-            return Ok(crate::split_serve::Pieces::whole(
-                crate::sub_tolerance::resolve(op, &a, &b, operand),
-            ));
+            let mut whole = crate::sub_tolerance::resolve(op, &a, &b, operand);
+            of_the_given(&mut whole, given, [&a, &b]);
+            return Ok(crate::split_serve::Pieces::whole(whole));
         }
     }
 
@@ -97,6 +112,8 @@ pub(crate) fn boolean_under(
         Some([&boxes[0], &boxes[1]]),
         &held,
     )?;
+    crate::history_check::check("boolean", &result, &[&a, &b], &tol);
+    of_the_given(&mut result, given, [&a, &b]);
     // The general policy's glue at construction's touches, where no
     // naming runs before it (naming scheme 5 names the pieces here, and
     // the glue then detects as it did: `split_serve::serve_one`).
