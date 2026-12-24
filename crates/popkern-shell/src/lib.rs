@@ -343,6 +343,7 @@ pub(crate) fn shell_impl_unchecked(
     // interior-left invariant (a flag-only flip ships the PK-244
     // winding-dishonest mirror class).
     inner.reverse_body_orientation();
+    let inner = inner.as_derived();
 
     // Stage 5: assemble outer + inner + side walls.
     stage_gate!();

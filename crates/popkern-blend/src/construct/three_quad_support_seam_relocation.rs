@@ -216,7 +216,7 @@ fn lift_support_face_to_edge_curve(
     };
     let mut lifted = support_surface.clone();
     lifted.geometry = SurfaceGeometry::Nurbs(surface);
-    brep.set_face_surface(support_face, Some(lifted));
+    brep.resurface(support_face, lifted);
     Ok(())
 }
 

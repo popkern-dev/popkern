@@ -93,9 +93,11 @@ pub(crate) fn insert_transition_face(
         v_axis,
     };
 
-    build_quad_face(
+    let bridge = build_quad_face(
         brep, old_start, old_end, new_end, new_start, surface, tolerance,
-    )
+    )?;
+    brep.made_from(bridge, [edge_h.into()]);
+    Ok(())
 }
 
 /// Build a quad face from 4 corner positions with the given surface geometry.
@@ -110,7 +112,7 @@ fn build_quad_face(
     p3: Point3,
     surface: SurfaceGeometry,
     tolerance: &Tolerance,
-) -> Result<(), DraftError> {
+) -> Result<FaceHandle, DraftError> {
     let vh0 = brep.add_vertex(Vertex {
         position: p0,
         outgoing: Default::default(),
@@ -247,7 +249,7 @@ fn build_quad_face(
         brep.set_vertex_outgoing(verts[i], he_handles[i]);
     }
 
-    Ok(())
+    Ok(face_h)
 }
 
 /// Compute the normal of a planar face fitted through 4 points.

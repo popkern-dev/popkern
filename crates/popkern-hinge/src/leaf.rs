@@ -29,7 +29,7 @@ pub fn hinge_component(
     component: HingeComponent,
     params: &HingeParams,
 ) -> Result<BRep, HingeError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let layout = hinge_layout(kind, params)?;
         match component {

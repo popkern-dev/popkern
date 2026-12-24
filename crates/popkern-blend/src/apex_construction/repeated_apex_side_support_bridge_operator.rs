@@ -405,18 +405,17 @@ fn assign_aggregate_bridge_support_surfaces(
             .get(source_face)
             .and_then(|face| face.surface.clone())
             .ok_or_else(|| {
-                format!(
-                    "aggregate bridge support surface assignment requires surfaced support face {:?}",
-                    source_face
-                )
+                format!("aggregate bridge support surface: no surface on {source_face:?}")
             })?;
-        let bridge_face = brep.face_mut(committed.bridge_face).ok_or_else(|| {
-            format!(
-                "aggregate bridge support surface assignment references stale bridge face {:?}",
-                committed.bridge_face
-            )
-        })?;
-        bridge_face.surface = Some(source_surface);
+        let bridge = committed.bridge_face;
+        if !brep.faces.contains_key(bridge) {
+            return Err(format!(
+                "aggregate bridge support surface: stale {bridge:?}"
+            ));
+        }
+        brep.set_face_surface(bridge, Some(source_surface));
+        // The support runs on across the bridge.
+        brep.split_from(bridge, source_face);
     }
     Ok(())
 }

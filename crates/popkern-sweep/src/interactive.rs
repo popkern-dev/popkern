@@ -95,7 +95,7 @@ pub fn sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         controlled_sweep(
             profile,
@@ -158,7 +158,7 @@ pub fn loft_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         guided_loft_with_control(sections, &[], options, tracking, control)
     })
 }
@@ -173,7 +173,7 @@ pub fn guided_loft_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
@@ -214,7 +214,7 @@ pub fn pipe_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
@@ -257,7 +257,7 @@ pub fn helical_sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let (path, mut warnings) = crate::helix::build_helix_path(spec)?;
         let mut result = controlled_sweep(
@@ -283,7 +283,7 @@ pub fn guided_sweep_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
@@ -331,7 +331,7 @@ pub fn swept_blend_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
@@ -374,7 +374,7 @@ pub fn revolve_with_control(
     tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,

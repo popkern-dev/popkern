@@ -422,6 +422,8 @@ pub(crate) fn execute_extrude_exact(
                 .map_err(|e| failed(format!("draft of the periodic lateral: {e}")))?;
         *brep = drafted.brep;
     }
+    // Swept from the exact wire, not grown from the sketch's sheet.
+    *brep = std::mem::take(brep).as_made();
     // The wire sweep places the profile at `start` (its sampled
     // centroid plus the placement); the name frame measures heights
     // from there along the sketch normal.

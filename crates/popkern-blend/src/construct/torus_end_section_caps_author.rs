@@ -309,8 +309,9 @@ pub(super) fn author_section_cap(
         .normalized()
         .ok_or("degenerate cap frame")?;
     let v_axis = span_dir.cross(&u_axis);
-    if let Some(f) = brep.face_mut(mef.face) {
-        f.surface = Some(SurfaceOnFace {
+    brep.set_face_surface(
+        mef.face,
+        Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: corner_pos,
                 normal: span_dir,
@@ -318,8 +319,9 @@ pub(super) fn author_section_cap(
                 v_axis,
             },
             orientation: shell_outward,
-        });
-    }
+        }),
+    );
+    brep.made_from(mef.face, [corner.into()]);
     let _ = brep.recompute_face_pcurves(mef.face);
     Ok(())
 }

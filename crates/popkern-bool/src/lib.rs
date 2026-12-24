@@ -91,6 +91,7 @@ pub mod pieces;
 mod split_serve;
 pub mod sub_tolerance;
 mod wire_boolean;
+pub use history_check::check as check_history;
 pub use kind_gate::require_operand as require_operand_kind;
 pub use wire_boolean::boolean_with_wire;
 pub mod propagation_report;
@@ -253,6 +254,27 @@ pub fn boolean_with_options(
 /// Returns [`BoolError`] if the structural copy fails.
 pub fn concatenate_solids(a: BRep, b: BRep) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({ operation::helpers::combine_breps(a, b) })
+}
+
+/// `body` combined with a `tool` made for it: [`boolean`], the history of
+/// the result told of `body` alone. What the tool leaves on the result is
+/// new, not a piece of a body the caller has.
+///
+/// # Errors
+///
+/// As [`boolean`].
+pub fn boolean_with_tool(
+    operation: BoolOperation,
+    body: &BRep,
+    tool: BRep,
+) -> Result<BRep, BoolError> {
+    popkern_core::kept_report!({
+        let made = tool.as_made();
+        let step = made.step();
+        let mut result = boolean(operation, body.clone(), made, None)?;
+        result.follow_history(&step);
+        Ok(result)
+    })
 }
 
 /// Name `result` after the operands it was built from, as [`boolean`]

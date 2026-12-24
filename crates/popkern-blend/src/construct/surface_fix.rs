@@ -264,7 +264,17 @@ pub(crate) fn correct_face_surfaces(
                     .filter_map(crate::blend::sphere_fit_centre::fillet_nominal_radius)
                     .fold(1.0_f64, f64::max);
             if dist < assign_gate {
+                let support = original
+                    .faces
+                    .iter()
+                    .find(|(_, f)| f.surface.as_ref() == Some(&sof))
+                    .map(|(support, _)| support);
                 brep.set_face_surface(fh, Some(sof));
+                // A scrap of a support's surface is a piece of the support;
+                // of a blend's, the blend's to say.
+                if let Some(support) = support {
+                    brep.set_origin(fh, original.origin(support.into()));
+                }
                 reconcile_if_reauthored_blend_surface(brep, fh, fillet_surfaces);
                 continue;
             }

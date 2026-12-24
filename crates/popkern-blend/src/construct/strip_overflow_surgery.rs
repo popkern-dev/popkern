@@ -200,12 +200,15 @@ pub(crate) fn splice_overflow(
     // The merged face takes the overflow surface, wound like the rolling
     // strip relative to its chart.
     let orientation = matching_orientation(&b, t_main, plan, section_1)?;
-    if let Some(face) = b.face_mut(omega) {
-        face.surface = Some(SurfaceOnFace {
+    b.set_face_surface(
+        omega,
+        Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Nurbs(plan.surface.clone()),
             orientation,
-        });
-    }
+        }),
+    );
+    // The overflow is the rolling strip running on: of the edge it rounds.
+    b.set_origin(omega, b.origin(t_main.into()));
     reauthor_wall(&mut b, omega, w, &plan.curve_on_wall(), tolerance)?;
     let touched = [omega, t_main, w, main_f]
         .into_iter()

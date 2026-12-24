@@ -67,7 +67,7 @@ pub fn modify_draft_angle(
         let delta = new_angle - old_angle;
         if delta.abs() < 1.0e-15 {
             return Ok(DraftResult {
-                brep: brep.clone(),
+                brep: brep.clone().as_result(),
                 warnings: Vec::new(),
             });
         }

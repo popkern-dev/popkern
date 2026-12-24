@@ -200,7 +200,7 @@ pub fn check_living_hinge(p: &LivingHingeParams) -> Result<(), HingeError> {
 /// [`check_living_hinge`]'s declines; construction variants when the
 /// kernel declines the extrusion.
 pub fn living_hinge(p: &LivingHingeParams) -> Result<BRep, HingeError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         check_living_hinge(p)?;
         match p.style {
             LivingHingeStyle::Straight => extrude(

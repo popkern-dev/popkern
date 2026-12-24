@@ -51,13 +51,19 @@ pub(crate) fn flatten_corners(
             ));
             continue;
         };
+        let tool = tool.as_made();
+        let (chamfered, made) = (body.step(), tool.step());
         match popkern_bool::boolean(
             popkern_bool::error::BoolOperation::Subtraction,
             body.clone(),
             tool,
             Some(&mut *tracking),
         ) {
-            Ok(cut) => *body = cut,
+            Ok(cut) => {
+                *body = cut;
+                body.follow_history(&made);
+                body.follow_history(&chamfered);
+            }
             Err(e) => kept.push(format!(
                 "corner at {:?}: cut declined: {e}",
                 cluster.first()

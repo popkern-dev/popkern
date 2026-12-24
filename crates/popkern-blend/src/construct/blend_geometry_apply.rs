@@ -101,7 +101,7 @@ pub fn apply_blend_geometry(
         )
     });
     pipeline_timing.perpendicular_split_ms = ms;
-    direct_apex_built_faces.extend(split_state.closed_fillet_protected.iter().copied());
+    direct_apex_built_faces.extend(split_state.whole_strips.protected());
     post_pipeline::determinism_trace("post_perp_splits", &result);
     let (trim_outcome, ms) = pipeline_timing::timed(|| {
         face_trim_pipeline::apply_face_trim_pipeline(
@@ -114,8 +114,12 @@ pub fn apply_blend_geometry(
             &mut failures,
         )
     });
-    let strips =
-        crate::blend_origins::Strips::of(brep, edge_geometries, &trim_outcome.fillet_faces);
+    let trimmed = trim_outcome.fillet_faces.iter().map(|(&i, &f)| (i, f));
+    let strips = crate::blend_origins::Strips::of(
+        brep,
+        edge_geometries,
+        trimmed.chain(split_state.whole_strips.strips()),
+    );
     strips.state(&mut result);
     repair_report.region_resolved_trims = trim_outcome.region_or_curved_trims;
     pipeline_timing.face_trim_ms = ms;
@@ -323,6 +327,8 @@ pub fn apply_blend_geometry(
     // A strip a later stage merged a trimmed-off scrap into is still the
     // strip.
     strips.state(&mut result);
+    crate::blend_origins::state_corners(&mut result, brep, edge_geometries, &corner_patches);
+    crate::blend_origins::state_repaired(&mut result, brep, edge_geometries);
     repair_report
         .apex_diagnostics
         .push(pipeline_timing.diagnostic(

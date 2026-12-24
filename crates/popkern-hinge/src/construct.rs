@@ -69,7 +69,7 @@ fn boolean(
     stage: &str,
     _tolerance: Tolerance,
 ) -> Result<BRep, HingeError> {
-    let result = popkern_bool::boolean(op, body.clone(), tool.clone(), None).map_err(|source| {
+    let result = popkern_bool::boolean_with_tool(op, body, tool.clone()).map_err(|source| {
         HingeError::Boolean {
             stage: stage.to_string(),
             source: Box::new(source),
@@ -78,7 +78,7 @@ fn boolean(
     validated(result, stage)
 }
 
-/// `body − tool`.
+/// `body − tool`, its history told of `body`.
 pub(crate) fn subtract(
     body: &BRep,
     tool: &BRep,
@@ -94,7 +94,7 @@ pub(crate) fn subtract(
     )
 }
 
-/// `body ∪ other`.
+/// `body ∪ other`, its history told of `body`.
 pub(crate) fn union(
     body: &BRep,
     other: &BRep,

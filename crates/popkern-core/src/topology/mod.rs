@@ -91,6 +91,7 @@ pub mod edit_journal;
 mod edit_journal_carry;
 mod edit_journal_shadow;
 pub mod entity_history;
+mod entity_history_read;
 pub mod entity_table;
 mod entity_writes;
 pub mod face_boundary_conform;

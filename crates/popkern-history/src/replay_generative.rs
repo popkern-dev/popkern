@@ -94,6 +94,15 @@ pub(crate) fn execute_generative(
         kind => declined(kind, e.to_string()),
     })?;
     let mut body = result.brep;
+    // The design's faces are the space's where they lie on one; the rest
+    // of it is its own.
+    body = body.as_made();
+    let faces: Vec<_> = body.faces.keys().collect();
+    for (face, source) in faces.into_iter().zip(&result.sources) {
+        if let Some(source) = source {
+            body.taken_from(face, brep, *source);
+        }
+    }
     popkern_generative::name_design(brep, &mut body, &result.sources, tracking);
     let r = &result.report;
     let mut evidence = FeatureEvidence::empty();

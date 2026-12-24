@@ -11,6 +11,7 @@ use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
+use super::replay_history::Given;
 use super::{ExecuteSideEffects, dispatch_feature};
 use crate::error::ReplayError;
 use crate::feature::Feature;
@@ -36,8 +37,8 @@ pub(crate) fn execute_feature(
     merge_host: Option<BodyId>,
     certification: popkern_blend::ContinuityCertification,
 ) -> Result<ExecuteSideEffects, ReplayError> {
-    let input = (tracking.naming_scheme >= NAMES_EVERY_RESULT).then(|| brep.clone());
-    let effects = dispatch_feature(
+    let given = Given::take(brep);
+    let mut effects = dispatch_feature(
         brep,
         feature,
         tracking,
@@ -48,10 +49,9 @@ pub(crate) fn execute_feature(
         merge_host,
         certification,
     )?;
-    if let Some(input) = input
-        && !fully_named(brep)
-    {
-        popkern_bool::name_from_operands(brep, &input, &[], tolerance, tracking);
+    given.answer(feature, brep, &mut effects, body_breps, tolerance);
+    if tracking.naming_scheme >= NAMES_EVERY_RESULT && !fully_named(brep) {
+        popkern_bool::name_from_operands(brep, given.body(), &[], tolerance, tracking);
     }
     Ok(effects)
 }

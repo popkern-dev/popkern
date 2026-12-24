@@ -288,6 +288,7 @@ fn insert_cap_face(
             orientation: true,
         }),
     );
+    brep.made_from(cap_face, [vertex.into()]);
     if let Err(reason) =
         super::cap_insert_boundary::author_cap_boundary(brep, cap_half_edge, vertex, cap, tolerance)
     {

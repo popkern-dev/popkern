@@ -387,6 +387,10 @@ pub(super) fn build_corner_sectors(
             continue;
         };
         let face = builder.add_face(shell_handle);
+        // The arc rounds a corner of the opening: the sector is there for
+        // the corner's own arc, which the skin says the source of.
+        let arc = builder.brep().half_edges[he].edge;
+        builder.brep_mut().made_from(face, [arc.into()]);
         builder
             .add_loop(&loop_hes, face)
             .map_err(ShellError::Core)?;

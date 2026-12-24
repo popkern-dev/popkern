@@ -60,12 +60,13 @@ pub(crate) fn collapse_consumed_strip(
         |&(l, _)| matches!((drafted_side(l), drafted_side(l + 2)), (Some(a), Some(b)) if a != b),
     )?;
     let (long1, short1, short2) = (ring[long], ring[short], ring[short + 2]);
-    let mut work = brep.clone();
+    let mut work = brep.clone().as_result();
     work.kve(short1).ok()?;
     // The strip merges into the side across its first long edge: kef
     // keeps the half-edge's face and kills its twin's.
     let side_half = work.half_edges.get(long1)?.mate()?;
     work.kef(side_half).ok()?;
     work.kve(short2).ok()?;
+    work.nothing_left_of(brep.source(face));
     Some(work)
 }

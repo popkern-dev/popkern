@@ -139,7 +139,7 @@ pub struct RodParams {
 /// [`FastenerError`] for spec problems or kernel sweep / boolean /
 /// blend declines, with the failing stage named.
 pub fn threaded_rod(params: &RodParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "threaded rod";
         params.spec.validate()?;
@@ -203,7 +203,7 @@ pub struct HexBoltParams {
 ///
 /// As [`threaded_rod`].
 pub fn hex_bolt(params: &HexBoltParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "hex bolt";
         params.spec.validate()?;
@@ -254,7 +254,7 @@ pub struct SocketCapParams {
 ///
 /// As [`threaded_rod`].
 pub fn socket_cap_screw(params: &SocketCapParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "socket cap screw";
         params.spec.validate()?;
@@ -321,7 +321,7 @@ pub struct CountersunkParams {
 ///
 /// As [`threaded_rod`].
 pub fn countersunk_screw(params: &CountersunkParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "countersunk screw";
         params.spec.validate()?;
@@ -388,7 +388,7 @@ pub struct NutParams {
 /// [`FastenerError::ProfileOverlap`] when the clearance consumes the
 /// thread form.
 pub fn hex_nut(params: &NutParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let stage = "hex nut";
         params.spec.validate()?;

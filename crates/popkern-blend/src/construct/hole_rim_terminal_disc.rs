@@ -370,8 +370,9 @@ fn carve_disc(
     }
     result.set_edge_curve(mef.edge, Some(curve));
     let v_axis = normal.cross(&u_axis);
-    if let Some(f) = result.face_mut(mef.face) {
-        f.surface = Some(SurfaceOnFace {
+    result.set_face_surface(
+        mef.face,
+        Some(SurfaceOnFace {
             geometry: SurfaceGeometry::Plane {
                 origin: p_v,
                 normal,
@@ -379,8 +380,8 @@ fn carve_disc(
                 v_axis,
             },
             orientation: true,
-        });
-    }
+        }),
+    );
     let _ = result.recompute_face_pcurves(mef.face);
     let _ = result.recompute_face_pcurves(strip);
     if trace {

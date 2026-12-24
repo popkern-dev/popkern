@@ -110,7 +110,7 @@ pub fn revolve(
     angle: f64,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         revolve_impl(
             profile,

@@ -127,12 +127,12 @@ impl BRep {
         // cap rewritten as its NURBS conversion no longer certified its
         // seams; KP20, FD3 S3).
         if refitted {
-            self.set_face_surface(
+            self.resurface(
                 face,
-                Some(SurfaceOnFace {
+                SurfaceOnFace {
                     geometry: SurfaceGeometry::Nurbs(nurbs),
                     ..on_face
-                }),
+                },
             );
         }
         conformed

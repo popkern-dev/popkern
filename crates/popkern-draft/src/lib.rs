@@ -112,7 +112,7 @@ pub fn draft_faces(
                         topology::apply_draft_topology(&collapsed, &drafted_surfaces, options)
                             .ok()?;
                     (consumed_face(&collapsed, &body).is_none() && body.validate_all().is_empty())
-                        .then_some((body, more))
+                        .then(|| (body.after(&collapsed), more))
                 });
             let Some((body, more)) = ridged else {
                 return Err(DraftError::FaceConsumed { face });
@@ -122,6 +122,7 @@ pub fn draft_faces(
             warnings.push(DraftWarning::FaceConsumedToRidge { face });
         }
 
+        result_brep.answer_for("draft", &[brep]);
         // Assign stable names when tracking is active.
         // Draft modifies faces in place (tilts surfaces), so all faces are Modified.
         if let Some(ctx) = tracking {

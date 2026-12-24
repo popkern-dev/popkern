@@ -344,6 +344,15 @@ pub fn unfillet_face(brep: &BRep, blend_face: FaceHandle) -> Result<BRep, BlendE
                 orientation: plane_b_geometry.1,
             }),
         );
+        // Both supports are back, each the face it was; the edge between
+        // them stands where the fillet did.
+        let a_face = if b_face == merged_face {
+            mef_result.face
+        } else {
+            merged_face
+        };
+        out.taken_from(a_face, brep, plan.support_a);
+        out.taken_from(b_face, brep, plan.support_b);
 
         // 9. Heal pcurves on the restored topology. The surgery merged
         //    loops and authored a new MEF edge with 3D geometry only, so

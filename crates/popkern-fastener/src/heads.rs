@@ -106,7 +106,7 @@ struct Blank {
 /// than the head; drive and kernel errors as [`crate::drive::drive_recess`]
 /// and [`builders::threaded_rod`].
 pub fn screw(params: &ScrewParams) -> Result<BRep, FastenerError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         params.spec.validate()?;
         positive("length", params.length)?;

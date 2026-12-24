@@ -58,11 +58,18 @@ pub fn extend_convex_faces(body: &BRep, deleted: &[FaceHandle]) -> Option<BRep> 
                 }
                 continue;
             }
-            let solid = region_of(surface, &samples, band)?.solid(centre, reach)?;
+            let solid = region_of(surface, &samples, band)?
+                .solid(centre, reach)?
+                .standing_for(body.source(face));
             healed = Some(match healed {
                 None => solid,
                 Some(h) => {
-                    popkern_bool::boolean(BoolOperation::Intersection, h, solid, None).ok()?
+                    let (first, second) = (h.step(), solid.step());
+                    let mut both =
+                        popkern_bool::boolean(BoolOperation::Intersection, h, solid, None).ok()?;
+                    both.follow_history(&first);
+                    both.follow_history(&second);
+                    both
                 }
             });
         }

@@ -13,6 +13,7 @@ popkern-bool/src/bool_api_extras.rs boolean_with_provenance
 popkern-bool/src/csg.rs csg_eval
 popkern-bool/src/instancing.rs boolean_pattern
 popkern-bool/src/lib.rs boolean
+popkern-bool/src/lib.rs boolean_with_tool
 popkern-bool/src/lib.rs boolean_with_options
 popkern-bool/src/lib.rs concatenate_solids
 popkern-bool/src/bool_api_ref.rs boolean_ref

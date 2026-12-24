@@ -57,13 +57,43 @@ impl EntityKey for RegionHandle {
     const CREATED: Option<Origin> = None;
 }
 
+/// An [`Origin`] as a table holds it: a copy of the table shares its list
+/// of sources instead of copying it (a blend clones its body often).
+#[derive(Debug, Clone)]
+pub(crate) enum Said {
+    /// One with no sources to list.
+    Plain(Origin),
+    /// One naming its sources.
+    Listed(Arc<Origin>),
+}
+
+impl From<Origin> for Said {
+    fn from(origin: Origin) -> Self {
+        match origin {
+            Origin::Piece(_) | Origin::From(_) => Self::Listed(Arc::new(origin)),
+            Origin::Between | Origin::New | Origin::Unstated => Self::Plain(origin),
+        }
+    }
+}
+
+impl Deref for Said {
+    type Target = Origin;
+
+    fn deref(&self) -> &Origin {
+        match self {
+            Self::Plain(origin) => origin,
+            Self::Listed(origin) => origin,
+        }
+    }
+}
+
 /// One kind of entity of a body (see the module docs).
 #[derive(Debug, Clone)]
 pub struct EntityTable<K: EntityKey, V> {
     map: SlotMap<K, V>,
     /// Where the entities that are not simply the body's own came from
     /// (`entity_history`); shared by a clone until one of them writes it.
-    origins: Arc<SecondaryMap<K, Origin>>,
+    origins: Arc<SecondaryMap<K, Said>>,
 }
 
 impl<K: EntityKey, V> Default for EntityTable<K, V> {
@@ -142,7 +172,7 @@ impl<K: EntityKey, V> EntityTable<K, V> {
     pub(crate) fn insert_with_key(&mut self, make: impl FnOnce(K) -> V) -> K {
         let key = self.map.insert_with_key(make);
         if let Some(created) = K::CREATED {
-            Arc::make_mut(&mut self.origins).insert(key, created);
+            Arc::make_mut(&mut self.origins).insert(key, created.into());
         }
         key
     }
@@ -188,19 +218,19 @@ impl<K: EntityKey, V> EntityTable<K, V> {
     }
 
     /// Every origin said, shared.
-    pub(crate) fn origins(&self) -> Arc<SecondaryMap<K, Origin>> {
+    pub(crate) fn origins(&self) -> Arc<SecondaryMap<K, Said>> {
         Arc::clone(&self.origins)
     }
 
     /// What was said of where `key` came from; `None` for the body's own.
     pub(crate) fn origin(&self, key: K) -> Option<&Origin> {
-        self.origins.get(key)
+        self.origins.get(key).map(|said| &**said)
     }
 
     /// Say where `key` came from (ignored for a stale handle).
     pub(crate) fn set_origin(&mut self, key: K, origin: Origin) {
         if self.map.contains_key(key) {
-            Arc::make_mut(&mut self.origins).insert(key, origin);
+            Arc::make_mut(&mut self.origins).insert(key, origin.into());
         }
     }
 

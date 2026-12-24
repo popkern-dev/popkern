@@ -136,11 +136,16 @@ pub(crate) fn execute(
             Vec::new()
         }
         Feature::Split { .. } => {
-            popkern_bool::pieces::piece_bodies(&result).map_err(|e| failed(label, &e))?
+            let pieces =
+                popkern_bool::pieces::piece_bodies(&result).map_err(|e| failed(label, &e))?;
+            pieces.into_iter().map(|p| p.after(&result)).collect()
         }
         _ if touching_pieces => result
             .piece_bodies()
-            .map_err(|e| failed_with(label, format!("{e}").into()))?,
+            .map_err(|e| failed_with(label, format!("{e}").into()))?
+            .into_iter()
+            .map(|p| p.after(&result))
+            .collect(),
         _ => vec![result],
     };
     Ok(ExecuteSideEffects {
@@ -174,7 +179,7 @@ fn split(
         return Err(failed_with("split", "no piece kept".into()));
     };
     pieces.try_fold(first.body, |body, (_, piece)| {
-        popkern_bool::concatenate_solids(body, piece.body).map_err(|e| failed("split", &e))
+        together(body, piece.body).map_err(|e| failed("split", &e))
     })
 }
 
@@ -188,9 +193,18 @@ fn all_solids(label: &str, bodies: Vec<BRep>) -> Result<(BRep, bool), ReplayErro
         return Err(failed_with(label, "no body served".into()));
     };
     let body = bodies.try_fold(first, |body, piece| {
-        popkern_bool::concatenate_solids(body, piece).map_err(|e| failed(label, &e))
+        together(body, piece).map_err(|e| failed(label, &e))
     })?;
     Ok((body, several))
+}
+
+/// Two bodies of one operation as one, its history that of each.
+fn together(a: BRep, b: BRep) -> Result<BRep, BoolError> {
+    let (first, second) = (a.step(), b.step());
+    let mut both = popkern_bool::concatenate_solids(a, b)?;
+    both.follow_history(&first);
+    both.follow_history(&second);
+    Ok(both)
 }
 
 fn failed(label: &str, error: &BoolError) -> ReplayError {

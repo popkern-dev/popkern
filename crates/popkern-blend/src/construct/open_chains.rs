@@ -303,7 +303,7 @@ pub(super) fn apply_open_chains(
     edge_geometries: &[EdgeGeometry],
     tolerance: &popkern_core::tolerance::Tolerance,
     chain_members: &mut popkern_math::hash::FastHashSet<usize>,
-    protected: &mut Vec<popkern_core::topology::FaceHandle>,
+    built: &mut crate::blend_origins::WholeStrips,
     failures: &mut Vec<(
         popkern_core::topology::EdgeHandle,
         crate::error::BlendFailure,
@@ -322,10 +322,8 @@ pub(super) fn apply_open_chains(
             tolerance,
         ) {
             Ok(strips) => {
-                protected.extend(strips);
-                for &i in &chain {
-                    protected.push(edge_geometries[i].analysis.face_1);
-                    protected.push(edge_geometries[i].analysis.face_2);
+                for (&i, strip) in chain.iter().zip(strips) {
+                    built.add(i, strip, &edge_geometries[i]);
                 }
             }
             Err(failure) => {

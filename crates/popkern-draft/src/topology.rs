@@ -32,23 +32,22 @@ pub fn apply_draft_topology(
 ) -> Result<(BRep, Vec<DraftWarning>), DraftError> {
     popkern_core::kept_report!({
         let tolerance = &popkern_core::tolerance::Tolerance::default();
-        let mut result = brep.clone();
+        let mut result = brep.clone().as_result();
         let mut warnings = Vec::new();
 
         // Step 1: Replace surface geometry on drafted faces and fix orientation.
         for (face_h, new_surf) in drafted_surfaces {
-            if let Some(face) = result.face_mut(*face_h)
-                && let Some(ref mut sof) = face.surface
-            {
-                // Check if the draft reverses the normal direction.
-                let old_normal = sof.geometry.normal_at(0.0, 0.0);
-                let new_normal = new_surf.normal_at(0.0, 0.0);
-                let dot = old_normal.dot(&new_normal);
-                if dot < 0.0 {
-                    sof.orientation = !sof.orientation;
-                }
-                sof.geometry = new_surf.clone();
+            let Some(mut sof) = result.faces.get(*face_h).and_then(|f| f.surface.clone()) else {
+                continue;
+            };
+            // Check if the draft reverses the normal direction.
+            let old_normal = sof.geometry.normal_at(0.0, 0.0);
+            let new_normal = new_surf.normal_at(0.0, 0.0);
+            if old_normal.dot(&new_normal) < 0.0 {
+                sof.orientation = !sof.orientation;
             }
+            sof.geometry = new_surf.clone();
+            result.resurface(*face_h, sof);
         }
 
         // Capture original vertex positions before recomputation so that

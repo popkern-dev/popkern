@@ -99,6 +99,7 @@ pub(crate) fn midplane_shell_impl(
 
     // Mirror the inner skin honestly (winding + flag together, PK-244).
     inner_skin.reverse_body_orientation();
+    let inner_skin = inner_skin.as_derived();
 
     // Assembly keys on the OUTER SKIN's handle space.
     let combined = combine_skin_maps(&outer_map, &inner_map);
@@ -117,6 +118,7 @@ pub(crate) fn midplane_shell_impl(
         &mapped_removed,
         &combined,
     )?;
+    result.follow_history(&outer_skin.step());
     tracker.finish_stage("shell.midplane.assemble", t0, result.faces.len());
 
     // Exact face provenance for stable naming (PK-328). Both skins

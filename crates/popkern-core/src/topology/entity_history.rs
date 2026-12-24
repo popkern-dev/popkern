@@ -17,9 +17,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use popkern_math::hash::FastHashSet;
 use slotmap::SecondaryMap;
 
+pub use super::entity_history_read::EntityHistory;
+use super::entity_table::Said;
 use super::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 use crate::geometry::surface::SurfaceOnFace;
 use crate::precision::EntityHandle;
@@ -49,7 +50,7 @@ pub struct Source {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
     /// Part of each of these, or all of it: half of a split face, a face
-    /// merged from two.
+    /// merged from two, a wall tilted where it stands.
     Piece(Vec<Source>),
     /// New, because of these: a fillet's face from the edge it rounds,
     /// an offset face from the face it was moved from.
@@ -121,9 +122,9 @@ fn merged<'a>(origins: impl IntoIterator<Item = &'a Origin>) -> Origin {
 #[derive(Debug, Clone)]
 pub struct HistoryStep {
     lineage: Lineage,
-    vertices: Arc<SecondaryMap<VertexHandle, Origin>>,
-    edges: Arc<SecondaryMap<EdgeHandle, Origin>>,
-    faces: Arc<SecondaryMap<FaceHandle, Origin>>,
+    vertices: Arc<SecondaryMap<VertexHandle, Said>>,
+    edges: Arc<SecondaryMap<EdgeHandle, Said>>,
+    faces: Arc<SecondaryMap<FaceHandle, Said>>,
 }
 
 impl HistoryStep {
@@ -134,7 +135,7 @@ impl HistoryStep {
             EntityHandle::Edge(h) => self.edges.get(h),
             EntityHandle::Face(h) => self.faces.get(h),
         };
-        said.cloned().unwrap_or_else(|| {
+        said.map(|said| Origin::clone(said)).unwrap_or_else(|| {
             Origin::Piece(vec![Source {
                 body: self.lineage.before,
                 entity,
@@ -411,17 +412,52 @@ impl BRep {
         }
     }
 
-    /// Give `face` another surface in its place (a fillet of another
-    /// radius, a wall moved out): it is made from what it was.
+    /// Give `face` another surface in its place (a wall tilted by a
+    /// draft, a fillet taken to another radius): it is still that face.
     pub fn resurface(&mut self, face: FaceHandle, surface: SurfaceOnFace) {
-        let was = self.sources_of([face.into()]);
+        let origin = self.origin(face.into());
         self.set_face_surface(face, Some(surface));
-        let origin = if was.is_empty() {
-            Origin::New
-        } else {
-            Origin::From(was)
-        };
         self.set_origin(face, origin);
+    }
+
+    /// This body as a second one beside the body it was made from (a
+    /// shell's inside): each piece of that body is made from it instead.
+    #[must_use]
+    pub fn as_derived(mut self) -> Self {
+        let entities: Vec<EntityHandle> = self.entities().collect();
+        for entity in entities {
+            if let Origin::Piece(of) = self.origin(entity) {
+                self.set_origin(entity, Origin::From(of));
+            }
+        }
+        self
+    }
+
+    /// Every face of this body, a tool made to stand for `source`'s side
+    /// of space, is a piece of it; its edges and vertices are new.
+    #[must_use]
+    pub fn standing_for(self, source: Source) -> Self {
+        let mut tool = self.as_made();
+        let faces: Vec<FaceHandle> = tool.faces.keys().collect();
+        for face in faces {
+            tool.set_origin(face, Origin::Piece(vec![source]));
+        }
+        tool
+    }
+
+    /// `source` was closed up to nothing, not joined to what it was
+    /// merged into to be rid of it: nothing left is a piece of it.
+    pub fn nothing_left_of(&mut self, source: Source) {
+        let entities: Vec<EntityHandle> = self.entities().collect();
+        for entity in entities {
+            if let Origin::Piece(mut of) = self.origin(entity)
+                && of.len() > 1
+                && of.contains(&source)
+            {
+                of.retain(|s| *s != source);
+                self.set_origin(entity, Origin::Piece(of));
+            }
+        }
     }
 
     /// Every entity of this body is new: a tool an operation made for
@@ -433,64 +469,11 @@ impl BRep {
     }
 
     /// Every vertex, edge and face.
-    fn entities(&self) -> impl Iterator<Item = EntityHandle> + '_ {
+    pub(super) fn entities(&self) -> impl Iterator<Item = EntityHandle> + '_ {
         let vertices = self.vertices.keys().map(EntityHandle::Vertex);
         let edges = self.edges.keys().map(EntityHandle::Edge);
         let faces = self.faces.keys().map(EntityHandle::Face);
         vertices.chain(edges).chain(faces)
-    }
-
-    /// What this body, the result of an operation on `operands`, is made
-    /// of, and what became of them.
-    pub fn history_of(&self, operands: &[&BRep]) -> EntityHistory {
-        EntityHistory::read(self, operands)
-    }
-}
-
-/// An operation's result read against its operands ([`BRep::history_of`]).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct EntityHistory {
-    /// Each entity of the result with its origin, vertices, then edges,
-    /// then faces, in slot order.
-    pub origins: Vec<(EntityHandle, Origin)>,
-    /// The operands' entities no entity of the result is a piece of, by
-    /// operand.
-    pub deleted: Vec<(usize, EntityHandle)>,
-    /// Entities of the result that say nothing usable of where they came
-    /// from: a face nobody stated, or a source that is of none of the
-    /// operands (a step that was not followed).
-    pub unstated: Vec<EntityHandle>,
-}
-
-impl EntityHistory {
-    fn read(result: &BRep, operands: &[&BRep]) -> Self {
-        let known: FastHashSet<BodyIdentity> = operands.iter().map(|b| b.identity()).collect();
-        let mut out = Self::default();
-        let mut survives: FastHashSet<Source> = FastHashSet::default();
-        for entity in result.entities() {
-            let origin = result.origin(entity);
-            match &origin {
-                Origin::Piece(of) => {
-                    survives.extend(of.iter().copied());
-                    if of.iter().any(|s| !known.contains(&s.body)) {
-                        out.unstated.push(entity);
-                    }
-                }
-                Origin::From(of) if of.iter().any(|s| !known.contains(&s.body)) => {
-                    out.unstated.push(entity);
-                }
-                Origin::Unstated => out.unstated.push(entity),
-                Origin::From(_) | Origin::Between | Origin::New => {}
-            }
-            out.origins.push((entity, origin));
-        }
-        for (k, operand) in operands.iter().enumerate() {
-            let gone = operand
-                .entities()
-                .filter(|&e| !survives.contains(&operand.source(e)));
-            out.deleted.extend(gone.map(|e| (k, e)));
-        }
-        out
     }
 }
 

@@ -1,5 +1,7 @@
 //! Every operation names what it leaves: whatever feature came last, a
-//! later one can pick any face and edge of the body (PK-1465).
+//! later one can pick any face and edge of the body (PK-1465). And every
+//! operation says where each came from: a piece of a body it was given,
+//! made from an entity of one, or new (PK-1426).
 
 use popkern_rhai::ScriptHost;
 
@@ -30,6 +32,7 @@ fn operations() -> Vec<(&'static str, String)> {
     let on_block = |op: &str| format!("{BLOCK}{op}");
     let round =
         "b = b.fillet(edges().straight().direction(\"y\").at_vertex([20.0, 0.0, 10.0]), 2.0);\n";
+    let slot = "b = b.subtract(m.tool(|m| m.box(2.0, 30.0, 20.0, #{ at: [6.0, -5.0, -5.0] })));\n";
     vec![
         ("box", on_block("")),
         ("cylinder", "m.cylinder(5.0, 10.0);".into()),
@@ -65,6 +68,17 @@ fn operations() -> Vec<(&'static str, String)> {
         ("hinge, print in place", "m.hinge(\"print_in_place\", 50.0);".into()),
         ("living_hinge", "m.living_hinge(\"slotted\", 12.0, 40.0, #{ slot_width: 0.4 });".into()),
         ("living_hinge, straight", "m.living_hinge(\"straight\", 10.0, 30.0, #{ web: 0.3 });".into()),
+        ("translate", on_block("b.translate(1.0, 2.0, 3.0);")),
+        ("nary_boolean", on_block("b.nary_boolean([m.tool(|m| m.cylinder(3.0, 30.0, #{ at: [5.0, 5.0, -5.0] })), m.tool(|m| m.cylinder(3.0, 30.0, #{ at: [8.0, 5.0, -5.0] }))], at_least(2));")),
+        ("imprint", on_block("b.imprint(m.tool(|m| m.cylinder(3.0, 30.0, #{ at: [10.0, 10.0, -5.0] })));")),
+        ("keep_pieces", on_block(&format!("{slot}b.keep_pieces(largest(1));"))),
+        ("separate_pieces", on_block(&format!("{slot}b.separate_pieces(containing([1.0, 10.0, 5.0]));"))),
+        ("split into bodies that touch", on_block("b.union(m.tool(|m| m.box(5.0, 5.0, 10.0, #{ at: [20.0, 20.0, 0.0] })), #{ non_manifold: \"split_to_manifold\" });")),
+        ("loft", "let a = m.tool(|m| m.profile(xy()).circle(3.0).sketch(\"a\"));\nlet b = m.tool(|m| m.profile(xy_at(6.0)).circle(2.0).sketch(\"b\"));\nm.loft([a, b]);".into()),
+        ("pipe", on_block("b.pipe(edges().straight().direction(\"y\").at_vertex([20.0, 0.0, 10.0]), 0.5);")),
+        ("helical_sweep", "m.profile(xy()).circle(0.5).sketch(\"wire\").helical_sweep(axis_at([0.0, 0.0, 0.0], [0.0, 0.0, 1.0]), 4.0, 2.0, 3.0);".into()),
+        ("seam hinge", "let base = m.box(60.0, 40.0, 20.0, #{ at: [-30.0, -20.0, 0.0] });\nlet lid = m.box(60.0, 40.0, 5.0, #{ at: [-30.0, -20.0, 20.0] });\nm.hinge_bodies(\"butt\", base, lid, axis(edges().straight().direction(\"x\").at_height(20.0).at_vertex([30.0, 20.0, 20.0])), #{ knuckles: 5, pin: 2.0, wall: 1.0, clearance: 0.3 });".into()),
+        ("generative", "let b = m.box(12.0, 4.0, 4.0);\nb.generative(#{ supports: [#{ faces: faces().facing_neg(\"x\"), kind: \"fixed\" }], loads: [#{ faces: faces().facing(\"x\"), force: 10.0, direction: [0.0, 0.0, -1.0] }], keep: [faces().facing_neg(\"x\"), faces().facing(\"x\")], volume_fraction: 0.5, filter: 1.5, keep_depth: 1.0, cell: 1.0, max_iterations: 40 });".into()),
     ]
 }
 
@@ -77,6 +91,35 @@ fn every_operation_names_every_face_and_edge() {
             bad.push(format!(
                 "{what}: {f} of {faces} faces, {e} edges, {v} vertices unnamed"
             ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// How many entities each feature of `script` left without saying where
+/// they came from, by operation.
+fn unsaid(script: &str) -> Vec<String> {
+    let mut host = ScriptHost::new();
+    let run = host
+        .run(script, "operation_origins.rhai")
+        .unwrap_or_else(|e| panic!("{e}\n{script}"));
+    let model = run.model.expect("model");
+    let report = model.report();
+    let rows = report.features.iter();
+    rows.flat_map(|row| {
+        row.decisions
+            .by_site("HistoryUnstated")
+            .map(|r| format!("{}: {}", row.operation, r.render()))
+    })
+    .collect()
+}
+
+#[test]
+fn every_operation_says_where_each_entity_came_from() {
+    let mut bad = Vec::new();
+    for (what, body) in operations() {
+        for unsaid in unsaid(&format!("let m = model();\n{body}\nm")) {
+            bad.push(format!("{what}: {unsaid}"));
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));

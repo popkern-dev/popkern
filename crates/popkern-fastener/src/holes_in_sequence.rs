@@ -43,12 +43,13 @@ pub(super) fn cut_in_sequence(
         tolerance,
     )?;
     if let Some(thread) = thread {
-        result = subtract(&result, &thread, stage, tolerance)?;
+        result = subtract(&result, &thread, stage, tolerance)?.after(&result);
         tools.push(thread);
     }
     if let Some(profile) = inputs.ring {
         let ring = revolved_tool(profile, "tap entry chamfer", tolerance)?;
-        result = subtract_placed(&result, &ring, placement, (stage, tolerance), &mut tools)?;
+        result = subtract_placed(&result, &ring, placement, (stage, tolerance), &mut tools)?
+            .after(&result);
     }
     Ok((result, tools))
 }

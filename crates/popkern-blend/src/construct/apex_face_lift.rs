@@ -140,7 +140,7 @@ pub(super) fn lift_apex_face_with_bridge(
     // Swap the face's surface.
     let mut new_sof = sof.clone();
     new_sof.geometry = SurfaceGeometry::Nurbs(surface);
-    brep.set_face_surface(face, Some(new_sof));
+    brep.resurface(face, new_sof);
 
     // Project each bridge CP back gives a point on the plane;
     // double-check the construction is non-degenerate.

@@ -419,21 +419,22 @@ pub(crate) fn restore_corner_group(
     // Assign each sector face (the merged parent + the mef children,
     // which inherit the parent's plane) the support plane it
     // geometrically measures against.
-    let source_planes: Vec<SurfaceOnFace> = supports
+    let source_planes: Vec<(FaceHandle, SurfaceOnFace)> = supports
         .iter()
-        .filter_map(|&f| brep.faces.get(f).and_then(|d| d.surface.clone()))
+        .filter_map(|&f| Some((f, brep.faces.get(f)?.surface.clone()?)))
         .collect();
     for f in sector_faces {
         let positions = out.face_outer_loop_positions(f);
         if positions.is_empty() {
             continue;
         }
-        let best = source_planes.iter().min_by(|p, q| {
+        let best = source_planes.iter().min_by(|(_, p), (_, q)| {
             plane_deviation(&p.geometry, &positions)
                 .total_cmp(&plane_deviation(&q.geometry, &positions))
         });
-        if let Some(sof) = best {
+        if let Some((support, sof)) = best {
             out.set_face_surface(f, Some(sof.clone()));
+            out.taken_from(f, brep, *support);
         }
     }
 

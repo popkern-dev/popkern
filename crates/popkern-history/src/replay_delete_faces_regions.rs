@@ -342,6 +342,30 @@ pub(super) fn require_square_neighbours(
     Ok(())
 }
 
+/// The face of `region`, swept by `face` of `brep` moving `distance`,
+/// that lies where the face moves to: the one whose whole boundary is
+/// that far from it.
+pub(super) fn far_side(
+    brep: &BRep,
+    face: FaceHandle,
+    region: &BRep,
+    distance: f64,
+    tolerance: Tolerance,
+) -> Option<FaceHandle> {
+    use popkern_core::geometry::surface::SurfaceEval;
+    let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
+    let moved = |p: &Point3| {
+        surface.closest_point(p).is_some_and(|(u, v)| {
+            let off = surface.point_at(u, v).distance_to(p) - distance.abs();
+            off.abs() <= 10.0 * tolerance.linear()
+        })
+    };
+    region.faces.keys().find(|&f| {
+        let samples = region.face_boundary_sample_points(f, 8);
+        !samples.is_empty() && samples.iter().all(moved)
+    })
+}
+
 /// The region `face` sweeps moving `distance` along its outward normal:
 /// a flat face's prism (the face swept along its normal), a cylinder
 /// face's ring between its radius and the moved one over its axial

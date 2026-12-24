@@ -979,13 +979,16 @@ fn build_cap_face_fan(
         if face_taken[face_idx] || patch_taken[patch_idx] {
             continue;
         }
-        if let Some(face) = brep.face_mut(face_handles[face_idx]) {
-            face.surface = Some(popkern_core::geometry::SurfaceOnFace {
-                geometry: popkern_core::geometry::SurfaceGeometry::Gregory(
-                    patches[patch_idx].clone(),
-                ),
-                orientation: true,
-            });
+        if brep.faces.contains_key(face_handles[face_idx]) {
+            brep.set_face_surface(
+                face_handles[face_idx],
+                Some(popkern_core::geometry::SurfaceOnFace {
+                    geometry: popkern_core::geometry::SurfaceGeometry::Gregory(
+                        patches[patch_idx].clone(),
+                    ),
+                    orientation: true,
+                }),
+            );
             face_taken[face_idx] = true;
             patch_taken[patch_idx] = true;
             cap_faces.push(face_handles[face_idx]);

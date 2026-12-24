@@ -67,7 +67,7 @@ impl std::fmt::Display for HistoryDisagreement {
 }
 
 /// Hold `result`'s account of itself to `operands` (module docs).
-pub(crate) fn check(operation: &'static str, result: &BRep, operands: &[&BRep], tol: &Tolerance) {
+pub fn check(operation: &'static str, result: &BRep, operands: &[&BRep], tol: &Tolerance) {
     result.answer_for(operation, operands);
     if popkern_core::euler::CHECKING && crate::complex_shadow::log_enabled() {
         for found in disagreements(operation, result, operands, tol) {

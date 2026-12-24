@@ -58,7 +58,7 @@ pub fn sweep(
     options: &SweepOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::sweep_impl(
             profile,
@@ -87,7 +87,7 @@ pub fn loft(
     options: &LoftOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::loft_impl(
             sections,
@@ -114,7 +114,7 @@ pub fn pipe(
     options: &SweepOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::pipe_impl(
             path,
@@ -142,7 +142,7 @@ pub fn helical_sweep(
     options: &SweepOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let (path, mut warnings) = helix::build_helix_path(spec)?;
         let mut result = pipeline::sweep_impl(
@@ -175,7 +175,7 @@ pub fn guided_sweep(
     options: &SweepOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::guided_sweep_impl(
             profile,
@@ -200,7 +200,7 @@ pub fn guided_loft(
     options: &LoftOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::loft_impl(
             sections,
@@ -227,7 +227,7 @@ pub fn swept_blend(
     options: &SweepOptions,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::swept_blend_impl(
             profiles,

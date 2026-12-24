@@ -85,7 +85,7 @@ pub fn drive_recess(
         let placement = axis_placement(origin, direction, STAGE)?
             .compose(&Transform3::rotation_z(options.angle));
         let bits = prongs(spec, depth, up, clearance, tolerance)?;
-        let mut result = body.clone();
+        let mut result = body.clone().as_result();
         let mut placed_bits = Vec::with_capacity(bits.len());
         for prong in &bits {
             decline_buried(body, prong, up, &placement)?;
@@ -97,7 +97,7 @@ pub fn drive_recess(
                         stage: STAGE.into(),
                         detail: format!("placing the bit failed: {e}"),
                     })?;
-            let cut = subtract(&result, &placed, STAGE, tolerance)?;
+            let cut = subtract(&result, &placed, STAGE, tolerance)?.after(&result);
             if cut.faces.len() == result.faces.len() {
                 return Err(FastenerError::DrivePlacement {
                     detail: "the recess misses the material: the axis must start on the surface \

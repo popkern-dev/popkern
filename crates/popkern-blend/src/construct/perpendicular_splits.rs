@@ -18,9 +18,9 @@ pub(super) struct PerpSplitData {
 pub(super) struct PerpendicularSplitState {
     pub(super) perp_data: Vec<Option<PerpSplitData>>,
     pub(super) descendants: HashMap<EdgeHandle, Vec<EdgeHandle>>,
-    /// Strip + support faces from closed-rim surgeries — protected
-    /// from the post-pipeline's sliver_absorb.
-    pub(super) closed_fillet_protected: Vec<popkern_core::topology::FaceHandle>,
+    /// The strips closed rims and tangent chains were built whole with,
+    /// and their supports.
+    pub(super) whole_strips: crate::blend_origins::WholeStrips,
 }
 
 impl PerpendicularSplitState {
@@ -64,7 +64,7 @@ pub(super) fn run_perpendicular_splits(
     // same body matched the WALL between the two cone strips
     // (measured: pre-absorb 5 faces, post-absorb 3 — the wall and
     // the fresh cone eaten, 638 open mesh edges).
-    let mut closed_fillet_protected: Vec<popkern_core::topology::FaceHandle> = Vec::new();
+    let mut whole_strips = crate::blend_origins::WholeStrips::default();
     // ── Anchor-split stage: ALL perpendicular edge splits ─ only modifies edges (inserts vertices), not faces.
     let mut perp_data: Vec<Option<PerpSplitData>> = Vec::new();
     let mut closed_handled: popkern_math::hash::FastHashSet<usize> =
@@ -139,7 +139,7 @@ pub(super) fn run_perpendicular_splits(
         edge_geometries,
         tolerance,
         &mut chain_members,
-        &mut closed_fillet_protected,
+        &mut whole_strips,
         failures,
     );
 
@@ -149,7 +149,7 @@ pub(super) fn run_perpendicular_splits(
         edge_geometries,
         tolerance,
         &mut chain_members,
-        &mut closed_fillet_protected,
+        &mut whole_strips,
         failures,
     );
 
@@ -180,9 +180,7 @@ pub(super) fn run_perpendicular_splits(
                             f.inner_loops.len()
                         );
                     }
-                    closed_fillet_protected.push(strip_face);
-                    closed_fillet_protected.push(eg.analysis.face_1);
-                    closed_fillet_protected.push(eg.analysis.face_2);
+                    whole_strips.add(idx, strip_face, eg);
                     closed_handled.insert(idx);
                     perp_data.push(None);
                     continue;
@@ -351,7 +349,7 @@ pub(super) fn run_perpendicular_splits(
     PerpendicularSplitState {
         perp_data,
         descendants,
-        closed_fillet_protected,
+        whole_strips,
     }
 }
 

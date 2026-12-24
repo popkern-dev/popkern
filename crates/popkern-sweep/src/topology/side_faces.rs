@@ -40,7 +40,7 @@ pub fn build_sweep_topology(
     is_closed_profile: bool,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         build_sweep_topology_with(
             surfaces,
             start_cap_curves,
@@ -72,7 +72,7 @@ pub fn build_sweep_topology_with(
     geometry: SideFaceGeometry,
     tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         if surfaces.is_empty() {
             return Err(SweepError::Topology("no surfaces to build".into()));

@@ -490,7 +490,6 @@ fn chamfer_pipeline(
     }
 
     let mut served = apply_result.brep;
-    // PK-478 stage 2 (see fillet_pipeline exit).
     served.repair_canonical_forward();
     Ok(BlendResult {
         brep: served,

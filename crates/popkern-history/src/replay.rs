@@ -25,6 +25,8 @@ pub(crate) mod replay_fns;
 mod replay_generative;
 #[path = "replay_hinge.rs"]
 mod replay_hinge;
+#[path = "replay_history.rs"]
+pub(crate) mod replay_history;
 #[path = "replay_name_result.rs"]
 mod replay_name_result;
 #[path = "replay_primitive.rs"]
