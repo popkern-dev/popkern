@@ -348,12 +348,13 @@ popkern-bool/src/complex/spans.rs follow_duplicate_removals nearer 1 harmless co
 popkern-bool/src/contact_curves.rs faces_lie_along bail 1 harmless not shown tangent: the record stays a crossing, its regions checked by the complex
 popkern-bool/src/contact_curves.rs is_contact_curve bail 1 harmless not shown tangent: the record stays a crossing, its regions checked by the complex
 popkern-bool/src/diagnostics_contacts.rs on_trim bail 1 harmless a contact not told to be on both faces is not reported; the regions decide the result
-popkern-bool/src/entity_lineage.rs lies_on bail 1 harmless not shown to lie there: the next face is asked, else a generated name
+popkern-bool/src/entity_lineage.rs lies_at bail 1 harmless not shown to lie there: the next face is asked, else a generated name
 popkern-bool/src/entity_lineage_carry.rs edge_is_carried bail 1 harmless not shown carried: named by its geometry
 popkern-bool/src/error.rs - number_default 3 harmless counts in a message
 popkern-bool/src/face_box.rs straight_loop bail 1 harmless not straight: the curves are boxed
 popkern-bool/src/face_box_analytic.rs every_use_has_a_pcurve bail 1 harmless false: the general box is used
 popkern-bool/src/face_region_probe.rs contains bail 1 harmless the first test's answer; no unknown is read
+popkern-bool/src/history_check.rs along bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/history_check.rs one_surface bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/intersect_consolidate.rs consolidate_records bool_default 1 harmless one flag per record; ties in a sort
 popkern-bool/src/intersect_consolidate_gap.rs closure_gap_on_a_boundary bail 1 harmless not on a boundary: the midpoint test decides

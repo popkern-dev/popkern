@@ -137,3 +137,26 @@ fn a_point_on_a_coil_is_found_on_its_own_turn() {
         assert!(on.geometry.point_at(t).distance_to(&p) < 1e-7, "{i}");
     }
 }
+
+/// The public account of a boolean is the one its pieces were cut by: a
+/// blind pocket takes nothing whole from the block, uses every face of the
+/// tool but its top, and leaves no question open.
+#[test]
+fn a_boolean_reports_what_it_deleted() {
+    let a = block((0.0, 0.0, 0.0), (1.0, 1.0, 1.0));
+    let b = block((0.25, 0.25, 0.5), (0.5, 0.5, 1.0));
+    let (result, history) =
+        crate::boolean_with_provenance(BoolOperation::Subtraction, &a, &b).unwrap();
+    assert!(history.unstated.is_empty());
+    let deleted: Vec<_> = history
+        .deleted
+        .iter()
+        .filter(|(_, e)| matches!(e, EntityHandle::Face(_)))
+        .collect();
+    let top = b.faces.iter().find(|(f, _)| {
+        let ring = b.face_outer_loop_positions(*f);
+        ring.iter().all(|p| p.z > 1.4)
+    });
+    assert_eq!(deleted, vec![&(1, top.unwrap().0.into())]);
+    assert_eq!(result.faces.len(), 11);
+}

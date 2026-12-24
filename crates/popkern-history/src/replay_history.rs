@@ -6,8 +6,8 @@
 //! A feature's executor works on the body it is given in one step or
 //! several. [`Given::take`] opens a history on that body before it runs,
 //! and [`Given::answer`] tells each served body's of the bodies as they
-//! were given. An entity left unsaid is a `HistoryUnstated` record on the
-//! feature's report.
+//! were given. An entity left unsaid is named as a new one, with a warning
+//! on the feature's report (`HistoryUnstated`), in every build.
 
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -171,9 +171,12 @@ impl Given {
                         .chain(tools(feature).filter_map(|b| others.get(b)))
                         .collect();
                     popkern_bool::check_history(operation, body, &used, tolerance);
+                    if !popkern_core::euler::CHECKING {
+                        body.record_unanswered(operation, &used);
+                    }
                 }
                 MadeOf::Approximated | MadeOf::Recipe | MadeOf::MovedBodies | MadeOf::Nothing => {
-                    body.answer_for(operation, &operands)
+                    body.record_unanswered(operation, &operands)
                 }
             }
         }

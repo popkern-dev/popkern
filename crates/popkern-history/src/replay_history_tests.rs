@@ -37,6 +37,34 @@ fn a_result_answers_for_the_body_the_feature_was_given() {
     }
 }
 
+/// A face nothing is said of is a warning on the feature's report.
+#[test]
+fn an_unsaid_face_is_a_warning() {
+    let feature = Feature::KeepPieces {
+        rule: PieceRule::All,
+    };
+    let read = |unsay: bool| {
+        let mut cube = BRep::unit_cube().expect("cube");
+        let ((), log) = popkern_core::decision::record(|| {
+            answered(&feature, &mut cube, |now| {
+                let mut result = now.clone().as_result();
+                let face = result.faces.keys().next().expect("a face");
+                if unsay {
+                    result.set_origin(face, Origin::Unstated);
+                }
+                result
+            });
+        });
+        let mut evidence = crate::replay_report::FeatureEvidence::empty();
+        evidence.record_decisions(&log);
+        evidence.warnings
+    };
+    assert!(read(false).is_empty());
+    let warnings = read(true);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].message.contains("named as new"));
+}
+
 /// A feature built of a recipe owes nothing to the body it replaces.
 #[test]
 fn a_recipe_makes_everything_new() {

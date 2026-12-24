@@ -168,15 +168,6 @@ impl HistoryStep {
     }
 }
 
-fn record_unstated(operation: &'static str, entities: Vec<EntityHandle>) {
-    if !entities.is_empty() {
-        crate::decision::emit(crate::decision::CoreDecision::HistoryUnstated {
-            operation,
-            entities,
-        });
-    }
-}
-
 impl BRep {
     /// This body's identity.
     pub fn identity(&self) -> BodyIdentity {
@@ -337,26 +328,6 @@ impl BRep {
                 Origin::Unstated => true,
             })
             .collect()
-    }
-
-    /// In a build with checks on ([`crate::euler::CHECKING`]), record
-    /// every entity this result of `operation` on `operands` does not
-    /// answer for ([`Self::unstated`]).
-    pub fn answer_for(&self, operation: &'static str, operands: &[&BRep]) {
-        if crate::euler::CHECKING {
-            record_unstated(operation, self.unstated(operands));
-        }
-    }
-
-    /// In a build with checks on, record the entities the operation at
-    /// `site` served without saying where they came from at all.
-    pub(crate) fn answer_somehow(&self, site: &'static str) {
-        if crate::euler::CHECKING {
-            let silent = self
-                .entities()
-                .filter(|&e| self.origin(e) == Origin::Unstated);
-            record_unstated(site, silent.collect());
-        }
     }
 
     /// Every entity of this body is new.
