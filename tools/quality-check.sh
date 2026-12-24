@@ -56,7 +56,7 @@ if [[ "$mode" == "--perf" ]]; then
     run_step "KP20 cap assembly perf budget (PK-600)" \
         cargo test --release -p popkern-core --test kp20_cap_perf_budget -- --nocapture
     run_step "boolean perf budgets" \
-        cargo test --release -p popkern-bool --test perf_budget -- --nocapture
+        cargo test --release -p popkern-bool --test perf_budget --test naming_cost -- --nocapture
     run_step "tessellation perf budgets" \
         cargo test --release -p popkern-mesh --test perf_budget -- --nocapture
     run_step "offset/shell perf budgets + determinism pins" \
@@ -97,6 +97,10 @@ run_step "structural tests" cargo test -p popkern-structural-tests
 if [[ "$mode" == "--fast" ]]; then
     run_step "workspace check" cargo check --workspace
 else
+    # Library code alone, without the test-only features the next step
+    # turns on: a direct write to a body's tables compiles only there
+    # (`EntityTable`).
+    run_step "library check" cargo check --workspace
     # PK-270: --all-targets matches CI's clippy leg — the bare
     # --workspace variant skipped tests/benches/examples, so local
     # and CI gated different target sets and shared no fingerprints.

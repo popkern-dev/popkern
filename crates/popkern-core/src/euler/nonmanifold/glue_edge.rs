@@ -120,9 +120,10 @@ impl BRep {
             // Every check passed: rewire.
             let ring: Vec<HalfEdgeHandle> = order.iter().map(|&(f, _)| f).collect();
             for &f in &ring {
-                self.half_edges[f].edge = keep;
+                self.half_edges.at(f).edge = keep;
             }
             self.link_ring(&ring);
+            self.merge_into(keep, gone);
             self.edges.remove(gone);
             // The kept edge's tube holds the glued-away copy (its fins'
             // images now on it), and its vertices' balls the tube (tolerance
@@ -185,8 +186,9 @@ impl BRep {
         let mut new = work.edges[edge].clone();
         new.half_edge = HalfEdgeHandle::default();
         let new = work.insert_edge_tracked(new);
+        work.split_from(new, edge);
         for &f in &run {
-            work.half_edges[f].edge = new;
+            work.half_edges.at(f).edge = new;
         }
         work.set_first_fin(new, &run, &senses);
         work.set_first_fin(edge, &rest, &senses);
@@ -213,10 +215,10 @@ impl BRep {
     ) {
         let forward = fins.iter().copied().find(|f| senses.get(f) == Some(&true));
         match forward {
-            Some(f) => self.edges[edge].half_edge = f,
+            Some(f) => self.edges.at(edge).half_edge = f,
             None => {
                 if let Some(&f) = fins.first() {
-                    self.edges[edge].half_edge = f;
+                    self.edges.at(edge).half_edge = f;
                     if let Some(c) = self.edge_mut(edge).and_then(|e| e.curve.as_mut()) {
                         std::mem::swap(&mut c.t_start, &mut c.t_end);
                     }
@@ -316,7 +318,7 @@ impl BRep {
     /// [`BRep::wedge_joins`]).
     pub(super) fn adopt_shells(&mut self, adopt: &[(ShellHandle, crate::topology::RegionHandle)]) {
         for &(shell, region) in adopt {
-            self.shells[shell].region = region;
+            self.shells.at(shell).region = region;
         }
     }
 

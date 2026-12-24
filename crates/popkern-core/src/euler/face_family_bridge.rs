@@ -216,7 +216,7 @@ impl BRep {
                 loop_: Default::default(),
                 pcurve: None,
             });
-            self.half_edges[half_edge].set_mate(twin);
+            self.half_edges.at(half_edge).set_mate(twin);
             twins.push(twin);
         }
         twins.reverse();
@@ -244,7 +244,8 @@ impl BRep {
             face: bridge_face,
             vertex: None,
         });
-        self.faces[bridge_face].outer_loop = bridge_loop;
+        self.made_from(bridge_face, [source_face.into()]);
+        self.faces.at(bridge_face).outer_loop = bridge_loop;
         Ok(bridge_loop)
     }
 
@@ -269,23 +270,23 @@ impl BRep {
             .insert_boundary_connector(self.bridge_path_terminal_vertex(second_end)?, bridge_loop);
         self.wire_aggregate_bridge_path(first_path);
         self.wire_aggregate_bridge_path(second_path);
-        self.half_edges[first_end].next = first_connector.1;
-        self.half_edges[first_connector.1].prev = first_end;
-        self.half_edges[first_connector.1].next = second_start;
-        self.half_edges[second_start].prev = first_connector.1;
-        self.half_edges[second_end].next = second_connector.1;
-        self.half_edges[second_connector.1].prev = second_end;
-        self.half_edges[second_connector.1].next = first_start;
-        self.half_edges[first_start].prev = second_connector.1;
+        self.half_edges.at(first_end).next = first_connector.1;
+        self.half_edges.at(first_connector.1).prev = first_end;
+        self.half_edges.at(first_connector.1).next = second_start;
+        self.half_edges.at(second_start).prev = first_connector.1;
+        self.half_edges.at(second_end).next = second_connector.1;
+        self.half_edges.at(second_connector.1).prev = second_end;
+        self.half_edges.at(second_connector.1).next = first_start;
+        self.half_edges.at(first_start).prev = second_connector.1;
 
         for half_edge in first_path
             .iter()
             .chain(second_path.iter())
             .chain([first_connector.1, second_connector.1].iter())
         {
-            self.half_edges[*half_edge].loop_ = bridge_loop;
+            self.half_edges.at(*half_edge).loop_ = bridge_loop;
         }
-        self.loops[bridge_loop].half_edge = first_start;
+        self.loops.at(bridge_loop).half_edge = first_start;
         let bridge_face = self.loops[bridge_loop].face;
         Ok(FaceFamilyBridgeCycleResult {
             first_connector_edge: first_connector.0,
@@ -319,14 +320,14 @@ impl BRep {
             loop_,
             pcurve: None,
         });
-        self.edges[edge].half_edge = half_edge;
+        self.edges.at(edge).half_edge = half_edge;
         (edge, half_edge)
     }
 
     fn wire_aggregate_bridge_path(&mut self, path: &[HalfEdgeHandle]) {
         for pair in path.windows(2) {
-            self.half_edges[pair[0]].next = pair[1];
-            self.half_edges[pair[1]].prev = pair[0];
+            self.half_edges.at(pair[0]).next = pair[1];
+            self.half_edges.at(pair[1]).prev = pair[0];
         }
     }
 

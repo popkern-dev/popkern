@@ -96,7 +96,7 @@ fn many_face_union_tessellation_within_budget() {
     }
     let prism = regular_prism(48, 1.0, 1.0);
     let boss = axis_box(Point3::new(0.5, -0.25, 0.25), Point3::new(1.5, 0.25, 0.75));
-    let solid = popkern_bool::union_ref(&prism, &boss, None).expect("union succeeds");
+    let solid = popkern_bool::union_ref(&prism, &boss).expect("union succeeds");
     let options = TessellationOptions {
         chord_height: 0.001 * PART,
         ..Default::default()
@@ -141,7 +141,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
             radius: FilletRadius::Constant(0.2 * PART),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default())
         .expect("rim fillet completes")
         .brep;
     let cutter = BRep::unit_cube()
@@ -151,7 +151,7 @@ fn encroaching_subtraction_tessellation_within_budget() {
         .transform(&Transform3::translation(-0.9, -0.9, 0.6))
         .map(sized)
         .expect("translates");
-    let solid = popkern_bool::subtraction(part, cutter, None).expect("subtraction succeeds");
+    let solid = popkern_bool::subtraction(part, cutter).expect("subtraction succeeds");
     let options = TessellationOptions {
         chord_height: TessellationOptions::default().chord_height * PART,
         ..Default::default()

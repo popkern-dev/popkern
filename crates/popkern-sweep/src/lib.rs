@@ -39,7 +39,7 @@ pub(crate) use frame_budget::{MIN_FRAMES, compute_sample_count};
 pub(crate) use pipeline::check_path_closed;
 
 use popkern_core::geometry::NurbsCurve;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 
 /// Sweep a profile along a path, producing a BRep solid.
 ///
@@ -56,16 +56,16 @@ pub fn sweep(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::sweep_impl(
             profile,
             path,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
             surface::sweep_refine::FramePolicy::Refined,
         )
@@ -85,16 +85,16 @@ pub fn sweep(
 pub fn loft(
     sections: &[LoftSection],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::loft_impl(
             sections,
             &[],
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })
@@ -112,16 +112,16 @@ pub fn pipe(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::pipe_impl(
             path,
             radius,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })
@@ -140,9 +140,9 @@ pub fn helical_sweep(
     profile: &SweepProfile,
     spec: &HelixSpec,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let (path, mut warnings) = helix::build_helix_path(spec)?;
         let mut result = pipeline::sweep_impl(
@@ -150,7 +150,7 @@ pub fn helical_sweep(
             &path,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
             surface::sweep_refine::FramePolicy::Budgeted,
         )?;
@@ -173,9 +173,9 @@ pub fn guided_sweep(
     path: &NurbsCurve,
     guides: &[NurbsCurve],
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::guided_sweep_impl(
             profile,
@@ -183,7 +183,7 @@ pub fn guided_sweep(
             guides,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })
@@ -198,16 +198,16 @@ pub fn guided_loft(
     sections: &[LoftSection],
     guides: &[NurbsCurve],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::loft_impl(
             sections,
             guides,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })
@@ -225,16 +225,16 @@ pub fn swept_blend(
     profiles: &[(f64, SweepProfile)],
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         pipeline::swept_blend_impl(
             profiles,
             path,
             options,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })

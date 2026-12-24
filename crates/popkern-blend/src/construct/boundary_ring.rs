@@ -330,11 +330,13 @@ fn carve_ring(
                     f_a
                 };
                 let support_surface = brep.faces.get(support_side).and_then(|f| f.surface.clone());
+                let support_origin = brep.origin(support_side.into());
                 let kef = brep
                     .kef(he)
                     .map_err(|e| format!("kef mitre chord on arc {k}: {e}"))?;
                 let survivor = brep.loops[kef.surviving_loop].face;
                 brep.set_face_surface(survivor, support_surface);
+                brep.set_origin(survivor, support_origin);
             }
         }
         ring_edges.insert(mef.edge);

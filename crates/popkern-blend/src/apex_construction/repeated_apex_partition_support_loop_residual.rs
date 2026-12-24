@@ -87,7 +87,7 @@ fn materialize_support_boundary_residual_cycles_candidate(
                              residual for {half_edge:?}: missing endpoint"
                         ),
                     })?;
-                let residual = brep.half_edges.insert(HalfEdge {
+                let residual = brep.add_fin(HalfEdge {
                     origin: residual_origin,
                     ring: RadialLinks::pair(half_edge),
                     next: HalfEdgeHandle::default(),
@@ -96,7 +96,7 @@ fn materialize_support_boundary_residual_cycles_candidate(
                     loop_: LoopHandle::default(),
                     pcurve: None,
                 });
-                brep.half_edges[half_edge].set_mate(residual);
+                brep.set_fin_mate(half_edge, residual);
                 residual_sides.push(residual);
             }
             if residual_sides.is_empty() {
@@ -126,7 +126,7 @@ fn materialize_support_boundary_residual_cycles_candidate(
                     template_face,
                 )?;
                 let residual_face = insert_face_with_outer_loop(brep, template_face, &cycle)?;
-                brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
+                brep.set_face_role(residual_face, TopologyRole::ConstructionResidual);
                 brep.set_face_surface(residual_face, None);
                 // Connector-closed cycles carry twins that close no loop of
                 // their own. Referential integrity has no role exemption,
@@ -150,9 +150,9 @@ fn materialize_support_boundary_residual_cycles_candidate(
                     }) else {
                         continue;
                     };
-                    brep.half_edges[twin].loop_ = residual_loop;
-                    if let Some(edge_data) = brep.edges.get_mut(edge) {
-                        edge_data.role = TopologyRole::ConstructionResidual;
+                    brep.set_fin_loop(twin, residual_loop);
+                    if brep.edges.contains_key(edge) {
+                        brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
                     }
                 }
             }

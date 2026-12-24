@@ -6,7 +6,7 @@
 
 use popkern_core::geometry::NurbsCurve;
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 
 use crate::error::SweepError;
@@ -30,7 +30,7 @@ pub(crate) fn sweep_impl(
     path: &NurbsCurve,
     options: &SweepOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
     policy: surface::sweep_refine::FramePolicy,
 ) -> Result<SweepResult, SweepError> {
@@ -117,7 +117,7 @@ pub(crate) fn sweep_impl(
         &surface_result.end_cap,
         analyzed.is_closed,
         tolerance,
-        tracking,
+        named_by,
     )?;
     tracker.finish_stage("sweep.topology", t0, brep.faces.len());
 
@@ -136,7 +136,7 @@ pub(crate) fn loft_impl(
     guides: &[NurbsCurve],
     options: &LoftOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<SweepResult, SweepError> {
     macro_rules! stage_gate {
@@ -247,7 +247,7 @@ pub(crate) fn loft_impl(
         &start_caps,
         &end_caps,
         is_closed,
-        tracking,
+        named_by,
     )?;
     if is_closed {
         topology::outward::orient_outward(&mut brep);
@@ -268,7 +268,7 @@ pub(crate) fn pipe_impl(
     radius: &PipeRadius,
     options: &SweepOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<SweepResult, SweepError> {
     if tracker.cancelled() {
@@ -287,7 +287,7 @@ pub(crate) fn pipe_impl(
         &surface_result.start_cap,
         &surface_result.end_cap,
         true,
-        tracking,
+        named_by,
     )?;
     tracker.finish_stage("pipe.topology", t0, brep.faces.len());
 
@@ -307,7 +307,7 @@ pub(crate) fn guided_sweep_impl(
     guides: &[NurbsCurve],
     options: &SweepOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<SweepResult, SweepError> {
     macro_rules! stage_gate {
@@ -364,7 +364,7 @@ pub(crate) fn guided_sweep_impl(
         &surface_result.start_cap,
         &surface_result.end_cap,
         analyzed.is_closed,
-        tracking,
+        named_by,
     )?;
     tracker.finish_stage("guided_sweep.topology", t0, brep.faces.len());
 
@@ -382,7 +382,7 @@ pub(crate) fn swept_blend_impl(
     path: &NurbsCurve,
     options: &SweepOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<SweepResult, SweepError> {
     if tracker.cancelled() {
@@ -402,7 +402,7 @@ pub(crate) fn swept_blend_impl(
         std::slice::from_ref(&result.start_cap),
         std::slice::from_ref(&result.end_cap),
         false,
-        tracking,
+        named_by,
     )?;
     tracker.finish_stage("swept_blend.topology", t0, brep.faces.len());
 

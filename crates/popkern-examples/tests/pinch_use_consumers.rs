@@ -49,7 +49,6 @@ fn pinched(tol: Tolerance) -> BRep {
         BoolOperation::Subtraction,
         plate((0.0, 0.0, 0.0), (20.0, 20.0, 5.0), tol),
         ball,
-        None,
     )
     .expect("the dimpled plate serves")
 }
@@ -157,7 +156,7 @@ fn a_boolean_takes_the_pinched_body_as_an_operand() {
     let tol = Tolerance::default();
     let body = pinched(tol);
     let block = plate((-5.0, 5.0, 1.0), (10.0, 10.0, 3.0), tol);
-    let united = boolean(BoolOperation::Union, body, block, None).expect("union");
+    let united = boolean(BoolOperation::Union, body, block).expect("union");
     let errors = united.validate_all();
     assert!(errors.is_empty(), "{errors:?}");
     // The block's half outside the plate adds 5 × 10 × 3.
@@ -209,7 +208,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             radius: FilletRadius::Constant(0.5),
         })
         .collect();
-    match fillet_edges(&body, &fillets, &FilletOptions::default(), None) {
+    match fillet_edges(&body, &fillets, &FilletOptions::default()) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("fillet: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -220,7 +219,7 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
             kind: ChamferKind::Equal(0.5),
         })
         .collect();
-    match chamfer_edges(&body, &chamfers, &ChamferOptions::default(), None) {
+    match chamfer_edges(&body, &chamfers, &ChamferOptions::default()) {
         Err(popkern_blend::BlendError::Topology(e)) => assert!(pinch_named(&e), "{e}"),
         other => panic!("chamfer: {:?}", other.map(|r| r.brep.faces.len())),
     }
@@ -231,7 +230,6 @@ fn fillets_chamfers_and_shells_decline_at_the_pinch() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     match shelled {
         Err(ShellError::Core(e)) => assert!(pinch_named(&e), "{e}"),

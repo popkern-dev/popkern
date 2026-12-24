@@ -61,11 +61,12 @@ pub(crate) fn finish_face_blend(
     bulge: Option<Vec3>,
     tolerance: Tolerance,
 ) -> Result<FaceBlendResult, BlendError> {
+    let supports = [brep.source(spec.face_a), brep.source(spec.face_b)];
     match spec.attach {
         FaceBlendAttach::SheetOnly => {
             let contacts_a = chain.iter().map(|s| s.contact0).collect();
             let contacts_b = chain.iter().map(|s| s.contact1).collect();
-            let sheet = strip_sheet_body(&chain, spec.radius, bulge, tolerance)?;
+            let sheet = strip_sheet_body(&chain, spec.radius, bulge, supports, tolerance)?;
             Ok(FaceBlendResult {
                 sheet,
                 attached: None,
@@ -86,7 +87,7 @@ pub(crate) fn finish_face_blend(
             outcome.body.reconcile_orientation_flags();
             let contacts_a = outcome.chain.iter().map(|s| s.contact0).collect();
             let contacts_b = outcome.chain.iter().map(|s| s.contact1).collect();
-            let sheet = strip_sheet_body(&outcome.chain, spec.radius, bulge, tolerance)?;
+            let sheet = strip_sheet_body(&outcome.chain, spec.radius, bulge, supports, tolerance)?;
             Ok(FaceBlendResult {
                 sheet,
                 attached: Some(outcome.body),

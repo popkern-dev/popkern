@@ -277,7 +277,7 @@ fn mixed_radius_gregory_cube(options: FilletOptions) -> popkern_blend::BlendResu
         serving_self_intersection_retry: false,
         ..options
     };
-    fillet_edges(&cube, &specs, &options, None).expect("mixed-radius Gregory cube must build")
+    fillet_edges(&cube, &specs, &options).expect("mixed-radius Gregory cube must build")
 }
 
 #[derive(Debug)]

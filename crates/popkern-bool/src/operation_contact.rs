@@ -148,7 +148,7 @@ pub(crate) fn touching_only(
     }
     match op {
         BoolOperation::Intersection => Some(BRep::new()),
-        BoolOperation::Subtraction => Some(a.clone()),
+        BoolOperation::Subtraction => Some(a.clone().as_result()),
         BoolOperation::Union => None,
     }
 }
@@ -200,6 +200,16 @@ pub(crate) fn face_interior_point(
     if let Some((p, _)) = crate::entity_lineage::interior_point(brep, face) {
         return Some(p);
     }
+    point_inside_boundary(brep, face, &|_| true)
+}
+
+/// A point just inside `face`'s outer loop that `keep` accepts, beside
+/// the midpoint of a sampled boundary chord.
+pub(crate) fn point_inside_boundary(
+    brep: &BRep,
+    face: FaceHandle,
+    keep: &dyn Fn(&popkern_core::geometry::Point3) -> bool,
+) -> Option<popkern_core::geometry::Point3> {
     let geometry = &brep.faces.get(face)?.surface.as_ref()?.geometry;
     let uvs: Vec<(f64, f64)> = brep
         .face_outer_loop_sample_positions(face, 8)
@@ -236,7 +246,10 @@ pub(crate) fn face_interior_point(
                 if brep.face_uv_trim_containment(face, geometry, u, v)
                     == Some(FaceUvContainment::Interior)
                 {
-                    return Some(geometry.point_at(u, v));
+                    let point = geometry.point_at(u, v);
+                    if keep(&point) {
+                        return Some(point);
+                    }
                 }
             }
         }

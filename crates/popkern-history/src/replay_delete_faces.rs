@@ -18,6 +18,7 @@
 //! section (a plane along a straight spine; a plane square to, or a
 //! cylinder or cone about, a circular one), declines with the reason.
 
+use popkern_bool::BoolOperation;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::transform::Transform3;
@@ -59,14 +60,16 @@ pub(super) fn delete_faces(
     for face in ordered {
         fills.push(corner_fill(brep, face, tolerance)?);
     }
-    let mut out = brep.clone();
+    let mut out = brep.clone().as_result();
     for Fill { region, adds } in fills {
-        out = if adds {
-            popkern_bool::union(out, region, None)
+        let operation = if adds {
+            BoolOperation::Union
         } else {
-            popkern_bool::subtraction(out, region, None)
-        }
-        .map_err(|e| failed(format!("closing the gap: {e}")))?;
+            BoolOperation::Subtraction
+        };
+        out = popkern_bool::boolean_with_tool(operation, &out, region)
+            .map_err(|e| failed(format!("closing the gap: {e}")))?
+            .after(&out);
     }
     Ok(out)
 }
@@ -87,7 +90,7 @@ pub(super) fn offset_faces(
     tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     if distance.abs() <= tolerance.linear() {
-        return Ok(brep.clone());
+        return Ok(brep.clone().as_result());
     }
     // A single face blended into its neighbours by rounds carries them.
     if let [face] = faces
@@ -98,16 +101,26 @@ pub(super) fn offset_faces(
     let mut regions = Vec::with_capacity(faces.len());
     for &face in faces {
         regions::require_square_neighbours(brep, face, tolerance)?;
-        regions.push(regions::face_sweep(brep, face, distance, tolerance)?);
+        let region = regions::face_sweep(brep, face, distance, tolerance)?;
+        regions.push((face, region));
     }
-    let mut out = brep.clone();
-    for region in regions {
-        out = if distance > 0.0 {
-            popkern_bool::union(out, region, None)
-        } else {
-            popkern_bool::subtraction(out, region, None)
+    let operation = if distance > 0.0 {
+        BoolOperation::Union
+    } else {
+        BoolOperation::Subtraction
+    };
+    let mut out = brep.clone().as_result();
+    for (face, region) in regions {
+        // The region's far side is the face where it moves to.
+        let mut region = region.as_made();
+        if let Some(far) = regions::far_side(brep, face, &region, distance, tolerance) {
+            region.taken_from(far, brep, face);
         }
-        .map_err(|e| failed(format!("closing the face's sweep: {e}")))?;
+        let (moving, made) = (out.step(), region.step());
+        out = popkern_bool::boolean(operation, out, region)
+            .map_err(|e| failed(format!("closing the face's sweep: {e}")))?;
+        out.follow_history(&made);
+        out.follow_history(&moving);
     }
     Ok(out)
 }

@@ -61,7 +61,6 @@ fn fillet(
             radius: FilletRadius::Constant(r),
         }],
         &options,
-        None,
     )
 }
 
@@ -142,7 +141,6 @@ fn blend_on_blend_vertical_ends_settle_against_the_top_strips() {
                 continuity: top_continuity,
                 ..FilletOptions::default()
             },
-            None,
         )
         .expect("top edges round")
         .brep;
@@ -166,7 +164,7 @@ fn blend_on_blend_vertical_ends_settle_against_the_top_strips() {
                 radius: FilletRadius::Constant(0.1),
             })
             .collect();
-        let result = fillet_edges(&rounded, &specs, &FilletOptions::default(), None);
+        let result = fillet_edges(&rounded, &specs, &FilletOptions::default());
         let result =
             result.unwrap_or_else(|e| panic!("{top_continuity:?} top: verticals serve: {e}"));
         assert_eq!(

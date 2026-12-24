@@ -89,7 +89,7 @@ fn suppress_if_true_skips_feature() {
     assert!(
         matches!(
             result.feature_results.get(&sketch_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "sketch should still succeed"
     );
@@ -144,7 +144,7 @@ fn suppress_if_false_executes_feature() {
     assert!(
         matches!(
             result.feature_results.get(&extrude_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed when suppress_if is false, got {:?}",
         result.feature_results.get(&extrude_id)
@@ -260,7 +260,7 @@ fn expression_evaluation_propagates_before_replay() {
     assert!(
         matches!(
             result.feature_results.get(&extrude_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed with propagated height, got {:?}",
         result.feature_results.get(&extrude_id)
@@ -323,7 +323,7 @@ fn transaction_rollback_restores_brep_on_failure() {
     assert!(
         matches!(
             result.feature_results.get(&sketch_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "sketch should succeed"
     );

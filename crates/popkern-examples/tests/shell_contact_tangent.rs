@@ -53,7 +53,7 @@ fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
                 for at in [(0.5, 0.5), (0.3, 0.6), (0.7, 0.35), (0.42, 0.58)] {
                     let name = format!("{place_name} scale {scale} r {r} at {at:?}");
                     let (cube, ball) = scene(scale, r, at, 0.0, &place);
-                    match boolean(BoolOperation::Union, cube.clone(), ball.clone(), None) {
+                    match boolean(BoolOperation::Union, cube.clone(), ball.clone()) {
                         Err(BoolError::NonManifoldResult { contacts }) if contacts.len() == 1 => {}
                         Err(e) => problems.push(format!("{name}: declined {e}")),
                         Ok(b) => problems.push(format!(
@@ -65,7 +65,7 @@ fn a_turned_ball_off_the_middle_of_a_face_touches_it() {
                     let general = BoolOptions {
                         non_manifold: NonManifoldPolicy::General,
                     };
-                    match boolean_with_options(BoolOperation::Union, cube, ball, None, &general) {
+                    match boolean_with_options(BoolOperation::Union, cube, ball, &general) {
                         Ok(b)
                             if b.body_kind() == BodyKind::General
                                 && b.contacts().len() == 1
@@ -90,7 +90,7 @@ fn a_ball_ten_tolerances_above_the_face_is_clear_of_it() {
     let tol = Tolerance::default();
     for at in [(0.5, 0.5), (0.3, 0.6)] {
         let (cube, ball) = scene(1.0, 0.25, at, 10.0 * tol.linear(), &Transform3::identity());
-        let body = boolean(BoolOperation::Union, cube, ball, None).expect("served apart");
+        let body = boolean(BoolOperation::Union, cube, ball).expect("served apart");
         assert_eq!(body.body_kind(), BodyKind::Solid, "{at:?}");
         assert!(body.validate_all().is_empty(), "{at:?}");
         assert_eq!(body.solid_regions().len(), 2, "{at:?}");

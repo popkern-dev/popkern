@@ -67,7 +67,7 @@ fn a_cone_minus_a_box_on_its_axis_serves_its_volume_under_rotation() {
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 0.8)))
             .and_then(|c| c.transform(&r))
             .expect("box");
-        let body = boolean(BoolOperation::Subtraction, cone, cube, None)
+        let body = boolean(BoolOperation::Subtraction, cone, cube)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{name}: {errors:?}");

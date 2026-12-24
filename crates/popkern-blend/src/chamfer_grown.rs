@@ -35,7 +35,6 @@ use crate::geometry_compute::compute_chamfer_geometry;
 use crate::types::{BlendResult, ChamferKind, ChamferSpec};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -132,13 +131,12 @@ fn requested_bevels(
 }
 
 /// Serve `specs` by growth after the one-pass pipeline returned
-/// `declined` (see the module docs). `pipeline` is the untracked
+/// `declined` (see the module docs). `pipeline` is the
 /// single pass.
 pub(crate) fn chamfer_grown(
     brep: &BRep,
     specs: &[ChamferSpec],
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     cancel: Option<&CancellationToken>,
     declined: BlendError,
     pipeline: impl Fn(
@@ -169,23 +167,13 @@ pub(crate) fn chamfer_grown(
             Err(_) => continue,
         };
         match grow(brep, &small, &bevels, served, s, gate, &tolerance) {
-            Ok(mut result) => {
+            Ok(result) => {
                 if trace {
                     eprintln!(
                         "[bevel-growth] served from {s} of the requested size: {} flips, {} \
                          faces consumed",
                         result.repair_report.bevel_growth_flips,
                         result.repair_report.bevel_consumed_faces
-                    );
-                }
-                if let Some(ctx) = tracking {
-                    let pre = crate::naming::PreOperationSnapshot::capture(brep);
-                    crate::naming::assign_fillet_names(&mut result.brep, ctx, &pre.faces);
-                    crate::naming::assign_output_edge_vertex_names(
-                        &mut result.brep,
-                        ctx,
-                        &pre,
-                        &tolerance,
                     );
                 }
                 return Ok(result);

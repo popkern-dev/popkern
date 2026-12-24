@@ -16,6 +16,7 @@
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::entity_history::Origin;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
 use super::regions::boundary;
@@ -132,7 +133,7 @@ pub(super) fn offset_carrying_rounds(
         let healed = super::delete_faces(brep, &round_faces, tolerance)?;
         let on_healed = face_on(&healed, moved_plane, lin)
             .ok_or_else(|| failed("the moved face is gone once its rounds are deleted"))?;
-        let moved = super::offset_faces(&healed, &[on_healed], distance, tolerance)?;
+        let moved = super::offset_faces(&healed, &[on_healed], distance, tolerance)?.after(&healed);
         let shifted = (moved_plane.0 + moved_plane.1 * distance, moved_plane.1);
         let top = face_on(&moved, shifted, lin)
             .ok_or_else(|| failed("the moved face cannot be found after the move"))?;
@@ -146,14 +147,24 @@ pub(super) fn offset_carrying_rounds(
                 edge,
                 radius: popkern_blend::FilletRadius::Constant(round.radius),
             };
-            out = popkern_blend::fillet_edges(
+            let mut rounded = popkern_blend::fillet_edges(
                 &out,
                 &[spec],
                 &popkern_blend::FilletOptions::default(),
-                None,
             )
             .map_err(|e| failed(format!("rounding the moved edge again: {e}")))?
             .brep;
+            // The round is the one it was, carried.
+            let made_again = Origin::From(vec![out.source(edge)]);
+            let strips: Vec<FaceHandle> = rounded
+                .faces
+                .keys()
+                .filter(|&f| rounded.origin(f.into()) == made_again)
+                .collect();
+            for strip in strips {
+                rounded.taken_from(strip, brep, round.face);
+            }
+            out = rounded.after(&out);
         }
         Ok(out)
     })())

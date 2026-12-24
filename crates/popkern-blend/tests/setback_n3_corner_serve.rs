@@ -59,7 +59,7 @@ fn cube_corner(
         profile,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, None).expect("cube corner fillet succeeds")
+    fillet_edges(&brep, &specs, &options).expect("cube corner fillet succeeds")
 }
 
 /// The uniform conic cube corner serves the KP20 setback fan at the

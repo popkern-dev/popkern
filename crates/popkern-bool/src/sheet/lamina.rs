@@ -99,9 +99,10 @@ pub fn single_face_sheet(body: &BRep) -> Option<BRep> {
                 }
             }
             // The ring becomes the front's inner loop; the backside goes.
-            out.loops.get_mut(ring)?.face = front;
-            out.faces.get_mut(front)?.inner_loops.push(ring);
-            out.faces.remove(back);
+            out.loops.get(ring).and(out.faces.get(front))?;
+            out.set_loop_face(ring, front);
+            out.add_face_inner_loop(front, ring);
+            out.take_face(back);
             // Each moved half-edge runs along its twin reversed: its pcurve
             // on the front is the twin's, reversed.
             for h in moved {
@@ -144,12 +145,12 @@ fn twin_open_boundary(
             };
             (face, end, he.edge, he.pcurve.as_ref().map(|p| p.reversed()))
         };
-        let ring = view.loops.insert(Loop {
+        let ring = view.add_loop(Loop {
             half_edge: h,
             face,
             vertex: None,
         });
-        let twin = view.half_edges.insert(HalfEdge {
+        let twin = view.add_fin(HalfEdge {
             origin: end,
             ring: RadialLinks::pair(h),
             next: h,
@@ -158,10 +159,10 @@ fn twin_open_boundary(
             loop_: ring,
             pcurve,
         });
-        view.half_edges[twin].next = twin;
-        view.half_edges[twin].prev = twin;
-        view.loops[ring].half_edge = twin;
-        view.half_edges[h].set_mate(twin);
+        view.set_fin_next(twin, twin);
+        view.set_fin_prev(twin, twin);
+        view.set_loop_start(ring, twin);
+        view.set_fin_mate(h, twin);
         // The edge is the sheet's open boundary although the view gives
         // it two uses of one face (on a periodic face they would read as
         // the seam): the caller is told which edges these are.
@@ -206,9 +207,7 @@ pub(crate) fn pipeline_view(
             .copied()
             .filter(|&l| sheet.is_mirror_loop(face, l))
             .collect();
-        view.faces[face]
-            .inner_loops
-            .retain(|l| !mirrors.contains(l));
+        view.retain_face_inner_loops(face, |l| !mirrors.contains(l));
     }
     (view, opened)
 }

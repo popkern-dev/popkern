@@ -71,9 +71,8 @@ fn a_chord_from_a_pole_vertex_keeps_its_sliver() {
             .and_then(|b| b.transform(&Transform3::rotation_z(std::f64::consts::PI)))
             .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
             .expect("rod");
-        let body =
-            popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod, None)
-                .expect("Viviani's common");
+        let body = popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod)
+            .expect("Viviani's common");
         let v = crate::body_volume(&body).expect("a volume");
         assert!(
             (v - want).abs() < 1e-9 * want,

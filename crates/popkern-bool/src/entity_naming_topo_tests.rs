@@ -1,6 +1,6 @@
 use popkern_core::naming::OperationId;
 
-use crate::{concatenate_solids, name_from_operands, split};
+use crate::{concatenate_solids, name_by_matching, split};
 
 use super::*;
 
@@ -42,8 +42,8 @@ fn names_at(x: f64, scheme: u32) -> Vec<(String, i8, i8)> {
     let mut body = pieces
         .try_fold(first, concatenate_solids)
         .expect("concatenated");
-    let mut ctx = TrackingContext::new(OperationId(9)).with_naming_scheme(scheme);
-    name_from_operands(&mut body, &plate, &[&slab], &tol, &mut ctx);
+    let minting = Minting::new(OperationId(9)).by_scheme(scheme);
+    name_by_matching(&mut body, &plate, &[&slab], &tol, minting);
     let side = |px: f64| {
         if px < x - 0.2 - 1e-6 {
             -1

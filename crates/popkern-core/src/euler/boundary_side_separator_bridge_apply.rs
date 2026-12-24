@@ -86,6 +86,7 @@ impl BRep {
             CoreError::InvalidHandle("boundary-side separator source half-edge is stale".into())
         })?;
         let start = source_data.origin;
+        let source_edge = source_data.edge;
         let end = self
             .half_edges
             .get(source_data.next)
@@ -103,11 +104,12 @@ impl BRep {
             canonical: self.edges[source_data.edge].canonical,
             role: self.edges[source_data.edge].role,
         });
+        self.split_from(edge, source_edge);
         let forward = self.insert_separator_half_edge(edge, start);
         let reverse = self.insert_separator_half_edge(edge, end);
-        self.half_edges[forward].set_mate(reverse);
-        self.half_edges[reverse].set_mate(forward);
-        self.edges[edge].half_edge = forward;
+        self.half_edges.at(forward).set_mate(reverse);
+        self.half_edges.at(reverse).set_mate(forward);
+        self.edges.at(edge).half_edge = forward;
         Ok(SeparatorHalfEdges {
             edge,
             forward,
@@ -217,7 +219,7 @@ impl BRep {
                 loop_: Default::default(),
                 pcurve: None,
             });
-            self.half_edges[half_edge].set_mate(twin);
+            self.half_edges.at(half_edge).set_mate(twin);
             twins.push(twin);
         }
         twins.reverse();
@@ -245,7 +247,8 @@ impl BRep {
             face: bridge_face,
             vertex: None,
         });
-        self.faces[bridge_face].outer_loop = bridge_loop;
+        self.made_from(bridge_face, [source_face.into()]);
+        self.faces.at(bridge_face).outer_loop = bridge_loop;
         Ok(bridge_loop)
     }
 
@@ -269,22 +272,22 @@ impl BRep {
         );
         wire_separator_path(self, first_path);
         wire_separator_path(self, second_path);
-        self.half_edges[first_end].next = first_connector;
-        self.half_edges[first_connector].prev = first_end;
-        self.half_edges[first_connector].next = second_start;
-        self.half_edges[second_start].prev = first_connector;
-        self.half_edges[second_end].next = second_connector;
-        self.half_edges[second_connector].prev = second_end;
-        self.half_edges[second_connector].next = first_start;
-        self.half_edges[first_start].prev = second_connector;
+        self.half_edges.at(first_end).next = first_connector;
+        self.half_edges.at(first_connector).prev = first_end;
+        self.half_edges.at(first_connector).next = second_start;
+        self.half_edges.at(second_start).prev = first_connector;
+        self.half_edges.at(second_end).next = second_connector;
+        self.half_edges.at(second_connector).prev = second_end;
+        self.half_edges.at(second_connector).next = first_start;
+        self.half_edges.at(first_start).prev = second_connector;
         for half_edge in first_path
             .iter()
             .chain(second_path.iter())
             .chain([first_connector, second_connector].iter())
         {
-            self.half_edges[*half_edge].loop_ = bridge_loop;
+            self.half_edges.at(*half_edge).loop_ = bridge_loop;
         }
-        self.loops[bridge_loop].half_edge = first_start;
+        self.loops.at(bridge_loop).half_edge = first_start;
         Ok(())
     }
 
@@ -310,7 +313,7 @@ impl BRep {
             loop_,
             pcurve: None,
         });
-        self.edges[edge].half_edge = half_edge;
+        self.edges.at(edge).half_edge = half_edge;
         half_edge
     }
 
@@ -326,14 +329,14 @@ impl BRep {
         match (forward_used, reverse_used) {
             (true, true) => Ok(()),
             (true, false) => {
-                self.half_edges[separator.forward].clear_mate();
-                self.edges[separator.edge].half_edge = separator.forward;
+                self.half_edges.at(separator.forward).clear_mate();
+                self.edges.at(separator.edge).half_edge = separator.forward;
                 self.remove_half_edge_reanchored(separator.reverse);
                 Ok(())
             }
             (false, true) => {
-                self.half_edges[separator.reverse].clear_mate();
-                self.edges[separator.edge].half_edge = separator.reverse;
+                self.half_edges.at(separator.reverse).clear_mate();
+                self.edges.at(separator.edge).half_edge = separator.reverse;
                 self.remove_half_edge_reanchored(separator.forward);
                 Ok(())
             }

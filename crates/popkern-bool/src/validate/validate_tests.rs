@@ -215,7 +215,7 @@ fn post_check_boolean_result() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, None) {
+    if let Ok(result) = crate::union(a, b) {
         let report = super::post_check::post_check(&result, &tol(), false);
         // Log but don't hard-assert — graph-merge may produce imperfect results
         if !report.is_ok() {

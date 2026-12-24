@@ -67,13 +67,13 @@ impl BRep {
             {
                 let need = MEASUREMENT_MARGIN * self.edge_inconsistency(e);
                 if need < stamp {
-                    self.edges[e].tolerance = (need > reach).then_some(need);
+                    self.edges.at(e).tolerance = (need > reach).then_some(need);
                 }
             }
         }
         for &(entity, stamp) in &stamped {
             if let EntityHandle::Vertex(v) = entity {
-                self.vertices[v].tolerance = None;
+                self.vertices.at(v).tolerance = None;
                 // An end gap the old ball held is held still, whatever the
                 // body's ceiling.
                 self.settle_tolerances(&Touched {
@@ -82,7 +82,7 @@ impl BRep {
                     ..Touched::default()
                 });
                 if self.vertices[v].tolerance.is_some_and(|t| t > stamp) {
-                    self.vertices[v].tolerance = Some(stamp);
+                    self.vertices.at(v).tolerance = Some(stamp);
                 }
             }
         }

@@ -66,8 +66,8 @@ fn corners() -> Vec<Corner> {
         .expect("cube")
         .transform(&notch)
         .expect("notch");
-    let notched = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
-        .expect("notched cube");
+    let notched =
+        popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool).expect("notched cube");
     let mut out = Vec::new();
     for (name, n, h, radii) in [
         ("pyramid3 h1.2", 3, 1.2, vec![0.16]),
@@ -139,7 +139,7 @@ fn fillet(corner: &Corner) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(&corner.body, &specs, &options, None).expect("fillet")
+    fillet_edges(&corner.body, &specs, &options).expect("fillet")
 }
 
 /// Fairness readings of one build's cap.

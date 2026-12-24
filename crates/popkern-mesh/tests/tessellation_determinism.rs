@@ -35,7 +35,7 @@ fn served_subtraction() -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default())
         .expect("rim fillet completes")
         .brep;
     let cutter = BRep::unit_cube()
@@ -44,7 +44,7 @@ fn served_subtraction() -> BRep {
         .expect("scales")
         .transform(&Transform3::translation(-0.9, -0.9, 0.6))
         .expect("translates");
-    popkern_bool::subtraction(part, cutter, None).expect("subtraction succeeds")
+    popkern_bool::subtraction(part, cutter).expect("subtraction succeeds")
 }
 
 fn options() -> TessellationOptions {

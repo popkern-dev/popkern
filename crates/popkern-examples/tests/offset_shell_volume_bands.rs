@@ -71,7 +71,6 @@ fn shelled_cone_volume_in_analytic_band() {
         &[base],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     assert!(
@@ -337,7 +336,6 @@ fn shelled_bodies_tessellate_watertight() {
             &[top],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .unwrap()
         .brep

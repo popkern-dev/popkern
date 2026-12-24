@@ -30,6 +30,7 @@ use side_walls_support::{build_corner_sectors, set_line_curve, set_wall_surface}
 use crate::error::ShellError;
 use crate::skin_map::SkinMap;
 use popkern_core::constructors::BRepBuilder;
+use popkern_core::topology::entity_history::Origin;
 use popkern_core::topology::{
     BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, ShellHandle, VertexHandle,
 };
@@ -286,6 +287,12 @@ fn expect_origin(
     Ok(())
 }
 
+/// `wall` closes the opening along `rim`, an edge of `outer`.
+fn wall_of(builder: &mut BRepBuilder, wall: FaceHandle, outer: &BRep, rim: EdgeHandle) {
+    let made_from = Origin::From(vec![outer.source(rim)]);
+    builder.brep_mut().set_origin(wall, made_from);
+}
+
 /// Build a single side wall quad face by adopting the free rim
 /// half-edges and the shared verticals.
 ///
@@ -358,6 +365,7 @@ fn build_one_side_wall(
             let p1 = builder.brep().vertices[b_v1].position;
             let pc = builder.brep().vertices[b_iv0].position;
             let face = builder.add_face(shell_handle);
+            wall_of(builder, face, outer, he.edge);
             builder
                 .add_loop(&[b_outer_rim, down_v1, up_v0], face)
                 .map_err(ShellError::Core)?;
@@ -413,6 +421,7 @@ fn build_one_side_wall(
     let p3 = builder.brep().vertices[b_iv0].position;
 
     let face = builder.add_face(shell_handle);
+    wall_of(builder, face, outer, he.edge);
     builder
         .add_loop(&[b_outer_rim, down_v1, b_inner_rim, up_v0], face)
         .map_err(ShellError::Core)?;

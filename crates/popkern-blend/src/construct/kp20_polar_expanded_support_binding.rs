@@ -262,15 +262,18 @@ fn attach_kp20_expanded_support_surfaces_inner(
                 support_surfaces.len(),
             )));
         };
-        let Some(face) = brep.face_mut(binding.face) else {
+        if !brep.faces.contains_key(binding.face) {
             return Err(CoreError::InvalidHandle(
                 "kp20 expanded support surface attachment face invalid".into(),
             ));
-        };
-        face.surface = Some(SurfaceOnFace {
-            geometry: SurfaceGeometry::Gregory(surface.clone()),
-            orientation: true,
-        });
+        }
+        brep.set_face_surface(
+            binding.face,
+            Some(SurfaceOnFace {
+                geometry: SurfaceGeometry::Gregory(surface.clone()),
+                orientation: true,
+            }),
+        );
     }
     brep.validate().map_err(|error| {
         CoreError::PreconditionFailed(format!(

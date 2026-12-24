@@ -48,7 +48,7 @@ impl BRep {
     /// side is reported rather than served with a fitted plane);
     /// [`CoreError::Validation`] if the result fails validation.
     pub fn polygon_frustum(bottom: &[Point3], top: &[Point3]) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             let tolerance = crate::tolerance::Tolerance::default();
             let n = bottom.len();
             if n < 3 || top.len() != n {

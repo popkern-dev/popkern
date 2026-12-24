@@ -41,16 +41,11 @@ pub(super) fn set_rectangular_binonic_on_face(
     face: FaceHandle,
     patch: popkern_core::geometry::gregory::RectangularGregoryBiNonic,
 ) -> Result<(), CoreError> {
-    let Some(face_data) = brep.face_mut(face) else {
-        return Err(CoreError::InvalidHandle(
-            "kp20 support-cell boundary reconciliation face invalid".into(),
-        ));
-    };
-    face_data.surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Gregory(GregoryPatch::RectangularBiNonic(Box::new(patch))),
-        orientation: true,
-    });
-    Ok(())
+    set_cap_surface(
+        brep,
+        face,
+        GregoryPatch::RectangularBiNonic(Box::new(patch)),
+    )
 }
 
 /// Write a face's surface as a dual-twist bi-nonic: the plain
@@ -72,16 +67,30 @@ pub(super) fn set_rectangular_binonic_dual_twist_on_face(
             dual.inner_cps[slot] = *pair;
         }
     }
-    let Some(face_data) = brep.face_mut(face) else {
+    set_cap_surface(
+        brep,
+        face,
+        GregoryPatch::RectangularBiNonicDualTwist(Box::new(dual)),
+    )
+}
+
+/// `face`, a cap's cell, fitted again as `patch`.
+fn set_cap_surface(
+    brep: &mut BRep,
+    face: FaceHandle,
+    patch: GregoryPatch,
+) -> Result<(), CoreError> {
+    if !brep.faces.contains_key(face) {
         return Err(CoreError::InvalidHandle(
             "kp20 support-cell boundary reconciliation face invalid".into(),
         ));
-    };
-    face_data.surface = Some(SurfaceOnFace {
-        geometry: SurfaceGeometry::Gregory(GregoryPatch::RectangularBiNonicDualTwist(Box::new(
-            dual,
-        ))),
-        orientation: true,
-    });
+    }
+    brep.resurface(
+        face,
+        SurfaceOnFace {
+            geometry: SurfaceGeometry::Gregory(patch),
+            orientation: true,
+        },
+    );
     Ok(())
 }

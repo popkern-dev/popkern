@@ -432,36 +432,37 @@ fn copy_component_brep(
     }
 
     for (old, edge) in &src.edges {
-        out.edges[edges[&old]].half_edge = half_edges[&edge.half_edge];
+        out.edges.at(edges[&old]).half_edge = half_edges[&edge.half_edge];
     }
     // Each vertex's outgoing half-edge, through the same map: copied as
     // it stood, it named a half-edge of the source body (PK-1443).
     for (old, vertex) in &src.vertices {
         if let Some(&outgoing) = half_edges.get(&vertex.outgoing) {
-            out.vertices[vertices[&old]].outgoing = outgoing;
+            out.vertices.at(vertices[&old]).outgoing = outgoing;
         }
     }
     for (old, half_edge) in &src.half_edges {
         let new = half_edges[&old];
         out.set_fin_origin(new, vertices[&half_edge.origin]);
+        let fin = out.half_edges.at(new);
         match half_edge.mate() {
-            Some(mate) => out.half_edges[new].set_mate(remap_half_edge(mate, &half_edges)),
-            None => out.half_edges[new].clear_mate(),
+            Some(mate) => fin.set_mate(remap_half_edge(mate, &half_edges)),
+            None => fin.clear_mate(),
         }
-        out.half_edges[new].next = half_edges[&half_edge.next];
-        out.half_edges[new].prev = half_edges[&half_edge.prev];
-        out.half_edges[new].edge = edges[&half_edge.edge];
-        out.half_edges[new].loop_ = loops[&half_edge.loop_];
+        fin.next = half_edges[&half_edge.next];
+        fin.prev = half_edges[&half_edge.prev];
+        fin.edge = edges[&half_edge.edge];
+        fin.loop_ = loops[&half_edge.loop_];
     }
     for (old, loop_) in &src.loops {
         let new = loops[&old];
-        out.loops[new].half_edge = half_edges[&loop_.half_edge];
-        out.loops[new].face = faces[&loop_.face];
+        out.loops.at(new).half_edge = half_edges[&loop_.half_edge];
+        out.loops.at(new).face = faces[&loop_.face];
     }
     for (old, face) in &src.faces {
         let new = faces[&old];
-        out.faces[new].outer_loop = loops[&face.outer_loop];
-        out.faces[new].inner_loops = face.inner_loops.iter().map(|loop_| loops[loop_]).collect();
+        out.faces.at(new).outer_loop = loops[&face.outer_loop];
+        out.faces.at(new).inner_loops = face.inner_loops.iter().map(|loop_| loops[loop_]).collect();
     }
     Ok(())
 }

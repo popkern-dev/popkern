@@ -88,7 +88,6 @@ fn render_pk326_mixed_corner_bodies() {
         &[face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     render(

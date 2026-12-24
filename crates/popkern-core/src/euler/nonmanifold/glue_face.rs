@@ -120,7 +120,7 @@ impl BRep {
                 work.remove_half_edge_reanchored(gf);
                 if ek != eg {
                     for &f in &rest {
-                        work.half_edges[f].edge = ek;
+                        work.half_edges.at(f).edge = ek;
                     }
                     let mut ring = work.radial_fins(ek);
                     ring.extend(rest);
@@ -129,6 +129,7 @@ impl BRep {
                         .map_err(|e| EulerError::RadialOrder(Box::new(e)))?;
                     let ring: Vec<_> = order.iter().map(|&(f, _)| f).collect();
                     work.link_ring(&ring);
+                    work.merge_into(ek, eg);
                     work.edges.remove(eg);
                     merged_edges.push(eg);
                 }
@@ -136,15 +137,16 @@ impl BRep {
             for l in std::iter::once(g.outer_loop).chain(g.inner_loops.iter().copied()) {
                 work.loops.remove(l);
             }
+            work.merge_into(keep, gone);
             work.faces.remove(gone);
             work.remove_face_use_pcurves_on(gone);
             let old: BTreeSet<ShellHandle> = match between {
                 FaceSide::Front => {
-                    work.faces[keep].front = g.back;
+                    work.faces.at(keep).front = g.back;
                     [k.front, g.front].into()
                 }
                 FaceSide::Back => {
-                    work.faces[keep].back = g.front;
+                    work.faces.at(keep).back = g.front;
                     [k.back, g.back].into()
                 }
             };
@@ -244,7 +246,7 @@ impl BRep {
             shell: ShellHandle::default(),
         });
         let gap = work.shells.insert(Shell::new(face, region));
-        work.regions[region].shell = gap;
+        work.regions.at(region).shell = gap;
         let mut surface = data.surface.clone();
         if let Some(s) = surface.as_mut() {
             s.orientation = !s.orientation;
@@ -259,9 +261,10 @@ impl BRep {
             tolerance: data.tolerance,
             role: data.role,
         });
-        work.faces[face].front = gap;
+        work.split_from(twin, face);
+        work.faces.at(face).front = gap;
         if work.shells[data.front].face == face {
-            work.shells[data.front].face = twin;
+            work.shells.at(data.front).face = twin;
         }
         for (i, cycle) in fins.iter().enumerate() {
             let new_loop = work.loops.insert(Loop {
@@ -270,9 +273,9 @@ impl BRep {
                 vertex: None,
             });
             if i == 0 {
-                work.faces[twin].outer_loop = new_loop;
+                work.faces.at(twin).outer_loop = new_loop;
             } else {
-                work.faces[twin].inner_loops.push(new_loop);
+                work.faces.at(twin).inner_loops.push(new_loop);
             }
             // The twin runs each fin backwards, the loop reversed.
             let mut made = Vec::with_capacity(cycle.len());
@@ -301,10 +304,10 @@ impl BRep {
             let n = made.len();
             for (j, &g) in made.iter().enumerate() {
                 // made[j] runs k_j backwards: it follows made[j + 1].
-                work.half_edges[g].next = made[(j + n - 1) % n];
-                work.half_edges[g].prev = made[(j + 1) % n];
+                work.half_edges.at(g).next = made[(j + n - 1) % n];
+                work.half_edges.at(g).prev = made[(j + 1) % n];
             }
-            work.loops[new_loop].half_edge = made[0];
+            work.loops.at(new_loop).half_edge = made[0];
         }
         *self = work;
         Ok(twin)
@@ -376,9 +379,9 @@ impl BRep {
             .filter(|&f| f != fin)
             .collect();
         if let Some(&f) = rest.iter().find(|&&f| self.half_edges[f].origin == origin) {
-            self.edges[edge].half_edge = f;
+            self.edges.at(edge).half_edge = f;
         } else if let Some(&f) = rest.first() {
-            self.edges[edge].half_edge = f;
+            self.edges.at(edge).half_edge = f;
             if let Some(c) = self.edge_mut(edge).and_then(|e| e.curve.as_mut()) {
                 std::mem::swap(&mut c.t_start, &mut c.t_end);
             }

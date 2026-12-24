@@ -73,7 +73,7 @@ fn blend_on_blend_fillet_torus_plane_edge() {
         .find(|(_, v)| v.position.x == 0.0 && v.position.y == 0.0 && v.position.z == 0.0)
         .map(|(h, _)| h)
         .unwrap();
-    let blend1 = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default(), None)
+    let blend1 = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default())
         .expect("first-pass vertex blend should succeed");
 
     // Step 2: find a cylinder-plane edge in the output.
@@ -85,7 +85,7 @@ fn blend_on_blend_fillet_torus_plane_edge() {
         edge: cp_edge,
         radius: FilletRadius::Constant(0.02),
     }];
-    match fillet_edges(&blend1.brep, &specs, &FilletOptions::default(), None) {
+    match fillet_edges(&blend1.brep, &specs, &FilletOptions::default()) {
         Ok(res) => {
             // PK-238 closed this class at the root, in three layers:
             // (1) strip faces commit with SHELL-HONEST orientation

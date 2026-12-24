@@ -137,6 +137,7 @@ impl BRep {
             tolerance: None,
             role: Default::default(),
         });
+        self.split_from(new_face, old_face);
 
         // Create new loop for the new face.
         let new_loop = self.loops.insert(Loop::new(Default::default(), new_face));
@@ -164,18 +165,18 @@ impl BRep {
         });
 
         // Patch new_he's twin.
-        self.half_edges[new_he].set_mate(new_he_twin);
+        self.half_edges.at(new_he).set_mate(new_he_twin);
 
         // Wire prev/next pointers.
-        self.half_edges[he1_prev].next = new_he;
-        self.half_edges[he2_prev].next = new_he_twin;
-        self.half_edges[he1].prev = new_he_twin;
-        self.half_edges[he2].prev = new_he;
+        self.half_edges.at(he1_prev).next = new_he;
+        self.half_edges.at(he2_prev).next = new_he_twin;
+        self.half_edges.at(he1).prev = new_he_twin;
+        self.half_edges.at(he2).prev = new_he;
 
         // Walk the cycle starting from new_he_twin, set all half-edges' loop to new_loop.
         let mut cursor = new_he_twin;
         loop {
-            self.half_edges[cursor].loop_ = new_loop;
+            self.half_edges.at(cursor).loop_ = new_loop;
             cursor = self.half_edges[cursor].next;
             if cursor == new_he_twin {
                 break;
@@ -183,16 +184,16 @@ impl BRep {
         }
 
         // Update old loop's half_edge to new_he.
-        self.loops[old_loop].half_edge = new_he;
+        self.loops.at(old_loop).half_edge = new_he;
 
         // Update new loop's half_edge to new_he_twin.
-        self.loops[new_loop].half_edge = new_he_twin;
+        self.loops.at(new_loop).half_edge = new_he_twin;
 
         // Update new face's outer_loop.
-        self.faces[new_face].outer_loop = new_loop;
+        self.faces.at(new_face).outer_loop = new_loop;
 
         // Update edge's half_edge.
-        self.edges[edge].half_edge = new_he;
+        self.edges.at(edge).half_edge = new_he;
 
         // The postcondition check's negative control (tests only).
         #[cfg(test)]
@@ -284,16 +285,16 @@ impl BRep {
         // twin_prev -> he's next (skip over twin) — but he's next is he2 from mef context
         let he_next = self.half_edges[half_edge].next;
 
-        self.half_edges[he_prev].next = he_next_via_twin;
-        self.half_edges[he_next_via_twin].prev = he_prev;
-        self.half_edges[twin_prev].next = he_next;
-        self.half_edges[he_next].prev = twin_prev;
+        self.half_edges.at(he_prev).next = he_next_via_twin;
+        self.half_edges.at(he_next_via_twin).prev = he_prev;
+        self.half_edges.at(twin_prev).next = he_next;
+        self.half_edges.at(he_next).prev = twin_prev;
 
         // Walk the surviving loop and set all half-edges to surviving_loop.
         let start = he_next_via_twin;
         let mut cursor = start;
         loop {
-            self.half_edges[cursor].loop_ = surviving_loop;
+            self.half_edges.at(cursor).loop_ = surviving_loop;
             cursor = self.half_edges[cursor].next;
             if cursor == start {
                 break;
@@ -301,7 +302,7 @@ impl BRep {
         }
 
         // Update surviving loop's half_edge (in case it pointed to a removed one).
-        self.loops[surviving_loop].half_edge = he_next_via_twin;
+        self.loops.at(surviving_loop).half_edge = he_next_via_twin;
 
         // Both endpoint vertices survive kef; re-point any `outgoing`
         // that referenced a removed half-edge. `twin_next` originates
@@ -338,8 +339,8 @@ impl BRep {
                 .collect()
         };
         for lh in transferred {
-            self.loops[lh].face = surviving_face;
-            let surv = &mut self.faces[surviving_face];
+            self.loops.at(lh).face = surviving_face;
+            let surv = &mut self.faces.at(surviving_face);
             if surv.outer_loop != lh && !surv.inner_loops.contains(&lh) {
                 surv.inner_loops.push(lh);
             }
@@ -348,6 +349,7 @@ impl BRep {
         // Remove entities.
         self.half_edges.remove(half_edge);
         self.half_edges.remove(he_twin_handle);
+        self.merge_into(surviving_face, killed_face);
         self.edges.remove(edge_handle);
         self.loops.remove(killed_loop);
         self.faces.remove(killed_face);

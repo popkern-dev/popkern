@@ -38,7 +38,7 @@ fn served_torus_union_winding_honesty() {
         edge: base_edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let filleted = fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
+    let filleted = fillet_edges(&cyl, &specs, &FilletOptions::default())
         .expect("cylinder base fillet succeeds")
         .brep;
     let profile = [
@@ -48,7 +48,7 @@ fn served_torus_union_winding_honesty() {
         Point3::new(0.5, 0.25, 0.75),
     ];
     let boss = BRep::prism(&profile, Vec3::new(0.0, 0.0, 1.0), 0.5).expect("boss builds");
-    let served = popkern_bool::union_ref(&filleted, &boss, None).expect("union succeeds");
+    let served = popkern_bool::union_ref(&filleted, &boss).expect("union succeeds");
     let errs = served.validate_all();
     for e in &errs {
         eprintln!("[serving] validate_all issue: {e}");

@@ -28,7 +28,7 @@ fn notched_cube(corner: Point3) -> (BRep, popkern_core::topology::VertexHandle) 
         .expect("cube")
         .transform(&notch)
         .expect("notch transform");
-    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool)
         .expect("notched cube builds");
     let vertex = body
         .vertices
@@ -54,7 +54,7 @@ fn fillet_saddle(corner: Point3, radii: [FilletRadius; 3]) -> BRep {
         .zip(radii)
         .map(|(edge, radius)| FilletSpec { edge, radius })
         .collect();
-    let result = popkern_blend::fillet_edges(&body, &specs, &FilletOptions::default(), None)
+    let result = popkern_blend::fillet_edges(&body, &specs, &FilletOptions::default())
         .expect("saddle fillet serves");
     assert_eq!(
         result

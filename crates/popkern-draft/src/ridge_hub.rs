@@ -98,7 +98,7 @@ pub(crate) fn collapse_consumed_to_hub(
     if !isolated || undrafted.len() < 2 {
         return None;
     }
-    let mut work = brep.clone();
+    let mut work = brep.clone().as_result();
     let mut apexes: HashSet<VertexHandle> = HashSet::default();
     for h in undrafted {
         apexes.insert(work.kve(h).ok()?.vertex);
@@ -151,6 +151,7 @@ pub(crate) fn collapse_consumed_to_hub(
             .find(|&h| origin(&work, h).is_some_and(|v| v != c_a && v != c_b))?;
         work.kef(work.half_edges.get(h_ya)?.mate()?).ok()?;
         work.kve(split.half_edge_twin).ok()?;
+        work.nothing_left_of(brep.source(face));
         return Some(work);
     }
 }

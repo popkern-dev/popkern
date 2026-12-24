@@ -22,7 +22,7 @@ fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
     let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
     let spec = FilletSpec { edge, radius };
-    let result = fillet_edges(&brep, &[spec], &FilletOptions::default(), None);
+    let result = fillet_edges(&brep, &[spec], &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -42,7 +42,6 @@ fn run_law(label: &str, radius: FilletRadius, r_lo: f64, r_hi: f64) {
                         radius: FilletRadius::Constant(r),
                     }],
                     &FilletOptions::default(),
-                    None,
                 )
                 .ok()
                 .map(|r| mesh_volume(&r.brep))
@@ -126,7 +125,6 @@ fn overflow_law_declines_structured() {
             radius: FilletRadius::ByPoints(vec![(0.0, 0.05), (0.5, 0.7), (1.0, 0.05)]),
         }],
         &FilletOptions::default(),
-        None,
     );
     match result {
         Ok(BlendResult { brep: out, .. }) => {
@@ -212,7 +210,7 @@ fn variable_ends_feed_corner_with_endpoint_radius() {
             },
         },
     ];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -302,7 +300,7 @@ fn varying_laws_matched_corner_close_swept_seam() {
         }
     };
     let specs = vec![law(e1, 0.12), law(e2, 0.05)];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -378,7 +376,7 @@ fn varying_laws_mismatched_corner_close_swept_exit() {
             },
         },
     ];
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None);
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);

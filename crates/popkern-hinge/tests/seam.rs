@@ -106,13 +106,8 @@ fn a_thin_wall_is_refused() {
     // through into the cavity.
     let outer = block([0.0, 80.0], [0.0, 50.0], [0.0, 30.0]);
     let cavity = block([0.5, 79.5], [0.5, 49.5], [0.5, 31.0]);
-    let shelled = popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        outer,
-        cavity,
-        None,
-    )
-    .expect("shell");
+    let shelled = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, outer, cavity)
+        .expect("shell");
     let err = seam_hinge_component(
         HingeKind::PrintInPlace,
         HingeComponent::LeafA,
@@ -211,12 +206,7 @@ fn the_lid_swings_back_until_it_meets_the_box_where_the_sections_say() {
         )
         .expect("rotation");
         let moved = b.transform(&turn).expect("move");
-        match popkern_bool::boolean(
-            popkern_bool::BoolOperation::Intersection,
-            a.clone(),
-            moved,
-            None,
-        ) {
+        match popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, a.clone(), moved) {
             Ok(x) => !x.faces.is_empty() && volume(&x) > 1e-6,
             Err(_) => true,
         }

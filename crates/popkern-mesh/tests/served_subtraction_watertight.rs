@@ -31,7 +31,7 @@ fn rim_filleted_cylinder(_tol: Tolerance) -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+    fillet_edges(&brep, &specs, &FilletOptions::default())
         .expect("rim fillet must complete")
         .brep
 }
@@ -82,8 +82,8 @@ fn open_mesh_edges(result: &BRep) -> usize {
 #[test]
 fn served_subtraction_watertightness() {
     let tol = Tolerance::default();
-    let result = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(), None)
-        .expect("difference");
+    let result =
+        popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter()).expect("difference");
     let open = open_mesh_edges(&result);
     assert_eq!(
         open, 0,
@@ -117,7 +117,7 @@ fn a_band_bounded_on_its_v_seam_serves_whatever_side_roundoff_puts_it() {
             }
         }
         assert_eq!(nudged, 1, "the band's cylinder-side rim circle");
-        let result = popkern_bool::subtraction(part, cube_cutter(), None)
+        let result = popkern_bool::subtraction(part, cube_cutter())
             .unwrap_or_else(|e| panic!("dz {dz:e}: {e:?}"));
         assert_eq!(open_mesh_edges(&result), 0, "dz {dz:e}: open mesh edges");
         faces.push(result.faces.len());
@@ -159,8 +159,7 @@ fn mesh_volume(result: &BRep) -> f64 {
 #[test]
 fn the_rigidly_rotated_scene_serves_the_same_body_at_every_angle() {
     let tol = Tolerance::default();
-    let base =
-        popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter(), None).expect("0°");
+    let base = popkern_bool::subtraction(rim_filleted_cylinder(tol), cube_cutter()).expect("0°");
     let (faces0, volume0) = (base.faces.len(), mesh_volume(&base));
     for deg in [7.0_f64, 13.0, 30.0, 41.0, 77.0] {
         let t = Transform3::rotation_around_axis(
@@ -171,8 +170,8 @@ fn the_rigidly_rotated_scene_serves_the_same_body_at_every_angle() {
         .expect("rotation");
         let part = rim_filleted_cylinder(tol).transform(&t).expect("part");
         let cutter = cube_cutter().transform(&t).expect("cutter");
-        let result = popkern_bool::subtraction(part, cutter, None)
-            .unwrap_or_else(|e| panic!("{deg}°: {e:?}"));
+        let result =
+            popkern_bool::subtraction(part, cutter).unwrap_or_else(|e| panic!("{deg}°: {e:?}"));
         assert_eq!(open_mesh_edges(&result), 0, "{deg}°: open mesh edges");
         assert_eq!(result.faces.len(), faces0, "{deg}°: face count");
         let v = mesh_volume(&result);

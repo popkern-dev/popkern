@@ -48,10 +48,10 @@ impl BRep {
         let around = data.region;
         let anchor = data.face;
         let region = self.regions.insert(Region { kind, shell });
-        self.shells[shell].region = region;
+        self.shells.at(shell).region = region;
         let partner = self.shells.insert(Shell::new(anchor, around));
         for f in faces {
-            let face = &mut self.faces[f];
+            let face = &mut self.faces.at(f);
             match side {
                 FaceSide::Back => face.front = partner,
                 FaceSide::Front => face.back = partner,
@@ -103,7 +103,7 @@ impl BRep {
             return Err(bad);
         }
         for f in faces {
-            let face = &mut self.faces[f];
+            let face = &mut self.faces.at(f);
             if face.back == shell {
                 face.back = across;
             }

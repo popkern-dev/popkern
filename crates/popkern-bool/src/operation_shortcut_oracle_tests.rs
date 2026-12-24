@@ -16,7 +16,7 @@ fn ring_on_shaft(turn: &Transform3) -> (BRep, BRep) {
     let bore = BRep::cylinder(5.0, 8.0)
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .expect("bore");
-    let ring = crate::boolean(BoolOperation::Subtraction, outer, bore, None)
+    let ring = crate::boolean(BoolOperation::Subtraction, outer, bore)
         .and_then(|r| {
             r.transform(&Transform3::translation(0.0, 0.0, 4.0))
                 .map_err(|e| crate::BoolError::MergeFailed {

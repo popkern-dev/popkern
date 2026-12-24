@@ -189,8 +189,7 @@ mod tests {
             .transform(&shift)
             .unwrap();
         let block = BRep::unit_cube().unwrap();
-        let mut plate =
-            crate::boolean(crate::BoolOperation::Subtraction, block, drill, None).unwrap();
+        let mut plate = crate::boolean(crate::BoolOperation::Subtraction, block, drill).unwrap();
         let (face, hole) = plate
             .faces
             .iter()

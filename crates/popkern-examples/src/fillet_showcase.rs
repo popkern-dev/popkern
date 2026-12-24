@@ -34,7 +34,7 @@ fn main() {
 
     let options = FilletOptions::default();
 
-    match fillet_edges(&cube, &specs, &options, None) {
+    match fillet_edges(&cube, &specs, &options) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -62,7 +62,7 @@ fn main() {
                 edge: edge_handles[0],
                 radius: FilletRadius::Constant(0.1),
             }];
-            match fillet_edges(&cube, &single_spec, &options, None) {
+            match fillet_edges(&cube, &single_spec, &options) {
                 Ok(result) => {
                     let brep = &result.brep;
                     println!(

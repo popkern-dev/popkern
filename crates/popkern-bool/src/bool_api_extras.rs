@@ -4,9 +4,10 @@
 //! Split out of `lib.rs` to keep the parent under the 500-line cap.
 
 use popkern_core::topology::BRep;
+use popkern_core::topology::entity_history::EntityHistory;
 
 use crate::error::{BoolDiagnostics, BoolError, BoolOperation};
-use crate::{boolean_ref, operation, provenance, validate};
+use crate::{boolean_ref, operation, validate};
 
 /// Perform a boolean and, on failure, return the error together with
 /// a context-aware [`crate::error::Remediation`] hint (§13.4).
@@ -80,7 +81,7 @@ pub fn boolean_strict(
         let tol = popkern_core::tolerance::Tolerance::default();
         use crate::error::Severity;
 
-        let result = boolean_ref(op, a, b, None)?;
+        let result = boolean_ref(op, a, b)?;
         let report = validate::post_check::post_check(&result, &tol, check_self_intersection);
 
         let errors: Vec<String> = report
@@ -98,73 +99,16 @@ pub fn boolean_strict(
     })
 }
 
-/// Perform a boolean and return both the result and entity provenance.
-///
-/// The [`provenance::EntityMap`] tracks which input entities each output
-/// entity came from. Useful for parametric modeling workflows that need
-/// to trace features through boolean operations.
+/// Perform a boolean and return both the result and where each of its
+/// entities came from ([`BRep::history_of`]).
 pub fn boolean_with_provenance(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
-) -> Result<(BRep, provenance::EntityMap), BoolError> {
+) -> Result<(BRep, EntityHistory), BoolError> {
     popkern_core::kept_report!({
-        let result = boolean_ref(op, a, b, None)?;
-
-        // Build provenance by matching output faces to input faces via
-        // centroid proximity. This is approximate but works for most cases.
-        let mut map = provenance::EntityMap::default();
-        for (fh, face) in &result.faces {
-            if let Some(surf) = &face.surface {
-                use popkern_core::geometry::surface::SurfaceEval;
-                let ((u0, u1), (v0, v1)) = surf.geometry.parameter_range();
-                let u = ((u0.max(-10.0)) + (u1.min(10.0))) * 0.5;
-                let v = ((v0.max(-10.0)) + (v1.min(10.0))) * 0.5;
-                let centroid = surf.geometry.point_at(u, v);
-
-                // Check which input body this face is closest to
-                let dist_a = a
-                    .faces
-                    .values()
-                    .filter_map(|f| f.surface.as_ref())
-                    .map(|s| {
-                        let p = s.geometry.point_at(u, v);
-                        p.distance_to(&centroid)
-                    })
-                    .fold(f64::INFINITY, f64::min);
-                let dist_b = b
-                    .faces
-                    .values()
-                    .filter_map(|f| f.surface.as_ref())
-                    .map(|s| {
-                        let p = s.geometry.point_at(u, v);
-                        p.distance_to(&centroid)
-                    })
-                    .fold(f64::INFINITY, f64::min);
-
-                let source = if dist_a <= dist_b {
-                    provenance::types::SourceBody::A
-                } else {
-                    provenance::types::SourceBody::B
-                };
-
-                // Find the closest input face
-                let source_face = if source == provenance::types::SourceBody::A {
-                    a.faces.keys().next().unwrap_or_default()
-                } else {
-                    b.faces.keys().next().unwrap_or_default()
-                };
-
-                map.faces.push((
-                    fh,
-                    provenance::types::FaceProvenance::Kept {
-                        source,
-                        original_face: source_face,
-                    },
-                ));
-            }
-        }
-
-        Ok((result, map))
+        let result = boolean_ref(op, a, b)?;
+        let history = result.history_of(&[a, b]);
+        Ok((result, history))
     })
 }

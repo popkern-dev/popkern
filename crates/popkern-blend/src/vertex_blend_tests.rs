@@ -39,7 +39,7 @@ fn count_face_types(brep: &BRep) -> (usize, usize, usize, usize) {
 fn vertex_blend_3d_on_cube_corner_produces_sphere_patch() {
     let cube = BRep::unit_cube().unwrap();
     let corner = origin_corner(&cube);
-    let result = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default(), None)
+    let result = vertex_blend_3d(&cube, corner, 0.1, &FilletOptions::default())
         .expect("vertex blend on cube corner should succeed");
 
     let (planes, fillets, spheres, _others) = count_face_types(&result.brep);
@@ -66,7 +66,7 @@ fn vertex_blend_3d_sphere_radius_matches_request() {
     let cube = BRep::unit_cube().unwrap();
     let corner = origin_corner(&cube);
     let r = 0.1_f64;
-    let result = vertex_blend_3d(&cube, corner, r, &FilletOptions::default(), None).unwrap();
+    let result = vertex_blend_3d(&cube, corner, r, &FilletOptions::default()).unwrap();
 
     let sphere_radius = result
         .brep
@@ -88,7 +88,7 @@ fn vertex_blend_3d_sphere_radius_matches_request() {
 fn vertex_blend_3d_rejects_invalid_vertex_handle() {
     let cube = BRep::unit_cube().unwrap();
     let bogus = VertexHandle::default();
-    let err = vertex_blend_3d(&cube, bogus, 0.1, &FilletOptions::default(), None).unwrap_err();
+    let err = vertex_blend_3d(&cube, bogus, 0.1, &FilletOptions::default()).unwrap_err();
     assert!(matches!(
         err,
         BlendError::InvalidParameter { ref parameter, .. } if parameter == "vertex"
@@ -101,7 +101,7 @@ fn vertex_blend_3d_rejects_invalid_radius() {
     let cube = BRep::unit_cube().unwrap();
     let corner = origin_corner(&cube);
     for bad in [-0.1, 0.0, f64::NAN, f64::INFINITY] {
-        let err = vertex_blend_3d(&cube, corner, bad, &FilletOptions::default(), None).unwrap_err();
+        let err = vertex_blend_3d(&cube, corner, bad, &FilletOptions::default()).unwrap_err();
         assert!(
             matches!(err, BlendError::InvalidParameter { ref parameter, .. } if parameter == "radius"),
             "radius={bad} should produce InvalidParameter(radius)"
@@ -115,8 +115,8 @@ fn vertex_blend_3d_rejects_invalid_radius() {
 fn vertex_blend_3d_radius_scales_sphere_patch() {
     let cube = BRep::unit_cube().unwrap();
     let corner = origin_corner(&cube);
-    let small = vertex_blend_3d(&cube, corner, 0.05, &FilletOptions::default(), None).unwrap();
-    let big = vertex_blend_3d(&cube, corner, 0.15, &FilletOptions::default(), None).unwrap();
+    let small = vertex_blend_3d(&cube, corner, 0.05, &FilletOptions::default()).unwrap();
+    let big = vertex_blend_3d(&cube, corner, 0.15, &FilletOptions::default()).unwrap();
 
     let small_r = small
         .brep
@@ -160,7 +160,7 @@ fn vertex_blend_3d_sphere_centre_at_rolling_ball_position() {
     let cube = BRep::unit_cube().unwrap();
     let corner = origin_corner(&cube);
     let r = 0.1_f64;
-    let result = vertex_blend_3d(&cube, corner, r, &FilletOptions::default(), None).unwrap();
+    let result = vertex_blend_3d(&cube, corner, r, &FilletOptions::default()).unwrap();
 
     let brep = &result.brep;
     let (sphere_centre, sphere_radius) = brep
@@ -229,7 +229,7 @@ fn vertex_blend_3d_on_pyramid_apex_commits_an_apex_cap() {
         .map(|(h, _)| h)
         .unwrap();
 
-    let result = vertex_blend_3d(&pyramid, apex, 0.1, &FilletOptions::default(), None)
+    let result = vertex_blend_3d(&pyramid, apex, 0.1, &FilletOptions::default())
         .expect("vertex blend on pyramid apex (4-valence) should succeed");
 
     let (_planes, tori, spheres, others) = count_face_types(&result.brep);
@@ -272,7 +272,7 @@ fn vertex_blend_3d_curved_face_support_via_full_cube_fillet() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     let (_, tori, spheres, _) = count_face_types(&result.brep);
     assert_eq!(tori, 12, "expected 12 torus strip faces");
     assert_eq!(
@@ -312,9 +312,8 @@ fn vertex_blend_3d_variable_radii_produce_distinct_torus_sizes() {
         .copied()
         .zip([0.05_f64, 0.10, 0.15])
         .collect();
-    let result =
-        vertex_blend_3d_variable(&cube, corner, &edge_radii, &FilletOptions::default(), None)
-            .expect("variable-radius vertex blend should succeed");
+    let result = vertex_blend_3d_variable(&cube, corner, &edge_radii, &FilletOptions::default())
+        .expect("variable-radius vertex blend should succeed");
 
     // Verify we got three tori with distinct minor radii
     // matching the spec. The sphere vertex blend is OPTIONAL
@@ -386,7 +385,6 @@ fn vertex_blend_3d_variable_rejects_bad_radii() {
         corner,
         &[(first_edge, f64::NAN)],
         &FilletOptions::default(),
-        None,
     )
     .unwrap_err();
     assert!(matches!(
@@ -414,14 +412,9 @@ fn vertex_blend_3d_variable_rejects_non_incident_edge() {
         })
         .map(|(h, _)| h)
         .unwrap();
-    let err = vertex_blend_3d_variable(
-        &cube,
-        corner,
-        &[(far_edge, 0.1)],
-        &FilletOptions::default(),
-        None,
-    )
-    .unwrap_err();
+    let err =
+        vertex_blend_3d_variable(&cube, corner, &[(far_edge, 0.1)], &FilletOptions::default())
+            .unwrap_err();
     assert!(matches!(
         err,
         BlendError::InvalidParameter { ref parameter, .. } if parameter == "edge_radii"
@@ -441,14 +434,9 @@ fn vertex_blend_3d_variable_rejects_partial_incident_spec() {
         .map(|(_, he)| he.edge)
         .unwrap();
     // Only one of the three incident edges is specified.
-    let err = vertex_blend_3d_variable(
-        &cube,
-        corner,
-        &[(one_edge, 0.1)],
-        &FilletOptions::default(),
-        None,
-    )
-    .unwrap_err();
+    let err =
+        vertex_blend_3d_variable(&cube, corner, &[(one_edge, 0.1)], &FilletOptions::default())
+            .unwrap_err();
     assert!(matches!(
         err,
         BlendError::InvalidParameter { ref parameter, .. } if parameter == "edge_radii"

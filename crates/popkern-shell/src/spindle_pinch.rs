@@ -23,6 +23,7 @@ use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::entity_history::Origin;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
 use crate::body_distance::FaceTrimEntry;
@@ -152,6 +153,15 @@ pub(crate) fn serve_spindle_group(
         return Ok(0);
     }
     let removed_count = dead.len();
+    // A cap sector goes on the face that lay beyond its ring edge.
+    let beyond: BTreeMap<EdgeHandle, Origin> = body
+        .half_edges
+        .iter()
+        .filter_map(|(h, fin)| {
+            let face = body.fin_face(h).filter(|f| dead.contains(f))?;
+            Some((fin.edge, body.origin(face.into())))
+        })
+        .collect();
 
     let pre_boundary: BTreeSet<EdgeHandle> = body.free_edges().into_iter().collect();
     body.remove_face_region_to_boundary(&dead)
@@ -211,6 +221,11 @@ pub(crate) fn serve_spindle_group(
             v_apex,
             tolerance,
         )?;
+        for (&sector, &rim) in fan.sector_faces.iter().zip(&fan.rim_half_edges) {
+            if let Some(origin) = beyond.get(&body.half_edges[rim].edge) {
+                body.set_origin(sector, origin.clone());
+            }
+        }
     }
     Ok(removed_count)
 }

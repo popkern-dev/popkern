@@ -32,7 +32,7 @@ fn mixed_radius_cube() -> BRep {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+    fillet_edges(&cube, &specs, &FilletOptions::default())
         .expect("fillet_edges should succeed on mixed-radius cube corner")
         .brep
 }

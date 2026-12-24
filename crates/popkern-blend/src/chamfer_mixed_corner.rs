@@ -43,7 +43,6 @@ use crate::types::{BlendResult, ChamferKind, ChamferSpec};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 use std::collections::BTreeMap;
@@ -77,12 +76,11 @@ pub(crate) fn mixed_corners(
 }
 
 /// Run `specs` fills first (see the module docs). `pipeline` is the
-/// single-pass chamfer (untracked; this names the result).
+/// single-pass chamfer.
 pub(crate) fn chamfer_fills_first(
     brep: &BRep,
     specs: &[ChamferSpec],
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     cancel: Option<&CancellationToken>,
     mixed: &[(VertexHandle, Vec<EdgeHandle>)],
     pipeline: impl Fn(
@@ -170,11 +168,6 @@ pub(crate) fn chamfer_fills_first(
     };
 
     let mut result = cut;
-    if let Some(ctx) = tracking {
-        let pre = crate::naming::PreOperationSnapshot::capture(brep);
-        crate::naming::assign_fillet_names(&mut result.brep, ctx, &pre.faces);
-        crate::naming::assign_output_edge_vertex_names(&mut result.brep, ctx, &pre, &tolerance);
-    }
     for (edge, _) in &mut result.edge_warnings {
         if let Some(o) = origin.get(edge) {
             *edge = *o;

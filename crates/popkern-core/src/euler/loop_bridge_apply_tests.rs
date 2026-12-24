@@ -14,6 +14,8 @@ fn two_loop_bridge_commits_between_two_boundary_face_loops() {
     let second_start = brep.loops[second_loop].half_edge;
     let second_end = brep.half_edges[brep.half_edges[second_start].next].next;
     let before_counts = topology_counts(&brep);
+    let given = brep.clone();
+    brep.begin_history();
 
     let plan = brep
         .preflight_two_loop_bridge(TwoLoopBridgeRequest {
@@ -27,6 +29,14 @@ fn two_loop_bridge_commits_between_two_boundary_face_loops() {
         .expect("boundary loops can be planned");
     let result = brep.two_loop_bridge(&plan).expect("bridge commits");
 
+    assert!(brep.history_of(&[&given]).unstated.is_empty());
+    let origins =
+        [result.first_bridge_face, result.second_bridge_face].map(|f| brep.origin(f.into()));
+    for origin in origins {
+        assert!(
+            matches!(origin, crate::topology::entity_history::Origin::From(of) if of.len() == 1)
+        );
+    }
     assert_eq!(topology_counts(&brep), (8, 10, 4, 4, 20));
     assert_eq!(
         (

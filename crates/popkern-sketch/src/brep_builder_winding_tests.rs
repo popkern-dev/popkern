@@ -8,7 +8,6 @@ use crate::{SketchOnPlane, SketchPlane};
 use popkern_constraint::Sketch;
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{OperationId, RoleCategory};
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -23,16 +22,14 @@ fn rectangle(sk: &mut Sketch, x0: f64, y0: f64, x1: f64, y1: f64, clockwise: boo
     }
 }
 
-fn build(sk: Sketch) -> (crate::SketchBrepResult, TrackingContext) {
+fn build(sk: Sketch) -> crate::SketchBrepResult {
     let mut sop = SketchOnPlane {
         sketch: sk,
         plane: SketchPlane::xy(),
         element_names: Default::default(),
     };
-    let mut tracking = TrackingContext::new(OperationId(1));
-    sop.assign_element_names(tracking.operation);
-    let result = sop.to_brep(Some(&mut tracking)).expect("sketch builds");
-    (result, tracking)
+    sop.assign_element_names(OperationId(1));
+    sop.to_brep(Some(OperationId(1))).expect("sketch builds")
 }
 
 /// Newell normal of a face's outer loop.
@@ -105,7 +102,7 @@ fn generated_zero(brep: &BRep) -> FaceHandle {
 fn counter_clockwise_loop_lamina_is_flag_honest() {
     let mut sk = Sketch::new();
     rectangle(&mut sk, 0.0, 0.0, 1.0, 1.0, false);
-    let (r, _) = build(sk);
+    let r = build(sk);
     assert_eq!(r.brep.faces.len(), 2);
     let front = r.regions[0].face;
     assert_lamina_honest(&r.brep, front);
@@ -122,7 +119,7 @@ fn counter_clockwise_loop_lamina_is_flag_honest() {
 fn clockwise_loop_lamina_is_flag_honest() {
     let mut sk = Sketch::new();
     rectangle(&mut sk, 0.0, 0.0, 1.0, 1.0, true);
-    let (r, _) = build(sk);
+    let r = build(sk);
     assert_eq!(r.brep.faces.len(), 2);
     let front = r.regions[0].face;
     assert_lamina_honest(&r.brep, front);
@@ -141,7 +138,7 @@ fn lamina_with_hole_is_flag_honest_and_pcurve_consistent() {
     let mut sk = Sketch::new();
     rectangle(&mut sk, 0.0, 0.0, 2.0, 2.0, false);
     rectangle(&mut sk, 0.5, 0.5, 1.5, 1.5, true);
-    let (r, _) = build(sk);
+    let r = build(sk);
     assert_eq!(r.brep.faces.len(), 2);
     assert_eq!(r.regions.len(), 1);
     assert_eq!(r.regions[0].holes.len(), 1);

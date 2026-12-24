@@ -160,7 +160,7 @@ mod tests {
                 radius: FilletRadius::Constant(0.1),
             })
             .collect();
-        fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+        fillet_edges(&brep, &specs, &FilletOptions::default())
             .unwrap()
             .brep
     }

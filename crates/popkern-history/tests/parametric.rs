@@ -103,7 +103,7 @@ fn parametric_extrude_with_expression() {
     assert!(
         matches!(
             result.feature_results.get(&extrude_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed; got {:?}",
         result.feature_results.get(&extrude_id)
@@ -238,7 +238,7 @@ fn expression_chain_across_features() {
                 .expect("extrude node")
                 .last_result
                 .as_ref(),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed; got {:?}",
         tree.feature(extrude_id).unwrap().last_result
@@ -371,7 +371,7 @@ fn conditional_suppression_end_to_end() {
     assert!(
         matches!(
             fillet_result,
-            Some(FeatureResult::Success { .. }) | Some(FeatureResult::Failed { .. })
+            Some(FeatureResult::Success) | Some(FeatureResult::Failed { .. })
         ),
         "fillet should be attempted when suppress_if = 0.0, got {:?}",
         fillet_result
@@ -381,7 +381,7 @@ fn conditional_suppression_end_to_end() {
     assert!(
         matches!(
             result2.feature_results.get(&extrude_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should still succeed"
     );

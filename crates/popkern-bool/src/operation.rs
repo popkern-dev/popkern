@@ -326,7 +326,11 @@ pub(super) fn execute_boolean_pipeline(
         let result = match contained {
             containment::Contained::AInB => no_intersection::handle_containment(op, x, y),
             containment::Contained::BInA => no_intersection::handle_reverse_containment(op, x, y),
-        };
+        }
+        .map(|mut body| {
+            crate::history_check::say_where_it_lies(&mut body, &[a, b], tolerance);
+            body
+        });
         if shortcut_oracle::oracle_enabled() {
             let ix = &intersection_result;
             shortcut_oracle::compare("containment", op, (a, b), ix, tolerance, policy, &result);

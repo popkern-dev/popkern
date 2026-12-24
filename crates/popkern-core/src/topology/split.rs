@@ -171,6 +171,8 @@ impl BRep {
             });
 
             // Create new half-edges: he_vb (V->B) and he_bv (B->V).
+            self.split_from(edge_b, edge);
+
             let he_vb = self.half_edges.insert(HalfEdge {
                 origin: vertex_v,
                 ring: RadialLinks::alone(),
@@ -192,7 +194,7 @@ impl BRep {
             });
 
             // Patch twin of he_vb.
-            self.half_edges[he_vb].set_mate(he_bv);
+            self.half_edges.at(he_vb).set_mate(he_bv);
 
             if he_ab_next == he_ba {
                 // SEAM TURNAROUND at B (he_ab and its twin are adjacent in
@@ -202,22 +204,22 @@ impl BRep {
                 // (measured: the cone-apex seam split left mef's loop walk
                 // spinning). Desired chain:
                 // he_ab (A→V) → he_vb (V→B) → he_bv (B→V) → he_ba (V→A).
-                self.half_edges[he_ab].next = he_vb;
-                self.half_edges[he_vb].prev = he_ab;
-                self.half_edges[he_vb].next = he_bv;
-                self.half_edges[he_bv].prev = he_vb;
-                self.half_edges[he_bv].next = he_ba;
-                self.half_edges[he_ba].prev = he_bv;
+                self.half_edges.at(he_ab).next = he_vb;
+                self.half_edges.at(he_vb).prev = he_ab;
+                self.half_edges.at(he_vb).next = he_bv;
+                self.half_edges.at(he_bv).prev = he_vb;
+                self.half_edges.at(he_bv).next = he_ba;
+                self.half_edges.at(he_ba).prev = he_bv;
             } else {
                 // Rewire the chain on he_ab's side:
                 // he_ab -> he_vb -> he_ab_next  (was: he_ab -> he_ab_next)
-                self.half_edges[he_ab].next = he_vb;
-                self.half_edges[he_ab_next].prev = he_vb;
+                self.half_edges.at(he_ab).next = he_vb;
+                self.half_edges.at(he_ab_next).prev = he_vb;
 
                 // Rewire the chain on he_ba's side:
                 // he_ba_prev -> he_bv -> he_ba  (was: he_ba_prev -> he_ba)
-                self.half_edges[he_ba_prev].next = he_bv;
-                self.half_edges[he_ba].prev = he_bv;
+                self.half_edges.at(he_ba_prev).next = he_bv;
+                self.half_edges.at(he_ba).prev = he_bv;
             }
 
             // Update he_ba origin: was B, now V (since the original edge A->B
@@ -229,18 +231,18 @@ impl BRep {
             self.set_fin_pcurve(he_ba, pcurve_ba_right);
 
             // Update edge_b to point to he_vb.
-            self.edges[edge_b].half_edge = he_vb;
+            self.edges.at(edge_b).half_edge = he_vb;
 
             // β-1-A: shorten the original edge's curve to its A→V
             // portion (a no-op when the parent had no curve).
             self.set_edge_curve(edge, edge_a_curve_replacement);
 
             // Update vertex outgoing pointers.
-            self.vertices[vertex_v].outgoing = he_vb;
+            self.vertices.at(vertex_v).outgoing = he_vb;
 
             // If B's outgoing was he_ba (which now originates at V), update it to he_bv.
             if self.vertices[vertex_b].outgoing == he_ba {
-                self.vertices[vertex_b].outgoing = he_bv;
+                self.vertices.at(vertex_b).outgoing = he_bv;
             }
 
             // Split curve geometry if present (routing lives in

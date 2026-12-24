@@ -78,7 +78,7 @@ fn twelve_edge_fillet_surface_correctness() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     // Threshold 0.5 catches truly broken surface assignments
     // (e.g. a torus assigned to a face whose vertices are 1.0
     // away from it) while tolerating the known classes of
@@ -110,7 +110,7 @@ fn twelve_edge_fillet_no_missing_surfaces() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     let missing: Vec<_> = result
         .brep
         .faces

@@ -146,7 +146,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -168,7 +168,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -227,7 +227,7 @@ fn closed_in_place_matches_remove_recreate_geometry() {
             )
         })
         .expect("unfilleted brep should contain the restored rim edge");
-    let removed_recreated = crate::fillet_edge(&unfilleted, rim, new_radius, None)
+    let removed_recreated = crate::fillet_edge(&unfilleted, rim, new_radius)
         .unwrap()
         .brep;
 
@@ -277,7 +277,7 @@ fn open_in_place_matches_remove_recreate_geometry() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -318,7 +318,7 @@ fn open_in_place_matches_remove_recreate_geometry() {
             (close(&v0, &p0) && close(&v1, &p1)) || (close(&v0, &p1) && close(&v1, &p0))
         })
         .expect("unfilleted brep should contain the restored sharp edge");
-    let removed_recreated = crate::fillet_edge(&unfilleted, restored_edge, new_radius, None)
+    let removed_recreated = crate::fillet_edge(&unfilleted, restored_edge, new_radius)
         .unwrap()
         .brep;
 
@@ -382,7 +382,7 @@ fn open_in_place_variable_matches_remove_recreate_geometry() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &initial_specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &initial_specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -433,18 +433,14 @@ fn open_in_place_variable_matches_remove_recreate_geometry() {
             end: r_end,
         },
     }];
-    let removed_recreated = match crate::fillet_edges(
-        &unfilleted,
-        &variable_specs,
-        &FilletOptions::default(),
-        None,
-    ) {
-        Ok(b) => b.brep,
-        // The construct phase doesn't always handle variable radius
-        // cleanly on small features. Treat as a soft skip — the
-        // in-place path is still validated by other tests.
-        Err(_) => return,
-    };
+    let removed_recreated =
+        match crate::fillet_edges(&unfilleted, &variable_specs, &FilletOptions::default()) {
+            Ok(b) => b.brep,
+            // The construct phase doesn't always handle variable radius
+            // cleanly on small features. Treat as a soft skip — the
+            // in-place path is still validated by other tests.
+            Err(_) => return,
+        };
 
     // Bounding boxes match — the corner positions are the same in
     // both paths even though the surface types differ.

@@ -117,12 +117,12 @@ pub fn merge_coincident_vertices(brep: &mut BRep, tolerance: &Tolerance) -> usiz
     // Fix vertex outgoing pointers.
     for heh in brep.half_edges.keys().collect::<Vec<_>>() {
         let origin = brep.half_edges[heh].origin;
-        brep.vertices[origin].outgoing = heh;
+        brep.set_vertex_outgoing(origin, heh);
     }
 
     // Remove merged vertices.
     for old_vh in remap.keys() {
-        brep.vertices.remove(*old_vh);
+        brep.take_vertex(*old_vh);
     }
 
     count

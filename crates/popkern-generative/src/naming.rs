@@ -4,7 +4,7 @@
 //! their ancestors. Every face lying on a design space face (a mounting
 //! face, a held bore; the design can meet it in several separate
 //! patches) is that face modified: `Modified`, its old name the
-//! ancestor, recorded `old → new`, so a reference to the old face
+//! ancestor, so a reference to the old face
 //! resolves to all its patches. The largest patch is indexed by the
 //! source face's place in the design space (stable across designs: a
 //! setup naming it survives a re-solve); the others by their rank
@@ -15,8 +15,7 @@
 
 use std::collections::BTreeMap;
 
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::{EntityName, EntityRole, NameId, RoleCategory};
+use popkern_core::naming::{EntityName, EntityRole, NameId, OperationId, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
 };
@@ -37,16 +36,15 @@ fn loop_area(brep: &BRep, face: FaceHandle) -> f64 {
 }
 
 /// Names every entity of `body` (faces in key order, `sources` by face
-/// in that order) under `tracking`'s operation, against the design space
+/// in that order) under `operation`, against the design space
 /// `space` it replaces.
 pub fn name_design(
     space: &BRep,
     body: &mut BRep,
     sources: &[Option<FaceHandle>],
-    tracking: &mut TrackingContext,
+    operation: OperationId,
 ) {
     body.name_pool = space.name_pool.clone();
-    let operation = tracking.operation;
     let name = |category: RoleCategory, index: u32, ancestors: Vec<NameId>| EntityName {
         operation,
         role: EntityRole { category, index },
@@ -88,25 +86,21 @@ pub fn name_design(
             }
         };
         let criteria = capture_face(body, f).map(GeometricCriteria::Face);
-        let id = body.name_pool.intern(entity.clone(), criteria);
-        body.faces[f].name = Some(id);
-        match old.and_then(|o| space.name_pool.get(o).cloned()) {
-            Some(old_name) => tracking.record_modified(old_name, entity),
-            None => tracking.record_generated(entity),
-        }
+        let id = body.name_pool.intern(entity, criteria);
+        body.set_face_name(f, Some(id));
     }
     let edges: Vec<_> = body.edges.keys().collect();
     for (i, e) in edges.into_iter().enumerate() {
         let entity = name(RoleCategory::Lateral, i as u32, Vec::new());
         let criteria = capture_edge(body, e).map(GeometricCriteria::Edge);
-        body.edges[e].name = Some(body.name_pool.intern(entity.clone(), criteria));
-        tracking.record_generated(entity);
+        let id = body.name_pool.intern(entity, criteria);
+        body.set_edge_name(e, Some(id));
     }
     let vertices: Vec<_> = body.vertices.keys().collect();
     for (i, v) in vertices.into_iter().enumerate() {
         let entity = name(RoleCategory::Junction, i as u32, Vec::new());
         let criteria = capture_vertex(body, v).map(GeometricCriteria::Vertex);
-        body.vertices[v].name = Some(body.name_pool.intern(entity.clone(), criteria));
-        tracking.record_generated(entity);
+        let id = body.name_pool.intern(entity, criteria);
+        body.set_vertex_name(v, Some(id));
     }
 }

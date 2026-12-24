@@ -222,7 +222,7 @@ pub(crate) fn remove_degenerate_self_loop_edges(brep: &mut BRep) {
             // the (empty) loop for the caller's loop-level cleanup.
             brep.remove_half_edge_reanchored(he_handle);
             brep.remove_half_edge_reanchored(twin_handle);
-            brep.edges.remove(eh);
+            brep.take_edge(eh);
             continue;
         }
         if he.next == twin_handle || twin.next == he_handle {
@@ -239,43 +239,43 @@ pub(crate) fn remove_degenerate_self_loop_edges(brep: &mut BRep) {
             };
             let before = brep.half_edges[first].prev;
             let after = brep.half_edges[second].next;
-            brep.half_edges[before].next = after;
-            brep.half_edges[after].prev = before;
+            brep.set_fin_next(before, after);
+            brep.set_fin_prev(after, before);
             for h in [first, second] {
                 let lp = brep.half_edges[h].loop_;
                 if let Some(loop_data) = brep.loops.get(lp)
                     && loop_data.half_edge == h
                 {
-                    brep.loops[lp].half_edge = after;
+                    brep.set_loop_start(lp, after);
                 }
             }
             brep.remove_half_edge_reanchored(he_handle);
             brep.remove_half_edge_reanchored(twin_handle);
-            brep.edges.remove(eh);
+            brep.take_edge(eh);
             continue;
         }
 
         // Separated pair: splice each side out of its loop.
-        brep.half_edges[he.prev].next = he.next;
-        brep.half_edges[he.next].prev = he.prev;
-        brep.half_edges[twin.prev].next = twin.next;
-        brep.half_edges[twin.next].prev = twin.prev;
+        brep.set_fin_next(he.prev, he.next);
+        brep.set_fin_prev(he.next, he.prev);
+        brep.set_fin_next(twin.prev, twin.next);
+        brep.set_fin_prev(twin.next, twin.prev);
         // Update each loop's `half_edge` pointer if it pointed at
         // one of the removed half-edges.
         if let Some(loop_data) = brep.loops.get(he.loop_)
             && loop_data.half_edge == he_handle
         {
-            brep.loops[he.loop_].half_edge = he.next;
+            brep.set_loop_start(he.loop_, he.next);
         }
         if let Some(loop_data) = brep.loops.get(twin.loop_)
             && loop_data.half_edge == twin_handle
         {
-            brep.loops[twin.loop_].half_edge = twin.next;
+            brep.set_loop_start(twin.loop_, twin.next);
         }
 
         brep.remove_half_edge_reanchored(he_handle);
         brep.remove_half_edge_reanchored(twin_handle);
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
     }
     // Boundary (twin-less) edges collapsed to zero length by the
     // welds: splice the lone half-edge out and retire the edge.
@@ -291,16 +291,16 @@ pub(crate) fn remove_degenerate_self_loop_edges(brep: &mut BRep) {
     }) {
         let he = brep.half_edges[he_handle].clone();
         if he.next != he_handle {
-            brep.half_edges[he.prev].next = he.next;
-            brep.half_edges[he.next].prev = he.prev;
+            brep.set_fin_next(he.prev, he.next);
+            brep.set_fin_prev(he.next, he.prev);
             if let Some(loop_data) = brep.loops.get(he.loop_)
                 && loop_data.half_edge == he_handle
             {
-                brep.loops[he.loop_].half_edge = he.next;
+                brep.set_loop_start(he.loop_, he.next);
             }
         }
         brep.remove_half_edge_reanchored(he_handle);
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
     }
 }
 
@@ -353,19 +353,17 @@ pub(crate) fn remove_slit_loop_edges_where(
             // The pair IS the whole loop: an isolated slit loop.
             // Retire the loop record and its face registration.
             let face = brep.loops[loop_handle].face;
-            if let Some(face_data) = brep.faces.get_mut(face) {
-                face_data
-                    .inner_loops
-                    .retain(|&candidate| candidate != loop_handle);
+            if brep.faces.contains_key(face) {
+                brep.retain_face_inner_loops(face, |&candidate| candidate != loop_handle);
             }
-            brep.loops.remove(loop_handle);
+            brep.take_loop(loop_handle);
         } else {
-            brep.half_edges[before].next = after;
-            brep.half_edges[after].prev = before;
+            brep.set_fin_next(before, after);
+            brep.set_fin_prev(after, before);
             if let Some(loop_data) = brep.loops.get(loop_handle)
                 && (loop_data.half_edge == first || loop_data.half_edge == second)
             {
-                brep.loops[loop_handle].half_edge = after;
+                brep.set_loop_start(loop_handle, after);
             }
         }
         for handle in [first, second] {
@@ -382,12 +380,12 @@ pub(crate) fn remove_slit_loop_edges_where(
                     })
                     .map(|(candidate, _)| candidate)
             {
-                brep.vertices[vertex].outgoing = replacement;
+                brep.set_vertex_outgoing(vertex, replacement);
             }
         }
         brep.remove_half_edge_reanchored(first);
         brep.remove_half_edge_reanchored(second);
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
     }
 }
 

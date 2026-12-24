@@ -21,7 +21,7 @@ fn fillet_cube(radius: f64) -> (HashSet<FaceHandle>, BRep) {
         edge,
         radius: FilletRadius::Constant(radius),
     }];
-    let result = crate::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+    let result = crate::fillet_edges(&brep, &specs, &FilletOptions::default())
         .expect("fillet should succeed");
     (pre, result.brep)
 }
@@ -226,13 +226,8 @@ fn identify_chamfer_on_cube_edge_as_chamfer() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let result = crate::chamfer_edges(
-        &brep,
-        &specs,
-        &crate::types::ChamferOptions::default(),
-        None,
-    )
-    .expect("chamfer should succeed");
+    let result = crate::chamfer_edges(&brep, &specs, &crate::types::ChamferOptions::default())
+        .expect("chamfer should succeed");
 
     let new_faces: Vec<_> = result
         .brep
@@ -264,13 +259,8 @@ fn identified_chamfer_reports_positive_radius_estimate() {
         edge,
         kind: ChamferKind::Equal(0.1),
     }];
-    let result = crate::chamfer_edges(
-        &brep,
-        &specs,
-        &crate::types::ChamferOptions::default(),
-        None,
-    )
-    .unwrap();
+    let result =
+        crate::chamfer_edges(&brep, &specs, &crate::types::ChamferOptions::default()).unwrap();
 
     let chamfer_info = result
         .brep

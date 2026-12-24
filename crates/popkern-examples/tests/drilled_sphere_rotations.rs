@@ -68,7 +68,7 @@ fn a_sphere_drilled_across_and_along_its_pole_axis_serves_every_turn() {
                 .and_then(|c| c.transform(&tilt))
                 .and_then(|c| c.transform(&r))
                 .expect("bore");
-            let drilled = boolean(BoolOperation::Subtraction, ball, bore, None)
+            let drilled = boolean(BoolOperation::Subtraction, ball, bore)
                 .unwrap_or_else(|e| panic!("{turn}, {name}: {e}"));
             drilled
                 .validate()

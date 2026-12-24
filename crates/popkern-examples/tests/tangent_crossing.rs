@@ -32,15 +32,10 @@ fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
             .and_then(|s| s.transform(&Transform3::rotation_z(turn)))
             .and_then(|s| s.transform(&Transform3::translation(-0.5, 0.0, 0.0)))
             .expect("ball");
-        let union = boolean(BoolOperation::Union, cylinder.clone(), ball.clone(), None)
+        let union = boolean(BoolOperation::Union, cylinder.clone(), ball.clone())
             .unwrap_or_else(|e| panic!("turn {turn} union: {e}"));
-        let common = boolean(
-            BoolOperation::Intersection,
-            cylinder.clone(),
-            ball.clone(),
-            None,
-        )
-        .unwrap_or_else(|e| panic!("turn {turn} common: {e}"));
+        let common = boolean(BoolOperation::Intersection, cylinder.clone(), ball.clone())
+            .unwrap_or_else(|e| panic!("turn {turn} common: {e}"));
         for (name, b) in [("union", &union), ("common", &common)] {
             assert!(
                 b.validate_all().is_empty(),
@@ -54,7 +49,7 @@ fn a_cylinder_and_ball_crossing_at_their_tangency_serve_and_decline() {
             (got - want).abs() < 1e-4 * want,
             "turn {turn}: {got} vs {want}"
         );
-        match boolean(BoolOperation::Subtraction, cylinder, ball, None) {
+        match boolean(BoolOperation::Subtraction, cylinder, ball) {
             Err(BoolError::NonManifoldResult { contacts }) => assert!(
                 contacts
                     .iter()

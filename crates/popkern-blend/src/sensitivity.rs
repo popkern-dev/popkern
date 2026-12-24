@@ -144,8 +144,8 @@ pub fn quality_sensitivity(
 
     let pre_faces: popkern_math::hash::FastHashSet<FaceHandle> = brep.faces.keys().collect();
 
-    let base_result = fillet_edges(brep, specs, options, None)?;
-    let step_result = fillet_edges(brep, &step_specs, options, None)?;
+    let base_result = fillet_edges(brep, specs, options)?;
+    let step_result = fillet_edges(brep, &step_specs, options)?;
 
     let quality_base = precheck::fillet_quality(&ComputeQualityInput {
         post_brep: &base_result.brep,

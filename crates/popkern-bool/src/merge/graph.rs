@@ -153,6 +153,10 @@ pub(crate) struct IntersectionGraph {
     /// it, quadratic in body size (PK-802). Positions are never moved
     /// after `add_node`.
     node_index: BTreeMap<u64, Vec<usize>>,
+    /// The operand vertices each node holds, by operand.
+    pub node_vertices: BTreeMap<usize, Vec<(Operand, VertexHandle)>>,
+    /// The faces of different operands lying on one another.
+    pub coincident_faces: Vec<FacePair>,
 }
 
 /// Order-preserving key of an `f64` (total order: −0 < +0, NaN last).
@@ -179,6 +183,8 @@ impl IntersectionGraph {
             edge_tolerances: BTreeMap::new(),
             node_zones: BTreeMap::new(),
             node_index: BTreeMap::new(),
+            node_vertices: BTreeMap::new(),
+            coincident_faces: Vec::new(),
         }
     }
 

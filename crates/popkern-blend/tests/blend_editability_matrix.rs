@@ -43,7 +43,6 @@ fn cylinder_family_round_trips() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        None,
     )
     .expect("baseline fillet");
     let cyl = *cylinder_faces(&result.brep)
@@ -122,8 +121,7 @@ fn sphere_cap_family_cycle_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result =
-        fillet_edges(&brep, &specs, &FilletOptions::default(), None).expect("corner fillet");
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default()).expect("corner fillet");
     // Find the sphere cap.
     let sphere = result.brep.faces.iter().find(|(_, f)| {
         f.surface
@@ -182,7 +180,6 @@ fn outward_cube_single_edge_fillet_weld_measured() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        None,
     ) {
         Ok(result) => {
             let opens = mesh_gauges::welded_open_edges(&result.brep);
@@ -228,8 +225,7 @@ fn sphere_cap_modify_and_unfillet_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result =
-        fillet_edges(&brep, &specs, &FilletOptions::default(), None).expect("corner fillet");
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default()).expect("corner fillet");
     let sphere = result
         .brep
         .faces
@@ -293,7 +289,7 @@ fn pyramid4_apex_family_measured() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = match fillet_edges(&brep, &specs, &FilletOptions::default(), None) {
+    let result = match fillet_edges(&brep, &specs, &FilletOptions::default()) {
         Ok(r) => r,
         Err(e) => {
             let msg = format!("{e:?}");

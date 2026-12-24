@@ -476,12 +476,14 @@ fn remove_side(brep: &mut BRep, side: HalfEdgeHandle) {
         return;
     };
     if let Some(survivor) = data.mate().filter(|m| brep.half_edges.contains_key(*m)) {
-        if let Some(edge_data) = brep.edges.get_mut(data.edge)
-            && edge_data.half_edge == side
+        if brep
+            .edges
+            .get(data.edge)
+            .is_some_and(|x| x.half_edge == side)
         {
-            edge_data.half_edge = survivor;
+            brep.set_edge_fin(data.edge, survivor);
         }
-    } else if brep.edges.remove(data.edge).is_some() {
+    } else if brep.take_edge(data.edge).is_some() {
     }
 }
 

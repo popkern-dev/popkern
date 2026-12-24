@@ -309,6 +309,7 @@ fn attempt_face_merge(
     // vertex whose outgoing pointed at them).
     brep.remove_half_edge_reanchored(he_a);
     brep.remove_half_edge_reanchored(he_b);
+    brep.merge_into(face_a, face_b);
     brep.edges.remove(shared_edge);
 
     // Remove face_b and its loop.

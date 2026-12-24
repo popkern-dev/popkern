@@ -44,24 +44,26 @@ pub(super) fn assign_sphere_cap_surface(
     center: Point3,
     radius: f64,
 ) -> Result<(), ApexBuildError> {
-    let face = brep
-        .face_mut(cap_face)
-        .ok_or_else(|| ApexBuildError::PlanMismatch {
+    if !brep.faces.contains_key(cap_face) {
+        return Err(ApexBuildError::PlanMismatch {
             reason: format!("assign_sphere_cap_surface: cap_face {cap_face:?} no longer exists"),
-        })?;
-    face.surface = Some(SurfaceOnFace {
-        geometry: {
-            if popkern_core::trace::trace_enabled("sphere-fit") {
-                eprintln!("[corner-method] apex-sphere r={radius:.3}");
-            }
-            SurfaceGeometry::Sphere {
-                center,
-                radius,
-                axis: popkern_core::geometry::Vec3::Z,
-            }
-        },
-        orientation: true,
-    });
+        });
+    }
+    if popkern_core::trace::trace_enabled("sphere-fit") {
+        eprintln!("[corner-method] apex-sphere r={radius:.3}");
+    }
+    let sphere = SurfaceGeometry::Sphere {
+        center,
+        radius,
+        axis: popkern_core::geometry::Vec3::Z,
+    };
+    brep.set_face_surface(
+        cap_face,
+        Some(SurfaceOnFace {
+            geometry: sphere,
+            orientation: true,
+        }),
+    );
     Ok(())
 }
 

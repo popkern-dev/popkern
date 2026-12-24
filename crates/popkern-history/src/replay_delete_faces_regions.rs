@@ -303,7 +303,7 @@ pub(super) fn corner_ball(
     let ball = BRep::sphere(radius)
         .and_then(|b| b.transform(&Transform3::translation(centre.x, centre.y, centre.z)))
         .map_err(|er| failed(er.to_string()))?;
-    let region = popkern_bool::subtraction(cube, ball, None)
+    let region = popkern_bool::subtraction(cube, ball)
         .map_err(|er| failed(format!("the corner ball's region: {er}")))?;
     let out = e[0] + e[1] + e[2];
     let mid = centre + out.normalized().unwrap_or(out) * radius;
@@ -340,6 +340,30 @@ pub(super) fn require_square_neighbours(
         }
     }
     Ok(())
+}
+
+/// The face of `region`, swept by `face` of `brep` moving `distance`,
+/// that lies where the face moves to: the one whose whole boundary is
+/// that far from it.
+pub(super) fn far_side(
+    brep: &BRep,
+    face: FaceHandle,
+    region: &BRep,
+    distance: f64,
+    tolerance: Tolerance,
+) -> Option<FaceHandle> {
+    use popkern_core::geometry::surface::SurfaceEval;
+    let surface = &brep.faces.get(face)?.surface.as_ref()?.geometry;
+    let moved = |p: &Point3| {
+        surface.closest_point(p).is_some_and(|(u, v)| {
+            let off = surface.point_at(u, v).distance_to(p) - distance.abs();
+            off.abs() <= 10.0 * tolerance.linear()
+        })
+    };
+    region.faces.keys().find(|&f| {
+        let samples = region.face_boundary_sample_points(f, 8);
+        !samples.is_empty() && samples.iter().all(moved)
+    })
 }
 
 /// The region `face` sweeps moving `distance` along its outward normal:
@@ -439,7 +463,7 @@ pub(super) fn face_sweep(
                     .and_then(|c| c.transform(&frame))
                     .map_err(|e| failed(e.to_string()))
             };
-            popkern_bool::subtraction(solid(outer)?, solid(inner)?, None)
+            popkern_bool::subtraction(solid(outer)?, solid(inner)?)
                 .map_err(|e| failed(format!("the wall's ring: {e}")))
         }
         _ => Err(failed("only flat faces and cylinders move")),

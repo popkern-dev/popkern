@@ -14,7 +14,6 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, NameId, NamePool, OperationId, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
@@ -97,7 +96,7 @@ fn edge_midpoint(brep: &BRep, edge: EdgeHandle) -> Point3 {
 /// extent along the normal.
 pub(crate) fn name_exact_extrude(
     brep: &mut BRep,
-    ctx: &mut TrackingContext,
+    operation: OperationId,
     sketch_op: OperationId,
     wire: &NurbsCurve,
     wire_origin: Point3,
@@ -122,7 +121,7 @@ pub(crate) fn name_exact_extrude(
         band: 1.0e-6 * (span.1 - span.0).abs().max(1.0),
     };
     let _ = frame.wire;
-    let op = ctx.operation;
+    let op = operation;
     let name_of =
         |operation: OperationId, category: RoleCategory, index: usize, ancestors: Vec<NameId>| {
             EntityName {
@@ -155,7 +154,7 @@ pub(crate) fn name_exact_extrude(
         let name = name_of(sketch_op, RoleCategory::Junction, i, Vec::new());
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
         bottom_vertex_names.push(id);
     }
     let (mut bottom_e, mut top_e, mut vertical_e) = (Vec::new(), Vec::new(), Vec::new());
@@ -176,7 +175,7 @@ pub(crate) fn name_exact_extrude(
         let name = name_of(sketch_op, RoleCategory::Lateral, i, Vec::new());
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
         bottom_edge_names.push(id);
     }
 
@@ -205,50 +204,41 @@ pub(crate) fn name_exact_extrude(
     for (_, fh) in bottom_f {
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let name = name_of(op, RoleCategory::Modified, 0, vec![sketch_face]);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[fh].name = Some(id);
-        ctx.record_modified(
-            name_of(sketch_op, RoleCategory::Generated, 0, Vec::new()),
-            name,
-        );
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_face_name(fh, Some(id));
     }
     for (_, fh) in top_f {
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let name = name_of(op, RoleCategory::Cap, 0, Vec::new());
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[fh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_face_name(fh, Some(id));
     }
     for (i, &fh) in lateral_f.iter().enumerate() {
         let ancestors = bottom_edge_names.get(i).copied().into_iter().collect();
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let name = name_of(op, RoleCategory::Lateral, i, ancestors);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[fh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_face_name(fh, Some(id));
     }
     for (i, &eh) in vertical_e.iter().enumerate() {
         let ancestors = bottom_vertex_names.get(i).copied().into_iter().collect();
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let name = name_of(op, RoleCategory::Lateral, i, ancestors);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.edges[eh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_edge_name(eh, Some(id));
     }
     for (i, &eh) in top_e.iter().enumerate() {
         let ancestors = bottom_edge_names.get(i).copied().into_iter().collect();
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let name = name_of(op, RoleCategory::Cap, i, ancestors);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.edges[eh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_edge_name(eh, Some(id));
     }
     for (i, &vh) in top_v.iter().enumerate() {
         let ancestors = bottom_vertex_names.get(i).copied().into_iter().collect();
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let name = name_of(op, RoleCategory::Generated, i, ancestors);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.vertices[vh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

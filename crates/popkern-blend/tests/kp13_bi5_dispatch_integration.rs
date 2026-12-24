@@ -74,7 +74,7 @@ fn pyramid_apex_fillet(base_r: f64, height: f64, radius: f64) -> Option<usize> {
         })
         .collect();
 
-    let result = fillet_edges(&pyr, &specs, &opts_full_stack(), None).ok()?;
+    let result = fillet_edges(&pyr, &specs, &opts_full_stack()).ok()?;
 
     // Count Gregory corner-patches.
     let count = result

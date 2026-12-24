@@ -54,6 +54,7 @@ pub(crate) fn execute(
                 evidence: FeatureEvidence::empty(),
                 written_bodies: vec![(*source, rest)],
                 served_bodies: Vec::new(),
+                imprinted: Vec::new(),
             })
         }
         _ => Err(failed("pieces", "not a piece feature".into())),

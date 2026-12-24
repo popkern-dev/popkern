@@ -228,7 +228,7 @@ fn cube_10(fixture: &'static str) -> Result<BRep, FixtureError> {
 fn subtract(fixture: &'static str, a: BRep, b: BRep) -> Result<Part, FixtureError> {
     let out = kernel(
         fixture,
-        popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, a, b, None),
+        popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, a, b),
     )?;
     Part::from_brep(out, fixture).map_err(|e| FixtureError::Part {
         fixture,

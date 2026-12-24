@@ -65,7 +65,7 @@ fn run(
         let options = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
         };
-        let _ = send.send(boolean_with_options(op, a, b, None, &options));
+        let _ = send.send(boolean_with_options(op, a, b, &options));
     });
     receive
         .recv_timeout(std::time::Duration::from_secs(RUN_LIMIT_S))

@@ -337,7 +337,7 @@ fn bored_face_area_subtracts_its_circular_holes() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .unwrap();
-    let bored = popkern_bool::subtraction(cube, bore, None).unwrap();
+    let bored = popkern_bool::subtraction(cube, bore).unwrap();
     let expected = 1.0 - std::f64::consts::PI * 0.0225;
     for z in [0.0, 1.0] {
         let face = planar_face_at_z(&bored, z);

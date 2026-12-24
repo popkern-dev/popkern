@@ -161,17 +161,17 @@ fn splice_at_pinch(
     };
     // The splice: incoming-outer continues into the inner cycle, and
     // incoming-inner continues into the outer cycle.
-    brep.half_edges[io].next = he_inner;
-    brep.half_edges[he_inner].prev = io;
-    brep.half_edges[ii].next = he_outer;
-    brep.half_edges[he_outer].prev = ii;
+    brep.set_fin_next(io, he_inner);
+    brep.set_fin_prev(he_inner, io);
+    brep.set_fin_next(ii, he_outer);
+    brep.set_fin_prev(he_outer, ii);
     for h in &inner_members {
-        brep.half_edges[*h].loop_ = outer_loop;
+        brep.set_fin_loop(*h, outer_loop);
     }
-    if let Some(f) = brep.faces.get_mut(face) {
-        f.inner_loops.retain(|l| *l != inner);
+    if brep.faces.contains_key(face) {
+        brep.retain_face_inner_loops(face, |l| *l != inner);
     }
-    brep.loops.remove(inner);
+    brep.take_loop(inner);
 
     // The merged loop must be one cycle carrying every member.
     let merged_ok = loop_members(brep, outer_loop)

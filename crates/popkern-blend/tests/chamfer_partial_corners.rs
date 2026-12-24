@@ -67,7 +67,7 @@ fn pocket_rim_edge_two_distance_reflex_ends() {
             dist_2: 0.2,
         },
     };
-    let out = chamfer_edges(&body, &[spec], &ChamferOptions::default(), None)
+    let out = chamfer_edges(&body, &[spec], &ChamferOptions::default())
         .expect("serves")
         .brep;
     assert_exact("pocket rim two-distance", &out, 3.5 - 0.5 * 0.1 * 0.2);

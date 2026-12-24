@@ -142,8 +142,8 @@ fn expel_one_pocket(
         // before `rhe` in the receiver loop.
         let strip_loop = brep.half_edges.get(entry)?.loop_;
         let prev_entry = brep.half_edges.get(entry)?.prev;
-        brep.half_edges[prev_entry].next = after;
-        brep.half_edges[after].prev = prev_entry;
+        brep.set_fin_next(prev_entry, after);
+        brep.set_fin_prev(after, prev_entry);
         if brep.loops.get(strip_loop).map(|l| l.half_edge) == Some(entry) || {
             let mut inside = false;
             let mut c = entry;
@@ -158,17 +158,17 @@ fn expel_one_pocket(
             }
             inside
         } {
-            brep.loops[strip_loop].half_edge = after;
+            brep.set_loop_start(strip_loop, after);
         }
         let rloop = brep.half_edges[rhe].loop_;
         let rprev = brep.half_edges[rhe].prev;
-        brep.half_edges[rprev].next = entry;
-        brep.half_edges[entry].prev = rprev;
-        brep.half_edges[exit].next = rhe;
-        brep.half_edges[rhe].prev = exit;
+        brep.set_fin_next(rprev, entry);
+        brep.set_fin_prev(entry, rprev);
+        brep.set_fin_next(exit, rhe);
+        brep.set_fin_prev(rhe, exit);
         let mut c = entry;
         loop {
-            brep.half_edges[c].loop_ = rloop;
+            brep.set_fin_loop(c, rloop);
             if c == exit {
                 break;
             }

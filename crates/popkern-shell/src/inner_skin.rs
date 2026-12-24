@@ -22,7 +22,7 @@ pub fn build_inner_skin(
 ) -> Result<(BRep, SkinMap), ShellError> {
     popkern_core::kept_report!({
         // 1. Clone outer BRep -> inner.
-        let inner = outer.clone();
+        let inner = outer.clone().as_result();
 
         // 2. Build SkinMap by walking outer and inner slotmaps in parallel.
         //    Since clone preserves insertion order, zip gives matching pairs.
@@ -55,13 +55,13 @@ pub fn build_inner_skin(
             if inner.faces.contains_key(inner_face) {
                 let face = inner.faces[inner_face].clone();
                 // Remove outer loop.
-                inner.loops.remove(face.outer_loop);
+                inner.take_loop(face.outer_loop);
                 // Remove inner loops.
                 for loop_handle in &face.inner_loops {
-                    inner.loops.remove(*loop_handle);
+                    inner.take_loop(*loop_handle);
                 }
                 // Remove the face itself.
-                inner.faces.remove(inner_face);
+                inner.take_face(inner_face);
             }
 
             // Remove from the skin map.

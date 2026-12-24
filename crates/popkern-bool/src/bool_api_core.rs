@@ -2,21 +2,37 @@
 //! input checks, the pipeline under a non-manifold policy, and the
 //! naming and lineage of the result.
 
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use crate::error::BoolError;
-use crate::{BoolOperation, TrackingContext, entity_naming_result, operation, options};
+use crate::{BoolOperation, entity_naming_result, operation, options};
+
+/// `result`'s history said of the operands as `given`, where a general one
+/// was read as its pieces.
+fn of_the_given(
+    result: &mut BRep,
+    given: [popkern_core::topology::entity_history::BodyIdentity; 2],
+    read: [&BRep; 2],
+) {
+    for (given, read) in given.into_iter().zip(read) {
+        if given != read.identity() {
+            result.follow_history(&read.step());
+        }
+    }
+}
 
 /// [`crate::boolean`] under `policy`, a non-manifold result as the
 /// pipeline answers it: manifold pieces in one body under the split and
-/// general policies (`crate::split_serve` serves them).
+/// general policies (`crate::split_serve` serves them). `named` names the
+/// pieces by matching ([`crate::matched_names`]).
 pub(crate) fn boolean_under(
     op: BoolOperation,
     a: BRep,
     b: BRep,
     tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named: Option<Minting>,
     policy: options::NonManifoldPolicy,
 ) -> Result<crate::split_serve::Pieces, BoolError> {
     crate::kind_gate::require_size_box(&[&a, &b])?;
@@ -34,6 +50,7 @@ pub(crate) fn boolean_under(
     } else {
         Vec::new()
     };
+    let given = [a.identity(), b.identity()];
     let (a, b) = if policy == options::NonManifoldPolicy::General {
         (
             crate::general::operand_pieces(a, 0)?,
@@ -79,9 +96,9 @@ pub(crate) fn boolean_under(
                 measured_width: thin.width,
                 tolerance: tol.linear(),
             });
-            return Ok(crate::split_serve::Pieces::whole(
-                crate::sub_tolerance::resolve(op, &a, &b, operand),
-            ));
+            let mut whole = crate::sub_tolerance::resolve(op, &a, &b, operand);
+            of_the_given(&mut whole, given, [&a, &b]);
+            return Ok(crate::split_serve::Pieces::whole(whole));
         }
     }
 
@@ -97,10 +114,12 @@ pub(crate) fn boolean_under(
         Some([&boxes[0], &boxes[1]]),
         &held,
     )?;
+    crate::history_check::check("boolean", &result, &[&a, &b], &tol);
+    of_the_given(&mut result, given, [&a, &b]);
     // The general policy's glue at construction's touches, where no
     // naming runs before it (naming scheme 5 names the pieces here, and
     // the glue then detects as it did: `split_serve::serve_one`).
-    if policy == options::NonManifoldPolicy::General && tracking.is_none() {
+    if policy == options::NonManifoldPolicy::General && named.is_none() {
         result = crate::general::glue_at_touches(result, &touches)?;
     }
     // A result thinner than the tolerance everywhere has no inside
@@ -126,8 +145,8 @@ pub(crate) fn boolean_under(
     {
         crate::sub_tolerance::record_closed_slots(&[slot], &tol);
     }
-    if let Some(ctx) = tracking {
-        entity_naming_result::name_result(&mut result, &a, &[&b], ctx, &tol);
+    if let Some(minting) = named {
+        entity_naming_result::name_result(&mut result, &a, &[&b], minting, &tol);
     }
     Ok(crate::split_serve::Pieces {
         body: result,
@@ -137,8 +156,7 @@ pub(crate) fn boolean_under(
 
 /// [`crate::boolean_with_options`] as a list of bodies: one body, except under
 /// [`crate::NonManifoldPolicy::SplitToManifold`] a result whose manifold
-/// pieces touch, each piece its own valid body (in slot order, named as
-/// the one body would be).
+/// pieces touch, each piece its own valid body (in slot order).
 ///
 /// # Errors
 ///
@@ -147,51 +165,24 @@ pub fn boolean_bodies(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tracking: Option<&mut TrackingContext>,
     options: &crate::BoolOptions,
 ) -> Result<Vec<BRep>, BoolError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
-        if names_after_glue(options, tracking.as_deref()) {
-            return boolean_one(op, a, b, tol, tracking, options).map(|body| vec![body]);
-        }
-        let pieces = boolean_under(op, a, b, tol, tracking, options.non_manifold);
+        let pieces = boolean_under(op, a, b, tol, None, options.non_manifold);
         crate::split_serve::serve_bodies(pieces, options.non_manifold)
     })
 }
 
 /// [`crate::boolean_with_options`]: the pipeline's answer served as one
-/// body under `options`, named after `a` and `b` under `tracking`.
+/// body under `options`.
 pub(crate) fn boolean_one(
     op: BoolOperation,
     a: BRep,
     b: BRep,
     tol: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     options: &crate::BoolOptions,
 ) -> Result<BRep, BoolError> {
-    let policy = options.non_manifold;
-    if names_after_glue(options, tracking.as_deref())
-        && let Some(ctx) = tracking
-    {
-        // Naming scheme 6 (PK-1160): a general result is named once its
-        // pieces are glued, so the vertices and edges the glue makes
-        // (a contact point, the pieces of an edge split there, a
-        // contact curve) are named with the rest; scheme 5 named the
-        // pieces and left those unnamed.
-        let (target, tool) = (a.clone(), b.clone());
-        let pieces = boolean_under(op, a, b, tol, None, policy);
-        let mut body = crate::split_serve::serve_one(pieces, policy)?;
-        entity_naming_result::name_result(&mut body, &target, &[&tool], ctx, &tol);
-        return Ok(body);
-    }
-    let pieces = boolean_under(op, a, b, tol, tracking, policy);
-    crate::split_serve::serve_one(pieces, policy)
-}
-
-/// Whether the result is named after the general policy's glue: under
-/// that policy, at naming scheme 6 or later.
-fn names_after_glue(options: &crate::BoolOptions, tracking: Option<&TrackingContext>) -> bool {
-    options.non_manifold == options::NonManifoldPolicy::General
-        && tracking.is_some_and(|c| c.naming_scheme >= 6)
+    let pieces = boolean_under(op, a, b, tol, None, options.non_manifold);
+    crate::split_serve::serve_one(pieces, options.non_manifold)
 }

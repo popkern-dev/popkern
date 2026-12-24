@@ -387,7 +387,7 @@ fn runoff_one_corner(brep: &mut BRep, cand: &RunoffCandidate) -> Result<(), Stri
         .iter()
         .all(|(_, he)| he.origin != cand.corner);
     if orphan {
-        brep.vertices.remove(cand.corner);
+        brep.take_vertex(cand.corner);
     }
     Ok(())
 }

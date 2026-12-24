@@ -2,7 +2,8 @@
 
 use popkern_core::geometry::transform::Transform3;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, BodyKind};
 
 use popkern_bool::{PointClassification, face_bounding_boxes, point_in_solid_final};
@@ -37,9 +38,7 @@ pub struct DriveRecessOptions {
 ///
 /// The surface may be of any kind and may tilt: the bit is cut straight
 /// down the axis, so the recess follows the surface at its mouth and is
-/// flat or pointed at its floor. Under `tracking` the body's faces and
-/// edges keep their names and the recess's get their own, as a boolean's
-/// do.
+/// flat or pointed at its floor.
 ///
 /// # Errors
 ///
@@ -53,67 +52,93 @@ pub fn drive_recess(
     origin: Point3,
     direction: Vec3,
     options: &DriveRecessOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<BRep, FastenerError> {
     popkern_core::kept_report!({
-        let tolerance = popkern_core::tolerance::Tolerance::default();
-        popkern_bool::require_operand_kind(body, STAGE, 0, &[BodyKind::Solid]).map_err(
-            |source| FastenerError::Boolean {
-                stage: STAGE.into(),
-                source,
-            },
-        )?;
-        spec.validate()?;
-        let clearance = options.clearance;
-        if !(clearance.is_finite() && clearance >= 0.0) {
-            return Err(FastenerError::InvalidSpec {
-                field: "clearance",
-                value: clearance,
-                requirement: "finite and >= 0",
-            });
-        }
-        if !options.angle.is_finite() {
-            return Err(FastenerError::InvalidSpec {
-                field: "angle",
-                value: options.angle,
-                requirement: "finite",
-            });
-        }
-        let depth = options.depth.unwrap_or_else(|| default_depth(spec));
-        positive("depth", depth)?;
-        let up = HEADROOM * footprint_radius(spec, clearance);
-        let placement = axis_placement(origin, direction, STAGE)?
-            .compose(&Transform3::rotation_z(options.angle));
-        let bits = prongs(spec, depth, up, clearance, tolerance)?;
-        let mut result = body.clone();
-        let mut placed_bits = Vec::with_capacity(bits.len());
-        for prong in &bits {
-            decline_buried(body, prong, up, &placement)?;
-            let placed =
-                prong
-                    .body
-                    .transform(&placement)
-                    .map_err(|e| FastenerError::Construction {
-                        stage: STAGE.into(),
-                        detail: format!("placing the bit failed: {e}"),
-                    })?;
-            let cut = subtract(&result, &placed, STAGE, tolerance)?;
-            if cut.faces.len() == result.faces.len() {
-                return Err(FastenerError::DrivePlacement {
-                    detail: "the recess misses the material: the axis must start on the surface \
-                         and point into it"
-                        .into(),
-                });
-            }
-            result = cut;
-            placed_bits.push(placed);
-        }
-        if let Some(tracking) = tracking {
-            let tools: Vec<&BRep> = placed_bits.iter().collect();
-            popkern_bool::name_from_operands(&mut result, body, &tools, &tolerance, tracking);
-        }
+        cut(body, spec, (origin, direction), options).map(|(result, _)| result)
+    })
+}
+
+/// [`drive_recess`], its result named by matching it against the body and
+/// the bits it cut, for a document stored under naming scheme 1 to 8.
+///
+/// # Errors
+///
+/// As [`drive_recess`].
+pub fn drive_recess_by_matching(
+    body: &BRep,
+    spec: &DriveSpec,
+    origin: Point3,
+    direction: Vec3,
+    options: &DriveRecessOptions,
+    minting: Minting,
+) -> Result<BRep, FastenerError> {
+    popkern_core::kept_report!({
+        let (mut result, bits) = cut(body, spec, (origin, direction), options)?;
+        let tools: Vec<&BRep> = bits.iter().collect();
+        popkern_bool::name_by_matching(&mut result, body, &tools, &Tolerance::default(), minting);
         Ok(result)
     })
+}
+
+/// The body with the recess cut, and the bits that cut it.
+fn cut(
+    body: &BRep,
+    spec: &DriveSpec,
+    (origin, direction): (Point3, Vec3),
+    options: &DriveRecessOptions,
+) -> Result<(BRep, Vec<BRep>), FastenerError> {
+    let tolerance = Tolerance::default();
+    popkern_bool::require_operand_kind(body, STAGE, 0, &[BodyKind::Solid]).map_err(|source| {
+        FastenerError::Boolean {
+            stage: STAGE.into(),
+            source,
+        }
+    })?;
+    spec.validate()?;
+    let clearance = options.clearance;
+    if !(clearance.is_finite() && clearance >= 0.0) {
+        return Err(FastenerError::InvalidSpec {
+            field: "clearance",
+            value: clearance,
+            requirement: "finite and >= 0",
+        });
+    }
+    if !options.angle.is_finite() {
+        return Err(FastenerError::InvalidSpec {
+            field: "angle",
+            value: options.angle,
+            requirement: "finite",
+        });
+    }
+    let depth = options.depth.unwrap_or_else(|| default_depth(spec));
+    positive("depth", depth)?;
+    let up = HEADROOM * footprint_radius(spec, clearance);
+    let placement =
+        axis_placement(origin, direction, STAGE)?.compose(&Transform3::rotation_z(options.angle));
+    let bits = prongs(spec, depth, up, clearance, tolerance)?;
+    let mut result = body.clone().as_result();
+    let mut placed_bits = Vec::with_capacity(bits.len());
+    for prong in &bits {
+        decline_buried(body, prong, up, &placement)?;
+        let placed = prong
+            .body
+            .transform(&placement)
+            .map_err(|e| FastenerError::Construction {
+                stage: STAGE.into(),
+                detail: format!("placing the bit failed: {e}"),
+            })?;
+        let cut = subtract(&result, &placed, STAGE, tolerance)?.after(&result);
+        if cut.faces.len() == result.faces.len() {
+            return Err(FastenerError::DrivePlacement {
+                detail: "the recess misses the material: the axis must start on the surface \
+                     and point into it"
+                    .into(),
+            });
+        }
+        result = cut;
+        placed_bits.push(placed);
+    }
+    Ok((result, placed_bits))
 }
 
 /// Decline a bit whose top lies in the material: the cut would leave a

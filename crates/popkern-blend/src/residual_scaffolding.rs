@@ -110,24 +110,26 @@ pub(crate) fn retire_unglued_construction_residual_scaffolding(
                     // sweep); if it survives the sweep its edge is a
                     // boundary edge. The edge's canonical half-edge
                     // must not dangle on the removed side.
-                    if let Some(edge_data) = brep.edges.get_mut(side_data.edge)
-                        && edge_data.half_edge == *side
+                    if brep
+                        .edges
+                        .get(side_data.edge)
+                        .is_some_and(|x| x.half_edge == *side)
                         && let Some(survivor) = side_data.mate()
                     {
-                        edge_data.half_edge = survivor;
+                        brep.set_edge_fin(side_data.edge, survivor);
                     }
                 }
                 None => {
-                    if brep.edges.remove(side_data.edge).is_some() {
+                    if brep.take_edge(side_data.edge).is_some() {
                         report.retired_edges += 1;
                     }
                 }
             }
         }
         for loop_handle in loops {
-            brep.loops.remove(*loop_handle);
+            brep.take_loop(*loop_handle);
         }
-        brep.faces.remove(*face);
+        brep.take_face(*face);
         report.retired_faces += 1;
     }
 
@@ -143,11 +145,11 @@ pub(crate) fn retire_unglued_construction_residual_scaffolding(
         match outgoing_by_vertex.get(&vertex) {
             Some(outgoing) => {
                 if !brep.half_edges.contains_key(brep.vertices[vertex].outgoing) {
-                    brep.vertices[vertex].outgoing = *outgoing;
+                    brep.set_vertex_outgoing(vertex, *outgoing);
                 }
             }
             None => {
-                brep.vertices.remove(vertex);
+                brep.take_vertex(vertex);
                 report.retired_vertices += 1;
             }
         }

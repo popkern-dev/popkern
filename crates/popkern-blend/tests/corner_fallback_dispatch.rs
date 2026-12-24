@@ -57,7 +57,7 @@ fn setback_disabled_corner_commits_direct_apex_coons_partition() {
         use_rational_gregory: false,
         ..FilletOptions::default()
     };
-    let baseline = fillet_edges(&cube, &specs, &baseline_opts, None);
+    let baseline = fillet_edges(&cube, &specs, &baseline_opts);
     let Err(popkern_blend::error::BlendError::PartialFailure { failures, .. }) = baseline else {
         panic!("the chord-bounded single-patch corner must not serve");
     };
@@ -74,7 +74,7 @@ fn setback_disabled_corner_commits_direct_apex_coons_partition() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
 
     let corners: Vec<_> = result
         .corner_patches

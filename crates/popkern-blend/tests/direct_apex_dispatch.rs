@@ -48,7 +48,7 @@ fn cube_with_corner_fillets(use_direct_apex: bool, radii: [f64; 3]) -> BlendResu
         use_direct_apex_construction: use_direct_apex,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, None).expect("fillet_edges succeeds")
+    fillet_edges(&cube, &specs, &options).expect("fillet_edges succeeds")
 }
 
 fn cube_with_three_corner_fillets(use_direct_apex: bool) -> BlendResult {

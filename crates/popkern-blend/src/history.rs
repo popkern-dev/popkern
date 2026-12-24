@@ -71,7 +71,7 @@ impl FilletOperationRecord {
     /// Same as [`crate::fillet_edges`].
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
         popkern_core::kept_report!({
-            let result = crate::fillet_edges(&self.input, &self.specs, &self.options, None)?;
+            let result = crate::fillet_edges(&self.input, &self.specs, &self.options)?;
             Ok(result.brep)
         })
     }
@@ -95,7 +95,7 @@ impl FilletOperationRecord {
         &self,
         new_specs: &[FilletSpec],
     ) -> Result<FilletOperationRecord, BlendError> {
-        let result = crate::fillet_edges(&self.input, new_specs, &self.options, None)?;
+        let result = crate::fillet_edges(&self.input, new_specs, &self.options)?;
         Ok(FilletOperationRecord {
             input: self.input.clone(),
             specs: new_specs.to_vec(),
@@ -139,7 +139,7 @@ pub fn fillet_recorded(
     specs: &[FilletSpec],
     options: &FilletOptions,
 ) -> Result<FilletOperationRecord, BlendError> {
-    let result = crate::fillet_edges(brep, specs, options, None)?;
+    let result = crate::fillet_edges(brep, specs, options)?;
     Ok(FilletOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),
@@ -176,7 +176,7 @@ impl ChamferOperationRecord {
     /// Re-run the chamfer operation deterministically.
     pub fn re_execute(&self) -> Result<BRep, BlendError> {
         popkern_core::kept_report!({
-            let result = crate::chamfer_edges(&self.input, &self.specs, &self.options, None)?;
+            let result = crate::chamfer_edges(&self.input, &self.specs, &self.options)?;
             Ok(result.brep)
         })
     }
@@ -189,7 +189,7 @@ pub fn chamfer_recorded(
     specs: &[ChamferSpec],
     options: &ChamferOptions,
 ) -> Result<ChamferOperationRecord, BlendError> {
-    let result = crate::chamfer_edges(brep, specs, options, None)?;
+    let result = crate::chamfer_edges(brep, specs, options)?;
     Ok(ChamferOperationRecord {
         input: brep.clone(),
         specs: specs.to_vec(),

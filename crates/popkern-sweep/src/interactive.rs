@@ -9,18 +9,12 @@
 //! reach the caller's reporter through the event sink. Without a
 //! token it runs inline. A call with a never-fired token and a null
 //! reporter produces the same result as the plain entry point.
-//!
-//! Tracking handoff (the fillet contract): the caller's
-//! [`TrackingContext`] moves into the worker; on completion the
-//! recorded context moves back, on cancellation the caller holds a
-//! fresh context for the same operation — a cancelled operation
-//! records nothing.
 
 use popkern_core::cancellation::{
     CancellationToken, DetachOutcome, EventSink, run_detach_on_cancel_with_events,
 };
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::progress::{OperationControl, ProgressEvent, StageTracker};
 use popkern_core::tolerance::Tolerance;
 
@@ -30,57 +24,34 @@ use crate::types::{
     HelixSpec, LoftOptions, LoftSection, PipeRadius, SweepOptions, SweepProfile, SweepResult,
 };
 
-type WorkerOutput = (Result<SweepResult, SweepError>, Option<TrackingContext>);
-
 /// Run a sweep-family pipeline under an [`OperationControl`]: inline
-/// when no token is present, detached (with sink-forwarded progress
-/// and tracking handoff) when one is.
+/// when no token is present, detached (with sink-forwarded progress)
+/// when one is.
 fn run_controlled<F, M, W>(
     control: OperationControl<'_>,
-    tracking: Option<&mut TrackingContext>,
     total_stages: usize,
     inline: F,
     make_worker: M,
 ) -> Result<SweepResult, SweepError>
 where
-    F: FnOnce(
-        Option<&mut TrackingContext>,
-        &mut StageTracker<'_, '_>,
-    ) -> Result<SweepResult, SweepError>,
-    M: FnOnce(CancellationToken, Option<TrackingContext>) -> W,
-    W: FnOnce(EventSink<ProgressEvent>) -> WorkerOutput + Send + 'static,
+    F: FnOnce(&mut StageTracker<'_, '_>) -> Result<SweepResult, SweepError>,
+    M: FnOnce(CancellationToken) -> W,
+    W: FnOnce(EventSink<ProgressEvent>) -> Result<SweepResult, SweepError> + Send + 'static,
 {
     let OperationControl {
         cancel,
         mut reporter,
     } = control;
     match cancel {
-        None => inline(
-            tracking,
-            &mut StageTracker::new(None, reporter, total_stages),
-        ),
+        None => inline(&mut StageTracker::new(None, reporter, total_stages)),
         Some(token) => {
-            let mut tracking = tracking;
-            let worker_tracking: Option<TrackingContext> = tracking.as_mut().map(|ctx| {
-                let operation = ctx.operation;
-                let scheme = ctx.naming_scheme;
-                std::mem::replace(
-                    &mut **ctx,
-                    TrackingContext::new(operation).with_naming_scheme(scheme),
-                )
-            });
-            let worker = make_worker(token.clone(), worker_tracking);
+            let worker = make_worker(token.clone());
             match run_detach_on_cancel_with_events(token, worker, |event| {
                 if let Some(r) = reporter.as_mut() {
                     r.on_stage(event);
                 }
             }) {
-                DetachOutcome::Completed((result, recorded)) => {
-                    if let (Some(ctx), Some(recorded)) = (tracking, recorded) {
-                        *ctx = recorded;
-                    }
-                    result
-                }
+                DetachOutcome::Completed(result) => result,
                 DetachOutcome::Detached => Err(SweepError::Cancelled),
             }
         }
@@ -92,17 +63,17 @@ pub fn sweep_with_control(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         controlled_sweep(
             profile,
             path,
             options,
             tolerance,
-            tracking,
+            named_by,
             control,
             FramePolicy::Refined,
         )
@@ -115,20 +86,19 @@ fn controlled_sweep(
     path: &NurbsCurve,
     options: &SweepOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
     policy: FramePolicy,
 ) -> Result<SweepResult, SweepError> {
     run_controlled(
         control,
-        tracking,
         crate::pipeline::SWEEP_STAGE_COUNT,
-        |tracking, tracker| {
+        |tracker| {
             crate::pipeline::sweep_impl(
-                profile, path, options, tolerance, tracking, tracker, policy,
+                profile, path, options, tolerance, named_by, tracker, policy,
             )
         },
-        |token, mut worker_tracking| {
+        |token| {
             let (profile, path, options) = (profile.clone(), path.clone(), options.clone());
             move |mut sink: EventSink<ProgressEvent>| {
                 let mut tracker = StageTracker::new(
@@ -136,16 +106,15 @@ fn controlled_sweep(
                     Some(&mut sink),
                     crate::pipeline::SWEEP_STAGE_COUNT,
                 );
-                let result = crate::pipeline::sweep_impl(
+                crate::pipeline::sweep_impl(
                     &profile,
                     &path,
                     &options,
                     tolerance,
-                    worker_tracking.as_mut(),
+                    named_by,
                     &mut tracker,
                     policy,
-                );
-                (result, worker_tracking)
+                )
             }
         },
     )
@@ -155,11 +124,11 @@ fn controlled_sweep(
 pub fn loft_with_control(
     sections: &[LoftSection],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
-        guided_loft_with_control(sections, &[], options, tracking, control)
+    popkern_core::kept_report!(made {
+        guided_loft_with_control(sections, &[], options, named_by, control)
     })
 }
 
@@ -170,19 +139,18 @@ pub fn guided_loft_with_control(
     sections: &[LoftSection],
     guides: &[NurbsCurve],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
-            tracking,
             crate::pipeline::LOFT_STAGE_COUNT,
-            |tracking, tracker| {
-                crate::pipeline::loft_impl(sections, guides, options, tolerance, tracking, tracker)
+            |tracker| {
+                crate::pipeline::loft_impl(sections, guides, options, tolerance, named_by, tracker)
             },
-            |token, mut worker_tracking| {
+            |token| {
                 let (sections, guides, options) =
                     (sections.to_vec(), guides.to_vec(), options.clone());
                 move |mut sink: EventSink<ProgressEvent>| {
@@ -191,15 +159,14 @@ pub fn guided_loft_with_control(
                         Some(&mut sink),
                         crate::pipeline::LOFT_STAGE_COUNT,
                     );
-                    let result = crate::pipeline::loft_impl(
+                    crate::pipeline::loft_impl(
                         &sections,
                         &guides,
                         &options,
                         tolerance,
-                        worker_tracking.as_mut(),
+                        named_by,
                         &mut tracker,
-                    );
-                    (result, worker_tracking)
+                    )
                 }
             },
         )
@@ -211,19 +178,18 @@ pub fn pipe_with_control(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
-            tracking,
             crate::pipeline::PIPE_STAGE_COUNT,
-            |tracking, tracker| {
-                crate::pipeline::pipe_impl(path, radius, options, tolerance, tracking, tracker)
+            |tracker| {
+                crate::pipeline::pipe_impl(path, radius, options, tolerance, named_by, tracker)
             },
-            |token, mut worker_tracking| {
+            |token| {
                 let (path, radius, options) = (path.clone(), radius.clone(), options.clone());
                 move |mut sink: EventSink<ProgressEvent>| {
                     let mut tracker = StageTracker::new(
@@ -231,15 +197,14 @@ pub fn pipe_with_control(
                         Some(&mut sink),
                         crate::pipeline::PIPE_STAGE_COUNT,
                     );
-                    let result = crate::pipeline::pipe_impl(
+                    crate::pipeline::pipe_impl(
                         &path,
                         &radius,
                         &options,
                         tolerance,
-                        worker_tracking.as_mut(),
+                        named_by,
                         &mut tracker,
-                    );
-                    (result, worker_tracking)
+                    )
                 }
             },
         )
@@ -254,10 +219,10 @@ pub fn helical_sweep_with_control(
     profile: &SweepProfile,
     spec: &HelixSpec,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         let (path, mut warnings) = crate::helix::build_helix_path(spec)?;
         let mut result = controlled_sweep(
@@ -265,7 +230,7 @@ pub fn helical_sweep_with_control(
             &path,
             options,
             tolerance,
-            tracking,
+            named_by,
             control,
             FramePolicy::Budgeted,
         )?;
@@ -280,21 +245,20 @@ pub fn guided_sweep_with_control(
     path: &NurbsCurve,
     guides: &[NurbsCurve],
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
-            tracking,
             crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
-            |tracking, tracker| {
+            |tracker| {
                 crate::pipeline::guided_sweep_impl(
-                    profile, path, guides, options, tolerance, tracking, tracker,
+                    profile, path, guides, options, tolerance, named_by, tracker,
                 )
             },
-            |token, mut worker_tracking| {
+            |token| {
                 let (profile, path, guides, options) = (
                     profile.clone(),
                     path.clone(),
@@ -307,16 +271,15 @@ pub fn guided_sweep_with_control(
                         Some(&mut sink),
                         crate::pipeline::GUIDED_SWEEP_STAGE_COUNT,
                     );
-                    let result = crate::pipeline::guided_sweep_impl(
+                    crate::pipeline::guided_sweep_impl(
                         &profile,
                         &path,
                         &guides,
                         &options,
                         tolerance,
-                        worker_tracking.as_mut(),
+                        named_by,
                         &mut tracker,
-                    );
-                    (result, worker_tracking)
+                    )
                 }
             },
         )
@@ -328,21 +291,20 @@ pub fn swept_blend_with_control(
     profiles: &[(f64, SweepProfile)],
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
-            tracking,
             crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
-            |tracking, tracker| {
+            |tracker| {
                 crate::pipeline::swept_blend_impl(
-                    profiles, path, options, tolerance, tracking, tracker,
+                    profiles, path, options, tolerance, named_by, tracker,
                 )
             },
-            |token, mut worker_tracking| {
+            |token| {
                 let (profiles, path, options) = (profiles.to_vec(), path.clone(), options.clone());
                 move |mut sink: EventSink<ProgressEvent>| {
                     let mut tracker = StageTracker::new(
@@ -350,15 +312,14 @@ pub fn swept_blend_with_control(
                         Some(&mut sink),
                         crate::pipeline::SWEPT_BLEND_STAGE_COUNT,
                     );
-                    let result = crate::pipeline::swept_blend_impl(
+                    crate::pipeline::swept_blend_impl(
                         &profiles,
                         &path,
                         &options,
                         tolerance,
-                        worker_tracking.as_mut(),
+                        named_by,
                         &mut tracker,
-                    );
-                    (result, worker_tracking)
+                    )
                 }
             },
         )
@@ -371,27 +332,26 @@ pub fn revolve_with_control(
     axis_origin: &Point3,
     axis_direction: &Vec3,
     angle: f64,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     control: OperationControl<'_>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         run_controlled(
             control,
-            tracking,
             crate::revolve::REVOLVE_STAGE_COUNT,
-            |tracking, tracker| {
+            |tracker| {
                 crate::revolve::revolve_impl(
                     profile,
                     axis_origin,
                     axis_direction,
                     angle,
                     tolerance,
-                    tracking,
+                    named_by,
                     tracker,
                 )
             },
-            |token, mut worker_tracking| {
+            |token| {
                 let (profile, axis_origin, axis_direction) =
                     (profile.clone(), *axis_origin, *axis_direction);
                 move |mut sink: EventSink<ProgressEvent>| {
@@ -400,16 +360,15 @@ pub fn revolve_with_control(
                         Some(&mut sink),
                         crate::revolve::REVOLVE_STAGE_COUNT,
                     );
-                    let result = crate::revolve::revolve_impl(
+                    crate::revolve::revolve_impl(
                         &profile,
                         &axis_origin,
                         &axis_direction,
                         angle,
                         tolerance,
-                        worker_tracking.as_mut(),
+                        named_by,
                         &mut tracker,
-                    );
-                    (result, worker_tracking)
+                    )
                 }
             },
         )

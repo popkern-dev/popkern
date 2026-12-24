@@ -196,7 +196,7 @@ pub fn modify_chamfer_distance(
                 reason: "support perpendiculars are parallel — degenerate dihedral".to_string(),
             });
         }
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         let mut welded: Vec<VertexHandle> = Vec::with_capacity(loop_vertices.len());
         for &v in &loop_vertices {
             let p_old = brep.vertices[v].position;
@@ -263,12 +263,12 @@ pub fn modify_chamfer_distance(
             u_axis: edge_dir,
             v_axis: across,
         };
-        out.set_face_surface(
+        out.resurface(
             chamfer_face,
-            Some(SurfaceOnFace {
+            SurfaceOnFace {
                 geometry: new_surface,
                 orientation: true,
-            }),
+            },
         );
         crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
             &mut out,

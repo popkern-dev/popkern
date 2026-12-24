@@ -21,7 +21,7 @@ fn axis_tee() -> BRep {
         .expect("turn")
         .transform(&Transform3::translation(0.0, 0.0, 60.0))
         .expect("place");
-    popkern_bool::union(main, branch, None).expect("union")
+    popkern_bool::union(main, branch).expect("union")
 }
 
 #[test]

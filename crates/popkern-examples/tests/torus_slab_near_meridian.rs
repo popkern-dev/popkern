@@ -71,7 +71,7 @@ fn cut(x0: f64, x1: f64, turn: f64) -> (BRep, f64) {
     )
     .and_then(|b| b.transform(&spin))
     .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ring, slab, None).expect("served");
+    let body = boolean(BoolOperation::Subtraction, ring, slab).expect("served");
     (body, integrate(x0, x1, 4, section_area))
 }
 

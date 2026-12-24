@@ -44,8 +44,8 @@ fn rod_near_wall() -> BRep {
         let t = popkern_core::geometry::transform::Transform3::translation(5.3, 5.0, 1.0);
         cyl.transform(&t).expect("rod transform")
     };
-    let body = union(base, wall, None).expect("base+wall union");
-    union(body, rod, None).expect("body+rod union")
+    let body = union(base, wall).expect("base+wall union");
+    union(body, rod).expect("body+rod union")
 }
 
 /// The wall's leaning east face and the rod's cylinder surface.

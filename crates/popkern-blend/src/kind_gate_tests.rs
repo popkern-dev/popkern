@@ -48,14 +48,14 @@ fn blends_refuse_a_general_body() {
         kind: ChamferKind::Equal(0.1),
     }];
     assert_refused(
-        fillet_edges(&body, &fillet, &FilletOptions::default(), None),
+        fillet_edges(&body, &fillet, &FilletOptions::default()),
         "fillet",
     );
     assert_refused(
-        chamfer_edges(&body, &chamfer, &ChamferOptions::default(), None),
+        chamfer_edges(&body, &chamfer, &ChamferOptions::default()),
         "chamfer",
     );
-    assert_refused(fillet_edge(&body, edge, 0.1, None), "fillet");
+    assert_refused(fillet_edge(&body, edge, 0.1), "fillet");
     assert_refused(fillet_corner_2d(&body, vertex, 0.1), "corner fillet");
     assert_refused(chamfer_corner_2d(&body, vertex, 0.1, 0.1), "corner chamfer");
     assert_refused(modify_fillet_radius(&body, face, 0.2), "modify fillet");
@@ -65,7 +65,7 @@ fn blends_refuse_a_general_body() {
     );
     assert_refused(unfillet_face(&body, face), "remove fillet");
     assert_refused(
-        vertex_blend_3d(&body, vertex, 0.1, &FilletOptions::default(), None),
+        vertex_blend_3d(&body, vertex, 0.1, &FilletOptions::default()),
         "vertex blend",
     );
 }

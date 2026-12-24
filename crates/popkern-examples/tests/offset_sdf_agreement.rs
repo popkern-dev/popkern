@@ -125,7 +125,6 @@ fn shelled_cube_wall_agrees_outside_the_opening() {
         &[top],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("shell cube");
     assert!(result.brep.validate_all().is_empty());
@@ -166,7 +165,6 @@ fn shelled_cylinder_wall_agrees_outside_the_opening() {
         &[top],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("shell cylinder");
     assert!(result.brep.validate_all().is_empty());
@@ -312,7 +310,6 @@ fn hollow_curved_shells_serve_oracle_clean() {
             &[],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .unwrap_or_else(|e| panic!("{name}: hollow shell declined: {e}"));
         let errors = result.brep.validate_all();
@@ -373,7 +370,6 @@ fn hollow_curved_shell_volumes_in_analytic_band() {
             &[],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .unwrap_or_else(|e| panic!("{name}: hollow shell declined: {e}"));
         let measured = volume(&result.brep);

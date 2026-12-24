@@ -41,7 +41,7 @@ fn a_boolean_of_scaled_bodies_keeps_their_imprecision_ceiling() {
         BoolOperation::Intersection,
         BoolOperation::Subtraction,
     ] {
-        let result = boolean(op, a.clone(), b.clone(), None).expect("served");
+        let result = boolean(op, a.clone(), b.clone()).expect("served");
         assert!(
             result.max_imprecision >= ceiling,
             "{op:?}: result ceiling {:e} under the operands' {ceiling:e}",

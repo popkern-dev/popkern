@@ -119,7 +119,7 @@ pub fn chamfer_corner_2d(
         let plan = chamfer_plan(brep, vertex, dist_a, dist_b)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         apply_chamfer_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
@@ -146,9 +146,9 @@ pub fn chamfer_corners_2d(
     specs: &[(VertexHandle, f64, f64)],
 ) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for &(vertex, dist_a, dist_b) in specs {
-            current = chamfer_corner_2d(&current, vertex, dist_a, dist_b)?;
+            current = chamfer_corner_2d(&current, vertex, dist_a, dist_b)?.after(&current);
         }
         Ok(current)
     })
@@ -241,13 +241,13 @@ pub(crate) fn apply_chamfer_plan(
     plan: &ChamferPlan,
 ) -> Result<(), String> {
     // 1. Insert the two new tangent-point vertices.
-    let v_t1 = brep.vertices.insert(popkern_core::topology::Vertex {
+    let v_t1 = brep.add_vertex(popkern_core::topology::Vertex {
         position: plan.t1,
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
-    let v_t2 = brep.vertices.insert(popkern_core::topology::Vertex {
+    let v_t2 = brep.add_vertex(popkern_core::topology::Vertex {
         position: plan.t2,
         outgoing: Default::default(),
         name: None,
@@ -284,6 +284,8 @@ pub(crate) fn apply_chamfer_plan(
         role: Default::default(),
     });
 
+    brep.made_from(chamfer_edge, [corner.into()]);
+
     // 4. Create the two new half-edges for the chamfer edge and
     //    splice them into the two face loops. The canonical
     //    half-edge of the new edge has origin `v_t1` so the Line
@@ -293,7 +295,7 @@ pub(crate) fn apply_chamfer_plan(
     let prev_front = brep.half_edges[plan.he_out_a].prev;
     let prev_back = brep.half_edges[plan.he_out_b].prev;
 
-    let new_front = brep.half_edges.insert(HalfEdge {
+    let new_front = brep.add_fin(HalfEdge {
         origin: v_t2,
         ring: RadialLinks::alone(),
         next: plan.he_out_a,
@@ -302,7 +304,7 @@ pub(crate) fn apply_chamfer_plan(
         loop_: loop_front,
         pcurve: None,
     });
-    let new_back = brep.half_edges.insert(HalfEdge {
+    let new_back = brep.add_fin(HalfEdge {
         origin: v_t1,
         ring: RadialLinks::pair(new_front),
         next: plan.he_out_b,
@@ -311,23 +313,23 @@ pub(crate) fn apply_chamfer_plan(
         loop_: loop_back,
         pcurve: None,
     });
-    brep.half_edges[new_front].set_mate(new_back);
+    brep.set_fin_mate(new_front, new_back);
     // Canonical half-edge matches the Line curve direction
     // `t1 → t2` (origin = `v_t1` ⇒ `new_back`).
-    brep.edges[chamfer_edge].half_edge = new_back;
+    brep.set_edge_fin(chamfer_edge, new_back);
 
     // 5. Rewire next/prev for both splices.
-    brep.half_edges[prev_front].next = new_front;
-    brep.half_edges[plan.he_out_a].prev = new_front;
-    brep.half_edges[prev_back].next = new_back;
-    brep.half_edges[plan.he_out_b].prev = new_back;
+    brep.set_fin_next(prev_front, new_front);
+    brep.set_fin_prev(plan.he_out_a, new_front);
+    brep.set_fin_next(prev_back, new_back);
+    brep.set_fin_prev(plan.he_out_b, new_back);
 
     // 6. Update the new tangent vertices' outgoing handles.
-    brep.vertices[v_t1].outgoing = plan.he_out_a;
-    brep.vertices[v_t2].outgoing = plan.he_out_b;
+    brep.set_vertex_outgoing(v_t1, plan.he_out_a);
+    brep.set_vertex_outgoing(v_t2, plan.he_out_b);
 
     // 7. Delete the corner vertex.
-    brep.vertices.remove(corner);
+    brep.take_vertex(corner);
 
     Ok(())
 }

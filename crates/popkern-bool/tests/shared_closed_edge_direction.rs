@@ -47,8 +47,8 @@ fn a_ring_on_a_disc_keeps_each_fins_way_through_a_turn() {
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::General,
     };
-    let body = boolean_with_options(BoolOperation::Union, disc, ring, None, &options)
-        .expect("a general body");
+    let body =
+        boolean_with_options(BoolOperation::Union, disc, ring, &options).expect("a general body");
     check(&body, "as made");
     let turned = body
         .transform(&Transform3::rotation_x(0.7))
@@ -67,7 +67,6 @@ fn a_shared_rim_comes_apart_with_each_copys_first_fin_forward() {
         BoolOperation::Subtraction,
         at(BRep::cylinder(2.0, 1.0).unwrap(), 1.0),
         BRep::cylinder(1.0, 3.0).unwrap(),
-        None,
     )
     .expect("a pipe");
     let mut body = BRep::cylinder(1.0, 1.0).unwrap();

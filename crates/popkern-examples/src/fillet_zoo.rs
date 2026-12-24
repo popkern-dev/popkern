@@ -72,7 +72,7 @@ fn showcase_pyramid(n: usize, _tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&pyramid, &specs, &options, None) {
+    match fillet_edges(&pyramid, &specs, &options) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -152,7 +152,7 @@ fn showcase_hex_prism(_tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&prism, &specs, &options, None) {
+    match fillet_edges(&prism, &specs, &options) {
         Ok(result) => {
             let brep = &result.brep;
             println!(
@@ -215,7 +215,7 @@ fn showcase_oct_prism(_tol: Tolerance) {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&prism, &specs, &options, None) {
+    match fillet_edges(&prism, &specs, &options) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

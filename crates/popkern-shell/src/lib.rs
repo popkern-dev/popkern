@@ -64,9 +64,9 @@ pub use max_safe::{OffsetConstraint, SafeOffsetReport, max_safe_offset};
 pub use preview::{PreviewMesh, shell_preview};
 pub use types::*;
 
-pub(crate) use shell_naming::{ShellProvenance, assign_shell_names, join_source_name};
+pub use shell_naming::shell_by_matching;
+pub(crate) use shell_naming::{ShellProvenance, join_source_name};
 
-use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -89,48 +89,54 @@ pub fn shell(
     removed_faces: &[FaceHandle],
     face_thicknesses: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
-        let tolerance = popkern_core::tolerance::Tolerance::default();
-        let mut provenance = ShellProvenance::default();
-        let mut result = shell_impl(
+        shell_from(
             brep,
             thickness,
             direction,
             removed_faces,
             face_thicknesses,
             options,
-            tolerance,
-            &mut popkern_core::progress::StageTracker::inert(),
-            tracking.is_some().then_some(&mut provenance),
+            None,
         )
-        .or_else(|e| {
-            convex_cavity::after_decline(
-                brep,
-                thickness,
-                direction,
-                removed_faces,
-                face_thicknesses,
-                tolerance,
-                e,
-            )
-        })
-        .map_err(|e| {
-            max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e)
-        })?;
-        if let Some(ctx) = tracking {
-            assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-            popkern_blend::naming::assign_output_edge_vertex_names(
-                &mut result.brep,
-                ctx,
-                &pre,
-                &tolerance,
-            );
-        }
-        Ok(result)
     })
+}
+
+/// [`shell`], what the older naming schemes name by left in `naming_sink`.
+fn shell_from(
+    brep: &BRep,
+    thickness: f64,
+    direction: ShellDirection,
+    removed_faces: &[FaceHandle],
+    face_thicknesses: &[(FaceHandle, f64)],
+    options: &ShellOptions,
+    naming_sink: Option<&mut ShellProvenance>,
+) -> Result<ShellResult, ShellError> {
+    let tolerance = Tolerance::default();
+    shell_impl(
+        brep,
+        thickness,
+        direction,
+        removed_faces,
+        face_thicknesses,
+        options,
+        tolerance,
+        &mut popkern_core::progress::StageTracker::inert(),
+        naming_sink,
+    )
+    .or_else(|e| {
+        convex_cavity::after_decline(
+            brep,
+            thickness,
+            direction,
+            removed_faces,
+            face_thicknesses,
+            tolerance,
+            e,
+        )
+    })
+    .map_err(|e| max_safe::upgrade_trim_decline(brep, direction, thickness, options.trim_policy, e))
 }
 
 /// Create a shell with per-face variable thickness.
@@ -150,12 +156,10 @@ pub fn shell_variable(
     direction: ShellDirection,
     removed_faces: &[FaceHandle],
     options: &ShellOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
-        let mut provenance = ShellProvenance::default();
-        let mut result = shell_impl(
+        shell_impl(
             brep,
             default_thickness,
             direction,
@@ -164,7 +168,7 @@ pub fn shell_variable(
             options,
             tolerance,
             &mut popkern_core::progress::StageTracker::inert(),
-            tracking.is_some().then_some(&mut provenance),
+            None,
         )
         .map_err(|e| {
             max_safe::upgrade_trim_decline(
@@ -174,18 +178,7 @@ pub fn shell_variable(
                 options.trim_policy,
                 e,
             )
-        })?;
-        if let Some(ctx) = tracking {
-            assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-            popkern_blend::naming::assign_output_edge_vertex_names(
-                &mut result.brep,
-                ctx,
-                &pre,
-                &tolerance,
-            );
-        }
-        Ok(result)
+        })
     })
 }
 
@@ -343,6 +336,7 @@ pub(crate) fn shell_impl_unchecked(
     // interior-left invariant (a flag-only flip ships the PK-244
     // winding-dishonest mirror class).
     inner.reverse_body_orientation();
+    let inner = inner.as_derived();
 
     // Stage 5: assemble outer + inner + side walls.
     stage_gate!();

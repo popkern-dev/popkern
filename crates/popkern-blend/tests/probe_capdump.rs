@@ -44,7 +44,7 @@ fn dump() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options).expect("fillet_edges ok");
     for (_, w) in &result.edge_warnings {
         if let popkern_blend::error::BlendWarning::DirectApexFellBackToVertexBlend {
             reason, ..
@@ -106,7 +106,7 @@ fn dump_pyramid3_uniform() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options).expect("fillet_edges ok");
     for (_, w) in &result.edge_warnings {
         if let popkern_blend::error::BlendWarning::DirectApexFellBackToVertexBlend {
             reason, ..
@@ -142,7 +142,7 @@ fn dump_vertex_blend() {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&brep, &specs, &options, None).expect("fillet_edges ok");
+    let result = fillet_edges(&brep, &specs, &options).expect("fillet_edges ok");
     eprintln!(
         "[probe-vertex-blend] post-pipeline: faces={} edges={}",
         result.brep.faces.len(),

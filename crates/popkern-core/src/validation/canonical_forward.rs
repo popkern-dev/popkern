@@ -136,7 +136,7 @@ impl BRep {
                     let Some(twin) = self.mate(canonical) else {
                         continue;
                     };
-                    self.edges[v.edge].half_edge = twin;
+                    self.edges.at(v.edge).half_edge = twin;
                     repaired += 1;
                 }
                 CanonicalForwardState::ViolatedByChain { lying_half_edge } => {
@@ -155,7 +155,7 @@ impl BRep {
                     let can_claim = self.pcurve_traversal_claim(canonical);
                     match (can_claim, self.mate(canonical)) {
                         (Some(true), _) => {}
-                        (Some(false), Some(twin)) => self.edges[v.edge].half_edge = twin,
+                        (Some(false), Some(twin)) => self.edges.at(v.edge).half_edge = twin,
                         _ => continue,
                     }
                     repaired += 1;

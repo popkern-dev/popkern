@@ -71,7 +71,7 @@ fn a_paraboloid_cut_aslant_reads_its_closed_forms() {
             .and_then(|c| c.transform(&Transform3::rotation_y(-b.atan())))
             .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, a)))
             .expect("block");
-        let cut = |op| boolean(op, body.clone(), block.clone(), None).expect("cut");
+        let cut = |op| boolean(op, body.clone(), block.clone()).expect("cut");
         let (below, above) = (
             cut(BoolOperation::Intersection),
             cut(BoolOperation::Subtraction),

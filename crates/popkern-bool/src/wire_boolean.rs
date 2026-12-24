@@ -81,10 +81,13 @@ pub fn boolean_with_wire(op: BoolOperation, a: &BRep, b: &BRep) -> Result<BRep, 
             (BoolOperation::Subtraction, true) => {
                 wire_part(wire, solid, tolerance, |l| l == Lies::Outside)
             }
-            (BoolOperation::Subtraction, false) => Ok(solid.clone()),
+            (BoolOperation::Subtraction, false) => Ok(solid.clone().as_result()),
             (BoolOperation::Union, _) => {
                 let outside = wire_part(wire, solid, tolerance, |l| l == Lies::Outside)?;
-                crate::operation::helpers::combine_breps(solid.clone(), outside)
+                let step = outside.step();
+                let mut both = crate::operation::helpers::combine_breps(solid.clone(), outside)?;
+                both.follow_history(&step);
+                Ok(both)
             }
         }
     })
@@ -283,9 +286,11 @@ fn wire_part(
         for (t0, t1) in stretches {
             let (from, to) = if forward { (t0, t1) } else { (t1, t0) };
             let mut vertex = |t: f64, builder: &mut BRepBuilder| match end_at(t) {
-                Some(v) => *at_vertex
-                    .entry(v)
-                    .or_insert_with(|| builder.add_vertex(wire.vertices[v].position)),
+                Some(v) => *at_vertex.entry(v).or_insert_with(|| {
+                    let made = builder.add_vertex(wire.vertices[v].position);
+                    builder.brep_mut().taken_from(made, wire, v);
+                    made
+                }),
                 None => builder.add_vertex(curve.geometry.point_at(t)),
             };
             let v_from = vertex(from, &mut builder);
@@ -296,9 +301,10 @@ fn wire_part(
             } else {
                 vertex(to, &mut builder)
             };
-            let (eh, _, _) = builder.add_edge(v_from, v_to);
+            let (made, _, _) = builder.add_edge(v_from, v_to);
+            builder.brep_mut().taken_from(made, wire, eh);
             builder.set_edge_curve(
-                eh,
+                made,
                 CurveOnEdge {
                     geometry: curve.geometry.clone(),
                     t_start: from,

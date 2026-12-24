@@ -22,7 +22,7 @@ fn notched(_tol: Tolerance, stamps: Option<f64>) -> BRep {
         .unwrap()
         .transform(&Transform3::translation(0.875, 0.875, 0.875))
         .unwrap();
-    boolean(BoolOperation::Subtraction, a, b, None).unwrap()
+    boolean(BoolOperation::Subtraction, a, b).unwrap()
 }
 
 /// The result's edges lying on the cube's own far edges (both ends at

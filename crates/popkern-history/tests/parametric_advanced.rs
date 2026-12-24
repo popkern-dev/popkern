@@ -187,7 +187,7 @@ fn undo_parameter_expression_and_replay() {
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "initial extrude should succeed"
     );
@@ -221,7 +221,7 @@ fn undo_parameter_expression_and_replay() {
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed with expression"
     );
@@ -256,7 +256,7 @@ fn undo_parameter_expression_and_replay() {
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed after undo"
     );
@@ -276,7 +276,7 @@ fn undo_parameter_expression_and_replay() {
     assert!(
         matches!(
             tree.feature(extrude_id).unwrap().last_result.as_ref(),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed after redo"
     );

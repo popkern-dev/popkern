@@ -7,7 +7,7 @@
 //! Split out of `lib.rs` to keep the parent under the 500-line cap.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::naming::{EntityName, NamePool};
 use popkern_core::{tolerance::Tolerance, topology::BRep};
 
@@ -78,7 +78,7 @@ pub(crate) fn assign_boolean_names(
     brep: &mut BRep,
     input_a_faces: &[(EntityName, Point3, Vec3)],
     input_b_faces: &[(EntityName, Point3, Vec3)],
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tol: &Tolerance,
     carry: Option<(&crate::entity_lineage_carry::CarryIndex, &BRep)>,
 ) {
@@ -93,7 +93,7 @@ pub(crate) fn assign_boolean_names(
         Some((_, a)) => crate::entity_lineage_carry::CarryIndex::first_free_index(
             a,
             crate::entity_lineage_carry::EntityKind::Face,
-            ctx.operation,
+            minting.operation,
             category,
         ),
         None => 0,
@@ -132,12 +132,12 @@ pub(crate) fn assign_boolean_names(
                     .a_face(ancestor_id)
                     .is_some_and(|af| carry.face_is_carried(brep, *fh, a, af))
             {
-                brep.faces[*fh].name = Some(ancestor_id);
+                brep.set_face_name(*fh, Some(ancestor_id));
                 continue;
             }
             // Modified: this face descended from an input face.
             let new_name = EntityName {
-                operation: ctx.operation,
+                operation: minting.operation,
                 role: EntityRole {
                     category: RoleCategory::Modified,
                     index: mod_idx,
@@ -146,13 +146,12 @@ pub(crate) fn assign_boolean_names(
             };
             let criteria = Some(GeometricCriteria::Face(fc));
             let new_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(new_id);
-            ctx.record_modified(input_name.clone(), new_name);
+            brep.set_face_name(*fh, Some(new_id));
             mod_idx += 1;
         } else {
             // Generated: genuinely new intersection face.
             let new_name = EntityName {
-                operation: ctx.operation,
+                operation: minting.operation,
                 role: EntityRole {
                     category: RoleCategory::Generated,
                     index: gen_idx,
@@ -161,8 +160,7 @@ pub(crate) fn assign_boolean_names(
             };
             let criteria = Some(GeometricCriteria::Face(fc));
             let new_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(new_id);
-            ctx.record_generated(new_name);
+            brep.set_face_name(*fh, Some(new_id));
             gen_idx += 1;
         }
     }

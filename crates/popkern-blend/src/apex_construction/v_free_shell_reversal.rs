@@ -92,13 +92,13 @@ pub(super) fn reverse_class_loops(brep: &mut BRep, faces: &BTreeSet<FaceHandle>)
         for k in 0..n {
             let side = reversal.new_cycle[k];
             let next = reversal.new_cycle[(k + 1) % n];
-            brep.half_edges[side].next = next;
-            brep.half_edges[next].prev = side;
-            brep.half_edges[side].loop_ = reversal.loop_handle;
+            brep.set_fin_next(side, next);
+            brep.set_fin_prev(next, side);
+            brep.set_fin_loop(side, reversal.loop_handle);
             brep.set_fin_pcurve(side, reversal.new_pcurves[k].clone());
         }
         if let Some(first) = reversal.new_cycle.first() {
-            brep.loops[reversal.loop_handle].half_edge = *first;
+            brep.set_loop_start(reversal.loop_handle, *first);
         }
     }
     faces.len()

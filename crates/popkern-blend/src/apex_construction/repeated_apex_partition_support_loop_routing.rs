@@ -60,13 +60,13 @@ pub(in crate::apex_construction) fn repair_support_source_loops_after_cylinder_r
             source.next = moved.next;
         }
         let replacement = author_support_source_loop_replacement_span(brep, trim_side, source)?;
-        brep.half_edges[source.prev].next = replacement;
-        brep.half_edges[source.next].prev = replacement;
-        brep.half_edges[replacement].prev = source.prev;
-        brep.half_edges[replacement].next = source.next;
-        brep.half_edges[replacement].loop_ = source.loop_;
+        brep.set_fin_next(source.prev, replacement);
+        brep.set_fin_prev(source.next, replacement);
+        brep.set_fin_prev(replacement, source.prev);
+        brep.set_fin_next(replacement, source.next);
+        brep.set_fin_loop(replacement, source.loop_);
         if brep.loops[source.loop_].half_edge == trim_side.half_edge {
-            brep.loops[source.loop_].half_edge = replacement;
+            brep.set_loop_start(source.loop_, replacement);
         }
         if crate::direct_apex_trace::enabled() {
             eprintln!(
@@ -159,20 +159,20 @@ pub(super) fn exchange_bridge_side_with_cap_chain(
         && brep.half_edges.contains_key(slot.prev)
         && brep.half_edges.contains_key(slot.next)
     {
-        brep.half_edges[slot.prev].next = recorded_support_side;
-        brep.half_edges[slot.next].prev = recorded_support_side;
-        brep.half_edges[recorded_support_side].prev = slot.prev;
-        brep.half_edges[recorded_support_side].next = slot.next;
+        brep.set_fin_next(slot.prev, recorded_support_side);
+        brep.set_fin_prev(slot.next, recorded_support_side);
+        brep.set_fin_prev(recorded_support_side, slot.prev);
+        brep.set_fin_next(recorded_support_side, slot.next);
     }
-    brep.half_edges[recorded_support_side].loop_ = slot.loop_;
+    brep.set_fin_loop(recorded_support_side, slot.loop_);
     if brep
         .loops
         .get(slot.loop_)
         .is_some_and(|loop_data| loop_data.half_edge == taken_for_support)
     {
-        brep.loops[slot.loop_].half_edge = recorded_support_side;
+        brep.set_loop_start(slot.loop_, recorded_support_side);
     }
-    brep.half_edges[taken_for_support].loop_ = LoopHandle::default();
+    brep.set_fin_loop(taken_for_support, LoopHandle::default());
 }
 
 /// Remove a side from its current loop's chain before another loop
@@ -187,8 +187,8 @@ pub(super) fn splice_side_out_of_donor_loop(brep: &mut BRep, side: HalfEdgeHandl
         && brep.half_edges.contains_key(data.prev)
         && brep.half_edges.contains_key(data.next)
     {
-        brep.half_edges[data.prev].next = data.next;
-        brep.half_edges[data.next].prev = data.prev;
+        brep.set_fin_next(data.prev, data.next);
+        brep.set_fin_prev(data.next, data.prev);
     }
     if brep
         .loops
@@ -196,7 +196,7 @@ pub(super) fn splice_side_out_of_donor_loop(brep: &mut BRep, side: HalfEdgeHandl
         .is_some_and(|loop_data| loop_data.half_edge == side)
         && data.next != side
     {
-        brep.loops[data.loop_].half_edge = data.next;
+        brep.set_loop_start(data.loop_, data.next);
     }
 }
 

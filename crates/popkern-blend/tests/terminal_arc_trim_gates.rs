@@ -26,7 +26,6 @@ fn single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
             radius: FilletRadius::Constant(radius),
         }],
         &FilletOptions::default(),
-        None,
     )
     .expect("single-edge fillet")
 }
@@ -168,7 +167,6 @@ fn settlement_is_idempotent_across_second_fillet() {
             radius: FilletRadius::Constant(0.2),
         }],
         &FilletOptions::default(),
-        None,
     )
     .expect("second fillet");
     let report = &second.repair_report.terminal_arc_trim;

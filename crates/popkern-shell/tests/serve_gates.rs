@@ -24,7 +24,6 @@ fn shell_past_feature_size_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     match result {
         Err(ShellError::OffsetTooLarge {
@@ -78,7 +77,6 @@ fn shell_cylinder_serves_with_exact_curved_recompute() {
         &[cap],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
 
@@ -125,7 +123,6 @@ fn shell_thin_prism_declines_offset_too_large() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     assert!(
         matches!(result, Err(ShellError::OffsetTooLarge { .. })),
@@ -145,7 +142,6 @@ fn shell_midplane_past_feature_size_declines() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     match result {
         Err(ShellError::OffsetTooLarge {
@@ -311,7 +307,6 @@ fn shell_cone_through_apex_declines_never_serves() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     match result {
         Err(ShellError::ValidationFailed { errors }) => {

@@ -25,7 +25,7 @@ fn cylinder_on_box() -> (BRep, BRep) {
 #[test]
 fn line_contact_intersection_is_an_empty_body() {
     let (block, rod) = cylinder_on_box();
-    let r = boolean(BoolOperation::Intersection, block, rod, None).expect("intersection serves");
+    let r = boolean(BoolOperation::Intersection, block, rod).expect("intersection serves");
     assert_eq!(r.faces.len(), 0);
     assert_eq!(r.back_shell_count(), 0, "no face-less shell");
     assert_eq!(r.solid_regions().len(), 0, "no solid around nothing");

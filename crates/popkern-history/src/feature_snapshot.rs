@@ -12,7 +12,7 @@
 //! they address recipe geometry. Any names the snapshot arrived with are
 //! discarded: the snapshot feature is the sole owner of its entities.
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::naming::{EntityName, EntityRole, NamePool, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
@@ -58,7 +58,7 @@ pub enum SnapshotOrigin {
 pub(crate) fn materialize_snapshot(
     brep: &mut BRep,
     snapshot: &BRep,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
 ) -> Result<(), ReplayError> {
     let failed = |error: String| ReplayError::FeatureFailed {
         label: "raw_body".into(),
@@ -70,17 +70,16 @@ pub(crate) fn materialize_snapshot(
     let mut body = snapshot.clone();
     body.validate()
         .map_err(|e| failed(format!("snapshot failed validation: {e}")))?;
-    own_all_entities(&mut body, tracking);
+    own_all_entities(&mut body, operation);
     *brep = body;
     Ok(())
 }
 
 /// Discard inherited names and mint fresh ones for every entity under
-/// the tracking operation: faces `Generated/i`, edges `Lateral/i`,
+/// `operation`: faces `Generated/i`, edges `Lateral/i`,
 /// vertices `Junction/i`, each `i` in slotmap key order.
-pub(crate) fn own_all_entities(brep: &mut BRep, ctx: &mut TrackingContext) {
+pub(crate) fn own_all_entities(brep: &mut BRep, operation: OperationId) {
     brep.name_pool = NamePool::new();
-    let operation = ctx.operation;
     let name = move |category: RoleCategory, index: usize| EntityName {
         operation,
         role: EntityRole {
@@ -94,25 +93,22 @@ pub(crate) fn own_all_entities(brep: &mut BRep, ctx: &mut TrackingContext) {
     for (i, fh) in faces.into_iter().enumerate() {
         let name = name(RoleCategory::Generated, i);
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[fh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_face_name(fh, Some(id));
     }
     let edges: Vec<_> = brep.edges.keys().collect();
     for (i, eh) in edges.into_iter().enumerate() {
         let name = name(RoleCategory::Lateral, i);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.edges[eh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_edge_name(eh, Some(id));
     }
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for (i, vh) in vertices.into_iter().enumerate() {
         let name = name(RoleCategory::Junction, i);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
-        let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.vertices[vh].name = Some(id);
-        ctx.record_generated(name);
+        let id = brep.name_pool.intern(name, criteria);
+        brep.set_vertex_name(vh, Some(id));
     }
 }
 

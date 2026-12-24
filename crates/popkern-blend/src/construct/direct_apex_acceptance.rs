@@ -440,7 +440,7 @@ mod tests {
             use_direct_apex_construction: true,
             ..FilletOptions::default()
         };
-        crate::fillet_edges(&cube, &specs, &options, None).unwrap()
+        crate::fillet_edges(&cube, &specs, &options).unwrap()
     }
 
     fn incident_edges(

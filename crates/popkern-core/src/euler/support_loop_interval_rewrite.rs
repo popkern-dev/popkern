@@ -222,16 +222,18 @@ impl BRep {
                 loop_: plan.loop_,
                 pcurve: None,
             });
-            self.half_edges[r].set_mate(new_h);
+            self.half_edges.at(r).set_mate(new_h);
             if plan.pair_removed_edges {
                 // Re-point the replacement side onto the adopted
                 // production edge and retire its duplicate record.
                 let dup = r_data.edge;
-                self.half_edges[r].edge = edge;
+                self.half_edges.at(r).edge = edge;
                 if let Some(e) = self.edges.get_mut(edge) {
                     e.half_edge = r;
                 }
-                if dup != edge && self.edges.remove(dup).is_some() {
+                if dup != edge && self.edges.contains_key(dup) {
+                    self.merge_into(edge, dup);
+                    self.edges.remove(dup);
                     paired_retired.push(dup);
                 }
             }
@@ -240,16 +242,16 @@ impl BRep {
         // 2. Splice the chain between `before` and `after`.
         let mut cursor = before;
         for &h in &created {
-            self.half_edges[cursor].next = h;
-            self.half_edges[h].prev = cursor;
+            self.half_edges.at(cursor).next = h;
+            self.half_edges.at(h).prev = cursor;
             cursor = h;
         }
-        self.half_edges[cursor].next = after;
-        self.half_edges[after].prev = cursor;
+        self.half_edges.at(cursor).next = after;
+        self.half_edges.at(after).prev = cursor;
         if self.loops[plan.loop_].half_edge == plan.removed[0]
             || plan.removed.contains(&self.loops[plan.loop_].half_edge)
         {
-            self.loops[plan.loop_].half_edge = created[0];
+            self.loops.at(plan.loop_).half_edge = created[0];
         }
         // 3. Retire the removed sides. In paired mode their edges
         //    were adopted by the created twins and must survive.

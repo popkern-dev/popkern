@@ -11,7 +11,7 @@ use popkern_math::hash::FastHashMap as HashMap;
 use popkern_math::hash::FastHashSet as HashSet;
 use std::sync::Arc;
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -189,9 +189,7 @@ impl FeatureTree {
                 Ok(pattern_result) => {
                     carry.measure_cache.invalidate();
                     (
-                        FeatureResult::Success {
-                            history: popkern_core::history::HistoryMap::default(),
-                        },
+                        FeatureResult::Success,
                         FeatureEvidence::pattern(&pattern_result),
                     )
                 }
@@ -204,13 +202,13 @@ impl FeatureTree {
             };
             // A pattern tracks no touched set: every body is read (each
             // one's kept report is reused while current).
-            let checks = if matches!(fr, FeatureResult::Success { .. }) {
+            let checks = if matches!(fr, FeatureResult::Success) {
                 crate::feature_checks::feature_checks(body_breps, body_breps.keys().copied())
             } else {
                 Vec::new()
             };
             let decisions = recording.finish();
-            if matches!(fr, FeatureResult::Success { .. }) {
+            if matches!(fr, FeatureResult::Success) {
                 evidence.record_decisions(&decisions);
                 evidence.record_checks(&checks);
             }
@@ -230,8 +228,7 @@ impl FeatureTree {
             });
         }
 
-        let mut ctx =
-            TrackingContext::new(node.operation_id).with_naming_scheme(self.naming_scheme);
+        let minting = Minting::new(node.operation_id).by_scheme(self.naming_scheme);
         let body = node.body;
 
         // Take this body's BRep out of the map so we can pass both
@@ -273,7 +270,7 @@ impl FeatureTree {
             Ok(_) => replay::execute_feature(
                 &mut brep,
                 &feature,
-                &mut ctx,
+                minting,
                 tolerance,
                 body_breps,
                 &self.parameter_table,
@@ -308,8 +305,7 @@ impl FeatureTree {
                 if let Some(own) = served {
                     brep = own;
                 }
-                let history = ctx.finish();
-                let fr = FeatureResult::Success { history };
+                let fr = FeatureResult::Success;
                 self.features[id].last_result = Some(fr.clone());
                 self.keep_deferred_body(id, &evidence, &brep);
                 carry.measure_cache.invalidate();
@@ -335,15 +331,8 @@ impl FeatureTree {
                     && let Some(host) = merge_host
                     && host != body
                 {
-                    let mut merge_ctx = TrackingContext::new(self.features[id].operation_id)
-                        .with_naming_scheme(self.naming_scheme);
                     auto_merge::execute_auto_merge(
-                        mode,
-                        body,
-                        host,
-                        body_breps,
-                        &mut merge_ctx,
-                        tolerance,
+                        mode, body, host, body_breps, minting, tolerance,
                     )?;
                     self.merged_into.insert(id, host);
                     merged_into = Some(host);
@@ -432,9 +421,7 @@ impl FeatureTree {
         let fr = match eval_result {
             Ok(value) => {
                 self.upsert_reference_param(id, &qname, value, dim_unit);
-                FeatureResult::Success {
-                    history: popkern_core::history::HistoryMap::default(),
-                }
+                FeatureResult::Success
             }
             Err(e) => {
                 let stale = self
@@ -451,9 +438,7 @@ impl FeatureTree {
                         }
                         carry.stale_param_ids.insert(pid);
                     }
-                    FeatureResult::Success {
-                        history: popkern_core::history::HistoryMap::default(),
-                    }
+                    FeatureResult::Success
                 } else {
                     carry.failed_ref_ids.insert(id);
                     FeatureResult::Failed {
@@ -484,7 +469,7 @@ impl FeatureTree {
 /// The report outcome matching a feature result.
 fn outcome_of(result: &FeatureResult) -> ReplayOutcome {
     match result {
-        FeatureResult::Success { .. } => ReplayOutcome::Served,
+        FeatureResult::Success => ReplayOutcome::Served,
         FeatureResult::Failed { error } => ReplayOutcome::Failed {
             error: error.clone(),
         },

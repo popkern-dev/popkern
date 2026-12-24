@@ -226,7 +226,7 @@ impl Part {
                 popkern_bool::BoolOperation::Intersection => "intersect",
             };
             self.combine_by(other, name, |a, b, _tolerance| {
-                popkern_bool::boolean_with_options(op, a, b, None, options)
+                popkern_bool::boolean_with_options(op, a, b, options)
             })
         })
     }
@@ -259,7 +259,7 @@ impl Part {
         name: &'static str,
     ) -> Result<Part, PartError> {
         self.combine_by(other, name, |a, b, _tolerance| {
-            popkern_bool::boolean(op, a, b, None)
+            popkern_bool::boolean(op, a, b)
         })
     }
 
@@ -382,12 +382,11 @@ impl Part {
                 .collect();
             let options = FilletOptions::default();
             let pre_faces: std::collections::BTreeSet<_> = self.brep.faces.keys().collect();
-            let result = fillet_edges(&self.brep, &specs, &options, None).map_err(|source| {
-                PartError::Blend {
+            let result =
+                fillet_edges(&self.brep, &specs, &options).map_err(|source| PartError::Blend {
                     selection: selection.clone(),
                     source,
-                }
-            })?;
+                })?;
             let seam_note = if skipped_seams > 0 {
                 format!(" (skipped {skipped_seams} seam edges)")
             } else {

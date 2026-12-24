@@ -121,7 +121,8 @@ pub fn seam_hinge_component(
                     requirement: "leaf_a or leaf_b: a print-in-place hinge's pin is part of body A",
                 });
             }
-            return segment_cylinder(seam, a, params.pin_diameter / 2.0, 0.0, params.length);
+            return segment_cylinder(seam, a, params.pin_diameter / 2.0, 0.0, params.length)
+                .map(BRep::as_made);
         }
         let Some(body) = body else {
             return Err(HingeError::InvalidSpec {
@@ -168,7 +169,7 @@ pub fn seam_hinge_component(
                 });
             }
         }
-        let mut result = body.clone();
+        let mut result = body.clone().as_result();
         for (z0, z1) in layout.owned(component) {
             let mut knuckle = extrude_knuckle(seam, side, a, r, c, z0, z1)?;
             if !integral_pin {
@@ -176,7 +177,7 @@ pub fn seam_hinge_component(
                 knuckle = subtract(&knuckle, &bore, "seam knuckle bore", tolerance)?;
             }
             let shells = result.back_shell_count();
-            result = union(&result, &knuckle, "seam knuckle", tolerance)?;
+            result = union(&result, &knuckle, "seam knuckle", tolerance)?.after(&result);
             if result.back_shell_count() != shells {
                 return Err(construction(
                     "seam knuckle",
@@ -189,7 +190,7 @@ pub fn seam_hinge_component(
             if let Some((lo, hi)) = crate::leaf::integral_pin_span(&layout.segments, params.length)
             {
                 let pin = segment_cylinder(seam, a, params.pin_diameter / 2.0, lo, hi)?;
-                result = union(&result, &pin, "seam integral pin", tolerance)?;
+                result = union(&result, &pin, "seam integral pin", tolerance)?.after(&result);
             }
         }
         Ok(result)

@@ -186,7 +186,7 @@ fn viviani_common_poles_on_the_rim(turn: f64) -> BRep {
         .and_then(|b| b.transform(&Transform3::rotation_z(PI)))
         .and_then(|b| b.transform(&Transform3::translation(5.0, 0.0, -12.0)))
         .expect("rod");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod, None)
+    popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, ball, rod)
         .expect("Viviani's common")
 }
 

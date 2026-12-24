@@ -165,7 +165,7 @@ impl BRep {
                 (self.half_edges[h].edge, h, None)
             }
         };
-        self.edges[edge].half_edge = from_v0;
+        self.edges.at(edge).half_edge = from_v0;
         self.set_edge_curve(edge, Some(curve));
         self.recompute_face_pcurves(face).map_err(core)?;
         if let Some(new) = new_face {
@@ -242,13 +242,13 @@ impl BRep {
             loop_: the_loop,
             pcurve: None,
         });
-        self.half_edges[out].set_mate(back);
-        self.half_edges[out].next = back;
-        self.half_edges[prev].next = out;
-        self.half_edges[h].prev = back;
-        self.edges[edge].half_edge = out;
+        self.half_edges.at(out).set_mate(back);
+        self.half_edges.at(out).next = back;
+        self.half_edges.at(prev).next = out;
+        self.half_edges.at(h).prev = back;
+        self.edges.at(edge).half_edge = out;
         if !self.half_edges.contains_key(self.vertices[far].outgoing) {
-            self.vertices[far].outgoing = back;
+            self.vertices.at(far).outgoing = back;
         }
         self.loops.remove(lone);
         (out, back)
@@ -280,20 +280,20 @@ impl BRep {
             loop_: l0,
             pcurve: None,
         });
-        let d = &mut self.half_edges[out];
+        let d = &mut self.half_edges.at(out);
         d.set_mate(back);
         d.next = back;
         d.prev = back;
-        self.edges[edge].half_edge = out;
+        self.edges.at(edge).half_edge = out;
         for (v, h) in [(a, out), (b, back)] {
             if !self.half_edges.contains_key(self.vertices[v].outgoing) {
-                self.vertices[v].outgoing = h;
+                self.vertices.at(v).outgoing = h;
             }
         }
-        self.loops[l0].half_edge = out;
-        self.loops[l0].vertex = None;
+        self.loops.at(l0).half_edge = out;
+        self.loops.at(l0).vertex = None;
         self.loops.remove(l1);
-        self.faces[face].inner_loops.push(l0);
+        self.faces.at(face).inner_loops.push(l0);
         out
     }
 
@@ -351,16 +351,16 @@ impl BRep {
             }
         }
         for l in moved {
-            self.faces[face].inner_loops.retain(|&x| x != l);
-            self.faces[new].inner_loops.push(l);
-            self.loops[l].face = new;
+            self.faces.at(face).inner_loops.retain(|&x| x != l);
+            self.faces.at(new).inner_loops.push(l);
+            self.loops.at(l).face = new;
         }
         for l in self.face_vertex_loops(face) {
             let Some(p) = self.loops[l].vertex.map(|v| self.vertices[v].position) else {
                 continue;
             };
             if inside(self, &p) {
-                self.loops[l].face = new;
+                self.loops.at(l).face = new;
             }
         }
     }
@@ -424,10 +424,10 @@ impl BRep {
             (d.prev, d.loop_, d.edge)
         };
         let (far, next) = (self.half_edges[back].origin, self.half_edges[back].next);
-        self.half_edges[prev].next = next;
-        self.half_edges[next].prev = prev;
+        self.half_edges.at(prev).next = next;
+        self.half_edges.at(next).prev = prev;
         if self.loops[the_loop].half_edge == out || self.loops[the_loop].half_edge == back {
-            self.loops[the_loop].half_edge = next;
+            self.loops.at(the_loop).half_edge = next;
         }
         let face = self.loops[the_loop].face;
         self.drop_edge(edge, out, back);
@@ -447,10 +447,10 @@ impl BRep {
             self.half_edges[a].edge,
         );
         let face = self.loops[l].face;
-        self.faces[face].inner_loops.retain(|&x| x != l);
+        self.faces.at(face).inner_loops.retain(|&x| x != l);
         self.drop_edge(edge, a, b);
-        self.loops[l].half_edge = Default::default();
-        self.loops[l].vertex = Some(va);
+        self.loops.at(l).half_edge = Default::default();
+        self.loops.at(l).vertex = Some(va);
         self.loops.insert(crate::topology::Loop {
             half_edge: Default::default(),
             face,
@@ -471,7 +471,7 @@ impl BRep {
         // nothing (as kev leaves the last vertex).
         for v in ends {
             if !self.half_edges.contains_key(self.vertices[v].outgoing) {
-                self.vertices[v].outgoing = Default::default();
+                self.vertices.at(v).outgoing = Default::default();
             }
         }
     }

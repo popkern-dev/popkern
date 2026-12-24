@@ -52,7 +52,6 @@ fn shell_hollow_cube_is_winding_honest() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("hollow shell");
     assert_honest(&result.brep, "shell_hollow_cube");
@@ -86,7 +85,6 @@ fn shell_open_box_is_winding_honest() {
         &[removed],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("open-box shell");
     assert_honest(&result.brep, "shell_open_box");

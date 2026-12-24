@@ -30,8 +30,8 @@ fn item6_filleted_cube_has_cylinder_plane_plane_vertex() {
         radius: FilletRadius::Constant(0.1),
     }];
     let opts = FilletOptions::default();
-    let filleted = fillet_edges(&cube, &specs, &opts, None)
-        .expect("single-edge fillet must succeed on a cube");
+    let filleted =
+        fillet_edges(&cube, &specs, &opts).expect("single-edge fillet must succeed on a cube");
 
     // Locate a vertex on the new BRep where at least one
     // incident face is a Cylinder and the rest are Planes.
@@ -98,7 +98,6 @@ fn item6_curved_support_second_fillet_does_not_crash() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        None,
     )
     .expect("first fillet must succeed");
 
@@ -147,7 +146,7 @@ fn item6_curved_support_second_fillet_does_not_crash() {
         radius: FilletRadius::Constant(0.05),
     }];
     let opts = FilletOptions::default();
-    let result = fillet_edges(&first_filleted.brep, &specs, &opts, None);
+    let result = fillet_edges(&first_filleted.brep, &specs, &opts);
     match result {
         Ok(pipeline) => {
             eprintln!(

@@ -26,7 +26,7 @@ fn plate_and_pin() -> (BRep, BRep) {
         .expect("window")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, window, None).expect("window");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, window).expect("window");
     let pin = BRep::cylinder(1.6, 6.0)
         .expect("pin")
         .transform(&Transform3::translation(5.0 - 1.6 + DEPTH, 0.0, -1.0))
@@ -65,7 +65,7 @@ fn a_pin_proud_of_an_enclosed_window_wall_serves_every_operation() {
             [false, false, true, true, false, false],
         ),
     ] {
-        let body = crate::boolean(op, plate.clone(), pin.clone(), None)
+        let body = crate::boolean(op, plate.clone(), pin.clone())
             .unwrap_or_else(|e| panic!("{op:?}: {e}"));
         assert!(
             body.validate_all().is_empty(),
@@ -107,13 +107,12 @@ fn a_ball_crossing_the_rim_of_two_joined_balls_serves_at_every_turn() {
             BoolOperation::Union,
             ball(1.0, Vec3::new(0.0, 0.0, 0.0), 0.0),
             ball(1.0, Vec3::new(1.0, 0.0, 0.0), 0.7),
-            None,
         )
         .expect("joined");
         // Its centre on the shared rim, which it then crosses twice.
         let r = 0.75_f64.sqrt();
         let third = ball(0.5, Vec3::new(0.5, r * a.pcos(), r * a.psin()), 1.9);
-        let joined = crate::boolean(BoolOperation::Union, pair, third, None)
+        let joined = crate::boolean(BoolOperation::Union, pair, third)
             .unwrap_or_else(|e| panic!("turn {k}: {e}"));
         assert!(joined.validate_all().is_empty(), "turn {k}");
         assert_eq!(joined.faces.len(), 3, "turn {k}");

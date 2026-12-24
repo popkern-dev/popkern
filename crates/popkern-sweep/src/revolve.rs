@@ -8,7 +8,7 @@
 
 use popkern_core::geometry::revolution::{revolution_surface, rotate_point};
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 
 use crate::error::SweepError;
@@ -108,9 +108,9 @@ pub fn revolve(
     axis_origin: &Point3,
     axis_direction: &Vec3,
     angle: f64,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         revolve_impl(
             profile,
@@ -118,7 +118,7 @@ pub fn revolve(
             axis_direction,
             angle,
             tolerance,
-            tracking,
+            named_by,
             &mut popkern_core::progress::StageTracker::inert(),
         )
     })
@@ -139,7 +139,7 @@ pub(crate) fn revolve_impl(
     axis_direction: &Vec3,
     angle: f64,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
     tracker: &mut popkern_core::progress::StageTracker<'_, '_>,
 ) -> Result<SweepResult, SweepError> {
     macro_rules! stage_gate {
@@ -281,8 +281,8 @@ pub(crate) fn revolve_impl(
         };
         let mut brep =
             crate::topology::revolution_sector::build_sector_topology(&input, tolerance)?;
-        if let Some(ctx) = tracking {
-            crate::topology::side_faces::assign_sweep_names(&mut brep, ctx);
+        if let Some(operation) = named_by {
+            crate::topology::side_faces::assign_sweep_names(&mut brep, operation);
         }
         brep
     } else if analyzed.is_closed && is_full_revolution {
@@ -295,8 +295,8 @@ pub(crate) fn revolve_impl(
             axis_direction,
             tolerance,
         )?;
-        if let Some(ctx) = tracking {
-            crate::topology::side_faces::assign_sweep_names(&mut brep, ctx);
+        if let Some(operation) = named_by {
+            crate::topology::side_faces::assign_sweep_names(&mut brep, operation);
         }
         // Flags are derived state: the loop winding (or, on a face
         // holding a pole, the pole-side witness) decides them. The
@@ -312,7 +312,7 @@ pub(crate) fn revolve_impl(
             &end_caps,
             use_closed_topology,
             crate::topology::side_faces::SideFaceGeometry::Nurbs,
-            tracking,
+            named_by,
         )?
     };
     tracker.finish_stage("revolve.topology", t0, brep.faces.len());

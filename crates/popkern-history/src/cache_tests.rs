@@ -465,14 +465,14 @@ fn replay_records_success_results() {
     assert!(
         matches!(
             result.feature_results.get(&sketch_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "sketch should succeed"
     );
     assert!(
         matches!(
             result.feature_results.get(&extrude_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "extrude should succeed"
     );

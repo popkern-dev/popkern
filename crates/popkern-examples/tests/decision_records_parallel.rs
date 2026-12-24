@@ -30,7 +30,7 @@ fn run_boolean() -> bool {
         .expect("corpus case");
     let tol = Tolerance::default();
     let (a, b) = (case.build)(tol);
-    popkern_bool::boolean(case.op, a, b, None).is_ok()
+    popkern_bool::boolean(case.op, a, b).is_ok()
 }
 
 /// The boolean's log, recorded on this thread, the boolean run on a

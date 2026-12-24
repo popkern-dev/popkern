@@ -39,8 +39,8 @@ fn fillet_corner_face_triangle_census() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let result = popkern_blend::fillet_edges(&brep, &specs, &FilletOptions::default(), None)
-        .expect("cube fillet");
+    let result =
+        popkern_blend::fillet_edges(&brep, &specs, &FilletOptions::default()).expect("cube fillet");
     // The viz screenshot path loads the body from BRep JSON — run the
     // census on the round-tripped body to cover the same surface.
     let json = serde_json::to_string(&result.brep).expect("serialize");

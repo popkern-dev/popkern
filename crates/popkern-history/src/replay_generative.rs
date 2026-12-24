@@ -3,7 +3,7 @@
 //! recipe's volume fraction replaces it, through `popkern-generative`'s
 //! cache (an unchanged design is not solved again).
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::topology::BRep;
 use popkern_generative::{
     BuildDirection, GenerativeRequest, LoadGroup, SupportGroup, SupportKind, generate_cached,
@@ -78,11 +78,11 @@ fn request(
 }
 
 /// Replaces `brep` (the design space) with its design, every entity
-/// named under `tracking`.
+/// named under `operation`.
 pub(crate) fn execute_generative(
     brep: &mut BRep,
     spec: &GenerativeDesc,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let request = request(spec, brep, table)?;
@@ -94,7 +94,16 @@ pub(crate) fn execute_generative(
         kind => declined(kind, e.to_string()),
     })?;
     let mut body = result.brep;
-    popkern_generative::name_design(brep, &mut body, &result.sources, tracking);
+    // The design's faces are the space's where they lie on one; the rest
+    // of it is its own.
+    body = body.as_made();
+    let faces: Vec<_> = body.faces.keys().collect();
+    for (face, source) in faces.into_iter().zip(&result.sources) {
+        if let Some(source) = source {
+            body.taken_from(face, brep, *source);
+        }
+    }
+    popkern_generative::name_design(brep, &mut body, &result.sources, operation);
     let r = &result.report;
     let mut evidence = FeatureEvidence::empty();
     evidence.warnings = r

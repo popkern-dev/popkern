@@ -28,6 +28,7 @@ pub(super) struct SplitBuild<'a> {
 impl<'a> SplitBuild<'a> {
     /// Create the plan's vertex copies and edges (copy 0 of a node is
     /// its default vertex).
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         plan: Option<&'a SplitPlan>,
         builder: &mut BRepBuilder,
@@ -35,13 +36,16 @@ impl<'a> SplitBuild<'a> {
         node_to_vertex: &HashMap<usize, VertexHandle>,
         carry: &mut super::assemble_far_carry::Carry<'_>,
         carried: &mut crate::serve_region::Carried,
+        origins: &super::assemble_origins::GraphOrigins<'_>,
     ) -> Self {
         let mut edges = Vec::new();
         if let Some(plan) = plan {
             let mut copies: BTreeMap<(usize, usize), VertexHandle> = BTreeMap::new();
             for (&node, &n) in &plan.vertex_copies {
                 for k in 1..n {
-                    copies.insert((node, k), builder.add_vertex(graph.nodes[node].position));
+                    let copy = builder.add_vertex(graph.nodes[node].position);
+                    origins.vertex(builder, node, copy);
+                    copies.insert((node, k), copy);
                 }
             }
             let vertex = |(node, k): (usize, usize)| match k {
@@ -56,6 +60,8 @@ impl<'a> SplitBuild<'a> {
                 };
                 let (edge_h, fwd, twin) = builder.add_edge(vs, ve);
                 carry.edge(&graph.half_edges[e.curve_half_edge].source, edge_h, carried);
+                let key = e.curve_half_edge;
+                origins.edge(builder, &[key.min(graph.half_edges[key].twin)], edge_h);
                 super::assemble_edge_geometry::attach_edge_curve(
                     builder,
                     graph,

@@ -165,15 +165,11 @@ fn build(
 }
 
 fn union(a: &BRep, b: &BRep, stage: &str, _tolerance: Tolerance) -> Result<BRep, FastenerError> {
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Union,
-        a.clone(),
-        b.clone(),
-        None,
-    )
-    .map_err(|e| FastenerError::Construction {
-        stage: stage.to_string(),
-        detail: format!("tap tool union failed: {e}"),
+    popkern_bool::boolean(popkern_bool::BoolOperation::Union, a.clone(), b.clone()).map_err(|e| {
+        FastenerError::Construction {
+            stage: stage.to_string(),
+            detail: format!("tap tool union failed: {e}"),
+        }
     })
 }
 

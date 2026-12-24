@@ -38,7 +38,7 @@ fn encroaching_subtraction() -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let part = fillet_edges(&cyl, &rim, &FilletOptions::default(), None)
+    let part = fillet_edges(&cyl, &rim, &FilletOptions::default())
         .unwrap()
         .brep;
     let cutter = BRep::unit_cube()
@@ -49,7 +49,7 @@ fn encroaching_subtraction() -> BRep {
             -0.9, -0.9, 0.6,
         ))
         .unwrap();
-    popkern_bool::subtraction(part, cutter, None).unwrap()
+    popkern_bool::subtraction(part, cutter).unwrap()
 }
 
 fn mesh(brep: &BRep, reuse: bool) -> (TriMesh, Vec<ProgressEvent>) {

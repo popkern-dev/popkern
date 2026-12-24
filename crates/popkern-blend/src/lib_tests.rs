@@ -23,7 +23,7 @@ fn variable_radius_fillet_computes_geometry() {
             end: 0.12,
         },
     }];
-    let result = fillet_edges(&brep, &specs, &fopts(), None);
+    let result = fillet_edges(&brep, &specs, &fopts());
     assert!(result.is_ok(), "variable fillet failed: {:?}", result.err());
     assert!(result.unwrap().brep.faces.len() > brep.faces.len());
 }
@@ -36,19 +36,19 @@ fn by_points_fillet_exercises_code_paths() {
         edge,
         radius: FilletRadius::ByPoints(vec![(0.0, 0.1), (1.0, 0.1)]),
     }];
-    let _ = fillet_edges(&brep, &s1, &fopts(), None);
+    let _ = fillet_edges(&brep, &s1, &fopts());
     // Single-point ByPoints.
     let s2 = vec![FilletSpec {
         edge,
         radius: FilletRadius::ByPoints(vec![(0.5, 0.1)]),
     }];
-    let _ = fillet_edges(&brep, &s2, &fopts(), None);
+    let _ = fillet_edges(&brep, &s2, &fopts());
     // Empty ByPoints should fail.
     let s3 = vec![FilletSpec {
         edge,
         radius: FilletRadius::ByPoints(vec![]),
     }];
-    assert!(fillet_edges(&brep, &s3, &fopts(), None).is_err());
+    assert!(fillet_edges(&brep, &s3, &fopts()).is_err());
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn chamfer_two_distance_via_api() {
             dist_2: 0.2,
         },
     }];
-    let r = chamfer_edges(&brep, &specs, &copts(), None);
+    let r = chamfer_edges(&brep, &specs, &copts());
     assert!(r.is_ok(), "two-distance chamfer failed: {:?}", r.err());
 }
 
@@ -79,15 +79,15 @@ fn chamfer_distance_angle_via_api() {
             angle: std::f64::consts::FRAC_PI_4,
         },
     }];
-    let r = chamfer_edges(&brep, &specs, &copts(), None);
+    let r = chamfer_edges(&brep, &specs, &copts());
     assert!(r.is_ok(), "dist-angle chamfer failed: {:?}", r.err());
 }
 
 #[test]
 fn empty_specs_returns_error() {
     let brep = BRep::unit_cube().unwrap();
-    assert!(fillet_edges(&brep, &[], &fopts(), None).is_err());
-    assert!(chamfer_edges(&brep, &[], &copts(), None).is_err());
+    assert!(fillet_edges(&brep, &[], &fopts()).is_err());
+    assert!(chamfer_edges(&brep, &[], &copts()).is_err());
 }
 
 #[test]
@@ -98,7 +98,7 @@ fn fillet_edges_rejects_nan_radius_before_touching_geometry() {
         edge,
         radius: FilletRadius::Constant(f64::NAN),
     }];
-    let err = fillet_edges(&brep, &specs, &fopts(), None).unwrap_err();
+    let err = fillet_edges(&brep, &specs, &fopts()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
     // Input BRep must be untouched — this is part of the
     // §10.1 contract.
@@ -114,7 +114,7 @@ fn fillet_edges_rejects_negative_radius_before_touching_geometry() {
         edge,
         radius: FilletRadius::Constant(-0.1),
     }];
-    let err = fillet_edges(&brep, &specs, &fopts(), None).unwrap_err();
+    let err = fillet_edges(&brep, &specs, &fopts()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
 
@@ -139,7 +139,7 @@ fn fillet_edges_returns_radius_too_large_with_populated_max_radius() {
     // and the operation proceeds as before (either succeeds or
     // fails downstream). The test for actual max_radius
     // population is in the curved_faces integration test file.
-    let _ = fillet_edges(&brep, &specs, &fopts(), None);
+    let _ = fillet_edges(&brep, &specs, &fopts());
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn chamfer_edges_rejects_zero_distance_before_touching_geometry() {
         edge,
         kind: ChamferKind::Equal(0.0),
     }];
-    let err = chamfer_edges(&brep, &specs, &copts(), None).unwrap_err();
+    let err = chamfer_edges(&brep, &specs, &copts()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
 
@@ -165,7 +165,7 @@ fn chamfer_edges_rejects_out_of_range_angle_before_touching_geometry() {
             angle: 10.0, // > π
         },
     }];
-    let err = chamfer_edges(&brep, &specs, &copts(), None).unwrap_err();
+    let err = chamfer_edges(&brep, &specs, &copts()).unwrap_err();
     assert!(matches!(err, BlendError::InvalidParameter { .. }));
 }
 
@@ -176,7 +176,7 @@ fn fillet_edges_with_quality_returns_populated_metrics() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let (result, quality) = fillet_edges_with_quality(&brep, &specs, &fopts(), None).unwrap();
+    let (result, quality) = fillet_edges_with_quality(&brep, &specs, &fopts()).unwrap();
     // The blend ran — at least one new face exists.
     assert!(result.brep.faces.len() > brep.faces.len());
     // Quality metrics populated.
@@ -197,7 +197,7 @@ fn fillet_edges_with_quality_reports_g1_for_default_options() {
         radius: FilletRadius::Constant(0.1),
     }];
     let (_r, quality) =
-        fillet_edges_with_quality(&brep, &specs, &FilletOptions::default(), None).unwrap();
+        fillet_edges_with_quality(&brep, &specs, &FilletOptions::default()).unwrap();
     assert_eq!(quality.achieved_continuity, crate::ContinuityLevel::G1);
 }
 
@@ -215,7 +215,7 @@ fn fillet_edges_with_quality_reports_g2_when_requested() {
         continuity: crate::ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let (_r, quality) = fillet_edges_with_quality(&brep, &specs, &opts, None).unwrap();
+    let (_r, quality) = fillet_edges_with_quality(&brep, &specs, &opts).unwrap();
     assert_eq!(quality.achieved_continuity, crate::ContinuityLevel::G2);
 }
 
@@ -227,7 +227,7 @@ fn fillet_edges_with_quality_propagates_validation_error() {
         radius: FilletRadius::Constant(f64::NAN),
     }];
     assert!(matches!(
-        fillet_edges_with_quality(&brep, &specs, &fopts(), None),
+        fillet_edges_with_quality(&brep, &specs, &fopts()),
         Err(BlendError::InvalidParameter { .. })
     ));
 }
@@ -249,7 +249,7 @@ fn full_cube_fillet_populates_corner_patches() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     // A cube has 8 corners; the full-edge batch fillet produces a
     // corner patch at each.
     assert_eq!(
@@ -308,7 +308,6 @@ fn mixed_radius_cube_corner_accepts_exact_boundary_cap() {
             serving_self_intersection_retry: false,
             ..FilletOptions::default()
         },
-        None,
     )
     .unwrap();
     let route = result
@@ -340,7 +339,7 @@ fn single_edge_fillet_produces_no_corner_patches() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     assert!(
         result.corner_patches.is_empty(),
         "single-edge fillet should not produce corner patches, got {}",
@@ -355,7 +354,7 @@ fn g1_fillet_emits_no_continuity_downgraded_warning() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r = fillet_edges(&brep, &specs, &FilletOptions::default(), None).unwrap();
+    let r = fillet_edges(&brep, &specs, &FilletOptions::default()).unwrap();
     let count = r
         .edge_warnings
         .iter()
@@ -379,7 +378,7 @@ fn g2_cube_edge_fires_no_downgrade_warning() {
         continuity: crate::ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r = fillet_edges(&brep, &specs, &opts).unwrap();
     let count = r
         .edge_warnings
         .iter()
@@ -398,7 +397,7 @@ fn fillet_cancellable_pre_signaled_returns_cancelled_without_mutation() {
     }];
     let token = CancellationToken::new();
     token.cancel();
-    let err = fillet_edges_cancellable(&brep, &specs, &fopts(), None, &token).unwrap_err();
+    let err = fillet_edges_cancellable(&brep, &specs, &fopts(), &token).unwrap_err();
     assert!(matches!(err, BlendError::Cancelled));
     // Input unchanged.
     assert_eq!(brep.faces.len(), pre_face_count);
@@ -414,7 +413,7 @@ fn fillet_cancellable_without_cancel_signal_succeeds() {
         radius: FilletRadius::Constant(0.1),
     }];
     let token = CancellationToken::new();
-    let result = fillet_edges_cancellable(&brep, &specs, &fopts(), None, &token);
+    let result = fillet_edges_cancellable(&brep, &specs, &fopts(), &token);
     assert!(result.is_ok());
 }
 
@@ -426,7 +425,7 @@ fn fillet_with_progress_emits_events_for_every_phase() {
         radius: FilletRadius::Constant(0.1),
     }];
     let mut reporter = CaptureReporter::default();
-    fillet_edges_with_progress(&brep, &specs, &fopts(), None, &mut reporter).unwrap();
+    fillet_edges_with_progress(&brep, &specs, &fopts(), &mut reporter).unwrap();
     // One event per phase.
     assert_eq!(reporter.events.len(), FilletPhase::total());
     // Phases in canonical order.
@@ -458,8 +457,8 @@ fn fillet_with_null_reporter_produces_same_result_as_plain_call() {
         radius: FilletRadius::Constant(0.1),
     }];
     let mut null = NullReporter;
-    let a = fillet_edges(&brep, &specs, &fopts(), None).unwrap();
-    let b = fillet_edges_with_progress(&brep, &specs, &fopts(), None, &mut null).unwrap();
+    let a = fillet_edges(&brep, &specs, &fopts()).unwrap();
+    let b = fillet_edges_with_progress(&brep, &specs, &fopts(), &mut null).unwrap();
     assert_eq!(a.brep.faces.len(), b.brep.faces.len());
 }
 
@@ -467,7 +466,7 @@ fn fillet_with_null_reporter_produces_same_result_as_plain_call() {
 fn fillet_result_has_pcurves() {
     let brep = BRep::unit_cube().unwrap();
     let edge = brep.edges.keys().next().unwrap();
-    let result = fillet_edge(&brep, edge, 0.1, None).unwrap();
+    let result = fillet_edge(&brep, edge, 0.1).unwrap();
 
     let total = result.brep.half_edges.len();
     let with_pcurves = result

@@ -38,7 +38,7 @@ fn classify(body: &BRep, p: Point3) -> PointClassification {
 fn assert_corner_notch(place: Transform3, scale: f64) {
     let a = block((0.0, 0.0, 0.0), 2.0 * scale, &place);
     let b = block((scale, 0.0, 0.0), scale, &place);
-    let r = boolean(BoolOperation::Subtraction, a, b, None).expect("notch serves");
+    let r = boolean(BoolOperation::Subtraction, a, b).expect("notch serves");
     r.validate().expect("valid");
     assert_eq!(
         r.back_shell_count(),
@@ -86,16 +86,16 @@ fn containment_still_decides_union_intersection_and_swallowed_subtraction() {
     let id = Transform3::identity();
     let a = || block((0.0, 0.0, 0.0), 2.0, &id);
     let b = || block((1.0, 0.0, 0.0), 1.0, &id);
-    let u = boolean(BoolOperation::Union, a(), b(), None).expect("union");
+    let u = boolean(BoolOperation::Union, a(), b()).expect("union");
     assert_eq!(
         (u.vertices.len(), u.faces.len(), u.back_shell_count()),
         (8, 6, 1)
     );
-    let i = boolean(BoolOperation::Intersection, a(), b(), None).expect("intersection");
+    let i = boolean(BoolOperation::Intersection, a(), b()).expect("intersection");
     assert_eq!(
         (i.vertices.len(), i.faces.len(), i.back_shell_count()),
         (8, 6, 1)
     );
-    let s = boolean(BoolOperation::Subtraction, b(), a(), None).expect("swallowed");
+    let s = boolean(BoolOperation::Subtraction, b(), a()).expect("swallowed");
     assert_eq!(s.faces.len(), 0, "B − A is empty when B ⊂ A");
 }

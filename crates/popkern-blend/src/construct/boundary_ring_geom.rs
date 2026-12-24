@@ -350,8 +350,8 @@ pub(super) fn normalize_alternating_ring(
     let start = (0..hes.len())
         .find(|&s| pairs_matched(s))
         .ok_or_else(|| "no loop start pairs every {arc_k, bridge_k} set".to_string())?;
-    if let Some(loop_data) = brep.loops.get_mut(outer) {
-        loop_data.half_edge = hes[start];
+    if brep.loops.contains_key(outer) {
+        brep.set_loop_start(outer, hes[start]);
     }
     Ok(())
 }

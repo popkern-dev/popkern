@@ -409,7 +409,8 @@ pub(crate) fn clearance_hole_cut(
         let r_in = r_hole - eps;
         let profile = entry_ring_profile(r_in, r_head, eps, &entry, stage)?;
         let ring = revolved_tool(&profile, "countersink", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
+        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?
+            .after(&result);
     } else if let Some(extra) = options.counterbore {
         let dims = spec.iso_socket_head();
         let r_cb = dims.diameter / 2.0 + extra;
@@ -420,13 +421,15 @@ pub(crate) fn clearance_hole_cut(
             "counterbore",
             tolerance,
         )?;
-        result = subtract_placed(&result, &cb, &placement, (stage, tolerance), &mut tools)?;
+        result = subtract_placed(&result, &cb, &placement, (stage, tolerance), &mut tools)?
+            .after(&result);
     } else if options.entry_chamfer {
         let c = 0.1 * spec.major_diameter();
         let eps = 0.25 * spec.pitch();
         let profile = entry_ring_profile(r_hole - eps, r_hole + c, eps, &entry, stage)?;
         let ring = revolved_tool(&profile, "hole entry chamfer", tolerance)?;
-        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?;
+        result = subtract_placed(&result, &ring, &placement, (stage, tolerance), &mut tools)?
+            .after(&result);
     }
     Ok((result, tools))
 }
@@ -486,7 +489,7 @@ pub fn external_thread(
 
 #[path = "holes_named.rs"]
 mod holes_named;
-pub use holes_named::{clearance_hole_tracked, tapped_hole_tracked};
+pub use holes_named::{clearance_hole_by_matching, tapped_hole_by_matching};
 
 #[cfg(test)]
 #[path = "seated_tap_tests.rs"]

@@ -180,8 +180,7 @@ fn build_apex(valence: usize, radii: &[f64]) -> Result<(BRep, CornerReport), Str
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    let result =
-        fillet_edges(&pyramid, &specs, &opts, None).map_err(|e| format!("fillet: {e:?}"))?;
+    let result = fillet_edges(&pyramid, &specs, &opts).map_err(|e| format!("fillet: {e:?}"))?;
 
     let mut methods: Vec<String> = Vec::new();
     let mut achieved: Vec<String> = Vec::new();

@@ -18,7 +18,7 @@ fn tube_and_d() -> (BRep, BRep) {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("placed");
-    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore, None).expect("tube");
+    let tube = crate::boolean(BoolOperation::Subtraction, outer, bore).expect("tube");
     let disc = BRep::cylinder(1.0, 1.0)
         .expect("disc")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
@@ -31,7 +31,7 @@ fn tube_and_d() -> (BRep, BRep) {
     ];
     let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("slab");
     slab.reverse_body_orientation();
-    let d = crate::boolean(BoolOperation::Intersection, disc, slab, None).expect("D");
+    let d = crate::boolean(BoolOperation::Intersection, disc, slab).expect("D");
     (tube, d)
 }
 
@@ -113,7 +113,7 @@ fn a_tool_hole_rerouted_round_a_flush_block_stays_a_hole() {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, None).expect("ring");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore).expect("ring");
     let foot = [
         Point3::new(4.0, -0.5, 0.0),
         Point3::new(4.8, -0.5, 0.0),

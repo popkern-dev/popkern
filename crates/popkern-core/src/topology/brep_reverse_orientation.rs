@@ -84,7 +84,7 @@ impl BRep {
 
         // 2. Re-anchor vertex outgoing pointers.
         for (vh, outgoing) in new_outgoing {
-            self.vertices[vh].outgoing = outgoing;
+            self.vertices.at(vh).outgoing = outgoing;
         }
 
         // 2b. Reverse every stored pcurve so its parameterization
@@ -108,7 +108,7 @@ impl BRep {
 
         // 3. Flip every stored orientation flag in step with the
         //    winding so honesty is preserved.
-        for (_, face) in &mut self.faces {
+        for (_, face) in self.faces.iter_mut() {
             if let Some(sof) = &mut face.surface {
                 sof.orientation = !sof.orientation;
             }
@@ -137,7 +137,7 @@ impl BRep {
             .collect();
         for (eh, mate) in canonical_swaps {
             match mate {
-                Some(twin) => self.edges[eh].half_edge = twin,
+                Some(twin) => self.edges.at(eh).half_edge = twin,
                 None => {
                     if let Some(curve) = self.edge_mut(eh).and_then(|e| e.curve.as_mut()) {
                         std::mem::swap(&mut curve.t_start, &mut curve.t_end);

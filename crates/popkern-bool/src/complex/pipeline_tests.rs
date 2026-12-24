@@ -30,7 +30,7 @@ fn plate_and_pin() -> (BRep, BRep) {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("placed bore");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore, None).expect("bored plate");
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, bore).expect("bored plate");
     let pin = BRep::cylinder(9.998, 30.0)
         .expect("pin")
         .transform(&Transform3::translation(0.0, 0.0, -10.0))
@@ -149,7 +149,7 @@ fn pin_proud_of_notch(depth: f64, pin_z: (f64, f64), place: &Transform3) -> (BRe
         .expect("seam at the lens")
         .transform(&Transform3::translation(10.0, 0.0, -1.0))
         .expect("through");
-    let plate = crate::boolean(BoolOperation::Subtraction, plate, notch, None)
+    let plate = crate::boolean(BoolOperation::Subtraction, plate, notch)
         .expect("notched plate")
         .transform(place)
         .expect("placed plate");
@@ -254,7 +254,6 @@ fn a_flush_block_across_a_slot_mouth_intersects_to_nothing() {
         BoolOperation::Subtraction,
         block((-2.0, 0.0, 0.0), (0.0, 1.0, 4.0)),
         block((-1.0, -0.5, 1.0), (0.5, 1.5, 3.0)),
-        None,
     )
     .expect("slotted block");
     let flush = block((0.0, -0.5, -0.5), (1.0, 1.5, 4.5));
@@ -296,8 +295,7 @@ fn socket_head_and_block(top: bool) -> (BRep, BRep) {
         })
         .collect();
     let socket = BRep::prism(&hex, Vec3::new(0.0, 0.0, 1.0), 5.4).expect("socket");
-    let head =
-        crate::boolean(BoolOperation::Subtraction, head, socket, None).expect("socketed head");
+    let head = crate::boolean(BoolOperation::Subtraction, head, socket).expect("socketed head");
     let block_z0 = if top { cap - 1.0 } else { cap - 2.0 };
     let block = BRep::prism(
         &[
@@ -379,7 +377,7 @@ fn each_solid_of_a_two_solid_operand_keeps_its_face_orientation() {
     // faced outward), the disc outward.
     let mut far = block((100.0, 0.0, 0.0), (104.0, 4.0, 4.0));
     far.reverse_body_orientation();
-    let two = crate::boolean(BoolOperation::Union, disc, far, None).expect("two solids");
+    let two = crate::boolean(BoolOperation::Union, disc, far).expect("two solids");
     assert_eq!(two.solid_regions().len(), 2);
     let senses: std::collections::BTreeSet<_> = two
         .faces

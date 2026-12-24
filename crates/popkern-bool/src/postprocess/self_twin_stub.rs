@@ -99,12 +99,10 @@ pub(crate) fn remove_self_twin_stubs_in(
             continue;
         }
         // Splice out of the loop.
-        brep.half_edges[prev].next = next;
-        brep.half_edges[next].prev = prev;
-        if brep.loops.get(loop_h).map(|l| l.half_edge) == Some(h)
-            && let Some(l) = brep.loops.get_mut(loop_h)
-        {
-            l.half_edge = next;
+        brep.set_fin_next(prev, next);
+        brep.set_fin_prev(next, prev);
+        if brep.loops.get(loop_h).map(|l| l.half_edge) == Some(h) {
+            brep.set_loop_start(loop_h, next);
         }
         brep.remove_half_edge_reanchored(h);
         // The edge record is now unreferenced (the stub was its only
@@ -114,7 +112,7 @@ pub(crate) fn remove_self_twin_stubs_in(
             .iter()
             .any(|(_, other)| other.edge == edge_h);
         if !still_used {
-            brep.edges.remove(edge_h);
+            brep.take_edge(edge_h);
         }
         report.removed += 1;
     }

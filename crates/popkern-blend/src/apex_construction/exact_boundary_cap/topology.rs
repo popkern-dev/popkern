@@ -151,7 +151,7 @@ fn materialize_validated_sector_topology(
         ));
     }
 
-    let apex_vertex = brep.vertices.insert(Vertex {
+    let apex_vertex = brep.add_vertex(Vertex {
         position: spokes.apex,
         outgoing: HalfEdgeHandle::default(),
         name: None,
@@ -163,7 +163,7 @@ fn materialize_validated_sector_topology(
         let vertex = vertex_for_spoke_anchor(brep, sectors, index, sector)?;
         let (edge, anchor_to_apex, apex_to_anchor) =
             insert_unwired_edge_pair(brep, vertex, apex_vertex);
-        brep.edges[edge].role = TopologyRole::Production;
+        brep.set_edge_role(edge, TopologyRole::Production);
         // Semantic line storage (PK-092): a spoke whose IMAGE is
         // straight is stored as an analytic Line at construction
         // time. Nothing has consumed this edge yet — every pcurve,

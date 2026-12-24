@@ -97,18 +97,9 @@ fn sphere_and_torus_face_boxes_contain_their_faces() {
         .expect("slab");
     let mut tighter = 0;
     for (what, body) in [
-        (
-            "sphere minus slab",
-            crate::subtraction_ref(&sphere, &slab, None),
-        ),
-        (
-            "sphere and slab",
-            crate::intersection_ref(&sphere, &slab, None),
-        ),
-        (
-            "torus minus slab",
-            crate::subtraction_ref(&torus, &slab, None),
-        ),
+        ("sphere minus slab", crate::subtraction_ref(&sphere, &slab)),
+        ("sphere and slab", crate::intersection_ref(&sphere, &slab)),
+        ("torus minus slab", crate::subtraction_ref(&torus, &slab)),
     ] {
         let body = body.unwrap_or_else(|e| panic!("{what}: {e}"));
         tighter += check(&body, what);

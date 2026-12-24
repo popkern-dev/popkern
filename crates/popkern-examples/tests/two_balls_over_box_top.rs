@@ -68,9 +68,8 @@ fn both_paths([cube, a, b]: &[BRep; 3], policy: NonManifoldPolicy) -> [Result<BR
     let options = BoolOptions {
         non_manifold: policy,
     };
-    let union = |x: BRep, y: &BRep| {
-        boolean_with_options(BoolOperation::Union, x, y.clone(), None, &options)
-    };
+    let union =
+        |x: BRep, y: &BRep| boolean_with_options(BoolOperation::Union, x, y.clone(), &options);
     [
         union(cube.clone(), a).and_then(|x| union(x, b)),
         nary_boolean(&[cube, a, b], &SetExpr::Any, &options),
@@ -232,8 +231,8 @@ fn the_unions_serve_from_just_past_the_tolerance() {
         for gap in gaps {
             let [cube, a, b] = scene(gap, own, turn);
             let what = format!("gap {gap:e} own {own} turn {turn}");
-            let two = popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone(), None)
-                .and_then(|x| popkern_bool::boolean(BoolOperation::Union, x, b.clone(), None))
+            let two = popkern_bool::boolean(BoolOperation::Union, cube.clone(), a.clone())
+                .and_then(|x| popkern_bool::boolean(BoolOperation::Union, x, b.clone()))
                 .unwrap_or_else(|e| panic!("{what}: two-body union declined: {e}"));
             let all = nary_boolean(&[&cube, &a, &b], &SetExpr::Any, &BoolOptions::default())
                 .unwrap_or_else(|e| panic!("{what}: N-ary union declined: {e}"));

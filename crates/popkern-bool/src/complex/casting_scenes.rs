@@ -101,7 +101,7 @@ impl Casting {
             },
             self.web_z.1 - self.web_z.0,
         );
-        let a = crate::boolean(BoolOperation::Union, ring, web, None).expect("ring and web");
+        let a = crate::boolean(BoolOperation::Union, ring, web).expect("ring and web");
         let (by, bz, br) = self.boss;
         let boss = cylinder(
             br,

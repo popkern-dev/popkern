@@ -219,7 +219,7 @@ pub struct FilletOptions {
     ///     continuity: ContinuityLevel::G2,
     ///     ..FilletOptions::default()
     /// };
-    /// let result = fillet_edges(&brep, &specs, &opts, None);
+    /// let result = fillet_edges(&brep, &specs, &opts);
     /// ```
     pub continuity: ContinuityLevel,
     /// **§13.4 soft-supports mode** for low-precision input

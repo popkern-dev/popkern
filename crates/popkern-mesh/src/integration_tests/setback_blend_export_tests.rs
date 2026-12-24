@@ -52,7 +52,7 @@ fn run_setback_closure_gate(continuity: popkern_blend::ContinuityLevel) {
         continuity,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("blend must validate");
 

@@ -316,7 +316,7 @@ impl Assembly {
                 };
                 // The overlap is built at the kernel's resolution; the
                 // contact band decides contact below (volume, distance).
-                let status = match popkern_bool::intersection_ref(world_a, world_b, None) {
+                let status = match popkern_bool::intersection_ref(world_a, world_b) {
                     // No overlap volume: the bodies are apart or in
                     // contact — the distance branch below measures which
                     // (a 0.02 mm fit reported "touching at 0" while its

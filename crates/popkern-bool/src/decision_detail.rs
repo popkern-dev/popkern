@@ -91,6 +91,7 @@ impl DecisionDetail for BoolDecision {
             Self::ComplexShadow(_) => "ComplexShadowEvent",
             Self::ResolutionShadow(_) => "ResolutionShadow",
             Self::ShortcutOracle { .. } => "ShortcutOracle",
+            Self::HistoryDisagreement(_) => "HistoryDisagreement",
             Self::SubsumedPass { .. } => "SubsumedPass",
             Self::ContactDiscovery { .. } => "ContactDiscovery",
         }
@@ -160,6 +161,7 @@ impl DecisionDetail for BoolDecision {
             | Self::ComplexShadow(_)
             | Self::ResolutionShadow(_)
             | Self::ShortcutOracle { .. }
+            | Self::HistoryDisagreement(_)
             | Self::SubsumedPass { .. }
             | Self::ContactDiscovery { .. } => Observed,
         }
@@ -267,6 +269,7 @@ impl DecisionDetail for BoolDecision {
                 operation,
                 verdict,
             } => format!("ShortcutOracle {shortcut} {operation:?} {verdict}"),
+            Self::HistoryDisagreement(d) => format!("HistoryDisagreement {d}"),
             Self::SubsumedPass { pass, count, moved } => {
                 format!("SubsumedPass {pass} {count} {moved:.3e}")
             }

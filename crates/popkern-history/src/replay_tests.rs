@@ -73,7 +73,7 @@ fn sketch_replay_produces_faces() {
     // The sketch should succeed.
     for outcome in result.feature_results.values() {
         assert!(
-            matches!(outcome, FeatureResult::Success { .. }),
+            matches!(outcome, FeatureResult::Success),
             "sketch should succeed, got: {outcome:?}"
         );
     }
@@ -135,7 +135,7 @@ fn sketch_and_extrude_replay_produces_box() {
     let successes = result
         .feature_results
         .values()
-        .filter(|r| matches!(r, FeatureResult::Success { .. }))
+        .filter(|r| matches!(r, FeatureResult::Success))
         .count();
     assert_eq!(successes, 2, "both features should succeed");
 
@@ -193,7 +193,7 @@ fn suppressed_feature_is_skipped() {
     assert!(
         matches!(
             result.feature_results.get(&sketch_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "sketch should succeed"
     );

@@ -92,7 +92,7 @@ pub fn face_level_boolean(
         // them, but validates the result). If not, the bodies don't interact
         // at the specified pairs.
         let body = if curves_found > 0 {
-            crate::boolean_ref(op, a, b, None).ok()
+            crate::boolean_ref(op, a, b).ok()
         } else {
             None
         };

@@ -33,7 +33,7 @@ fn g1_kp20_commit_produces_valid_blend() {
         continuity: popkern_blend::ContinuityLevel::G1,
         ..Default::default()
     };
-    let result = popkern_blend::fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
+    let result = popkern_blend::fillet_edges(&pyramid, &specs, &options).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("G1/KP20 blend must validate");
     let mut kinds = std::collections::BTreeMap::new();

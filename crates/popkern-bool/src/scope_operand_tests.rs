@@ -36,7 +36,7 @@ fn slotted() -> BRep {
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
         let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot");
-        body = crate::boolean(BoolOperation::Subtraction, body, slot, None).expect("slot");
+        body = crate::boolean(BoolOperation::Subtraction, body, slot).expect("slot");
     }
     body
 }
@@ -147,7 +147,7 @@ fn the_tools_premises_hold_and_a_blind_tool_scope_is_refused() {
     // disc's top face far, which the boss changes.
     let blind = active_scope(&body, &hits.aabbs_b, &hits.aabbs_a, -3.0);
     for op in [BoolOperation::Union, BoolOperation::Subtraction] {
-        let result = crate::boolean(op, boss.clone(), body.clone(), None).expect("boolean");
+        let result = crate::boolean(op, boss.clone(), body.clone()).expect("boolean");
         assert_eq!(
             scope_violation(op, Operand::B, &body, &hits, &scope, &result),
             None,
@@ -171,8 +171,7 @@ fn a_two_solid_body_cut_at_one_solid_keeps_the_other_whole() {
     let tol = Tolerance::default();
     let body = slotted();
     let far_block = prism(Point3::new(100.0, 0.0, 0.0), Point3::new(104.0, 4.0, 4.0));
-    let two =
-        crate::boolean(BoolOperation::Union, body.clone(), far_block, None).expect("two solids");
+    let two = crate::boolean(BoolOperation::Union, body.clone(), far_block).expect("two solids");
     assert_eq!((two.solid_regions().len(), two.back_shell_count()), (2, 2));
     let pocket = prism(Point3::new(101.0, 1.0, -1.0), Point3::new(103.0, 3.0, 5.0));
     let (scopes, _, result) =

@@ -94,7 +94,6 @@ pub fn run_templates(seed: u64, random: usize) -> (Vec<(String, String)>, usize,
                     case.op,
                     a,
                     b,
-                    None,
                     &BoolOptions {
                         non_manifold: policy,
                     },

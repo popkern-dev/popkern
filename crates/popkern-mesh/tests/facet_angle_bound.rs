@@ -56,7 +56,6 @@ fn rounded_bar(radius: FilletRadius) -> BRep {
         &bar,
         &[FilletSpec { edge, radius }],
         &FilletOptions::default(),
-        None,
     )
     .expect("round serves")
     .brep

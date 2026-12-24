@@ -276,12 +276,7 @@ fn plane_cut(brep: &popkern_core::topology::BRep) -> String {
         Ok(t) => t,
         Err(e) => return format!("tool: {e}"),
     };
-    match popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        brep.clone(),
-        tool,
-        None,
-    ) {
+    match popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, brep.clone(), tool) {
         Ok(r) if r.faces.is_empty() => "empty result".into(),
         Ok(r) => match r.validate() {
             Ok(()) => "ok".into(),

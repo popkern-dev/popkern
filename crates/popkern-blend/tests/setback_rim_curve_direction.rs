@@ -32,7 +32,7 @@ fn served_g2_cube() -> BRep {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, None)
+    fillet_edges(&cube, &specs, &options)
         .expect("12-edge G2 cube fillet serves")
         .brep
 }

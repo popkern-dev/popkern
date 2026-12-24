@@ -42,14 +42,14 @@ fn every_edge_and_vertex_after_a_fillet_is_named() {
 }
 
 #[test]
-fn shortened_edges_keep_their_ancestor_and_new_edges_are_lateral() {
+fn shortened_edges_keep_their_ancestor_and_new_edges_are_where_faces_meet() {
     let mut m = Model::new().unit(popkern_history::unit::Unit::Meters);
     let body = box_body(&mut m, 0.75);
     body.fillet(&mut m, edges().straight().direction(Dir::Z), 0.1)
         .expect("fillet");
     let brep = m.to_brep().expect("brep");
     let mut modified = 0;
-    let mut lateral = 0;
+    let mut where_faces_meet = 0;
     for edge in brep.edges.values() {
         let name = edge
             .name
@@ -64,7 +64,10 @@ fn shortened_edges_keep_their_ancestor_and_new_edges_are_lateral() {
                 );
                 modified += 1;
             }
-            RoleCategory::Lateral => lateral += 1,
+            RoleCategory::Intersection => {
+                assert_eq!(name.ancestors.len(), 2, "named by its two faces");
+                where_faces_meet += 1;
+            }
             other => panic!("unexpected edge role {other:?}"),
         }
     }
@@ -72,7 +75,7 @@ fn shortened_edges_keep_their_ancestor_and_new_edges_are_lateral() {
     // the four vertical edges were replaced by strips (2 rails each =
     // 8 rails) plus 8 rim arcs.
     assert_eq!(modified, 8, "shortened box edges stay Modified");
-    assert_eq!(lateral, 16, "strip rails and rims are Lateral");
+    assert_eq!(where_faces_meet, 16, "strip rails and rims");
 }
 
 #[test]
@@ -100,7 +103,7 @@ fn a_query_after_a_fillet_resolves_and_spells_its_names() {
     assert!(
         rims.names
             .iter()
-            .all(|n| n.role.category == RoleCategory::Lateral)
+            .all(|n| n.role.category == RoleCategory::Intersection)
     );
     // The recorded document replays to the same named body.
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("blend_output_names");

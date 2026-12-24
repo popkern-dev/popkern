@@ -44,24 +44,24 @@ impl BRep {
         let the_loop = he_data.loop_;
 
         let replacement_loop_half_edge = if he_next == twin_handle {
-            self.half_edges[he_prev].next = twin_next;
-            self.half_edges[twin_next].prev = he_prev;
+            self.half_edges.at(he_prev).next = twin_next;
+            self.half_edges.at(twin_next).prev = he_prev;
             twin_next
         } else if twin_next == half_edge {
-            self.half_edges[twin_prev].next = he_next;
-            self.half_edges[he_next].prev = twin_prev;
+            self.half_edges.at(twin_prev).next = he_next;
+            self.half_edges.at(he_next).prev = twin_prev;
             he_next
         } else {
-            self.half_edges[he_prev].next = he_next;
-            self.half_edges[he_next].prev = he_prev;
-            self.half_edges[twin_prev].next = twin_next;
-            self.half_edges[twin_next].prev = twin_prev;
+            self.half_edges.at(he_prev).next = he_next;
+            self.half_edges.at(he_next).prev = he_prev;
+            self.half_edges.at(twin_prev).next = twin_next;
+            self.half_edges.at(twin_next).prev = twin_prev;
             he_next
         };
 
         let loop_he = self.loops[the_loop].half_edge;
         if loop_he == half_edge || loop_he == twin_handle {
-            self.loops[the_loop].half_edge = replacement_loop_half_edge;
+            self.loops.at(the_loop).half_edge = replacement_loop_half_edge;
         }
         self.repair_outgoing_after_same_loop_bridge_dissolve(he_origin, half_edge, twin_handle);
         self.repair_outgoing_after_same_loop_bridge_dissolve(twin_origin, twin_handle, half_edge);
@@ -82,7 +82,7 @@ impl BRep {
         if self.vertices[vertex].outgoing != removed {
             return;
         }
-        self.vertices[vertex].outgoing = self
+        self.vertices.at(vertex).outgoing = self
             .half_edges
             .iter()
             .find(|(half_edge, data)| {

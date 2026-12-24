@@ -75,7 +75,7 @@ impl popkern_core::validation::report::CarriesBodies for StepImportResult {
 /// Part 21 file. Partial failures (individual entities that cannot be mapped)
 /// are reported as diagnostics rather than hard errors.
 pub fn import_step(data: &[u8], options: &StepImportOptions) -> Result<StepImportResult, IoError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let mut log = DiagnosticLog::new();
 
         // Parse
@@ -383,7 +383,7 @@ pub fn import_step_file(
     path: &std::path::Path,
     options: &StepImportOptions,
 ) -> Result<StepImportResult, IoError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let data = std::fs::read(path)?;
         import_step(&data, options)
     })

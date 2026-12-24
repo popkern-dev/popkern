@@ -105,7 +105,7 @@ impl BRep {
     /// Returns [`CoreError`] if `radius` or `height` is not positive,
     /// or if validation fails.
     pub fn cylinder(radius: f64, height: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
                     "cylinder radius must be positive".into(),
@@ -185,9 +185,9 @@ impl BRep {
                 role: Default::default(),
             });
 
-            brep.loops[loop_lateral].face = f_lateral;
-            brep.loops[loop_bot].face = f_bot;
-            brep.loops[loop_top].face = f_top;
+            brep.loops.at(loop_lateral).face = f_lateral;
+            brep.loops.at(loop_bot).face = f_bot;
+            brep.loops.at(loop_top).face = f_top;
             brep.set_sides_anchor(shell_h, f_lateral);
 
             // -- Edges --
@@ -277,33 +277,33 @@ impl BRep {
             });
 
             // -- Wire twins --
-            brep.half_edges[he_bot_arc].set_mate(he_bot_cap);
-            brep.half_edges[he_bot_cap].set_mate(he_bot_arc);
-            brep.half_edges[he_top_arc].set_mate(he_top_cap);
-            brep.half_edges[he_top_cap].set_mate(he_top_arc);
-            brep.half_edges[he_seam_up].set_mate(he_seam_down);
-            brep.half_edges[he_seam_down].set_mate(he_seam_up);
+            brep.half_edges.at(he_bot_arc).set_mate(he_bot_cap);
+            brep.half_edges.at(he_bot_cap).set_mate(he_bot_arc);
+            brep.half_edges.at(he_top_arc).set_mate(he_top_cap);
+            brep.half_edges.at(he_top_cap).set_mate(he_top_arc);
+            brep.half_edges.at(he_seam_up).set_mate(he_seam_down);
+            brep.half_edges.at(he_seam_down).set_mate(he_seam_up);
 
             // -- Wire lateral loop: next/prev --
-            brep.half_edges[he_bot_arc].next = he_seam_up;
-            brep.half_edges[he_bot_arc].prev = he_seam_down;
-            brep.half_edges[he_seam_up].next = he_top_arc;
-            brep.half_edges[he_seam_up].prev = he_bot_arc;
-            brep.half_edges[he_top_arc].next = he_seam_down;
-            brep.half_edges[he_top_arc].prev = he_seam_up;
-            brep.half_edges[he_seam_down].next = he_bot_arc;
-            brep.half_edges[he_seam_down].prev = he_top_arc;
+            brep.half_edges.at(he_bot_arc).next = he_seam_up;
+            brep.half_edges.at(he_bot_arc).prev = he_seam_down;
+            brep.half_edges.at(he_seam_up).next = he_top_arc;
+            brep.half_edges.at(he_seam_up).prev = he_bot_arc;
+            brep.half_edges.at(he_top_arc).next = he_seam_down;
+            brep.half_edges.at(he_top_arc).prev = he_seam_up;
+            brep.half_edges.at(he_seam_down).next = he_bot_arc;
+            brep.half_edges.at(he_seam_down).prev = he_top_arc;
 
             // -- Wire cap self-loops --
-            brep.half_edges[he_bot_cap].next = he_bot_cap;
-            brep.half_edges[he_bot_cap].prev = he_bot_cap;
-            brep.half_edges[he_top_cap].next = he_top_cap;
-            brep.half_edges[he_top_cap].prev = he_top_cap;
+            brep.half_edges.at(he_bot_cap).next = he_bot_cap;
+            brep.half_edges.at(he_bot_cap).prev = he_bot_cap;
+            brep.half_edges.at(he_top_cap).next = he_top_cap;
+            brep.half_edges.at(he_top_cap).prev = he_top_cap;
 
             // -- Wire loop -> half_edge --
-            brep.loops[loop_lateral].half_edge = he_bot_arc;
-            brep.loops[loop_bot].half_edge = he_bot_cap;
-            brep.loops[loop_top].half_edge = he_top_cap;
+            brep.loops.at(loop_lateral).half_edge = he_bot_arc;
+            brep.loops.at(loop_bot).half_edge = he_bot_cap;
+            brep.loops.at(loop_top).half_edge = he_top_cap;
 
             // -- Wire edge -> half_edge --
             // CONTRACT (closed edges, see recompute_face_pcurves): the
@@ -314,13 +314,13 @@ impl BRep {
             // canonical half is the cap side. Wiring the lateral side there
             // made every pcurve re-authoring (shell/offset assembly) wind
             // the lateral and cap loops against their orientation flags.
-            brep.edges[e_bot_circle].half_edge = he_bot_arc;
-            brep.edges[e_top_circle].half_edge = he_top_cap;
-            brep.edges[e_seam].half_edge = he_seam_up;
+            brep.edges.at(e_bot_circle).half_edge = he_bot_arc;
+            brep.edges.at(e_top_circle).half_edge = he_top_cap;
+            brep.edges.at(e_seam).half_edge = he_seam_up;
 
             // -- Wire vertex -> outgoing --
-            brep.vertices[v_bot].outgoing = he_bot_arc;
-            brep.vertices[v_top].outgoing = he_top_arc;
+            brep.vertices.at(v_bot).outgoing = he_bot_arc;
+            brep.vertices.at(v_top).outgoing = he_top_arc;
 
             // =====================================================================
             // Geometry

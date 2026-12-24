@@ -7,12 +7,15 @@
 # body (a `BRep`, or a type implementing `CarriesBodies`) and requires
 # it here: `<path> <function>`, or `excluded <path> <function> <reason>`.
 popkern-bool/src/bool_api_core.rs boolean_bodies
+popkern-bool/src/matched_names.rs boolean_bodies_by_matching
+popkern-bool/src/matched_names.rs boolean_by_matching
 popkern-bool/src/bool_api_extras.rs boolean_with_remediation
 popkern-bool/src/bool_api_extras.rs boolean_strict
 popkern-bool/src/bool_api_extras.rs boolean_with_provenance
 popkern-bool/src/csg.rs csg_eval
 popkern-bool/src/instancing.rs boolean_pattern
 popkern-bool/src/lib.rs boolean
+popkern-bool/src/lib.rs boolean_with_tool
 popkern-bool/src/lib.rs boolean_with_options
 popkern-bool/src/lib.rs concatenate_solids
 popkern-bool/src/bool_api_ref.rs boolean_ref
@@ -60,6 +63,7 @@ popkern-blend/src/fillet_2d_hermite.rs hermite_corner_2d
 popkern-blend/src/lib.rs fillet_edges
 popkern-blend/src/lib_chamfer.rs chamfer_edges
 popkern-blend/src/lib_chamfer.rs chamfer_edges_cancellable
+popkern-blend/src/lib_convenience.rs fillet_edges_by_matching
 popkern-blend/src/lib_convenience.rs fillet_edges_with_quality
 popkern-blend/src/lib_convenience.rs fillet_edge
 popkern-blend/src/lib_convenience.rs chamfer_edge
@@ -91,6 +95,7 @@ popkern-shell/src/interactive.rs thicken_with_control
 popkern-shell/src/interactive.rs offset_solid_with_control
 popkern-shell/src/interactive.rs offset_solid_variable_with_control
 popkern-shell/src/lib.rs shell
+popkern-shell/src/shell_naming.rs shell_by_matching
 popkern-shell/src/lib.rs shell_variable
 popkern-shell/src/offset.rs offset_solid
 popkern-shell/src/offset.rs offset_solid_variable
@@ -163,8 +168,9 @@ popkern-bool/src/partition/select.rs select_bodies
 popkern-bool/src/partition/select.rs select_where
 popkern-bool/src/partition/select.rs select_where_bodies
 popkern-fastener/src/drive/recess.rs drive_recess
-popkern-fastener/src/holes_named.rs clearance_hole_tracked
-popkern-fastener/src/holes_named.rs tapped_hole_tracked
+popkern-fastener/src/drive/recess.rs drive_recess_by_matching
+popkern-fastener/src/holes_named.rs clearance_hole_by_matching
+popkern-fastener/src/holes_named.rs tapped_hole_by_matching
 excluded popkern-blend/src/history.rs undo_state returns a reference to a stored undo body
 excluded popkern-blend/src/history.rs redo_state returns a reference to a stored redo body
 excluded popkern-bool/src/history.rs undo_state returns references to stored undo bodies

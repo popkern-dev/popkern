@@ -42,7 +42,7 @@ fn says_its_pinch(json: &str, op: BoolOperation, swap: bool) {
     let c = scene.contact.expect("a touch");
     let touch = Point3::new(c[0], c[1], c[2]);
     let (a, b) = if swap { (&p.b, &p.a) } else { (&p.a, &p.b) };
-    let run = || contacts(boolean(op, a.clone(), b.clone(), None));
+    let run = || contacts(boolean(op, a.clone(), b.clone()));
     let patch = (2.0 * Tolerance::default().linear() * scene.scale).sqrt();
     let said = run().expect("served, its pinch unsaid");
     assert!(
@@ -145,10 +145,10 @@ fn a_cutters_rim_resting_on_the_cap_is_said() {
     let expr = SetExpr::body(0)
         .or(SetExpr::body(1))
         .minus(SetExpr::body(2));
-    let union = boolean(BoolOperation::Union, p.a.clone(), p.b.clone(), None).expect("A + B");
+    let union = boolean(BoolOperation::Union, p.a.clone(), p.b.clone()).expect("A + B");
     for result in [
         nary_boolean(&[&p.a, &p.b, &c], &expr, &decline),
-        boolean(BoolOperation::Subtraction, union, c.clone(), None),
+        boolean(BoolOperation::Subtraction, union, c.clone()),
     ] {
         let said = contacts(result).expect("served, its touch unsaid");
         assert!(said.iter().any(|q| q.distance_to(&rim) < 1e-6), "{said:?}");

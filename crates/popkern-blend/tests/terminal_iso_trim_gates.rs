@@ -29,7 +29,6 @@ fn g2_single_edge_fillet(radius: f64) -> popkern_blend::BlendResult {
             continuity: ContinuityLevel::G2,
             ..FilletOptions::default()
         },
-        None,
     )
     .expect("G2 single-edge fillet")
 }

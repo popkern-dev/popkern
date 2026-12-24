@@ -29,7 +29,7 @@ fn boss_on_wall_chain() -> (BRep, Vec<EdgeHandle>) {
         Point3::new(0.6, 0.25, 0.75),
     ];
     let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).expect("prism");
-    let united = popkern_bool::union(cyl, boss, None).expect("union");
+    let united = popkern_bool::union(cyl, boss).expect("union");
     let kind = |brep: &BRep, f| {
         brep.faces[f]
             .surface
@@ -70,8 +70,7 @@ fn a_seam_straddling_arc_piece_sweeps_untwisted_on_the_offset_intersect_path() {
             radius: FilletRadius::Constant(0.05),
         })
         .collect();
-    let twisted: Vec<String> = match fillet_edges(&united, &specs, &FilletOptions::default(), None)
-    {
+    let twisted: Vec<String> = match fillet_edges(&united, &specs, &FilletOptions::default()) {
         Ok(_) => Vec::new(),
         Err(popkern_blend::BlendError::PartialFailure { failures, .. }) => failures
             .iter()

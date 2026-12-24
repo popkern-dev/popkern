@@ -96,7 +96,7 @@ pub fn modify_closed_in_place_bypoints(
         radius_at: &radius_at,
     });
 
-    let mut out = brep.clone();
+    let mut out = brep.clone().as_result();
     out.set_vertex_position(layout.v_plane_side, sweep.seam_plane_pos);
     out.set_vertex_position(layout.v_cyl_side, sweep.seam_cyl_pos);
 
@@ -127,12 +127,12 @@ pub fn modify_closed_in_place_bypoints(
         rebuild_line_curve(&mut out, seam_edge);
     }
 
-    out.set_face_surface(
+    out.resurface(
         fillet_face,
-        Some(SurfaceOnFace {
+        SurfaceOnFace {
             geometry: sweep.surface,
             orientation: true,
-        }),
+        },
     );
     crate::construct::strip_orientation::reconcile_strip_orientation_boundary(
         &mut out,

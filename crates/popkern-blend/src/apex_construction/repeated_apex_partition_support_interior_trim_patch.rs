@@ -35,13 +35,13 @@ pub(super) fn author_interior_support_trim_patch_for_cylinder_trim(
         let (connector_edge, connector_half_edge, _connector_twin) =
             insert_unwired_edge_pair(brep, start, end);
         brep.set_edge_curve(connector_edge, Some(connector_curve));
-        brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
+        brep.set_edge_role(connector_edge, TopologyRole::ConstructionResidual);
         let support_patch_face = insert_face_with_outer_loop(
             brep,
             support_face,
             &[support_half_edge, connector_half_edge],
         )?;
-        brep.faces[support_patch_face].role = TopologyRole::ConstructionResidual;
+        brep.set_face_role(support_patch_face, TopologyRole::ConstructionResidual);
         brep.set_face_surface(
             support_patch_face,
             brep.faces
@@ -50,7 +50,7 @@ pub(super) fn author_interior_support_trim_patch_for_cylinder_trim(
         );
         for half_edge in [support_half_edge, connector_half_edge] {
             let edge = brep.half_edges[half_edge].edge;
-            brep.edges[edge].role = TopologyRole::ConstructionResidual;
+            brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
         }
         if crate::direct_apex_trace::enabled() {
             eprintln!(

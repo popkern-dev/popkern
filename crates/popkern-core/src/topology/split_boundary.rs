@@ -69,6 +69,8 @@ impl BRep {
             role: Default::default(),
         });
 
+        self.split_from(edge_b, edge);
+
         let he_vb = self.half_edges.insert(HalfEdge {
             origin: vertex_v,
             ring: RadialLinks::alone(),
@@ -79,12 +81,12 @@ impl BRep {
             pcurve: pcurve_right,
         });
 
-        self.half_edges[he_ab].next = he_vb;
-        self.half_edges[he_ab_next].prev = he_vb;
+        self.half_edges.at(he_ab).next = he_vb;
+        self.half_edges.at(he_ab_next).prev = he_vb;
         self.set_fin_pcurve(he_ab, pcurve_left);
 
-        self.edges[edge_b].half_edge = he_vb;
-        self.vertices[vertex_v].outgoing = he_vb;
+        self.edges.at(edge_b).half_edge = he_vb;
+        self.vertices.at(vertex_v).outgoing = he_vb;
         if let Some(curve) = curve_on_edge {
             use crate::geometry::curve::{CurveEval, CurveGeometry};
             let at = if aligned { t } else { 1.0 - t };

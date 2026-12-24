@@ -28,7 +28,7 @@ fn cap_patches(size: f64) -> usize {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, None)
+    let result = fillet_edges(&cube, &specs, &options)
         .unwrap_or_else(|e| panic!("a {size} m cube declined: {e}"));
     result.brep.validate().expect("valid");
     result

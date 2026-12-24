@@ -28,8 +28,8 @@ fn cone_and_turned_copy(size: f64) {
     .expect("turn");
     let b = a.transform(&turn).expect("turned");
     for (name, result) in [
-        ("union", crate::union(a.clone(), b.clone(), None)),
-        ("common", crate::intersection(a.clone(), b.clone(), None)),
+        ("union", crate::union(a.clone(), b.clone())),
+        ("common", crate::intersection(a.clone(), b.clone())),
     ] {
         let body = result.unwrap_or_else(|e| panic!("{size} {name}: {e}"));
         let (v, e, f) = (body.vertices.len(), body.edges.len(), body.faces.len());
@@ -39,7 +39,7 @@ fn cone_and_turned_copy(size: f64) {
             "{size} {name}: the cone's own topology"
         );
     }
-    let rest = crate::subtraction(a, b, None);
+    let rest = crate::subtraction(a, b);
     assert!(
         rest.as_ref().map_or(true, |body| body.faces.is_empty()),
         "difference: nothing left, got {:?}",

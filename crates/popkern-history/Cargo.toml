@@ -27,4 +27,5 @@ serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 bincode = "1"

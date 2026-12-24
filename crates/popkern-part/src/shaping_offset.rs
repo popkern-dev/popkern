@@ -33,16 +33,9 @@ impl Part {
                     available: infos.len(),
                 });
             }
-            let result = popkern_shell::shell(
-                self.brep(),
-                thickness,
-                direction,
-                &faces,
-                &[],
-                options,
-                None,
-            )
-            .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
+            let result =
+                popkern_shell::shell(self.brep(), thickness, direction, &faces, &[], options)
+                    .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
             let mut part = Part::from_validated(
                 result.brep,
                 "shell",
@@ -217,7 +210,6 @@ impl Part {
                 direction,
                 &faces,
                 options,
-                None,
             )
             .map_err(|e| PartError::NotApplicable(format!("shell failed: {e}")))?;
             let mut part = Part::from_validated(

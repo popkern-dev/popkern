@@ -98,11 +98,12 @@ impl BRep {
             canonical: original_edge.canonical,
             role: original_edge.role,
         });
-        self.edges[edge].half_edge = half_edge;
-        self.half_edges[half_edge].clear_mate();
-        self.half_edges[twin].clear_mate();
-        self.half_edges[twin].edge = second_edge;
-        self.loops[loop_].half_edge = half_edge;
+        self.split_from(second_edge, edge);
+        self.edges.at(edge).half_edge = half_edge;
+        self.half_edges.at(half_edge).clear_mate();
+        self.half_edges.at(twin).clear_mate();
+        self.half_edges.at(twin).edge = second_edge;
+        self.loops.at(loop_).half_edge = half_edge;
         Ok(SameLoopBoundaryExposureResult {
             first_boundary_edge: edge,
             second_boundary_edge: second_edge,

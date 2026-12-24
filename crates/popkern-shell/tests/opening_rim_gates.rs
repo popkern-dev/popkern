@@ -19,7 +19,6 @@ fn outward_shell_with_opening_serves_rounded_rim_corners() {
         &[face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("outward shell with opening serves");
 
@@ -76,7 +75,6 @@ fn midplane_shell_with_opening_serves_rounded_rim_corners() {
         &[face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("midplane shell with opening serves");
     assert!(

@@ -8,31 +8,31 @@ use crate::precision::{
 };
 use crate::tolerance::Tolerance;
 use crate::topology::brep_face_use_trim_storage::FaceUseTrimKey;
+use crate::topology::entity_table::EntityTable;
 use crate::topology::*;
 use serde::{Deserialize, Serialize};
-use slotmap::SlotMap;
 
 /// A boundary representation model.
 ///
-/// Owns all topological entities in typed arenas (SlotMaps).
+/// Owns all topological entities in typed arenas ([`EntityTable`]s).
 /// All topology modifications go through Euler operators.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(from = "super::brep_stored::StoredBRep")]
 pub struct BRep {
     /// All vertices.
-    pub vertices: SlotMap<VertexHandle, Vertex>,
+    pub vertices: EntityTable<VertexHandle, Vertex>,
     /// All half-edges.
-    pub half_edges: SlotMap<HalfEdgeHandle, HalfEdge>,
+    pub half_edges: EntityTable<HalfEdgeHandle, HalfEdge>,
     /// All edges.
-    pub edges: SlotMap<EdgeHandle, Edge>,
+    pub edges: EntityTable<EdgeHandle, Edge>,
     /// All loops.
-    pub loops: SlotMap<LoopHandle, Loop>,
+    pub loops: EntityTable<LoopHandle, Loop>,
     /// All faces.
-    pub faces: SlotMap<FaceHandle, Face>,
+    pub faces: EntityTable<FaceHandle, Face>,
     /// All shells.
-    pub shells: SlotMap<ShellHandle, Shell>,
+    pub shells: EntityTable<ShellHandle, Shell>,
     /// All regions, solid and void, the outside among them.
-    pub regions: SlotMap<RegionHandle, Region>,
+    pub regions: EntityTable<RegionHandle, Region>,
     /// The one unbounded void region, outside everything.
     pub outside: RegionHandle,
     /// Pool of stable topological names for entities in this model.
@@ -75,6 +75,10 @@ pub struct BRep {
     /// Stamps of geometry writes (not model state; PK-1394).
     #[serde(skip)]
     pub(crate) journal: super::edit_journal::EditJournal,
+    /// Which body this is, and which it was before the operation making
+    /// it (`entity_history`; not model state).
+    #[serde(skip)]
+    pub(crate) lineage: super::entity_history::Lineage,
     /// Transient L1/L3 obligations recorded via
     /// [`BRep::record_pending_authoring`]. MUST be empty when the
     /// BRep returns to a steady-state boundary (operator return,
@@ -113,18 +117,18 @@ impl BRep {
     /// FD3), its sloppiness only in its entities' stamps.
     pub fn new() -> Self {
         let max_imprecision = Self::default_max_imprecision();
-        let mut regions = SlotMap::with_key();
+        let mut regions = EntityTable::default();
         let outside = regions.insert(Region {
             kind: RegionKind::Void,
             shell: ShellHandle::default(),
         });
         Self {
-            vertices: SlotMap::with_key(),
-            half_edges: SlotMap::with_key(),
-            edges: SlotMap::with_key(),
-            loops: SlotMap::with_key(),
-            faces: SlotMap::with_key(),
-            shells: SlotMap::with_key(),
+            vertices: EntityTable::default(),
+            half_edges: EntityTable::default(),
+            edges: EntityTable::default(),
+            loops: EntityTable::default(),
+            faces: EntityTable::default(),
+            shells: EntityTable::default(),
             regions,
             outside,
             name_pool: NamePool::new(),
@@ -137,6 +141,7 @@ impl BRep {
             face_use_pcurves: std::collections::BTreeMap::new(),
             degradation_tracker: None,
             journal: Default::default(),
+            lineage: Default::default(),
             pending_coherence: Vec::new(),
             edge_creator_locations: popkern_math::hash::FastHashMap::default(),
             kept_check: None,

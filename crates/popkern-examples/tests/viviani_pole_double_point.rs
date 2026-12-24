@@ -59,7 +59,6 @@ fn run(op: BoolOperation, policy: NonManifoldPolicy) -> Result<BRep, BoolError> 
         op,
         ball,
         rod,
-        None,
         &BoolOptions {
             non_manifold: policy,
         },
@@ -139,8 +138,8 @@ fn the_kilometre_common_with_the_rods_seam_at_the_double_point_measures_exactly(
         let larger = Transform3::scale_uniform(1024.0);
         let ball = ball.transform(&larger).expect("ball");
         let rod = rod.transform(&larger).expect("rod");
-        let common = boolean_with_options(BoolOperation::Intersection, ball, rod, None, &options)
-            .expect("common");
+        let common =
+            boolean_with_options(BoolOperation::Intersection, ball, rod, &options).expect("common");
         popkern_measure::body_volume(&common).expect("volume")
     });
     let want = 1_205.506_213_504_306_5 * 1024f64.powi(3);

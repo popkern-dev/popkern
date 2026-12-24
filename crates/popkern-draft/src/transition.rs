@@ -93,9 +93,11 @@ pub(crate) fn insert_transition_face(
         v_axis,
     };
 
-    build_quad_face(
+    let bridge = build_quad_face(
         brep, old_start, old_end, new_end, new_start, surface, tolerance,
-    )
+    )?;
+    brep.made_from(bridge, [edge_h.into()]);
+    Ok(())
 }
 
 /// Build a quad face from 4 corner positions with the given surface geometry.
@@ -110,26 +112,26 @@ fn build_quad_face(
     p3: Point3,
     surface: SurfaceGeometry,
     tolerance: &Tolerance,
-) -> Result<(), DraftError> {
-    let vh0 = brep.vertices.insert(Vertex {
+) -> Result<FaceHandle, DraftError> {
+    let vh0 = brep.add_vertex(Vertex {
         position: p0,
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
-    let vh1 = brep.vertices.insert(Vertex {
+    let vh1 = brep.add_vertex(Vertex {
         position: p1,
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
-    let vh2 = brep.vertices.insert(Vertex {
+    let vh2 = brep.add_vertex(Vertex {
         position: p2,
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
-    let vh3 = brep.vertices.insert(Vertex {
+    let vh3 = brep.add_vertex(Vertex {
         position: p3,
         outgoing: Default::default(),
         name: None,
@@ -143,7 +145,7 @@ fn build_quad_face(
         .map(|f| f.sides())
         .ok_or_else(|| DraftError::Topology("no faces in BRep".into()))?;
 
-    let face_h = brep.faces.insert(Face {
+    let face_h = brep.add_face(Face {
         outer_loop: Default::default(),
         inner_loops: Vec::new(),
         back: sides.back,
@@ -156,12 +158,12 @@ fn build_quad_face(
         tolerance: None,
         role: Default::default(),
     });
-    let loop_h = brep.loops.insert(Loop {
+    let loop_h = brep.add_loop(Loop {
         half_edge: Default::default(),
         face: face_h,
         vertex: None,
     });
-    brep.faces[face_h].outer_loop = loop_h;
+    brep.set_face_outer_loop(face_h, loop_h);
 
     let verts = [vh0, vh1, vh2, vh3];
     let mut he_handles = Vec::with_capacity(4);
@@ -171,7 +173,7 @@ fn build_quad_face(
         let origin = verts[i];
         let dest = verts[(i + 1) % 4];
 
-        let he = brep.half_edges.insert(HalfEdge {
+        let he = brep.add_fin(HalfEdge {
             origin,
             ring: RadialLinks::alone(),
             next: Default::default(),
@@ -180,7 +182,7 @@ fn build_quad_face(
             loop_: loop_h,
             pcurve: None,
         });
-        let tw = brep.half_edges.insert(HalfEdge {
+        let tw = brep.add_fin(HalfEdge {
             origin: dest,
             ring: RadialLinks::alone(),
             next: Default::default(),
@@ -190,8 +192,8 @@ fn build_quad_face(
             pcurve: None,
         });
 
-        brep.half_edges[he].set_mate(tw);
-        brep.half_edges[tw].set_mate(he);
+        brep.set_fin_mate(he, tw);
+        brep.set_fin_mate(tw, he);
 
         let start_pos = brep.vertices[origin].position;
         let end_pos = brep.vertices[dest].position;
@@ -219,8 +221,8 @@ fn build_quad_face(
             canonical: Default::default(),
             role: Default::default(),
         });
-        brep.half_edges[he].edge = edge;
-        brep.half_edges[tw].edge = edge;
+        brep.set_fin_edge(he, edge);
+        brep.set_fin_edge(tw, edge);
 
         he_handles.push(he);
         twin_handles.push(tw);
@@ -230,24 +232,24 @@ fn build_quad_face(
     for i in 0..4 {
         let next = (i + 1) % 4;
         let prev = (i + 3) % 4;
-        brep.half_edges[he_handles[i]].next = he_handles[next];
-        brep.half_edges[he_handles[i]].prev = he_handles[prev];
+        brep.set_fin_next(he_handles[i], he_handles[next]);
+        brep.set_fin_prev(he_handles[i], he_handles[prev]);
     }
 
     // Wire twin next/prev into a reverse loop.
     for i in 0..4 {
         let next = (i + 3) % 4;
         let prev = (i + 1) % 4;
-        brep.half_edges[twin_handles[i]].next = twin_handles[next];
-        brep.half_edges[twin_handles[i]].prev = twin_handles[prev];
+        brep.set_fin_next(twin_handles[i], twin_handles[next]);
+        brep.set_fin_prev(twin_handles[i], twin_handles[prev]);
     }
 
-    brep.loops[loop_h].half_edge = he_handles[0];
+    brep.set_loop_start(loop_h, he_handles[0]);
     for i in 0..4 {
-        brep.vertices[verts[i]].outgoing = he_handles[i];
+        brep.set_vertex_outgoing(verts[i], he_handles[i]);
     }
 
-    Ok(())
+    Ok(face_h)
 }
 
 /// Compute the normal of a planar face fitted through 4 points.

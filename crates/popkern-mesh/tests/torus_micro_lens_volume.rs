@@ -28,7 +28,7 @@ fn micro_lens_union_volume_in_envelope() {
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
-        let b = boolean(BoolOperation::Union, ta, tb, None)
+        let b = boolean(BoolOperation::Union, ta, tb)
             .unwrap_or_else(|e| panic!("depth {depth}: micro-lens union must serve, got {e}"));
         let mesh = popkern_mesh::tessellate(&b, &popkern_mesh::TessellationOptions::default())
             .unwrap_or_else(|e| panic!("depth {depth}: tessellation failed: {e}"));

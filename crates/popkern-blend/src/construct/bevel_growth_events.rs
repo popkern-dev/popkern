@@ -183,8 +183,12 @@ fn consume(out: &mut BRep, face: FaceHandle, gate: f64) -> Result<Vec<VertexHand
         .ok_or("stale half-edge")?
         .require_mate()
         .map_err(|e| e.to_string())?;
+    // The neighbour takes in nothing: what it takes has no area.
+    let neighbour = out.fin_face(neighbour_side).ok_or("a side of no face")?;
+    let origin = out.origin(neighbour.into());
     out.kef(neighbour_side)
         .map_err(|e| format!("consume kef: {e}"))?;
+    out.set_origin(neighbour, origin);
     let mut merged = Vec::new();
     for h in vanished {
         merged.push(out.kve(h).map_err(|e| format!("consume kve: {e}"))?.vertex);

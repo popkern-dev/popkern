@@ -48,7 +48,7 @@ fn cube_cube_union_still_validates() {
     let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::union(a, b, None).unwrap();
+    let result = crate::union(a, b).unwrap();
     let errs = result.validate_all();
     assert!(
         errs.is_empty(),
@@ -62,7 +62,7 @@ fn overlapping_cube_subtraction_still_validates() {
     let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::subtraction(a, b, None).unwrap();
+    let result = crate::subtraction(a, b).unwrap();
     let errs = result.validate_all();
     assert!(
         errs.is_empty(),
@@ -78,7 +78,7 @@ fn disjoint_cube_union_preserves_pcurves() {
     let _t = Tolerance::default();
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(a, b, None).unwrap();
+    let result = crate::union(a, b).unwrap();
     let with_pcurves = result
         .half_edges
         .values()
@@ -97,7 +97,7 @@ fn boolean_subtraction_preserves_and_creates_pcurves() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = crate::subtraction(cube, cyl, None).unwrap();
+    let result = crate::subtraction(cube, cyl).unwrap();
 
     let total = result.half_edges.len();
     let with_pcurves = result

@@ -22,6 +22,7 @@ robust = "1.2.0"
 thiserror.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-bool = { path = "../popkern-bool" }
 popkern-blend = { path = "../popkern-blend" }
 popkern-shell = { path = "../popkern-shell" }

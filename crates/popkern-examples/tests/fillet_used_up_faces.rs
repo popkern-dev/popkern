@@ -61,7 +61,7 @@ fn check(
                 .ok_or(format!("no edge at {m:?}"))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let served = fillet_edges(&body, &specs, &FilletOptions::default(), None)
+    let served = fillet_edges(&body, &specs, &FilletOptions::default())
         .map_err(|e| format!("declined: {e}"))?
         .brep;
     if let Some(first) = served.validate_all().first() {
@@ -96,7 +96,6 @@ fn a_fillet_using_a_face_up_removes_it() {
         popkern_bool::BoolOperation::Subtraction,
         block((0.0, 0.0, 0.0), (10.0, 10.0, 5.0), tol),
         block((4.0, -1.0, 3.0), (6.0, 11.0, 6.0), tol),
-        None,
     )
     .expect("slot");
     // A quarter disc of radius r leaves r² (1 − π/4) per unit length.

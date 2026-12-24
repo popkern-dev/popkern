@@ -104,7 +104,7 @@ pub fn fillet_corner_2d(
         let plan = corner_plan(brep, vertex, radius)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
-        let mut out = brep.clone();
+        let mut out = brep.clone().as_result();
         apply_corner_plan(&mut out, vertex, &plan)
             .map_err(|reason| topology_failure(brep, vertex, reason))?;
 
@@ -142,9 +142,9 @@ pub fn fillet_corner_2d(
 /// this is an all-or-nothing batch, not a best-effort one.
 pub fn fillet_corners_2d(brep: &BRep, specs: &[(VertexHandle, f64)]) -> Result<BRep, BlendError> {
     popkern_core::kept_report!({
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for &(vertex, radius) in specs {
-            current = fillet_corner_2d(&current, vertex, radius)?;
+            current = fillet_corner_2d(&current, vertex, radius)?.after(&current);
         }
         Ok(current)
     })
@@ -156,13 +156,13 @@ pub(crate) fn apply_corner_plan(
     plan: &CornerPlan,
 ) -> Result<(), String> {
     // 1. Insert the new tangent-point vertices.
-    let v_t1 = brep.vertices.insert(popkern_core::topology::Vertex {
+    let v_t1 = brep.add_vertex(popkern_core::topology::Vertex {
         position: plan.t1,
         outgoing: Default::default(),
         name: None,
         tolerance: None,
     });
-    let v_t2 = brep.vertices.insert(popkern_core::topology::Vertex {
+    let v_t2 = brep.add_vertex(popkern_core::topology::Vertex {
         position: plan.t2,
         outgoing: Default::default(),
         name: None,
@@ -220,6 +220,8 @@ pub(crate) fn apply_corner_plan(
         role: Default::default(),
     });
 
+    brep.made_from(arc_edge, [corner.into()]);
+
     // Gather the loop and predecessor data we need BEFORE inserting
     // the new half-edges, because both belong to the same half-edge
     // slot-map and we mustn't borrow while inserting.
@@ -230,7 +232,7 @@ pub(crate) fn apply_corner_plan(
 
     // Front half-edge: origin `t2`, destination `t1`. Inserted
     // before `he_out_a` in the front loop.
-    let new_front = brep.half_edges.insert(HalfEdge {
+    let new_front = brep.add_fin(HalfEdge {
         origin: v_t2,
         ring: RadialLinks::alone(),
         next: plan.he_out_a,
@@ -241,7 +243,7 @@ pub(crate) fn apply_corner_plan(
     });
     // Back half-edge: origin `t1`, destination `t2`. Inserted
     // before `he_out_b` in the back loop.
-    let new_back = brep.half_edges.insert(HalfEdge {
+    let new_back = brep.add_fin(HalfEdge {
         origin: v_t1,
         ring: RadialLinks::pair(new_front),
         next: plan.he_out_b,
@@ -250,24 +252,24 @@ pub(crate) fn apply_corner_plan(
         loop_: loop_back,
         pcurve: None,
     });
-    brep.half_edges[new_front].set_mate(new_back);
+    brep.set_fin_mate(new_front, new_back);
     // Canonical half-edge direction matches the arc curve's
     // parameterisation: start_angle → t1, end_angle → t2. The
     // half-edge that starts at t1 is `new_back` (origin = v_t1).
-    brep.edges[arc_edge].half_edge = new_back;
+    brep.set_edge_fin(arc_edge, new_back);
 
     // 4. Rewire next/prev across both splices.
-    brep.half_edges[prev_front].next = new_front;
-    brep.half_edges[plan.he_out_a].prev = new_front;
-    brep.half_edges[prev_back].next = new_back;
-    brep.half_edges[plan.he_out_b].prev = new_back;
+    brep.set_fin_next(prev_front, new_front);
+    brep.set_fin_prev(plan.he_out_a, new_front);
+    brep.set_fin_next(prev_back, new_back);
+    brep.set_fin_prev(plan.he_out_b, new_back);
 
     // 5. Make sure each vertex's `outgoing` handle points at a
     //    valid half-edge. The new tangent vertices emit the
     //    modified outgoing half-edges; the old corner vertex loses
     //    its references.
-    brep.vertices[v_t1].outgoing = plan.he_out_a;
-    brep.vertices[v_t2].outgoing = plan.he_out_b;
+    brep.set_vertex_outgoing(v_t1, plan.he_out_a);
+    brep.set_vertex_outgoing(v_t2, plan.he_out_b);
 
     // 6. Any loop anchor that pointed at `he_out_a` / `he_out_b`
     //    is still valid (the handles are unchanged), but anchors
@@ -277,7 +279,7 @@ pub(crate) fn apply_corner_plan(
     // 7. Delete the corner vertex. It is no longer referenced —
     //    any surviving reference would indicate a wiring bug and
     //    validation will catch it.
-    brep.vertices.remove(corner);
+    brep.take_vertex(corner);
 
     Ok(())
 }

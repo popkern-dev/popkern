@@ -38,7 +38,6 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0), tol),
-        None,
     )
     .expect("top half");
     let turn = Transform3::rotation_around_axis(
@@ -51,7 +50,6 @@ fn half_balls(tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0), tol),
-        None,
     )
     .expect("side half");
     (top, side)
@@ -76,7 +74,7 @@ fn close(got: f64, want: f64) -> bool {
 fn the_union_is_three_quarters_of_the_ball() {
     let tol = Tolerance::default();
     let (top, side) = half_balls(tol);
-    let body = boolean(BoolOperation::Union, top, side, None).expect("serves");
+    let body = boolean(BoolOperation::Union, top, side).expect("serves");
     let (volume, area) = measures(&body);
     // Three quarters of the ball; three quarters of its sphere and two
     // half discs.

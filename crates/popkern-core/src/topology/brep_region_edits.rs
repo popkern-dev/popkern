@@ -80,7 +80,7 @@ impl BRep {
                 .into_iter()
                 .find(|&candidate| candidate != face)
             {
-                Some(replacement) => self.shells[shell].face = replacement,
+                Some(replacement) => self.shells.at(shell).face = replacement,
                 None => moved = false,
             }
         }
@@ -97,7 +97,7 @@ impl BRep {
                 continue;
             }
             match self.shell_faces(shell).first() {
-                Some(&face) => self.shells[shell].face = face,
+                Some(&face) => self.shells.at(shell).face = face,
                 None => empty.push(shell),
             }
         }
@@ -115,7 +115,7 @@ impl BRep {
         });
         let back = self.shells.insert(Shell::new(face, region));
         let front = self.shells.insert(Shell::new(face, self.outside));
-        self.regions[region].shell = back;
+        self.regions.at(region).shell = back;
         (region, FaceSides { back, front })
     }
 
@@ -130,7 +130,7 @@ impl BRep {
             return FaceSides::both(back);
         }
         let front = if self.region_outer_shell(region).is_none() {
-            self.regions[region].shell = back;
+            self.regions.at(region).shell = back;
             self.shells.insert(Shell::new(face, self.outside))
         } else {
             let cavity = self.regions.insert(Region {
@@ -138,7 +138,7 @@ impl BRep {
                 shell: ShellHandle::null(),
             });
             let front = self.shells.insert(Shell::new(face, cavity));
-            self.regions[cavity].shell = front;
+            self.regions.at(cavity).shell = front;
             front
         };
         FaceSides { back, front }
@@ -184,7 +184,7 @@ impl BRep {
                 .get(shell)
                 .is_some_and(|s| s.region == self.outside)
             {
-                self.shells[shell].region = host;
+                self.shells.at(shell).region = host;
             }
         }
     }
@@ -222,10 +222,10 @@ impl BRep {
         ) else {
             return false;
         };
-        self.shells[cavity_partner].region = around;
-        self.shells[outer_partner].region = hollow;
-        self.regions[hollow].shell = outer_partner;
-        self.regions[region].shell = cavity;
+        self.shells.at(cavity_partner).region = around;
+        self.shells.at(outer_partner).region = hollow;
+        self.regions.at(hollow).shell = outer_partner;
+        self.regions.at(region).shell = cavity;
         true
     }
 

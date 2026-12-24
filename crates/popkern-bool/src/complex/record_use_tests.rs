@@ -29,7 +29,7 @@ fn bored_block() -> BRep {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .expect("placed bore");
-    crate::boolean(BoolOperation::Subtraction, block, bore, None).expect("bored block")
+    crate::boolean(BoolOperation::Subtraction, block, bore).expect("bored block")
 }
 
 /// A 0.08 × 0.06 slot over y ∈ [0.14, 0.20], through the block: its

@@ -37,7 +37,6 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
         &[],
         &[],
         &opts,
-        None,
         OperationControl::with_cancel(&token),
     );
     assert!(matches!(shell_result, Err(ShellError::Cancelled)));
@@ -49,7 +48,6 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
         ShellDirection::Inward,
         &[],
         &opts,
-        None,
         OperationControl::with_cancel(&token),
     );
     assert!(matches!(variable_result, Err(ShellError::Cancelled)));
@@ -71,8 +69,8 @@ fn pre_signalled_token_cancels_every_shell_entry_point() {
 fn never_fired_token_matches_plain_shell_and_reports_stages() {
     let cube = BRep::unit_cube().expect("cube builds");
     let opts = ShellOptions::default();
-    let plain = shell(&cube, 0.1, ShellDirection::Inward, &[], &[], &opts, None)
-        .expect("plain shell serves");
+    let plain =
+        shell(&cube, 0.1, ShellDirection::Inward, &[], &[], &opts).expect("plain shell serves");
 
     let token = CancellationToken::new();
     let mut reporter = CaptureReporter::default();
@@ -83,7 +81,6 @@ fn never_fired_token_matches_plain_shell_and_reports_stages() {
         &[],
         &[],
         &opts,
-        None,
         OperationControl::new(&token, &mut reporter),
     )
     .expect("controlled shell serves");

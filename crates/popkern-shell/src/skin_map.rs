@@ -2,7 +2,8 @@
 
 use popkern_math::hash::FastHashMap as HashMap;
 
-use popkern_core::topology::{EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
+use popkern_core::topology::entity_history::Origin;
+use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 /// Provenance of one join face constructed by the gap-join stage
 /// (design §5 Stage 3a, PK-325). Handles reference the INPUT body for
@@ -29,6 +30,20 @@ pub enum JoinKind {
         /// maps back to one (rim-split midpoints do not).
         source_vertex: Option<VertexHandle>,
     },
+}
+
+/// Say on `skin` where each join came from: the edge of `source` its
+/// strip rolls along, the vertex its sphere is about. A sphere at no
+/// vertex of `source` (a split rim's middle) is of nothing there.
+pub(crate) fn state_joins(skin: &mut BRep, source: &BRep, joins: &[JoinRecord]) {
+    for join in joins {
+        let about = match join.kind {
+            JoinKind::PipeFill { source_edge } => Some(source.source(source_edge)),
+            JoinKind::SphereFill { source_vertex } => source_vertex.map(|v| source.source(v)),
+        };
+        let origin = about.map_or(Origin::New, |s| Origin::From(vec![s]));
+        skin.set_origin(join.face, origin);
+    }
 }
 
 /// Bidirectional handle mapping between the outer BRep and the cloned inner skin.

@@ -46,7 +46,9 @@ pub struct ShellAssemblyMaps {
 /// (`reverse_body_orientation`), as the shell pipeline does — the side
 /// walls adopt the free inner rim half-edges and rely on the mirrored
 /// direction (PK-307); a same-winding inner skin fails the direction
-/// contract with a structural error.
+/// contract with a structural error. Each skin's entities are said of
+/// the skin, the inner one's then of what it was built from: `inner` has
+/// a history of its own ([`crate::inner_skin::build_inner_skin`]).
 ///
 /// # Errors
 ///
@@ -138,8 +140,10 @@ pub fn assemble_shell_with_maps(
 
         let _ = outer_edge_map;
 
+        let mut result = builder.build_unchecked();
+        result.follow_history(&inner.step());
         Ok((
-            builder.build_unchecked(),
+            result,
             ShellAssemblyMaps {
                 outer_faces: outer_face_map,
                 inner_faces: inner_face_map,
@@ -204,6 +208,7 @@ fn copy_skin_entities(
             continue;
         }
         let new_vh = builder.add_vertex(vertex.position);
+        builder.brep_mut().taken_from(new_vh, source, vh);
         vertex_map.insert(vh, new_vh);
     }
 
@@ -227,6 +232,7 @@ fn copy_skin_entities(
             .ok_or_else(|| ShellError::Topology("edge twin origin vertex not in map".into()))?;
 
         let (new_eh, new_he1, new_he2) = builder.add_edge(new_v1, new_v2);
+        builder.brep_mut().taken_from(new_eh, source, eh);
         edge_map.insert(eh, new_eh);
         he_map.insert(he_handle, new_he1);
         he_map.insert(twin_handle, new_he2);
@@ -245,6 +251,7 @@ fn copy_skin_entities(
         }
 
         let new_face = builder.add_face(shell);
+        builder.brep_mut().taken_from(new_face, source, fh);
         face_map.insert(fh, new_face);
 
         // Copy outer loop.

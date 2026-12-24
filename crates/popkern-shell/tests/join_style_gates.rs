@@ -3,8 +3,8 @@
 //! arc alternative, no partial body served) and join-face provenance
 //! (`Generated` with the source edge as ancestor).
 
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
+use popkern_core::naming_from_history::name_from_history;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell};
 
@@ -31,17 +31,16 @@ fn join_faces_are_generated_with_source_edge_ancestor() {
         edge_names.push(name);
     }
 
-    let mut ctx = TrackingContext::new(OperationId(99));
-    let result = shell(
+    let mut result = shell(
         &brep,
         0.1,
         ShellDirection::Outward,
         &[],
         &[],
         &ShellOptions::default(),
-        Some(&mut ctx),
     )
     .unwrap();
+    name_from_history(&mut [&mut result.brep], &[&brep], OperationId(99));
     let out = &result.brep;
 
     // The outward-moved skin is the rounded box: 12 cylinder strips,
@@ -62,7 +61,7 @@ fn join_faces_are_generated_with_source_edge_ancestor() {
         let name = f
             .name
             .and_then(|id| out.name_pool.get(id))
-            .expect("strip face must be named under tracking");
+            .expect("strip face must be named from its history");
         assert_eq!(
             name.role.category,
             RoleCategory::Generated,

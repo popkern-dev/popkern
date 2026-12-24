@@ -66,7 +66,7 @@ fn cube_corner_result_with_retry(
         serving_self_intersection_retry: retry,
         ..FilletOptions::default()
     };
-    crate::fillet_edges(&brep, &specs, &options, None).expect("cube fillet")
+    crate::fillet_edges(&brep, &specs, &options).expect("cube fillet")
 }
 
 fn assert_direct_commercial_serve(label: &str, result: &BlendResult) {

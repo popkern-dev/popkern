@@ -23,7 +23,6 @@ fn hollow_cube_shell_records_two_shells_and_validates() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("hollow shell serves");
     assert_eq!(
@@ -53,7 +52,6 @@ fn open_shell_is_one_connected_manifold_shell() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("open shell serves");
     assert_eq!(

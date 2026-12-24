@@ -173,6 +173,8 @@ impl BRep {
             role: Default::default(),
         });
 
+        self.split_from(new_vertex, old_vertex);
+
         // Connector halves: c_vu (old -> new) into cut wedge 1,
         // c_uv (new -> old) into cut wedge 2.
         let c_vu = self.half_edges.insert(HalfEdge {
@@ -193,8 +195,8 @@ impl BRep {
             loop_: cut2_loop,
             pcurve: None,
         });
-        self.half_edges[c_vu].set_mate(c_uv);
-        self.edges[edge].half_edge = c_vu;
+        self.half_edges.at(c_vu).set_mate(c_uv);
+        self.edges.at(edge).half_edge = c_vu;
 
         // Re-home the sector.
         for &he in &moved {
@@ -202,19 +204,19 @@ impl BRep {
         }
 
         // Splice cut wedge 1: cut1_in -> c_vu -> he_first.
-        self.half_edges[cut1_in].next = c_vu;
-        self.half_edges[he_first].prev = c_vu;
+        self.half_edges.at(cut1_in).next = c_vu;
+        self.half_edges.at(he_first).prev = c_vu;
 
         // Splice cut wedge 2: twin(he_last) -> c_uv -> after_sector.
-        self.half_edges[twin_last].next = c_uv;
-        self.half_edges[after_sector].prev = c_uv;
+        self.half_edges.at(twin_last).next = c_uv;
+        self.half_edges.at(after_sector).prev = c_uv;
 
         // Anchors: the new vertex owns c_uv; the old vertex may have
         // pointed at a moved half-edge.
-        self.vertices[new_vertex].outgoing = c_uv;
+        self.vertices.at(new_vertex).outgoing = c_uv;
         let old_anchor = self.vertices[old_vertex].outgoing;
         if moved.contains(&old_anchor) {
-            self.vertices[old_vertex].outgoing = c_vu;
+            self.vertices.at(old_vertex).outgoing = c_vu;
         }
 
         Ok(SplitVertexResult {

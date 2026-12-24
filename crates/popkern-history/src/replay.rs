@@ -1,9 +1,9 @@
 //! Feature execution engine — dispatches each [`Feature`] variant to the
-//! appropriate popkern operation and records naming history.
+//! appropriate popkern operation.
 
 use crate::working_bodies::WorkingBodies;
 use popkern_core::geometry::Point3;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -25,17 +25,19 @@ pub(crate) mod replay_fns;
 mod replay_generative;
 #[path = "replay_hinge.rs"]
 mod replay_hinge;
+#[path = "replay_history.rs"]
+pub(crate) mod replay_history;
 #[path = "replay_name_result.rs"]
 mod replay_name_result;
 #[path = "replay_primitive.rs"]
 mod replay_primitive;
 #[path = "replay_primitive_names.rs"]
 mod replay_primitive_names;
+#[path = "replay_shell.rs"]
+mod replay_shell;
 #[path = "replay_sweep.rs"]
 mod replay_sweep;
-use replay_fns::{
-    execute_extrude, execute_sketch, resolve_param, to_shell_direction, to_shell_options,
-};
+use replay_fns::{execute_extrude, execute_sketch, resolve_param};
 
 use crate::resolve::{resolve_axis, resolve_face, resolve_faces, resolve_revolve_angle};
 
@@ -63,7 +65,7 @@ pub(crate) use replay_name_result::execute_feature;
 fn dispatch_feature(
     brep: &mut BRep,
     feature: &Feature,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     body_breps: &mut WorkingBodies,
     param_table: &ParameterTable,
@@ -75,11 +77,18 @@ fn dispatch_feature(
     match feature {
         Feature::Sketch { plane, sketch_data } => {
             let host_brep = merge_host.and_then(|h| body_breps.get(&h));
-            execute_sketch(brep, plane, sketch_data, host_brep, tracking, param_table)?;
+            execute_sketch(
+                brep,
+                plane,
+                sketch_data,
+                host_brep,
+                minting.operation,
+                param_table,
+            )?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::RawBody { snapshot, .. } => {
-            crate::feature_snapshot::materialize_snapshot(brep, snapshot, tracking)?;
+            crate::feature_snapshot::materialize_snapshot(brep, snapshot, minting.operation)?;
             Ok(ExecuteSideEffects::empty())
         }
         Feature::Extrude {
@@ -104,7 +113,7 @@ fn dispatch_feature(
                     draft_angle.as_ref(),
                     second_direction.as_ref(),
                     host_brep,
-                    tracking,
+                    minting.operation,
                     tolerance,
                     param_table,
                 )?
@@ -138,7 +147,7 @@ fn dispatch_feature(
                 draft_angle.as_ref(),
                 second_direction.as_ref(),
                 host_brep,
-                tracking,
+                minting,
                 tolerance,
                 param_table,
             )?;
@@ -153,7 +162,7 @@ fn dispatch_feature(
             edges,
             *radius,
             recipe,
-            tracking,
+            minting,
             tolerance,
             param_table,
             certification,
@@ -167,49 +176,23 @@ fn dispatch_feature(
             brep,
             edges,
             (*distance, kind, *corner),
-            tracking,
+            minting,
             tolerance,
             param_table,
             certification,
         ),
         Feature::Boolean { .. } => {
-            crate::replay_partition::execute_boolean(brep, feature, tracking, tolerance, body_breps)
+            crate::replay_partition::execute_boolean(brep, feature, minting, tolerance, body_breps)
         }
         Feature::KeepPieces { .. } | Feature::SeparatePieces { .. } => {
             crate::replay_pieces::execute(brep, feature, tolerance, body_breps)
         }
         Feature::Split { .. } | Feature::NaryBoolean { .. } | Feature::Imprint { .. } => {
-            crate::replay_partition::execute(brep, feature, tracking, tolerance, body_breps)
+            crate::replay_partition::execute(brep, feature, minting, tolerance, body_breps)
         }
-        Feature::Shell {
-            faces_to_remove,
-            thickness,
-            direction,
-            join_style,
-            trim_policy,
-        } => {
-            let thick = resolve_param(param_table, *thickness)?;
-            let face_handles = resolve_faces(faces_to_remove, brep)?;
-            let shell_dir = to_shell_direction(direction);
-            let result = popkern_shell::shell(
-                brep,
-                thick,
-                shell_dir,
-                &face_handles,
-                &[],
-                &to_shell_options(join_style, trim_policy),
-                Some(tracking),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "shell".into(),
-                error: crate::failure::FeatureFailure::shell("shell", &e).into(),
-            })?;
-            let evidence = FeatureEvidence::shell(&result.warnings);
-            *brep = result.brep;
-            Ok(ExecuteSideEffects::reported(evidence))
-        }
+        Feature::Shell { .. } => replay_shell::execute(brep, feature, minting, param_table),
         Feature::Generative { spec } => {
-            replay_generative::execute_generative(brep, spec, tracking, param_table)
+            replay_generative::execute_generative(brep, spec, minting.operation, param_table)
         }
         Feature::Transform { motion } => {
             let t = motion.resolve(brep, param_table)?;
@@ -219,60 +202,14 @@ fn dispatch_feature(
             })?;
             Ok(ExecuteSideEffects::empty())
         }
-        Feature::Thicken {
-            thickness,
-            join_style,
-            trim_policy,
-            side,
-        } => {
-            let thick = resolve_param(param_table, *thickness)?;
-            let side = match side {
-                crate::feature::ThickenSideKind::Both => popkern_shell::types::ThickenSide::Both,
-                crate::feature::ThickenSideKind::Outward => {
-                    popkern_shell::types::ThickenSide::Outward
-                }
-                crate::feature::ThickenSideKind::Inward => {
-                    popkern_shell::types::ThickenSide::Inward
-                }
-            };
-            let result = popkern_shell::thicken::thicken_sided(
-                brep,
-                thick,
-                side,
-                &to_shell_options(join_style, trim_policy),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "thicken".into(),
-                error: crate::failure::FeatureFailure::shell("thicken", &e).into(),
-            })?;
-            let evidence = FeatureEvidence::shell(&result.warnings);
-            *brep = result.brep;
-            Ok(ExecuteSideEffects::reported(evidence))
+        Feature::Thicken { .. } | Feature::OffsetSolid { .. } => {
+            replay_shell::execute(brep, feature, minting, param_table)
         }
         Feature::DeleteFaces { faces } => replay_primitive::delete_faces(brep, faces, tolerance),
         Feature::RemoveFaces { faces } => replay_primitive::remove_faces(brep, faces),
         Feature::OffsetFaces { faces, distance } => {
             let d = resolve_param(param_table, *distance)?;
             replay_primitive::offset_faces(brep, faces, d, tolerance)
-        }
-        Feature::OffsetSolid {
-            distance,
-            join_style,
-            trim_policy,
-        } => {
-            let dist = resolve_param(param_table, *distance)?;
-            let result = popkern_shell::offset::offset_solid(
-                brep,
-                dist,
-                &to_shell_options(join_style, trim_policy),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "offset_solid".into(),
-                error: crate::failure::FeatureFailure::shell("offset_solid", &e).into(),
-            })?;
-            let evidence = FeatureEvidence::shell(&result.warnings);
-            *brep = result.brep;
-            Ok(ExecuteSideEffects::reported(evidence))
         }
         Feature::Draft {
             faces,
@@ -297,18 +234,17 @@ fn dispatch_feature(
                     angle_variation: popkern_draft::AngleVariation::Constant,
                 })
                 .collect();
-            let result = popkern_draft::draft_faces(
-                brep,
-                &specs,
-                &popkern_draft::DraftOptions::default(),
-                Some(tracking),
-            )
-            .map_err(|e| ReplayError::FeatureFailed {
-                label: "draft".into(),
-                error: crate::failure::FeatureFailure::draft(&e).into(),
-            })?;
+            let result =
+                popkern_draft::draft_faces(brep, &specs, &popkern_draft::DraftOptions::default())
+                    .map_err(|e| ReplayError::FeatureFailed {
+                    label: "draft".into(),
+                    error: crate::failure::FeatureFailure::draft(&e).into(),
+                })?;
             let evidence = FeatureEvidence::draft(&result.warnings);
             *brep = result.brep;
+            if let Some(minting) = minting.by_matching() {
+                popkern_draft::name_drafted_faces(brep, &specs, minting);
+            }
             Ok(ExecuteSideEffects::reported(evidence))
         }
         Feature::Sweep {
@@ -322,7 +258,7 @@ fn dispatch_feature(
             face,
             path_edge,
             *twist,
-            tracking,
+            minting.operation,
             tolerance,
             body_breps,
             param_table,
@@ -335,7 +271,7 @@ fn dispatch_feature(
             brep,
             sections,
             *closed,
-            tracking,
+            minting.operation,
             tolerance,
             body_breps,
             exact_profiles,
@@ -346,7 +282,7 @@ fn dispatch_feature(
             brep,
             path_edge,
             *radius,
-            tracking,
+            minting.operation,
             tolerance,
             body_breps,
             param_table,
@@ -373,20 +309,25 @@ fn dispatch_feature(
                 start_angle: *start_angle,
                 left_handed: *left_handed,
             },
-            tracking,
+            minting.operation,
             tolerance,
             param_table,
             exact_profile,
         ),
-        Feature::Primitive(p) => {
-            replay_primitive::execute(brep, p, tracking, tolerance, param_table, body_breps)
-        }
+        Feature::Primitive(p) => replay_primitive::execute(
+            brep,
+            p,
+            minting.operation,
+            tolerance,
+            param_table,
+            body_breps,
+        ),
         f @ (Feature::Fastener { .. }
         | Feature::TappedHole { .. }
         | Feature::ClearanceHole { .. }) => {
-            replay_fastener::execute_any(f, brep, tracking, tolerance, param_table)
+            replay_fastener::execute_any(f, brep, minting, tolerance, param_table)
         }
-        Feature::DriveRecess(d) => replay_drive::execute(d, brep, tracking, param_table),
+        Feature::DriveRecess(d) => replay_drive::execute(d, brep, minting, param_table),
         f @ (Feature::Hinge { .. } | Feature::SeamHinge { .. } | Feature::LivingHinge { .. }) => {
             replay_hinge::execute_any(f, brep, tolerance, param_table)
         }
@@ -451,12 +392,17 @@ fn dispatch_feature(
                 },
             };
 
-            let result =
-                popkern_sweep::revolve(&profile, &origin, &direction, angle_val, Some(tracking))
-                    .map_err(|e| ReplayError::FeatureFailed {
-                        label: "revolve".into(),
-                        error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
-                    })?;
+            let result = popkern_sweep::revolve(
+                &profile,
+                &origin,
+                &direction,
+                angle_val,
+                Some(minting.operation),
+            )
+            .map_err(|e| ReplayError::FeatureFailed {
+                label: "revolve".into(),
+                error: crate::failure::FeatureFailure::sweep("revolve", &e).into(),
+            })?;
             let evidence = FeatureEvidence::sweep(&result.warnings);
             *brep = result.brep;
             Ok(ExecuteSideEffects::reported(evidence))

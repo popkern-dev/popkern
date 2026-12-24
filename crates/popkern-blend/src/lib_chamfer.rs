@@ -6,11 +6,10 @@ pub fn chamfer_edges(
     brep: &BRep,
     specs: &[ChamferSpec],
     options: &ChamferOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
-        chamfer_edges_internal(brep, specs, options, tolerance, tracking, None)
+        chamfer_edges_internal(brep, specs, options, tolerance, None)
     })
 }
 
@@ -18,14 +17,11 @@ pub fn chamfer_edges(
 /// [`BlendError::Cancelled`] within one second of the token firing
 /// (§17: clean termination < 1 s, model unchanged), via the shared
 /// detach-on-cancel layer (PK-276; same contract as
-/// [`crate::fillet_edges_cancellable`], including the
-/// [`TrackingContext`] handoff: on cancellation the caller holds a
-/// fresh context for the same operation and nothing is recorded).
+/// [`crate::fillet_edges_cancellable`]).
 pub fn chamfer_edges_cancellable(
     brep: &BRep,
     specs: &[ChamferSpec],
     options: &ChamferOptions,
-    tracking: Option<&mut TrackingContext>,
     cancel: &crate::cancellation::CancellationToken,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
@@ -33,37 +29,20 @@ pub fn chamfer_edges_cancellable(
         if cancel.is_cancelled() {
             return Err(BlendError::Cancelled);
         }
-        let mut tracking = tracking;
-        let worker_tracking: Option<TrackingContext> = tracking.as_deref_mut().map(|ctx| {
-            let operation = ctx.operation;
-            let scheme = ctx.naming_scheme;
-            std::mem::replace(
-                ctx,
-                TrackingContext::new(operation).with_naming_scheme(scheme),
-            )
-        });
         let worker_brep = brep.clone();
         let worker_specs = specs.to_vec();
         let worker_options = options.clone();
         let worker_token = cancel.clone();
         match popkern_core::cancellation::run_detach_on_cancel(cancel, move || {
-            let mut worker_tracking = worker_tracking;
-            let result = chamfer_edges_internal(
+            chamfer_edges_internal(
                 &worker_brep,
                 &worker_specs,
                 &worker_options,
                 tolerance,
-                worker_tracking.as_mut(),
                 Some(&worker_token),
-            );
-            (result, worker_tracking)
+            )
         }) {
-            popkern_core::cancellation::DetachOutcome::Completed((result, recorded)) => {
-                if let (Some(caller_ctx), Some(recorded)) = (tracking.take(), recorded) {
-                    *caller_ctx = recorded;
-                }
-                result
-            }
+            popkern_core::cancellation::DetachOutcome::Completed(result) => result,
             popkern_core::cancellation::DetachOutcome::Detached => Err(BlendError::Cancelled),
         }
     })
@@ -77,9 +56,13 @@ fn chamfer_edges_internal(
     specs: &[ChamferSpec],
     options: &ChamferOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
 ) -> Result<BlendResult, BlendError> {
+    // Every stage works on copies of this one, so what each says of its
+    // faces is said of the caller's body.
+    let started = brep.clone().as_result();
+    let operand = brep;
+    let brep = &started;
     brep.require_kind("chamfer", &[popkern_core::topology::BodyKind::Solid])?;
     let chamfered: Vec<_> = specs.iter().map(|s| s.edge).collect();
     brep.require_no_pinch_use(
@@ -87,16 +70,8 @@ fn chamfer_edges_internal(
         Some(&crate::fillet_serving_retry::edge_ends(brep, &chamfered)),
     )?;
     let mixed = crate::chamfer_mixed_corner::mixed_corners(brep, specs);
-    if mixed.is_empty() {
-        let mut tracking = tracking;
-        return match chamfer_pipeline(
-            brep,
-            specs,
-            options,
-            tolerance,
-            tracking.as_deref_mut(),
-            cancel,
-        ) {
+    let mut result = if mixed.is_empty() {
+        match chamfer_pipeline(brep, specs, options, tolerance, cancel) {
             Ok(result) => Ok(result),
             // Bevels that consume a face: grow them from a smaller
             // size ([`crate::chamfer_grown`]).
@@ -104,24 +79,24 @@ fn chamfer_edges_internal(
                 brep,
                 specs,
                 tolerance,
-                tracking,
                 cancel,
                 declined,
-                |body, stage, cancel| {
-                    chamfer_pipeline(body, stage, options, tolerance, None, cancel)
-                },
+                |body, stage, cancel| chamfer_pipeline(body, stage, options, tolerance, cancel),
             ),
-        };
-    }
-    crate::chamfer_mixed_corner::chamfer_fills_first(
-        brep,
-        specs,
-        tolerance,
-        tracking,
-        cancel,
-        &mixed,
-        |body, stage, cancel| chamfer_pipeline(body, stage, options, tolerance, None, cancel),
-    )
+        }
+    } else {
+        crate::chamfer_mixed_corner::chamfer_fills_first(
+            brep,
+            specs,
+            tolerance,
+            cancel,
+            &mixed,
+            |body, stage, cancel| chamfer_pipeline(body, stage, options, tolerance, cancel),
+        )
+    }?;
+    crate::blend_origins::state_boundaries(&mut result.brep);
+    result.brep.answer_for("chamfer", &[operand]);
+    Ok(result)
 }
 
 /// Shared chamfer pipeline: cooperative polls between stages and the
@@ -132,7 +107,6 @@ fn chamfer_pipeline(
     specs: &[ChamferSpec],
     options: &ChamferOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
 ) -> Result<BlendResult, BlendError> {
     let mut marked = brep.clone();
@@ -150,10 +124,6 @@ fn chamfer_pipeline(
     check_cancel!();
     // §10.1 — reject invalid parameters at the API boundary.
     validate::validate_chamfer_specs(brep, specs)?;
-
-    // Capture pre-operation faces, edges and vertices for naming.
-    let pre = crate::naming::PreOperationSnapshot::capture(brep);
-    let pre_faces: &popkern_math::hash::FastHashSet<FaceHandle> = &pre.faces;
 
     // 1. Analyze edges.
     let edges: Vec<EdgeHandle> = specs.iter().map(|s| s.edge).collect();
@@ -274,15 +244,6 @@ fn chamfer_pipeline(
                     .validate()
                     .and_then(|()| result.validate_curve_surface());
                 if structural.is_ok() {
-                    if let Some(ctx) = tracking {
-                        assign_fillet_names(&mut result, ctx, pre_faces);
-                        crate::naming::assign_output_edge_vertex_names(
-                            &mut result,
-                            ctx,
-                            &pre,
-                            &tolerance,
-                        );
-                    }
                     // PK-478 stage 2 (see fillet_pipeline exit).
                     result.repair_canonical_forward();
                     let mut result = result;
@@ -363,6 +324,7 @@ fn chamfer_pipeline(
     // Mitre apex corners (PK-378, PK-841): where every edge at a
     // vertex is chamfered with concurrent planar bevels, replace the
     // per-edge cluster with the exact mitre apex. Transactional.
+    let origins = crate::blend_origins::FaceOrigins::of(&apply_result.brep);
     let mitre = construct::mitre_apex_corner::settle_mitre_apex_corners(
         brep,
         &mut apply_result.brep,
@@ -436,16 +398,6 @@ fn chamfer_pipeline(
     // only serves the edges the settle just made reconcilable.
     construct::edge_reconcile::reconcile_edge_curves(&mut apply_result.brep);
 
-    // Assign stable names when tracking is active.
-    if let Some(ctx) = tracking {
-        assign_fillet_names(&mut apply_result.brep, ctx, pre_faces);
-        crate::naming::assign_output_edge_vertex_names(
-            &mut apply_result.brep,
-            ctx,
-            &pre,
-            &tolerance,
-        );
-    }
     // PK-244 serving-boundary flag reconcile: flags are derived state.
     apply_result.repair_report.orientation_flag_reconciliations +=
         apply_result.brep.reconcile_orientation_flags();
@@ -482,8 +434,8 @@ fn chamfer_pipeline(
     }
 
     let mut served = apply_result.brep;
-    // PK-478 stage 2 (see fillet_pipeline exit).
     served.repair_canonical_forward();
+    origins.state(&mut served);
     Ok(BlendResult {
         brep: served,
         edge_warnings: apply_result.warnings,

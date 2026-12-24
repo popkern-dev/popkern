@@ -43,7 +43,7 @@ fn a_box_cut_by_a_sphere_measures_its_volume_under_rotation() {
             .and_then(|s| s.transform(&Transform3::translation(0.5, 0.5, 0.5)))
             .and_then(|s| s.transform(&rot))
             .expect("sphere");
-        let body = boolean(BoolOperation::Intersection, cube, sphere, None)
+        let body = boolean(BoolOperation::Intersection, cube, sphere)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(body.faces.len(), 7, "{name}: six discs and the sphere");
         let v = body_volume(&body).expect("volume");

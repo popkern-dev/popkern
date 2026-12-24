@@ -31,7 +31,7 @@ fn fillet_apex_only(n: usize, height: f64, radius: f64) -> BRep {
         })
         .collect();
     let opts = FilletOptions::default();
-    fillet_edges(&pyr, &specs, &opts, None).unwrap().brep
+    fillet_edges(&pyr, &specs, &opts).unwrap().brep
 }
 
 fn worst_tess_nm_divergence(brep: &BRep) -> f64 {

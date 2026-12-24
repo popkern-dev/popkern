@@ -142,6 +142,8 @@ impl Partition {
             );
             crate::sub_tolerance::record_closed_slots(&slots, &self.tolerance);
         }
+        let bodies: Vec<&BRep> = self.bodies.iter().collect();
+        crate::history_check::check("partition", &served.body, &bodies, &self.tolerance);
         Ok(served)
     }
 

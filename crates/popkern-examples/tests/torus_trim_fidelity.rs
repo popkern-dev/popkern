@@ -85,7 +85,6 @@ fn drilled_and_bitten_tori_keep_their_trims_on_both_surfaces() {
                 BoolOperation::Subtraction,
                 torus,
                 tool.transform(&r).expect("rotate"),
-                None,
             )
             .expect("boolean");
             let worst = worst_trim_deviation(&cut);

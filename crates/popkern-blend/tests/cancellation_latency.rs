@@ -71,7 +71,7 @@ fn mid_flight_cancellation_terminates_within_one_second() {
     // proves the workload is long enough for the cancel to land inside
     // the pipeline rather than after it.
     let t0 = Instant::now();
-    let uncancelled = fillet_edges(&cube, &specs, &options, None);
+    let uncancelled = fillet_edges(&cube, &specs, &options);
     let full_run = t0.elapsed();
     assert!(
         uncancelled.is_ok(),
@@ -89,13 +89,7 @@ fn mid_flight_cancellation_terminates_within_one_second() {
     let (worker_cube, worker_specs, worker_options) =
         (cube.clone(), specs.clone(), options.clone());
     let worker = std::thread::spawn(move || {
-        fillet_edges_cancellable(
-            &worker_cube,
-            &worker_specs,
-            &worker_options,
-            None,
-            &worker_token,
-        )
+        fillet_edges_cancellable(&worker_cube, &worker_specs, &worker_options, &worker_token)
     });
 
     // Fire the token a third of the way through the reference runtime:

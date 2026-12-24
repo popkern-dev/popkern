@@ -44,7 +44,7 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
     let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
-    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod, None).expect("ball and rod");
+    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
     };
@@ -53,7 +53,7 @@ fn united(delta: f64, turn: f64) -> (Result<BRep, BoolError>, Transform3) {
         fused.transform(&spin).expect("turn"),
     );
     (
-        boolean_with_options(BoolOperation::Union, cube, fused, None, &options),
+        boolean_with_options(BoolOperation::Union, cube, fused, &options),
         spin,
     )
 }
@@ -127,11 +127,11 @@ fn united_poles_on_z(delta: f64, seam: f64) -> Result<BRep, BoolError> {
     let rod = BRep::cylinder(1.0, 5.5)
         .and_then(|b| b.transform(&Transform3::translation(6.0 + delta, 5.0, 8.0)))
         .expect("rod");
-    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod, None).expect("ball and rod");
+    let fused = popkern_bool::boolean(BoolOperation::Union, ball, rod).expect("ball and rod");
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
     };
-    boolean_with_options(BoolOperation::Union, cube, fused, None, &options)
+    boolean_with_options(BoolOperation::Union, cube, fused, &options)
 }
 
 /// With the ball's pole at P (PK-1187) the union declines with its one

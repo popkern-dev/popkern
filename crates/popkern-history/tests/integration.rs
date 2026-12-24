@@ -112,11 +112,11 @@ fn sketch_extrude_fillet_pipeline() {
     let ex = tree.timeline()[1];
     assert!(matches!(
         result.feature_results.get(&sk),
-        Some(FeatureResult::Success { .. })
+        Some(FeatureResult::Success)
     ));
     assert!(matches!(
         result.feature_results.get(&ex),
-        Some(FeatureResult::Success { .. })
+        Some(FeatureResult::Success)
     ));
     assert!(
         result.feature_results.contains_key(&fillet_id),
@@ -301,11 +301,11 @@ fn broken_reference_produces_failed() {
     let sk = tree.timeline()[0];
     assert!(matches!(
         result.feature_results.get(&sk),
-        Some(FeatureResult::Success { .. })
+        Some(FeatureResult::Success)
     ));
     assert!(matches!(
         result.feature_results.get(&extrude_id),
-        Some(FeatureResult::Success { .. })
+        Some(FeatureResult::Success)
     ));
     match result.feature_results.get(&fillet_id) {
         Some(FeatureResult::Failed { error }) => assert!(!error.to_string().is_empty()),

@@ -162,6 +162,15 @@ impl FeatureEvidence {
         }
         for record in log.standing() {
             let source = record_source(record);
+            if let Some(CoreDecision::HistoryUnstated { entities, .. }) = record.detail_as() {
+                let message = format!(
+                    "{} faces, edges or vertices of the result do not say what they came from, \
+                     and are named as new",
+                    entities.len()
+                );
+                self.warnings.push(KernelWarning { source, message });
+                continue;
+            }
             match record.kind {
                 // The line of one step of a climb: the climb is the row.
                 DecisionKind::FellBack { .. } => {}

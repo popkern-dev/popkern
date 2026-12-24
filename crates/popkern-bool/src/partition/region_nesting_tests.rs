@@ -61,7 +61,6 @@ fn a_hollow_operand_is_one_region() {
         crate::BoolOperation::Subtraction,
         cube(1.0, 0.0),
         cube(0.5, 0.25),
-        None,
     )
     .expect("hollow");
     assert_eq!(hollow.back_shell_count(), 2);

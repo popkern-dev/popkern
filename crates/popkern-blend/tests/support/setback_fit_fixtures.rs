@@ -51,7 +51,7 @@ pub fn try_fillet(
         continuity,
         ..Default::default()
     };
-    fillet_edges(body, &specs, &options, None).map_err(|e| {
+    fillet_edges(body, &specs, &options).map_err(|e| {
         let text = format!("{e:?}");
         text[..text.len().min(300)].to_string()
     })
@@ -274,8 +274,8 @@ pub fn notched_saddle() -> (BRep, VertexHandle) {
         .expect("cube")
         .transform(&notch)
         .expect("notch");
-    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
-        .expect("notched cube");
+    let body =
+        popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool).expect("notched cube");
     let saddle = body
         .vertices
         .iter()

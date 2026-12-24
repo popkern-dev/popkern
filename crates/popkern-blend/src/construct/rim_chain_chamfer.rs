@@ -33,6 +33,7 @@ use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
+use popkern_core::topology::entity_history::Origin;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 use super::EdgeGeometry;
@@ -351,6 +352,7 @@ pub(crate) fn apply_rim_chain_chamfer(
     }
     let mut bevel_faces = Vec::with_capacity(n);
     let mut inset_edges = Vec::with_capacity(n);
+    let mut bevels = Vec::with_capacity(n);
     for i in 0..n {
         let he1 = spurs[i].2;
         let next_c = spurs[(i + 1) % n].0;
@@ -364,6 +366,18 @@ pub(crate) fn apply_rim_chain_chamfer(
             .map_err(|e| format!("bevel {i}: mef failed: {e}"))?;
         bevel_faces.push(r.face);
         inset_edges.push(r.edge);
+    }
+
+    // Each bevel is of its edge. The edge itself stays as the bevel's
+    // wall side, a new edge like its cap side, and so do its ends.
+    for (face, entry) in bevel_faces.iter().zip(&plan.entries) {
+        let edge = edge_geometries[entry.geometry_index].analysis.edge;
+        bevels.push((*face, Origin::From(brep.sources_of([edge.into()]))));
+    }
+    for entry in &plan.entries {
+        let edge = edge_geometries[entry.geometry_index].analysis.edge;
+        brep.set_origin(edge, Origin::Between);
+        brep.set_origin(entry.corner_vertex, Origin::Between);
     }
 
     // ---- Vertex moves + fresh analytic curves. --------------------
@@ -405,6 +419,9 @@ pub(crate) fn apply_rim_chain_chamfer(
                 orientation: loop_normal.dot(&normal) >= 0.0,
             }),
         );
+    }
+    for (face, origin) in bevels {
+        brep.set_origin(face, origin);
     }
 
     // ---- Invalidate stale pcurves on every touched face. ----------

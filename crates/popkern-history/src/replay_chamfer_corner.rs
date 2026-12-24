@@ -24,16 +24,17 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle, VertexHandle};
 
 /// Close every bevel corner of `body` (chamfered from `before`) flat;
-/// returns why each corner left at its apex stayed so.
+/// returns why each corner left at its apex stayed so. `named` names each
+/// cut by matching.
 pub(crate) fn flatten_corners(
     before: &BRep,
     body: &mut BRep,
-    tracking: &mut TrackingContext,
+    named: Option<Minting>,
     tolerance: Tolerance,
 ) -> Vec<String> {
     let lin = tolerance.linear();
@@ -51,13 +52,21 @@ pub(crate) fn flatten_corners(
             ));
             continue;
         };
-        match popkern_bool::boolean(
-            popkern_bool::error::BoolOperation::Subtraction,
-            body.clone(),
-            tool,
-            Some(&mut *tracking),
-        ) {
-            Ok(cut) => *body = cut,
+        let tool = tool.as_made();
+        let (chamfered, made) = (body.step(), tool.step());
+        let subtraction = popkern_bool::BoolOperation::Subtraction;
+        let cut = match named {
+            Some(minting) => {
+                popkern_bool::boolean_by_matching(subtraction, body.clone(), tool, minting)
+            }
+            None => popkern_bool::boolean(subtraction, body.clone(), tool),
+        };
+        match cut {
+            Ok(cut) => {
+                *body = cut;
+                body.follow_history(&made);
+                body.follow_history(&chamfered);
+            }
             Err(e) => kept.push(format!(
                 "corner at {:?}: cut declined: {e}",
                 cluster.first()

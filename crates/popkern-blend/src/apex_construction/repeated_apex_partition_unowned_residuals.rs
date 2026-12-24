@@ -56,8 +56,8 @@ pub(super) fn materialize_unowned_half_edge_residual_faces(
                 (edge_retired && brep.loops.contains_key(twin_loop)).then_some(twin_loop)
             });
             if let Some(twin_loop) = retired_twin_loop {
-                if let Some(data) = brep.half_edges.get_mut(half_edge) {
-                    data.loop_ = twin_loop;
+                if brep.half_edges.contains_key(half_edge) {
+                    brep.set_fin_loop(half_edge, twin_loop);
                 }
                 continue;
             }
@@ -68,9 +68,9 @@ pub(super) fn materialize_unowned_half_edge_residual_faces(
             // validation and seam scans excuse it like the collected
             // ones.
             if let Some(edge) = brep.half_edges.get(half_edge).map(|data| data.edge)
-                && let Some(edge_data) = brep.edges.get_mut(edge)
+                && brep.edges.contains_key(edge)
             {
-                edge_data.role = TopologyRole::ConstructionResidual;
+                brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
             }
             continue;
         }
@@ -138,18 +138,18 @@ fn materialize_unowned_half_edge_residual_face(
         ),
     })?;
     let (connector_edge, connector, connector_twin) = insert_unwired_edge_pair(brep, end, start);
-    brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
+    brep.set_edge_role(connector_edge, TopologyRole::ConstructionResidual);
     let residual_face = insert_face_with_outer_loop(brep, template_face, &[half_edge, connector])?;
-    brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
+    brep.set_face_role(residual_face, TopologyRole::ConstructionResidual);
     brep.set_face_surface(residual_face, None);
-    brep.edges[connector_edge].role = TopologyRole::ConstructionResidual;
+    brep.set_edge_role(connector_edge, TopologyRole::ConstructionResidual);
     // The connector twin closes no cycle, but a final model must be
     // referentially intact (`validate_topology_references`): home it
     // on the residual face's loop, where the ConstructionResidual
     // role excuses it from cycle checks like the connector itself.
     let residual_loop = brep.faces[residual_face].outer_loop;
-    if let Some(twin_data) = brep.half_edges.get_mut(connector_twin) {
-        twin_data.loop_ = residual_loop;
+    if brep.half_edges.contains_key(connector_twin) {
+        brep.set_fin_loop(connector_twin, residual_loop);
     }
     Ok(())
 }

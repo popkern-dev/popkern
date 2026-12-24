@@ -22,7 +22,7 @@ mod quality;
 mod run;
 mod table;
 
-pub use carries::{CarriesBodies, HeldInSizeBox, keep_serving_report};
+pub use carries::{CarriesBodies, HeldInSizeBox, keep_made_report, keep_serving_report};
 pub use defect::{Defect, DefectCategory, Severity};
 pub use entity::EntityRef;
 pub use kept::ContentDigest;

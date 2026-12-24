@@ -324,6 +324,26 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             ),
         ),
         (
+            BoolDecision::HistoryDisagreement(HistoryDisagreement {
+                operation: "boolean",
+                entity: popkern_core::topology::FaceHandle::default().into(),
+                operand: 1,
+                source: popkern_core::topology::FaceHandle::default().into(),
+                mismatch: Mismatch::NotSaid,
+                at: Point3::new(0.0, 0.0, 0.0),
+            }),
+            format!(
+                "HistoryDisagreement boolean {:?} not said a piece of {:?} of operand 1 at {:?}",
+                popkern_core::precision::EntityHandle::from(
+                    popkern_core::topology::FaceHandle::default()
+                ),
+                popkern_core::precision::EntityHandle::from(
+                    popkern_core::topology::FaceHandle::default()
+                ),
+                Point3::new(0.0, 0.0, 0.0)
+            ),
+        ),
+        (
             BoolDecision::SubsumedPass {
                 pass: "closure_moved",
                 count: 3,

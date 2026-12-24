@@ -29,7 +29,7 @@ fn modify_closed_in_place_preserves_topology_and_changes_radius() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -51,7 +51,7 @@ fn modify_closed_in_place_preserves_topology_and_changes_radius() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -131,7 +131,7 @@ fn modify_closed_in_place_is_at_least_2x_faster_than_remove_recreate() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -153,7 +153,7 @@ fn modify_closed_in_place_is_at_least_2x_faster_than_remove_recreate() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -221,7 +221,7 @@ fn modify_closed_in_place_is_at_least_2x_faster_than_remove_recreate() {
                 Some(r) => r,
                 None => return,
             };
-            let _ = crate::fillet_edge(&unfilleted, rim, r, None).unwrap();
+            let _ = crate::fillet_edge(&unfilleted, rim, r).unwrap();
         }
         t0.elapsed()
     };
@@ -258,7 +258,7 @@ fn modify_open_in_place_preserves_topology_and_changes_radius() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -315,7 +315,7 @@ fn modify_open_in_place_is_at_least_2x_faster_than_remove_recreate() {
     let brep = cube();
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
-    let r1 = crate::fillet_edge(&brep, edge, 0.1, None).unwrap();
+    let r1 = crate::fillet_edge(&brep, edge, 0.1).unwrap();
     let blend = r1
         .brep
         .faces
@@ -358,7 +358,7 @@ fn modify_open_in_place_is_at_least_2x_faster_than_remove_recreate() {
                 (close(&v0, &p0) && close(&v1, &p1)) || (close(&v0, &p1) && close(&v1, &p0))
             });
             if let Some(e) = restored_edge {
-                let _ = crate::fillet_edge(&unfilleted, e, r, None).unwrap();
+                let _ = crate::fillet_edge(&unfilleted, e, r).unwrap();
             }
         }
         t0.elapsed()
@@ -452,7 +452,7 @@ fn modify_open_in_place_keeps_strip_flag_shell_honest() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces

@@ -114,8 +114,8 @@ fn highlight_lines_on_fillet_blend_face() {
         radius: FilletRadius::Constant(0.1),
     }];
     let pre_faces: popkern_math::hash::FastHashSet<_> = cube.faces.keys().collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet should succeed");
+    let result =
+        fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet should succeed");
     // The blend strip specifically (a cylinder for a plane–plane
     // edge) — "any new face" is iteration-order dependent and can
     // grab a flat split remnant, whose constant normal produces no
@@ -184,8 +184,8 @@ fn highlight_boundary_kink_runs_on_adjacent_faces() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet should succeed");
+    let result =
+        fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet should succeed");
     let faces: Vec<_> = result.brep.faces.keys().collect();
     if faces.len() < 2 {
         return; // can't test without two faces

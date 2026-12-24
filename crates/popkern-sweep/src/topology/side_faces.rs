@@ -6,7 +6,7 @@
 use popkern_core::constructors::builder::BRepBuilder;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{NurbsCurve, NurbsSurface, Point3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
@@ -38,16 +38,16 @@ pub fn build_sweep_topology(
     start_cap_curves: &[NurbsCurve],
     end_cap_curves: &[NurbsCurve],
     is_closed_profile: bool,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<BRep, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         build_sweep_topology_with(
             surfaces,
             start_cap_curves,
             end_cap_curves,
             is_closed_profile,
             SideFaceGeometry::ExtrudedCanonical,
-            tracking,
+            named_by,
         )
     })
 }
@@ -70,9 +70,9 @@ pub fn build_sweep_topology_with(
     end_cap_curves: &[NurbsCurve],
     is_closed_profile: bool,
     geometry: SideFaceGeometry,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<BRep, SweepError> {
-    popkern_core::kept_report!({
+    popkern_core::kept_report!(made {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         if surfaces.is_empty() {
             return Err(SweepError::Topology("no surfaces to build".into()));
@@ -90,8 +90,8 @@ pub fn build_sweep_topology_with(
             build_open_profile_topology(surfaces)?
         };
 
-        if let Some(ctx) = tracking {
-            assign_sweep_names(&mut brep, ctx);
+        if let Some(operation) = named_by {
+            assign_sweep_names(&mut brep, operation);
         }
 
         Ok(brep)

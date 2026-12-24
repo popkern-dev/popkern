@@ -65,7 +65,11 @@ pub fn split_by_plane(body: &BRep, plane: &SplitPlane) -> Result<SplitResult, Bo
         let half = |normal: Vec3| -> Result<Option<BRep>, BoolError> {
             Ok(
                 super::half_space::half_space(body, plane.origin, normal, *tolerance)?
-                    .and_then(|cutter| crate::intersection_ref(body, &cutter, None).ok())
+                    .and_then(|cutter| {
+                        let mut half = crate::intersection_ref(body, &cutter).ok()?;
+                        half.follow_history(&cutter.step());
+                        Some(half)
+                    })
                     .filter(|b| !b.faces.is_empty()),
             )
         };

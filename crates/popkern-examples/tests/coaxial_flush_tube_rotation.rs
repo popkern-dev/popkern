@@ -45,7 +45,7 @@ fn a_flush_tube_serves_its_volume_under_rotation() {
         let inner = BRep::cylinder(0.5, 1.0)
             .and_then(|c| c.transform(&r))
             .expect("inner");
-        let body = boolean(BoolOperation::Subtraction, outer, inner, None)
+        let body = boolean(BoolOperation::Subtraction, outer, inner)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{name}: {errors:?}");

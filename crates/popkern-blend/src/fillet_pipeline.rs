@@ -6,14 +6,12 @@
 //! every pass here runs on the post-apply body, and several are
 //! order-sensitive (see the PK-148/PK-141/PK-139 notes below).
 
-use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
-use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
+use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
 
 use crate::apex_construction::repeated_apex_partition_topology::repair_stale_shell_anchors;
 use crate::error::{BlendError, BlendFailure, BlendWarning};
 use crate::geometry_compute::{build_overlap_inputs, compute_fillet_geometry};
-use crate::naming::{PreOperationSnapshot, assign_fillet_names, assign_output_edge_vertex_names};
 use crate::types::{BlendResult, FilletOptions, FilletSpec};
 use crate::{
     analysis, cancellation, collapsed_skip, construct, continuity, cusp_subdivide,
@@ -32,7 +30,6 @@ pub(crate) fn fillet_edges_attempt(
     specs: &[FilletSpec],
     options: &FilletOptions,
     tolerance: Tolerance,
-    tracking: &mut Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
     reporter: &mut Option<&mut dyn progress::ProgressReporter>,
     excluded_direct_apex_vertices: &std::collections::BTreeSet<VertexHandle>,
@@ -136,8 +133,6 @@ pub(crate) fn fillet_edges_attempt(
     let brep = &healed_brep;
     let specs: &[FilletSpec] = &healed_specs;
     // Capture pre-operation faces, edges and vertices for naming.
-    let pre = PreOperationSnapshot::capture(brep);
-    let pre_faces: &popkern_math::hash::FastHashSet<FaceHandle> = &pre.faces;
     // PHASE 1: Analyze edges.
     let t1 = popkern_core::time::Stopwatch::start();
     let edges: Vec<EdgeHandle> = specs.iter().map(|s| s.edge).collect();
@@ -269,6 +264,7 @@ pub(crate) fn fillet_edges_attempt(
             .attribute_ridge_completed_failures(brep, &ridge_completed, specs, &edge_geometries)
             .into_blend_error(specs.len(), brep)
     })?;
+    let origins = crate::blend_origins::FaceOrigins::of(&apply_result.brep);
     let stale_anchor_failure = |reason: String| {
         BlendError::partial_failure(
             specs.len(),
@@ -415,7 +411,10 @@ pub(crate) fn fillet_edges_attempt(
     let _ = construct::periodic_branch_finalize::reconcile_all_periodic_pcurve_branches(
         &mut apply_result.brep,
     );
+    // The splice makes new faces on the handles of old ones and says so.
+    origins.state(&mut apply_result.brep);
     construct::splice_overflows(&mut apply_result.brep, &overflow_plans, &tolerance)?;
+    let origins = crate::blend_origins::FaceOrigins::of(&apply_result.brep);
     emit!(
         progress::FilletPhase::RepairPcurves,
         t5,
@@ -458,11 +457,6 @@ pub(crate) fn fillet_edges_attempt(
         fallback_edge,
         gated_direct_apex_corners,
     )?;
-    // Assign stable names when tracking is active.
-    if let Some(ctx) = tracking.as_deref_mut() {
-        assign_fillet_names(&mut apply_result.brep, ctx, pre_faces);
-        assign_output_edge_vertex_names(&mut apply_result.brep, ctx, &pre, &tolerance);
-    }
     // PK-211 displaced-pcurve + PK-294 loop-winding backstops: see
     // `fillet_pipeline_pcurve_backstop` for both defect classes.
     let winding_repairs =
@@ -486,6 +480,7 @@ pub(crate) fn fillet_edges_attempt(
         refresh_served_mid_seam_diagnostics(&apply_result.brep, &mut apply_result.repair_report);
     // PK-478 stage 2: repair closed-rim canonical lies at the exit.
     apply_result.brep.repair_canonical_forward();
+    origins.state(&mut apply_result.brep);
     Ok(BlendResult {
         brep: apply_result.brep,
         edge_warnings: all_warnings,

@@ -37,7 +37,7 @@ fn a_draft_refuses_a_general_body() {
         },
         angle_variation: AngleVariation::Constant,
     };
-    let result = draft_faces(&body, &[spec], &DraftOptions::default(), None);
+    let result = draft_faces(&body, &[spec], &DraftOptions::default());
     assert!(
         matches!(
             result,

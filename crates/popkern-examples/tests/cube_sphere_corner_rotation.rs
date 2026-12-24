@@ -71,8 +71,8 @@ fn a_sphere_on_a_box_corner_combines_exactly_under_rotation() {
             .expect("sphere");
         for (op, want, faces) in ops {
             let tag = format!("{op:?}, {name}");
-            let body = boolean(op, cube.clone(), sphere.clone(), None)
-                .unwrap_or_else(|e| panic!("{tag}: {e}"));
+            let body =
+                boolean(op, cube.clone(), sphere.clone()).unwrap_or_else(|e| panic!("{tag}: {e}"));
             let errors = body.validate_all();
             assert!(errors.is_empty(), "{tag}: {errors:?}");
             assert_eq!(body.faces.len(), faces, "{tag}: face count");

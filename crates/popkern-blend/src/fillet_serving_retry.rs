@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 
 use popkern_core::attempt::Climb;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
@@ -54,33 +54,25 @@ popkern_core::ladder! {
 /// the same re-run (PK-533): the gate fires inside the attempt, so without
 /// it the decline pre-empted the very re-run that serves those corners
 /// clean. A cancelled re-run is a cancel.
-///
-/// Each pass names its result in a tracking context of its own, and only
-/// the served one's reaches the caller's.
 fn fillet_edges_serving(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
     cancel: Option<&cancellation::CancellationToken>,
     mut reporter: Option<&mut dyn progress::ProgressReporter>,
 ) -> Result<BlendResult, BlendError> {
-    let untouched = tracking.as_deref().cloned();
     let mut pass = |excluded: &BTreeSet<VertexHandle>, gated: &mut Vec<_>| {
-        let mut names = untouched.clone();
-        let result = fillet_edges_attempt(
+        fillet_edges_attempt(
             brep,
             specs,
             options,
             tolerance,
-            &mut names.as_mut(),
             cancel,
             &mut reporter,
             excluded,
             gated,
-        );
-        result.map(|result| Pass { result, names })
+        )
     };
     let mut first: Option<Result<FirstPass, (BlendError, Corners)>> = None;
     let mut climb = Climb::new(&FilletRung::ALL);
@@ -91,13 +83,13 @@ fn fillet_edges_serving(
                 match pass(&BTreeSet::new(), &mut gated) {
                     Ok(served) => {
                         let offence = if options.serving_self_intersection_retry {
-                            Offence::of(&served.result)
+                            Offence::of(&served)
                         } else {
                             Offence::default()
                         };
                         if offence.is_none() {
                             climb.served();
-                            return Ok(served.into_result(tracking));
+                            return Ok(served);
                         }
                         climb.held();
                         first = Some(Ok(FirstPass { served, offence }));
@@ -137,30 +129,26 @@ fn fillet_edges_serving(
                 match first.take() {
                     Some(Ok(mut first)) => {
                         climb.held();
-                        let (keep_retry, records) =
-                            first.offence.judge(&first.served.result, &retried.result);
+                        let (keep_retry, records) = first.offence.judge(&first.served, &retried);
                         let (rung, kept) = if keep_retry {
                             (FilletRung::Excluded, &mut retried)
                         } else {
                             (FilletRung::Promoted, &mut first.served)
                         };
                         climb.choose(rung);
-                        kept.result.repair_report.serving_self_intersection_retries = records;
+                        kept.repair_report.serving_self_intersection_retries = records;
                         let kept = if keep_retry { retried } else { first.served };
-                        return Ok(kept.into_result(tracking));
+                        return Ok(kept);
                     }
                     Some(Err((_, gated))) => {
                         climb.served();
-                        retried
-                            .result
-                            .repair_report
-                            .serving_self_intersection_retries =
+                        retried.repair_report.serving_self_intersection_retries =
                             retry_records(gated, "; exclusion retry served");
-                        return Ok(retried.into_result(tracking));
+                        return Ok(retried);
                     }
                     None => {
                         climb.served();
-                        return Ok(retried.into_result(tracking));
+                        return Ok(retried);
                     }
                 }
             }
@@ -170,7 +158,7 @@ fn fillet_edges_serving(
     match first {
         Some(Ok(first)) => {
             climb.choose(FilletRung::Promoted);
-            Ok(first.served.into_result(tracking))
+            Ok(first.served)
         }
         Some(Err((declined, _))) => Err(declined),
         None => Err(climb.exhausted().into()),
@@ -180,25 +168,9 @@ fn fillet_edges_serving(
 /// Corners and what was measured at each.
 type Corners = Vec<(VertexHandle, String)>;
 
-/// One pass's body and the names it minted.
-struct Pass {
-    result: BlendResult,
-    names: Option<TrackingContext>,
-}
-
-impl Pass {
-    /// The body, its names handed to the caller's context.
-    fn into_result(self, tracking: Option<&mut TrackingContext>) -> BlendResult {
-        if let (Some(tracking), Some(names)) = (tracking, self.names) {
-            *tracking = names;
-        }
-        self.result
-    }
-}
-
 /// A first pass that built a body with badly served corners.
 struct FirstPass {
-    served: Pass,
+    served: BlendResult,
     offence: Offence,
 }
 
@@ -298,16 +270,23 @@ fn retry_records(corners: Corners, verdict: &str) -> Vec<ServingSelfIntersection
 /// [`fillet_edges_serving`] plus the result's setback-corner
 /// compatibility record (PK-575): for every committed setback cap, how
 /// well the two neighbours its boundary turns between agree at each
-/// corner, against the commercial gates.
+/// corner, against the commercial gates. `named` names the body by
+/// matching ([`crate::fillet_edges_by_matching`]), before its corners
+/// trade caps, as the stored documents' were.
 pub(crate) fn fillet_edges_internal(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
     tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named: Option<Minting>,
     cancel: Option<&cancellation::CancellationToken>,
     reporter: Option<&mut dyn progress::ProgressReporter>,
 ) -> Result<BlendResult, BlendError> {
+    // Every stage works on copies of this one, so what each says of its
+    // faces is said of the caller's body.
+    let started = brep.clone().as_result();
+    let operand = brep;
+    let brep = &started;
     // A sheet's free boundary ends the strip in an open cap (PK-530).
     brep.require_kind(
         "fillet",
@@ -321,8 +300,10 @@ pub(crate) fn fillet_edges_internal(
     options
         .corner_setback
         .validate(brep, &filleted, &options.vertex_mode, options.corner_cap)?;
-    let mut result =
-        fillet_edges_serving(brep, specs, options, tolerance, tracking, cancel, reporter)?;
+    let mut result = fillet_edges_serving(brep, specs, options, tolerance, cancel, reporter)?;
+    if let Some(minting) = named {
+        crate::naming::name_by_matching(&mut result.brep, brep, minting, &tolerance);
+    }
     if options.corner_cap.construction == crate::CornerConstruction::RollingBall {
         // PK-861: eligible corners trade their setback cap for the ball.
         crate::rolling_ball_corner::settle_rolling_ball_corners(
@@ -363,6 +344,8 @@ pub(crate) fn fillet_edges_internal(
         result.repair_report.setback_rims =
             crate::setback_rim_landing::setback_rim_landing(&result.brep, &caps);
     }
+    crate::blend_origins::state_boundaries(&mut result.brep);
+    result.brep.answer_for("fillet", &[operand]);
     Ok(result)
 }
 

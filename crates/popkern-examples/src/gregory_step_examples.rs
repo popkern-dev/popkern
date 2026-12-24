@@ -322,7 +322,6 @@ fn mixed_radius_gregory_cube() -> Result<popkern_blend::BlendResult, String> {
             use_rational_gregory: true,
             ..FilletOptions::default()
         },
-        None,
     )
     .map_err(|err| err.to_string())
 }

@@ -149,7 +149,7 @@ fn b_and_third_serve_placed(scene: &super::generated_corpus::scene::Scene) {
         popkern_bool::BoolOperation::Intersection,
         popkern_bool::BoolOperation::Subtraction,
     ] {
-        let body = popkern_bool::boolean(op, placed.b.clone(), body_c.clone(), None)
+        let body = popkern_bool::boolean(op, placed.b.clone(), body_c.clone())
             .unwrap_or_else(|e| panic!("{op:?}: {e}"));
         let issues = body.validate_all();
         assert!(issues.is_empty(), "{op:?}: {issues:?}");
@@ -257,7 +257,7 @@ fn a_cap_curve_riding_a_rim_within_the_tolerance_splits_the_other_wall() {
         |b: &popkern_core::topology::BRep| popkern_measure::body_volume(b).expect("a volume");
     let mut sum = 0.0;
     for op in [BoolOperation::Union, BoolOperation::Intersection] {
-        let r = boolean(op, placed.a.clone(), placed.b.clone(), None)
+        let r = boolean(op, placed.a.clone(), placed.b.clone())
             .unwrap_or_else(|e| panic!("{op:?} declined: {e}"));
         assert!(r.validate_all().is_empty(), "{op:?} invalid");
         sum += volume(&r);

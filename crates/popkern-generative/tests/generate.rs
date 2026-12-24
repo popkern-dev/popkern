@@ -10,7 +10,6 @@ use std::ops::ControlFlow;
 use popkern_analysis::structural::generative::surface::design_surface;
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::surface::SurfaceGeometry;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
 use popkern_core::topology::{BRep, FaceHandle};
 use popkern_generative::{
@@ -145,8 +144,7 @@ fn the_kept_face_is_named_as_modified_from_the_design_space() {
     })
     .unwrap_or_else(|e| panic!("{e}"));
     let mut body = result.brep.clone();
-    let mut tracking = TrackingContext::new(OperationId(7));
-    name_design(&space, &mut body, &result.sources, &mut tracking);
+    name_design(&space, &mut body, &result.sources, OperationId(7));
     let wall = end_face(&space, -1.0, 0.0);
     let wall_name = space.faces[wall].name.unwrap_or_else(|| panic!("named"));
     let modified: Vec<&EntityName> = body
@@ -168,14 +166,9 @@ fn the_kept_face_is_named_as_modified_from_the_design_space() {
     assert!(body.faces.values().all(|f| f.name.is_some()));
     assert!(body.edges.values().all(|e| e.name.is_some()));
     assert!(body.vertices.values().all(|v| v.name.is_some()));
-    let history = tracking.finish();
-    let old = space
-        .name_pool
-        .get(wall_name)
-        .cloned()
-        .unwrap_or_else(|| panic!("pooled"));
     let patches = result.sources.iter().filter(|s| **s == Some(wall)).count();
-    assert_eq!(history.modified.get(&old).map(Vec::len), Some(patches));
+    let of_wall = modified.iter().filter(|n| n.ancestors == vec![wall_name]);
+    assert_eq!(of_wall.count(), patches);
     // The largest patch keeps the source's place in the design space.
     let ordinal = space.faces.keys().position(|h| h == wall).unwrap_or(0) as u32;
     assert!(

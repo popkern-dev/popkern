@@ -64,7 +64,7 @@ fn pentagon_flagship_g2_request_measures_g2_on_every_rim_quarter() {
         ..Default::default()
     };
     let pre_faces: std::collections::BTreeSet<_> = pyramid.faces.keys().collect();
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("valid");
     let blend_faces: Vec<_> = brep

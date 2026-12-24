@@ -14,7 +14,7 @@
 
 use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
@@ -202,26 +202,22 @@ fn segment(
 }
 
 /// Name the sheet's face, then its edges and vertices in loop order.
-pub(super) fn name_sheet(brep: &mut BRep, ctx: &mut TrackingContext) {
-    let mint = |ctx: &mut TrackingContext, category, index: usize, ancestors| {
-        let name = EntityName {
-            operation: ctx.operation,
-            role: EntityRole {
-                category,
-                index: index as u32,
-            },
-            ancestors,
-        };
-        ctx.record_generated(name.clone());
-        name
+pub(super) fn name_sheet(brep: &mut BRep, operation: OperationId) {
+    let mint = |operation: OperationId, category, index: usize, ancestors| EntityName {
+        operation,
+        role: EntityRole {
+            category,
+            index: index as u32,
+        },
+        ancestors,
     };
     let Some(face) = brep.faces.keys().next() else {
         return;
     };
-    let name = mint(ctx, RoleCategory::Cap, 0, Vec::new());
+    let name = mint(operation, RoleCategory::Cap, 0, Vec::new());
     let criteria = capture_face(brep, face).map(GeometricCriteria::Face);
     let face_id = brep.name_pool.intern(name, criteria);
-    brep.faces[face].name = Some(face_id);
+    brep.set_face_name(face, Some(face_id));
     let mut loop_edges = Vec::new();
     let mut loop_vertices = Vec::new();
     let loops: Vec<_> = std::iter::once(brep.faces[face].outer_loop)
@@ -245,15 +241,15 @@ pub(super) fn name_sheet(brep: &mut BRep, ctx: &mut TrackingContext) {
         }
     }
     for (i, eh) in loop_edges.into_iter().enumerate() {
-        let name = mint(ctx, RoleCategory::Intersection, i, vec![face_id]);
+        let name = mint(operation, RoleCategory::Intersection, i, vec![face_id]);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     for (i, vh) in loop_vertices.into_iter().enumerate() {
-        let name = mint(ctx, RoleCategory::Junction, i, vec![face_id]);
+        let name = mint(operation, RoleCategory::Junction, i, vec![face_id]);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

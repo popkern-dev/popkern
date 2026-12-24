@@ -51,7 +51,7 @@ fn a_wedge_a_millionth_steep_serves_its_volume() {
             .transform(&tilt)
             .and_then(|b| b.transform(&place))
             .expect("place");
-        match popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, cube, above, None) {
+        match popkern_bool::boolean(popkern_bool::BoolOperation::Intersection, cube, above) {
             Ok(r) => {
                 let v = popkern_measure::body_volume(&r).expect("volume");
                 if let Some(first) = r.validate_all().first() {

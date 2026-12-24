@@ -92,7 +92,6 @@ fn draft_one_cube_face() {
         5.0_f64.to_radians(),
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     );
 
     assert!(result.is_ok(), "draft failed: {:?}", result.err());
@@ -132,7 +131,7 @@ fn draft_two_opposite_faces() {
         },
     ];
 
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default());
     assert!(result.is_ok(), "draft failed: {:?}", result.err());
     let dr = result.unwrap();
     assert_euler(&dr.brep);
@@ -165,7 +164,7 @@ fn draft_all_side_faces() {
         return; // Skip if cube faces couldn't be classified.
     }
 
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default());
     assert!(result.is_ok(), "draft failed: {:?}", result.err());
     let dr = result.unwrap();
     assert_euler(&dr.brep);
@@ -188,7 +187,7 @@ fn draft_variable_angle() {
         ]),
     }];
 
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+    let result = draft_faces(&brep, &specs, &DraftOptions::default());
     assert!(result.is_ok(), "variable draft failed: {:?}", result.err());
     let dr = result.unwrap();
     assert_euler(&dr.brep);
@@ -236,7 +235,7 @@ fn draft_with_transition_faces() {
         ..DraftOptions::default()
     };
 
-    let result = draft_faces(&brep, &specs, &options, None);
+    let result = draft_faces(&brep, &specs, &options);
     assert!(
         result.is_ok(),
         "transition draft failed: {:?}",
@@ -258,7 +257,6 @@ fn draft_angle_too_large() {
         60.0_f64.to_radians(), // > 45 degree max
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     );
 
     assert!(matches!(result, Err(DraftError::AngleTooLarge { .. })));
@@ -267,7 +265,7 @@ fn draft_angle_too_large() {
 #[test]
 fn draft_empty_specs() {
     let brep = BRep::unit_cube().unwrap();
-    let result = draft_faces(&brep, &[], &DraftOptions::default(), None);
+    let result = draft_faces(&brep, &[], &DraftOptions::default());
     assert!(matches!(result, Err(DraftError::EmptySpecs)));
 }
 
@@ -280,7 +278,6 @@ fn draft_invalid_face() {
         5.0_f64.to_radians(),
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     );
     assert!(matches!(result, Err(DraftError::InvalidFace(_))));
 }
@@ -302,7 +299,6 @@ fn draft_angle_matches_request() {
         requested_angle,
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     );
 
     assert!(result.is_ok(), "draft failed: {:?}", result.err());
@@ -342,7 +338,6 @@ fn drafted_mold_has_pcurves_on_all_half_edges() {
         5.0_f64.to_radians(),
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     )
     .unwrap();
     // Check half-edges reachable from face loops.

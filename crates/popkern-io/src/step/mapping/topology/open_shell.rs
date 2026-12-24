@@ -27,7 +27,7 @@ pub(super) fn normalize_open_shell_boundaries(builder: &mut BRepBuilder) {
     }
 
     for (edge, surviving_half_edge, removed_half_edge, surviving_was_reverse) in removals {
-        builder.brep_mut().edges[edge].half_edge = surviving_half_edge;
+        builder.brep_mut().set_edge_fin(edge, surviving_half_edge);
         if surviving_was_reverse
             && let Some(curve) = builder
                 .brep_mut()
@@ -36,7 +36,7 @@ pub(super) fn normalize_open_shell_boundaries(builder: &mut BRepBuilder) {
         {
             std::mem::swap(&mut curve.t_start, &mut curve.t_end);
         }
-        builder.brep_mut().half_edges[surviving_half_edge].clear_mate();
+        builder.brep_mut().clear_fin_mate(surviving_half_edge);
         let removed_origin = builder.brep().half_edges[removed_half_edge].origin;
         if builder.brep().vertices[removed_origin].outgoing == removed_half_edge
             && let Some(replacement) = builder
@@ -48,7 +48,9 @@ pub(super) fn normalize_open_shell_boundaries(builder: &mut BRepBuilder) {
                 })
                 .map(|(handle, _)| handle)
         {
-            builder.brep_mut().vertices[removed_origin].outgoing = replacement;
+            builder
+                .brep_mut()
+                .set_vertex_outgoing(removed_origin, replacement);
         }
         builder
             .brep_mut()

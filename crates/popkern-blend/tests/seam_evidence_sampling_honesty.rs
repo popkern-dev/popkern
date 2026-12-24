@@ -49,7 +49,7 @@ fn apex_g2_radii(n: usize, height: f64, radii: &[f64]) -> (BRep, Vec<FaceHandle>
         ..FilletOptions::default()
     };
     let pre: std::collections::BTreeSet<_> = pyr.faces.keys().collect();
-    let result = fillet_edges(&pyr, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&pyr, &specs, &options).expect("fillet");
     let blend = result
         .brep
         .faces

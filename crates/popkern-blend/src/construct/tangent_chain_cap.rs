@@ -95,7 +95,7 @@ impl Cap {
 }
 
 fn fresh_vertex(brep: &mut BRep, position: Point3) -> VertexHandle {
-    brep.vertices.insert(Vertex {
+    brep.add_vertex(Vertex {
         position,
         outgoing: HalfEdgeHandle::default(),
         name: None,
@@ -119,11 +119,11 @@ pub(super) fn support_line(brep: &mut BRep, v: VertexHandle, c: Point3) -> (Vert
             t_end: 1.0,
         },
     );
-    let out = brep.half_edges.insert(blank(v, edge));
-    let back = brep.half_edges.insert(blank(vc, edge));
-    brep.half_edges[out].set_mate(back);
-    brep.half_edges[back].set_mate(out);
-    brep.edges[edge].half_edge = out;
+    let out = brep.add_fin(blank(v, edge));
+    let back = brep.add_fin(blank(vc, edge));
+    brep.set_fin_mate(out, back);
+    brep.set_fin_mate(back, out);
+    brep.set_edge_fin(edge, out);
     (vc, CapSide::Line(out, back))
 }
 
@@ -267,16 +267,16 @@ pub(super) fn prepare_cap(
             )
         })?;
     let x = insert_edge(brep, arc);
-    let x_pq = brep.half_edges.insert(blank(vp, x));
-    let x_qp = brep.half_edges.insert(blank(vq, x));
-    brep.half_edges[x_pq].set_mate(x_qp);
-    brep.half_edges[x_qp].set_mate(x_pq);
-    brep.edges[x].half_edge = x_pq;
+    let x_pq = brep.add_fin(blank(vp, x));
+    let x_qp = brep.add_fin(blank(vq, x));
+    brep.set_fin_mate(x_pq, x_qp);
+    brep.set_fin_mate(x_qp, x_pq);
+    brep.set_edge_fin(x, x_pq);
     let n = tangent
         .normalized()
         .ok_or_else(|| decline(format!("chain end {v:?} has no tangent"), vpos))?;
     let (u_axis, v_axis) = popkern_core::geometry::analytic_curves::circle_basis(n);
-    let face = brep.faces.insert(Face {
+    let face = brep.add_face(Face {
         outer_loop: LoopHandle::default(),
         inner_loops: vec![],
         back: shell.back,
@@ -344,11 +344,11 @@ pub(super) fn wire_cap(
                     ));
                 }
                 let (pr, nx) = (brep.half_edges[removed].prev, brep.half_edges[removed].next);
-                brep.half_edges[pr].next = nx;
-                brep.half_edges[nx].prev = pr;
+                brep.set_fin_next(pr, nx);
+                brep.set_fin_prev(nx, pr);
                 let lp = brep.half_edges[removed].loop_;
                 if brep.loops[lp].half_edge == removed {
-                    brep.loops[lp].half_edge = nx;
+                    brep.set_loop_start(lp, nx);
                 }
                 // It changes faces: its pcurve was authored in the
                 // support's chart (kept, it read the cap's winding
@@ -368,11 +368,11 @@ pub(super) fn wire_cap(
                 } else {
                     (brep.half_edges[s].prev, s)
                 };
-                brep.half_edges[pr].next = support_he;
-                brep.half_edges[support_he].prev = pr;
-                brep.half_edges[support_he].next = nx;
-                brep.half_edges[nx].prev = support_he;
-                brep.half_edges[support_he].loop_ = lp;
+                brep.set_fin_next(pr, support_he);
+                brep.set_fin_prev(support_he, pr);
+                brep.set_fin_next(support_he, nx);
+                brep.set_fin_prev(nx, support_he);
+                brep.set_fin_loop(support_he, lp);
                 cap_he
             }
         };
@@ -398,17 +398,17 @@ pub(super) fn wire_cap(
     if dest(brep, ordered[ordered.len() - 1]) != Some(brep.half_edges[first].origin) {
         return Err(decline("cap loop does not close".into(), at));
     }
-    let lp = brep.loops.insert(Loop {
+    let lp = brep.add_loop(Loop {
         half_edge: first,
         face: cap.face,
         vertex: None,
     });
-    brep.faces[cap.face].outer_loop = lp;
+    brep.set_face_outer_loop(cap.face, lp);
     for (j, &he) in ordered.iter().enumerate() {
         let nx = ordered[(j + 1) % ordered.len()];
-        brep.half_edges[he].next = nx;
-        brep.half_edges[nx].prev = he;
-        brep.half_edges[he].loop_ = lp;
+        brep.set_fin_next(he, nx);
+        brep.set_fin_prev(nx, he);
+        brep.set_fin_loop(he, lp);
     }
     orient_cap(brep, cap, &ordered);
     Ok(())

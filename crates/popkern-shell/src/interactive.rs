@@ -17,7 +17,6 @@
 use popkern_core::cancellation::{
     CancellationToken, DetachOutcome, EventSink, run_detach_on_cancel_with_events,
 };
-use popkern_core::history::TrackingContext;
 use popkern_core::progress::{OperationControl, ProgressEvent, StageTracker};
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -62,7 +61,7 @@ where
 }
 
 /// [`crate::shell`] with PK-276 interactive control. A cancelled run
-/// leaves the caller's model untouched and records no names.
+/// leaves the caller's model untouched.
 #[allow(clippy::too_many_arguments)]
 pub fn shell_with_control(
     brep: &BRep,
@@ -71,7 +70,6 @@ pub fn shell_with_control(
     removed_faces: &[FaceHandle],
     face_thicknesses: &[(FaceHandle, f64)],
     options: &ShellOptions,
-    tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
@@ -84,16 +82,11 @@ pub fn shell_with_control(
         } else {
             crate::SHELL_STAGE_COUNT
         };
-        // Provenance rides the generic payload across the detach boundary
-        // (PK-328): the worker owns its record and returns it with the
-        // result, so the interactive path names exactly like the plain one.
-        let track = tracking.is_some();
-        let (mut result, provenance) = run_controlled(
+        run_controlled(
             control,
             stage_count,
             |tracker| {
-                let mut provenance = crate::ShellProvenance::default();
-                let result = crate::shell_impl(
+                crate::shell_impl(
                     brep,
                     thickness,
                     direction,
@@ -102,9 +95,8 @@ pub fn shell_with_control(
                     options,
                     tolerance,
                     tracker,
-                    track.then_some(&mut provenance),
-                )?;
-                Ok((result, provenance))
+                    None,
+                )
             },
             |token| {
                 let brep = brep.clone();
@@ -113,8 +105,7 @@ pub fn shell_with_control(
                 let options = options.clone();
                 move |mut sink: EventSink<ProgressEvent>| {
                     let mut tracker = StageTracker::new(Some(&token), Some(&mut sink), stage_count);
-                    let mut provenance = crate::ShellProvenance::default();
-                    let result = crate::shell_impl(
+                    crate::shell_impl(
                         &brep,
                         thickness,
                         direction,
@@ -123,23 +114,11 @@ pub fn shell_with_control(
                         &options,
                         tolerance,
                         &mut tracker,
-                        track.then_some(&mut provenance),
-                    )?;
-                    Ok((result, provenance))
+                        None,
+                    )
                 }
             },
-        )?;
-        if let Some(ctx) = tracking {
-            crate::assign_shell_names(&mut result.brep, ctx, brep, &provenance);
-            let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
-            popkern_blend::naming::assign_output_edge_vertex_names(
-                &mut result.brep,
-                ctx,
-                &pre,
-                &tolerance,
-            );
-        }
-        Ok(result)
+        )
     })
 }
 
@@ -152,7 +131,6 @@ pub fn shell_variable_with_control(
     direction: ShellDirection,
     removed_faces: &[FaceHandle],
     options: &ShellOptions,
-    tracking: Option<&mut TrackingContext>,
     control: OperationControl<'_>,
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
@@ -165,7 +143,6 @@ pub fn shell_variable_with_control(
             removed_faces,
             face_thicknesses,
             options,
-            tracking,
             control,
         )
     })

@@ -98,7 +98,7 @@ pub fn draft_parting_line(
             ));
         }
 
-        crate::draft_faces(brep, &specs, options, None)
+        crate::draft_faces(brep, &specs, options)
     })
 }
 

@@ -50,12 +50,19 @@ fn a_wire_square_spans_a_sheet_and_back() {
     let cycle = square(&mut body, out, 0.0, 1.0, 0.0);
     assert_eq!(body.body_kind(), BodyKind::Wire);
     let wires = NonManifoldCounts::of(&body);
+    let given = body.clone();
+    body.begin_history();
     let made = body
         .make_face_from_wire_cycle(&cycle, Some(plane_at(0.0)))
         .expect("face");
     assert_eq!(
         wires.delta(NonManifoldCounts::of(&body)),
         [0, 0, -4, 1, 1, 0, 0, -4, 0]
+    );
+    let wire = |&f: &HalfEdgeHandle| given.source(given.half_edges[f].edge);
+    assert_eq!(
+        body.origin(made.face.into()),
+        crate::topology::entity_history::Origin::From(cycle.iter().map(wire).collect())
     );
     body.recompute_face_pcurves(made.face).expect("pcurves");
     assert_eq!(body.body_kind(), BodyKind::Sheet);

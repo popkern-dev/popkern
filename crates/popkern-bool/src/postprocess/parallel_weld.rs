@@ -80,9 +80,9 @@ pub(crate) fn weld_parallel_self_twins_in(
         let snapshot = brep.clone();
         let edge_a = brep.half_edges[ha].edge;
         let edge_b = brep.half_edges[hb].edge;
-        brep.half_edges[ha].set_mate(hb);
-        brep.half_edges[hb].set_mate(ha);
-        brep.half_edges[hb].edge = edge_a;
+        brep.set_fin_mate(ha, hb);
+        brep.set_fin_mate(hb, ha);
+        brep.set_fin_edge(hb, edge_a);
         // VERTEX UNIFICATION (PK-483): each masked rim kept its own
         // endpoint vertices, so the freshly wired twins straddle
         // duplicate vertices a junction-slop apart. Twins must share
@@ -112,11 +112,13 @@ pub(crate) fn weld_parallel_self_twins_in(
                 for h in leaving {
                     brep.set_fin_origin(h, keep);
                 }
-                brep.vertices.remove(kill);
+                brep.merge_into(keep, kill);
+                brep.take_vertex(kill);
             }
         }
         if edge_b != edge_a && !brep.half_edges.iter().any(|(_, he)| he.edge == edge_b) {
-            brep.edges.remove(edge_b);
+            brep.merge_into(edge_a, edge_b);
+            brep.take_edge(edge_b);
         }
         // The unified edge needs curve geometry (the masking stripped
         // it): restore from either original edge.

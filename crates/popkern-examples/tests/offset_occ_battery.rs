@@ -112,7 +112,6 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
             &[top],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .expect("shell cube")
         .brep,
@@ -128,7 +127,6 @@ fn corpus_and_served_shells_pass_the_occ_oracle() {
             &[cyl_top],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .expect("shell cylinder")
         .brep,

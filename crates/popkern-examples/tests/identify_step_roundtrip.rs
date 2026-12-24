@@ -78,7 +78,6 @@ fn cylinder_fillet_identity_survives_step_roundtrip() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        None,
     )
     .expect("baseline fillet")
     .brep;
@@ -120,7 +119,6 @@ fn chamfer_identity_survives_step_roundtrip() {
             kind: popkern_blend::ChamferKind::Equal(0.1),
         }],
         &popkern_blend::ChamferOptions::default(),
-        None,
     )
     .expect("baseline chamfer")
     .brep;

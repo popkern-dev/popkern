@@ -49,13 +49,8 @@ const TURNS: [Option<([f64; 3], f64)>; 3] = [
 #[test]
 fn inscribed_ball_common_is_the_ball_at_every_placement() {
     for turn in TURNS {
-        let r = crate::boolean(
-            BoolOperation::Intersection,
-            cube10(),
-            inscribed_ball(turn),
-            None,
-        )
-        .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
+        let r = crate::boolean(BoolOperation::Intersection, cube10(), inscribed_ball(turn))
+            .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
         let s = surfaces(&r);
         assert!(!s.is_empty(), "{turn:?}: the common part came back empty");
         assert!(
@@ -72,7 +67,7 @@ fn inscribed_ball_common_is_the_ball_at_every_placement() {
 #[test]
 fn inscribed_ball_union_is_the_cube_at_every_placement() {
     for turn in TURNS {
-        let r = crate::boolean(BoolOperation::Union, cube10(), inscribed_ball(turn), None)
+        let r = crate::boolean(BoolOperation::Union, cube10(), inscribed_ball(turn))
             .unwrap_or_else(|e| panic!("{turn:?}: {e}"));
         let s = surfaces(&r);
         assert_eq!(s.len(), 6, "{turn:?}");
@@ -86,13 +81,8 @@ fn inscribed_ball_union_is_the_cube_at_every_placement() {
 /// exactly those six points.
 #[test]
 fn inscribed_ball_cut_declines_at_the_six_face_centres() {
-    let e = crate::boolean(
-        BoolOperation::Subtraction,
-        cube10(),
-        inscribed_ball(None),
-        None,
-    )
-    .expect_err("non-manifold");
+    let e = crate::boolean(BoolOperation::Subtraction, cube10(), inscribed_ball(None))
+        .expect_err("non-manifold");
     let BoolError::NonManifoldResult { contacts } = e else {
         panic!("{e}");
     };
@@ -123,8 +113,7 @@ fn a_ball_resting_on_the_cube_is_apart() {
         .expect("sphere builds")
         .transform(&Transform3::translation(5.0, 5.0, 15.0))
         .expect("translates");
-    let r =
-        crate::boolean(BoolOperation::Intersection, cube10(), ball, None).expect("common serves");
+    let r = crate::boolean(BoolOperation::Intersection, cube10(), ball).expect("common serves");
     assert!(r.faces.is_empty());
 }
 

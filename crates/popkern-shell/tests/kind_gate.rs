@@ -39,7 +39,7 @@ fn shells_offsets_and_thickens_refuse_a_general_body() {
     let body = general_body();
     let options = ShellOptions::default();
     assert_refused(
-        shell(&body, 0.1, ShellDirection::Inward, &[], &[], &options, None),
+        shell(&body, 0.1, ShellDirection::Inward, &[], &[], &options),
         "shell",
     );
     assert_refused(offset_solid(&body, 0.1, &options), "offset");

@@ -48,7 +48,7 @@ fn cylinder_top_rim_through_seam_vertex() {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    let r = fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+    let r = fillet_edges(&brep, &specs, &FilletOptions::default())
         .expect("periodic rim fillet must complete (closed-ring path)");
     let (structural, open, other) = mesh_gauges::brep_open_defects(&r.brep);
     assert_eq!(
@@ -83,7 +83,6 @@ fn direct_seam_edge_spec_declines_structured() {
             radius: FilletRadius::Constant(0.1),
         }],
         &FilletOptions::default(),
-        None,
     );
     match result {
         Ok(_) => panic!("seam edge fillet must not complete (no crease to blend)"),
@@ -143,7 +142,7 @@ fn build_boss_chain_fixture() -> Option<(BRep, Vec<FilletSpec>)> {
         Point3::new(0.6, 0.25, boss_base_z),
     ];
     let boss = BRep::prism(&outline, Vec3::new(0.0, 0.0, 1.0), 0.5).unwrap();
-    let united = match popkern_bool::union(cyl, boss, None) {
+    let united = match popkern_bool::union(cyl, boss) {
         Ok(u) => u,
         Err(e) => {
             eprintln!("[seam-matrix] union DECLINED: {e:?}");
@@ -240,7 +239,7 @@ fn boss_on_wall_seam_crossing_chain_measured() {
     // cylinder strip. OCC reads the same body's STEP export (the
     // finned-housing script at this scale) as valid, 4.2e-8 relative
     // to OCC's own fillet of the six edges (6.3616551).
-    let r = fillet_edges(&united, &specs, &FilletOptions::default(), None)
+    let r = fillet_edges(&united, &specs, &FilletOptions::default())
         .unwrap_or_else(|e| panic!("boss chain must serve: {e:?}"));
     let (structural, open, other) = mesh_gauges::brep_open_defects(&r.brep);
     assert_eq!(
@@ -345,7 +344,7 @@ fn seam_fixtures_step_export_and_occ() {
         })
         .collect();
     let rim_fillet =
-        fillet_edges(&brep, &rim, &FilletOptions::default(), None).expect("rim fillet completes");
+        fillet_edges(&brep, &rim, &FilletOptions::default()).expect("rim fillet completes");
     let rim_path = out_dir.join("cylinder_rim_seam_fillet.step");
     export_step_solid(&rim_fillet.brep, &rim_path).expect("rim STEP export");
     match occ_oracle_passes(&rim_path) {
@@ -359,7 +358,7 @@ fn seam_fixtures_step_export_and_occ() {
     let Some((united, specs)) = build_boss_chain_fixture() else {
         return;
     };
-    let Ok(boss_fillet) = fillet_edges(&united, &specs, &FilletOptions::default(), None) else {
+    let Ok(boss_fillet) = fillet_edges(&united, &specs, &FilletOptions::default()) else {
         eprintln!("[seam-matrix] boss chain declined — STEP leg covers the rim fixture only");
         return;
     };

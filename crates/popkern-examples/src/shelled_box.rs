@@ -31,7 +31,6 @@ fn main() {
         &[face_to_remove],
         &[],
         &ShellOptions::default(),
-        None,
     ) {
         Ok(result) => {
             let brep = &result.brep;

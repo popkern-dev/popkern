@@ -37,7 +37,7 @@ impl BRep {
                 .iter()
                 .find(|(hh, cand)| cand.origin == v && !doomed.contains(hh))
             {
-                self.vertices[v].outgoing = replacement;
+                self.vertices.at(v).outgoing = replacement;
             }
         }
     }
@@ -93,13 +93,13 @@ impl BRep {
         // A shell still holding wire edges or an acorn outlives its last
         // face side.
         if !self.shells[shell].wire_edges.is_empty() || self.shells[shell].acorn.is_some() {
-            self.shells[shell].face = FaceHandle::default();
+            self.shells.at(shell).face = FaceHandle::default();
             return false;
         }
         self.shells.remove(shell);
         if region != self.outside && self.regions.get(region).is_some_and(|r| r.shell == shell) {
             match self.shells.iter().find(|(_, s)| s.region == region) {
-                Some((other, _)) => self.regions[region].shell = other,
+                Some((other, _)) => self.regions.at(region).shell = other,
                 None => {
                     self.regions.remove(region);
                 }

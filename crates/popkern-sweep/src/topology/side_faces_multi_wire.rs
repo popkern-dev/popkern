@@ -31,7 +31,7 @@
 use popkern_core::constructors::builder::BRepBuilder;
 use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{NurbsCurve, NurbsSurface};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, HalfEdgeHandle};
 
@@ -54,7 +54,7 @@ pub fn build_sweep_topology_wired(
     end_cap_curves: &[NurbsCurve],
     is_closed_profile: bool,
     _tolerance: Tolerance,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<BRep, SweepError> {
     if is_closed_profile && wires.len() > 1 {
         let mut brep = build_closed_multi_wire_topology(
@@ -64,8 +64,8 @@ pub fn build_sweep_topology_wired(
             end_cap_curves,
             SideFaceGeometry::ExtrudedCanonical,
         )?;
-        if let Some(ctx) = tracking {
-            super::side_faces::assign_sweep_names(&mut brep, ctx);
+        if let Some(operation) = named_by {
+            super::side_faces::assign_sweep_names(&mut brep, operation);
         }
         return Ok(brep);
     }
@@ -74,7 +74,7 @@ pub fn build_sweep_topology_wired(
         start_cap_curves,
         end_cap_curves,
         is_closed_profile,
-        tracking,
+        named_by,
     )
 }
 

@@ -112,10 +112,10 @@ impl BRep {
         let face = self.loops[old_loop].face;
 
         // Unsplice the two half-edges from the loop.
-        self.half_edges[he_prev].next = twin_next;
-        self.half_edges[twin_next].prev = he_prev;
-        self.half_edges[twin_prev].next = he_next;
-        self.half_edges[he_next].prev = twin_prev;
+        self.half_edges.at(he_prev).next = twin_next;
+        self.half_edges.at(twin_next).prev = he_prev;
+        self.half_edges.at(twin_prev).next = he_next;
+        self.half_edges.at(he_next).prev = twin_prev;
 
         // Now there are two separate cycles:
         //   Cycle A: starting from twin_next (was after the twin)
@@ -137,7 +137,7 @@ impl BRep {
         // Walk cycle B (starting from he_next) and assign to inner_loop.
         let mut cursor = he_next;
         loop {
-            self.half_edges[cursor].loop_ = inner_loop;
+            self.half_edges.at(cursor).loop_ = inner_loop;
             cursor = self.half_edges[cursor].next;
             if cursor == he_next {
                 break;
@@ -145,10 +145,10 @@ impl BRep {
         }
 
         // Update old loop's half_edge in case it pointed to one of the removed half-edges.
-        self.loops[old_loop].half_edge = twin_next;
+        self.loops.at(old_loop).half_edge = twin_next;
 
         // Add the inner loop to the face's inner_loops.
-        self.faces[face].inner_loops.push(inner_loop);
+        self.faces.at(face).inner_loops.push(inner_loop);
 
         // Remove the edge and both half-edges (re-anchoring any vertex
         // whose outgoing pointed at them).
@@ -279,18 +279,18 @@ impl BRep {
         });
 
         // Patch twin pointer.
-        self.half_edges[new_he].set_mate(new_he_twin);
+        self.half_edges.at(new_he).set_mate(new_he_twin);
 
         // Splice into the loops.
-        self.half_edges[he_outer_prev].next = new_he;
-        self.half_edges[he_inner_prev].next = new_he_twin;
-        self.half_edges[he_outer].prev = new_he_twin;
-        self.half_edges[he_inner].prev = new_he;
+        self.half_edges.at(he_outer_prev).next = new_he;
+        self.half_edges.at(he_inner_prev).next = new_he_twin;
+        self.half_edges.at(he_outer).prev = new_he_twin;
+        self.half_edges.at(he_inner).prev = new_he;
 
         // Walk the merged cycle and set all half-edges to the outer loop.
         let mut cursor = new_he;
         loop {
-            self.half_edges[cursor].loop_ = outer_loop;
+            self.half_edges.at(cursor).loop_ = outer_loop;
             cursor = self.half_edges[cursor].next;
             if cursor == new_he {
                 break;
@@ -298,13 +298,13 @@ impl BRep {
         }
 
         // Update the outer loop's half_edge.
-        self.loops[outer_loop].half_edge = new_he;
+        self.loops.at(outer_loop).half_edge = new_he;
 
         // Update edge's half_edge.
-        self.edges[edge].half_edge = new_he;
+        self.edges.at(edge).half_edge = new_he;
 
         // Remove the inner loop from the face's inner_loops.
-        let face = &mut self.faces[outer_face];
+        let face = &mut self.faces.at(outer_face);
         face.inner_loops.retain(|&l| l != inner_loop);
 
         // Remove the inner loop entity.

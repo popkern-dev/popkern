@@ -18,15 +18,15 @@ impl BRep {
         match handle {
             EntityHandle::Vertex(vh) => {
                 debug_assert!(value >= self.vertex_tolerance(vh), "monotonicity");
-                self.vertices[vh].tolerance = Some(value);
+                self.vertices.at(vh).tolerance = Some(value);
             }
             EntityHandle::Edge(eh) => {
                 debug_assert!(value >= self.edge_tolerance(eh), "monotonicity");
-                self.edges[eh].tolerance = Some(value);
+                self.edges.at(eh).tolerance = Some(value);
             }
             EntityHandle::Face(fh) => {
                 debug_assert!(value >= self.face_tolerance(fh), "monotonicity");
-                self.faces[fh].tolerance = Some(value);
+                self.faces.at(fh).tolerance = Some(value);
             }
         }
     }
@@ -34,9 +34,9 @@ impl BRep {
     /// Intentionally tighten tolerance after recovery (only code path that reduces).
     pub fn recover_entity_tolerance(&mut self, handle: EntityHandle, value: f64) {
         match handle {
-            EntityHandle::Vertex(vh) => self.vertices[vh].tolerance = Some(value),
-            EntityHandle::Edge(eh) => self.edges[eh].tolerance = Some(value),
-            EntityHandle::Face(fh) => self.faces[fh].tolerance = Some(value),
+            EntityHandle::Vertex(vh) => self.vertices.at(vh).tolerance = Some(value),
+            EntityHandle::Edge(eh) => self.edges.at(eh).tolerance = Some(value),
+            EntityHandle::Face(fh) => self.faces.at(fh).tolerance = Some(value),
         }
     }
 
@@ -80,7 +80,7 @@ impl BRep {
                 "VertexHandle {vh:?}"
             )));
         }
-        self.vertices[vh].tolerance = None;
+        self.vertices.at(vh).tolerance = None;
         self.settle_vertex(vh, 0.0);
         Ok(self.vertex_tolerance(vh))
     }

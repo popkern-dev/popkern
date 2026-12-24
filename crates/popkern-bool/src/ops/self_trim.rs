@@ -77,8 +77,8 @@ pub fn trim_self_intersections(
         .collect();
 
     let pre_boundary: BTreeSet<EdgeHandle> = body.free_edges().into_iter().collect();
-    let (mut split_body, fragments) = self_split_along_curves(body.clone(), &records, tolerance)
-        .map_err(|d| {
+    let (mut split_body, fragments) =
+        self_split_along_curves(body.clone().as_result(), &records, tolerance).map_err(|d| {
             BoolError::SelfTrimFailed(match d.error {
                 Some(e) => format!("self-split failed: {e}"),
                 None => "self-split failed".into(),
@@ -236,7 +236,7 @@ pub fn trim_self_intersections(
                 split_body.vertices[vh].position
             );
         }
-        split_body.vertices.remove(vh);
+        split_body.take_vertex(vh);
     }
 
     if trace {

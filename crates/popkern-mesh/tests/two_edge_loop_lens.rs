@@ -28,7 +28,7 @@ fn an_edge_just_inside_a_ball_meshes_its_lens() {
             .transform(&Transform3::rotation_x(0.2))
             .unwrap();
         let ball = BRep::sphere(1.0).unwrap();
-        let lens = boolean(BoolOperation::Intersection, ball, cube, None)
+        let lens = boolean(BoolOperation::Intersection, ball, cube)
             .unwrap_or_else(|e| panic!("depth {depth}: {e}"));
         assert_eq!(lens.faces.len(), 3, "depth {depth}");
         let options = popkern_mesh::TessellationOptions {

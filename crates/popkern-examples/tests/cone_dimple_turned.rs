@@ -65,7 +65,7 @@ fn assert_dimple_cuts(self_turn: f64, place: Transform3, scale: f64) {
     // probe (a body has no resolution of its own, FD3).
     let probe = scale.max(1.0).log2().round() as i32;
     let (defects, v) = popkern_core::resolution::with_scale(probe, || {
-        let body = boolean(BoolOperation::Subtraction, plate, cone, None).expect("serves");
+        let body = boolean(BoolOperation::Subtraction, plate, cone).expect("serves");
         let v = popkern_measure::body_volume(&body).expect("volume");
         (body.validate_all(), v)
     });

@@ -62,6 +62,7 @@ pub(crate) fn construct_arc_joins(
     outcome.records.extend(apex_records.iter().cloned());
     outcome.served_apexes = served_apexes;
     if plan.gap_edges.is_empty() {
+        crate::skin_map::state_joins(skin, outer, &outcome.records);
         crate::arc_join_verify::verify_join_faces(skin, &outcome.records, 0.0, tolerance)?;
         return Ok(outcome);
     }
@@ -284,6 +285,7 @@ pub(crate) fn construct_arc_joins(
     // Geometric postconditions — every join-face boundary
     // curve must end at its vertices and lie on the join surface.
     outcome.records.extend(records);
+    crate::skin_map::state_joins(skin, outer, &outcome.records);
     crate::arc_join_verify::verify_join_faces(skin, &outcome.records, rail_deviation, tolerance)?;
 
     Ok(outcome)

@@ -17,7 +17,7 @@
 //! fails. A closed chain turns at its start too. Faces are named `Generated i` in face order (as a sweep's).
 
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
@@ -121,7 +121,7 @@ fn boolean(
     _tolerance: Tolerance,
     what: &str,
 ) -> Result<BRep, ReplayError> {
-    popkern_bool::boolean(op, a, b, None).map_err(|e| fail(format!("{what}: {e}")))
+    popkern_bool::boolean(op, a, b).map_err(|e| fail(format!("{what}: {e}")))
 }
 
 /// The profile's farthest reach from its centroid (bounds the mitre's
@@ -143,7 +143,7 @@ pub(super) fn sweep_chain(
     profile: &SweepProfile,
     pieces: &[ChainPiece],
     corner: SweepCorner,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     tolerance: Tolerance,
 ) -> Result<BRep, ReplayError> {
     let paths: Vec<NurbsCurve> = pieces.iter().map(ChainPiece::nurbs).collect();
@@ -320,7 +320,7 @@ pub(super) fn sweep_chain(
         }
     }
     let mut body = result.ok_or_else(|| fail("the path has no runs"))?;
-    name_faces(&mut body, tracking);
+    name_faces(&mut body, operation);
     Ok(body)
 }
 
@@ -337,39 +337,35 @@ fn start_normal(path: &NurbsCurve, seed: Option<Vec3>) -> Result<Vec3, ReplayErr
 }
 
 /// `Generated i` names over the result's faces, edges and vertices.
-fn name_faces(brep: &mut BRep, ctx: &mut TrackingContext) {
+fn name_faces(brep: &mut BRep, operation: OperationId) {
     use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
     use popkern_core::naming_criteria::{
         GeometricCriteria, capture_edge, capture_face, capture_vertex,
     };
-    let mut mint = |index: usize| {
-        let name = EntityName {
-            operation: ctx.operation,
-            role: EntityRole {
-                category: RoleCategory::Generated,
-                index: index as u32,
-            },
-            ancestors: Vec::new(),
-        };
-        ctx.record_generated(name.clone());
-        name
+    let mint = |index: usize| EntityName {
+        operation,
+        role: EntityRole {
+            category: RoleCategory::Generated,
+            index: index as u32,
+        },
+        ancestors: Vec::new(),
     };
     let faces: Vec<_> = brep.faces.keys().collect();
     for (i, fh) in faces.into_iter().enumerate() {
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.faces[fh].name = Some(id);
+        brep.set_face_name(fh, Some(id));
     }
     let edges: Vec<_> = brep.edges.keys().collect();
     for (i, eh) in edges.into_iter().enumerate() {
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for (i, vh) in vertices.into_iter().enumerate() {
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

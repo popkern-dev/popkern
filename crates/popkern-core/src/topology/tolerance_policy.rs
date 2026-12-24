@@ -245,7 +245,7 @@ impl BRep {
                 if stamp.unwrap_or(0.0) > self.edges[e].tolerance.unwrap_or(0.0) {
                     report.raised_edges.push(e);
                 }
-                self.edges[e].tolerance = stamp;
+                self.edges.at(e).tolerance = stamp;
                 report.edges_stamped += 1;
                 report.largest = report.largest.max(need);
             }
@@ -328,7 +328,7 @@ impl BRep {
             // it by (PK-1183); within it the default holds.
             let stamp = (need > Tolerance::default().linear()).then_some(need.max(reach));
             if self.vertices[v].tolerance != stamp {
-                self.vertices[v].tolerance = stamp;
+                self.vertices.at(v).tolerance = stamp;
                 report.vertices_stamped += 1;
                 report.largest = report.largest.max(need);
             }

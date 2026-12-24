@@ -72,7 +72,7 @@ fn t09_cube_minus_translated_cube() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    match subtraction(a, b, None) {
+    match subtraction(a, b) {
         Ok(result) => {
             assert!(
                 result.faces.len() > 6,
@@ -97,7 +97,7 @@ fn t10_cube_minus_cylinder_hole() {
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, None) {
+    match subtraction(cube, hole) {
         Ok(result) => {
             assert!(
                 result.faces.len() > 6,
@@ -122,7 +122,7 @@ fn t11_cube_union_cube() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    match union(a, b, None) {
+    match union(a, b) {
         Ok(result) => {
             assert!(
                 result.faces.len() >= 6,
@@ -146,7 +146,7 @@ fn t12_cube_intersection_cube() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match intersection(a, b, None) {
+    match intersection(a, b) {
         Ok(result) => {
             assert!(result.faces.len() >= 6, "intersection should have faces");
             assert_no_structural_errors(&result);
@@ -166,7 +166,7 @@ fn t13_two_cylinders_union() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    match union(a, b, None) {
+    match union(a, b) {
         Ok(result) => {
             assert!(result.faces.len() >= 3, "cylinder union should have faces");
             assert_no_structural_errors(&result);
@@ -190,10 +190,10 @@ fn t14_cube_minus_two_holes() {
         .unwrap()
         .transform(&Transform3::translation(0.7, 0.7, -0.5))
         .unwrap();
-    match subtraction(cube, hole1, None) {
+    match subtraction(cube, hole1) {
         Ok(intermediate) => {
             assert_finite_vertices(&intermediate);
-            match subtraction(intermediate, hole2, None) {
+            match subtraction(intermediate, hole2) {
                 Ok(result) => {
                     assert!(result.faces.len() > 6, "two holes should produce >6 faces");
                     assert_no_structural_errors(&result);
@@ -214,7 +214,7 @@ fn t15_cube_minus_centered_sphere() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match subtraction(cube, sphere, None) {
+    match subtraction(cube, sphere) {
         Ok(result) => {
             assert!(
                 result.faces.len() >= 6,
@@ -238,7 +238,7 @@ fn t16_boolean_result_is_watertight() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, None) {
+    if let Ok(result) = union(a, b) {
         // Every edge in a watertight solid should have exactly 2 half-edges
         assert_no_structural_errors(&result);
         assert_finite_vertices(&result);
@@ -253,7 +253,7 @@ fn t17_boolean_preserves_euler() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, None) {
+    if let Ok(result) = union(a, b) {
         assert_euler(&result);
     }
     let a2 = BRep::unit_cube().unwrap();
@@ -261,7 +261,7 @@ fn t17_boolean_preserves_euler() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    if let Ok(result) = subtraction_ref(&a2, &b2, None) {
+    if let Ok(result) = subtraction_ref(&a2, &b2) {
         assert_euler(&result);
     }
 }
@@ -274,7 +274,7 @@ fn t18_boolean_step_roundtrip() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.0, 0.0))
         .unwrap();
-    if let Ok(result) = union(a, b, None) {
+    if let Ok(result) = union(a, b) {
         assert_step_roundtrip(&result, "boolean_union");
     }
 }

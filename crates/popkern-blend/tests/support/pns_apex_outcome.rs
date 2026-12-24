@@ -158,7 +158,7 @@ fn run_corner_outcome_with(
         ..FilletOptions::default()
     };
     let result =
-        fillet_edges(&brep, &specs, &opts, None).expect("low-valence corner fillet must not error");
+        fillet_edges(&brep, &specs, &opts).expect("low-valence corner fillet must not error");
     let mut methods: Vec<CornerMethod> = Vec::new();
     let mut achieved: Vec<ContinuityLevel> = Vec::new();
     for patch in &result.corner_patches {

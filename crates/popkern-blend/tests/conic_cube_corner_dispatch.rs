@@ -53,7 +53,7 @@ fn cube_corner_result(
         profile,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, None).expect("cube corner fillet succeeds")
+    fillet_edges(&brep, &specs, &options).expect("cube corner fillet succeeds")
 }
 
 fn exact_boundary_details(
@@ -244,7 +244,7 @@ fn without_cap_conformance_the_conic_corner_misses_its_edges() {
                 profile: BlendProfile::Conic { rho: 0.35 },
                 ..FilletOptions::default()
             };
-            fillet_edges(&brep, &specs, &options, None)
+            fillet_edges(&brep, &specs, &options)
         })
     });
     let reason = format!(

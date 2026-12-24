@@ -75,7 +75,7 @@ fn nonmanifold_corpus() {
         for case in cases() {
             let a = build(case.a, &place);
             let b = build(case.b, &place);
-            let outcome = boolean(case.op, a, b, None);
+            let outcome = boolean(case.op, a, b);
             let verdict = judge(&outcome, case.expect, scale3);
             if verdict.is_err() {
                 failures += 1;
@@ -117,14 +117,9 @@ fn union_and_intersection_volumes_add_up() {
     ];
     for (a, b) in pairs {
         let (va, vb) = (vol(&build(a, &id)), vol(&build(b, &id)));
-        let u = boolean(BoolOperation::Union, build(a, &id), build(b, &id), None).expect("union");
-        let i = boolean(
-            BoolOperation::Intersection,
-            build(a, &id),
-            build(b, &id),
-            None,
-        )
-        .expect("intersection");
+        let u = boolean(BoolOperation::Union, build(a, &id), build(b, &id)).expect("union");
+        let i = boolean(BoolOperation::Intersection, build(a, &id), build(b, &id))
+            .expect("intersection");
         let vi = if i.faces.is_empty() { 0.0 } else { vol(&i) };
         assert!((vol(&u) + vi - va - vb).abs() < 1e-9, "{a:?} {b:?}");
     }

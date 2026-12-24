@@ -39,7 +39,7 @@ fn mixed_radius_cube_with_flag(use_rational_gregory: bool) -> BRep {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &opts, None)
+    fillet_edges(&cube, &specs, &opts)
         .expect("fillet_edges should succeed on mixed-radius cube corner")
         .brep
 }

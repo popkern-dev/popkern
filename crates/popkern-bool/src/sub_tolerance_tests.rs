@@ -101,7 +101,7 @@ fn a_cube_less_its_inscribed_ball_has_an_inside() {
     let general = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::General,
     };
-    let cut = crate::boolean_with_options(BoolOperation::Subtraction, cube, ball, None, &general)
+    let cut = crate::boolean_with_options(BoolOperation::Subtraction, cube, ball, &general)
         .expect("serves the general body");
     // Not emptied by the result check, and not thin by the test itself.
     assert!(!cut.faces.is_empty());

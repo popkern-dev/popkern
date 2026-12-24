@@ -351,18 +351,20 @@ pub(crate) fn remove_face(brep: &mut BRep, face: FaceHandle) {
             .mate()
             .filter(|m| brep.half_edges.contains_key(*m))
         {
-            if let Some(edge_data) = brep.edges.get_mut(side_data.edge)
-                && edge_data.half_edge == side
+            if brep
+                .edges
+                .get(side_data.edge)
+                .is_some_and(|x| x.half_edge == side)
             {
-                edge_data.half_edge = survivor;
+                brep.set_edge_fin(side_data.edge, survivor);
             }
-        } else if brep.edges.remove(side_data.edge).is_some() {
+        } else if brep.take_edge(side_data.edge).is_some() {
         }
     }
     for loop_handle in loops {
-        brep.loops.remove(loop_handle);
+        brep.take_loop(loop_handle);
     }
-    brep.faces.remove(face);
+    brep.take_face(face);
 }
 
 fn side_span(brep: &BRep, side: HalfEdgeHandle) -> Option<(Point3, Point3)> {
@@ -390,11 +392,11 @@ fn repair_vertex_outgoing(brep: &mut BRep) {
                     .get(recorded)
                     .is_some_and(|data| data.origin == vertex);
                 if !recorded_originates_here {
-                    brep.vertices[vertex].outgoing = *handle;
+                    brep.set_vertex_outgoing(vertex, *handle);
                 }
             }
             None => {
-                brep.vertices.remove(vertex);
+                brep.take_vertex(vertex);
             }
         }
     }

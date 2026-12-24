@@ -177,7 +177,7 @@ fn m6_nut_workpiece() -> BRep {
         (crate::BoolOperation::Intersection, bottom),
         (crate::BoolOperation::Subtraction, bore),
     ] {
-        body = crate::boolean(op, body, tool, None).expect("workpiece boolean");
+        body = crate::boolean(op, body, tool).expect("workpiece boolean");
     }
     body
 }

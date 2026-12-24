@@ -88,6 +88,7 @@ fn nary_pieces(
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
     let held = held_contacts(bodies, options);
+    let given = bodies;
     let pieces = general_operands(bodies, options)?;
     let bodies: Vec<&BRep> = match &pieces {
         Some(pieces) => pieces.iter().collect(),
@@ -99,12 +100,13 @@ fn nary_pieces(
         tolerance,
         options,
     };
-    evaluate(
+    let served = evaluate(
         &work,
         Some(expr),
         |p| p.select_pieces(expr, options),
         |budget| fold(&work, expr, budget),
-    )
+    );
+    of_the_given(served, given, &bodies)
 }
 
 /// Under the general policy, where the bodies touch themselves
@@ -127,6 +129,22 @@ fn held_contacts(bodies: &[&BRep], options: &BoolOptions) -> Vec<Vec<NonManifold
                 .collect()
         })
         .collect()
+}
+
+/// `served`, its history said of the operands as given where a general one
+/// was read as its pieces.
+fn of_the_given(
+    served: Result<Pieces, BoolError>,
+    given: &[&BRep],
+    read: &[&BRep],
+) -> Result<Pieces, BoolError> {
+    let mut served = served?;
+    for (given, read) in given.iter().zip(read) {
+        if given.identity() != read.identity() {
+            served.body.follow_history(&read.step());
+        }
+    }
+    Ok(served)
 }
 
 /// Under the general policy, the bodies as manifold pieces (a general
@@ -160,7 +178,7 @@ impl Work<'_> {
     /// Body `k` as a fold operand, with the contacts it held.
     fn operand(&self, k: usize) -> Pieces {
         Pieces {
-            body: self.bodies[k].clone(),
+            body: self.bodies[k].clone().as_result(),
             contacts: self.held.get(k).cloned().unwrap_or_default(),
         }
     }
@@ -298,6 +316,7 @@ fn nary_where_pieces(
     options: &BoolOptions,
 ) -> Result<Pieces, BoolError> {
     let held = held_contacts(bodies, options);
+    let given = bodies;
     let pieces = general_operands(bodies, options)?;
     let bodies: Vec<&BRep> = match &pieces {
         Some(pieces) => pieces.iter().collect(),
@@ -309,14 +328,15 @@ fn nary_where_pieces(
         tolerance,
         options,
     };
-    evaluate(
+    let served = evaluate(
         &work,
         None,
         |p| p.select_where_pieces(&keep, options),
         |budget| {
             (bodies.len() <= FALLBACK_COUNTING_LIMIT).then(|| disjunctive(&work, &keep, budget))
         },
-    )
+    );
+    of_the_given(served, given, &bodies)
 }
 
 /// `a op b` with an empty body as the identity it is. The contacts
@@ -341,6 +361,7 @@ fn combine(
         (BoolOperation::Subtraction, _, true) => Ok(a),
         _ => {
             budget.spend(NaryRung::LADDER)?;
+            let steps = [a.body.step(), b.body.step()];
             let carried: Vec<_> = a.contacts.into_iter().chain(b.contacts).collect();
             let mut out = crate::bool_api_core::boolean_under(
                 op,
@@ -350,6 +371,9 @@ fn combine(
                 None,
                 work.options.non_manifold,
             )?;
+            for step in &steps {
+                out.body.follow_history(step);
+            }
             if !carried.is_empty() && !out.body.faces.is_empty() {
                 let boxes = crate::intersect::compute_face_aabbs(&out.body);
                 out.contacts.extend(carried.into_iter().filter(|c| {

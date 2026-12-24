@@ -20,7 +20,7 @@ fn holed_top() -> (BRep, popkern_core::topology::FaceHandle) {
     };
     let bx = BRep::polygon_frustum(&rect(-5.0), &rect(0.0)).expect("box");
     let ball = BRep::sphere(3.0).expect("ball");
-    let body = crate::boolean(crate::BoolOperation::Union, bx, ball, None).expect("union");
+    let body = crate::boolean(crate::BoolOperation::Union, bx, ball).expect("union");
     let face = body
         .faces
         .iter()
@@ -80,7 +80,6 @@ fn a_straight_hole_rim_is_on_the_rim_within_the_tolerance() {
         crate::BoolOperation::Subtraction,
         cube(0.0, 2.0, 0.0),
         cube(0.5, 1.0, 1.0),
-        None,
     )
     .expect("pocket");
     let (_, f) = body

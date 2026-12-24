@@ -26,7 +26,7 @@ fn sector(spin: f64) -> BRep {
         .and_then(|c| c.transform(&Transform3::rotation_x(PI)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 10.0)))
         .expect("cone");
-    boolean(BoolOperation::Intersection, ball, cone, None)
+    boolean(BoolOperation::Intersection, ball, cone)
         .and_then(|s| Ok(s.transform(&Transform3::rotation_z(spin))?))
         .expect("sector")
 }
@@ -61,7 +61,7 @@ fn assert_sectors(spin_a: f64, spin_b: f64, scale: f64) {
                 .transform(&tilt)
                 .and_then(|b| b.transform(&place))
                 .expect("place");
-            let body = boolean(op, a, b, None)
+            let body = boolean(op, a, b)
                 .unwrap_or_else(|e| panic!("{op:?} at {spin_a}, {spin_b}, x{scale}: {e:?}"));
             let v = popkern_measure::body_volume(&body).expect("volume");
             (body.validate_all(), v)

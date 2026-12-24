@@ -386,7 +386,7 @@ it matches more.
 | `chord_length_between(min, max)` | endpoint distance in that range (a closed circle's chord is 0; use it to tell straight edges apart by length, and `at_height` plus the feature order to tell concentric rims apart) |
 | `not_seam()` | exclude periodic seams (they are excluded from blends anyway) |
 | `labeled("name")` | an edge labelled with `label_edge` |
-| `named("rounds/Generated/3")` | the entity's stable name (what "show as code" emits when a query went stale) |
+| `named("rounds/Generated/0@12")` | the entity's stable name (what "show as code" emits when a query went stale) |
 
 | Face predicate | Meaning |
 |---|---|

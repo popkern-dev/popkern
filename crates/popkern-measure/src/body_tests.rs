@@ -268,7 +268,7 @@ fn bored_cube_volume_is_exact() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -1.0))
         .unwrap();
-    let bored = popkern_bool::subtraction(BRep::unit_cube().unwrap(), bore, None).unwrap();
+    let bored = popkern_bool::subtraction(BRep::unit_cube().unwrap(), bore).unwrap();
     let exact = 1.0 - std::f64::consts::PI * 0.0225;
     let v = body_volume(&bored).unwrap();
     assert!((v - exact).abs() < 1e-9, "{v} vs {exact}");
@@ -357,7 +357,7 @@ fn a_cone_apex_vertex_off_the_apex_is_still_a_pole() {
         let v = popkern_core::resolution::with_scale(10, || {
             let cone = cone.transform(&k).expect("scale");
             let ball = ball.transform(&k).expect("scale");
-            let union = popkern_bool::boolean(popkern_bool::BoolOperation::Union, ball, cone, None)
+            let union = popkern_bool::boolean(popkern_bool::BoolOperation::Union, ball, cone)
                 .expect("union");
             body_volume(&union).expect("volume")
         });

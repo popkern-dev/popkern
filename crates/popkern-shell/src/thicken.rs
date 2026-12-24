@@ -100,19 +100,18 @@ pub(crate) fn thicken_impl(
     // present; the free one carries a dangling loop). Materialize the
     // missing twins on a working copy so one rim representation flows
     // through classify → recompute → assembly → walls.
-    let normalized;
-    let brep = if brep
+    let open = brep
         .half_edges
         .iter()
-        .any(|(_, he)| !he.mate().is_some_and(|m| brep.half_edges.contains_key(m)))
-    {
-        let mut owned = brep.clone();
+        .any(|(_, he)| !he.mate().is_some_and(|m| brep.half_edges.contains_key(m)));
+    let normalized = if open {
+        let mut owned = brep.clone().as_result();
         materialize_boundary_twins(&mut owned)?;
-        normalized = owned;
-        &normalized
+        Some(owned)
     } else {
-        brep
+        None
     };
+    let brep = normalized.as_ref().unwrap_or(brep);
 
     let (d_out, d_in) = side.distances(thickness);
     let stage_tol = Tolerance::default().with_linear(tolerance.linear() / 4.0);
@@ -184,6 +183,14 @@ pub(crate) fn thicken_impl(
     // orientation flags flip together (a flag-only flip ships the
     // PK-244 winding-dishonest mirror class).
     inner.reverse_body_orientation();
+    // One skin is still the sheet: the outer, or the one that did not
+    // move.
+    let outward_only = d_in == 0.0 && d_out != 0.0;
+    let (outer, inner) = if outward_only {
+        (outer.as_derived(), inner)
+    } else {
+        (outer, inner.as_derived())
+    };
 
     // Build a combined skin map from outer to inner. Rim-corner arc
     // splits on the outer skin (PK-326 boundary corners) have no
@@ -206,6 +213,10 @@ pub(crate) fn thicken_impl(
     let t0 = popkern_core::time::Stopwatch::start();
     let (mut result, assembly_maps) =
         crate::assemble::assemble_shell_with_maps(&outer, &inner, &[], &combined_skin_map)?;
+    result.follow_history(&outer.step());
+    if let Some(normalized) = &normalized {
+        result.follow_history(&normalized.step());
+    }
     tracker.finish_stage("thicken.assemble", t0, result.faces.len());
 
     // Assembly copies topology without pcurves — re-author them all
@@ -369,7 +380,7 @@ fn side_skin(
         faces: brep.faces.keys().map(|k| (k, k)).collect(),
     };
     Ok((
-        brep.clone(),
+        brep.clone().as_result(),
         map,
         Default::default(),
         Default::default(),
@@ -404,7 +415,7 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
             .map(|n| n.origin)
             .ok_or_else(|| ShellError::Topology("boundary survivor has no next".into()))?;
         let edge = brep.half_edges[*s].edge;
-        let new = brep.half_edges.insert(HalfEdge {
+        let new = brep.add_fin(HalfEdge {
             origin: dest,
             ring: RadialLinks::pair(*s),
             next: HalfEdgeHandle::default(),
@@ -413,7 +424,7 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
             loop_: Default::default(),
             pcurve: None,
         });
-        brep.half_edges[*s].set_mate(new);
+        brep.set_fin_mate(*s, new);
         if new_by_origin.insert(dest, new).is_some() {
             return Err(ShellError::Topology(format!(
                 "non-manifold sheet rim at vertex {dest:?} (two outgoing boundary half-edges)"
@@ -432,8 +443,8 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
                 "sheet rim ring broken at vertex {end_vertex:?} — no continuing boundary edge"
             ))
         })?;
-        brep.half_edges[b].next = next_b;
-        brep.half_edges[next_b].prev = b;
+        brep.set_fin_next(b, next_b);
+        brep.set_fin_prev(next_b, b);
     }
 
     Ok(())

@@ -255,9 +255,9 @@ pub fn fillet_edges_2d_variable(
             .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
         let n = corners_ordered.len();
         if n == 0 {
-            return Ok(brep.clone());
+            return Ok(brep.clone().as_result());
         }
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for (i, v) in corners_ordered.into_iter().enumerate() {
             let t = if n == 1 {
                 0.0
@@ -265,7 +265,7 @@ pub fn fillet_edges_2d_variable(
                 i as f64 / (n - 1) as f64
             };
             let r = r_start + t * (r_end - r_start);
-            current = fillet_corner_2d(&current, v, r)?;
+            current = fillet_corner_2d(&current, v, r)?.after(&current);
         }
         Ok(current)
     })
@@ -319,9 +319,9 @@ pub fn chamfer_edges_2d_variable(
             .map_err(|reason| topology_failure(brep, VertexHandle::default(), reason))?;
         let n = corners_ordered.len();
         if n == 0 {
-            return Ok(brep.clone());
+            return Ok(brep.clone().as_result());
         }
-        let mut current = brep.clone();
+        let mut current = brep.clone().as_result();
         for (i, v) in corners_ordered.into_iter().enumerate() {
             let t = if n == 1 {
                 0.0
@@ -329,7 +329,7 @@ pub fn chamfer_edges_2d_variable(
                 i as f64 / (n - 1) as f64
             };
             let d = d_start + t * (d_end - d_start);
-            current = chamfer_corner_2d(&current, v, d, d)?;
+            current = chamfer_corner_2d(&current, v, d, d)?.after(&current);
         }
         Ok(current)
     })

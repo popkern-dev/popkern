@@ -10,6 +10,7 @@ use popkern_core::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
 use popkern_core::geometry::{CurveEval, NurbsCurve, NurbsSurface, Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
+use popkern_core::topology::entity_history::{Origin, Source};
 use popkern_math::PortableMath;
 
 use crate::contact::ContactSolution;
@@ -78,11 +79,13 @@ pub(crate) fn strip_skin(chain: &[ContactSolution], radius: f64, bulge: Option<V
     }
 }
 
-/// Build the strip sheet body from marched contact solutions.
+/// Build the strip sheet body from marched contact solutions between the
+/// faces `supports`.
 pub(crate) fn strip_sheet_body(
     chain: &[ContactSolution],
     radius: f64,
     bulge: Option<Vec3>,
+    supports: [Source; 2],
     tolerance: Tolerance,
 ) -> Result<BRep, BlendError> {
     let wrap = |reason: String| BlendError::InvalidParameter {
@@ -147,6 +150,11 @@ pub(crate) fn strip_sheet_body(
             orientation: false,
         }),
     );
+    // The strip is there for the two faces it joins.
+    let mut sheet = sheet.as_made();
+    for side in [front, back] {
+        sheet.set_origin(side, Origin::From(supports.to_vec()));
+    }
 
     // Curves + chart-border pcurves assigned by ENDPOINT MATCHING —
     // the front loop's start half-edge and direction after mef are

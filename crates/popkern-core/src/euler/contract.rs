@@ -359,7 +359,7 @@ pub(crate) fn fan_seeds(brep: &BRep, vertex: crate::topology::VertexHandle) -> V
 
 /// Whether in-place operators check their links: builds with debug
 /// assertions or the `topology-checks` feature.
-pub(crate) const CHECKING: bool = cfg!(any(debug_assertions, feature = "topology-checks"));
+pub const CHECKING: bool = cfg!(any(debug_assertions, feature = "topology-checks"));
 
 /// [`verify_links`] for an operator that changes the body in place: in
 /// builds with debug assertions or the `topology-checks` feature, a

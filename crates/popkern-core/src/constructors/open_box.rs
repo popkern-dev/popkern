@@ -34,7 +34,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if downstream validation fails
     ///   (shouldn't happen for well-formed inputs).
     pub fn open_box() -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             // The cube faces out of its material, which a sheet keeps as
             // its faces' own normals.
             let mut brep = Self::unit_cube()?;
@@ -61,7 +61,7 @@ impl BRep {
     /// - [`CoreError::Validation`] if the opened shell fails
     ///   validation.
     pub fn open_prism(n: usize, radius: f64, height: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             let profile: Vec<crate::geometry::Point3> = (0..n)
                 .map(|k| {
                     let angle = std::f64::consts::TAU * (k as f64) / (n as f64);
@@ -141,9 +141,9 @@ impl BRep {
             {
                 std::mem::swap(&mut curve.t_start, &mut curve.t_end);
             }
-            brep.edges[edge_h].half_edge = twin_h;
+            brep.edges.at(edge_h).half_edge = twin_h;
             // Null out the twin pointer on the surviving half-edge.
-            brep.half_edges[twin_h].clear_mate();
+            brep.half_edges.at(twin_h).clear_mate();
         }
 
         // Fix vertex outgoing pointers that reference doomed
@@ -162,7 +162,7 @@ impl BRep {
                     .find(|(h, he)| he.origin == origin && !doomed_set.contains(h))
                     .map(|(h, _)| h);
                 if let Some(rep) = replacement {
-                    brep.vertices[origin].outgoing = rep;
+                    brep.vertices.at(origin).outgoing = rep;
                 }
             }
         }

@@ -11,7 +11,7 @@ fn fillet_unit_cube_first_edge(radius: f64) -> (HashSet<FaceHandle>, BRep) {
     let brep = cube();
     let edge = brep.edges.keys().next().unwrap();
     let pre: HashSet<_> = brep.faces.keys().collect();
-    let result = crate::fillet_edge(&brep, edge, radius, None).unwrap();
+    let result = crate::fillet_edge(&brep, edge, radius).unwrap();
     (pre, result.brep)
 }
 
@@ -291,7 +291,7 @@ fn round_5c3_closed_fillet_on_cube_hole_rim() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated, None)
+    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated)
         .expect("cube-minus-cylinder must subtract (round_5c3 fixture)");
 
     use popkern_core::geometry::surface::SurfaceGeometry;
@@ -319,7 +319,7 @@ fn round_5c3_closed_fillet_on_cube_hole_rim() {
     // The Err arm used to `return`, passing VACUOUSLY — the fixture's
     // fillet failed for months (rolling-ball initial contact on the
     // top rim) and nobody saw it. The fillet must succeed.
-    let result = crate::fillet_edge(&subtracted, edge, 0.05, None)
+    let result = crate::fillet_edge(&subtracted, edge, 0.05)
         .expect("closed-fillet on the hole rim must succeed");
 
     assert!(

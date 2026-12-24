@@ -45,7 +45,7 @@ fn run_curve_along(body: &mut BRep, h: popkern_core::topology::HalfEdgeHandle) {
         closed_pcurve_along(body, h)
     }
     .unwrap_or(edge.half_edge == h);
-    body.edges[e].half_edge = h;
+    body.set_edge_fin(e, h);
     if !along && let Some(curve) = body.edge_mut(e).and_then(|e| e.curve.as_mut()) {
         std::mem::swap(&mut curve.t_start, &mut curve.t_end);
     }
@@ -86,7 +86,7 @@ pub(super) fn open_sheet(mut body: BRep) -> Result<BRep, BoolError> {
         .map(|(h, he)| (h, he.edge))
         .collect();
     for &(h, _) in &open {
-        body.half_edges[h].clear_mate();
+        body.clear_fin_mate(h);
     }
     // Before a missing pcurve is derived: it runs its half-edge's way.
     for &(h, _) in &open {

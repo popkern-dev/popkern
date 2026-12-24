@@ -462,6 +462,7 @@ fn try_repair_chord_pair(brep: &mut BRep, cyl_face: FaceHandle, cand: ChordPairC
     // the chord pair through the off-cylinder vertex.
     if let Some(plane_geom) = brep.faces[plane_face].surface.clone() {
         brep.set_face_surface(sliver_face, Some(plane_geom));
+        brep.split_from(sliver_face, plane_face);
     }
 
     // Re-project every pcurve on the sliver's outer loop (the new

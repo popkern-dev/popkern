@@ -116,7 +116,7 @@ pub fn boolean_with_sheets(
 
     match kind {
         SheetOperationKind::SolidSolid => {
-            let result = crate::boolean(op, a.clone(), b.clone(), None)?;
+            let result = crate::boolean(op, a.clone(), b.clone())?;
             Ok(SheetBooleanResult::Solid(result))
         }
         SheetOperationKind::SheetSheetIntersection => {
@@ -178,7 +178,7 @@ pub fn boolean_with_sheets(
                 let b_imprint = crate::ops::imprint::imprint(b, a)?;
                 (a_imprint.imprinted_target, b_imprint.imprinted_target)
             } else {
-                (a.clone(), b.clone())
+                (a.clone().as_result(), b.clone().as_result())
             };
 
             // Collect any coincident `b` face handles so we can drop
@@ -201,7 +201,17 @@ pub fn boolean_with_sheets(
                 super::dedupe::drop_faces_and_prune(&mut b_ready, &coincident_b_faces);
             }
 
+            let steps = [a_prepared.step(), b_ready.step()];
             let mut combined = crate::operation::helpers::combine_breps(a_prepared, b_ready)?;
+            for step in &steps {
+                combined.follow_history(step);
+            }
+            // The face kept of a coincident pair is a piece of both.
+            for o in &coincidence.face_overlaps {
+                if combined.faces.contains_key(o.face_a) {
+                    combined.also_piece_of(o.face_a, b.source(o.face_b));
+                }
+            }
             super::weld::weld_coincident_vertices(&mut combined, &tol);
             super::weld::weld_coincident_edges(&mut combined);
             Ok(SheetBooleanResult::OpenShell(combined))

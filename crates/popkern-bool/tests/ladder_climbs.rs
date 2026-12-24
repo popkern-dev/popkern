@@ -83,13 +83,13 @@ fn drilled_plate() -> (BRep, BRep) {
                 c.transform(&Transform3::translation(x, y, -1.0))
             })
             .expect("hole");
-        plate = boolean(BoolOperation::Subtraction, plate, hole, None).expect("drilled");
+        plate = boolean(BoolOperation::Subtraction, plate, hole).expect("drilled");
     }
     (plate, block([8.0, 2.0, 0.5], [1.0; 3]))
 }
 
 fn cut(a: &BRep, b: &BRep) -> BRep {
-    boolean(BoolOperation::Subtraction, a.clone(), b.clone(), None).expect("cut")
+    boolean(BoolOperation::Subtraction, a.clone(), b.clone()).expect("cut")
 }
 
 /// `forced` declining, the cut of `a` by `b` keeps its shape and
@@ -133,8 +133,7 @@ fn each_selection_serves() {
     let notch = block([0.0, 0.0, -1.0], [1.0, 1.0, 4.0]);
     let options = under(NonManifoldPolicy::SplitToManifold);
     let once = cut(&a, &notch);
-    let split =
-        |body: BRep| boolean_bodies(BoolOperation::Subtraction, body, b.clone(), None, &options);
+    let split = |body: BRep| boolean_bodies(BoolOperation::Subtraction, body, b.clone(), &options);
     // Its first rung skipped, a split that serves leaves no climb: the
     // split forced to decline shows it was the one asked.
     let (bodies, log) = forced(&[], || split(once.clone()).expect("two bodies"));
@@ -189,7 +188,7 @@ fn one_ray_per_fragment_serves_where_parity_declines() {
     let mut comb = block([-1.0, -3.0, 0.5], [9.0, 1.0, 1.0]);
     for i in 0..4 {
         let tooth = block([f64::from(i) * 2.0, -2.5, 0.5], [1.0, 9.0, 1.0]);
-        comb = boolean(BoolOperation::Union, comb, tooth, None).expect("comb");
+        comb = boolean(BoolOperation::Union, comb, tooth).expect("comb");
     }
     let slab = block([-1.0, 0.0, 0.0], [9.0, 4.0, 1.0]);
     const CELLULAR: [(&str, &str); 2] = [
@@ -218,7 +217,7 @@ fn touching_operands_are_served_side_by_side() {
     let (a, b) = (block([0.0; 3], [1.0; 3]), block([1.0, 1.0, 0.0], [1.0; 3]));
     let options = under(NonManifoldPolicy::SplitToManifold);
     let (bodies, log) = forced(&[("boolean route", "boolean pipeline")], || {
-        boolean_bodies(BoolOperation::Union, a, b, None, &options).expect("two bodies")
+        boolean_bodies(BoolOperation::Union, a, b, &options).expect("two bodies")
     });
     assert_eq!(bodies.len(), 2);
     served_by(&log, "boolean route", "touching operands side by side");
@@ -231,7 +230,7 @@ fn a_pair_of_one_sense_has_no_reversed_rung() {
     let _alone = alone();
     let (a, b) = crossing();
     let (declined, log) = forced(&[("operand senses", "as given")], || {
-        boolean(BoolOperation::Union, a, b, None)
+        boolean(BoolOperation::Union, a, b)
     });
     assert!(declined.is_err());
     let climb = log.climbs_of("operand senses").next().expect("a climb");
@@ -247,7 +246,7 @@ fn a_search_finds_the_touches_the_glue_was_not_given() {
     let (a, b) = (block([0.0; 3], [1.0; 3]), ball);
     let options = under(NonManifoldPolicy::General);
     let (body, log) = forced(&[("general glue", "glue at the found touches")], || {
-        boolean_with_options(BoolOperation::Union, a, b, None, &options).expect("one body")
+        boolean_with_options(BoolOperation::Union, a, b, &options).expect("one body")
     });
     served_by(&log, "general glue", "glue where a search finds touches");
     assert!(body.validate_all().is_empty());

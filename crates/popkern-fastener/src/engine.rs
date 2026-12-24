@@ -90,24 +90,20 @@ pub(crate) fn validated(
     Ok(brep)
 }
 
-/// Boolean subtraction with the fastener stage named.
+/// Boolean subtraction with the fastener stage named; its history is told
+/// of `body` (`popkern_bool::boolean_with_tool`).
 pub(crate) fn subtract(
     body: &BRep,
     tool: &BRep,
     stage: &str,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        body.clone(),
-        tool.clone(),
-        None,
-    )
-    .map_err(|source| FastenerError::Boolean {
-        stage: stage.to_string(),
-        source,
-    })
-    .and_then(|r| validated(r, stage, tolerance))
+    popkern_bool::boolean_with_tool(popkern_bool::BoolOperation::Subtraction, body, tool.clone())
+        .map_err(|source| FastenerError::Boolean {
+            stage: stage.to_string(),
+            source,
+        })
+        .and_then(|r| validated(r, stage, tolerance))
 }
 
 /// Boolean union with the fastener stage named.
@@ -117,17 +113,12 @@ pub(crate) fn union(
     stage: &str,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    popkern_bool::boolean(
-        popkern_bool::BoolOperation::Union,
-        body.clone(),
-        other.clone(),
-        None,
-    )
-    .map_err(|source| FastenerError::Boolean {
-        stage: stage.to_string(),
-        source,
-    })
-    .and_then(|r| validated(r, stage, tolerance))
+    popkern_bool::boolean_with_tool(popkern_bool::BoolOperation::Union, body, other.clone())
+        .map_err(|source| FastenerError::Boolean {
+            stage: stage.to_string(),
+            source,
+        })
+        .and_then(|r| validated(r, stage, tolerance))
 }
 
 /// Boolean intersection with the fastener stage named.
@@ -137,11 +128,10 @@ pub(crate) fn intersect(
     stage: &str,
     tolerance: Tolerance,
 ) -> Result<BRep, FastenerError> {
-    popkern_bool::boolean(
+    popkern_bool::boolean_with_tool(
         popkern_bool::BoolOperation::Intersection,
-        body.clone(),
+        body,
         other.clone(),
-        None,
     )
     .map_err(|source| FastenerError::Boolean {
         stage: stage.to_string(),
@@ -445,13 +435,12 @@ pub(crate) fn chamfer_circular_rims_at(
             detail: format!("no circular rim found at z = {z} to chamfer"),
         });
     }
-    let result =
-        chamfer_edges(body, &specs, &ChamferOptions::default(), None).map_err(|source| {
-            FastenerError::Blend {
-                stage: stage.to_string(),
-                source,
-            }
-        })?;
+    let result = chamfer_edges(body, &specs, &ChamferOptions::default()).map_err(|source| {
+        FastenerError::Blend {
+            stage: stage.to_string(),
+            source,
+        }
+    })?;
     validated(result.brep, stage, tolerance)
 }
 

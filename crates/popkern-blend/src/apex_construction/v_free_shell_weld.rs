@@ -122,15 +122,15 @@ pub(in crate::apex_construction) fn weld_dead_coincident_sides(
                     }
                 }
             }
-            brep.half_edges[side_a].set_mate(side_b);
-            brep.half_edges[side_b].set_mate(side_a);
-            brep.half_edges[drop_side].edge = keep;
+            brep.set_fin_mate(side_a, side_b);
+            brep.set_fin_mate(side_b, side_a);
+            brep.set_fin_edge(drop_side, keep);
             brep.set_fin_pcurve(drop_side, None);
             if let Some(drop_edge) = drop {
-                brep.edges.remove(drop_edge);
+                brep.take_edge(drop_edge);
             }
-            if let Some(edge_data) = brep.edges.get_mut(keep) {
-                edge_data.half_edge = side_a;
+            if brep.edges.contains_key(keep) {
+                brep.set_edge_fin(keep, side_a);
             }
             for side in [side_a, side_b] {
                 if let Some(data) = brep.half_edges.get(side) {
@@ -249,7 +249,7 @@ pub(in crate::apex_construction) fn merge_coincident_seam_vertices(
     }
     let mut merged: BTreeMap<VertexHandle, VertexHandle> = BTreeMap::new();
     for (duplicate, target) in canonical {
-        if brep.vertices.remove(duplicate).is_some() {
+        if brep.take_vertex(duplicate).is_some() {
             merged.insert(duplicate, target);
         }
     }

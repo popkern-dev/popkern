@@ -27,7 +27,7 @@ impl BRep {
     /// Returns [`CoreError::PreconditionFailed`] if either radius is
     /// non-positive, or if `minor_radius >= major_radius`.
     pub fn torus(major_radius: f64, minor_radius: f64) -> Result<Self, CoreError> {
-        crate::kept_report!({
+        crate::kept_report!(made {
             if major_radius <= 0.0 || minor_radius <= 0.0 {
                 return Err(CoreError::PreconditionFailed(
                     "Radii must be positive".into(),
@@ -257,17 +257,17 @@ fn close_torus_seam(
     // Apply stitches.
     for &(ring1_he, ring4_he, he_m, he_c) in &stitches {
         // Rewire twins.
-        brep.half_edges[ring1_he].set_mate(ring4_he);
-        brep.half_edges[ring4_he].set_mate(ring1_he);
+        brep.half_edges.at(ring1_he).set_mate(ring4_he);
+        brep.half_edges.at(ring4_he).set_mate(ring1_he);
 
         // The ring-4 half-edge inherits ring-1's edge handle so that one
         // canonical Edge entity survives for this seam edge.
         let surviving_edge = brep.half_edges[ring1_he].edge;
         let removed_edge = brep.half_edges[he_c].edge;
-        brep.half_edges[ring4_he].edge = surviving_edge;
+        brep.half_edges.at(ring4_he).edge = surviving_edge;
 
         // Keep the surviving edge's half_edge pointer valid.
-        brep.edges[surviving_edge].half_edge = ring1_he;
+        brep.edges.at(surviving_edge).half_edge = ring1_he;
 
         // Remove the stale boundary half-edges and their now-redundant edge.
         brep.remove_half_edge_reanchored(he_m);
@@ -287,7 +287,7 @@ fn close_torus_seam(
         if !brep.half_edges.contains_key(outgoing)
             && let Some((h, _)) = brep.half_edges.iter().find(|(_, he)| he.origin == vo)
         {
-            brep.vertices[vo].outgoing = h;
+            brep.vertices.at(vo).outgoing = h;
         }
     }
 

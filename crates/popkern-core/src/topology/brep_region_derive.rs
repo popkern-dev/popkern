@@ -56,7 +56,7 @@ impl BRep {
                     face.front = shell;
                 }
             }
-            self.shells[shell].region = target;
+            self.shells.at(shell).region = target;
             for partner in fronts {
                 if !self
                     .faces
@@ -72,7 +72,7 @@ impl BRep {
                     .iter()
                     .find(|(_, s)| s.region == region)
                     .map_or(ShellHandle::null(), |(h, _)| h);
-                self.regions[region].shell = next;
+                self.regions.at(region).shell = next;
             }
             if !self.shells.values().any(|s| s.region == region) {
                 self.regions.remove(region);
@@ -118,7 +118,7 @@ impl BRep {
                 kind: RegionKind::Solid,
                 shell,
             });
-            self.shells[shell].region = region;
+            self.shells.at(shell).region = region;
             let partner = self.shells.insert(Shell::new(anchor, around));
             for face in self.faces.values_mut() {
                 if face.back == shell {
@@ -181,7 +181,7 @@ impl BRep {
                     shell: ShellHandle::null(),
                 });
                 let front = self.shells.insert(Shell::new(anchor, cavity));
-                self.regions[cavity].shell = front;
+                self.regions.at(cavity).shell = front;
                 front
             };
             for face in self.faces.values_mut() {

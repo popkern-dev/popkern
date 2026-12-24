@@ -73,7 +73,6 @@ fn a_step_at_or_under_the_tolerance_is_flattened_and_one_over_it_stays() {
                     BoolOperation::Union,
                     block(0.0, 10.0, tol, &place),
                     block(x0, 10.0 + h, tol, &place),
-                    None,
                 );
                 let steps: Vec<f64> =
                     popkern_bool::decision::BoolDecision::sub_tolerance(&decisions.log())

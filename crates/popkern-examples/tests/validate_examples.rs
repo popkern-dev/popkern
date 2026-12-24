@@ -92,7 +92,7 @@ fn build_boolean_showcase() -> BRep {
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("translate");
 
-    match boolean(BoolOperation::Subtraction, cube.clone(), hole, None) {
+    match boolean(BoolOperation::Subtraction, cube.clone(), hole) {
         Ok(brep) => brep,
         Err(_) => cube,
     }
@@ -227,7 +227,7 @@ fn build_fillet_showcase() -> BRep {
         })
         .collect();
 
-    match fillet_edges(&cube, &specs, &FilletOptions::default(), None) {
+    match fillet_edges(&cube, &specs, &FilletOptions::default()) {
         Ok(result) => result.brep,
         Err(_) => {
             // Try single edge as fallback
@@ -235,7 +235,7 @@ fn build_fillet_showcase() -> BRep {
                 edge: edges[0],
                 radius: FilletRadius::Constant(0.1),
             }];
-            fillet_edges(&cube, &single, &FilletOptions::default(), None)
+            fillet_edges(&cube, &single, &FilletOptions::default())
                 .map(|r| r.brep)
                 .unwrap_or(cube)
         }
@@ -322,7 +322,7 @@ fn build_drafted_mold() -> BRep {
         .map(|(fh, _)| fh)
         .expect("cube should have a side face");
 
-    match draft_face(&cube, face, 0.087, pull_dir, NeutralReference::Auto, None) {
+    match draft_face(&cube, face, 0.087, pull_dir, NeutralReference::Auto) {
         Ok(result) => result.brep,
         Err(_) => cube,
     }
@@ -392,7 +392,6 @@ fn build_shelled_box() -> BRep {
         &[face_to_remove],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("shell")
     .brep

@@ -143,14 +143,14 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
             for w in 0..main.len() {
                 let a = main[w];
                 let b = main[(w + 1) % main.len()];
-                brep.half_edges[a].next = b;
-                brep.half_edges[b].prev = a;
+                brep.set_fin_next(a, b);
+                brep.set_fin_prev(b, a);
             }
-            if let Some(l) = brep.loops.get_mut(lh1) {
-                l.half_edge = main[0];
+            if brep.loops.contains_key(lh1) {
+                brep.set_loop_start(lh1, main[0]);
             }
             if !side.is_empty() {
-                let new_loop = brep.loops.insert(popkern_core::topology::Loop {
+                let new_loop = brep.add_loop(popkern_core::topology::Loop {
                     half_edge: side[0],
                     face: fh,
                     vertex: None,
@@ -158,12 +158,12 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
                 for w in 0..side.len() {
                     let a = side[w];
                     let b = side[(w + 1) % side.len()];
-                    brep.half_edges[a].next = b;
-                    brep.half_edges[b].prev = a;
-                    brep.half_edges[a].loop_ = new_loop;
+                    brep.set_fin_next(a, b);
+                    brep.set_fin_prev(b, a);
+                    brep.set_fin_loop(a, new_loop);
                 }
-                if let Some(face) = brep.faces.get_mut(fh) {
-                    face.inner_loops.push(new_loop);
+                if brep.faces.contains_key(fh) {
+                    brep.add_face_inner_loop(fh, new_loop);
                 }
             }
         } else {
@@ -190,30 +190,30 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
             for w in 0..merged.len() {
                 let a = merged[w];
                 let b = merged[(w + 1) % merged.len()];
-                brep.half_edges[a].next = b;
-                brep.half_edges[b].prev = a;
-                brep.half_edges[a].loop_ = lh1;
+                brep.set_fin_next(a, b);
+                brep.set_fin_prev(b, a);
+                brep.set_fin_loop(a, lh1);
             }
-            if let Some(l) = brep.loops.get_mut(lh1) {
-                l.half_edge = merged[0];
+            if brep.loops.contains_key(lh1) {
+                brep.set_loop_start(lh1, merged[0]);
             }
             // Retire lh2 (whichever role it had).
-            if let Some(face) = brep.faces.get_mut(fh) {
+            if let Some(face) = brep.faces.get(fh) {
                 if face.outer_loop == lh2 {
                     // The outer merged into lh1: promote lh1.
-                    face.inner_loops.retain(|&x| x != lh1);
-                    face.outer_loop = lh1;
+                    brep.retain_face_inner_loops(fh, |&x| x != lh1);
+                    brep.set_face_outer_loop(fh, lh1);
                 } else {
-                    face.inner_loops.retain(|&x| x != lh2);
+                    brep.retain_face_inner_loops(fh, |&x| x != lh2);
                 }
             }
-            brep.loops.remove(lh2);
+            brep.take_loop(lh2);
         }
         // Drop the pair + edge; re-anchor vertices.
         let verts = [brep.half_edges[h].origin, brep.half_edges[t].origin];
         brep.remove_half_edge_reanchored(h);
         brep.remove_half_edge_reanchored(t);
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
         for v in verts {
             match brep
                 .half_edges
@@ -222,12 +222,12 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
                 .map(|(hh, _)| hh)
             {
                 Some(out_he) => {
-                    if let Some(vd) = brep.vertices.get_mut(v) {
-                        vd.outgoing = out_he;
+                    if brep.vertices.contains_key(v) {
+                        brep.set_vertex_outgoing(v, out_he);
                     }
                 }
                 None => {
-                    brep.vertices.remove(v);
+                    brep.take_vertex(v);
                 }
             }
         }
@@ -366,13 +366,13 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
             brep.remove_half_edge_reanchored(h);
         }
         for e in edges {
-            brep.edges.remove(e);
+            brep.take_edge(e);
         }
         for &lh in &loops {
-            if let Some(face) = brep.faces.get_mut(fh) {
-                face.inner_loops.retain(|&x| x != lh);
+            if brep.faces.contains_key(fh) {
+                brep.retain_face_inner_loops(fh, |&x| x != lh);
             }
-            brep.loops.remove(lh);
+            brep.take_loop(lh);
         }
         if whole_face {
             brep.remove_face_reanchored(fh);
@@ -385,12 +385,12 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
                 .map(|(hh, _)| hh)
             {
                 Some(out_he) => {
-                    if let Some(vd) = brep.vertices.get_mut(v) {
-                        vd.outgoing = out_he;
+                    if brep.vertices.contains_key(v) {
+                        brep.set_vertex_outgoing(v, out_he);
                     }
                 }
                 None => {
-                    brep.vertices.remove(v);
+                    brep.take_vertex(v);
                 }
             }
         }

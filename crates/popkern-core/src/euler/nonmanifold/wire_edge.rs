@@ -112,20 +112,20 @@ impl BRep {
         };
         for holder in [keep, other] {
             match holder {
-                Holder::Acorn(s) if s == target => self.shells[s].acorn = None,
+                Holder::Acorn(s) if s == target => self.shells.at(s).acorn = None,
                 Holder::Acorn(s) => {
                     self.shells.remove(s);
                 }
                 Holder::Shell(s) if s != target => {
-                    let moved = std::mem::take(&mut self.shells[s].wire_edges);
-                    self.shells[target].wire_edges.extend(moved);
+                    let moved = std::mem::take(&mut self.shells.at(s).wire_edges);
+                    self.shells.at(target).wire_edges.extend(moved);
                     self.shells.remove(s);
                 }
                 _ => {}
             }
         }
         let (edge, fin, mate) = self.insert_wire_fins(v0, v1);
-        self.shells[target].wire_edges.push(edge);
+        self.shells.at(target).wire_edges.push(edge);
         Ok(WireEdgeResult {
             edge,
             fin,
@@ -166,7 +166,7 @@ impl BRep {
             self.remove_half_edge_reanchored(f);
         }
         self.edges.remove(edge);
-        self.shells[shell].wire_edges.retain(|&e| e != edge);
+        self.shells.at(shell).wire_edges.retain(|&e| e != edge);
         for v in [a, b] {
             self.reanchor_vertex(v);
         }
@@ -186,7 +186,7 @@ impl BRep {
                 s.wire_edges.is_empty() && s.acorn.is_none() && !self.shell_has_faces(shell)
             });
             let held = if reuse {
-                self.shells[shell].acorn = Some(v);
+                self.shells.at(shell).acorn = Some(v);
                 shell
             } else {
                 let mut s = Shell::new(Default::default(), region);
@@ -271,10 +271,10 @@ impl BRep {
         let a = self.half_edges.insert(fin(v0));
         let b = self.half_edges.insert(fin(v1));
         self.set_mates(a, b);
-        self.edges[edge].half_edge = a;
+        self.edges.at(edge).half_edge = a;
         for (v, h) in [(v0, a), (v1, b)] {
             if !self.half_edges.contains_key(self.vertices[v].outgoing) {
-                self.vertices[v].outgoing = h;
+                self.vertices.at(v).outgoing = h;
             }
         }
         (edge, a, b)
@@ -294,7 +294,7 @@ impl BRep {
             .find(|(_, h)| h.origin == vertex)
             .map(|(k, _)| k)
             .unwrap_or_default();
-        self.vertices[vertex].outgoing = next;
+        self.vertices.at(vertex).outgoing = next;
     }
 
     /// Split `shell`'s wire edges into the pieces still connected to it:
@@ -341,7 +341,7 @@ impl BRep {
                 made.push(self.shells.insert(s));
             }
         }
-        self.shells[shell].wire_edges = kept;
+        self.shells.at(shell).wire_edges = kept;
         made
     }
 

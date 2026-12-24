@@ -271,16 +271,16 @@ impl BRep {
                 loop_,
                 pcurve: None,
             });
-            self.half_edges[step.surviving].set_mate(hole_side);
+            self.half_edges.at(step.surviving).set_mate(hole_side);
             hole_sides.push(hole_side);
         }
         let count = hole_sides.len();
         for (index, &hole_side) in hole_sides.iter().enumerate() {
-            self.half_edges[hole_side].next = hole_sides[(index + 1) % count];
-            self.half_edges[hole_side].prev = hole_sides[(index + count - 1) % count];
+            self.half_edges.at(hole_side).next = hole_sides[(index + 1) % count];
+            self.half_edges.at(hole_side).prev = hole_sides[(index + count - 1) % count];
         }
-        self.loops[loop_].half_edge = hole_sides[0];
-        self.faces[face].outer_loop = loop_;
+        self.loops.at(loop_).half_edge = hole_sides[0];
+        self.faces.at(face).outer_loop = loop_;
         BoundaryRingCapResult {
             face,
             loop_,

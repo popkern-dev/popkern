@@ -84,7 +84,7 @@ impl BRep {
                         "retiring face found inconsistent twin pairing".into(),
                     ));
                 }
-                self.half_edges[twin].clear_mate();
+                self.half_edges.at(twin).clear_mate();
                 // The surviving twin becomes canonical; it traverses the
                 // curve backward, so the curve turns to run its way (the
                 // canonical-forward convention, PK-274, as face-region
@@ -97,7 +97,7 @@ impl BRep {
                 {
                     std::mem::swap(&mut curve.t_start, &mut curve.t_end);
                 }
-                self.edges[edge].half_edge = twin;
+                self.edges.at(edge).half_edge = twin;
                 exposed_edges.push(edge);
                 exposed_here.insert(edge);
             }
@@ -290,7 +290,7 @@ impl BRep {
                 })
                 .map(|(candidate, _)| candidate)
                 .unwrap_or_default();
-            self.vertices[origin].outgoing = replacement;
+            self.vertices.at(origin).outgoing = replacement;
         }
     }
 

@@ -31,7 +31,7 @@ pub(crate) fn assert_n_gonal_production_route_all_or_nothing(
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyr, &specs, &opts, None)
+    let result = fillet_edges(&pyr, &specs, &opts)
         .unwrap_or_else(|e| panic!("[{fixture}] fillet_edges failed: {e}"));
     let apex_patches: Vec<_> = result
         .corner_patches

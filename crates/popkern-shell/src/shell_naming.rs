@@ -1,4 +1,7 @@
-//! Stable-name assignment for shell results via EXACT face provenance
+//! Names of a shell result as naming schemes 1 to 8 gave them (only a
+//! document stored under one of those is named this way, every other
+//! result from its history, `popkern_core::naming_from_history`), via
+//! EXACT face provenance
 //! (PK-328): the `SkinMap`/`ShellAssemblyMaps` handle chain replaces
 //! PK-325's centroid-proximity matching, which could not match a skin
 //! displaced by any real thickness (measured: the moved skin of every
@@ -17,11 +20,12 @@
 
 use popkern_math::hash::FastHashMap as HashMap;
 
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
+use popkern_core::naming::{EntityName, EntityRole, Minting, OperationId, RoleCategory};
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::skin_map::JoinKind;
+use crate::{ShellDirection, ShellError, ShellOptions, ShellResult};
 
 /// Exact face provenance of a served shell/offset body, filled by
 /// `shell_impl`/`midplane_shell_impl` after assembly (handles are
@@ -82,7 +86,7 @@ enum FaceRole<'a> {
 /// walls, corner sectors, trim-created caps) become plain `Generated`.
 pub(crate) fn assign_shell_names(
     result: &mut BRep,
-    ctx: &mut TrackingContext,
+    minting: Minting,
     source: &BRep,
     provenance: &ShellProvenance,
 ) {
@@ -126,19 +130,15 @@ pub(crate) fn assign_shell_names(
         let Some(fc) = capture_face(result, fh) else {
             continue;
         };
-        // (category, ancestor name, record_modified's "old" name)
-        let (category, ancestor, modified_from) = match roles.get(&fh) {
+        let (category, ancestor) = match roles.get(&fh) {
             Some(FaceRole::Modified(src)) => {
-                let n = source_names.get(src).cloned();
-                (RoleCategory::Modified, n.clone(), n)
+                (RoleCategory::Modified, source_names.get(src).cloned())
             }
-            Some(FaceRole::OffsetFrom(src)) => (
-                RoleCategory::Generated,
-                source_names.get(src).cloned(),
-                None,
-            ),
-            Some(FaceRole::Join(name)) => (RoleCategory::Generated, (*name).clone(), None),
-            None => (RoleCategory::Generated, None, None),
+            Some(FaceRole::OffsetFrom(src)) => {
+                (RoleCategory::Generated, source_names.get(src).cloned())
+            }
+            Some(FaceRole::Join(name)) => (RoleCategory::Generated, (*name).clone()),
+            None => (RoleCategory::Generated, None),
         };
         let ancestors = match ancestor {
             Some(a) => vec![result.name_pool.intern(a, None)],
@@ -154,17 +154,52 @@ pub(crate) fn assign_shell_names(
             i
         };
         let new_name = EntityName {
-            operation: ctx.operation,
+            operation: minting.operation,
             role: EntityRole { category, index },
             ancestors,
         };
         let new_id = result
             .name_pool
-            .intern(new_name.clone(), Some(GeometricCriteria::Face(fc)));
-        result.faces[fh].name = Some(new_id);
-        match modified_from {
-            Some(old) => ctx.record_modified(old, new_name),
-            None => ctx.record_generated(new_name),
-        }
+            .intern(new_name, Some(GeometricCriteria::Face(fc)));
+        result.set_face_name(fh, Some(new_id));
     }
+}
+
+/// [`shell`], its body named by matching it against `brep`, for a document
+/// stored under naming scheme 1 to 8.
+///
+/// # Errors
+///
+/// As [`shell`].
+#[allow(clippy::too_many_arguments)]
+pub fn shell_by_matching(
+    brep: &BRep,
+    thickness: f64,
+    direction: ShellDirection,
+    removed_faces: &[FaceHandle],
+    face_thicknesses: &[(FaceHandle, f64)],
+    options: &ShellOptions,
+    minting: Minting,
+) -> Result<ShellResult, ShellError> {
+    popkern_core::kept_report!({
+        let mut provenance = ShellProvenance::default();
+        let mut result = crate::shell_from(
+            brep,
+            thickness,
+            direction,
+            removed_faces,
+            face_thicknesses,
+            options,
+            Some(&mut provenance),
+        )?;
+        assign_shell_names(&mut result.brep, minting, brep, &provenance);
+        let pre = popkern_blend::naming::PreOperationSnapshot::capture(brep);
+        popkern_blend::naming::assign_output_edge_vertex_names(
+            &mut result.brep,
+            minting,
+            &pre,
+            &Tolerance::default(),
+        );
+        Ok(result)
+    })
 }

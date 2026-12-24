@@ -38,7 +38,7 @@ fn the_equal_radius_tee_with_pinched_holes_meshes_watertight() {
             .expect("turn")
             .transform(&Transform3::translation(-20.0, 0.0, 60.0))
             .expect("place");
-        let tee = popkern_bool::union(main, branch, None).expect("union");
+        let tee = popkern_bool::union(main, branch).expect("union");
         let mesh = popkern_mesh::tessellate(&tee, &popkern_mesh::TessellationOptions::default())
             .expect("tessellation");
         let open = popkern_mesh::welded_open_edges(&mesh);

@@ -224,7 +224,7 @@ pub(crate) fn apply_closed_fillet(
 
     // 6. Create a fresh vertex on the OTHER support's contact
     //    circle.
-    let v_fresh = brep.vertices.insert(Vertex {
+    let v_fresh = brep.add_vertex(Vertex {
         position: v_fresh_pos,
         outgoing: HalfEdgeHandle::default(),
         name: None,
@@ -342,7 +342,7 @@ pub(crate) fn apply_closed_fillet(
     // 8. Create the fillet face (sides of face_a) before the half-edges
     //    so each can reference its loop; loop handles patched after.
     let shell = brep.faces[face_a].sides();
-    let fillet_face = brep.faces.insert(Face {
+    let fillet_face = brep.add_face(Face {
         outer_loop: LoopHandle::default(),
         inner_loops: vec![],
         back: shell.back,
@@ -356,15 +356,11 @@ pub(crate) fn apply_closed_fillet(
         role: Default::default(),
     });
 
-    let loop_fillet_outer = brep
-        .loops
-        .insert(Loop::new(HalfEdgeHandle::default(), fillet_face));
-    let loop_fillet_inner = brep
-        .loops
-        .insert(Loop::new(HalfEdgeHandle::default(), fillet_face));
+    let loop_fillet_outer = brep.add_loop(Loop::new(HalfEdgeHandle::default(), fillet_face));
+    let loop_fillet_inner = brep.add_loop(Loop::new(HalfEdgeHandle::default(), fillet_face));
 
-    brep.faces[fillet_face].outer_loop = loop_fillet_outer;
-    brep.faces[fillet_face].inner_loops = vec![loop_fillet_inner];
+    brep.set_face_outer_loop(fillet_face, loop_fillet_outer);
+    brep.set_face_inner_loops(fillet_face, vec![loop_fillet_inner]);
 
     // 9. Create the four new half-edges. The "seam side" gets
     //    v_with_seam (the moved vertex); the "fresh side" gets
@@ -389,7 +385,7 @@ pub(crate) fn apply_closed_fillet(
         (h.prev, h.next)
     };
 
-    let he_seam_support = brep.half_edges.insert(HalfEdge {
+    let he_seam_support = brep.add_fin(HalfEdge {
         origin: v_with_seam,
         ring: popkern_core::topology::RadialLinks::alone(),
         next: seam_old_next,
@@ -398,7 +394,7 @@ pub(crate) fn apply_closed_fillet(
         loop_: support_seam_loop,
         pcurve: None,
     });
-    let he_seam_fillet = brep.half_edges.insert(HalfEdge {
+    let he_seam_fillet = brep.add_fin(HalfEdge {
         origin: v_with_seam,
         ring: popkern_core::topology::RadialLinks::pair(he_seam_support),
         next: HalfEdgeHandle::default(),
@@ -407,13 +403,13 @@ pub(crate) fn apply_closed_fillet(
         loop_: loop_fillet_outer,
         pcurve: None,
     });
-    brep.half_edges[he_seam_support].set_mate(he_seam_fillet);
+    brep.set_fin_mate(he_seam_support, he_seam_fillet);
     // The fillet-side half-edge is the sole element of its loop:
     // next/prev point back at itself.
-    brep.half_edges[he_seam_fillet].next = he_seam_fillet;
-    brep.half_edges[he_seam_fillet].prev = he_seam_fillet;
+    brep.set_fin_next(he_seam_fillet, he_seam_fillet);
+    brep.set_fin_prev(he_seam_fillet, he_seam_fillet);
 
-    let he_fresh_support = brep.half_edges.insert(HalfEdge {
+    let he_fresh_support = brep.add_fin(HalfEdge {
         origin: v_fresh,
         ring: popkern_core::topology::RadialLinks::alone(),
         next: HalfEdgeHandle::default(),
@@ -422,10 +418,10 @@ pub(crate) fn apply_closed_fillet(
         loop_: support_fresh_loop,
         pcurve: None,
     });
-    brep.half_edges[he_fresh_support].next = he_fresh_support;
-    brep.half_edges[he_fresh_support].prev = he_fresh_support;
+    brep.set_fin_next(he_fresh_support, he_fresh_support);
+    brep.set_fin_prev(he_fresh_support, he_fresh_support);
 
-    let he_fresh_fillet = brep.half_edges.insert(HalfEdge {
+    let he_fresh_fillet = brep.add_fin(HalfEdge {
         origin: v_fresh,
         ring: popkern_core::topology::RadialLinks::pair(he_fresh_support),
         next: HalfEdgeHandle::default(),
@@ -434,7 +430,7 @@ pub(crate) fn apply_closed_fillet(
         loop_: loop_fillet_inner,
         pcurve: None,
     });
-    brep.half_edges[he_fresh_support].set_mate(he_fresh_fillet);
+    brep.set_fin_mate(he_fresh_support, he_fresh_fillet);
     // Both supports seamed (a revolved groove's torus beside its wall
     // cylinder, PK-433): the fresh vertex takes over the second seam.
     if let Some(seam) = seam_a.and(seam_b) {
@@ -445,36 +441,36 @@ pub(crate) fn apply_closed_fillet(
                 location: edge_loc,
             })?;
     }
-    brep.half_edges[he_fresh_fillet].next = he_fresh_fillet;
-    brep.half_edges[he_fresh_fillet].prev = he_fresh_fillet;
+    brep.set_fin_next(he_fresh_fillet, he_fresh_fillet);
+    brep.set_fin_prev(he_fresh_fillet, he_fresh_fillet);
 
     // Update the new edges' half_edge back-references.
-    brep.edges[edge_seam_side].half_edge = he_seam_support;
-    brep.edges[edge_fresh_side].half_edge = he_fresh_support;
+    brep.set_edge_fin(edge_seam_side, he_seam_support);
+    brep.set_edge_fin(edge_fresh_side, he_fresh_support);
 
     // 10. Splice the seam-side new half-edge into the seam-side
     //     loop in place of the old rim half-edge.
-    brep.half_edges[seam_old_prev].next = he_seam_support;
-    brep.half_edges[seam_old_next].prev = he_seam_support;
+    brep.set_fin_next(seam_old_prev, he_seam_support);
+    brep.set_fin_prev(seam_old_next, he_seam_support);
     if brep.loops[support_seam_loop].half_edge == support_seam_old_he {
-        brep.loops[support_seam_loop].half_edge = he_seam_support;
+        brep.set_loop_start(support_seam_loop, he_seam_support);
     }
 
     // 11. Replace the fresh-side single-half-edge inner loop's
     //     reference to point at the new half-edge.
-    brep.loops[support_fresh_loop].half_edge = he_fresh_support;
+    brep.set_loop_start(support_fresh_loop, he_fresh_support);
 
     // 12. Set the fillet-face loops' half_edge pointers and update
     //     vertex outgoing references where needed.
-    brep.loops[loop_fillet_outer].half_edge = he_seam_fillet;
-    brep.loops[loop_fillet_inner].half_edge = he_fresh_fillet;
-    brep.vertices[v_fresh].outgoing = he_fresh_support;
-    brep.vertices[v_with_seam].outgoing = he_seam_support;
+    brep.set_loop_start(loop_fillet_outer, he_seam_fillet);
+    brep.set_loop_start(loop_fillet_inner, he_fresh_fillet);
+    brep.set_vertex_outgoing(v_fresh, he_fresh_support);
+    brep.set_vertex_outgoing(v_with_seam, he_seam_support);
 
     // 13. Delete the old rim half-edges and edge.
     brep.remove_half_edge_reanchored(he_a_h);
     brep.remove_half_edge_reanchored(he_b_h);
-    brep.edges.remove(fillet_edge);
+    brep.take_edge(fillet_edge);
 
     // 13b. Pcurves for the four trim half-edges, angle-matched to
     //     the Arc edge curves: without them the STEP exporter's

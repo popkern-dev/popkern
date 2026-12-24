@@ -329,7 +329,7 @@ fn cube_extreme_claims_its_measured_g1_without_downgrade() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
 
     // PK-544: the repaired exact ring serves at commercial G1, so the
     // corner claims G1 from its measurement and no downgrade is

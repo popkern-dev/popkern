@@ -20,7 +20,7 @@
 
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
-use popkern_core::geometry::uv_projection::project_point_to_uv;
+use popkern_core::geometry::uv_projection::{project_point_to_uv, project_point_to_uv_multisheet};
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
@@ -103,14 +103,43 @@ pub(crate) fn contains(aabb: &Aabb, p: &Point3) -> bool {
         && (aabb.min.z..=aabb.max.z).contains(&p.z)
 }
 
+/// Whether the unit directions `a` and `b` run along one line, either way.
+pub(crate) fn parallel(a: &Vec3, b: &Vec3) -> bool {
+    a.dot(b).abs() >= 1.0 - 1e-6
+}
+
 /// Whether the surface point `p` (normal `n`) lies on `face` of `input`:
 /// on its surface, normals parallel, inside its trim.
 pub(crate) fn lies_on(input: &BRep, face: FaceHandle, p: &Point3, n: &Vec3, tol: f64) -> bool {
+    lies_at(input, face, (p, n), tol, project_point_to_uv)
+}
+
+/// [`lies_on`] by the nearest of a coiled surface's turns, where the
+/// construction projector may land a turn away.
+pub(crate) fn lies_on_some_turn(
+    input: &BRep,
+    face: FaceHandle,
+    p: &Point3,
+    n: &Vec3,
+    tol: f64,
+) -> bool {
+    lies_on(input, face, p, n, tol)
+        || lies_at(input, face, (p, n), tol, project_point_to_uv_multisheet)
+}
+
+/// [`lies_on`], the point's place on the surface found by `project`.
+fn lies_at(
+    input: &BRep,
+    face: FaceHandle,
+    (p, n): (&Point3, &Vec3),
+    tol: f64,
+    project: impl Fn(&SurfaceGeometry, &Point3) -> Option<(f64, f64)>,
+) -> bool {
     let Some(surface) = input.faces.get(face).and_then(|f| f.surface.as_ref()) else {
         return false;
     };
     let geometry: &SurfaceGeometry = &surface.geometry;
-    let Some((u, v)) = project_point_to_uv(geometry, p) else {
+    let Some((u, v)) = project(geometry, p) else {
         return false;
     };
     if (geometry.point_at(u, v) - *p).length() > tol {
@@ -118,7 +147,7 @@ pub(crate) fn lies_on(input: &BRep, face: FaceHandle, p: &Point3, n: &Vec3, tol:
     }
     let raw = geometry.normal_at(u, v);
     let m = raw.normalized().unwrap_or(raw);
-    if n.dot(&m).abs() < 1.0 - 1e-6 {
+    if !parallel(n, &m) {
         return false;
     }
     matches!(
@@ -224,6 +253,35 @@ pub(crate) fn foot(
         }
         _ => closest_point_on_curve(curve, point),
     }
+}
+
+/// The foot of `point` on a free-form curve that may pass it several times
+/// (a thread's edge), where a search from a few starts can end on another
+/// turn: the nearest of two stations a knot span, then between its
+/// neighbours.
+pub(crate) fn foot_on_some_turn(
+    c: &popkern_core::geometry::curve::CurveOnEdge,
+    point: &Point3,
+) -> Option<f64> {
+    use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
+    let CurveGeometry::Nurbs(n) = &c.geometry else {
+        return None;
+    };
+    let away = |t: f64| c.geometry.point_at(t).distance_to(point);
+    let count = 2 * n.control_points.len();
+    let step = (c.t_end - c.t_start) / count as f64;
+    let at = |i: usize| c.t_start + step * i as f64;
+    let nearest = (0..=count).min_by(|&i, &j| away(at(i)).total_cmp(&away(at(j))))?;
+    let (mut lo, mut hi) = (at(nearest.saturating_sub(1)), at((nearest + 1).min(count)));
+    for _ in 0..80 {
+        let third = (hi - lo) / 3.0;
+        if away(lo + third) <= away(hi - third) {
+            hi -= third;
+        } else {
+            lo += third;
+        }
+    }
+    Some(0.5 * (lo + hi))
 }
 
 /// Record, beside every edge of `result`, the input edges of `a` and

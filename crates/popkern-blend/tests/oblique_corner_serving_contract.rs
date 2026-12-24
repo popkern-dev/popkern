@@ -38,8 +38,7 @@ fn default_corner_serve(radii: &[f64; 3]) -> popkern_blend::BlendResult {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&brep, &specs, &FilletOptions::default(), None)
-        .expect("default fillet must succeed")
+    fillet_edges(&brep, &specs, &FilletOptions::default()).expect("default fillet must succeed")
 }
 
 fn crossing_count(result: &popkern_blend::BlendResult) -> usize {

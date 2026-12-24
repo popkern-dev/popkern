@@ -31,7 +31,7 @@ impl Part {
                 BoolOperation::Intersection => "intersect",
             };
             self.combine_into_parts(other, name, |a, b, _tolerance| {
-                popkern_bool::boolean_bodies(op, a, b, None, options)
+                popkern_bool::boolean_bodies(op, a, b, options)
             })
         })
     }

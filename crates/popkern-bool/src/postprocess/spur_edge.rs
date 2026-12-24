@@ -158,11 +158,11 @@ fn retire_one_ghost_face(brep: &mut BRep, length_gate: f64, region: &ServeRegion
     }
     for eh in edge_handles {
         if !brep.half_edges.iter().any(|(_, he)| he.edge == eh) {
-            brep.edges.remove(eh);
+            brep.take_edge(eh);
         }
     }
     for lh in loop_handles {
-        brep.loops.remove(lh);
+        brep.take_loop(lh);
     }
     brep.remove_face_reanchored(face_h);
     for vh in vertex_handles {
@@ -173,12 +173,12 @@ fn retire_one_ghost_face(brep: &mut BRep, length_gate: f64, region: &ServeRegion
             .map(|(heh, _)| heh)
         {
             Some(out_he) => {
-                if let Some(v) = brep.vertices.get_mut(vh) {
-                    v.outgoing = out_he;
+                if brep.vertices.contains_key(vh) {
+                    brep.set_vertex_outgoing(vh, out_he);
                 }
             }
             None => {
-                brep.vertices.remove(vh);
+                brep.take_vertex(vh);
             }
         }
     }
@@ -370,7 +370,7 @@ fn excise_stub(brep: &mut BRep, stub_h: popkern_core::topology::HalfEdgeHandle) 
             return false;
         };
         let face_h = loop_data.face;
-        let Some(face) = brep.faces.get_mut(face_h) else {
+        let Some(face) = brep.faces.get(face_h) else {
             return false;
         };
         if face.outer_loop == loop_h {
@@ -379,8 +379,8 @@ fn excise_stub(brep: &mut BRep, stub_h: popkern_core::topology::HalfEdgeHandle) 
             }
             return false;
         }
-        face.inner_loops.retain(|&l| l != loop_h);
-        brep.loops.remove(loop_h);
+        brep.retain_face_inner_loops(face_h, |&l| l != loop_h);
+        brep.take_loop(loop_h);
         brep.remove_half_edge_reanchored(stub_h);
     } else {
         // Stitch the loop chain past the stub.
@@ -399,12 +399,14 @@ fn excise_stub(brep: &mut BRep, stub_h: popkern_core::topology::HalfEdgeHandle) 
                 return false; // unterminated chain — leave visible
             }
         }
-        brep.half_edges[prev_h].next = next_h;
-        brep.half_edges[next_h].prev = prev_h;
-        if let Some(loop_data) = brep.loops.get_mut(loop_h)
-            && loop_data.half_edge == stub_h
+        brep.set_fin_next(prev_h, next_h);
+        brep.set_fin_prev(next_h, prev_h);
+        if brep
+            .loops
+            .get(loop_h)
+            .is_some_and(|x| x.half_edge == stub_h)
         {
-            loop_data.half_edge = next_h;
+            brep.set_loop_start(loop_h, next_h);
         }
         brep.remove_half_edge_reanchored(stub_h);
     }
@@ -412,7 +414,7 @@ fn excise_stub(brep: &mut BRep, stub_h: popkern_core::topology::HalfEdgeHandle) 
     // Retire the edge if no other half-edge references it, and the
     // vertex if nothing originates there any more.
     if !brep.half_edges.iter().any(|(_, he)| he.edge == edge_h) {
-        brep.edges.remove(edge_h);
+        brep.take_edge(edge_h);
     }
     match brep
         .half_edges
@@ -421,12 +423,12 @@ fn excise_stub(brep: &mut BRep, stub_h: popkern_core::topology::HalfEdgeHandle) 
         .map(|(heh, _)| heh)
     {
         Some(out_he) => {
-            if let Some(v) = brep.vertices.get_mut(tip_v) {
-                v.outgoing = out_he;
+            if brep.vertices.contains_key(tip_v) {
+                brep.set_vertex_outgoing(tip_v, out_he);
             }
         }
         None => {
-            brep.vertices.remove(tip_v);
+            brep.take_vertex(tip_v);
         }
     }
 

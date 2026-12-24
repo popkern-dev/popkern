@@ -334,8 +334,7 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   script `Body::split` (returns the bodies) and `Body::served_bodies`,
   Rhai `b.split(..)` (an array) and `b.served_bodies()`; an
   imprint's face classes are recorded by stable name in its report row
-  (`FeatureTree::imprint_class`, Rhai `m.imprint_class(name)`). Named by
-  `popkern_bool::name_from_operands` (the target's names carry, the
+  (`FeatureTree::imprint_class`, Rhai `m.imprint_class(name)`). Named from their history (the target's names carry, the
   rest by the operand entities they are pieces of). The shortcut oracle
   `POPKERN_SHORTCUT_ORACLE=1` runs the general path on every touching /
   containment shortcut and logs agreement (`ShortcutOracle`).
@@ -812,6 +811,48 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   chains, bindings from raw mutable access); in debug builds a mark keeps
   the values and `changes_since` panics on a value changed without a
   stamp (`Mechanism::EditJournalShadow`). Reads stay plain field reads.
+- **Where entities came from (PK-1426, PK-1441)** — a body's tables
+  (`topology/entity_table.rs`, `EntityTable`) lend out nothing for writing:
+  outside core a body is changed through its own functions
+  (`entity_writes.rs`, the journal's setters, the Euler operators). A
+  direct write compiles only in tests (the `negative-controls` feature),
+  so `cargo check --workspace`, without test targets, is the check that
+  holds it (a step of `--full`; `structural_entity_tables`). Each body
+  has an identity, and each face, edge and vertex an `Origin`
+  (`topology/entity_history.rs`): `Piece` of these entities of the
+  operands, `From` these (new, because of them), `Between` its
+  neighbours (an edge or vertex by default), `New`, or `Unstated` (a new
+  face until someone says). An operation in place starts with
+  `begin_history`; it says `split_from`, `merge_into`, `made_from`,
+  `taken_from` (copied from an operand) or `set_origin`, the last
+  statement standing; one made of steps joins them with
+  `follow_history(&step)`. A surviving handle proves nothing: a joined
+  face is a piece of both, and a face given a different surface is
+  unstated again. `history_of(&operands)` is the one reading, and lists
+  what is unstated.
+- **Names come from the history (PK-1426)** — one function names what a
+  feature made of bodies it was given, `name_from_history`
+  (`naming_from_history.rs`), called in one place (`replay_name_result.rs`)
+  after the operation; operations take no naming argument. A whole entity
+  keeps its name, a piece is `Modified`, one made from others `Generated`,
+  an edge between faces their `Intersection`, a vertex between edges their
+  `Junction`; what the history can't tell apart is numbered by its
+  surroundings, then its facing, then its place (`naming_ties.rs`). What a
+  feature draws (sketch, extrude, primitive, fastener) it names by role. A
+  feature says what its result is made of (`MadeOf`,
+  `replay_history.rs`). This is scheme 9; documents saved under 1 to 8
+  keep their names through the `*_by_matching` entries
+  (`earlier_naming_schemes.rs`), which nothing new may call. A name spells
+  the ids of its ancestors, so pool order must not depend on storage
+  order. Each account is held to the geometry where decisions are logged
+  (`popkern_bool::check_history`: `HistoryDisagreement`, "not on" for a
+  source the piece does not lie on, "not said a piece of" for one left
+  out); an entity with no account is `HistoryUnstated`. Read both over the
+  whole suite, not a corpus sample alone: that has hardly any blends. A
+  stage that joins scraps into a face, or builds on the handle of an edge
+  it replaces, must say what the survivor is (`blend_origins.rs`), and a
+  face's origin is said after its surface is set. Pieces served apart are
+  bodies of their own (`BRep::set_apart`).
 - **Mini hardening (PK-1397..1402)** — a march ends at a tangent crossing
   without its step past it (`marching_crossing.rs` `drop_overshoot`) and
   without a step back within it (`marching_helpers::without_back_steps`:
@@ -881,9 +922,8 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   periodic-form ring is clamped before an arc through its closure is
   spliced (`NurbsCurve::clamped`).
 - **Holes name their results, and blend repairs keep to their own faces
-  (PK-1415)** — `tapped_hole_tracked` / `clearance_hole_tracked` (the
-  replay's path) name a hole's result from the body and every tool it
-  subtracted (`popkern_bool::name_from_operands`), so later features
+  (PK-1415)** — `tapped_hole` / `clearance_hole` say what a hole's result
+  is of the body and every tool they subtracted, so later features
   pick its faces and edges. A blend's post-pipeline repairs that read the
   whole body (`surface_fix::correct_face_surfaces`, `sliver_absorb`) skip
   faces it left as they were in its input (`construct/untouched_faces.rs`:

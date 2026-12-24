@@ -21,7 +21,7 @@ fn round_5c4_closed_fillet_round_trip() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated, None)
+    let subtracted = boolean(BoolOperation::Subtraction, cube_brep, translated)
         .expect("cube-minus-cylinder must subtract (round_5c4 fixture)");
 
     let edge = subtracted.edges.keys().find(|e| {
@@ -50,7 +50,7 @@ fn round_5c4_closed_fillet_round_trip() {
 
     // The Err arm used to `return`, passing VACUOUSLY. The fillet
     // must succeed.
-    let result = crate::fillet_edge(&subtracted, edge, 0.05, None)
+    let result = crate::fillet_edge(&subtracted, edge, 0.05)
         .expect("closed-fillet on the hole rim must succeed");
 
     // The construction ships the SEAMED band (two contact rings

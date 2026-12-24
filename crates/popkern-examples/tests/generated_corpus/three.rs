@@ -105,7 +105,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
             detail,
         })
     };
-    let fold = |op: BoolOperation, x: BRep, y: BRep| boolean_with_options(op, x, y, None, &opts);
+    let fold = |op: BoolOperation, x: BRep, y: BRep| boolean_with_options(op, x, y, &opts);
     let cases: [(&str, SetExpr, Result<BRep, BoolError>); 3] = [
         (
             "union",

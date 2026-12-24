@@ -57,10 +57,10 @@ pub(super) fn author_side_support_bridge_path_patch_for_cylinder_trim(
             )?);
         }
         let support_patch_face = insert_face_with_outer_loop(brep, support_face, &loop_half_edges)?;
-        brep.faces[support_patch_face].role = TopologyRole::ConstructionResidual;
+        brep.set_face_role(support_patch_face, TopologyRole::ConstructionResidual);
         for half_edge in &loop_half_edges {
             let edge = brep.half_edges[*half_edge].edge;
-            brep.edges[edge].role = TopologyRole::ConstructionResidual;
+            brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
         }
         validate_bridge_path_patch_postconditions(
             brep,

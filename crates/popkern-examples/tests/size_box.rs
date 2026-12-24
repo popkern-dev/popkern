@@ -84,7 +84,7 @@ fn calls(far: &BRep) -> Vec<(&'static str, bool)> {
         (
             "boolean, operand",
             matches!(
-                boolean(BoolOperation::Intersection, far.clone(), near.clone(), None),
+                boolean(BoolOperation::Intersection, far.clone(), near.clone()),
                 Err(BoolError::CoreError(ref e)) if refused(e)
             ),
         ),
@@ -105,7 +105,6 @@ fn calls(far: &BRep) -> Vec<(&'static str, bool)> {
                         kind: popkern_blend::ChamferKind::Equal(0.1),
                     }],
                     &popkern_blend::ChamferOptions::default(),
-                    None,
                 ),
                 Err(popkern_blend::BlendError::Topology(ref e)) if refused(e)
             ),
@@ -126,7 +125,6 @@ fn calls(far: &BRep) -> Vec<(&'static str, bool)> {
                         angle_variation: popkern_draft::AngleVariation::Constant,
                     }],
                     &popkern_draft::DraftOptions::default(),
-                    None,
                 ),
                 Err(popkern_draft::DraftError::Core(ref e)) if refused(e)
             ),

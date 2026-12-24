@@ -55,8 +55,8 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
             let a = build(case.a, &place);
             let b = build(case.b, &place);
             let (va, vb) = (volume(&a), volume(&b));
-            let single = boolean_with_options(case.op, a.clone(), b.clone(), None, &SPLIT);
-            let outcome = boolean_bodies(case.op, a, b, None, &SPLIT);
+            let single = boolean_with_options(case.op, a.clone(), b.clone(), &SPLIT);
+            let outcome = boolean_bodies(case.op, a, b, &SPLIT);
             let verdict = match case.expect {
                 // Touching operands: the union is both, side by side, as
                 // separate bodies the single-body boolean cannot serve.
@@ -118,47 +118,42 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
         let general = BoolOptions {
             non_manifold: NonManifoldPolicy::General,
         };
-        let verdict = boolean_with_options(
-            BoolOperation::Subtraction,
-            block(),
-            first_tool(),
-            None,
-            &SPLIT,
-        )
-        .map_err(|e| format!("first cut: {e}"))
-        .and_then(|s1| {
-            match boolean_bodies(
-                BoolOperation::Subtraction,
-                s1.clone(),
-                second_tool(),
-                None,
-                &SPLIT,
-            ) {
-                Err(BoolError::NonManifoldResult { .. }) => {}
-                other => {
-                    return Err(format!("split: {:?}", other.map(|b| b.len())));
-                }
-            }
-            let body = boolean_with_options(
-                BoolOperation::Subtraction,
-                s1,
-                second_tool(),
-                None,
-                &general,
-            )
-            .map_err(|e| format!("general: {e}"))?;
-            if let Some(issue) = body.validate_all().first() {
-                return Err(format!("general invalid: {issue}"));
-            }
-            let v = volume(&body);
-            if body.solid_regions().len() != 1 || (v - 6.0 * scale3).abs() > 1e-5 * 6.0 * scale3 {
-                return Err(format!(
-                    "general: {} regions, volume {v}",
-                    body.solid_regions().len()
-                ));
-            }
-            Ok(())
-        });
+        let verdict =
+            boolean_with_options(BoolOperation::Subtraction, block(), first_tool(), &SPLIT)
+                .map_err(|e| format!("first cut: {e}"))
+                .and_then(|s1| {
+                    match boolean_bodies(
+                        BoolOperation::Subtraction,
+                        s1.clone(),
+                        second_tool(),
+                        &SPLIT,
+                    ) {
+                        Err(BoolError::NonManifoldResult { .. }) => {}
+                        other => {
+                            return Err(format!("split: {:?}", other.map(|b| b.len())));
+                        }
+                    }
+                    let body = boolean_with_options(
+                        BoolOperation::Subtraction,
+                        s1,
+                        second_tool(),
+                        &general,
+                    )
+                    .map_err(|e| format!("general: {e}"))?;
+                    if let Some(issue) = body.validate_all().first() {
+                        return Err(format!("general invalid: {issue}"));
+                    }
+                    let v = volume(&body);
+                    if body.solid_regions().len() != 1
+                        || (v - 6.0 * scale3).abs() > 1e-5 * 6.0 * scale3
+                    {
+                        return Err(format!(
+                            "general: {} regions, volume {v}",
+                            body.solid_regions().len()
+                        ));
+                    }
+                    Ok(())
+                });
         let _ = two_cut_nm_edge;
         let _ = decisions.take();
         if verdict.is_err() {
@@ -186,7 +181,7 @@ fn touching_split_bodies_in_one_body_fail_validate_all() {
         nonmanifold_support::Shape::Cube((1.0, 1.0, 0.0), 1.0),
         &place,
     );
-    let bodies = boolean_bodies(BoolOperation::Union, a, b, None, &SPLIT).expect("splits");
+    let bodies = boolean_bodies(BoolOperation::Union, a, b, &SPLIT).expect("splits");
     assert_eq!(bodies.len(), 2);
     let mut body = BRep::new();
     for one in &bodies {
@@ -222,7 +217,7 @@ fn nonmanifold_rows_serve_general_bodies_with_nothing_recorded() {
             let a = build(case.a, &place);
             let b = build(case.b, &place);
             let want = volume(&a) + volume(&b);
-            let touch = boolean_bodies(case.op, a.clone(), b.clone(), None, &SPLIT)
+            let touch = boolean_bodies(case.op, a.clone(), b.clone(), &SPLIT)
                 .map_err(|e| format!("split declined: {e}"))
                 .and_then(|bodies| {
                     let mut pieces = BRep::new();
@@ -238,7 +233,7 @@ fn nonmanifold_rows_serve_general_bodies_with_nothing_recorded() {
                     }
                 });
             let verdict = touch.and_then(|_| {
-                let body = boolean_with_options(case.op, a, b, None, &GENERAL)
+                let body = boolean_with_options(case.op, a, b, &GENERAL)
                     .map_err(|e| format!("declined: {e}"))?;
                 let issues = body.validate_all();
                 if !issues.is_empty() {

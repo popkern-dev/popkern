@@ -26,7 +26,7 @@ fn notched_disc() -> BRep {
         26.0,
     )
     .expect("block");
-    crate::union(disc, block, None).expect("union")
+    crate::union(disc, block).expect("union")
 }
 
 #[test]

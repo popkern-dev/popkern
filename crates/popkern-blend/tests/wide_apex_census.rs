@@ -65,7 +65,7 @@ fn apex_fillet(n: usize, h: f64, radii: &[f64]) -> (BRep, Result<BlendResult, Bl
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, None);
+    let result = fillet_edges(&body, &specs, &options);
     (body, result)
 }
 

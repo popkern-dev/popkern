@@ -45,7 +45,7 @@ fn a_sphere_whose_seam_lies_in_a_cube_face_serves_every_boolean() {
             for (op, unit_volume) in cases {
                 let (cube, ball) = scene(motion, scale);
                 let at = format!("{op:?} {what} x{scale}");
-                let body = boolean(op, cube, ball, None).unwrap_or_else(|e| panic!("{at}: {e}"));
+                let body = boolean(op, cube, ball).unwrap_or_else(|e| panic!("{at}: {e}"));
                 let issues = body.validate_all();
                 assert!(issues.is_empty(), "{at}: {issues:?}");
                 let v = popkern_measure::body_volume(&body).expect("volume");

@@ -32,7 +32,7 @@ use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::{BRep, FaceHandle};
 
 fn served(body: &BRep, specs: Vec<ChamferSpec>, label: &str) -> BlendResult {
-    chamfer_edges(body, &specs, &ChamferOptions::default(), None)
+    chamfer_edges(body, &specs, &ChamferOptions::default())
         .unwrap_or_else(|e| panic!("{label}: declined: {e}"))
 }
 
@@ -299,9 +299,9 @@ fn consumed_face_scale_and_rotation_sweep() {
 #[test]
 fn growth_into_a_far_feature_declines() {
     let boss = prism(&rect(1.5, 0.15, 2.5, 0.5), 0.3, 0.5);
-    let body = popkern_bool::union(plate(), boss, None).expect("union");
+    let body = popkern_bool::union(plate(), boss).expect("union");
     let specs = equal(&body, &[TOP_FRONT, BOTTOM_FRONT], 0.2);
-    match chamfer_edges(&body, &specs, &ChamferOptions::default(), None) {
+    match chamfer_edges(&body, &specs, &ChamferOptions::default()) {
         Err(BlendError::PartialFailure { partial_result, .. }) => {
             assert_eq!(
                 partial_result.faces.len(),

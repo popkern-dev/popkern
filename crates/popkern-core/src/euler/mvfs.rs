@@ -121,7 +121,7 @@ impl BRep {
         let (solid, sides) = self.add_solid_region(face);
 
         // Patch the face with the real loop and its sides.
-        self.faces[face].outer_loop = loop_;
+        self.faces.at(face).outer_loop = loop_;
         self.set_face_sides(face, sides);
 
         MvfsResult {

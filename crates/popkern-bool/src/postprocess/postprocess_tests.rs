@@ -61,7 +61,7 @@ fn redundant_edges_on_boolean_result() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, None) {
+    if let Ok(result) = crate::union(a, b) {
         let report = super::redundant_edge::find_redundant_edges(&result, &tol());
         // Log for diagnostic — boolean result may or may not have redundant edges
         // depending on whether co-surfacial faces survive assembly
@@ -83,7 +83,7 @@ fn face_simplify_on_boolean_result() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    if let Ok(result) = crate::union(a, b, None) {
+    if let Ok(result) = crate::union(a, b) {
         let report = super::face_simplify::find_merge_candidates(&result, &tol());
         eprintln!(
             "[postprocess] boolean union: {} faces, {} merge groups, {} potential reduction",

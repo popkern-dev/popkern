@@ -161,8 +161,8 @@ impl BRep {
             ));
         }
 
-        self.loops[loop_to_move].face = target_face;
-        self.faces[target_face].inner_loops.push(loop_to_move);
+        self.loops.at(loop_to_move).face = target_face;
+        self.faces.at(target_face).inner_loops.push(loop_to_move);
 
         let target_shell = target_data.back;
         let faces_to_update: Vec<FaceHandle> = self
@@ -172,7 +172,7 @@ impl BRep {
             .map(|(fh, _)| fh)
             .collect();
         for fh in faces_to_update.iter().copied() {
-            let f = &mut self.faces[fh];
+            let f = &mut self.faces.at(fh);
             f.back = target_shell;
             // The killed solid's faces now front onto the void across the
             // target's.
@@ -219,7 +219,7 @@ impl BRep {
                 CoreError::PreconditionFailed("loop is not an inner loop of any face".into())
             })?;
 
-        self.faces[owner_face].inner_loops.remove(pos);
+        self.faces.at(owner_face).inner_loops.remove(pos);
 
         let new_face = self.faces.insert(Face {
             outer_loop: inner_loop,
@@ -233,7 +233,8 @@ impl BRep {
             role: Default::default(),
         });
 
-        self.loops[inner_loop].face = new_face;
+        self.split_from(new_face, owner_face);
+        self.loops.at(inner_loop).face = new_face;
 
         let (_, sides) = self.add_solid_region(new_face);
         self.set_face_sides(new_face, sides);

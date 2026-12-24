@@ -44,6 +44,7 @@ pub(crate) fn copy_brep_into_mapped(
     if flip_b_normals {
         b.reverse_body_orientation();
     }
+    a.begin_history();
     let map = a.append_body(&b);
     Ok((a, map.faces))
 }

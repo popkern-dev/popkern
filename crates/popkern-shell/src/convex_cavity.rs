@@ -397,13 +397,18 @@ pub(crate) fn convex_cavity_shell(
         let Some(moved) = region.offset(thickness, lin) else {
             continue;
         };
-        let solid = moved.solid(centre, reach)?;
+        let solid = moved.solid(centre, reach)?.standing_for(body.source(face));
         cavity = Some(match cavity {
             None => solid,
             Some(c) => {
-                match popkern_bool::boolean(BoolOperation::Intersection, c, solid, None) {
+                let (first, second) = (c.step(), solid.step());
+                match popkern_bool::boolean(BoolOperation::Intersection, c, solid) {
                     Ok(b) if b.faces.is_empty() => return empty_cavity(body, removed),
-                    Ok(b) => b,
+                    Ok(mut b) => {
+                        b.follow_history(&first);
+                        b.follow_history(&second);
+                        b
+                    }
                     // Convex regions meet in a convex set: touching
                     // without overlap is no volume, an empty cavity.
                     Err(popkern_bool::error::BoolError::NonManifoldResult { .. }) => {
@@ -415,12 +420,15 @@ pub(crate) fn convex_cavity_shell(
         });
     }
     // Every face removed or consumed: nothing bounds the cavity.
-    let cavity = cavity?;
-    let shelled =
-        match popkern_bool::boolean(BoolOperation::Subtraction, body.clone(), cavity, None) {
-            Ok(b) => b,
-            Err(_) => return None,
-        };
+    let cavity = cavity?.as_derived();
+    let hollow = cavity.step();
+    let shelled = match popkern_bool::boolean(BoolOperation::Subtraction, body.clone(), cavity) {
+        Ok(mut b) => {
+            b.follow_history(&hollow);
+            b
+        }
+        Err(_) => return None,
+    };
     shelled
         .validate_collect_structural()
         .is_empty()
@@ -433,7 +441,7 @@ pub(crate) fn convex_cavity_shell(
 /// the skin path's decline stands (`OffsetTooLarge` with its bound, the
 /// slider contract of `max_safe_offset`).
 fn empty_cavity(body: &BRep, removed: &[FaceHandle]) -> Option<BRep> {
-    (!removed.is_empty()).then(|| body.clone())
+    (!removed.is_empty()).then(|| body.clone().as_result())
 }
 
 /// After the skin path declined `error`: a uniform inward shell of a

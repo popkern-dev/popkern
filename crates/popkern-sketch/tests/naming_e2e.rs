@@ -4,8 +4,8 @@
 //! resolved through the sketch → extrude (→ fillet) pipeline.
 
 use popkern_core::geometry::Vec3;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, OperationId, RoleCategory};
+use popkern_core::naming_from_history::name_from_history;
 use popkern_core::naming_resolve::{Resolution, resolve_name};
 use popkern_core::tolerance::Tolerance;
 use popkern_sketch::{Constraint, SketchOnPlane, SketchPlane};
@@ -13,6 +13,17 @@ use popkern_sketch::{Constraint, SketchOnPlane, SketchPlane};
 // ---------------------------------------------------------------------------
 // Shared helpers
 // ---------------------------------------------------------------------------
+
+/// Every name of `brep` minted by `op`.
+fn minted(brep: &popkern_core::topology::BRep, op: OperationId) -> Vec<EntityName> {
+    let ids = (brep.faces.values().map(|f| f.name))
+        .chain(brep.edges.values().map(|e| e.name))
+        .chain(brep.vertices.values().map(|v| v.name));
+    ids.flatten()
+        .filter_map(|id| brep.name_pool.get(id).cloned())
+        .filter(|n| n.operation == op)
+        .collect()
+}
 
 /// Build a 3×2 rectangle sketch on the XY plane with Fixed constraints and
 /// return a fully solved `SketchOnPlane`.
@@ -35,27 +46,21 @@ fn make_rectangle_sketch() -> SketchOnPlane {
 }
 
 /// Run the full sketch → extrude pipeline with tracking on both steps.
-/// Returns `(brep, extrude_history)`.
-fn build_box() -> (
-    popkern_core::topology::BRep,
-    popkern_core::history::HistoryMap,
-) {
+/// Returns the body and the names its extrude minted.
+fn build_box() -> (popkern_core::topology::BRep, Vec<EntityName>) {
     let mut sop = make_rectangle_sketch();
     sop.assign_element_names(OperationId(1));
 
-    let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
-    let _brep_history = ctx_brep.finish();
+    let result = sop.to_brep(Some(OperationId(2))).unwrap();
 
     let mut brep = result.brep;
     let face = result.regions[0].face;
 
-    let mut ctx_extrude = TrackingContext::new(OperationId(3));
-    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx_extrude))
+    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(OperationId(3)))
         .unwrap();
-    let extrude_history = ctx_extrude.finish();
+    let extrude_names = minted(&brep, OperationId(3));
 
-    (brep, extrude_history)
+    (brep, extrude_names)
 }
 
 // ---------------------------------------------------------------------------
@@ -73,9 +78,7 @@ fn sketch_extrude_naming_chain() {
     );
 
     // Step 2: to_brep with tracking.
-    let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
-    let _brep_history = ctx_brep.finish();
+    let result = sop.to_brep(Some(OperationId(2))).unwrap();
 
     // Edges should have names.
     let named_edges: Vec<_> = result
@@ -93,14 +96,12 @@ fn sketch_extrude_naming_chain() {
     // Step 3: extrude with tracking.
     let mut brep = result.brep;
     let face = result.regions[0].face;
-    let mut ctx_extrude = TrackingContext::new(OperationId(3));
-    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx_extrude))
+    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(OperationId(3)))
         .unwrap();
-    let extrude_history = ctx_extrude.finish();
+    let extrude_names = minted(&brep, OperationId(3));
 
-    // Extrude history must be non-empty.
     assert!(
-        !extrude_history.generated.is_empty(),
+        !extrude_names.is_empty(),
         "extrude should generate named entities"
     );
 
@@ -113,11 +114,10 @@ fn sketch_extrude_naming_chain() {
     }
 
     // Step 4: resolve a lateral face name.
-    let lateral = extrude_history
-        .generated
+    let lateral = extrude_names
         .iter()
         .find(|n| n.role.category == RoleCategory::Lateral)
-        .expect("should have a Lateral entity in extrude history");
+        .expect("should have a Lateral entity among the extrude names");
 
     let resolution = resolve_name(lateral, &brep);
     assert!(
@@ -139,12 +139,12 @@ fn sketch_extrude_naming_chain() {
 
 #[test]
 fn rebuild_resolves_same_names() {
-    let (brep1, history1) = build_box();
-    let (brep2, _history2) = build_box();
+    let (brep1, names1) = build_box();
+    let (brep2, _) = build_box();
 
     // Every name produced by the first run should resolve in the second BRep.
     // The pipeline is deterministic, so Exact (or Split) is expected; NotFound is a failure.
-    for name in &history1.generated {
+    for name in &names1 {
         // The name must first be found in brep2's pool.  Because both BReps
         // were built identically, the EntityName structs are equal and the
         // pool will contain them.  We inject the name into brep2's pool if it
@@ -251,16 +251,12 @@ fn fillet_names_trace_to_edge() {
     let mut sop = make_rectangle_sketch();
     sop.assign_element_names(OperationId(1));
 
-    let mut ctx_brep = TrackingContext::new(OperationId(2));
-    let result = sop.to_brep(Some(&mut ctx_brep)).unwrap();
-    let _brep_history = ctx_brep.finish();
+    let result = sop.to_brep(Some(OperationId(2))).unwrap();
 
     let mut brep = result.brep;
     let face = result.regions[0].face;
-    let mut ctx_extrude = TrackingContext::new(OperationId(3));
-    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx_extrude))
+    brep.extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(OperationId(3)))
         .unwrap();
-    let _extrude_history = ctx_extrude.finish();
 
     // Pick any non-seam edge for filleting.
     // A seam edge has the same face on both sides (he.loop_ face == twin.loop_ face).
@@ -284,55 +280,31 @@ fn fillet_names_trace_to_edge() {
     // Fallback: just grab the first edge.
     let edge_handle = edge_handle.unwrap_or_else(|| brep.edges.keys().next().unwrap());
 
-    let mut ctx_fillet = TrackingContext::new(OperationId(4));
-    let fillet_result = fillet_edge(&brep, edge_handle, 0.1, Some(&mut ctx_fillet));
+    let fillet_result = fillet_edge(&brep, edge_handle, 0.1);
 
-    // Fillet can legitimately fail on degenerate or seam edges — that's OK.
-    // When it succeeds, verify naming.
-    if let Ok(blend_result) = fillet_result {
-        let fillet_history = ctx_fillet.finish();
-        let fillet_brep = blend_result.brep;
+    let mut filleted = fillet_result.expect("fillet serves").brep;
+    let op = OperationId(4);
+    name_from_history(&mut [&mut filleted], &[&brep], op);
 
-        // Should have generated face names (new fillet faces).
+    let named = minted(&filleted, op);
+    let of = |category| named.iter().filter(move |n| n.role.category == category);
+    assert!(
+        of(RoleCategory::Generated).count() > 0,
+        "the fillet's own faces"
+    );
+    assert!(
+        of(RoleCategory::Modified).count() > 0,
+        "the faces it trimmed"
+    );
+    for name in of(RoleCategory::Modified) {
+        assert!(!name.ancestors.is_empty(), "{:?} has a source", name.role);
+    }
+    for name in of(RoleCategory::Generated) {
         assert!(
-            !fillet_history.generated.is_empty(),
-            "fillet should produce generated names"
+            !matches!(resolve_name(name, &filleted), Resolution::NotFound),
+            "{:?} resolves",
+            name.role
         );
-
-        // Modified faces (trimmed originals) should trace back to their ancestors.
-        assert!(
-            !fillet_history.modified.is_empty(),
-            "fillet should produce modified names tracing to original faces"
-        );
-
-        // All modified entries should have at least one successor.
-        for (old_name, new_names) in &fillet_history.modified {
-            assert!(
-                !new_names.is_empty(),
-                "modified entry for {:?} should have successors",
-                old_name.role
-            );
-            // Each successor should have the old name as ancestor.
-            for new_name in new_names {
-                assert!(
-                    !new_name.ancestors.is_empty(),
-                    "modified face {:?} should carry an ancestor",
-                    new_name.role
-                );
-            }
-        }
-
-        // Generated (fillet face) names should be resolvable.
-        for name in &fillet_history.generated {
-            if name.role.category == RoleCategory::Generated {
-                let resolution = resolve_name(name, &fillet_brep);
-                assert!(
-                    !matches!(resolution, Resolution::NotFound),
-                    "fillet Generated face {:?} should resolve",
-                    name.role
-                );
-            }
-        }
     }
 }
 

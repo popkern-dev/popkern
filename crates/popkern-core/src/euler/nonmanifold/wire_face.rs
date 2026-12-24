@@ -55,30 +55,35 @@ impl BRep {
             tolerance: None,
             role: Default::default(),
         });
+        let wires: Vec<_> = cycle
+            .iter()
+            .map(|&f| self.half_edges[f].edge.into())
+            .collect();
+        self.made_from(face, wires);
         let loop_ = self.loops.insert(Loop {
             half_edge: cycle[0],
             face,
             vertex: None,
         });
-        self.faces[face].outer_loop = loop_;
+        self.faces.at(face).outer_loop = loop_;
         let n = cycle.len();
         for (i, &fin) in cycle.iter().enumerate() {
             if let Some(mate) = self.mate(fin) {
                 self.remove_half_edge_reanchored(mate);
             }
             let edge = self.half_edges[fin].edge;
-            let h = &mut self.half_edges[fin];
+            let h = &mut self.half_edges.at(fin);
             h.next = cycle[(i + 1) % n];
             h.prev = cycle[(i + n - 1) % n];
             h.loop_ = loop_;
             h.ring = RadialLinks::alone();
-            self.edges[edge].half_edge = fin;
+            self.edges.at(edge).half_edge = fin;
         }
         let edges: BTreeSet<EdgeHandle> = cycle.iter().map(|&f| self.half_edges[f].edge).collect();
-        let s = &mut self.shells[shell];
+        let s = &mut self.shells.at(shell);
         s.wire_edges.retain(|e| !edges.contains(e));
         if !self.faces.contains_key(self.shells[shell].face) {
-            self.shells[shell].face = face;
+            self.shells.at(shell).face = face;
         }
         Ok(WireFaceResult { face, loop_ })
     }
@@ -145,7 +150,10 @@ impl BRep {
         }
         self.loops.remove(loop_);
         self.faces.remove(face);
-        self.shells[shell].wire_edges.extend(edges.iter().copied());
+        self.shells
+            .at(shell)
+            .wire_edges
+            .extend(edges.iter().copied());
         if self.shells[shell].face == face {
             let next = self
                 .faces
@@ -153,7 +161,7 @@ impl BRep {
                 .find(|(_, f)| f.back == shell || f.front == shell)
                 .map(|(h, _)| h)
                 .unwrap_or_default();
-            self.shells[shell].face = next;
+            self.shells.at(shell).face = next;
         }
         Ok(edges)
     }

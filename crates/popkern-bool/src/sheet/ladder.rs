@@ -212,7 +212,7 @@ fn not_one_sheet(kind: SheetOperationKind) -> BoolError {
 
 fn with_appendage(solid: &BRep, outside: BRep) -> SheetBooleanResult {
     SheetBooleanResult::Mixed {
-        solid: solid.clone(),
+        solid: solid.clone().as_result(),
         open_shell: Box::new(outside),
     }
 }

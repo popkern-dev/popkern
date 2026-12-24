@@ -48,7 +48,7 @@ fn mixed_radius_gregory_cube_result() -> BlendResult {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &opts, None).expect("mixed-radius Gregory cube must build")
+    fillet_edges(&cube, &specs, &opts).expect("mixed-radius Gregory cube must build")
 }
 
 fn mixed_radius_gregory_cube() -> BRep {

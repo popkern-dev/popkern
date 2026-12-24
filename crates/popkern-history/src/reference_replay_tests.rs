@@ -94,7 +94,7 @@ fn reference_body_volume_creates_parameter() {
     assert!(
         matches!(
             result.feature_results.get(&ref_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "reference should succeed, got {:?}",
         result.feature_results.get(&ref_id)
@@ -157,7 +157,7 @@ fn reference_body_surface_area_creates_parameter() {
     assert!(
         matches!(
             result.feature_results.get(&ref_id),
-            Some(FeatureResult::Success { .. })
+            Some(FeatureResult::Success)
         ),
         "surface area reference should succeed"
     );

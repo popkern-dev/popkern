@@ -11,7 +11,7 @@
 //! edges / `Junction` vertices of this operation.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
 use popkern_core::naming_criteria::{GeometricCriteria, capture_edge, capture_vertex};
 use popkern_core::tolerance::Tolerance;
@@ -82,7 +82,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
     brep: &mut BRep,
     input_edges: &[EdgeSnapshot],
     input_vertices: &[VertexSnapshot],
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tol: &Tolerance,
     carry: Option<(&crate::entity_lineage_carry::CarryIndex, &BRep)>,
 ) {
@@ -92,7 +92,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
         Some((_, a)) => crate::entity_lineage_carry::CarryIndex::first_free_index(
             a,
             kind,
-            ctx.operation,
+            minting.operation,
             category,
         ),
         None => 0,
@@ -135,11 +135,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                         .a_edge(ancestor)
                         .is_some_and(|ae| carry.edge_is_carried(brep, eh, a, ae))
                 {
-                    brep.edges[eh].name = Some(ancestor);
+                    brep.set_edge_name(eh, Some(ancestor));
                     continue;
                 }
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_e,
@@ -147,12 +147,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_e += 1;
-                ctx.record_modified(input_name.clone(), name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Intersection,
                         index: gen_e,
@@ -160,7 +159,6 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_e += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };
@@ -168,7 +166,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
             new_name,
             capture_edge(brep, eh).map(GeometricCriteria::Edge),
         );
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
 
     let vertex_index =
@@ -198,11 +196,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                         .a_vertex(ancestor)
                         .is_some_and(|av| carry.vertex_is_carried(brep, vh, a, av))
                 {
-                    brep.vertices[vh].name = Some(ancestor);
+                    brep.set_vertex_name(vh, Some(ancestor));
                     continue;
                 }
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_v,
@@ -210,12 +208,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_v += 1;
-                ctx.record_modified(input_name.clone(), name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Junction,
                         index: gen_v,
@@ -223,13 +220,12 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_v += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };
         let id = brep
             .name_pool
             .intern(new_name, Some(GeometricCriteria::Vertex(vc)));
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

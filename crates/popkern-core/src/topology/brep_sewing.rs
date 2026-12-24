@@ -410,9 +410,10 @@ fn weld_boundary_pair(brep: &mut BRep, edge_a: EdgeHandle, edge_b: EdgeHandle) {
 
     replace_vertex(brep, b_start, a_end);
     replace_vertex(brep, b_end, a_start);
-    brep.half_edges[he_a].set_mate(he_b);
-    brep.half_edges[he_b].set_mate(he_a);
-    brep.half_edges[he_b].edge = edge_a;
+    brep.half_edges.at(he_a).set_mate(he_b);
+    brep.half_edges.at(he_b).set_mate(he_a);
+    brep.half_edges.at(he_b).edge = edge_a;
+    brep.merge_into(edge_a, edge_b);
     brep.edges.remove(edge_b);
 }
 
@@ -430,19 +431,20 @@ fn replace_vertex(brep: &mut BRep, from: VertexHandle, to: VertexHandle) {
         brep.set_fin_origin(h, to);
     }
     if brep.vertices[to].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[to].outgoing = brep.vertices[from].outgoing;
+        brep.vertices.at(to).outgoing = brep.vertices[from].outgoing;
     }
+    brep.merge_into(to, from);
     brep.vertices.remove(from);
 }
 
 fn repair_vertex_outgoing(brep: &mut BRep) {
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for vertex in vertices {
-        brep.vertices[vertex].outgoing = HalfEdgeHandle::default();
+        brep.vertices.at(vertex).outgoing = HalfEdgeHandle::default();
     }
     for (half_edge, data) in &brep.half_edges {
         if brep.vertices[data.origin].outgoing == HalfEdgeHandle::default() {
-            brep.vertices[data.origin].outgoing = half_edge;
+            brep.vertices.at(data.origin).outgoing = half_edge;
         }
     }
 }

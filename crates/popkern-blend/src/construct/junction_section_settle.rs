@@ -176,7 +176,7 @@ fn settle_corner(
         let he = brep.edges.get(*edge)?.half_edge;
         if brep.half_edges.get(he)?.origin != end {
             let tw = brep.half_edges.get(he)?.mate()?;
-            brep.edges.get_mut(*edge)?.half_edge = tw;
+            brep.set_edge_fin(*edge, tw);
         }
     }
     for f in [strips.0, strips.1] {

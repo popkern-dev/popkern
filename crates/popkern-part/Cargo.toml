@@ -27,5 +27,6 @@ default = []
 text = ["dep:ttf-parser"]
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 # PK-276 identity-pin fingerprints.
 serde_json.workspace = true

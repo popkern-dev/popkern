@@ -58,7 +58,7 @@ fn main() {
         .collect();
     let options = FilletOptions::default();
 
-    match fillet_edges(&pyramid, &specs, &options, None) {
+    match fillet_edges(&pyramid, &specs, &options) {
         Ok(result) => {
             let brep = &result.brep;
             println!(

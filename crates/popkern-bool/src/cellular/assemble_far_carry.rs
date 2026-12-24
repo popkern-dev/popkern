@@ -226,9 +226,8 @@ fn append_far_faces(
             if let Some(s) = r.face_mut(rf).and_then(|f| f.surface.as_mut()) {
                 s.orientation ^= reversed;
             }
-            r.faces[rf].name = face.name;
-            r.faces[rf].tolerance = face.tolerance;
-            r.faces[rf].role = face.role;
+            r.copy_face_records(rf, face);
+            r.taken_from(rf, a, fh);
         }
         let loops: Vec<LoopHandle> = std::iter::once(face.outer_loop)
             .chain(face.inner_loops.iter().copied())
@@ -319,8 +318,8 @@ fn carry_vertex(
     let src = a.vertices.get(v).ok_or("far vertex missing")?;
     let rv = builder.add_vertex(src.position);
     let r = builder.brep_mut();
-    r.vertices[rv].name = src.name;
-    r.vertices[rv].tolerance = src.tolerance;
+    r.copy_vertex_records(rv, src);
+    r.taken_from(rv, a, v);
     maps.vertices.insert(v, rv);
     Ok(rv)
 }
@@ -367,10 +366,8 @@ fn carry_half_edge(
             let (re, _, _) = builder.add_edge(rv0, rv1);
             let r = builder.brep_mut();
             r.set_edge_curve(re, edge.curve.clone());
-            r.edges[re].name = edge.name;
-            r.edges[re].tolerance = edge.tolerance;
-            r.edges[re].canonical = edge.canonical;
-            r.edges[re].role = edge.role;
+            r.copy_edge_records(re, edge);
+            r.taken_from(re, a, e);
             maps.edges.insert(e, re);
             re
         }

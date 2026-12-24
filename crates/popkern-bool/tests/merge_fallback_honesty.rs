@@ -57,8 +57,7 @@ fn the_complex_decides_the_corpus_at_the_first_try() {
         ("cube-sphere", BoolOperation::Union, &cube, &sphere),
     ];
     for (label, op, a, b) in cases {
-        let result =
-            boolean(op, a.clone(), b.clone(), None).unwrap_or_else(|e| panic!("{label}: {e}"));
+        let result = boolean(op, a.clone(), b.clone()).unwrap_or_else(|e| panic!("{label}: {e}"));
         assert!(result.validate().is_ok(), "{label}: result must validate");
     }
 
@@ -81,7 +80,7 @@ fn corner_centered_sphere_union_records_fallback_and_declines() {
     let decisions = popkern_core::decision::Recording::start();
     let cube = shifted_cube(0.0, 0.0, 0.0, 1.0);
     let sphere = BRep::sphere(0.7).expect("sphere builds");
-    let result = boolean(BoolOperation::Union, cube, sphere, None);
+    let result = boolean(BoolOperation::Union, cube, sphere);
     let events = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     match result {
         Err(_) => {

@@ -143,7 +143,7 @@ fn build_under_direct_apex_options(
         serving_self_intersection_retry: serving_retry,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &options, None)
+    fillet_edges(&brep, &specs, &options)
 }
 
 pub(crate) fn count_direct_apex_fallbacks(result: &BlendResult) -> usize {

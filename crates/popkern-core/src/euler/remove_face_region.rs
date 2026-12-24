@@ -107,8 +107,8 @@ impl BRep {
                 {
                     std::mem::swap(&mut curve.t_start, &mut curve.t_end);
                 }
-                candidate.edges[edge_h].half_edge = twin_h;
-                candidate.half_edges[twin_h].clear_mate();
+                candidate.edges.at(edge_h).half_edge = twin_h;
+                candidate.half_edges.at(twin_h).clear_mate();
                 result.rim_edges.push(edge_h);
             } else {
                 dying_edges.insert(edge_h);
