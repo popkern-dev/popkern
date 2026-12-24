@@ -43,8 +43,6 @@ pub(crate) struct OverflowPlan {
     pub rolling: usize,
     /// Spec index of the convex strip it rolls onto.
     pub onto: usize,
-    /// The shared support face F (its handle survives the apply phase).
-    pub face_f: FaceHandle,
     /// The rolling strip's other support W.
     pub face_w: FaceHandle,
     /// F's surface.
@@ -131,13 +129,13 @@ pub(crate) fn plan_overflow(
         (s.analysis.face_1, &s.trim_3d_1, s.trim_circle_1),
         (s.analysis.face_2, &s.trim_3d_2, s.trim_circle_2),
     ];
-    let (face_f, foot_trim, f_surface, face_w, wall, rail, rail_circle) = sides_t
+    let (foot_trim, f_surface, face_w, wall, rail, rail_circle) = sides_t
         .iter()
         .find_map(|&(ft, foot, fsurf, fw, wall)| {
             sides_s
                 .iter()
                 .find(|(fs, _, _)| *fs == ft)
-                .map(|&(_, rail, circle)| (ft, foot, fsurf, fw, wall, rail, circle))
+                .map(|&(_, rail, circle)| (foot, fsurf, fw, wall, rail, circle))
         })
         .ok_or("the strips share no support face")?;
     // The rolling strip: a torus or cylinder (G1), or the swept NURBS of
@@ -333,7 +331,6 @@ pub(crate) fn plan_overflow(
     Ok(OverflowPlan {
         rolling,
         onto,
-        face_f,
         face_w,
         support_surface: f_surface.clone(),
         rolling_surface: t.surface.clone(),
