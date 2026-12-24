@@ -1,4 +1,14 @@
-//! Portable transcendental functions: the same bits on every target.
+//! Numbers the kernel decides by, the same bits on every target.
+//!
+//! - [`PortableMath`]: the transcendentals (below).
+//! - [`interval`]: a number known to lie between two ends.
+//! - [`roots`]: where an equation of degree 1 to 4 is zero, proved.
+//! - [`exact`]: sums and products with nothing rounded away.
+//! - [`close_call`]: a length, an angle or an area against its limit.
+//! - [`linalg`], [`periodic`], [`hash`]: small dense solves, angles that
+//!   wrap, a hash that is the same everywhere.
+//!
+//! # Portable transcendentals
 //!
 //! `f64::sin` and friends call the platform's C math library: glibc on
 //! x86_64 Linux, the `libm` port inside the Rust runtime on
