@@ -356,11 +356,11 @@ pub(super) fn prepare_face_end(
     let starts_at_p = curve.geometry.point_at(curve.t_start).distance_to(&cp)
         <= curve.geometry.point_at(curve.t_end).distance_to(&cp);
     let x = insert_edge(brep, curve);
-    let x_pq = brep.half_edges.insert(blank(vp, x));
-    let x_qp = brep.half_edges.insert(blank(vq, x));
-    brep.half_edges[x_pq].set_mate(x_qp);
-    brep.half_edges[x_qp].set_mate(x_pq);
-    brep.edges[x].half_edge = if starts_at_p { x_pq } else { x_qp };
+    let x_pq = brep.add_fin(blank(vp, x));
+    let x_qp = brep.add_fin(blank(vq, x));
+    brep.set_fin_mate(x_pq, x_qp);
+    brep.set_fin_mate(x_qp, x_pq);
+    brep.set_edge_fin(x, if starts_at_p { x_pq } else { x_qp });
     // A ball centre for the strip's orientation: the section ball at V.
     let support = |he: HalfEdgeHandle| {
         brep.faces[brep.loops[brep.half_edges[he].loop_].face]
@@ -381,7 +381,7 @@ pub(super) fn prepare_face_end(
     let face = if reflex {
         let (u_axis, v_axis) = popkern_core::geometry::analytic_curves::circle_basis(n);
         let shell = brep.faces[f].sides();
-        brep.faces.insert(Face {
+        brep.add_face(Face {
             outer_loop: LoopHandle::default(),
             inner_loops: vec![],
             back: shell.back,
@@ -445,19 +445,19 @@ pub(super) fn close_end_face(
     };
     let (pr, nx) = (brep.half_edges[first].prev, brep.half_edges[second].next);
     let lp = brep.half_edges[first].loop_;
-    brep.half_edges[pr].next = cap_x;
-    brep.half_edges[cap_x].prev = pr;
-    brep.half_edges[cap_x].next = nx;
-    brep.half_edges[nx].prev = cap_x;
-    brep.half_edges[cap_x].loop_ = lp;
+    brep.set_fin_next(pr, cap_x);
+    brep.set_fin_prev(cap_x, pr);
+    brep.set_fin_next(cap_x, nx);
+    brep.set_fin_prev(nx, cap_x);
+    brep.set_fin_loop(cap_x, lp);
     if brep.loops[lp].half_edge == first || brep.loops[lp].half_edge == second {
-        brep.loops[lp].half_edge = cap_x;
+        brep.set_loop_start(lp, cap_x);
     }
     for he in removed.into_iter().chain([t0, t1]) {
         let edge = brep.half_edges[he].edge;
         brep.remove_half_edge_reanchored(he);
-        brep.edges.remove(edge);
+        brep.take_edge(edge);
     }
-    brep.vertices.remove(cap.v);
+    brep.take_vertex(cap.v);
     Ok(())
 }

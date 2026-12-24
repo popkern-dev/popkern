@@ -158,11 +158,11 @@ impl BRep {
         for (dead, _other) in [(half_edge, twin_h), (twin_h, half_edge)] {
             let prev = self.half_edges[dead].prev;
             let next = self.half_edges[dead].next;
-            self.half_edges[prev].next = next;
-            self.half_edges[next].prev = prev;
+            self.half_edges.at(prev).next = next;
+            self.half_edges.at(next).prev = prev;
             let loop_h = self.half_edges[dead].loop_;
             if self.loops[loop_h].half_edge == dead {
-                self.loops[loop_h].half_edge = next;
+                self.loops.at(loop_h).half_edge = next;
             }
         }
 
@@ -177,13 +177,14 @@ impl BRep {
                 .find(|(h, d)| d.origin == v_keep && *h != half_edge && *h != twin_h)
                 .map(|(h, _)| h);
             if let Some(r) = replacement {
-                self.vertices[v_keep].outgoing = r;
+                self.vertices.at(v_keep).outgoing = r;
             }
         }
 
         let edge_h = he.edge;
         self.half_edges.remove(half_edge);
         self.half_edges.remove(twin_h);
+        self.merge_into(v_keep, v_kill);
         self.edges.remove(edge_h);
         self.vertices.remove(v_kill);
 

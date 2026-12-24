@@ -97,6 +97,10 @@ run_step "structural tests" cargo test -p popkern-structural-tests
 if [[ "$mode" == "--fast" ]]; then
     run_step "workspace check" cargo check --workspace
 else
+    # Library code alone, without the test-only features the next step
+    # turns on: a direct write to a body's tables compiles only there
+    # (`EntityTable`).
+    run_step "library check" cargo check --workspace
     # PK-270: --all-targets matches CI's clippy leg — the bare
     # --workspace variant skipped tests/benches/examples, so local
     # and CI gated different target sets and shared no fingerprints.

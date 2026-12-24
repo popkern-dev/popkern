@@ -312,25 +312,25 @@ pub fn unfillet_closed_annulus(brep: &BRep, fillet_face: FaceHandle) -> Result<B
         //    fillet-face half-edge (which we're about to delete).
         //    Rewire it to reference cyl_edge and twin with the
         //    cyl-side half-edge.
-        out.half_edges[plane_twin_h].set_mate(cyl_twin_h);
-        out.half_edges[plane_twin_h].edge = cyl_edge;
+        out.set_fin_mate(plane_twin_h, cyl_twin_h);
+        out.set_fin_edge(plane_twin_h, cyl_edge);
         out.set_fin_origin(plane_twin_h, v_keep);
-        out.half_edges[cyl_twin_h].set_mate(plane_twin_h);
+        out.set_fin_mate(cyl_twin_h, plane_twin_h);
 
         // 9. Delete the fillet face's half-edges (outer_he, inner_he),
         //    the obsolete plane_edge, the obsolete v_delete, and the
         //    fillet face + its loops.
         out.remove_half_edge_reanchored(outer_he_h);
         out.remove_half_edge_reanchored(inner_he_h);
-        out.edges.remove(plane_edge);
-        out.vertices.remove(v_delete);
-        out.loops.remove(outer_loop_h);
-        out.loops.remove(inner_loop_h);
-        out.faces.remove(fillet_face);
+        out.take_edge(plane_edge);
+        out.take_vertex(v_delete);
+        out.take_loop(outer_loop_h);
+        out.take_loop(inner_loop_h);
+        out.take_face(fillet_face);
 
         // 10. Update v_keep's outgoing pointer if needed.
         if !out.half_edges.contains_key(out.vertices[v_keep].outgoing) {
-            out.vertices[v_keep].outgoing = cyl_twin_h;
+            out.set_vertex_outgoing(v_keep, cyl_twin_h);
         }
 
         // 11. Heal pcurves on the restored rim topology (PK-157): the

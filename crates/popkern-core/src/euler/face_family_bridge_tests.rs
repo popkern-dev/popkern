@@ -20,6 +20,8 @@ fn face_family_bridge_commits_disjoint_boundary_cycles_transactionally() {
     let second_outside_interval =
         directed_interval(&brep, outside_second, brep.half_edges[outside_second].next);
     let before = topology_counts(&brep);
+    let given = brep.clone();
+    brep.begin_history();
 
     let plan = brep
         .preflight_face_family_bridge(vec![
@@ -42,6 +44,7 @@ fn face_family_bridge_commits_disjoint_boundary_cycles_transactionally() {
         .face_family_bridge(&plan)
         .expect("aggregate bridge commits");
 
+    assert!(brep.history_of(&[&given]).unstated.is_empty());
     assert_eq!(result.cycles.len(), 2);
     assert_eq!(
         (

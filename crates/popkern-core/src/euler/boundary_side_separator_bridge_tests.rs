@@ -167,9 +167,18 @@ fn boundary_side_separator_bridge_commits_live_shared_start_shape() {
         })
         .expect("live shared-start separator shape preflights");
 
+    let given = brep.clone();
+    brep.begin_history();
     let result = brep
         .boundary_side_separator_bridge(&plan)
         .expect("separator bridge commits transactionally");
+    assert!(brep.history_of(&[&given]).unstated.is_empty());
+    assert_eq!(
+        brep.origin(result.separator_edge.into()),
+        crate::topology::entity_history::Origin::Piece(vec![
+            given.source(plan.separator_source_edge)
+        ])
+    );
 
     assert_eq!(result.bridge_faces.len(), 3);
     assert_eq!(result.bridge_loops.len(), 3);

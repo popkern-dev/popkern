@@ -165,7 +165,7 @@ fn create_multi_run_bridge_boundary_twins(
             loop_: Default::default(),
             pcurve: None,
         });
-        brep.half_edges[half_edge].set_mate(twin);
+        brep.half_edges.at(half_edge).set_mate(twin);
         twins.push(twin);
     }
     twins.reverse();
@@ -216,7 +216,7 @@ fn insert_multi_run_bridge_separator(
         loop_: Default::default(),
         pcurve: source_pcurve,
     });
-    brep.edges[edge].half_edge = half_edge;
+    brep.edges.at(edge).half_edge = half_edge;
     Ok(half_edge)
 }
 
@@ -249,7 +249,7 @@ fn insert_multi_run_bridge_face_loop(
         face: bridge_face,
         vertex: None,
     });
-    brep.faces[bridge_face].outer_loop = bridge_loop;
+    brep.faces.at(bridge_face).outer_loop = bridge_loop;
     Ok(bridge_loop)
 }
 
@@ -281,10 +281,10 @@ fn splice_multi_run_bridge_cycle(
         let current_end = required_path_handle(paths[index].half_edges.last())?;
         let next_start = required_path_handle(paths[(index + 1) % paths.len()].half_edges.first())?;
         let connector = connectors[index];
-        brep.half_edges[current_end].next = connector;
-        brep.half_edges[connector].prev = current_end;
-        brep.half_edges[connector].next = next_start;
-        brep.half_edges[next_start].prev = connector;
+        brep.half_edges.at(current_end).next = connector;
+        brep.half_edges.at(connector).prev = current_end;
+        brep.half_edges.at(connector).next = next_start;
+        brep.half_edges.at(next_start).prev = connector;
     }
     let first_start = required_path_handle(paths[0].half_edges.first())?;
     for half_edge in paths
@@ -293,9 +293,9 @@ fn splice_multi_run_bridge_cycle(
         .copied()
         .chain(connectors.iter().copied())
     {
-        brep.half_edges[half_edge].loop_ = bridge_loop;
+        brep.half_edges.at(half_edge).loop_ = bridge_loop;
     }
-    brep.loops[bridge_loop].half_edge = first_start;
+    brep.loops.at(bridge_loop).half_edge = first_start;
     Ok(())
 }
 
@@ -321,7 +321,7 @@ fn insert_multi_run_bridge_connector(
         loop_,
         pcurve: None,
     });
-    brep.edges[edge].half_edge = half_edge;
+    brep.edges.at(edge).half_edge = half_edge;
     half_edge
 }
 
@@ -332,8 +332,8 @@ fn wire_multi_run_bridge_path(brep: &mut BRep, path: &[HalfEdgeHandle]) -> Resul
         ));
     }
     for pair in path.windows(2) {
-        brep.half_edges[pair[0]].next = pair[1];
-        brep.half_edges[pair[1]].prev = pair[0];
+        brep.half_edges.at(pair[0]).next = pair[1];
+        brep.half_edges.at(pair[1]).prev = pair[0];
     }
     Ok(())
 }

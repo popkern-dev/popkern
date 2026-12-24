@@ -367,13 +367,13 @@ pub(super) fn substitute(brep: &mut BRep, old: HalfEdgeHandle, new: HalfEdgeHand
         let o = &brep.half_edges[old];
         (o.prev, o.next, o.loop_)
     };
-    brep.half_edges[new].prev = prev;
-    brep.half_edges[new].next = next;
-    brep.half_edges[new].loop_ = lp;
-    brep.half_edges[prev].next = new;
-    brep.half_edges[next].prev = new;
+    brep.set_fin_prev(new, prev);
+    brep.set_fin_next(new, next);
+    brep.set_fin_loop(new, lp);
+    brep.set_fin_next(prev, new);
+    brep.set_fin_prev(next, new);
     if brep.loops[lp].half_edge == old {
-        brep.loops[lp].half_edge = new;
+        brep.set_loop_start(lp, new);
     }
 }
 

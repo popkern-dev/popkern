@@ -11,26 +11,26 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use serde::de::IgnoredAny;
-use slotmap::SlotMap;
 
 use crate::geometry::edge_triple::BoundarySide;
 use crate::geometry::pcurve::Pcurve;
 use crate::naming::{NamePool, OperationLabels};
 use crate::tolerance::Tolerance;
 use crate::topology::brep_face_use_trim_storage::FaceUseTrimKey;
+use crate::topology::entity_table::EntityTable;
 use crate::topology::*;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct StoredBRep {
-    vertices: SlotMap<VertexHandle, Vertex>,
-    half_edges: SlotMap<HalfEdgeHandle, HalfEdge>,
-    edges: SlotMap<EdgeHandle, Edge>,
-    loops: SlotMap<LoopHandle, Loop>,
-    faces: SlotMap<FaceHandle, Face>,
-    shells: SlotMap<ShellHandle, Shell>,
+    vertices: EntityTable<VertexHandle, Vertex>,
+    half_edges: EntityTable<HalfEdgeHandle, HalfEdge>,
+    edges: EntityTable<EdgeHandle, Edge>,
+    loops: EntityTable<LoopHandle, Loop>,
+    faces: EntityTable<FaceHandle, Face>,
+    shells: EntityTable<ShellHandle, Shell>,
     #[serde(alias = "solids")]
-    regions: SlotMap<RegionHandle, Region>,
+    regions: EntityTable<RegionHandle, Region>,
     #[serde(default)]
     outside: RegionHandle,
     /// Retired (FD3): a body's own resolution. A stored value coarser

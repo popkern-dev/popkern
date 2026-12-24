@@ -245,13 +245,13 @@ pub(super) fn name_wire(brep: &mut BRep, ctx: &mut TrackingContext) {
         let name = mint(RoleCategory::Generated, i);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for (i, vh) in vertices.into_iter().enumerate() {
         let name = mint(RoleCategory::Junction, i);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

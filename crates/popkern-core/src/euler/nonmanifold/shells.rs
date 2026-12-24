@@ -29,14 +29,14 @@ impl BRep {
                 face.front = target;
             }
         }
-        let wires = std::mem::take(&mut self.shells[other].wire_edges);
-        self.shells[target].wire_edges.extend(wires);
+        let wires = std::mem::take(&mut self.shells.at(other).wire_edges);
+        self.shells.at(target).wire_edges.extend(wires);
         let region = self.shells[other].region;
         if self.regions.get(region).is_some_and(|r| r.shell == other) {
-            self.regions[region].shell = target;
+            self.regions.at(region).shell = target;
         }
         if !self.faces.contains_key(self.shells[target].face) {
-            self.shells[target].face = self.shells[other].face;
+            self.shells.at(target).face = self.shells[other].face;
         }
         self.shells.remove(other);
     }
@@ -146,7 +146,7 @@ impl BRep {
             let first = piece.first().map_or(FaceHandle::default(), |s| s.0);
             let new = self.shells.insert(Shell::new(first, region));
             for (face, side) in piece {
-                let f = &mut self.faces[face];
+                let f = &mut self.faces.at(face);
                 match side {
                     FaceSide::Back => f.back = new,
                     FaceSide::Front => f.front = new,
@@ -162,8 +162,8 @@ impl BRep {
                 self.edge_vertices(e)
                     .is_some_and(|(a, b)| vertices.contains(&a) || vertices.contains(&b))
             });
-            self.shells[shell].wire_edges = kept;
-            self.shells[new].wire_edges.extend(moved);
+            self.shells.at(shell).wire_edges = kept;
+            self.shells.at(new).wire_edges.extend(moved);
         }
         made
     }

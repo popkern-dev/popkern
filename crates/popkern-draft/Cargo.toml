@@ -10,3 +10,6 @@ description = "Draft/taper operations for the popkern BRep kernel"
 popkern-math = { path = "../popkern-math" }
 popkern-core = { path = "../popkern-core" }
 thiserror.workspace = true
+
+[dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }

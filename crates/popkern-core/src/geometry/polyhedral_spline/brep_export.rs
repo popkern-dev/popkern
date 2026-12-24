@@ -249,7 +249,7 @@ fn intern_half_edge(
             loop_: LoopHandle::default(),
             pcurve: None,
         });
-        brep.half_edges[other].set_mate(half_edge);
+        brep.half_edges.at(other).set_mate(half_edge);
         return Ok(half_edge);
     }
 
@@ -270,9 +270,9 @@ fn intern_half_edge(
         loop_: LoopHandle::default(),
         pcurve: None,
     });
-    brep.edges[edge].half_edge = half_edge;
+    brep.edges.at(edge).half_edge = half_edge;
     if brep.vertices[build.start_vertex].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[build.start_vertex].outgoing = half_edge;
+        brep.vertices.at(build.start_vertex).outgoing = half_edge;
     }
     if !collapsed {
         edges.insert(key, half_edge);
@@ -349,11 +349,11 @@ fn wire_loop(
     });
     let len = half_edges.len();
     for (index, &half_edge) in half_edges.iter().enumerate() {
-        brep.half_edges[half_edge].loop_ = loop_handle;
-        brep.half_edges[half_edge].next = half_edges[(index + 1) % len];
-        brep.half_edges[half_edge].prev = half_edges[(index + len - 1) % len];
+        brep.half_edges.at(half_edge).loop_ = loop_handle;
+        brep.half_edges.at(half_edge).next = half_edges[(index + 1) % len];
+        brep.half_edges.at(half_edge).prev = half_edges[(index + len - 1) % len];
     }
-    brep.faces[face].outer_loop = loop_handle;
+    brep.faces.at(face).outer_loop = loop_handle;
     Ok(())
 }
 

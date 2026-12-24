@@ -45,7 +45,11 @@ fn a_bow_tie_face_is_parted_into_its_two_pieces() {
     let mut b = bow_tie_prism();
     let faces = b.faces.len();
     let loops = b.loops.len();
+    let given = b.clone();
+    b.begin_history();
     assert_eq!(b.split_faces_at_pinches(), 2, "one split per cap");
+    let history = b.history_of(&[&given]);
+    assert!(history.unstated.is_empty() && history.deleted.is_empty());
     assert_eq!(b.faces.len(), faces + 2);
     assert_eq!(b.loops.len(), loops + 2);
     // No outer loop passes through a vertex twice any more.

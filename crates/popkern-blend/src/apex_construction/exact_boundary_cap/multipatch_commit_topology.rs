@@ -196,7 +196,7 @@ fn interface_endpoints(curve: &NurbsCurve) -> (Point3, Point3) {
 }
 
 fn insert_generated_vertex(brep: &mut BRep, position: Point3) -> VertexHandle {
-    brep.vertices.insert(Vertex {
+    brep.add_vertex(Vertex {
         position,
         outgoing: HalfEdgeHandle::default(),
         name: None,
@@ -217,7 +217,7 @@ fn insert_generated_edge_pair(
         canonical: Default::default(),
         role: TopologyRole::Production,
     });
-    let half_edge = brep.half_edges.insert(HalfEdge {
+    let half_edge = brep.add_fin(HalfEdge {
         origin: start,
         ring: RadialLinks::alone(),
         next: HalfEdgeHandle::default(),
@@ -226,7 +226,7 @@ fn insert_generated_edge_pair(
         loop_: Default::default(),
         pcurve: None,
     });
-    let twin = brep.half_edges.insert(HalfEdge {
+    let twin = brep.add_fin(HalfEdge {
         origin: end,
         ring: RadialLinks::pair(half_edge),
         next: HalfEdgeHandle::default(),
@@ -235,20 +235,20 @@ fn insert_generated_edge_pair(
         loop_: Default::default(),
         pcurve: None,
     });
-    brep.half_edges[half_edge].set_mate(twin);
-    brep.edges[edge].half_edge = half_edge;
+    brep.set_fin_mate(half_edge, twin);
+    brep.set_edge_fin(edge, half_edge);
     if brep.vertices[start].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[start].outgoing = half_edge;
+        brep.set_vertex_outgoing(start, half_edge);
     }
     if brep.vertices[end].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[end].outgoing = twin;
+        brep.set_vertex_outgoing(end, twin);
     }
     (edge, half_edge, twin)
 }
 
 fn insert_inner_face_like(brep: &mut BRep, template_face: FaceHandle) -> Option<FaceHandle> {
     let template = brep.faces.get(template_face)?.clone();
-    let face = brep.faces.insert(Face {
+    let face = brep.add_face(Face {
         outer_loop: Default::default(),
         inner_loops: Vec::new(),
         back: template.back,
@@ -258,12 +258,12 @@ fn insert_inner_face_like(brep: &mut BRep, template_face: FaceHandle) -> Option<
         tolerance: template.tolerance,
         role: TopologyRole::Production,
     });
-    let loop_handle = brep.loops.insert(Loop {
+    let loop_handle = brep.add_loop(Loop {
         half_edge: HalfEdgeHandle::default(),
         face,
         vertex: None,
     });
-    brep.faces[face].outer_loop = loop_handle;
+    brep.set_face_outer_loop(face, loop_handle);
     Some(face)
 }
 
@@ -283,15 +283,19 @@ fn wire_loop(
         let current = half_edges[i];
         let next = half_edges[(i + 1) % n];
         let prev = half_edges[(i + n - 1) % n];
-        let half_edge = brep
-            .half_edges
-            .get_mut(current)
-            .ok_or_else(|| materialization_failed(sector, strip, "stale_half_edge", None))?;
-        half_edge.next = next;
-        half_edge.prev = prev;
-        half_edge.loop_ = loop_handle;
+        if !brep.half_edges.contains_key(current) {
+            return Err(materialization_failed(
+                sector,
+                strip,
+                "stale_half_edge",
+                None,
+            ));
+        }
+        brep.set_fin_next(current, next);
+        brep.set_fin_prev(current, prev);
+        brep.set_fin_loop(current, loop_handle);
     }
-    brep.loops[loop_handle].half_edge = half_edges[0];
-    brep.loops[loop_handle].face = face;
+    brep.set_loop_start(loop_handle, half_edges[0]);
+    brep.set_loop_face(loop_handle, face);
     Ok(())
 }

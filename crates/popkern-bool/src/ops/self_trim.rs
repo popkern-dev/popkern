@@ -236,7 +236,7 @@ pub fn trim_self_intersections(
                 split_body.vertices[vh].position
             );
         }
-        split_body.vertices.remove(vh);
+        split_body.take_vertex(vh);
     }
 
     if trace {

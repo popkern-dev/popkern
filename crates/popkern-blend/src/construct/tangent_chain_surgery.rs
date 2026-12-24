@@ -196,7 +196,7 @@ fn build(
         }
         let (cp, cq) = contacts[i];
         let fresh = |brep: &mut BRep, position: Point3| {
-            brep.vertices.insert(Vertex {
+            brep.add_vertex(Vertex {
                 position,
                 outgoing: HalfEdgeHandle::default(),
                 name: None,
@@ -273,13 +273,13 @@ fn build(
     // Half-edges of X_i: (in strip i: Q→P, in strip i+1: P→Q).
     let mut x_hes: Vec<(HalfEdgeHandle, HalfEdgeHandle)> = Vec::with_capacity(nj);
     for i in 0..nj {
-        let a = brep.half_edges.insert(blank(vq_of[i], x_edges[i]));
-        let b = brep.half_edges.insert(blank(vp_of[i], x_edges[i]));
-        brep.half_edges[a].set_mate(b);
-        brep.half_edges[b].set_mate(a);
+        let a = brep.add_fin(blank(vq_of[i], x_edges[i]));
+        let b = brep.add_fin(blank(vp_of[i], x_edges[i]));
+        brep.set_fin_mate(a, b);
+        brep.set_fin_mate(b, a);
         // The curve runs P → Q (a mitre's M may run Q → P).
         let p_to_q = mitres[i].as_ref().is_none_or(|m| m.starts_at_p);
-        brep.edges[x_edges[i]].half_edge = if p_to_q { b } else { a };
+        brep.set_edge_fin(x_edges[i], if p_to_q { b } else { a });
         x_hes.push((a, b));
     }
     for (i, link) in links.iter().enumerate() {
@@ -321,12 +321,12 @@ fn build(
         let e_p = insert_edge(brep, tp);
         let e_q = insert_edge(brep, tq);
         // Support half-edges replace h (P) and its twin (Q) in place.
-        let sp = brep.half_edges.insert(blank(pa, e_p));
+        let sp = brep.add_fin(blank(pa, e_p));
         substitute(brep, h, sp);
-        let sq = brep.half_edges.insert(blank(qb, e_q));
+        let sq = brep.add_fin(blank(qb, e_q));
         substitute(brep, tw, sq);
         // The strip.
-        let face = brep.faces.insert(Face {
+        let face = brep.add_face(Face {
             outer_loop: LoopHandle::default(),
             inner_loops: vec![],
             back: shell.back,
@@ -339,20 +339,20 @@ fn build(
             tolerance: None,
             role: Default::default(),
         });
-        let lp = brep.loops.insert(Loop {
+        let lp = brep.add_loop(Loop {
             half_edge: HalfEdgeHandle::default(),
             face,
             vertex: None,
         });
-        brep.faces[face].outer_loop = lp;
-        let fp = brep.half_edges.insert(blank(pb, e_p));
-        let fq = brep.half_edges.insert(blank(qa, e_q));
-        brep.half_edges[sp].set_mate(fp);
-        brep.half_edges[fp].set_mate(sp);
-        brep.half_edges[sq].set_mate(fq);
-        brep.half_edges[fq].set_mate(sq);
-        brep.edges[e_p].half_edge = sp; // P side runs pa → pb with the curve
-        brep.edges[e_q].half_edge = fq; // strip side runs qa → qb with the curve
+        brep.set_face_outer_loop(face, lp);
+        let fp = brep.add_fin(blank(pb, e_p));
+        let fq = brep.add_fin(blank(qa, e_q));
+        brep.set_fin_mate(sp, fp);
+        brep.set_fin_mate(fp, sp);
+        brep.set_fin_mate(sq, fq);
+        brep.set_fin_mate(fq, sq);
+        brep.set_edge_fin(e_p, sp); // P side runs pa → pb with the curve
+        brep.set_edge_fin(e_q, fq); // strip side runs qa → qb with the curve
         // Strip loop: P trim back, section X_prev (P→Q), Q trim, X_i
         // (Q→P); a vanishing end has no section — its trims meet there.
         let mut ring = vec![fp];
@@ -361,17 +361,17 @@ fn build(
         ring.extend(x_after);
         for (j, &he) in ring.iter().enumerate() {
             let nx = ring[(j + 1) % ring.len()];
-            brep.half_edges[he].next = nx;
-            brep.half_edges[nx].prev = he;
-            brep.half_edges[he].loop_ = lp;
+            brep.set_fin_next(he, nx);
+            brep.set_fin_prev(nx, he);
+            brep.set_fin_loop(he, lp);
         }
-        brep.loops[lp].half_edge = fp;
+        brep.set_loop_start(lp, fp);
         strips.push(face);
         supports.push((sp, sq));
         // The old chain edge goes.
         brep.remove_half_edge_reanchored(h);
         brep.remove_half_edge_reanchored(tw);
-        brep.edges.remove(link.eg.analysis.edge);
+        brep.take_edge(link.eg.analysis.edge);
     }
     for &(j, corner, v, m2) in &corners {
         let g_side =
@@ -407,7 +407,7 @@ fn build(
             || brep.half_edges[brep.vertices[*v].outgoing].origin != *v)
             && let Some((he, _)) = brep.half_edges.iter().find(|(_, he)| he.origin == *v)
         {
-            brep.vertices[*v].outgoing = he;
+            brep.set_vertex_outgoing(*v, he);
         }
     }
     // Orientation first (pcurve recompute reads the face sense), then

@@ -13,5 +13,6 @@ popkern-bool = { path = "../popkern-bool" }
 thiserror.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 # PK-276 identity-pin fingerprints.
 serde_json.workspace = true

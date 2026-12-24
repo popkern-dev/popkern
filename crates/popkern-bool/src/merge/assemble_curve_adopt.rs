@@ -90,7 +90,7 @@ pub(super) fn canonical_curve_owner(
     twin_half_edge: popkern_core::topology::HalfEdgeHandle,
     twin_owns_closed_curve: bool,
 ) {
-    if twin_owns_closed_curve && let Some(e) = brep.edges.get_mut(edge) {
-        e.half_edge = twin_half_edge;
+    if twin_owns_closed_curve && brep.edges.contains_key(edge) {
+        brep.set_edge_fin(edge, twin_half_edge);
     }
 }

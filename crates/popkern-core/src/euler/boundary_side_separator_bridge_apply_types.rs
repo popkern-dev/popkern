@@ -71,8 +71,8 @@ pub(super) fn required_separator_path_handle(
 
 pub(super) fn wire_separator_path(brep: &mut BRep, path: &[HalfEdgeHandle]) {
     for pair in path.windows(2) {
-        brep.half_edges[pair[0]].next = pair[1];
-        brep.half_edges[pair[1]].prev = pair[0];
+        brep.half_edges.at(pair[0]).next = pair[1];
+        brep.half_edges.at(pair[1]).prev = pair[0];
     }
 }
 

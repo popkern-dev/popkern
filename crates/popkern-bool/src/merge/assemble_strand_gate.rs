@@ -210,8 +210,8 @@ pub(super) fn mask_dangling_halves(
         // spur/self-twin postprocess pass (PK-293) — the walk-level
         // half-wiring that strands these halves is the recorded
         // follow-up.
-        if let Some(twin) = brep.half_edges.get_mut(*twin_h) {
-            twin.set_mate(*twin_h);
+        if brep.half_edges.contains_key(*twin_h) {
+            brep.set_fin_mate(*twin_h, *twin_h);
         }
         // Remove curve geometry from the edge — the watertight check
         // evaluates curves at endpoints and compares to vertex positions,
@@ -248,30 +248,17 @@ pub(super) fn mask_dangling_halves(
     }
 
     for (eh, surviving_he) in &edges_to_fixup {
-        if let Some(edge) = brep.edges.get_mut(*eh) {
-            edge.half_edge = *surviving_he;
+        if brep.edges.contains_key(*eh) {
+            brep.set_edge_fin(*eh, *surviving_he);
         }
     }
 
     for eh in &edges_to_remove {
-        brep.edges.remove(*eh);
+        brep.take_edge(*eh);
     }
 
     // Fix up vertex outgoing handles that point to removed half-edges.
-    let outgoing_map: HashMap<VertexHandle, HalfEdgeHandle> = brep
-        .half_edges
-        .iter()
-        .map(|(heh, he)| (he.origin, heh))
-        .collect();
-    for (vh, vertex) in &mut brep.vertices {
-        if !brep.half_edges.contains_key(vertex.outgoing) {
-            if let Some(&heh) = outgoing_map.get(&vh) {
-                vertex.outgoing = heh;
-            } else {
-                vertex.outgoing = HalfEdgeHandle::default();
-            }
-        }
-    }
+    brep.repoint_stale_outgoing();
 
     // Remove orphaned vertices.
     let orphan_verts: Vec<VertexHandle> = brep
@@ -282,6 +269,6 @@ pub(super) fn mask_dangling_halves(
         .collect();
 
     for vh in &orphan_verts {
-        brep.vertices.remove(*vh);
+        brep.take_vertex(*vh);
     }
 }

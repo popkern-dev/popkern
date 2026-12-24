@@ -58,7 +58,7 @@ pub(super) fn insert_unwired_edge_pair(
         canonical: Default::default(),
         role: TopologyRole::ConstructionResidual,
     });
-    let half_edge = brep.half_edges.insert(HalfEdge {
+    let half_edge = brep.add_fin(HalfEdge {
         origin: start,
         ring: RadialLinks::alone(),
         next: HalfEdgeHandle::default(),
@@ -67,7 +67,7 @@ pub(super) fn insert_unwired_edge_pair(
         loop_: Default::default(),
         pcurve: None,
     });
-    let twin = brep.half_edges.insert(HalfEdge {
+    let twin = brep.add_fin(HalfEdge {
         origin: end,
         ring: RadialLinks::pair(half_edge),
         next: HalfEdgeHandle::default(),
@@ -76,13 +76,13 @@ pub(super) fn insert_unwired_edge_pair(
         loop_: Default::default(),
         pcurve: None,
     });
-    brep.half_edges[half_edge].set_mate(twin);
-    brep.edges[edge].half_edge = half_edge;
+    brep.set_fin_mate(half_edge, twin);
+    brep.set_edge_fin(edge, half_edge);
     if brep.vertices[start].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[start].outgoing = half_edge;
+        brep.set_vertex_outgoing(start, half_edge);
     }
     if brep.vertices[end].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[end].outgoing = twin;
+        brep.set_vertex_outgoing(end, twin);
     }
     (edge, half_edge, twin)
 }
@@ -99,7 +99,7 @@ pub(super) fn insert_boundary_half_edge(
         canonical: Default::default(),
         role: TopologyRole::ConstructionResidual,
     });
-    let half_edge = brep.half_edges.insert(HalfEdge {
+    let half_edge = brep.add_fin(HalfEdge {
         origin: start,
         ring: RadialLinks::alone(),
         next: HalfEdgeHandle::default(),
@@ -108,9 +108,9 @@ pub(super) fn insert_boundary_half_edge(
         loop_: Default::default(),
         pcurve: None,
     });
-    brep.edges[edge].half_edge = half_edge;
+    brep.set_edge_fin(edge, half_edge);
     if brep.vertices[start].outgoing == HalfEdgeHandle::default() {
-        brep.vertices[start].outgoing = half_edge;
+        brep.set_vertex_outgoing(start, half_edge);
     }
     (edge, half_edge)
 }
@@ -134,7 +134,7 @@ pub(super) fn insert_face_with_outer_loop(
                     "planned repeated-apex partition template face {template_face:?} is dead"
                 ),
             })?;
-    let face = brep.faces.insert(Face {
+    let face = brep.add_face(Face {
         outer_loop: Default::default(),
         inner_loops: Vec::new(),
         back: template.back,
@@ -145,12 +145,12 @@ pub(super) fn insert_face_with_outer_loop(
         role: Default::default(),
     });
     brep.anchor_unset_sides(face);
-    let loop_handle = brep.loops.insert(Loop {
+    let loop_handle = brep.add_loop(Loop {
         half_edge: half_edges[0],
         face,
         vertex: None,
     });
-    brep.faces[face].outer_loop = loop_handle;
+    brep.set_face_outer_loop(face, loop_handle);
     wire_existing_loop(brep, loop_handle, face, half_edges)?;
     Ok(face)
 }
@@ -227,19 +227,19 @@ pub(super) fn wire_existing_loop(
         }
         let half_edge =
             brep.half_edges
-                .get_mut(current)
+                .get(current)
                 .ok_or_else(|| ApexBuildError::PlanMismatch {
                     reason: format!(
                         "planned repeated-apex partition loop {loop_handle:?} references stale \
                      half-edge {current:?}"
                     ),
                 })?;
-        half_edge.next = next;
-        half_edge.prev = prev;
-        half_edge.loop_ = loop_handle;
         let edge = half_edge.edge;
-        if let Some(edge_data) = brep.edges.get_mut(edge) {
-            edge_data.role = if brep
+        brep.set_fin_next(current, next);
+        brep.set_fin_prev(current, prev);
+        brep.set_fin_loop(current, loop_handle);
+        if brep.edges.contains_key(edge) {
+            let role = if brep
                 .faces
                 .get(face)
                 .is_some_and(|face_data| face_data.role == TopologyRole::ConstructionResidual)
@@ -248,10 +248,11 @@ pub(super) fn wire_existing_loop(
             } else {
                 TopologyRole::Production
             };
+            brep.set_edge_role(edge, role);
         }
     }
-    brep.loops[loop_handle].half_edge = half_edges[0];
-    brep.loops[loop_handle].face = face;
+    brep.set_loop_start(loop_handle, half_edges[0]);
+    brep.set_loop_face(loop_handle, face);
     Ok(())
 }
 

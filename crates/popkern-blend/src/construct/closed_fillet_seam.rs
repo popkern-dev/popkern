@@ -119,10 +119,10 @@ pub(super) fn splice_fresh_seam_side(
             rim.loop_
         ));
     }
-    brep.half_edges[new_rim].prev = rim.prev;
-    brep.half_edges[new_rim].next = rim.next;
-    brep.half_edges[rim.prev].next = new_rim;
-    brep.half_edges[rim.next].prev = new_rim;
+    brep.set_fin_prev(new_rim, rim.prev);
+    brep.set_fin_next(new_rim, rim.next);
+    brep.set_fin_next(rim.prev, new_rim);
+    brep.set_fin_prev(rim.next, new_rim);
     for h in uses {
         if brep.half_edges[h].origin == v_old {
             brep.set_fin_origin(h, v_fresh);

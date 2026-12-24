@@ -141,21 +141,21 @@ impl BRep {
         });
 
         // Patch he to point to its twin.
-        let he_data = &mut self.half_edges[he];
+        let he_data = &mut self.half_edges.at(he);
         he_data.set_mate(he_twin);
         he_data.next = he_twin;
         he_data.prev = he_twin;
 
         // Update loop to point to the new half-edge; it has fins now.
-        self.loops[loop_].half_edge = he;
-        self.loops[loop_].vertex = None;
+        self.loops.at(loop_).half_edge = he;
+        self.loops.at(loop_).vertex = None;
 
         // Update edge to point to he.
-        self.edges[edge].half_edge = he;
+        self.edges.at(edge).half_edge = he;
 
         // Update vertex outgoing pointers.
-        self.vertices[vertex].outgoing = he;
-        self.vertices[new_vertex].outgoing = he_twin;
+        self.vertices.at(vertex).outgoing = he;
+        self.vertices.at(new_vertex).outgoing = he_twin;
 
         Ok(MevResult {
             vertex: new_vertex,
@@ -267,21 +267,21 @@ impl BRep {
         });
 
         // Patch he_out.
-        let he_out_data = &mut self.half_edges[he_out];
+        let he_out_data = &mut self.half_edges.at(he_out);
         he_out_data.set_mate(he_in);
         he_out_data.next = he_in;
 
         // Splice into loop: old_prev.next = he_out
-        self.half_edges[old_prev].next = he_out;
+        self.half_edges.at(old_prev).next = he_out;
 
         // half_edge.prev = he_in
-        self.half_edges[half_edge].prev = he_in;
+        self.half_edges.at(half_edge).prev = he_in;
 
         // Update edge.
-        self.edges[edge].half_edge = he_out;
+        self.edges.at(edge).half_edge = he_out;
 
         // Update new vertex outgoing.
-        self.vertices[new_vertex].outgoing = he_in;
+        self.vertices.at(new_vertex).outgoing = he_in;
 
         Ok(MevResult {
             vertex: new_vertex,
@@ -372,20 +372,20 @@ impl BRep {
         if is_last_edge {
             // The loop becomes empty again, standing at the surviving
             // vertex.
-            self.loops[the_loop].half_edge = Default::default();
+            self.loops.at(the_loop).half_edge = Default::default();
             // Reset the surviving vertex's outgoing.
             let surviving_vertex = he_data.origin;
-            self.loops[the_loop].vertex = Some(surviving_vertex);
-            self.vertices[surviving_vertex].outgoing = Default::default();
+            self.loops.at(the_loop).vertex = Some(surviving_vertex);
+            self.vertices.at(surviving_vertex).outgoing = Default::default();
         } else {
             // Unsplice: he_prev.next = twin_next, twin_next.prev = he_prev
-            self.half_edges[he_prev].next = twin_next;
-            self.half_edges[twin_next].prev = he_prev;
+            self.half_edges.at(he_prev).next = twin_next;
+            self.half_edges.at(twin_next).prev = he_prev;
 
             // If the loop's half_edge was one of the removed ones, update it.
             let loop_he = self.loops[the_loop].half_edge;
             if loop_he == half_edge || loop_he == he_twin_handle {
-                self.loops[the_loop].half_edge = twin_next;
+                self.loops.at(the_loop).half_edge = twin_next;
             }
         }
 

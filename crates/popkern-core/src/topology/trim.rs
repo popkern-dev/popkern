@@ -161,21 +161,21 @@ impl BRep {
             twin_hes.push(twin_he);
 
             // Patch inner half-edge twin.
-            self.half_edges[inner_he].set_mate(twin_he);
+            self.half_edges.at(inner_he).set_mate(twin_he);
 
             // Update edge to point to its inner half-edge.
-            self.edges[edge_h].half_edge = inner_he;
+            self.edges.at(edge_h).half_edge = inner_he;
 
             // Update vertex outgoing pointer.
-            self.vertices[vertices[i]].outgoing = inner_he;
+            self.vertices.at(vertices[i]).outgoing = inner_he;
         }
 
         // Wire up next/prev chains for inner half-edges (closed loop).
         for i in 0..num_segments {
             let next_idx = (i + 1) % num_segments;
             let prev_idx = (i + num_segments - 1) % num_segments;
-            self.half_edges[inner_hes[i]].next = inner_hes[next_idx];
-            self.half_edges[inner_hes[i]].prev = inner_hes[prev_idx];
+            self.half_edges.at(inner_hes[i]).next = inner_hes[next_idx];
+            self.half_edges.at(inner_hes[i]).prev = inner_hes[prev_idx];
         }
 
         // Wire up next/prev chains for twin half-edges (reverse direction).
@@ -184,15 +184,15 @@ impl BRep {
         for i in 0..num_segments {
             let next_idx = (i + num_segments - 1) % num_segments;
             let prev_idx = (i + 1) % num_segments;
-            self.half_edges[twin_hes[i]].next = twin_hes[next_idx];
-            self.half_edges[twin_hes[i]].prev = twin_hes[prev_idx];
+            self.half_edges.at(twin_hes[i]).next = twin_hes[next_idx];
+            self.half_edges.at(twin_hes[i]).prev = twin_hes[prev_idx];
         }
 
         // Finalize the inner loop: point it at the first inner half-edge.
-        self.loops[inner_loop].half_edge = inner_hes[0];
+        self.loops.at(inner_loop).half_edge = inner_hes[0];
 
         // Add the inner loop to the face.
-        self.faces[face].inner_loops.push(inner_loop);
+        self.faces.at(face).inner_loops.push(inner_loop);
 
         Ok(AddInnerLoopResult {
             loop_: inner_loop,
@@ -306,20 +306,20 @@ impl BRep {
                 pcurve: None,
             });
             twin_hes.push(twin_he);
-            self.half_edges[inner_he].set_mate(twin_he);
-            self.edges[edge_h].half_edge = inner_he;
-            self.vertices[vertices[i]].outgoing = inner_he;
+            self.half_edges.at(inner_he).set_mate(twin_he);
+            self.edges.at(edge_h).half_edge = inner_he;
+            self.vertices.at(vertices[i]).outgoing = inner_he;
         }
         for i in 0..n {
-            self.half_edges[inner_hes[i]].next = inner_hes[(i + 1) % n];
-            self.half_edges[inner_hes[i]].prev = inner_hes[(i + n - 1) % n];
+            self.half_edges.at(inner_hes[i]).next = inner_hes[(i + 1) % n];
+            self.half_edges.at(inner_hes[i]).prev = inner_hes[(i + n - 1) % n];
         }
         for i in 0..n {
-            self.half_edges[twin_hes[i]].next = twin_hes[(i + n - 1) % n];
-            self.half_edges[twin_hes[i]].prev = twin_hes[(i + 1) % n];
+            self.half_edges.at(twin_hes[i]).next = twin_hes[(i + n - 1) % n];
+            self.half_edges.at(twin_hes[i]).prev = twin_hes[(i + 1) % n];
         }
-        self.loops[inner_loop].half_edge = inner_hes[0];
-        self.faces[face].inner_loops.push(inner_loop);
+        self.loops.at(inner_loop).half_edge = inner_hes[0];
+        self.faces.at(face).inner_loops.push(inner_loop);
         Ok(AddInnerLoopResult {
             loop_: inner_loop,
             vertices,

@@ -23,7 +23,7 @@ impl RetiredBaseResidualLoopPlan {
         let mut loop_half_edges = Vec::with_capacity(self.sides.len() + 2);
         for (side_index, side) in self.sides.iter().enumerate() {
             let (edge, half_edge) = insert_boundary_half_edge(brep, side.start);
-            brep.edges[edge].role = TopologyRole::ConstructionResidual;
+            brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
             brep.set_edge_curve(edge, Some(side.curve.clone()));
             if support_split_half_edge_end_vertex(brep, half_edge) != Some(side.end) {
                 return Err(ApexBuildError::PlanMismatch {
@@ -38,7 +38,7 @@ impl RetiredBaseResidualLoopPlan {
         }
 
         let (seam_edge, seam_a, seam_b) = insert_unwired_edge_pair(brep, self.apex, self.apex);
-        brep.edges[seam_edge].role = TopologyRole::ConstructionResidual;
+        brep.set_edge_role(seam_edge, TopologyRole::ConstructionResidual);
         loop_half_edges.push(seam_a);
         loop_half_edges.push(seam_b);
         validate_half_edge_cycle(
@@ -165,9 +165,9 @@ pub(super) fn mark_loop_edges_construction_residual(
 ) {
     for half_edge in half_edges {
         if let Some(edge) = brep.half_edges.get(*half_edge).map(|data| data.edge)
-            && let Some(edge_data) = brep.edges.get_mut(edge)
+            && brep.edges.contains_key(edge)
         {
-            edge_data.role = TopologyRole::ConstructionResidual;
+            brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
         }
     }
 }
@@ -338,7 +338,7 @@ fn duplicate_boundary_half_edge_for_residual_strip(
         source_data.origin
     };
     let (edge, half_edge) = insert_boundary_half_edge(brep, start);
-    brep.edges[edge].role = TopologyRole::ConstructionResidual;
+    brep.set_edge_role(edge, TopologyRole::ConstructionResidual);
     brep.set_edge_curve(edge, Some(curve));
     Ok(half_edge)
 }
@@ -416,11 +416,8 @@ pub(super) fn demote_residual_interior_edges(brep: &mut BRep) -> usize {
                 .get(f)
                 .is_some_and(|d| d.role == TopologyRole::ConstructionResidual)
         };
-        if residual(f_a)
-            && residual(f_b)
-            && let Some(edge) = brep.edges.get_mut(eh)
-        {
-            edge.role = TopologyRole::ConstructionResidual;
+        if residual(f_a) && residual(f_b) && brep.edges.contains_key(eh) {
+            brep.set_edge_role(eh, TopologyRole::ConstructionResidual);
             demoted += 1;
         }
     }

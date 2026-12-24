@@ -90,11 +90,11 @@ pub(super) fn rehome_all_displaced_claimers(brep: &mut BRep) -> Result<usize, Ap
         let mut holding_cycle = chain.clone();
         if chain_end != chain_start {
             let (seam_edge, seam_side, _) = insert_unwired_edge_pair(brep, chain_end, chain_start);
-            brep.edges[seam_edge].role = TopologyRole::ConstructionResidual;
+            brep.set_edge_role(seam_edge, TopologyRole::ConstructionResidual);
             holding_cycle.push(seam_side);
         }
         let holding_face = insert_face_with_outer_loop(brep, template_face, &holding_cycle)?;
-        brep.faces[holding_face].role = TopologyRole::ConstructionResidual;
+        brep.set_face_role(holding_face, TopologyRole::ConstructionResidual);
         brep.set_face_surface(holding_face, None);
         created += 1;
         if crate::direct_apex_trace::enabled() {

@@ -34,9 +34,9 @@ pub(super) fn drop_faces_and_prune(brep: &mut BRep, faces_to_remove: &HashSet<Fa
         if let Some(face) = brep.faces.get(*fh) {
             let outer_loop = face.outer_loop;
             let inner_loops = face.inner_loops.clone();
-            brep.loops.remove(outer_loop);
+            brep.take_loop(outer_loop);
             for il in inner_loops {
-                brep.loops.remove(il);
+                brep.take_loop(il);
             }
             brep.remove_face_reanchored(*fh);
         }
@@ -71,7 +71,7 @@ pub(super) fn drop_faces_and_prune(brep: &mut BRep, faces_to_remove: &HashSet<Fa
         })
         .collect();
     for eh in orphan_edges {
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
     }
 
     // Step 4: prune orphaned vertices.
@@ -85,6 +85,6 @@ pub(super) fn drop_faces_and_prune(brep: &mut BRep, faces_to_remove: &HashSet<Fa
         .filter(|vh| !vertex_in_use.contains(vh))
         .collect();
     for vh in orphan_vertices {
-        brep.vertices.remove(vh);
+        brep.take_vertex(vh);
     }
 }

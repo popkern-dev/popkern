@@ -394,7 +394,7 @@ impl BRep {
         let mut shell = Shell::new(Default::default(), region);
         shell.acorn = Some(vertex);
         let shell = self.shells.insert(shell);
-        self.vertices[vertex].outgoing = HalfEdgeHandle::null();
+        self.vertices.at(vertex).outgoing = HalfEdgeHandle::null();
         Some(shell)
     }
 }

@@ -307,7 +307,7 @@ fn build_hole_loop(
         .edges
         .iter()
         .map(|de| {
-            brep.vertices.insert(popkern_core::topology::Vertex {
+            brep.add_vertex(popkern_core::topology::Vertex {
                 position: ctx.plane.to_3d(de.start.0, de.start.1),
                 outgoing: Default::default(),
                 name: None,
@@ -322,7 +322,7 @@ fn build_hole_loop(
 
     for i in 0..n {
         let j = (i + 1) % n;
-        let edge_h = brep.edges.insert(Edge {
+        let edge_h = brep.add_edge(Edge {
             half_edge: Default::default(),
             curve: None,
             name: None,
@@ -331,7 +331,7 @@ fn build_hole_loop(
             role: Default::default(),
         });
 
-        let he_fwd = brep.half_edges.insert(HalfEdge {
+        let he_fwd = brep.add_fin(HalfEdge {
             origin: vertices[i],
             ring: RadialLinks::alone(),
             next: Default::default(),
@@ -341,7 +341,7 @@ fn build_hole_loop(
             pcurve: None,
         });
 
-        let he_rev = brep.half_edges.insert(HalfEdge {
+        let he_rev = brep.add_fin(HalfEdge {
             origin: vertices[j],
             ring: RadialLinks::pair(he_fwd),
             next: Default::default(),
@@ -351,13 +351,13 @@ fn build_hole_loop(
             pcurve: None,
         });
 
-        brep.half_edges[he_fwd].set_mate(he_rev);
-        brep.edges[edge_h].half_edge = he_fwd;
+        brep.set_fin_mate(he_fwd, he_rev);
+        brep.set_edge_fin(edge_h, he_fwd);
         if brep.vertices[vertices[i]].outgoing == HalfEdgeHandle::default() {
-            brep.vertices[vertices[i]].outgoing = he_fwd;
+            brep.set_vertex_outgoing(vertices[i], he_fwd);
         }
         if brep.vertices[vertices[j]].outgoing == HalfEdgeHandle::default() {
-            brep.vertices[vertices[j]].outgoing = he_rev;
+            brep.set_vertex_outgoing(vertices[j], he_rev);
         }
 
         // Attach 3D curve.
@@ -392,17 +392,15 @@ fn build_hole_loop(
     // a hole read signed UV areas +1 under flag true and -1 under
     // false). Such a hole trades its two sides between the faces.
     if loop_winding_about(brep, front_loop, ctx.plane.normal) > 0.0 {
-        brep.loops[front_loop].face = back_face;
-        brep.loops[back_loop].face = front_face;
+        brep.set_loop_face(front_loop, back_face);
+        brep.set_loop_face(back_loop, front_face);
         for (face, from, to) in [
             (front_face, front_loop, back_loop),
             (back_face, back_loop, front_loop),
         ] {
-            for l in brep.faces[face].inner_loops.iter_mut() {
-                if *l == from {
-                    *l = to;
-                }
-            }
+            let holes = brep.faces[face].inner_loops.iter();
+            let holes = holes.map(|&l| if l == from { to } else { l }).collect();
+            brep.set_face_inner_loops(face, holes);
         }
         return Ok(Some(back_loop));
     }
@@ -421,7 +419,7 @@ fn wire_inner_loop(
         ));
     }
 
-    let lh = brep.loops.insert(Loop {
+    let lh = brep.add_loop(Loop {
         half_edge: half_edges[0],
         face,
         vertex: None,
@@ -432,12 +430,12 @@ fn wire_inner_loop(
         let curr = half_edges[i];
         let next = half_edges[(i + 1) % n];
         let prev = half_edges[(i + n - 1) % n];
-        brep.half_edges[curr].next = next;
-        brep.half_edges[curr].prev = prev;
-        brep.half_edges[curr].loop_ = lh;
+        brep.set_fin_next(curr, next);
+        brep.set_fin_prev(curr, prev);
+        brep.set_fin_loop(curr, lh);
     }
 
-    brep.faces[face].inner_loops.push(lh);
+    brep.add_face_inner_loop(face, lh);
     Ok(lh)
 }
 

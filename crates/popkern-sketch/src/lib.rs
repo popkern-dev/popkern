@@ -215,7 +215,7 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
         };
         let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
         let name_id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[*fh].name = Some(name_id);
+        brep.set_face_name(*fh, Some(name_id));
         ctx.record_generated(name);
     }
 
@@ -232,7 +232,7 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
         };
         let criteria = capture_edge(brep, *eh).map(GeometricCriteria::Edge);
         let name_id = brep.name_pool.intern(name.clone(), criteria);
-        brep.edges[*eh].name = Some(name_id);
+        brep.set_edge_name(*eh, Some(name_id));
         ctx.record_generated(name);
     }
 
@@ -249,7 +249,7 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
         };
         let criteria = capture_vertex(brep, *vh).map(GeometricCriteria::Vertex);
         let name_id = brep.name_pool.intern(name.clone(), criteria);
-        brep.vertices[*vh].name = Some(name_id);
+        brep.set_vertex_name(*vh, Some(name_id));
         ctx.record_generated(name);
     }
 }

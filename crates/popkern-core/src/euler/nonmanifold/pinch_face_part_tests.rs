@@ -58,7 +58,13 @@ fn a_loop_sharing_two_vertices_with_the_rim_becomes_a_face() {
     let (mut c, face, inner, v) = two_discs_on_one_face();
     let faces = c.faces.len();
     assert_eq!(c.faces[face].inner_loops, vec![inner], "control: one face");
+    let given = c.clone();
+    c.begin_history();
     let new = c.part_face_at_loop(face, inner).expect("parts");
+    assert_eq!(
+        c.origin(new.into()),
+        crate::topology::entity_history::Origin::Piece(vec![given.source(face)])
+    );
     assert_eq!(c.faces.len(), faces + 1);
     assert_eq!(c.faces[new].outer_loop, inner);
     assert!(c.faces[face].inner_loops.is_empty());

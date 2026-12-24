@@ -131,7 +131,7 @@ pub(crate) fn assign_fillet_names(
             };
             let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
             let name_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(name_id);
+            brep.set_face_name(*fh, Some(name_id));
             if let Some(old) = old_name {
                 ctx.record_modified(old, new_name);
             } else {
@@ -149,7 +149,7 @@ pub(crate) fn assign_fillet_names(
             };
             let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
             let name_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(name_id);
+            brep.set_face_name(*fh, Some(name_id));
             ctx.record_generated(new_name);
             gen_idx += 1;
         }
@@ -255,7 +255,7 @@ pub fn assign_output_edge_vertex_names(
         let id = brep
             .name_pool
             .intern(new_name, Some(GeometricCriteria::Edge(criteria)));
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     let vertex_handles: Vec<_> = brep.vertices.keys().collect();
     for vh in vertex_handles {
@@ -309,6 +309,6 @@ pub fn assign_output_edge_vertex_names(
         let id = brep
             .name_pool
             .intern(new_name, Some(GeometricCriteria::Vertex(criteria)));
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

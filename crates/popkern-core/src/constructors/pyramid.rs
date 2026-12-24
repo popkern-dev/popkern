@@ -109,7 +109,7 @@ impl BRep {
                 })
             });
             for (i, lh) in loops.iter().enumerate() {
-                brep.faces[faces[i]].outer_loop = *lh;
+                brep.faces.at(faces[i]).outer_loop = *lh;
             }
             brep.set_sides_anchor(shell_h, faces[0]);
             let [_f_base, _f_front, _f_right, _f_back, _f_left] = faces;
@@ -186,16 +186,16 @@ impl BRep {
                 (hk_v3_a, hl_a_v3), // e_3a (back ↔ left)
             ];
             for &(a, b) in &pairs {
-                brep.half_edges[a].set_mate(b);
-                brep.half_edges[b].set_mate(a);
+                brep.half_edges.at(a).set_mate(b);
+                brep.half_edges.at(b).set_mate(a);
             }
 
             // ── Loop next/prev wiring ──────────────────────────────
             let wire_loop = |brep: &mut BRep, hes: &[HalfEdgeHandle]| {
                 let n = hes.len();
                 for i in 0..n {
-                    brep.half_edges[hes[i]].next = hes[(i + 1) % n];
-                    brep.half_edges[hes[i]].prev = hes[(i + n - 1) % n];
+                    brep.half_edges.at(hes[i]).next = hes[(i + 1) % n];
+                    brep.half_edges.at(hes[i]).prev = hes[(i + n - 1) % n];
                 }
             };
             wire_loop(&mut brep, &[hb_v0_v3, hb_v3_v2, hb_v2_v1, hb_v1_v0]);
@@ -205,26 +205,26 @@ impl BRep {
             wire_loop(&mut brep, &[hl_v3_v0, hl_v0_a, hl_a_v3]);
 
             // ── Loop → half_edge / edge → half_edge / vertex → outgoing ──
-            brep.loops[l_base].half_edge = hb_v0_v3;
-            brep.loops[l_front].half_edge = hf_v0_v1;
-            brep.loops[l_right].half_edge = hr_v1_v2;
-            brep.loops[l_back].half_edge = hk_v2_v3;
-            brep.loops[l_left].half_edge = hl_v3_v0;
+            brep.loops.at(l_base).half_edge = hb_v0_v3;
+            brep.loops.at(l_front).half_edge = hf_v0_v1;
+            brep.loops.at(l_right).half_edge = hr_v1_v2;
+            brep.loops.at(l_back).half_edge = hk_v2_v3;
+            brep.loops.at(l_left).half_edge = hl_v3_v0;
 
-            brep.edges[e_01].half_edge = hf_v0_v1;
-            brep.edges[e_12].half_edge = hr_v1_v2;
-            brep.edges[e_23].half_edge = hk_v2_v3;
-            brep.edges[e_30].half_edge = hl_v3_v0;
-            brep.edges[e_0a].half_edge = hl_v0_a;
-            brep.edges[e_1a].half_edge = hf_v1_a;
-            brep.edges[e_2a].half_edge = hr_v2_a;
-            brep.edges[e_3a].half_edge = hk_v3_a;
+            brep.edges.at(e_01).half_edge = hf_v0_v1;
+            brep.edges.at(e_12).half_edge = hr_v1_v2;
+            brep.edges.at(e_23).half_edge = hk_v2_v3;
+            brep.edges.at(e_30).half_edge = hl_v3_v0;
+            brep.edges.at(e_0a).half_edge = hl_v0_a;
+            brep.edges.at(e_1a).half_edge = hf_v1_a;
+            brep.edges.at(e_2a).half_edge = hr_v2_a;
+            brep.edges.at(e_3a).half_edge = hk_v3_a;
 
-            brep.vertices[v0].outgoing = hf_v0_v1;
-            brep.vertices[v1].outgoing = hr_v1_v2;
-            brep.vertices[v2].outgoing = hk_v2_v3;
-            brep.vertices[v3].outgoing = hl_v3_v0;
-            brep.vertices[apex].outgoing = hf_a_v0;
+            brep.vertices.at(v0).outgoing = hf_v0_v1;
+            brep.vertices.at(v1).outgoing = hr_v1_v2;
+            brep.vertices.at(v2).outgoing = hk_v2_v3;
+            brep.vertices.at(v3).outgoing = hl_v3_v0;
+            brep.vertices.at(apex).outgoing = hf_a_v0;
 
             // ── Geometry: straight-line curves + plane surfaces ────
             brep.attach_geometry()?;

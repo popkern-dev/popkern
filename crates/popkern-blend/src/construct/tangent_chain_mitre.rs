@@ -272,7 +272,7 @@ pub(super) fn mitre_vertices(
     } else {
         split.edge_b
     };
-    let m1 = brep.vertices.insert(popkern_core::topology::Vertex {
+    let m1 = brep.add_vertex(popkern_core::topology::Vertex {
         position: mitre.on_shared,
         outgoing: HalfEdgeHandle::default(),
         name: None,
@@ -314,18 +314,18 @@ pub(super) fn cut_mitre_corner(
             ));
         }
         let (pr, nx) = (brep.half_edges[removed].prev, brep.half_edges[removed].next);
-        brep.half_edges[pr].next = nx;
-        brep.half_edges[nx].prev = pr;
+        brep.set_fin_next(pr, nx);
+        brep.set_fin_prev(nx, pr);
         let lp = brep.half_edges[removed].loop_;
         if brep.loops[lp].half_edge == removed {
-            brep.loops[lp].half_edge = nx;
+            brep.set_loop_start(lp, nx);
         }
         brep.remove_half_edge_reanchored(removed);
     }
-    brep.edges.remove(corner);
+    brep.take_edge(corner);
     if brep.half_edges.values().any(|he| he.origin == v) {
         return Err(decline("mitre: the corner vertex keeps edges".into(), at));
     }
-    brep.vertices.remove(v);
+    brep.take_vertex(v);
     Ok(())
 }

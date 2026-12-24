@@ -727,7 +727,7 @@ fn build_polyhedron(
     let vhs: Vec<VertexHandle> = points
         .iter()
         .map(|p| {
-            brep.vertices.insert(Vertex {
+            brep.add_vertex(Vertex {
                 position: *p,
                 outgoing: Default::default(),
                 name: None,
@@ -768,7 +768,7 @@ fn build_polyhedron(
     // Faces, loops, half-edges.
     let mut he_of: HashMap<(usize, usize), HalfEdgeHandle> = HashMap::default();
     for face in faces {
-        let fh = brep.faces.insert(Face {
+        let fh = brep.add_face(Face {
             outer_loop: Default::default(),
             inner_loops: Vec::new(),
             back: shell_h.back,
@@ -782,7 +782,7 @@ fn build_polyhedron(
                           brep: &mut BRep,
                           he_of: &mut HashMap<(usize, usize), HalfEdgeHandle>|
          -> LoopHandle {
-            let lh = brep.loops.insert(Loop {
+            let lh = brep.add_loop(Loop {
                 half_edge: Default::default(),
                 face: fh,
                 vertex: None,
@@ -792,7 +792,7 @@ fn build_polyhedron(
                 .map(|i| {
                     let (a, b) = (cycle[i], cycle[(i + 1) % n]);
                     let eh = edge_of[&(a.min(b), a.max(b))];
-                    let he = brep.half_edges.insert(HalfEdge {
+                    let he = brep.add_fin(HalfEdge {
                         origin: vhs[a],
                         ring: popkern_core::topology::RadialLinks::alone(),
                         next: Default::default(),
@@ -805,23 +805,23 @@ fn build_polyhedron(
                         he_of.insert((a, b), he).is_none(),
                         "directed edge ({a},{b}) used twice — input not manifold"
                     );
-                    brep.edges[eh].half_edge = he;
-                    brep.vertices[vhs[a]].outgoing = he;
+                    brep.set_edge_fin(eh, he);
+                    brep.set_vertex_outgoing(vhs[a], he);
                     he
                 })
                 .collect();
             for i in 0..n {
-                brep.half_edges[hes[i]].next = hes[(i + 1) % n];
-                brep.half_edges[hes[i]].prev = hes[(i + n - 1) % n];
+                brep.set_fin_next(hes[i], hes[(i + 1) % n]);
+                brep.set_fin_prev(hes[i], hes[(i + n - 1) % n]);
             }
-            brep.loops[lh].half_edge = hes[0];
+            brep.set_loop_start(lh, hes[0]);
             lh
         };
         let outer_lh = wire_cycle(&face.outer, &mut brep, &mut he_of);
-        brep.faces[fh].outer_loop = outer_lh;
+        brep.set_face_outer_loop(fh, outer_lh);
         for inner in &face.inners {
             let lh = wire_cycle(inner, &mut brep, &mut he_of);
-            brep.faces[fh].inner_loops.push(lh);
+            brep.add_face_inner_loop(fh, lh);
         }
     }
     brep.set_sides_anchor(shell_h, brep.faces.keys().next().unwrap_or_default());
@@ -834,7 +834,7 @@ fn build_polyhedron(
                 "polyhedron not closed: edge ({a},{b}) has no opposite face use"
             ))
         })?;
-        brep.half_edges[he].set_mate(twin);
+        brep.set_fin_mate(he, twin);
     }
 
     // Geometry: line curves; right-handed plane charts.

@@ -98,8 +98,8 @@ impl BRep {
                         "residual retire found inconsistent surviving twin pairing".into(),
                     ));
                 }
-                self.half_edges[twin].clear_mate();
-                self.edges[edge].half_edge = twin;
+                self.half_edges.at(twin).clear_mate();
+                self.edges.at(edge).half_edge = twin;
                 exposed_edges.insert(edge);
             } else {
                 removed_edges.insert(edge);
@@ -208,7 +208,7 @@ impl BRep {
                 })
                 .map(|(candidate, _)| candidate)
                 .unwrap_or_default();
-            self.vertices[origin].outgoing = replacement;
+            self.vertices.at(origin).outgoing = replacement;
         }
     }
 

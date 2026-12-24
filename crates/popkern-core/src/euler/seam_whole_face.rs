@@ -128,7 +128,7 @@ impl BRep {
             face,
             vertex: None,
         });
-        self.faces[face].outer_loop = loop_;
+        self.faces.at(face).outer_loop = loop_;
         let edges: Vec<EdgeHandle> = seams
             .iter()
             .map(|_| {
@@ -159,19 +159,19 @@ impl BRep {
             .collect();
         let n = fins.len();
         for (i, (&fin, &(k, along, from, to))) in fins.iter().zip(uses).enumerate() {
-            self.half_edges[fin].next = fins[(i + 1) % n];
-            self.half_edges[fin].prev = fins[(i + n - 1) % n];
+            self.half_edges.at(fin).next = fins[(i + 1) % n];
+            self.half_edges.at(fin).prev = fins[(i + n - 1) % n];
             if let Some(j) = (0..n).find(|&j| j != i && uses[j].0 == k) {
-                self.half_edges[fin].set_mate(fins[j]);
+                self.half_edges.at(fin).set_mate(fins[j]);
             }
             if along {
-                self.edges[edges[k]].half_edge = fin;
+                self.edges.at(edges[k]).half_edge = fin;
             }
             let origin = self.half_edges[fin].origin;
-            self.vertices[origin].outgoing = fin;
+            self.vertices.at(origin).outgoing = fin;
             self.set_fin_pcurve(fin, Some(Pcurve::linear(from, to, 0.0, 1.0)));
         }
-        self.loops[loop_].half_edge = fins[0];
+        self.loops.at(loop_).half_edge = fins[0];
         for (&edge, seam) in edges.iter().zip(seams) {
             self.set_edge_curve(edge, Some(seam.curve));
         }

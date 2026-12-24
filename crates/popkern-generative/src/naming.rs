@@ -89,7 +89,7 @@ pub fn name_design(
         };
         let criteria = capture_face(body, f).map(GeometricCriteria::Face);
         let id = body.name_pool.intern(entity.clone(), criteria);
-        body.faces[f].name = Some(id);
+        body.set_face_name(f, Some(id));
         match old.and_then(|o| space.name_pool.get(o).cloned()) {
             Some(old_name) => tracking.record_modified(old_name, entity),
             None => tracking.record_generated(entity),
@@ -99,14 +99,16 @@ pub fn name_design(
     for (i, e) in edges.into_iter().enumerate() {
         let entity = name(RoleCategory::Lateral, i as u32, Vec::new());
         let criteria = capture_edge(body, e).map(GeometricCriteria::Edge);
-        body.edges[e].name = Some(body.name_pool.intern(entity.clone(), criteria));
+        let id = body.name_pool.intern(entity.clone(), criteria);
+        body.set_edge_name(e, Some(id));
         tracking.record_generated(entity);
     }
     let vertices: Vec<_> = body.vertices.keys().collect();
     for (i, v) in vertices.into_iter().enumerate() {
         let entity = name(RoleCategory::Junction, i as u32, Vec::new());
         let criteria = capture_vertex(body, v).map(GeometricCriteria::Vertex);
-        body.vertices[v].name = Some(body.name_pool.intern(entity.clone(), criteria));
+        let id = body.name_pool.intern(entity.clone(), criteria);
+        body.set_vertex_name(v, Some(id));
         tracking.record_generated(entity);
     }
 }

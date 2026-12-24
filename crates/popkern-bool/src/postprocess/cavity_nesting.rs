@@ -97,8 +97,8 @@ pub(crate) fn nest_inverted_solid_shells(brep: &mut BRep) -> Result<usize, BoolE
         }
     }
     for &(shell, from, to) in &moves {
-        brep.shells[shell].region = to;
-        brep.regions.remove(from);
+        brep.set_shell_region(shell, to);
+        brep.take_region(from);
     }
     Ok(moves.len())
 }

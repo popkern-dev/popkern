@@ -113,13 +113,13 @@ impl BRepBuilder {
             pcurve: None,
         });
 
-        self.brep.half_edges[he1].set_mate(he2);
-        self.brep.edges[edge_handle].half_edge = he1;
+        self.brep.half_edges.at(he1).set_mate(he2);
+        self.brep.edges.at(edge_handle).half_edge = he1;
         if self.brep.vertices[v1].outgoing == HalfEdgeHandle::default() {
-            self.brep.vertices[v1].outgoing = he1;
+            self.brep.vertices.at(v1).outgoing = he1;
         }
         if self.brep.vertices[v2].outgoing == HalfEdgeHandle::default() {
-            self.brep.vertices[v2].outgoing = he2;
+            self.brep.vertices.at(v2).outgoing = he2;
         }
 
         (edge_handle, he1, he2)
@@ -174,13 +174,13 @@ impl BRepBuilder {
             let curr = half_edges[i];
             let next = half_edges[(i + 1) % n];
             let prev = half_edges[(i + n - 1) % n];
-            self.brep.half_edges[curr].next = next;
-            self.brep.half_edges[curr].prev = prev;
-            self.brep.half_edges[curr].loop_ = lh;
+            self.brep.half_edges.at(curr).next = next;
+            self.brep.half_edges.at(curr).prev = prev;
+            self.brep.half_edges.at(curr).loop_ = lh;
         }
 
         if self.brep.faces[face].outer_loop == LoopHandle::default() {
-            self.brep.faces[face].outer_loop = lh;
+            self.brep.faces.at(face).outer_loop = lh;
         }
 
         Ok(lh)
@@ -212,12 +212,12 @@ impl BRepBuilder {
             let curr = half_edges[i];
             let next = half_edges[(i + 1) % n];
             let prev = half_edges[(i + n - 1) % n];
-            self.brep.half_edges[curr].next = next;
-            self.brep.half_edges[curr].prev = prev;
-            self.brep.half_edges[curr].loop_ = lh;
+            self.brep.half_edges.at(curr).next = next;
+            self.brep.half_edges.at(curr).prev = prev;
+            self.brep.half_edges.at(curr).loop_ = lh;
         }
 
-        self.brep.faces[face].inner_loops.push(lh);
+        self.brep.faces.at(face).inner_loops.push(lh);
         Ok(lh)
     }
 }

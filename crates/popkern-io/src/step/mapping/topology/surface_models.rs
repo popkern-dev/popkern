@@ -48,7 +48,7 @@ pub(super) fn map_surface_models(
                         .is_some_and(|e| e.type_name == "CLOSED_SHELL")
                     {
                         for region in brep.solid_regions() {
-                            brep.regions[region].kind = RegionKind::Void;
+                            brep.set_region_kind(region, RegionKind::Void);
                         }
                     }
                     results.push((item_id, brep))

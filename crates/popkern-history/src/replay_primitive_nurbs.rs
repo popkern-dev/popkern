@@ -252,11 +252,11 @@ fn adopt_mirror_loops(brep: &mut BRep) {
         };
         let edge = brep.half_edges[twin].edge;
         brep.remove_half_edge_reanchored(twin);
-        if let Some(h) = brep.half_edges.get_mut(survivor) {
-            h.clear_mate();
+        if brep.half_edges.contains_key(survivor) {
+            brep.clear_fin_mate(survivor);
         }
-        if let Some(e) = brep.edges.get_mut(edge) {
-            e.half_edge = survivor;
+        if brep.edges.contains_key(edge) {
+            brep.set_edge_fin(edge, survivor);
         }
     }
 }

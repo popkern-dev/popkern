@@ -330,7 +330,7 @@ impl RepeatedApexPartitionPlan {
                 )?;
                 let residual_face =
                     insert_face_with_outer_loop(brep, self.cap_face, &residual_loop)?;
-                brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
+                brep.set_face_role(residual_face, TopologyRole::ConstructionResidual);
                 brep.set_face_surface(residual_face, None);
                 if crate::direct_apex_trace::enabled() {
                     eprintln!(
@@ -371,7 +371,7 @@ impl RepeatedApexPartitionPlan {
                         ),
                     })?;
                 let (seam_edge, seam_a, seam_b) = insert_unwired_edge_pair(brep, apex, apex);
-                brep.edges[seam_edge].role = TopologyRole::ConstructionResidual;
+                brep.set_edge_role(seam_edge, TopologyRole::ConstructionResidual);
                 let mut live_loop_half_edges = base_span.half_edges.clone();
                 live_loop_half_edges.push(seam_a);
                 live_loop_half_edges.push(seam_b);
@@ -390,7 +390,7 @@ impl RepeatedApexPartitionPlan {
             };
             let base_face =
                 insert_face_with_outer_loop(brep, self.cap_face, &base_loop_half_edges)?;
-            brep.faces[base_face].role = TopologyRole::ConstructionResidual;
+            brep.set_face_role(base_face, TopologyRole::ConstructionResidual);
             brep.set_face_surface(base_face, None);
             if base_span
                 .half_edges

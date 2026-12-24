@@ -265,11 +265,11 @@ fn swap_loop_positions(
         }
     }
     let apply = |brep: &mut BRep, handle: HalfEdgeHandle, prev, next, loop_| {
-        brep.half_edges[handle].prev = prev;
-        brep.half_edges[handle].next = next;
-        brep.half_edges[handle].loop_ = loop_;
-        brep.half_edges[prev].next = handle;
-        brep.half_edges[next].prev = handle;
+        brep.set_fin_prev(handle, prev);
+        brep.set_fin_next(handle, next);
+        brep.set_fin_loop(handle, loop_);
+        brep.set_fin_next(prev, handle);
+        brep.set_fin_prev(next, handle);
     };
     apply(
         brep,
@@ -286,10 +286,10 @@ fn swap_loop_positions(
         first_data.loop_,
     );
     if brep.loops[second_data.loop_].half_edge == second {
-        brep.loops[second_data.loop_].half_edge = first;
+        brep.set_loop_start(second_data.loop_, first);
     }
     if brep.loops[first_data.loop_].half_edge == first {
-        brep.loops[first_data.loop_].half_edge = second;
+        brep.set_loop_start(first_data.loop_, second);
     }
     Ok(())
 }

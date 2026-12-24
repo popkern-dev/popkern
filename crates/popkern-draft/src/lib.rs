@@ -231,7 +231,7 @@ fn assign_draft_names(brep: &mut BRep, ctx: &mut TrackingContext, specs: &[Draft
         };
         let criteria = capture_face(brep, spec.face).map(GeometricCriteria::Face);
         let name_id = brep.name_pool.intern(new_name.clone(), criteria);
-        brep.faces[spec.face].name = Some(name_id);
+        brep.set_face_name(spec.face, Some(name_id));
 
         // Record as modified (old→new) when the face had a prior name,
         // otherwise record as generated.

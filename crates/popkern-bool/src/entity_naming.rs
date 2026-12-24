@@ -132,7 +132,7 @@ pub(crate) fn assign_boolean_names(
                     .a_face(ancestor_id)
                     .is_some_and(|af| carry.face_is_carried(brep, *fh, a, af))
             {
-                brep.faces[*fh].name = Some(ancestor_id);
+                brep.set_face_name(*fh, Some(ancestor_id));
                 continue;
             }
             // Modified: this face descended from an input face.
@@ -146,7 +146,7 @@ pub(crate) fn assign_boolean_names(
             };
             let criteria = Some(GeometricCriteria::Face(fc));
             let new_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(new_id);
+            brep.set_face_name(*fh, Some(new_id));
             ctx.record_modified(input_name.clone(), new_name);
             mod_idx += 1;
         } else {
@@ -161,7 +161,7 @@ pub(crate) fn assign_boolean_names(
             };
             let criteria = Some(GeometricCriteria::Face(fc));
             let new_id = brep.name_pool.intern(new_name.clone(), criteria);
-            brep.faces[*fh].name = Some(new_id);
+            brep.set_face_name(*fh, Some(new_id));
             ctx.record_generated(new_name);
             gen_idx += 1;
         }

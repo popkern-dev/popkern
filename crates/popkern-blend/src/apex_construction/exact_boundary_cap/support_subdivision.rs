@@ -58,7 +58,7 @@ pub(super) fn materialize_support_subdivision(
     let rollback = brep.clone();
     let result = (|| {
         preserve_previous_cap_neighbor_side(brep, previous_cap_twin, cap_start, cap_end)?;
-        let support_half_edge = brep.half_edges.insert(HalfEdge {
+        let support_half_edge = brep.add_fin(HalfEdge {
             origin: cap_end,
             ring: RadialLinks::pair(cap_half_edge),
             next: HalfEdgeHandle::default(),
@@ -67,8 +67,8 @@ pub(super) fn materialize_support_subdivision(
             loop_: LoopHandle::default(),
             pcurve: None,
         });
-        brep.half_edges[cap_half_edge].set_mate(support_half_edge);
-        brep.edges[cap_edge].half_edge = cap_half_edge;
+        brep.set_fin_mate(cap_half_edge, support_half_edge);
+        brep.set_edge_fin(cap_edge, cap_half_edge);
 
         let closing = author_support_patch_closing_side(brep, cap_start, cap_end)?;
         let support_face =
@@ -118,9 +118,9 @@ fn preserve_previous_cap_neighbor_side(
         canonical: Default::default(),
         role: old_role,
     });
-    brep.half_edges[previous_cap_twin].edge = preserved_edge;
+    brep.set_fin_edge(previous_cap_twin, preserved_edge);
 
-    let balancing_half_edge = brep.half_edges.insert(HalfEdge {
+    let balancing_half_edge = brep.add_fin(HalfEdge {
         origin: cap_start,
         ring: RadialLinks::pair(previous_cap_twin),
         next: HalfEdgeHandle::default(),
@@ -129,11 +129,11 @@ fn preserve_previous_cap_neighbor_side(
         loop_: LoopHandle::default(),
         pcurve: None,
     });
-    brep.half_edges[previous_cap_twin].set_mate(balancing_half_edge);
+    brep.set_fin_mate(previous_cap_twin, balancing_half_edge);
     let closing = author_support_patch_closing_side(brep, cap_end, cap_start)?;
     let residual_face =
         insert_face_with_outer_loop(brep, old_face, &[balancing_half_edge, closing]).ok()?;
-    brep.faces[residual_face].role = TopologyRole::ConstructionResidual;
+    brep.set_face_role(residual_face, TopologyRole::ConstructionResidual);
     Some(())
 }
 

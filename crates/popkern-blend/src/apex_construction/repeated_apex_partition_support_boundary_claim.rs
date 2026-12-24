@@ -61,7 +61,7 @@ pub(super) fn claim_existing_support_boundary_for_cylinder_trim(
         if brep.edges[edge].curve.is_none() {
             brep.set_edge_curve(edge, Some(curve));
         }
-        let half_edge = brep.half_edges.insert(HalfEdge {
+        let half_edge = brep.add_fin(HalfEdge {
             origin: start,
             ring: RadialLinks::pair(support_half_edge),
             next: HalfEdgeHandle::default(),
@@ -70,7 +70,7 @@ pub(super) fn claim_existing_support_boundary_for_cylinder_trim(
             loop_: LoopHandle::default(),
             pcurve: None,
         });
-        brep.half_edges[support_half_edge].set_mate(half_edge);
+        brep.set_fin_mate(support_half_edge, half_edge);
         if support_split_half_edge_end_vertex(brep, half_edge) != Some(end) {
             return Err(ApexBuildError::PlanMismatch {
                 reason: format!(

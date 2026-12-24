@@ -62,14 +62,14 @@ pub(super) fn attach_vertex_loops(
             continue;
         }
         let vertex = p.vertex.unwrap_or_else(|| {
-            brep.vertices.insert(Vertex {
+            brep.add_vertex(Vertex {
                 position: point,
                 outgoing: Default::default(),
                 name: None,
                 tolerance: None,
             })
         });
-        brep.loops.insert(Loop {
+        brep.add_loop(Loop {
             half_edge: Default::default(),
             face: p.face,
             vertex: Some(vertex),

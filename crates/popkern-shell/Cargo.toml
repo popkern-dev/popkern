@@ -24,6 +24,7 @@ rayon = { workspace = true, optional = true }
 thiserror.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 # PK-276 identity-pin fingerprints.
 serde_json.workspace = true
 # The determinism pins build their own rayon pools (PK-329).

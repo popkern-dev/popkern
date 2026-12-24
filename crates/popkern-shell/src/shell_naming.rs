@@ -161,7 +161,7 @@ pub(crate) fn assign_shell_names(
         let new_id = result
             .name_pool
             .intern(new_name.clone(), Some(GeometricCriteria::Face(fc)));
-        result.faces[fh].name = Some(new_id);
+        result.set_face_name(fh, Some(new_id));
         match modified_from {
             Some(old) => ctx.record_modified(old, new_name),
             None => ctx.record_generated(new_name),

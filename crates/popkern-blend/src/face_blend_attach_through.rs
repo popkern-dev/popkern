@@ -224,7 +224,7 @@ pub(crate) fn extend_through_end(
         work.dissolve_same_loop_bridge(he)
             .map_err(|e| decline("cap extension", format!("profile spur dissolve: {e}")))?;
         if work.half_edges.iter().all(|(_, d)| d.origin != tip_vertex) {
-            work.vertices.remove(tip_vertex);
+            work.take_vertex(tip_vertex);
         }
     }
     // Refresh the end face's pcurves (its boundary gained the arc).

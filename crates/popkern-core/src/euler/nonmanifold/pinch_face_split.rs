@@ -170,7 +170,8 @@ impl BRep {
             tolerance: f.tolerance,
             role: f.role,
         });
-        work.loops[parted].face = piece;
+        work.split_from(piece, face);
+        work.loops.at(parted).face = piece;
         work.rehome_inner_loops_after_split(face, piece);
         if work.faces.len() != faces_before + 1 || work.loops.len() != loops_before + 1 {
             return Err(decline("the split did not move the counts by F + 1, L + 1"));

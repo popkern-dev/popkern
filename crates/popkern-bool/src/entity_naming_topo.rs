@@ -102,7 +102,7 @@ pub(crate) fn assign_topological_names(
             continue;
         };
         if let Some(id) = carried_face(result, f, fc.centroid, fc.normal, ops, band) {
-            result.faces[f].name = Some(id);
+            result.set_face_name(f, Some(id));
             piece_of.insert(f, vec![id]);
             continue;
         }
@@ -140,7 +140,7 @@ pub(crate) fn assign_topological_names(
     for (f, name, lineage) in ranked(pending, ctx) {
         let criteria = capture_face(result, f).map(GeometricCriteria::Face);
         let id = result.name_pool.intern(name, criteria);
-        result.faces[f].name = Some(id);
+        result.set_face_name(f, Some(id));
         result.name_pool.add_lineage(id, lineage);
     }
 
@@ -154,7 +154,7 @@ pub(crate) fn assign_topological_names(
             continue;
         };
         if let Some(id) = carried_edge(result, e, mid, tangent, ops, &edge_index, band) {
-            result.edges[e].name = Some(id);
+            result.set_edge_name(e, Some(id));
             continue;
         }
         let from = sources.of(result, e);
@@ -198,7 +198,7 @@ pub(crate) fn assign_topological_names(
     for (e, name, lineage) in ranked(pending, ctx) {
         let criteria = capture_edge(result, e).map(GeometricCriteria::Edge);
         let id = result.name_pool.intern(name, criteria);
-        result.edges[e].name = Some(id);
+        result.set_edge_name(e, Some(id));
         result.name_pool.add_lineage(id, lineage);
     }
 
@@ -235,7 +235,7 @@ pub(crate) fn assign_topological_names(
                 && c.a_vertex(id)
                     .is_some_and(|av| c.vertex_is_carried(result, v, ops.a, av))
             {
-                result.vertices[v].name = Some(id);
+                result.set_vertex_name(v, Some(id));
                 continue;
             }
             ancestors.push(id);
@@ -268,7 +268,7 @@ pub(crate) fn assign_topological_names(
     for (v, name, _) in ranked(pending, ctx) {
         let criteria = capture_vertex(result, v).map(GeometricCriteria::Vertex);
         let id = result.name_pool.intern(name, criteria);
-        result.vertices[v].name = Some(id);
+        result.set_vertex_name(v, Some(id));
     }
 }
 

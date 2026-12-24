@@ -12,6 +12,7 @@ popkern-core = { path = "../popkern-core" }
 thiserror.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-blend = { path = "../popkern-blend" }
 popkern-mesh = { path = "../popkern-mesh" }
 # Test-only (PK-880): hollow bodies for the BREP_WITH_VOIDS round trip;

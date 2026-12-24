@@ -304,19 +304,19 @@ fn dissolve_one(brep: &mut BRep, eh: EdgeHandle) -> bool {
     let (live_after_h, live_after_t) =
         (if tn == h { hn } else { tn }, if hn == t { tn } else { hn });
     if hp != t {
-        brep.half_edges[hp].next = live_after_h;
-        brep.half_edges[live_after_h].prev = hp;
+        brep.set_fin_next(hp, live_after_h);
+        brep.set_fin_prev(live_after_h, hp);
     }
     if tp != h {
-        brep.half_edges[tp].next = live_after_t;
-        brep.half_edges[live_after_t].prev = tp;
+        brep.set_fin_next(tp, live_after_t);
+        brep.set_fin_prev(live_after_t, tp);
     }
     if brep.loops[loop_h].half_edge == h || brep.loops[loop_h].half_edge == t {
-        brep.loops[loop_h].half_edge = live_after_t;
+        brep.set_loop_start(loop_h, live_after_t);
     }
     brep.remove_half_edge_reanchored(h);
     brep.remove_half_edge_reanchored(t);
-    brep.edges.remove(eh);
+    brep.take_edge(eh);
     // Vertex outgoing repair: any surviving half-edge that actually
     // ORIGINATES at the vertex (a positional guess from the splice
     // neighbourhood picks the wrong vertex in the consecutive case).
@@ -331,8 +331,10 @@ fn dissolve_one(brep: &mut BRep, eh: EdgeHandle) -> bool {
                 .iter()
                 .find(|(_, cand)| cand.origin == v)
                 .map(|(hh, _)| hh);
-            if let (Some(r), Some(vd)) = (replacement, brep.vertices.get_mut(v)) {
-                vd.outgoing = r;
+            if let Some(r) = replacement
+                && brep.vertices.contains_key(v)
+            {
+                brep.set_vertex_outgoing(v, r);
             }
         }
     }

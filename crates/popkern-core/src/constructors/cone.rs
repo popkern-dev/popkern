@@ -166,8 +166,8 @@ impl BRep {
                 role: Default::default(),
             });
 
-            brep.loops[loop_lateral].face = f_lateral;
-            brep.loops[loop_cap].face = f_cap;
+            brep.loops.at(loop_lateral).face = f_lateral;
+            brep.loops.at(loop_cap).face = f_cap;
             brep.set_sides_anchor(shell_h, f_lateral);
 
             // -- Edges --
@@ -231,26 +231,26 @@ impl BRep {
             });
 
             // -- Wire twins --
-            brep.half_edges[he_base_arc].set_mate(he_base_cap);
-            brep.half_edges[he_base_cap].set_mate(he_base_arc);
-            brep.half_edges[he_seam_up].set_mate(he_seam_down);
-            brep.half_edges[he_seam_down].set_mate(he_seam_up);
+            brep.half_edges.at(he_base_arc).set_mate(he_base_cap);
+            brep.half_edges.at(he_base_cap).set_mate(he_base_arc);
+            brep.half_edges.at(he_seam_up).set_mate(he_seam_down);
+            brep.half_edges.at(he_seam_down).set_mate(he_seam_up);
 
             // -- Wire lateral loop: next/prev --
-            brep.half_edges[he_base_arc].next = he_seam_up;
-            brep.half_edges[he_base_arc].prev = he_seam_down;
-            brep.half_edges[he_seam_up].next = he_seam_down;
-            brep.half_edges[he_seam_up].prev = he_base_arc;
-            brep.half_edges[he_seam_down].next = he_base_arc;
-            brep.half_edges[he_seam_down].prev = he_seam_up;
+            brep.half_edges.at(he_base_arc).next = he_seam_up;
+            brep.half_edges.at(he_base_arc).prev = he_seam_down;
+            brep.half_edges.at(he_seam_up).next = he_seam_down;
+            brep.half_edges.at(he_seam_up).prev = he_base_arc;
+            brep.half_edges.at(he_seam_down).next = he_base_arc;
+            brep.half_edges.at(he_seam_down).prev = he_seam_up;
 
             // -- Wire cap self-loop --
-            brep.half_edges[he_base_cap].next = he_base_cap;
-            brep.half_edges[he_base_cap].prev = he_base_cap;
+            brep.half_edges.at(he_base_cap).next = he_base_cap;
+            brep.half_edges.at(he_base_cap).prev = he_base_cap;
 
             // -- Wire loop -> half_edge --
-            brep.loops[loop_lateral].half_edge = he_base_arc;
-            brep.loops[loop_cap].half_edge = he_base_cap;
+            brep.loops.at(loop_lateral).half_edge = he_base_arc;
+            brep.loops.at(loop_cap).half_edge = he_base_cap;
 
             // -- Wire edge -> half_edge --
             // CONTRACT (closed edges, see recompute_face_pcurves): the
@@ -264,12 +264,12 @@ impl BRep {
             // winding audit and the cap's chart (u × v = +z against its -z
             // normal) hid the reversal, so every shell, offset and boolean
             // of a cone inherited an inverted base rim (PK-881).
-            brep.edges[e_base_circle].half_edge = he_base_arc;
-            brep.edges[e_seam].half_edge = he_seam_up;
+            brep.edges.at(e_base_circle).half_edge = he_base_arc;
+            brep.edges.at(e_seam).half_edge = he_seam_up;
 
             // -- Wire vertex -> outgoing --
-            brep.vertices[v_base].outgoing = he_base_arc;
-            brep.vertices[v_apex].outgoing = he_seam_down;
+            brep.vertices.at(v_base).outgoing = he_base_arc;
+            brep.vertices.at(v_apex).outgoing = he_seam_down;
 
             // =====================================================================
             // Geometry

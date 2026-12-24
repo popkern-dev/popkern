@@ -812,6 +812,25 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   chains, bindings from raw mutable access); in debug builds a mark keeps
   the values and `changes_since` panics on a value changed without a
   stamp (`Mechanism::EditJournalShadow`). Reads stay plain field reads.
+- **Where entities came from (PK-1426, PK-1441)** — a body's tables
+  (`topology/entity_table.rs`, `EntityTable`) lend out nothing for writing:
+  outside core a body is changed through its own functions
+  (`entity_writes.rs`, the journal's setters, the Euler operators). A
+  direct write compiles only in tests (the `negative-controls` feature),
+  so `cargo check --workspace`, without test targets, is the check that
+  holds it (a step of `--full`; `structural_entity_tables`). Each body
+  has an identity, and each face, edge and vertex an `Origin`
+  (`topology/entity_history.rs`): `Piece` of these entities of the
+  operands, `From` these (new, because of them), `Between` its
+  neighbours (an edge or vertex by default), `New`, or `Unstated` (a new
+  face until someone says). An operation in place starts with
+  `begin_history`; it says `split_from`, `merge_into`, `made_from`,
+  `taken_from` (copied from an operand) or `set_origin`, the last
+  statement standing; one made of steps joins them with
+  `follow_history(&step)`. A surviving handle proves nothing: a joined
+  face is a piece of both, and a face given a different surface is
+  unstated again. `history_of(&operands)` is the one reading, and lists
+  what is unstated.
 - **Mini hardening (PK-1397..1402)** — a march ends at a tangent crossing
   without its step past it (`marching_crossing.rs` `drop_overshoot`) and
   without a step back within it (`marching_helpers::without_back_steps`:

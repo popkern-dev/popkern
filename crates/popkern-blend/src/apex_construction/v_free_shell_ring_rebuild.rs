@@ -273,7 +273,7 @@ fn execute_face_ring(
                     .half_edges
                     .get(dead_data.next)
                     .map(|next| next.origin)?;
-                let new_side = brep.half_edges.insert(HalfEdge {
+                let new_side = brep.add_fin(HalfEdge {
                     origin: dead_end,
                     ring: RadialLinks::pair(*dead),
                     next: Default::default(),
@@ -282,7 +282,7 @@ fn execute_face_ring(
                     loop_: loop_handle,
                     pcurve: None,
                 });
-                brep.half_edges[*dead].set_mate(new_side);
+                brep.set_fin_mate(*dead, new_side);
                 if dead_end != open_end {
                     seam_vertices.push(dead_end);
                     seam_vertices.push(open_end);
@@ -310,12 +310,12 @@ fn execute_face_ring(
     for k in 0..n {
         let side = chain[k];
         let next = chain[(k + 1) % n];
-        brep.half_edges[side].next = next;
-        brep.half_edges[next].prev = side;
-        brep.half_edges[side].loop_ = loop_handle;
+        brep.set_fin_next(side, next);
+        brep.set_fin_prev(next, side);
+        brep.set_fin_loop(side, loop_handle);
         brep.set_fin_pcurve(side, None);
     }
-    brep.loops[loop_handle].half_edge = chain[0];
+    brep.set_loop_start(loop_handle, chain[0]);
     Some(seam_vertices)
 }
 

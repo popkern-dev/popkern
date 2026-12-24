@@ -116,7 +116,9 @@ impl BRep {
             loop_: second_loop,
             pcurve: None,
         });
-        self.half_edges[start_bridge_half_edge].set_mate(start_bridge_half_edge_twin);
+        self.half_edges
+            .at(start_bridge_half_edge)
+            .set_mate(start_bridge_half_edge_twin);
 
         let end_bridge_half_edge = self.half_edges.insert(HalfEdge {
             origin: first_end_vertex,
@@ -136,10 +138,12 @@ impl BRep {
             loop_: first_loop,
             pcurve: None,
         });
-        self.half_edges[end_bridge_half_edge].set_mate(end_bridge_half_edge_twin);
+        self.half_edges
+            .at(end_bridge_half_edge)
+            .set_mate(end_bridge_half_edge_twin);
 
-        self.edges[start_bridge_edge].half_edge = start_bridge_half_edge;
-        self.edges[end_bridge_edge].half_edge = end_bridge_half_edge;
+        self.edges.at(start_bridge_edge).half_edge = start_bridge_half_edge;
+        self.edges.at(end_bridge_edge).half_edge = end_bridge_half_edge;
 
         let first_bridge_loop = self.insert_bridge_face_loop(plan.first_face)?;
         let second_bridge_loop = self.insert_bridge_face_loop(plan.second_face)?;
@@ -168,8 +172,8 @@ impl BRep {
             end_bridge_half_edge,
         )?;
 
-        self.loops[first_loop].half_edge = plan.first_forward_interval[0];
-        self.loops[second_loop].half_edge = plan.second_forward_interval[0];
+        self.loops.at(first_loop).half_edge = plan.first_forward_interval[0];
+        self.loops.at(second_loop).half_edge = plan.second_forward_interval[0];
 
         Ok(TwoLoopBridgeResult {
             start_bridge_edge,
@@ -221,7 +225,8 @@ impl BRep {
             face: bridge_face,
             vertex: None,
         });
-        self.faces[bridge_face].outer_loop = bridge_loop;
+        self.made_from(bridge_face, [source_face.into()]);
+        self.faces.at(bridge_face).outer_loop = bridge_loop;
         Ok(bridge_loop)
     }
 
@@ -266,7 +271,7 @@ impl BRep {
             loop_: Default::default(),
             pcurve: None,
         });
-        self.half_edges[half_edge].set_mate(twin);
+        self.half_edges.at(half_edge).set_mate(twin);
         Ok(twin)
     }
 
@@ -287,30 +292,30 @@ impl BRep {
 
         self.wire_bridge_path(first_path);
         self.wire_bridge_path(second_path);
-        self.half_edges[first_path_end].next = first_bridge;
-        self.half_edges[first_bridge].prev = first_path_end;
-        self.half_edges[first_bridge].next = second_path_start;
-        self.half_edges[second_path_start].prev = first_bridge;
-        self.half_edges[second_path_end].next = second_bridge;
-        self.half_edges[second_bridge].prev = second_path_end;
-        self.half_edges[second_bridge].next = first_path_start;
-        self.half_edges[first_path_start].prev = second_bridge;
+        self.half_edges.at(first_path_end).next = first_bridge;
+        self.half_edges.at(first_bridge).prev = first_path_end;
+        self.half_edges.at(first_bridge).next = second_path_start;
+        self.half_edges.at(second_path_start).prev = first_bridge;
+        self.half_edges.at(second_path_end).next = second_bridge;
+        self.half_edges.at(second_bridge).prev = second_path_end;
+        self.half_edges.at(second_bridge).next = first_path_start;
+        self.half_edges.at(first_path_start).prev = second_bridge;
 
         for half_edge in first_path
             .iter()
             .chain(second_path.iter())
             .chain([first_bridge, second_bridge].iter())
         {
-            self.half_edges[*half_edge].loop_ = loop_handle;
+            self.half_edges.at(*half_edge).loop_ = loop_handle;
         }
-        self.loops[loop_handle].half_edge = first_path_start;
+        self.loops.at(loop_handle).half_edge = first_path_start;
         Ok(())
     }
 
     fn wire_bridge_path(&mut self, path: &[HalfEdgeHandle]) {
         for pair in path.windows(2) {
-            self.half_edges[pair[0]].next = pair[1];
-            self.half_edges[pair[1]].prev = pair[0];
+            self.half_edges.at(pair[0]).next = pair[1];
+            self.half_edges.at(pair[1]).prev = pair[0];
         }
     }
 

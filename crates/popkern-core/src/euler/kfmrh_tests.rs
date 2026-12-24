@@ -140,7 +140,13 @@ fn mfkrh_separates_shells() {
     brep.kfmrh(mvfs2.face, mvfs1.face).unwrap();
 
     let inner_loop = brep.faces[mvfs1.face].inner_loops[0];
+    let given = brep.clone();
+    brep.begin_history();
     let result = brep.mfkrh(inner_loop).unwrap();
+    assert_eq!(
+        brep.origin(result.face.into()),
+        crate::topology::entity_history::Origin::Piece(vec![given.source(mvfs1.face)])
+    );
 
     assert!(brep.faces.contains_key(result.face));
     assert!(brep.shells.contains_key(result.shell));

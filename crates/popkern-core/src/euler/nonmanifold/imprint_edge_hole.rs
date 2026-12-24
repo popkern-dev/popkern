@@ -41,16 +41,18 @@ impl BRep {
         }) else {
             return Err("the closed hole's other half is not a hole of the face");
         };
-        self.faces[new].outer_loop = hole;
-        self.loops[hole].face = new;
-        if let Some(slot) = self.faces[face]
+        self.faces.at(new).outer_loop = hole;
+        self.loops.at(hole).face = new;
+        if let Some(slot) = self
+            .faces
+            .at(face)
             .inner_loops
             .iter_mut()
             .find(|l| **l == hole)
         {
             *slot = new_loop;
         }
-        self.loops[new_loop].face = face;
+        self.loops.at(new_loop).face = face;
         Ok(())
     }
 

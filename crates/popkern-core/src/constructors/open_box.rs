@@ -141,9 +141,9 @@ impl BRep {
             {
                 std::mem::swap(&mut curve.t_start, &mut curve.t_end);
             }
-            brep.edges[edge_h].half_edge = twin_h;
+            brep.edges.at(edge_h).half_edge = twin_h;
             // Null out the twin pointer on the surviving half-edge.
-            brep.half_edges[twin_h].clear_mate();
+            brep.half_edges.at(twin_h).clear_mate();
         }
 
         // Fix vertex outgoing pointers that reference doomed
@@ -162,7 +162,7 @@ impl BRep {
                     .find(|(h, he)| he.origin == origin && !doomed_set.contains(h))
                     .map(|(h, _)| h);
                 if let Some(rep) = replacement {
-                    brep.vertices[origin].outgoing = rep;
+                    brep.vertices.at(origin).outgoing = rep;
                 }
             }
         }

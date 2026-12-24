@@ -13,6 +13,8 @@ fn same_loop_face_bridge_commits_disjoint_boundary_intervals() {
     let second_start = nth_half_edge(&brep, start, 3);
     let second_after = brep.half_edges[second_start].next;
     let before = topology_counts(&brep);
+    let given = brep.clone();
+    brep.begin_history();
 
     let plan = brep
         .preflight_same_loop_face_bridge(SameLoopFaceBridgeRequest {
@@ -33,6 +35,11 @@ fn same_loop_face_bridge_commits_disjoint_boundary_intervals() {
             brep.loops.len() as i64 - before.3 as i64,
         ),
         (0, 2, 1, 1)
+    );
+    assert!(brep.history_of(&[&given]).unstated.is_empty());
+    assert_eq!(
+        brep.origin(result.bridge_face.into()),
+        crate::topology::entity_history::Origin::From(vec![given.source(face)])
     );
     assert!(brep.faces.contains_key(result.bridge_face));
     assert!(brep.loops.contains_key(result.bridge_loop));

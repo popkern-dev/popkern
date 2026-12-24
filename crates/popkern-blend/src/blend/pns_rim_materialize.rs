@@ -249,7 +249,7 @@ pub(crate) fn align_boundary_to_loop(
     if assignment.first().is_some_and(|&k| k % 2 == 1) {
         let outer_loop = brep.faces.get(face)?.outer_loop;
         let next = brep.half_edges.get(*loop_hes.first()?)?.next;
-        brep.loops[outer_loop].half_edge = next;
+        brep.set_loop_start(outer_loop, next);
         loop_hes.rotate_left(1);
         assignment.rotate_left(1);
     }

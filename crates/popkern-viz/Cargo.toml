@@ -41,3 +41,6 @@ env_logger = { version = "0.11", optional = true }
 log = "0.4"
 softbuffer = { version = "0.4", optional = true }
 winit = { version = "0.30", optional = true }
+
+[dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }

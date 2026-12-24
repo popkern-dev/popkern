@@ -286,6 +286,6 @@ pub(crate) fn kev_v_bridge(brep: &mut BRep, vertex: VertexHandle) -> Result<(), 
 pub(crate) fn remove_orphaned_vertex(brep: &mut BRep, vertex: VertexHandle) {
     let v_has_edges = brep.half_edges.values().any(|he| he.origin == vertex);
     if !v_has_edges {
-        brep.vertices.remove(vertex);
+        brep.take_vertex(vertex);
     }
 }

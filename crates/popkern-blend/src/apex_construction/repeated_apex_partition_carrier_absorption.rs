@@ -242,13 +242,13 @@ fn weld_across_bigon(brep: &mut BRep, production_side: HalfEdgeHandle) -> Result
         .ok_or_else(|| "stale far side".to_owned())?;
     // Re-pair.
     brep.set_mates(production_side, operands.far_twin);
-    brep.half_edges[operands.far_twin].edge = production_edge;
+    brep.set_fin_edge(operands.far_twin, production_edge);
     if brep
         .edges
         .get(production_edge)
         .is_some_and(|edge| edge.half_edge == operands.near_side)
     {
-        brep.edges[production_edge].half_edge = production_side;
+        brep.set_edge_fin(production_edge, production_side);
     }
     // Retire the fragment and its now-orphaned records.
     let removed = [operands.near_side, operands.far_side];
@@ -257,7 +257,7 @@ fn weld_across_bigon(brep: &mut BRep, production_side: HalfEdgeHandle) -> Result
     }
     repair_vertex_outgoing_pointers(brep, production_side, operands.far_twin);
     if far_edge != production_edge {
-        brep.edges.remove(far_edge);
+        brep.take_edge(far_edge);
     }
     // Displaced scaffold members may still claim the fragment loop
     // (loop_ pointers and anchor cycles disagree on retired records):
@@ -268,10 +268,10 @@ fn weld_across_bigon(brep: &mut BRep, production_side: HalfEdgeHandle) -> Result
         .iter()
         .find_map(|(heh, data)| (data.loop_ == operands.fragment_loop).then_some(heh));
     if let Some(anchor) = survivor {
-        brep.loops[operands.fragment_loop].half_edge = anchor;
+        brep.set_loop_start(operands.fragment_loop, anchor);
     } else {
-        brep.loops.remove(operands.fragment_loop);
-        brep.faces.remove(operands.fragment_face);
+        brep.take_loop(operands.fragment_loop);
+        brep.take_face(operands.fragment_face);
     }
     if crate::direct_apex_trace::enabled() {
         eprintln!(
@@ -357,7 +357,7 @@ fn repair_vertex_outgoing_pointers(
                     .find_map(|(heh, data)| (data.origin == vertex).then_some(heh))
             })
         {
-            brep.vertices[vertex].outgoing = replacement;
+            brep.set_vertex_outgoing(vertex, replacement);
         }
     }
 }

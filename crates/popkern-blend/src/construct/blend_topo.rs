@@ -44,7 +44,7 @@ pub(crate) fn repair_vertex_outgoing(brep: &mut BRep, vertex: VertexHandle) -> R
             .count();
         format!("vertex {vertex:?} has no half-edges originating from it (scan found {count})")
     })?;
-    brep.vertices[vertex].outgoing = new_outgoing;
+    brep.set_vertex_outgoing(vertex, new_outgoing);
     Ok(())
 }
 

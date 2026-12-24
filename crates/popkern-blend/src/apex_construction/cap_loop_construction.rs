@@ -115,12 +115,16 @@ pub(super) fn construct_cap_loop_from_preexisting_cross_face_edges(
         }
     })?;
     trace_cap_loop_construction_result(brep, cap_face, plan.apex_vertex);
-    brep.vertices[plan.apex_vertex].outgoing = find_outgoing_half_edge(brep, plan.apex_vertex)
-        .ok_or_else(|| ApexBuildError::PlanMismatch {
-            reason:
-                "construct_cap_loop_from_preexisting_cross_face_edges: V outgoing repair failed"
-                    .to_string(),
-        })?;
+    brep.set_vertex_outgoing(
+        plan.apex_vertex,
+        find_outgoing_half_edge(brep, plan.apex_vertex).ok_or_else(|| {
+            ApexBuildError::PlanMismatch {
+                reason:
+                    "construct_cap_loop_from_preexisting_cross_face_edges: V outgoing repair failed"
+                        .to_string(),
+            }
+        })?,
+    );
 
     Ok((cap_face, fillet_ends))
 }

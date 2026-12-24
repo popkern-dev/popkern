@@ -139,7 +139,7 @@ impl BRep {
                 kind,
                 shell: piece.shell,
             });
-            self.shells[piece.shell].region = region;
+            self.shells.at(piece.shell).region = region;
             made.push(region);
         }
         // Every bounded region is a candidate host, read by its outer
@@ -164,7 +164,7 @@ impl BRep {
                 .filter(|cell| !cell.sides.iter().any(|s| own.contains(&s.0)));
             let host = self.innermost_host(others, &points)?;
             if let Some(region) = host {
-                self.shells[piece.shell].region = region;
+                self.shells.at(piece.shell).region = region;
             }
         }
         // Free shells of the outside (sheets, wires, acorns) lying in a
@@ -179,7 +179,7 @@ impl BRep {
             let points = self.free_shell_points(shell);
             let host = self.innermost_host(hosts.iter(), &points)?;
             if let Some(region) = host {
-                self.shells[shell].region = region;
+                self.shells.at(shell).region = region;
             }
         }
         Ok(made)

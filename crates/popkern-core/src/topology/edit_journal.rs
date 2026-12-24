@@ -26,6 +26,7 @@ use crate::geometry::Point3;
 use crate::geometry::curve::CurveOnEdge;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceOnFace;
+use crate::topology::entity_history::Origin;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 /// The stamps of a body's geometry writes (see the module docs).
@@ -184,6 +185,13 @@ impl EditJournal {
     fn stamp(&self) -> u64 {
         self.epoch + 1
     }
+}
+
+/// Whether a face given `new` in place of `old` is another face: what was
+/// said of where it came from no longer stands. A face without a surface
+/// (being built) or turned over is still the same one.
+fn lies_elsewhere(old: Option<&SurfaceOnFace>, new: Option<&SurfaceOnFace>) -> bool {
+    matches!((old, new), (Some(old), Some(new)) if old.geometry != new.geometry)
 }
 
 impl BRep {
@@ -346,9 +354,13 @@ impl BRep {
     /// Set a face's surface, stamped. A stale handle is ignored.
     pub fn set_face_surface(&mut self, f: FaceHandle, surface: Option<SurfaceOnFace>) {
         if let Some(face) = self.faces.get_mut(f) {
+            let replaced = lies_elsewhere(face.surface.as_ref(), surface.as_ref());
             face.surface = surface;
             let s = self.journal.stamp();
             self.journal.surfaces.insert(f, s);
+            if replaced {
+                self.faces.set_origin(f, Origin::Unstated);
+            }
         }
     }
 

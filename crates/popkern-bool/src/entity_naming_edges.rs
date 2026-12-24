@@ -135,7 +135,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                         .a_edge(ancestor)
                         .is_some_and(|ae| carry.edge_is_carried(brep, eh, a, ae))
                 {
-                    brep.edges[eh].name = Some(ancestor);
+                    brep.set_edge_name(eh, Some(ancestor));
                     continue;
                 }
                 let name = EntityName {
@@ -168,7 +168,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
             new_name,
             capture_edge(brep, eh).map(GeometricCriteria::Edge),
         );
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
 
     let vertex_index =
@@ -198,7 +198,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                         .a_vertex(ancestor)
                         .is_some_and(|av| carry.vertex_is_carried(brep, vh, a, av))
                 {
-                    brep.vertices[vh].name = Some(ancestor);
+                    brep.set_vertex_name(vh, Some(ancestor));
                     continue;
                 }
                 let name = EntityName {
@@ -230,6 +230,6 @@ pub(crate) fn assign_boolean_edge_vertex_names(
         let id = brep
             .name_pool
             .intern(new_name, Some(GeometricCriteria::Vertex(vc)));
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

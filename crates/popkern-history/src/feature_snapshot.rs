@@ -95,7 +95,7 @@ pub(crate) fn own_all_entities(brep: &mut BRep, ctx: &mut TrackingContext) {
         let name = name(RoleCategory::Generated, i);
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.faces[fh].name = Some(id);
+        brep.set_face_name(fh, Some(id));
         ctx.record_generated(name);
     }
     let edges: Vec<_> = brep.edges.keys().collect();
@@ -103,7 +103,7 @@ pub(crate) fn own_all_entities(brep: &mut BRep, ctx: &mut TrackingContext) {
         let name = name(RoleCategory::Lateral, i);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
         ctx.record_generated(name);
     }
     let vertices: Vec<_> = brep.vertices.keys().collect();
@@ -111,7 +111,7 @@ pub(crate) fn own_all_entities(brep: &mut BRep, ctx: &mut TrackingContext) {
         let name = name(RoleCategory::Junction, i);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name.clone(), criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
         ctx.record_generated(name);
     }
 }

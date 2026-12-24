@@ -133,7 +133,7 @@ pub(crate) fn repair_stranded_loops_in(
 
     // 5. Remove edges whose half-edges are gone.
     for &eh in &edges_to_remove {
-        if brep.edges.remove(eh).is_some() {
+        if brep.take_edge(eh).is_some() {
             report.edges_removed += 1;
         }
     }
@@ -149,7 +149,7 @@ pub(crate) fn repair_stranded_loops_in(
         .collect();
     to_remove.sort_unstable();
     for vh in to_remove {
-        if brep.vertices.remove(vh).is_some() {
+        if brep.take_vertex(vh).is_some() {
             report.vertices_removed += 1;
         }
     }

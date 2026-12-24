@@ -59,16 +59,16 @@ impl BRep {
         let (pa, pb) = (self.half_edges[ha].prev, self.half_edges[hb].prev);
         // Every fin of `absorb` joins `keep`.
         for h in self.loop_fins(absorb) {
-            self.half_edges[h].loop_ = keep;
+            self.half_edges.at(h).loop_ = keep;
         }
         // At the vertex: each arrival continues into the other's
         // departure.
-        self.half_edges[pa].next = hb;
-        self.half_edges[hb].prev = pa;
-        self.half_edges[pb].next = ha;
-        self.half_edges[ha].prev = pb;
+        self.half_edges.at(pa).next = hb;
+        self.half_edges.at(hb).prev = pa;
+        self.half_edges.at(pb).next = ha;
+        self.half_edges.at(ha).prev = pb;
         let outer_was_absorbed = self.faces[face].outer_loop == absorb;
-        let f = &mut self.faces[face];
+        let f = &mut self.faces.at(face);
         f.inner_loops.retain(|&l| l != absorb && l != keep);
         if outer_was_absorbed || f.outer_loop == keep {
             f.outer_loop = keep;
@@ -110,10 +110,10 @@ impl BRep {
         };
         let (pa, pb) = (self.half_edges[ha].prev, self.half_edges[hb].prev);
         // Undo the join: each arrival continues into its own run again.
-        self.half_edges[pa].next = hb;
-        self.half_edges[hb].prev = pa;
-        self.half_edges[pb].next = ha;
-        self.half_edges[ha].prev = pb;
+        self.half_edges.at(pa).next = hb;
+        self.half_edges.at(hb).prev = pa;
+        self.half_edges.at(pb).next = ha;
+        self.half_edges.at(ha).prev = pb;
         // The run from `ha` is the one `l` keeps if it holds `l`'s
         // start; the other run becomes the new loop.
         let start = self.loops[l].half_edge;
@@ -125,10 +125,10 @@ impl BRep {
         };
         let new = self.loops.insert(Loop::new(moved[0], face));
         for h in moved {
-            self.half_edges[h].loop_ = new;
+            self.half_edges.at(h).loop_ = new;
         }
-        self.loops[l].half_edge = kept_start;
-        self.faces[face].inner_loops.push(new);
+        self.loops.at(l).half_edge = kept_start;
+        self.faces.at(face).inner_loops.push(new);
         Ok(new)
     }
 

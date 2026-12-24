@@ -19,5 +19,6 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+popkern-core = { path = "../popkern-core", features = ["negative-controls"] }
 popkern-io = { path = "../popkern-io" }
 popkern-measure = { path = "../popkern-measure" }

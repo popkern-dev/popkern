@@ -118,9 +118,10 @@ impl BRep {
         }
 
         // Twin the survivors and retire the kill edge.
-        candidate.half_edges[hk].set_mate(hx);
-        candidate.half_edges[hx].set_mate(hk);
-        candidate.half_edges[hx].edge = keep;
+        candidate.half_edges.at(hk).set_mate(hx);
+        candidate.half_edges.at(hx).set_mate(hk);
+        candidate.half_edges.at(hx).edge = keep;
+        candidate.merge_into(keep, kill);
         candidate.edges.remove(kill);
         // Local postconditions only: a weld BATCH passes through
         // intermediate states (a slit welded half-way) whose global

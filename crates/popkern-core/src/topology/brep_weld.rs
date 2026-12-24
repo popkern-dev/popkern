@@ -99,12 +99,14 @@ impl BRep {
         }
 
         // Delete non-canonical vertices.
-        let to_remove: Vec<VertexHandle> = canonical
+        let mut to_remove: Vec<(VertexHandle, VertexHandle)> = canonical
             .iter()
-            .filter_map(|(&vh, &canon)| if vh != canon { Some(vh) } else { None })
+            .filter_map(|(&vh, &canon)| (vh != canon).then_some((vh, canon)))
             .collect();
+        to_remove.sort_unstable();
         let welds = to_remove.len();
-        for vh in to_remove {
+        for (vh, canon) in to_remove {
+            self.merge_into(canon, vh);
             self.vertices.remove(vh);
         }
         welds
@@ -163,6 +165,7 @@ impl BRep {
         }
 
         // Remove the secondary vertex.
+        self.merge_into(primary, secondary);
         self.vertices.remove(secondary);
 
         Ok(())

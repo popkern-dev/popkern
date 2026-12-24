@@ -262,12 +262,10 @@ pub(crate) fn restore_corner_group(
             continue;
         };
         if data.mate().is_some_and(|m| out.half_edges.contains_key(m)) {
-            if let Some(ed) = out.edges.get_mut(data.edge)
-                && ed.half_edge == h
-            {
-                ed.half_edge = data.require_mate()?;
+            if out.edges.get(data.edge).is_some_and(|x| x.half_edge == h) {
+                out.set_edge_fin(data.edge, data.require_mate()?);
             }
-        } else if out.edges.remove(data.edge).is_some() {
+        } else if out.take_edge(data.edge).is_some() {
         }
     }
     let mut merges = 0usize;

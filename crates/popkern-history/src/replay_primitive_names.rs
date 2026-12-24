@@ -107,7 +107,7 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
         let name = mint(ctx, category, index, Vec::new());
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let id = brep.name_pool.intern(name, criteria);
-        brep.faces[fh].name = Some(id);
+        brep.set_face_name(fh, Some(id));
         face_names.insert(fh, id);
     }
     let face_of = |brep: &BRep, he| {
@@ -150,7 +150,7 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
         let name = mint(ctx, RoleCategory::Intersection, i, ancestors);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     // Vertices: by the faces round them, then by position.
     let mut around: popkern_math::hash::FastHashMap<_, Vec<NameId>> =
@@ -181,6 +181,6 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
         let name = mint(ctx, RoleCategory::Junction, i, ancestors);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

@@ -157,14 +157,14 @@ pub(super) fn weld_coincident_edges(brep: &mut BRep) -> usize {
         // Redirect every half-edge in the group to the canonical
         // edge via its `edge` field.
         for heh in &group_half_edges {
-            if let Some(he) = brep.half_edges.get_mut(*heh) {
-                he.edge = canonical;
+            if brep.half_edges.contains_key(*heh) {
+                brep.set_fin_edge(*heh, canonical);
             }
         }
 
         // Delete the non-canonical edges.
         for &eh in &edges[1..] {
-            brep.edges.remove(eh);
+            brep.take_edge(eh);
             welds += 1;
         }
     }

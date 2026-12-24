@@ -36,8 +36,8 @@ pub(super) fn cleanup_unwired(builder: &mut BRepBuilder) {
         .collect();
 
     for (h, twin_h) in &twins {
-        if let Some(twin) = brep.half_edges.get_mut(*twin_h) {
-            twin.set_mate(*twin_h);
+        if brep.half_edges.contains_key(*twin_h) {
+            brep.set_fin_mate(*twin_h, *twin_h);
         }
         // The surviving edge KEEPS its curve: edge geometry is a
         // property of the edge, not of its twin wiring — clearing it
@@ -55,23 +55,11 @@ pub(super) fn cleanup_unwired(builder: &mut BRepBuilder) {
         .map(|(eh, _)| eh)
         .collect();
     for eh in dead_edges {
-        brep.edges.remove(eh);
+        brep.take_edge(eh);
     }
 
     // Fix vertex outgoing handles
-    let outgoing: HashMap<VertexHandle, HalfEdgeHandle> = brep
-        .half_edges
-        .iter()
-        .map(|(h, he)| (he.origin, h))
-        .collect();
-    for (vh, v) in &mut brep.vertices {
-        if !brep.half_edges.contains_key(v.outgoing) {
-            v.outgoing = outgoing
-                .get(&vh)
-                .copied()
-                .unwrap_or(HalfEdgeHandle::default());
-        }
-    }
+    brep.repoint_stale_outgoing();
 
     // Remove orphan vertices
     let orphans: Vec<VertexHandle> = brep
@@ -81,7 +69,7 @@ pub(super) fn cleanup_unwired(builder: &mut BRepBuilder) {
         .map(|(h, _)| h)
         .collect();
     for vh in orphans {
-        brep.vertices.remove(vh);
+        brep.take_vertex(vh);
     }
 }
 

@@ -221,7 +221,7 @@ pub(super) fn name_sheet(brep: &mut BRep, ctx: &mut TrackingContext) {
     let name = mint(ctx, RoleCategory::Cap, 0, Vec::new());
     let criteria = capture_face(brep, face).map(GeometricCriteria::Face);
     let face_id = brep.name_pool.intern(name, criteria);
-    brep.faces[face].name = Some(face_id);
+    brep.set_face_name(face, Some(face_id));
     let mut loop_edges = Vec::new();
     let mut loop_vertices = Vec::new();
     let loops: Vec<_> = std::iter::once(brep.faces[face].outer_loop)
@@ -248,12 +248,12 @@ pub(super) fn name_sheet(brep: &mut BRep, ctx: &mut TrackingContext) {
         let name = mint(ctx, RoleCategory::Intersection, i, vec![face_id]);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     for (i, vh) in loop_vertices.into_iter().enumerate() {
         let name = mint(ctx, RoleCategory::Junction, i, vec![face_id]);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

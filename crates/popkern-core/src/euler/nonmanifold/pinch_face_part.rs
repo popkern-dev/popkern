@@ -73,8 +73,9 @@ impl BRep {
             tolerance: f.tolerance,
             role: f.role,
         });
-        self.faces[face].inner_loops.retain(|&l| l != inner);
-        self.loops[inner].face = new_face;
+        self.faces.at(face).inner_loops.retain(|&l| l != inner);
+        self.split_from(new_face, face);
+        self.loops.at(inner).face = new_face;
         self.rehome_inner_loops_after_split(face, new_face);
         Ok(new_face)
     }

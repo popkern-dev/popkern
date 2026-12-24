@@ -404,7 +404,7 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
             .map(|n| n.origin)
             .ok_or_else(|| ShellError::Topology("boundary survivor has no next".into()))?;
         let edge = brep.half_edges[*s].edge;
-        let new = brep.half_edges.insert(HalfEdge {
+        let new = brep.add_fin(HalfEdge {
             origin: dest,
             ring: RadialLinks::pair(*s),
             next: HalfEdgeHandle::default(),
@@ -413,7 +413,7 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
             loop_: Default::default(),
             pcurve: None,
         });
-        brep.half_edges[*s].set_mate(new);
+        brep.set_fin_mate(*s, new);
         if new_by_origin.insert(dest, new).is_some() {
             return Err(ShellError::Topology(format!(
                 "non-manifold sheet rim at vertex {dest:?} (two outgoing boundary half-edges)"
@@ -432,8 +432,8 @@ fn materialize_boundary_twins(brep: &mut BRep) -> Result<(), ShellError> {
                 "sheet rim ring broken at vertex {end_vertex:?} — no continuing boundary edge"
             ))
         })?;
-        brep.half_edges[b].next = next_b;
-        brep.half_edges[next_b].prev = b;
+        brep.set_fin_next(b, next_b);
+        brep.set_fin_prev(next_b, b);
     }
 
     Ok(())

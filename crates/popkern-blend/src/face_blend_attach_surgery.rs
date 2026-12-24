@@ -325,7 +325,7 @@ fn merge_region(
         work.dissolve_same_loop_bridge(he)
             .map_err(|e| decline("spur dissolve", format!("{e}")))?;
         if work.half_edges.iter().all(|(_, d)| d.origin != tip_vertex) {
-            work.vertices.remove(tip_vertex);
+            work.take_vertex(tip_vertex);
         }
     }
     Ok(face)

@@ -358,18 +358,18 @@ fn name_faces(brep: &mut BRep, ctx: &mut TrackingContext) {
     for (i, fh) in faces.into_iter().enumerate() {
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.faces[fh].name = Some(id);
+        brep.set_face_name(fh, Some(id));
     }
     let edges: Vec<_> = brep.edges.keys().collect();
     for (i, eh) in edges.into_iter().enumerate() {
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.edges[eh].name = Some(id);
+        brep.set_edge_name(eh, Some(id));
     }
     let vertices: Vec<_> = brep.vertices.keys().collect();
     for (i, vh) in vertices.into_iter().enumerate() {
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(mint(i), criteria);
-        brep.vertices[vh].name = Some(id);
+        brep.set_vertex_name(vh, Some(id));
     }
 }

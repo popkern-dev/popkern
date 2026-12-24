@@ -71,7 +71,7 @@ pub(super) fn materialized_far_side_trim_sides(
                     if brep.half_edges.contains_key(twin) {
                         brep.remove_half_edge_reanchored(twin);
                     }
-                    brep.edges.remove(edge);
+                    brep.take_edge(edge);
                 }
             }
         }
@@ -80,7 +80,7 @@ pub(super) fn materialized_far_side_trim_sides(
             if brep.half_edges.contains_key(twin) {
                 brep.remove_half_edge_reanchored(twin);
             }
-            brep.edges.remove(edge);
+            brep.take_edge(edge);
         }
     }
 
@@ -108,7 +108,7 @@ pub(super) fn materialized_far_side_trim_sides(
     }
     candidates.sort_by(|a, b| a.3.partial_cmp(&b.3).unwrap_or(std::cmp::Ordering::Equal));
     if let Some((start_support, end_support, joint_point, _)) = candidates.into_iter().next() {
-        let joint = brep.vertices.insert(Vertex {
+        let joint = brep.add_vertex(Vertex {
             position: joint_point,
             outgoing: HalfEdgeHandle::default(),
             name: None,
@@ -196,7 +196,7 @@ pub(super) fn materialized_far_side_trim_sides(
     {
         let (edge, half_edge, _twin) = insert_unwired_edge_pair(brep, start, end);
         brep.set_edge_curve(edge, Some(curve));
-        brep.edges[edge].role = TopologyRole::Production;
+        brep.set_edge_role(edge, TopologyRole::Production);
         if crate::direct_apex_trace::enabled() {
             eprintln!(
                 "[direct-apex-trace §14.9/cylinder-loop-replace] FilletEnd[{fillet_index}] authored \

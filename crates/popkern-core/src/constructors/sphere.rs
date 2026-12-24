@@ -84,7 +84,7 @@ impl BRep {
                 role: Default::default(),
             });
 
-            brep.loops[loop_face].face = f_sphere;
+            brep.loops.at(loop_face).face = f_sphere;
             brep.set_sides_anchor(shell_h, f_sphere);
 
             // -- Edge --
@@ -120,24 +120,24 @@ impl BRep {
             });
 
             // -- Wire twins --
-            brep.half_edges[he_seam_up].set_mate(he_seam_down);
-            brep.half_edges[he_seam_down].set_mate(he_seam_up);
+            brep.half_edges.at(he_seam_up).set_mate(he_seam_down);
+            brep.half_edges.at(he_seam_down).set_mate(he_seam_up);
 
             // -- Wire loop: next/prev --
-            brep.half_edges[he_seam_up].next = he_seam_down;
-            brep.half_edges[he_seam_up].prev = he_seam_down;
-            brep.half_edges[he_seam_down].next = he_seam_up;
-            brep.half_edges[he_seam_down].prev = he_seam_up;
+            brep.half_edges.at(he_seam_up).next = he_seam_down;
+            brep.half_edges.at(he_seam_up).prev = he_seam_down;
+            brep.half_edges.at(he_seam_down).next = he_seam_up;
+            brep.half_edges.at(he_seam_down).prev = he_seam_up;
 
             // -- Wire loop -> half_edge --
-            brep.loops[loop_face].half_edge = he_seam_up;
+            brep.loops.at(loop_face).half_edge = he_seam_up;
 
             // -- Wire edge -> half_edge --
-            brep.edges[e_seam].half_edge = he_seam_up;
+            brep.edges.at(e_seam).half_edge = he_seam_up;
 
             // -- Wire vertex -> outgoing --
-            brep.vertices[v_south].outgoing = he_seam_up;
-            brep.vertices[v_north].outgoing = he_seam_down;
+            brep.vertices.at(v_south).outgoing = he_seam_up;
+            brep.vertices.at(v_north).outgoing = he_seam_down;
 
             // =====================================================================
             // Geometry

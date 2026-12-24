@@ -3,6 +3,7 @@
 //! welding. The two bodies' regions stay apart and share nothing but
 //! the outside, which is one region.
 
+use crate::topology::entity_table::{EntityKey, EntityTable};
 use popkern_math::hash::FastHashMap as HashMap;
 
 use slotmap::{Key, SlotMap};
@@ -40,9 +41,9 @@ fn remap<K: Key>(map: &HashMap<K, K>, h: K) -> K {
 
 /// Insert a clone of every value of `from` into `into`, recording
 /// where each went.
-fn copy_arena<K: Key, V: Clone>(
+fn copy_arena<K: EntityKey, V: Clone>(
     from: &SlotMap<K, V>,
-    into: &mut SlotMap<K, V>,
+    into: &mut EntityTable<K, V>,
     map: &mut HashMap<K, K>,
 ) {
     for (h, value) in from {
@@ -65,9 +66,18 @@ impl BRep {
             let new = self.insert_edge_tracked(edge.clone());
             m.edges.insert(h, new);
         }
+        for (&old, &new) in &m.vertices {
+            self.taken_from(new, other, old);
+        }
+        for (&old, &new) in &m.edges {
+            self.taken_from(new, other, old);
+        }
         copy_arena(&other.half_edges, &mut self.half_edges, &mut m.half_edges);
         copy_arena(&other.loops, &mut self.loops, &mut m.loops);
         copy_arena(&other.faces, &mut self.faces, &mut m.faces);
+        for (&old, &new) in &m.faces {
+            self.taken_from(new, other, old);
+        }
         copy_arena(&other.shells, &mut self.shells, &mut m.shells);
         m.regions.insert(other.outside, self.outside);
         for (h, region) in &other.regions {
@@ -77,11 +87,11 @@ impl BRep {
         }
 
         for &new in m.vertices.values() {
-            let v = &mut self.vertices[new];
+            let v = &mut self.vertices.at(new);
             v.outgoing = remap(&m.half_edges, v.outgoing);
         }
         for &new in m.edges.values() {
-            let e = &mut self.edges[new];
+            let e = &mut self.edges.at(new);
             e.half_edge = remap(&m.half_edges, e.half_edge);
         }
         for &new in m.half_edges.values() {
@@ -97,13 +107,13 @@ impl BRep {
             f.loop_ = remap(&m.loops, f.loop_);
         }
         for &new in m.loops.values() {
-            let l = &mut self.loops[new];
+            let l = &mut self.loops.at(new);
             l.half_edge = remap(&m.half_edges, l.half_edge);
             l.face = remap(&m.faces, l.face);
             l.vertex = l.vertex.map(|v| remap(&m.vertices, v));
         }
         for &new in m.faces.values() {
-            let f = &mut self.faces[new];
+            let f = &mut self.faces.at(new);
             f.outer_loop = remap(&m.loops, f.outer_loop);
             for l in &mut f.inner_loops {
                 *l = remap(&m.loops, *l);
@@ -112,7 +122,7 @@ impl BRep {
             f.front = remap(&m.shells, f.front);
         }
         for &new in m.shells.values() {
-            let s = &mut self.shells[new];
+            let s = &mut self.shells.at(new);
             s.face = remap(&m.faces, s.face);
             s.region = remap(&m.regions, s.region);
             for e in &mut s.wire_edges {
@@ -122,7 +132,7 @@ impl BRep {
         }
         for (&old, &new) in &m.regions {
             if old != other.outside {
-                let r = &mut self.regions[new];
+                let r = &mut self.regions.at(new);
                 r.shell = remap(&m.shells, r.shell);
             }
         }

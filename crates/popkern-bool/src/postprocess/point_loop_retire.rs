@@ -163,7 +163,7 @@ fn retire_one_point_loop_pair(
                     break;
                 };
                 let face_h = loop_data.face;
-                let Some(face) = brep.faces.get_mut(face_h) else {
+                let Some(face) = brep.faces.get(face_h) else {
                     ok = false;
                     break;
                 };
@@ -171,8 +171,8 @@ fn retire_one_point_loop_pair(
                     ok = false;
                     break;
                 }
-                face.inner_loops.retain(|&l| l != loop_h);
-                brep.loops.remove(loop_h);
+                brep.retain_face_inner_loops(face_h, |&l| l != loop_h);
+                brep.take_loop(loop_h);
                 brep.remove_half_edge_reanchored(h);
                 continue;
             }
@@ -197,18 +197,16 @@ fn retire_one_point_loop_pair(
             if !ok {
                 break;
             }
-            brep.half_edges[prev_h].next = next_h;
-            brep.half_edges[next_h].prev = prev_h;
-            if let Some(loop_data) = brep.loops.get_mut(loop_h)
-                && loop_data.half_edge == h
-            {
-                loop_data.half_edge = next_h;
+            brep.set_fin_next(prev_h, next_h);
+            brep.set_fin_prev(next_h, prev_h);
+            if brep.loops.get(loop_h).is_some_and(|x| x.half_edge == h) {
+                brep.set_loop_start(loop_h, next_h);
             }
             brep.remove_half_edge_reanchored(h);
         }
         if ok {
             if !brep.half_edges.iter().any(|(_, he)| he.edge == edge_h) {
-                brep.edges.remove(edge_h);
+                brep.take_edge(edge_h);
             }
             match brep
                 .half_edges
@@ -217,12 +215,12 @@ fn retire_one_point_loop_pair(
                 .map(|(hh, _)| hh)
             {
                 Some(out_he) => {
-                    if let Some(v) = brep.vertices.get_mut(vertex) {
-                        v.outgoing = out_he;
+                    if brep.vertices.contains_key(vertex) {
+                        brep.set_vertex_outgoing(vertex, out_he);
                     }
                 }
                 None => {
-                    brep.vertices.remove(vertex);
+                    brep.take_vertex(vertex);
                 }
             }
             let before = snapshot.validate_collect_structural().len();

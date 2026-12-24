@@ -47,7 +47,7 @@ pub(super) fn assign_extrude_names(
         };
         let criteria = capture_face(brep, bottom_fh).map(GeometricCriteria::Face);
         let bottom_name_id = brep.name_pool.intern(bottom_name.clone(), criteria);
-        brep.faces[bottom_fh].name = Some(bottom_name_id);
+        brep.faces.at(bottom_fh).name = Some(bottom_name_id);
         if let Some(old_name) = input_face_name.and_then(|id| brep.name_pool.get(id).cloned()) {
             ctx.record_modified(old_name, bottom_name);
         } else {
@@ -66,7 +66,7 @@ pub(super) fn assign_extrude_names(
     };
     let criteria = capture_face(brep, cap_face).map(GeometricCriteria::Face);
     let cap_name_id = brep.name_pool.intern(cap_name.clone(), criteria);
-    brep.faces[cap_face].name = Some(cap_name_id);
+    brep.faces.at(cap_face).name = Some(cap_name_id);
     ctx.record_generated(cap_name);
 
     // --- Lateral (side) faces ---
@@ -87,7 +87,7 @@ pub(super) fn assign_extrude_names(
         };
         let criteria = capture_face(brep, side_fh).map(GeometricCriteria::Face);
         let name_id = brep.name_pool.intern(lateral_name.clone(), criteria);
-        brep.faces[side_fh].name = Some(name_id);
+        brep.faces.at(side_fh).name = Some(name_id);
         ctx.record_generated(lateral_name);
     }
 
@@ -110,7 +110,7 @@ pub(super) fn assign_extrude_names(
         };
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let name_id = brep.name_pool.intern(vertex_name.clone(), criteria);
-        brep.vertices[vh].name = Some(name_id);
+        brep.vertices.at(vh).name = Some(name_id);
         ctx.record_generated(vertex_name);
     }
 
@@ -136,7 +136,7 @@ pub(super) fn assign_extrude_names(
             };
             let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
             let name_id = brep.name_pool.intern(edge_name.clone(), criteria);
-            brep.edges[eh].name = Some(name_id);
+            brep.edges.at(eh).name = Some(name_id);
             ctx.record_generated(edge_name);
         }
     }
@@ -160,7 +160,7 @@ pub(super) fn assign_extrude_names(
             };
             let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
             let name_id = brep.name_pool.intern(edge_name.clone(), criteria);
-            brep.edges[eh].name = Some(name_id);
+            brep.edges.at(eh).name = Some(name_id);
             ctx.record_generated(edge_name);
         }
     }

@@ -50,7 +50,13 @@ fn split_single_edge_off_cube_corner() {
     let o = any_outgoing(&brep, v);
     let pos = Point3::new(2.0, 2.0, 2.0);
 
+    let given = brep.clone();
+    brep.begin_history();
     let result = brep.split_vertex(o, o, pos).unwrap();
+    assert_eq!(
+        brep.origin(result.vertex.into()),
+        crate::topology::entity_history::Origin::Piece(vec![given.source(v)])
+    );
 
     assert_eq!(result.moved, vec![o]);
     assert_eq!(brep.half_edges[o].origin, result.vertex);

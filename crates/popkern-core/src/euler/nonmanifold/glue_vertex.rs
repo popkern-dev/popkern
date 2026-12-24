@@ -144,6 +144,7 @@ impl BRep {
             // back as the other copy, left a loop open by 1.0000006e-6
             // (PK-1183).
             let gone_tolerance = self.vertices[gone].tolerance;
+            self.merge_into(keep, gone);
             self.vertices.remove(gone);
             let carried = gone_tolerance.unwrap_or(0.0).max(distance);
             if !self.half_edges.contains_key(self.vertices[keep].outgoing) {
@@ -153,7 +154,7 @@ impl BRep {
                     .find(|(_, h)| h.origin == keep)
                     .map(|(k, _)| k)
                     .unwrap_or_default();
-                self.vertices[keep].outgoing = first;
+                self.vertices.at(keep).outgoing = first;
             }
             removed.extend(self.join_wire_shells_at(keep));
             // The kept vertex's ball holds the glued-away copy's and every
@@ -218,6 +219,7 @@ impl BRep {
                 outgoing: group[0],
                 ..v.clone()
             });
+            self.split_from(fresh, vertex);
             for &h in group {
                 self.set_fin_origin(h, fresh);
             }
@@ -230,11 +232,12 @@ impl BRep {
                 outgoing: Default::default(),
                 ..v.clone()
             });
-            self.loops[l].vertex = Some(fresh);
+            self.split_from(fresh, vertex);
+            self.loops.at(l).vertex = Some(fresh);
             made.push(fresh);
         }
         if let Some(first) = groups.first() {
-            self.vertices[vertex].outgoing = first[0];
+            self.vertices.at(vertex).outgoing = first[0];
         }
         for shell in wire_shells {
             self.split_wire_shell(shell);
@@ -299,8 +302,8 @@ impl BRep {
                 continue;
             };
             for s in wire_only.into_iter().filter(|&s| s != target) {
-                let moved = std::mem::take(&mut self.shells[s].wire_edges);
-                self.shells[target].wire_edges.extend(moved);
+                let moved = std::mem::take(&mut self.shells.at(s).wire_edges);
+                self.shells.at(target).wire_edges.extend(moved);
                 self.shells.remove(s);
                 removed.push(s);
             }
