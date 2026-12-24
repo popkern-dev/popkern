@@ -33,6 +33,7 @@
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 use crate::center_curve::CenterCurveResult;
 use crate::fillet_surface::FilletSurfaceResult;
@@ -281,13 +282,8 @@ pub(crate) fn try_circular_center_torus(
                 } => {
                     let h = (*sphere_center - q).dot(&plane_normal_n);
                     let rr = r_sphere + s_curved * radius;
-                    let major_sq = rr * rr - h * h;
-                    if major_sq > 0.0 {
-                        candidates.push((
-                            on_circle_plane(*sphere_center),
-                            major_sq.sqrt(),
-                            s_plane,
-                        ));
+                    if let Some(major) = half_chord(rr, h).filter(|m| *m > 0.0) {
+                        candidates.push((on_circle_plane(*sphere_center), major, s_plane));
                     }
                 }
                 SurfaceGeometry::Cone {

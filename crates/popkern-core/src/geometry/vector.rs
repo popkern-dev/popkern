@@ -1,6 +1,7 @@
 //! 3D vector type for directions, normals, and displacements.
 
 use popkern_math::PortableMath;
+use popkern_math::interval::Interval;
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, Mul, Neg, Sub};
 
@@ -40,6 +41,12 @@ impl Vec3 {
     /// Dot product.
     pub fn dot(&self, other: &Self) -> f64 {
         self.x * other.x + self.y * other.y + self.z * other.z
+    }
+
+    /// The dot product, enclosed: its rounding is in the ends.
+    pub fn dot_enclosed(&self, other: &Self) -> Interval {
+        let term = |a: f64, b: f64| Interval::point(a) * Interval::point(b);
+        term(self.x, other.x) + term(self.y, other.y) + term(self.z, other.z)
     }
 
     /// Cross product.

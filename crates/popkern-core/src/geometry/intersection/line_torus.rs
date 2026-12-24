@@ -15,6 +15,7 @@ use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
 use popkern_math::interval::Interval;
+use popkern_math::roots::half_chord;
 use popkern_math::roots::{Bracket, Certainty, Roots, derivative, real_roots};
 
 /// A torus read along a line, whose parameter is counted from the point
@@ -34,12 +35,10 @@ impl TorusAlongLine {
     /// R² − r²` it is `s² − 4R² ρ²`, `ρ²` the squared distance from the
     /// axis.
     fn equation(&self) -> [Interval; 5] {
-        let of = |v: &Vec3| [v.x, v.y, v.z].map(Interval::point);
-        let dot = |a: [Interval; 3], b: [Interval; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        let (p, d, a) = (of(&self.near), of(&self.direction), of(&self.axis));
+        let (p, d, a) = (&self.near, &self.direction, &self.axis);
         let (major, minor) = (Interval::point(self.major), Interval::point(self.minor));
-        let (pa, da) = (dot(p, a), dot(d, a));
-        let (pp, pd, dd) = (dot(p, p), dot(p, d), dot(d, d));
+        let (pa, da) = (p.dot_enclosed(a), d.dot_enclosed(a));
+        let (pp, pd, dd) = (p.dot_enclosed(p), p.dot_enclosed(d), d.dot_enclosed(d));
         let gamma = pp + major.sqr() - minor.sqr();
         let four = major.sqr().scale(4.0);
         [
@@ -223,12 +222,11 @@ pub(crate) fn intersect_line_torus(
     };
     let ball = torus_major_radius + torus_minor_radius + tolerance.linear();
     let nearest = along.near.length();
-    if nearest > ball {
-        return Some(Vec::new());
-    }
     // Past the ball by enough that its ends are clear of the torus.
-    let reach = (ball * ball - nearest * nearest).sqrt() / speed;
-    let reach = reach * 1.001 + tolerance.linear() / speed;
+    let Some(half) = half_chord(ball, nearest) else {
+        return Some(Vec::new());
+    };
+    let reach = half / speed * 1.001 + tolerance.linear() / speed;
 
     // One contact where the line is less than a tolerance deep, none
     // where it is clear by more than rounding.

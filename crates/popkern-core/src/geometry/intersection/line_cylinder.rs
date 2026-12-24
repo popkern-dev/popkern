@@ -2,6 +2,7 @@
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::intersection::{SurfaceCurveIntersection, coordinate_scale};
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
@@ -40,35 +41,22 @@ pub(crate) fn intersect_line_cylinder(
         None => return Vec::new(),
     };
 
-    // --- Step 2: project line onto the plane perpendicular to axis ---
-    let dp = *line_origin - *cyl_origin; // vector from cyl origin to line origin
-    let dp_dot_a = dp.dot(&a_unit);
-    let dp_perp = dp - a_unit * dp_dot_a;
-
-    let d_dot_a = line_dir.dot(&a_unit);
-    let d_perp = *line_dir - a_unit * d_dot_a;
-
-    // --- Step 3: solve quadratic |dp_perp + t*D_perp|^2 = R^2 ---
-    let a_coef = d_perp.dot(&d_perp);
-    let b_coef = 2.0 * dp_perp.dot(&d_perp);
-    let c_coef = dp_perp.dot(&dp_perp) - cyl_radius * cyl_radius;
-
-    // Degenerate: line is parallel to axis (D_perp ≈ 0).
+    // --- Step 2: read the line across the axis ---
+    let across = *line_dir - a_unit * line_dir.dot(&a_unit);
+    // Degenerate: line is parallel to axis.
     // The line either lies wholly on the surface (overlap) or never intersects.
     // Defer to the general solver in both cases.
-    if a_coef.abs() < tolerance.linear() * tolerance.linear() {
+    if across.length() < tolerance.linear() {
         return Vec::new();
     }
+    let Some(line) = LinePastRound::axis(*line_origin - *cyl_origin, *line_dir, a_unit) else {
+        return Vec::new();
+    };
 
-    // Tangency by DISTANCE, as the plane x cylinder solver decides it:
-    // the line's closest approach to the axis, h, against the radius
-    // within the linear tolerance. The former discriminant band
-    // (tol^2 * a) admitted only h within ~tol^2/(8r) of r — a web edge
-    // 1e-7 inside a radius-33 boss read as two crossings 5e-3 apart
-    // while the web face's plane read the same contact as tangent, and
-    // the boolean stranded the record ends between them (PK-789).
-    let t_foot = -b_coef / (2.0 * a_coef);
-    let h = (dp_perp + d_perp * t_foot).length();
+    // Tangency by DISTANCE, as the plane x cylinder solver decides it: a
+    // web edge 1e-7 inside a radius-33 boss read as two crossings 5e-3
+    // apart while the web face's plane read the same contact as tangent,
+    // and the boolean stranded the record ends between them (PK-789).
     // A line OUTSIDE the radius touches nothing a record passes
     // through (the plane x cylinder solver emits no curve there either),
     // so it misses; one strictly less than a tolerance INSIDE is a
@@ -77,23 +65,12 @@ pub(crate) fn intersect_line_cylinder(
     // closed band read them tangent and left 18 curveless edges).
     // "Outside" is past rounding: an exactly tangent line reads h = r ±
     // ulps (a cube edge tangent to an inscribed cylinder missed, PK-1144).
-    let scale = coordinate_scale(&[*line_origin, *cyl_origin]) + cyl_radius;
-    let t_candidates: Vec<f64> = if h > cyl_radius + 64.0 * f64::EPSILON * scale {
-        // No real intersection — line misses the cylinder.
-        return Vec::new();
-    } else if h > cyl_radius
-        - tolerance.tangency_band(coordinate_scale(&[*line_origin, *cyl_origin]))
-    {
-        // Tangent within tolerance — one contact at the foot point.
-        vec![t_foot]
-    } else {
-        // Secant — two distinct solutions.
-        let sqrt_disc = (b_coef * b_coef - 4.0 * a_coef * c_coef).max(0.0).sqrt();
-        vec![
-            (-b_coef - sqrt_disc) / (2.0 * a_coef),
-            (-b_coef + sqrt_disc) / (2.0 * a_coef),
-        ]
-    };
+    let scale = coordinate_scale(&[*line_origin, *cyl_origin]);
+    let t_candidates = line.contacts(
+        cyl_radius,
+        tolerance.tangency_band(scale),
+        64.0 * f64::EPSILON * (scale + cyl_radius),
+    );
 
     // Build the orthonormal basis for u-angle computation.
     let (perp1, perp2) = orthonormal_basis(a_unit);

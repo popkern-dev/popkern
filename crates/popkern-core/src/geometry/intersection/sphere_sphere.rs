@@ -18,6 +18,7 @@ use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
+use popkern_math::roots::circles_meet;
 
 /// The sphere × sphere answer, or `None` when the pair is not two
 /// spheres or they coincide (the coincidence detector's case).
@@ -64,12 +65,10 @@ pub(crate) fn try_sphere_sphere(
         return Some(Vec::new());
     }
     let axis = line * (1.0 / d);
-    let a = (d * d + r1 * r1 - r2 * r2) / (2.0 * d);
-    let rho_sq = r1 * r1 - a * a;
-    let rho = rho_sq.sqrt();
-    let centre: Point3 = *c1 + axis * a;
+    let met = circles_meet(d, *r1, *r2)?;
+    let centre: Point3 = *c1 + axis * met.along;
     let (e1, e2) = frame(axis);
-    let curve_3d = nurbs_circle_3d(centre, e1, e2, rho);
+    let curve_3d = nurbs_circle_3d(centre, e1, e2, met.half);
     let curve_uv1 = fit_sphere_uv_curve(&curve_3d, (*c1, *r1, *a1), tolerance);
     let curve_uv2 = fit_sphere_uv_curve(&curve_3d, (*c2, *r2, *a2), tolerance);
     Some(vec![SurfaceSurfaceIntersection::Curve(CurveOnSurface {

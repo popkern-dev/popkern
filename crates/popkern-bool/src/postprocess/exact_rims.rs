@@ -37,6 +37,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::edge_pcurve_reauthor::coparameterised_pcurves;
 use popkern_core::topology::{BRep, EdgeHandle};
+use popkern_math::roots::{circles_meet, half_chord};
 
 /// What the pass did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -286,8 +287,8 @@ fn surfaces_circle(
     let (a, b) = (surface_of(forward.loop_)?, surface_of(backward.loop_)?);
     let sphere_plane = |c: Point3, r: f64, o: Point3, n: popkern_core::geometry::Vec3| {
         let dist = (c - o).dot(&n);
-        let r2 = r * r - dist * dist;
-        (r2 > 0.0).then(|| (c - n * dist, n, r2.sqrt()))
+        let rim = half_chord(r, dist).filter(|rim| *rim > 0.0)?;
+        Some((c - n * dist, n, rim))
     };
     match (a, b) {
         (
@@ -308,9 +309,8 @@ fn surfaces_circle(
                 return None;
             }
             let n = axis * (1.0 / d);
-            let along = (r1 * r1 - r2 * r2 + d * d) / (2.0 * d);
-            let rr = r1 * r1 - along * along;
-            (rr > 0.0).then(|| (*c1 + n * along, n, rr.sqrt()))
+            let met = circles_meet(d, *r1, *r2).filter(|met| met.half > 0.0)?;
+            Some((*c1 + n * met.along, n, met.half))
         }
         (
             SurfaceGeometry::Sphere { center, radius, .. },

@@ -39,6 +39,7 @@ use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_cyl_cyl_perpendicular(
@@ -161,11 +162,10 @@ pub(super) fn try_cyl_cyl_perpendicular(
         let u = u_start + frac * span;
         let x = radius_a * u.pcos();
         let y = radius_a * u.psin();
-        let z_sq = radius_b * radius_b - y * y;
-        if z_sq < -tol.linear() {
+        if y.abs() - radius_b > tol.linear() {
             return None; // segment crosses out of the real-z region
         }
-        let z = z_sq.max(0.0).sqrt() * z_sign;
+        let z = half_chord_or_touch(radius_b, y) * z_sign;
         let p3 = intersection + x_dir * x + y_dir * y + z_dir * z;
         pts_3d.push(p3);
         // Cyl A pcurve: u_cyl_a, v_cyl_a. cyl_a's u = atan2(y, x) on

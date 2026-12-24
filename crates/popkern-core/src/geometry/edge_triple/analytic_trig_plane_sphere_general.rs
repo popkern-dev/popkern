@@ -32,6 +32,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 /// Plane × sphere intersection for any plane orientation. Returns
 /// `None` for the tangent / non-intersecting cases (plane farther
@@ -59,7 +60,7 @@ pub(super) fn try_plane_sphere_general(
     if h.abs() >= sphere_radius - tol.linear() {
         return None; // tangent or non-intersecting
     }
-    let circle_radius = (sphere_radius * sphere_radius - h * h).sqrt();
+    let circle_radius = half_chord(sphere_radius, h)?;
     let n_unit = plane_normal * (1.0 / n_len_sq.sqrt());
     let circle_center = sphere_center + n_unit * h;
 

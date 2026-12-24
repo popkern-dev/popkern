@@ -38,6 +38,7 @@ use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_torus_torus_coaxial(
@@ -70,8 +71,7 @@ pub(super) fn try_torus_torus_coaxial(
     // Circle B: centre (R_b, h_axis), radius r_b.
     let dx = big_r_b - big_r_a;
     let dy = h_axis;
-    let dist_sq = dx * dx + dy * dy;
-    let dist = dist_sq.sqrt();
+    let dist = (dx * dx + dy * dy).sqrt();
     // Coincident-centre degenerate: same tubes (no curve) or nested
     // tubes (no intersection) — defer to NURBS marching either way.
     if dist < tol.linear() {
@@ -82,12 +82,11 @@ pub(super) fn try_torus_torus_coaxial(
     if dist > r_sum + tol.linear() || dist < r_dif - tol.linear() {
         return None; // tubes disjoint or one inside the other
     }
-    // Standard two-circle intersection formula.
-    //   a = (d² + r_a² − r_b²) / (2d)
-    //   h_off = √(r_a² − a²)
-    let a = (dist_sq + r_a * r_a - r_b * r_b) / (2.0 * dist);
-    let disc = r_a * r_a - a * a;
-    let h_off = disc.max(0.0).sqrt();
+    // Touching within the tolerance, they meet on the line of centres.
+    let (a, h_off) = match circles_meet(dist, r_a, r_b) {
+        Some(met) => (met.along, met.half),
+        None => (r_a.copysign(dist * dist + r_a * r_a - r_b * r_b), 0.0),
+    };
     let ux = dx / dist;
     let uy = dy / dist;
     // Perpendicular (rotate +90° in (X, Y) plane).

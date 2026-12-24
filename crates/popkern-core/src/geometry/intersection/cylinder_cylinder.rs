@@ -14,6 +14,7 @@
 //! positive-discriminant interval otherwise.
 
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 use std::f64::consts::TAU;
 
 use super::cylinder_cylinder_singular::singular_crossings;
@@ -273,13 +274,11 @@ fn try_parallel_axes(
     // 2D circle×circle roots in the (e, perp) frame of axis 1.
     let e = w * (1.0 / d);
     let perp = a1n.cross(&e);
-    let along = (d * d + r1 * r1 - r2 * r2) / (2.0 * d);
-    let h_sq = r1 * r1 - along * along;
-    if h_sq <= 0.0 {
+    let Some(met) = circles_meet(d, r1, r2) else {
         return Some(Vec::new());
-    }
-    let h = h_sq.sqrt();
-    let mid = o1 + e * along;
+    };
+    let h = met.half;
+    let mid = o1 + e * met.along;
 
     // Span both callers' axial windows with headroom, in arclength
     // along the shared direction (the clip stage owns exact

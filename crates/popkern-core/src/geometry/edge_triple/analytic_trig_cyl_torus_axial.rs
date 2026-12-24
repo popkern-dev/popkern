@@ -35,6 +35,7 @@ use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_cyl_torus_axial(
@@ -64,15 +65,14 @@ pub(super) fn try_cyl_torus_axial(
     let big_r = major_radius;
     let r = minor_radius;
     let radial_diff = cyl_radius - big_r;
-    let radical = r * r - radial_diff * radial_diff;
-    if radical < -tol.linear() {
+    if radial_diff.abs() - r > tol.linear() {
         return None; // cyl radius outside [R−r, R+r] — no intersection
     }
-    let sqrt_radical = radical.max(0.0).sqrt();
+    let half = half_chord_or_touch(r, radial_diff);
     let h_offset = (cyl_origin - torus_center).dot(&torus_axis);
-    // v_cyl_± = ±sqrt_radical − h_offset (in cyl-axis frame).
-    let v_cyl_plus = -h_offset + sqrt_radical;
-    let v_cyl_minus = -h_offset - sqrt_radical;
+    // v_cyl_± = ±half − h_offset (in cyl-axis frame).
+    let v_cyl_plus = -h_offset + half;
+    let v_cyl_minus = -h_offset - half;
 
     // Pick branch by start-anchor's cyl-v.
     let cyl_v_of = |p: Point3| -> f64 { (p - cyl_origin).dot(&cyl_axis) };

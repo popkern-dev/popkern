@@ -26,6 +26,7 @@ use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, PortableMath, Vec3};
 use crate::tolerance::Tolerance;
+use popkern_math::roots::half_chord;
 
 /// The sphere × cone answer, or `None` when the pair is not a sphere
 /// and a cone or the sphere's centre is off the cone's axis.
@@ -79,16 +80,12 @@ pub(crate) fn try_sphere_cone(
     if gap.abs() < tolerance.tangency_band(scale) {
         return Some(Vec::new());
     }
-    // (1 + tan²) v² − 2 c v + (c² − R²) = 0.
-    let k = 1.0 + tan * tan;
-    let disc = c * c - k * (c * c - radius * radius);
-    if disc < 0.0 {
+    let Some(stations) = circle_stations(c, *radius, *half_angle) else {
         return Some(Vec::new());
-    }
-    let root = disc.sqrt();
+    };
     let (v0, v1) = (cone_v.0.min(cone_v.1), cone_v.0.max(cone_v.1));
     let mut out = Vec::new();
-    for v in [(c - root) / k, (c + root) / k] {
+    for v in stations {
         // A circle no wider than the tolerance is the apex on the
         // sphere: a point contact, discovery's to type.
         let rho = v.abs() * tan.abs();
@@ -108,6 +105,15 @@ pub(crate) fn try_sphere_cone(
         }
     }
     Some(out)
+}
+
+/// The stations along a cone's axis where a sphere centred on it, `c` from
+/// the apex, meets it, ascending. A ruling passes `c sinα` from the centre,
+/// nearest it `c cosα` along. `None` where it passes outside.
+pub(crate) fn circle_stations(c: f64, radius: f64, half_angle: f64) -> Option<[f64; 2]> {
+    let (sin, cos) = (half_angle.psin(), half_angle.pcos());
+    let half = half_chord(radius, c * sin)?;
+    Some([(c * cos - half) * cos, (c * cos + half) * cos])
 }
 
 /// The circle of radius `rho` at station `v` of the cone, on both

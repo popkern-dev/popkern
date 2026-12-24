@@ -4,9 +4,11 @@
 
 use crate::geometry::analytic_curves::circle_basis;
 use crate::geometry::intersection::CurveIntersection;
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 
 /// Compute the angle parameter for `point` on a circle defined by
 /// `center`, basis vectors `(u, v)`, and `radius`.
@@ -158,22 +160,15 @@ fn intersect_coplanar(
         }];
     }
 
-    // Case: one circle inside the other (concentric with different radii)
-    if d + tol < (r1 - r2).abs() {
-        return Vec::new();
-    }
-
-    // Case: disjoint — too far apart
-    if d > r1 + r2 + tol {
+    // One inside the other, or too far apart.
+    let (within, apart) = (d - (r1 - r2).abs(), r1 + r2 - d);
+    let reach = tolerance.linear_reach();
+    if within < -reach || apart < -reach {
         return Vec::new();
     }
 
     let (u1, v1) = circle_basis(*c1_normal);
     let (u2, v2) = circle_basis(*c1_normal); // Use same normal for c2 since coplanar
-
-    // Tangent or two-point intersection
-    let a = (r1 * r1 - r2 * r2 + d * d) / (2.0 * d);
-    let h_sq = r1 * r1 - a * a;
 
     // Direction from c1 to c2
     let dir = match delta.normalized() {
@@ -181,27 +176,36 @@ fn intersect_coplanar(
         None => return Vec::new(), // Centers coincide but radii differ — handled above
     };
 
-    let p_mid = *c1_center + dir * a;
-
-    if h_sq.abs() < tol * tol || h_sq < 0.0 {
-        // Tangent — single intersection point
-        let t1 = angle_on_circle(&p_mid, c1_center, &u1, &v1);
-        let t2 = angle_on_circle(&p_mid, c2_center, &u2, &v2);
+    // A touch is judged by how far the circles pass into each other.
+    let band = tolerance.tangency_band(super::coordinate_scale(&[*c1_center, *c2_center]) + r1);
+    let met = (within >= band && apart >= band)
+        .then(|| circles_meet(d, r1, r2))
+        .flatten();
+    let Some(met) = met else {
+        // One place on the line of centres, between the two circles.
+        let (near1, near2) = if apart < within {
+            (r1, d - r2)
+        } else {
+            (r1.copysign(r1 - r2), d + r2.copysign(r1 - r2))
+        };
+        let touch = *c1_center + dir * (0.5 * (near1 + near2));
+        let t1 = angle_on_circle(&touch, c1_center, &u1, &v1);
+        let t2 = angle_on_circle(&touch, c2_center, &u2, &v2);
 
         if angle_in_range(t1, c1_angle_range, tolerance.parametric_base())
             && angle_in_range(t2, c2_angle_range, tolerance.parametric_base())
         {
             return vec![CurveIntersection::Point {
-                point: p_mid,
+                point: touch,
                 t1,
                 t2,
             }];
         }
         return Vec::new();
-    }
+    };
 
     // Two intersection points
-    let h = h_sq.sqrt();
+    let p_mid = *c1_center + dir * met.along;
     // Perpendicular direction in the plane
     let perp = c1_normal.cross(&dir);
     let perp = match perp.normalized() {
@@ -209,7 +213,7 @@ fn intersect_coplanar(
         None => return Vec::new(),
     };
 
-    let offset = perp * h;
+    let offset = perp * met.half;
     let p1 = p_mid + offset;
     let p2 = p_mid - offset;
 
@@ -245,8 +249,6 @@ fn intersect_non_coplanar(
     c2_angle_range: (f64, f64),
     tolerance: &Tolerance,
 ) -> Vec<CurveIntersection> {
-    let tol = tolerance.linear();
-
     // Find the line of intersection of the two planes.
     // Plane 1: n1 . (P - C1) = 0
     // Plane 2: n2 . (P - C2) = 0
@@ -277,114 +279,52 @@ fn intersect_non_coplanar(
     // Negate t because d2 = n2.(C1-C2), and we want P on both planes
     let line_point = *c1_center + *c1_normal * s + *c2_normal * (-t);
 
-    // Now intersect this line with each circle
-    let pts1 = intersect_line_with_circle(
-        &line_point,
-        &line_dir_n,
-        c1_center,
-        c1_normal,
-        c1_radius,
-        tolerance,
-    );
-    let pts2 = intersect_line_with_circle(
-        &line_point,
-        &line_dir_n,
-        c2_center,
-        c2_normal,
-        c2_radius,
-        tolerance,
-    );
+    // Where the line meets either circle, kept where it is on the other as
+    // well: a circle the line only touches offers the one place it comes
+    // nearest, which need not be the place it crosses the other.
+    let line = |centre: &Point3| LinePastRound::centre(line_point - *centre, line_dir_n);
+    let (Some(past1), Some(past2)) = (line(c1_center), line(c2_center)) else {
+        return Vec::new();
+    };
+    let reach = tolerance.linear_reach();
+    let places = |past: &LinePastRound, radius: f64| {
+        past.contacts(radius, tolerance.tangency_band(radius), reach)
+    };
+    let at = |t: f64| line_point + line_dir_n * t;
+    let on =
+        |t: f64, centre: &Point3, radius: f64| ((at(t) - *centre).length() - radius).abs() <= reach;
+    let on_both = |t: f64| on(t, c1_center, c1_radius) && on(t, c2_center, c2_radius);
+    let mut met: Vec<f64> = places(&past1, c1_radius)
+        .into_iter()
+        .chain(places(&past2, c2_radius))
+        .filter(|&t| on_both(t))
+        .collect();
+    met.sort_by(f64::total_cmp);
 
     let (u1, v1) = circle_basis(*c1_normal);
     let (u2, v2) = circle_basis(*c2_normal);
 
+    // Places the circles stay together between are one meeting.
     let mut results = Vec::new();
-
-    for p1 in &pts1 {
-        for p2 in &pts2 {
-            if p1.distance_to(p2) < tol {
-                // Use the midpoint for better accuracy
-                let mid = Point3::new(
-                    (p1.x + p2.x) * 0.5,
-                    (p1.y + p2.y) * 0.5,
-                    (p1.z + p2.z) * 0.5,
-                );
-
-                let t1 = angle_on_circle(&mid, c1_center, &u1, &v1);
-                let t2 = angle_on_circle(&mid, c2_center, &u2, &v2);
-
-                if angle_in_range(t1, c1_angle_range, tolerance.parametric_base())
-                    && angle_in_range(t2, c2_angle_range, tolerance.parametric_base())
-                {
-                    results.push(CurveIntersection::Point { point: mid, t1, t2 });
-                }
-            }
+    let mut from = 0;
+    for to in 0..met.len() {
+        if met
+            .get(to + 1)
+            .is_some_and(|next| on_both(0.5 * (met[to] + next)))
+        {
+            continue;
+        }
+        let point = at(0.5 * (met[from] + met[to]));
+        from = to + 1;
+        let t1 = angle_on_circle(&point, c1_center, &u1, &v1);
+        let t2 = angle_on_circle(&point, c2_center, &u2, &v2);
+        if angle_in_range(t1, c1_angle_range, tolerance.parametric_base())
+            && angle_in_range(t2, c2_angle_range, tolerance.parametric_base())
+        {
+            results.push(CurveIntersection::Point { point, t1, t2 });
         }
     }
-
     results
-}
-
-/// Intersect a line (point + direction) with a circle in 3D.
-///
-/// The circle is defined by center, normal, and radius.
-/// Returns 0, 1, or 2 intersection points.
-fn intersect_line_with_circle(
-    line_point: &Point3,
-    line_dir: &Vec3,
-    circle_center: &Point3,
-    circle_normal: &Vec3,
-    circle_radius: f64,
-    tolerance: &Tolerance,
-) -> Vec<Point3> {
-    // Project everything into the plane of the circle.
-    // The line must lie in (or near) the circle's plane for there to be intersections.
-
-    let (u, v) = circle_basis(*circle_normal);
-
-    // Express the line in 2D coordinates in the circle's plane
-    let delta = *line_point - *circle_center;
-
-    // Project line origin and direction into the plane
-    let ox = delta.dot(&u);
-    let oy = delta.dot(&v);
-    let dx = line_dir.dot(&u);
-    let dy = line_dir.dot(&v);
-
-    // Solve: (ox + t*dx)^2 + (oy + t*dy)^2 = R^2
-    let a = dx * dx + dy * dy;
-    let b = 2.0 * (ox * dx + oy * dy);
-    let c = ox * ox + oy * oy - circle_radius * circle_radius;
-
-    if a.abs() < 1e-30 {
-        return Vec::new();
-    }
-
-    let disc = b * b - 4.0 * a * c;
-
-    if disc < -tolerance.solver() {
-        return Vec::new();
-    }
-
-    let disc_sqrt = if disc < 0.0 { 0.0 } else { disc.sqrt() };
-
-    let mut points = Vec::new();
-
-    let t1 = (-b + disc_sqrt) / (2.0 * a);
-    let t2 = (-b - disc_sqrt) / (2.0 * a);
-
-    if (t1 - t2).abs() < tolerance.solver() {
-        // Single tangent point
-        let p = *line_point + *line_dir * t1;
-        points.push(p);
-    } else {
-        let p1 = *line_point + *line_dir * t1;
-        let p2 = *line_point + *line_dir * t2;
-        points.push(p1);
-        points.push(p2);
-    }
-
-    points
 }
 
 #[cfg(test)]

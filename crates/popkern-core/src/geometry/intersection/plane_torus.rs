@@ -31,6 +31,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 use std::f64::consts::TAU;
 
 /// Try to analytically intersect a plane and a torus.
@@ -130,10 +131,9 @@ fn intersect_impl(
         if (h.abs() - r).abs() <= lin {
             return Some(Vec::new()); // tangent at tube extreme: silent
         }
-        if h.abs() > r {
+        let Some(s) = half_chord(r, h) else {
             return Some(Vec::new());
-        }
-        let s = (r * r - h * h).sqrt();
+        };
         let (a1, a2) = orthonormal_basis(axis_n);
         let mut curves = Vec::new();
         for rho in [big_r + s, big_r - s] {
@@ -183,8 +183,11 @@ fn intersect_impl(
     }
 
     // ── Villarceau bitangent plane: two exact circles of radius R ──
-    if dc.abs() <= lin && big_r > r + lin {
-        let villarceau_cos = ((big_r * big_r - r * r).sqrt() / big_r).clamp(0.0, 1.0);
+    if dc.abs() <= lin
+        && big_r > r + lin
+        && let Some(across) = half_chord(big_r, r)
+    {
+        let villarceau_cos = (across / big_r).clamp(0.0, 1.0);
         if (cos_ax.abs() - villarceau_cos).abs() <= ang
             && let Some(curves) =
                 villarceau_circles(s1, w1, s2, w2, *center, axis_n, n_hat, big_r, r, tolerance)

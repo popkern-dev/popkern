@@ -35,10 +35,12 @@ use crate::geometry::intersection::circle_of_revolution::{
     circle_curve_on, station_in_window, torus_tube_station,
 };
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::{circles_meet, half_chord};
 
 /// Try to analytically intersect a torus with a coaxial surface of
 /// revolution (cylinder, cone, axis-centred sphere, or torus).
@@ -304,10 +306,9 @@ fn profile_line(big_r: f64, r: f64, rc: f64, h0: f64, sense: f64, lin: f64) -> V
     if (d_rho.abs() - r).abs() <= lin {
         return Vec::new(); // tangency-silent band
     }
-    if d_rho.abs() > r {
+    let Some(h) = half_chord(r, d_rho) else {
         return Vec::new(); // no contact
-    }
-    let h = (r * r - d_rho * d_rho).sqrt();
+    };
     [h, -h]
         .into_iter()
         .map(|h| ProfilePoint {
@@ -335,26 +336,15 @@ fn profile_cone(
         // Ray from (0, h_apex) with direction (tan_a, sense·nappe) in
         // (ρ, h), parameterized by τ = |cone v| ≥ 0.
         let dir_h = sense * nappe;
-        let len = (tan_a * tan_a + 1.0).sqrt();
-        // Distance from the profile-circle centre (R, 0) to the ray's
-        // carrier line, for the tangency-silent band.
-        let d_line = (tan_a * (0.0 - h_apex) - dir_h * big_r).abs() / len;
-        if (d_line - r).abs() <= lin {
+        // The ray past the profile circle's centre (R, 0).
+        let from = Vec3::new(-big_r, h_apex, 0.0);
+        let Some(ray) = LinePastRound::centre(from, Vec3::new(tan_a, dir_h, 0.0)) else {
+            continue;
+        };
+        if (ray.offset - r).abs() <= lin {
             continue; // tangency-silent band
         }
-        if d_line > r {
-            continue;
-        }
-        // (tan_a·τ − R)² + (h_apex + dir_h·τ)² = r², quadratic in τ.
-        let a = tan_a * tan_a + 1.0;
-        let b = 2.0 * (-big_r * tan_a + h_apex * dir_h);
-        let c0 = big_r * big_r + h_apex * h_apex - r * r;
-        let disc = b * b - 4.0 * a * c0;
-        if disc <= 0.0 {
-            continue;
-        }
-        let sq = disc.sqrt();
-        for tau in [(-b - sq) / (2.0 * a), (-b + sq) / (2.0 * a)] {
+        for tau in ray.crossings(r).into_iter().flatten() {
             if tau <= lin {
                 continue; // wrong nappe side or apex graze
             }
@@ -395,20 +385,14 @@ fn profile_circle(
     if (dist - (r + r2)).abs() <= lin || (dist - (r - r2).abs()).abs() <= lin {
         return Some(Vec::new()); // tangency-silent band
     }
-    if dist > r + r2 || dist < (r - r2).abs() {
+    let Some(met) = circles_meet(dist, r, r2) else {
         return Some(Vec::new());
-    }
-    let along = (dist * dist + r * r - r2 * r2) / (2.0 * dist);
-    let half_chord_sq = r * r - along * along;
-    if half_chord_sq <= 0.0 {
-        return Some(Vec::new());
-    }
-    let half_chord = half_chord_sq.sqrt();
+    };
     let (ux, uy) = (dx / dist, dy / dist);
-    let base = (big_r + ux * along, uy * along);
+    let base = (big_r + ux * met.along, uy * met.along);
     Some(vec![
-        (base.0 - uy * half_chord, base.1 + ux * half_chord),
-        (base.0 + uy * half_chord, base.1 - ux * half_chord),
+        (base.0 - uy * met.half, base.1 + ux * met.half),
+        (base.0 + uy * met.half, base.1 - ux * met.half),
     ])
 }
 

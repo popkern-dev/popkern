@@ -36,6 +36,7 @@ use crate::geometry::edge_triple::types::{
     AnalyticPair, BranchSelector, EdgeTopology, EdgeTriple, EdgeTripleProvenance,
     EdgeTripleQuality, ParameterMap,
 };
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
@@ -54,28 +55,17 @@ pub(super) fn try_sphere_cone_general(
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
     let (perp1, perp2) = crate::geometry::analytic_surfaces::orthonormal_basis(cone_axis);
     let big_a = sphere_center - cone_apex;
-    let a_dot_axis = big_a.dot(&cone_axis);
-    let a_dot_p1 = big_a.dot(&perp1);
-    let a_dot_p2 = big_a.dot(&perp2);
-    let a_len_sq = big_a.dot(&big_a);
     let t = half_angle.ptan();
-    let sec_sq = 1.0 + t * t;
-    let r_sq = sphere_radius * sphere_radius;
-    let c0 = a_len_sq - r_sq; // constant term in v²·sec²θ − 2v·B(u) + c0 = 0
 
-    // Helper: at a given cone-u angle, compute the linear-in-v
-    // coefficient B(u) and the discriminant. Solve the quadratic.
-    let v_at = |u: f64, branch_sign: f64| -> Option<f64> {
-        let b = a_dot_axis + t * (a_dot_p1 * u.pcos() + a_dot_p2 * u.psin());
-        let disc = b * b - sec_sq * c0;
-        if disc < 0.0 {
-            return None;
-        }
-        let v = (b + branch_sign * disc.sqrt()) / sec_sq;
-        if v <= tol.linear() {
-            return None; // negative-v half = other nappe
-        }
-        Some(v)
+    // The heights where the cone's ruling at `u` meets the sphere: it may
+    // pass outside by the tolerance where the curve turns back.
+    let heights_at = |u: f64| -> Option<[f64; 2]> {
+        let ruling = cone_axis + (perp1 * u.pcos() + perp2 * u.psin()) * t;
+        LinePastRound::centre(-big_a, ruling)?.crossings_within(sphere_radius, tol.linear())
+    };
+    let v_at = |u: f64, upper: bool| -> Option<f64> {
+        // A negative height is the other nappe.
+        Some(heights_at(u)?[usize::from(upper)]).filter(|v| *v > tol.linear())
     };
 
     // Solve for the cone u and v at an anchor.
@@ -98,21 +88,9 @@ pub(super) fn try_sphere_cone_general(
         u_end_raw
     };
 
-    // Pick branch by checking which sign of `disc.sqrt()` reproduces
-    // the start anchor's v.
-    let b_start = a_dot_axis + t * (a_dot_p1 * u_start.pcos() + a_dot_p2 * u_start.psin());
-    let disc_start = b_start * b_start - sec_sq * c0;
-    if disc_start < -tol.linear() {
-        return None;
-    }
-    let sqrt_disc = disc_start.max(0.0).sqrt();
-    let v_pos = (b_start + sqrt_disc) / sec_sq;
-    let v_neg = (b_start - sqrt_disc) / sec_sq;
-    let branch_sign = if (v_pos - _v_start).abs() <= (v_neg - _v_start).abs() {
-        1.0
-    } else {
-        -1.0
-    };
+    // The branch is the one that goes through the start anchor.
+    let [low, high] = heights_at(u_start)?;
+    let upper = (high - _v_start).abs() <= (low - _v_start).abs();
 
     // Sanity-check anchors against branch.
     let validate_anchor = |p: Point3, side: SurfaceSide| -> Result<(), EdgeTripleError> {
@@ -153,7 +131,7 @@ pub(super) fn try_sphere_cone_general(
     for i in 0..n_samples {
         let frac = i as f64 / (n_samples as f64 - 1.0);
         let u = u_start + frac * span;
-        let v = v_at(u, branch_sign)?;
+        let v = v_at(u, upper)?;
         let r = v * t;
         let p3 = cone_apex + cone_axis * v + perp1 * (r * u.pcos()) + perp2 * (r * u.psin());
         pts_3d.push(p3);

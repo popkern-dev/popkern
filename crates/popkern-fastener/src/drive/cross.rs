@@ -11,6 +11,7 @@ use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 use popkern_sketch::ProfileShape;
 use popkern_sketch::profile::PathSegment;
 
@@ -271,7 +272,7 @@ fn pozidriv_point(row: (f64, f64, f64, f64, f64, f64, f64)) -> CrossPoint {
     let (blade, b, f, g, r, root_tilt, flank_tilt) = row;
     let tip = b / 2.0 / 2.0_f64.sqrt();
     let off = f / 2.0 + r - tip;
-    let along = tip + (r * r - off * off).max(0.0).sqrt();
+    let along = tip + half_chord_or_touch(r, off);
     let corner = (along + f / 2.0) / 2.0_f64.sqrt() - b / 2.0;
     let half_width = (along - f / 2.0) / 2.0_f64.sqrt();
     CrossPoint {

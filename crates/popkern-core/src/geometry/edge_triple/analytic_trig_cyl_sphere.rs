@@ -25,6 +25,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_cyl_sphere_axial(
@@ -47,11 +48,10 @@ pub(super) fn try_cyl_sphere_axial(
     }
 
     // Two circles at v = v_along_axis ± h.
-    let h_sq = sphere_radius * sphere_radius - cyl_radius * cyl_radius;
-    if h_sq <= tol.linear() {
+    if sphere_radius - cyl_radius <= tol.linear() {
         return None; // tangent or non-intersecting
     }
-    let h = h_sq.sqrt();
+    let h = half_chord(sphere_radius, cyl_radius)?;
 
     // Branch disambiguation: pick which of the two circles by the
     // anchor's z-projection (along cyl axis from sphere centre).

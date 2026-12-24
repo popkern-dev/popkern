@@ -33,6 +33,7 @@ use crate::geometry::pcurve::Pcurve;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_sphere_sphere_general(
@@ -53,13 +54,9 @@ pub(super) fn try_sphere_sphere_general(
     }
 
     let dir = delta * (1.0 / d);
-    let h_along = (radius_a * radius_a - radius_b * radius_b + d * d) / (2.0 * d);
-    let circle_center = center_a + dir * h_along;
-    let circle_radius_sq = radius_a * radius_a - h_along * h_along;
-    if circle_radius_sq <= 0.0 {
-        return None;
-    }
-    let circle_radius = circle_radius_sq.sqrt();
+    let met = circles_meet(d, radius_a, radius_b)?;
+    let circle_center = center_a + dir * met.along;
+    let circle_radius = met.half;
     let (arc_basis_u, arc_basis_v) = crate::geometry::analytic_curves::circle_basis(dir);
 
     let (start, end) = match anchors {

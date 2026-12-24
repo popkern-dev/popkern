@@ -33,6 +33,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
+use popkern_math::roots::circles_meet;
 
 /// Weld every recognized duplicated parallel seam. Returns the
 /// number of seams welded.
@@ -227,9 +228,9 @@ fn weld_one(
     }
     let w_hat = w.normalized().ok_or("w")?;
     let u_hat = axis.cross(&w_hat);
-    let alpha = (d * d + r_a * r_a - r_b * r_b) / (2.0 * d);
-    let h = (r_a * r_a - alpha * alpha).sqrt();
-    let base = c.cyl_a.0 + w_hat * alpha;
+    let met = circles_meet(d, r_a, r_b).ok_or("degenerate circles")?;
+    let h = met.half;
+    let base = c.cyl_a.0 + w_hat * met.along;
     let mid_old = Point3::new(
         0.5 * (p0.x + p1.x),
         0.5 * (p0.y + p1.y),

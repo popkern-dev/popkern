@@ -7,6 +7,8 @@ use crate::geometry::curve::CurveEval;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
+use popkern_math::interval::Interval;
+use popkern_math::roots::root_places;
 use std::f64::consts::TAU;
 
 /// Precomputed frame and coefficients for one plane×torus pair.
@@ -112,28 +114,14 @@ impl SpiricFrame {
     pub(super) fn feasibility_roots(&self) -> Vec<f64> {
         let big_m = self.n1.phypot(self.n2);
         let psi = self.n2.patan2(self.n1);
-        let a2 = self.big_r * self.big_r - self.r * self.r;
-        let b1 = -2.0 * self.d0 * self.big_r;
-        let c0 = self.d0 * self.d0 - self.r * self.r * self.na * self.na;
-        let mut ms: Vec<f64> = Vec::new();
-        if a2.abs() <= f64::EPSILON * self.big_r * self.big_r {
-            // A horn torus: linear in m.
-            if b1 != 0.0 {
-                ms.push(-c0 / b1);
-            }
-        } else {
-            let disc = b1 * b1 - 4.0 * a2 * c0;
-            if disc >= 0.0 {
-                // The stable pair of roots.
-                let q = -0.5 * (b1 + b1.signum() * disc.sqrt());
-                if q != 0.0 {
-                    ms.push(q / a2);
-                    ms.push(c0 / q);
-                } else {
-                    ms.push(0.0);
-                }
-            }
-        }
+        let [major, minor, d0, na] = [self.big_r, self.r, self.d0, self.na].map(Interval::point);
+        let equation = [
+            d0.sqr() - (minor * na).sqr(),
+            (d0 * major).scale(-2.0),
+            (major - minor) * (major + minor),
+        ];
+        let reach = big_m * (1.0 + 1.0e-12);
+        let ms = root_places(&equation, Interval::spanning(-reach, reach)).unwrap_or_default();
         let mut roots = Vec::new();
         for m in ms {
             let x = m / big_m;

@@ -19,31 +19,14 @@
 
 #![allow(dead_code)]
 
+use crate::geometry::line_past_cone::LinePastCone;
+use crate::geometry::line_past_round::LinePastRound;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
-use crate::resolution::size_box_half;
-use popkern_math::interval::Interval;
-use popkern_math::roots::{Roots, real_roots};
 
-/// The places where `a·t² + b·t + c = 0` on a line whose unit direction
-/// makes `t` a length, ascending: two crossings, or the one place where
-/// the line touches. None where the line lies in the surface, since no
-/// place on it is then special.
-fn places_on_line([a, b, c]: [Interval; 3], origin: Point3) -> Vec<f64> {
-    // Anywhere in the size box from the line's own origin.
-    let far =
-        2.0 * (size_box_half() * 3.0_f64.sqrt() + (origin - Point3::new(0.0, 0.0, 0.0)).length());
-    let equation = [c, b, a];
-    match real_roots(&equation, Interval::spanning(-far, far)) {
-        Ok(Roots::Brackets(found)) => found.iter().map(|r| r.place(&equation)).collect(),
-        Ok(Roots::Everywhere) | Err(_) => Vec::new(),
-    }
-}
-
-/// The dot product, enclosed.
-fn dot(a: Vec3, b: Vec3) -> Interval {
-    let term = |x: f64, y: f64| Interval::point(x) * Interval::point(y);
-    term(a.x, b.x) + term(a.y, b.y) + term(a.z, b.z)
+/// How far rounding moves a line read `from` its surface's centre.
+fn rounded(from: Vec3) -> f64 {
+    64.0 * f64::EPSILON * from.length()
 }
 
 /// Line of intersection of two planes (each in 4-vector form
@@ -100,43 +83,39 @@ pub(crate) fn line_meets_quadric_surface(
     dir: Vec3,
     surf: &SurfaceGeometry,
 ) -> Vec<f64> {
-    match surf {
+    let met = match surf {
         SurfaceGeometry::Cylinder {
             origin: o_c,
             axis,
             radius,
         } => {
-            // |p − o_c|² − ((p − o_c)·a)² = r²
-            let q = origin - *o_c;
-            let (q_a, d_a) = (dot(q, *axis), dot(dir, *axis));
-            let aa = dot(dir, dir) - d_a.sqr();
-            let bb = (dot(q, dir) - q_a * d_a).scale(2.0);
-            let cc = dot(q, q) - q_a.sqr() - Interval::point(*radius).sqr();
-            places_on_line([aa, bb, cc], origin)
+            let from = origin - *o_c;
+            let rounding = rounded(from);
+            let line = LinePastRound::axis(from, dir, *axis);
+            line.map(|l| l.contacts(*radius, rounding, rounding))
         }
         SurfaceGeometry::Cone {
             apex,
             axis,
             half_angle,
         } => {
-            // ((p − apex)·a)² = cos²θ · |p − apex|²
-            let cos2 = Interval::cos(Interval::point(*half_angle)).sqr();
-            let q = origin - *apex;
-            let (q_a, d_a) = (dot(q, *axis), dot(dir, *axis));
-            let aa = d_a.sqr() - cos2 * dot(dir, dir);
-            let bb = (q_a * d_a - cos2 * dot(q, dir)).scale(2.0);
-            let cc = q_a.sqr() - cos2 * dot(q, q);
-            places_on_line([aa, bb, cc], origin)
+            let from = origin - *apex;
+            let rounding = rounded(from);
+            let line = LinePastCone::new(from, dir, *axis, *half_angle);
+            let whole = (f64::NEG_INFINITY, f64::INFINITY);
+            line.map(|l| l.contacts(whole, rounding, rounding))
         }
         SurfaceGeometry::Sphere { center, radius, .. } => {
-            // |p − c|² = r²
-            let q = origin - *center;
-            let bb = dot(q, dir).scale(2.0);
-            let cc = dot(q, q) - Interval::point(*radius).sqr();
-            places_on_line([dot(dir, dir), bb, cc], origin)
+            let from = origin - *center;
+            let rounding = rounded(from);
+            let line = LinePastRound::centre(from, dir);
+            line.map(|l| l.contacts(*radius, rounding, rounding))
         }
-        _ => Vec::new(),
-    }
+        _ => None,
+    };
+    // None for a line that lies along the surface: no place on it is
+    // special.
+    met.unwrap_or_default()
 }
 
 /// Synthesise `(start, end)` anchor points on the secondary plane

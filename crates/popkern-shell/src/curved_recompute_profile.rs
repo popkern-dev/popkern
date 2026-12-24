@@ -10,6 +10,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 use super::{map_similarity_geometry, verify_candidate};
 
@@ -52,18 +53,15 @@ impl RevolutionProfile {
                 (s > 0.0).then_some(s * tan_half)
             }
             ProfileKind::Sphere { radius } => {
-                let d = t - self.t_ref;
-                let sq = radius * radius - d * d;
-                (sq > 0.0).then(|| sq.sqrt())
+                half_chord(radius, t - self.t_ref).filter(|r| *r > 0.0)
             }
             ProfileKind::Torus {
                 major,
                 minor,
                 sheet,
             } => {
-                let d = t - self.t_ref;
-                let sq = minor * minor - d * d;
-                (sq > 0.0).then(|| major + sheet * sq.sqrt())
+                let half = half_chord(minor, t - self.t_ref).filter(|r| *r > 0.0)?;
+                Some(major + sheet * half)
             }
         }
     }

@@ -15,6 +15,7 @@
 //! `v_basis = axis·r'` — the tube angle is the parameter).
 
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 use std::collections::{BTreeMap, BTreeSet};
 
 use popkern_core::geometry::analytic_surfaces::orthonormal_basis;
@@ -99,7 +100,7 @@ pub(crate) fn spindle_region_reports(groups: &[SpindleGroup]) -> Vec<TrimRegionR
     groups
         .iter()
         .map(|g| {
-            let w = (g.minor * g.minor - g.major * g.major).sqrt();
+            let w = half_chord_or_touch(g.minor, g.major);
             TrimRegionReport {
                 face_a: g.faces[0],
                 face_b: g.faces[0],

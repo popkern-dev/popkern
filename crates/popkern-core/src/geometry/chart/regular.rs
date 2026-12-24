@@ -1,6 +1,7 @@
 //! Regular charts (design §4): around any point, a chart with no cut and
 //! no singular row within a radius.
 
+use crate::geometry::line_past_round::LinePastRound;
 use popkern_math::PortableMath;
 
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -399,12 +400,15 @@ fn sphere_over(
     }
     let n = e1.cross(&e2);
     let w = centre + e1 * xy.0 + e2 * xy.1 - *center;
-    let (b, c) = (w.dot(&n), w.dot(&w) - radius * radius);
-    let disc = b * b - c;
-    if disc <= (1e-3 * radius).powi(2) {
+    let [below, above] = LinePastRound::centre(w, n)?.crossings(*radius)?;
+    if above - below <= 2e-3 * radius {
         return None;
     }
-    let t = -c / (b + b.signum() * disc.sqrt());
+    let t = if below.abs() < above.abs() {
+        below
+    } else {
+        above
+    };
     s.closest_point(&(*center + w + n * t))
 }
 

@@ -15,6 +15,7 @@ use popkern_core::geometry::analytic_surfaces::orthonormal_basis;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord_or_touch;
 use popkern_sketch::{PathSegment, ProfileShape, SketchPlane};
 
 use crate::HingeError;
@@ -253,8 +254,9 @@ fn extrude_knuckle(
 ) -> Result<BRep, HingeError> {
     let (near, far) = (side * c.max(r * 1e-3), side * WEB_SPAN * r);
     let depth = -WEB_DEPTH * r;
-    let n_near = a - (r * r - near * near).sqrt();
-    let n_far = a - (r * r - far * far).sqrt();
+    // Both lines pass within the disc: the web is narrower than it.
+    let reach = |y: f64| half_chord_or_touch(r, y);
+    let (n_near, n_far) = (a - reach(near), a - reach(far));
     // Angles of the web's two meeting points on the disc, and the long
     // way round between them (over the far side of the axis).
     let start = near.patan2(n_near - a);

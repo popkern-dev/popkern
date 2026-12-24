@@ -33,6 +33,7 @@ use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
+use popkern_math::roots::half_chord;
 
 /// Try to analytically intersect a cylinder and a sphere.
 ///
@@ -136,11 +137,10 @@ fn intersect_impl(
         // Tangent circle: tangency-silent.
         return Some(Vec::new());
     }
-    if rs < rc {
-        return Some(Vec::new());
-    }
     let cyl_v_range = cyl_windows.1;
-    let h = (rs * rs - rc * rc).sqrt();
+    let Some(h) = half_chord(rs, rc) else {
+        return Some(Vec::new());
+    };
     let (p1, p2) = orthonormal_basis(axis_n);
     let mut curves = Vec::new();
     for station in [h_center + h, h_center - h] {

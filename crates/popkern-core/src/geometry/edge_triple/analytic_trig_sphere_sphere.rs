@@ -24,6 +24,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_sphere_sphere_polar(
@@ -52,12 +53,12 @@ pub(super) fn try_sphere_sphere_polar(
     }
 
     // Circle parameters.
-    let a = (d * d + radius_a * radius_a - radius_b * radius_b) / (2.0 * d);
-    let circle_radius = (radius_a * radius_a - a * a).max(0.0).sqrt();
+    let met = circles_meet(d, radius_a, radius_b)?;
+    let circle_radius = met.half;
     if circle_radius < tol.linear() {
         return None;
     }
-    let circle_center = center_a + dir * a;
+    let circle_center = center_a + dir * met.along;
 
     let (arc_basis_u, arc_basis_v) = crate::geometry::analytic_curves::circle_basis(polar);
     let global_x = Vec3::new(1.0, 0.0, 0.0);

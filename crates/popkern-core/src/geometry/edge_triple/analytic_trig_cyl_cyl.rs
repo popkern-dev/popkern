@@ -24,6 +24,7 @@ use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::circles_meet;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn try_cyl_cyl_parallel(
@@ -66,8 +67,8 @@ pub(super) fn try_cyl_cyl_parallel(
     // `radial / d` (toward cyl_b), y perpendicular.
     let x_basis = radial * (1.0 / d);
     let y_basis = common_axis.cross(&x_basis);
-    let a = (d * d + cyl_a_radius * cyl_a_radius - cyl_b_radius * cyl_b_radius) / (2.0 * d);
-    let h = (cyl_a_radius * cyl_a_radius - a * a).max(0.0).sqrt();
+    let met = circles_meet(d, cyl_a_radius, cyl_b_radius)?;
+    let h = met.half;
     if h < tol.linear() {
         return None;
     }
@@ -80,7 +81,7 @@ pub(super) fn try_cyl_cyl_parallel(
         _ => true,
     };
     let y_sign = if pick_top { 1.0 } else { -1.0 };
-    let line_origin_2d = (a, y_sign * h);
+    let line_origin_2d = (met.along, y_sign * h);
     let line_origin = cyl_a_origin + x_basis * line_origin_2d.0 + y_basis * line_origin_2d.1;
 
     let (start, end) = match anchors {

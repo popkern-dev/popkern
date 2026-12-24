@@ -25,6 +25,7 @@ use popkern_core::geometry::uv_projection::project_point_to_uv;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
+use popkern_math::roots::circles_meet;
 
 use crate::construct::EdgeGeometry;
 use crate::overlap_strip_interference::StripInterference;
@@ -113,9 +114,11 @@ pub(crate) fn try_complete_interference(
             None => return Err("degenerate axis separation".into()),
         };
         let u_hat = axis.cross(&w_hat);
-        let alpha = (d * d + r_a * r_a - r_b * r_b) / (2.0 * d);
-        let h = (r_a * r_a - alpha * alpha).sqrt();
-        let base = c_a + w_hat * alpha;
+        let Some(met) = circles_meet(d, r_a, r_b) else {
+            return Err("cross-section circles do not meet".into());
+        };
+        let h = met.half;
+        let base = c_a + w_hat * met.along;
         let p_plus = base + u_hat * h;
         let p_minus = base - u_hat * h;
         // Material side: the candidate nearer the shared face plane.

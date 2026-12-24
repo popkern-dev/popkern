@@ -32,6 +32,8 @@
 
 use popkern_math::PortableMath;
 use popkern_math::hash::FastHashMap as HashMap;
+use popkern_math::interval::Interval;
+use popkern_math::roots::{Roots, real_roots, window_of_every_root};
 use std::fmt;
 
 use popkern_core::geometry::Point3;
@@ -450,28 +452,16 @@ fn free_form_fold_bound(
 }
 
 /// Smallest positive root of `c0 + c1·d + c2·d² = 0` (with `c0 > 0`
-/// the un-offset area form; degenerate leading terms fall back to the
-/// linear root).
+/// the un-offset area form). Solved for `1/d`, whose leading term is `c0`:
+/// a root running off to infinity is then one near zero.
 fn smallest_positive_root(c0: f64, c1: f64, c2: f64) -> Option<f64> {
-    if c2.abs() < 1e-14 * (c0.abs() + c1.abs()).max(1.0) {
-        if c1.abs() < 1e-14 {
-            return None;
-        }
-        let r = -c0 / c1;
-        return (r > 0.0).then_some(r);
-    }
-    let disc = c1 * c1 - 4.0 * c2 * c0;
-    if disc < 0.0 {
+    let equation = [c2, c1, c0].map(Interval::point);
+    let window = window_of_every_root(&equation)?;
+    let Ok(Roots::Brackets(found)) = real_roots(&equation, window) else {
         return None;
-    }
-    let sq = disc.sqrt();
-    let (r1, r2) = ((-c1 - sq) / (2.0 * c2), (-c1 + sq) / (2.0 * c2));
-    [r1, r2]
-        .into_iter()
-        .filter(|r| *r > 0.0)
-        .fold(None, |best: Option<f64>, r| {
-            Some(best.map_or(r, |b| b.min(r)))
-        })
+    };
+    let inverse = found.last().filter(|root| root.span.lo() > 0.0)?;
+    Some(1.0 / inverse.place(&equation))
 }
 
 #[cfg(test)]

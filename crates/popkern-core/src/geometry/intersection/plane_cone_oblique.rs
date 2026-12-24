@@ -4,6 +4,7 @@
 //! [`case_oblique`] for the shoulder-point construction notes.
 
 use super::*;
+use crate::geometry::line_past_cone::LinePastCone;
 use popkern_math::PortableMath;
 
 // ── Oblique (ellipse) ───────────────────────────────────────────────────
@@ -124,33 +125,13 @@ pub(super) fn case_oblique(
         (r.dot(&e1), r.dot(&e2))
     };
 
-    let cos2 = half_angle.pcos() * half_angle.pcos();
-    // One root of the double-cone quadratic along X(s) = m + s·dir,
-    // s ∈ (0, 1): f > 0 inside the section, f < 0 outside, so the
-    // bracketed sign change has exactly one root.
+    // The one crossing of the cone along X(s) = m + s·dir, s ∈ (0, 1): m
+    // is outside the section and the far end inside it.
     let shoulder_fraction = |m: Point3, dir: Vec3| -> Option<f64> {
-        let wm = m - apex;
-        let alpha = wm.dot(&ca);
-        let beta = dir.dot(&ca);
-        let qa = beta * beta - cos2 * dir.dot(&dir);
-        let qb = 2.0 * (alpha * beta - cos2 * wm.dot(&dir));
-        let qc = alpha * alpha - cos2 * wm.dot(&wm);
-        let discriminant = qb * qb - 4.0 * qa * qc;
-        if discriminant < 0.0 {
-            return None;
-        }
-        let sqrt_disc = discriminant.sqrt();
-        let candidates = if qa.abs() < 1.0e-300 {
-            [(-qc / qb), f64::NAN]
-        } else {
-            [
-                (-qb + sqrt_disc) / (2.0 * qa),
-                (-qb - sqrt_disc) / (2.0 * qa),
-            ]
-        };
-        candidates
+        LinePastCone::new(m - apex, dir, ca, half_angle)?
+            .crossings((0.0, 1.0))
             .into_iter()
-            .find(|s| s.is_finite() && *s > 0.0 && *s < 1.0)
+            .find(|s| *s > 0.0 && *s < 1.0)
     };
 
     // Each arc between cone angles u0 and u2 is the rational quadratic

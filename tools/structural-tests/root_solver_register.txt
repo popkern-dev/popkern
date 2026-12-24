@@ -1,0 +1,48 @@
+# Square roots of a difference, and values named discriminants, that are
+# not a root solver written in place (structural_one_root_solver.rs). A
+# row: the file, how many it has, their job.
+#
+# Which kind of conic: a sign, not a root.
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_hyperbola.rs 2 which kind of conic; a check that cosh and sinh agree
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_oblique.rs 1 which kind of conic
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_parabola.rs 1 which kind of conic
+popkern-core/src/geometry/intersection/plane_cone_oblique.rs 1 which kind of conic
+# Principal curvatures: a symmetric matrix's own values, always real.
+popkern-blend/src/offset/self_intersect.rs 1 principal curvatures
+popkern-core/src/geometry/gregory/kp20_bi9_fair.rs 2 principal curvatures; an area from the first fundamental form
+popkern-core/src/geometry/gregory/kp20_paper_cap_fairest.rs 1 principal curvatures
+popkern-core/src/geometry/intersection/adaptive_step.rs 2 principal curvatures; the length of a difference of two vectors
+popkern-core/src/healing/curvature/fundamental_forms.rs 2 principal curvatures; an area from the first fundamental form
+popkern-measure/src/face.rs 1 principal curvatures
+popkern-measure/src/surface_curvature.rs 1 principal curvatures
+# Singular values of a two by two matrix, always real.
+popkern-core/src/geometry/edge_triple/analytic_trig_helpers.rs 2 singular values
+# A sine from its cosine, or the other way, or what is left of a unit vector.
+popkern-blend/src/apex_construction/exact_boundary_cap/facade_multipatch_support_reauthor.rs 1 a sine from a cosine
+popkern-blend/src/apex_construction/exact_boundary_cap/multipatch_strip_support.rs 1 a sine from a cosine
+popkern-blend/src/construct/blend_seam_corner_geometry.rs 1 a sine from a cosine
+popkern-blend/src/construct/kp20_polar_support_cell_curvature_weighted_normal_solve.rs 1 an angle from how far two normals disagree
+popkern-blend/src/construct/kp20_polar_support_cell_leg_direction.rs 1 a cosine from a sine
+popkern-blend/src/highlight_line.rs 1 a half angle from a cosine
+popkern-bool/src/postprocess/self_contact.rs 1 a sine from a cosine
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_torus_villarceau.rs 1 a sine from a cosine
+popkern-core/src/geometry/intersection/plane_cone.rs 1 a sine from a cosine
+popkern-core/src/geometry/intersection/plane_cylinder.rs 1 a sine from a cosine
+popkern-core/src/geometry/intersection/plane_torus.rs 1 a sine from a cosine
+popkern-fastener/src/entry_ring.rs 1 a sine from a cosine
+# The part of a vector across a direction.
+popkern-bool/src/tolerance_zone/incidence.rs 1 a point's distance from an axis
+popkern-core/src/geometry/variational_cap/rim_rows.rs 1 a vector's length across a direction
+# A matrix split into triangles, or an area.
+popkern-blend/src/construct/dense_spd_solve.rs 1 a triangular factor
+popkern-core/src/geometry/gregory/direct_blend_coeffs.rs 1 how near a small matrix is to singular
+popkern-core/src/geometry/gregory/kp20_bi9_fair_curvature.rs 2 a triangular factor; an area from the first fundamental form
+popkern-core/src/geometry/variational_cap/energy.rs 1 a triangular factor
+# Exact arithmetic on symbols, and constants of a rule.
+popkern-core/src/geometry/edge_triple/levin/qsqrtd_decompose.rs 1 an exact quadratic over the rationals
+popkern-core/src/geometry/gregory/pns_f_kappa.rs 1 places of a Gauss rule
+popkern-core/src/geometry/gregory/pns_gram.rs 1 places of a Gauss rule
+# Other formulas.
+popkern-analysis/src/assess/build_axes.rs 1 a strength formula, a sum of squares
+popkern-assembly/src/mate_reduced.rs 3 a quaternion from a rotation matrix
+popkern-blend/src/construct/kp20_polar_inner_field.rs 1 a weight that falls to zero at an edge

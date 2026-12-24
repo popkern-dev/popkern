@@ -1,3 +1,4 @@
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
@@ -128,28 +129,16 @@ fn line_cylinder_intersections(
     let Some(axis_unit) = cylinder_axis.normalized() else {
         return Vec::new();
     };
-    let rel = line_point - cylinder_origin;
-    let direction_perp = line_direction - axis_unit * line_direction.dot(&axis_unit);
-    let rel_perp = rel - axis_unit * rel.dot(&axis_unit);
-    let a = direction_perp.dot(&direction_perp);
-    let b = 2.0 * rel_perp.dot(&direction_perp);
-    let c = rel_perp.dot(&rel_perp) - radius * radius;
-    if a.abs() <= 1.0e-24 {
-        return Vec::new();
-    }
-    let discriminant = b * b - 4.0 * a * c;
-    if discriminant < -1.0e-12 {
-        return Vec::new();
-    }
-    if discriminant.abs() <= 1.0e-12 {
-        let t = -b / (2.0 * a);
-        return vec![line_point + line_direction * t];
-    }
-    let root = discriminant.sqrt();
-    let t0 = (-b - root) / (2.0 * a);
-    let t1 = (-b + root) / (2.0 * a);
-    vec![
-        line_point + line_direction * t0,
-        line_point + line_direction * t1,
-    ]
+    // A line that touches within the resolution meets it once.
+    let touch = popkern_core::resolution::linear();
+    LinePastRound::axis(line_point - cylinder_origin, line_direction, axis_unit)
+        .map(|line| line.contacts(radius, touch, touch))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|t| line_point + line_direction * t)
+        .collect()
 }
+
+#[cfg(test)]
+#[path = "repeated_apex_partition_support_intersections_tests.rs"]
+mod tests;

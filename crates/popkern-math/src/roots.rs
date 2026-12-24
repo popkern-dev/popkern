@@ -27,8 +27,12 @@
 
 use crate::interval::Interval;
 
+#[path = "roots_round.rs"]
+mod round;
 #[path = "roots_search.rs"]
 mod search;
+
+pub use round::{CirclesMeet, circles_meet, half_chord, half_chord_or_touch};
 
 use search::Search;
 
@@ -154,6 +158,19 @@ pub fn real_roots(coefficients: &[Interval], window: Interval) -> Result<Roots, 
     }
     .run()
     .map(Roots::Brackets)
+}
+
+/// The places to answer for the real roots in `window`, in order: one for
+/// each bracket (see [`Bracket::place`]).
+///
+/// # Errors
+/// [`RootError`], as [`real_roots`]; an equation that may be zero
+/// everywhere has no places.
+pub fn root_places(coefficients: &[Interval], window: Interval) -> Result<Vec<f64>, RootError> {
+    Ok(match real_roots(coefficients, window)? {
+        Roots::Everywhere => Vec::new(),
+        Roots::Brackets(found) => found.iter().map(|b| b.place(coefficients)).collect(),
+    })
 }
 
 /// An interval holding every real root (Cauchy's bound), for an equation

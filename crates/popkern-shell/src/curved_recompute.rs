@@ -14,6 +14,7 @@ use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_math::PortableMath;
+use popkern_math::roots::half_chord;
 
 /// Exact closest point on an analytic surface, `None` for classes
 /// without a closed form here or at parametrically ambiguous inputs
@@ -370,11 +371,8 @@ pub(crate) fn coaxial_circle_edge_curve(
             t_axis * half_angle.ptan()
         }
         AxisKind::Sphere { radius } => {
-            let r_sq = radius * radius - t_axis * t_axis;
-            if r_sq <= lin * lin {
-                return None; // the plane misses the sphere, or grazes it
-            }
-            r_sq.sqrt()
+            // None where the plane misses the sphere, or grazes it.
+            half_chord(radius, t_axis).filter(|r| *r > lin)?
         }
     };
     if r1 <= lin {

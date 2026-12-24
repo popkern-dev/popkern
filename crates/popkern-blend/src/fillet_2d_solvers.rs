@@ -18,9 +18,11 @@
 //!   a 2×2 Newton step in the face-plane coordinate frame.
 
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry};
+use popkern_core::geometry::line_past_round::LinePastRound;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
 use popkern_core::geometry::{Point3, Vec3};
 use popkern_math::PortableMath;
+use popkern_math::roots::{CirclesMeet, circles_meet};
 
 /// Solve a Line-Arc fillet via offset-line-offset-circle
 /// intersection. Returns `(line_tp, arc_tp, fillet_center)`.
@@ -59,17 +61,13 @@ pub(crate) fn solve_line_arc_fillet(
     }
 
     let v = (corner_pos + n_line * radius) - arc_center;
-    let b = v.dot(&line_tangent);
-    let c = v.length_squared() - r_off * r_off;
-    let disc = b * b - c;
-    if disc < 0.0 {
+    let Some([t_minus, t_plus]) = LinePastRound::centre(v, line_tangent)
+        .and_then(|line| line.crossings_within(r_off, popkern_core::resolution::linear()))
+    else {
         return Err(format!(
-            "fillet geometry has no real solution (discriminant = {disc:.6})"
+            "no fillet of radius {radius:.6} touches both the line and the arc"
         ));
-    }
-    let sqrt_d = disc.sqrt();
-    let t_plus = -b + sqrt_d;
-    let t_minus = -b - sqrt_d;
+    };
 
     let t = if t_minus >= -1.0e-9 {
         t_minus.max(0.0)
@@ -152,19 +150,12 @@ pub(crate) fn solve_arc_arc_fillet(
         ));
     }
 
-    let a = (d * d + r_a_off * r_a_off - r_b_off * r_b_off) / (2.0 * d);
-    let h_sq = r_a_off * r_a_off - a * a;
-    let h = if h_sq < 0.0 {
-        if h_sq > -1.0e-9 {
-            0.0
-        } else {
-            return Err(format!(
-                "offset-circle intersection discriminant {h_sq:.6} < 0"
-            ));
-        }
-    } else {
-        h_sq.sqrt()
-    };
+    // Touching within the gates above, they meet on the line of centres.
+    let CirclesMeet { along: a, half: h } =
+        circles_meet(d, r_a_off, r_b_off).unwrap_or(CirclesMeet {
+            along: r_a_off.copysign(d * d + (r_a_off - r_b_off) * (r_a_off + r_b_off)),
+            half: 0.0,
+        });
 
     let d_unit = d_vec * (1.0 / d);
     let p_mid = arc_a_center + d_unit * a;
@@ -446,45 +437,5 @@ fn plane_basis(normal: Vec3) -> (Vec3, Vec3) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Baseline: the correct bisector must succeed
-    /// and place the fillet centre at (r, r, 0).
-    #[test]
-    fn solve_generic_fillet_accepts_correct_side_root() {
-        let curve_a = CurveGeometry::Line {
-            origin: Point3::new(0.0, 0.0, 0.0),
-            direction: Vec3::new(1.0, 0.0, 0.0),
-        };
-        let curve_b = CurveGeometry::Line {
-            origin: Point3::new(0.0, 0.0, 0.0),
-            direction: Vec3::new(0.0, 1.0, 0.0),
-        };
-        let corner = Point3::new(0.0, 0.0, 0.0);
-        let plane_normal = Vec3::new(0.0, 0.0, 1.0);
-        let dir_a = Vec3::new(1.0, 0.0, 0.0);
-        let dir_b = Vec3::new(0.0, 1.0, 0.0);
-        let bisector = Vec3::new(1.0, 1.0, 0.0).normalized().unwrap();
-        let r = 0.1_f64;
-        let angle = std::f64::consts::FRAC_PI_2;
-        let (tp_a, tp_b, fc) = solve_generic_fillet(
-            &curve_a,
-            &curve_b,
-            corner,
-            dir_a,
-            dir_b,
-            bisector,
-            plane_normal,
-            r,
-            angle,
-        )
-        .unwrap();
-        assert!((fc.x - 0.1).abs() < 1e-9);
-        assert!((fc.y - 0.1).abs() < 1e-9);
-        assert!((tp_a.x - 0.1).abs() < 1e-9);
-        assert!(tp_a.y.abs() < 1e-9);
-        assert!(tp_b.x.abs() < 1e-9);
-        assert!((tp_b.y - 0.1).abs() < 1e-9);
-    }
-}
+#[path = "fillet_2d_solvers_tests.rs"]
+mod tests;
