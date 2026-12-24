@@ -25,6 +25,8 @@ pub(crate) mod replay_fns;
 mod replay_generative;
 #[path = "replay_hinge.rs"]
 mod replay_hinge;
+#[path = "replay_name_result.rs"]
+mod replay_name_result;
 #[path = "replay_primitive.rs"]
 mod replay_primitive;
 #[path = "replay_primitive_names.rs"]
@@ -38,8 +40,11 @@ use replay_fns::{
 use crate::resolve::{resolve_axis, resolve_face, resolve_faces, resolve_revolve_angle};
 
 pub(crate) use crate::replay_side_effects::ExecuteSideEffects;
+pub(crate) use replay_name_result::execute_feature;
 
-/// Execute a single feature against the current BRep.
+/// Execute a single feature against the current BRep, its result named
+/// only by the operations that name theirs ([`execute_feature`] names
+/// the rest).
 ///
 /// Dispatches on the [`Feature`] variant, calling the appropriate popkern
 /// operation. For operations that return a new BRep (fillet, chamfer, shell,
@@ -55,7 +60,7 @@ pub(crate) use crate::replay_side_effects::ExecuteSideEffects;
 /// Returns [`ReplayError`] if entity resolution fails or the underlying
 /// operation fails.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn execute_feature(
+fn dispatch_feature(
     brep: &mut BRep,
     feature: &Feature,
     tracking: &mut TrackingContext,
@@ -466,7 +471,7 @@ pub(crate) fn execute_feature(
         | Feature::CurvePattern { .. }
         | Feature::Mirror { .. } => {
             // Pattern features are executed by the pattern_execute module, not
-            // by execute_feature.  Return empty side effects so the replay loop
+            // by dispatch_feature.  Return empty side effects so the replay loop
             // can record a success result.
             Ok(ExecuteSideEffects::empty())
         }
