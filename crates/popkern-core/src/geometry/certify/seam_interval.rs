@@ -3,10 +3,11 @@
 //! true midpoint value as the certified witness. See [`super::seam`].
 
 use super::CertifyDecline;
-use super::interval::Iv;
+use super::interval_vec::IntervalVec3;
 use super::seam::InconclusiveReason;
 use super::seam_projection::{ProjectedSide, ProjectionFailure};
 use super::seam_state::{SeamQuantities, SeamSideSource, Series, seam_quantities};
+use popkern_math::interval::Interval;
 
 /// Side b under one of the two correspondence modes.
 pub(super) enum SideB<'x> {
@@ -46,7 +47,7 @@ pub(super) fn interval_bounds(
     hi: f64,
 ) -> Result<IntervalBounds, InconclusiveReason> {
     let m = 0.5 * lo + 0.5 * hi;
-    let (whole, point) = (Iv::new(lo, hi), Iv::point(m));
+    let (whole, point) = (Interval::spanning(lo, hi), Interval::point(m));
     let side = |k: usize| move |e: CertifyDecline| InconclusiveReason::Side(k, e);
     // The true midpoint state (hulled at a knot) supplies the witness
     // and the hemisphere of side b's normal.
@@ -122,7 +123,7 @@ pub(super) fn interval_bounds(
     let mut jacobian = [f64::INFINITY; 2];
     for (_, q_t, _) in &pieces {
         for (held, side) in jacobian.iter_mut().zip(q_t.jacobian) {
-            *held = held.min(side.lo);
+            *held = held.min(side.lo());
         }
     }
     // NaN-safe: a Jacobian bound that is not positive (or undefined)
@@ -134,16 +135,12 @@ pub(super) fn interval_bounds(
         return Err(InconclusiveReason::Jacobian);
     }
     let offset = whole - point;
-    let enclose = |at_m: Series, over: Series, natural_only: bool| -> Iv {
+    let enclose = |at_m: Series, over: Series, natural_only: bool| -> Interval {
         if natural_only {
             over.c[0]
         } else {
             at_m.enclose_over(&over, offset)
         }
-    };
-    let norm_upper = |values: [f64; 3]| -> f64 {
-        let s: f64 = values.iter().map(|v| v * v).sum();
-        s.sqrt().next_up().next_up()
     };
     let max = |v: [f64; 3]| v.iter().copied().fold(0.0_f64, f64::max);
     // Upper bound: the worst branch piece; witness: the true midpoint.
@@ -151,29 +148,23 @@ pub(super) fn interval_bounds(
         let mut upper = 0.0_f64;
         for (q_m, q_t, natural_only) in &pieces {
             let (at_m, over) = (pick(q_m), pick(q_t));
-            let parts: [f64; 3] =
-                std::array::from_fn(|k| enclose(at_m[k], over[k], *natural_only).mag());
+            let parts: [Interval; 3] =
+                std::array::from_fn(|k| enclose(at_m[k], over[k], *natural_only));
             upper = upper.max(if euclidean {
-                norm_upper(parts)
+                IntervalVec3::from_array(parts).norm_upper()
             } else {
-                max(parts)
+                max(parts.map(Interval::mag))
             });
         }
         let lower = witness_quantities
             .iter()
             .map(|q| {
                 let at_m = pick(q);
-                let witness: [f64; 3] = std::array::from_fn(|k| at_m[k].c[0].mig());
+                let witness: [Interval; 3] = std::array::from_fn(|k| at_m[k].c[0]);
                 if euclidean {
-                    witness
-                        .iter()
-                        .map(|v| v * v)
-                        .sum::<f64>()
-                        .sqrt()
-                        .next_down()
-                        .max(0.0)
+                    IntervalVec3::from_array(witness).norm_lower()
                 } else {
-                    max(witness)
+                    max(witness.map(Interval::mig))
                 }
             })
             .fold(f64::INFINITY, f64::min);

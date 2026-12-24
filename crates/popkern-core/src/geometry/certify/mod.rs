@@ -3,7 +3,7 @@
 //! `docs/architecture/certified-seam-continuity.md`).
 //!
 //! Everything here computes rigorous enclosures: outward-rounded
-//! [`Iv`] arithmetic ([`interval`]), forward-mode interval derivatives
+//! [`Interval`] arithmetic ([`interval`]), forward-mode interval derivatives
 //! ([`Taylor`] series), Bernstein-hull enclosures of rational spline spans
 //! and closed forms for the analytic kinds. A kind that cannot be
 //! enclosed rigorously is declined with a typed [`CertifyDecline`],
@@ -13,7 +13,6 @@ pub mod analytic_jet;
 pub mod bernstein;
 mod boundary_surrogate;
 pub mod chord;
-pub mod interval;
 pub mod interval_vec;
 pub mod nurbs_jet;
 mod pcurve_affine;
@@ -26,9 +25,9 @@ pub mod seam_state;
 pub mod surface_jet;
 pub mod taylor;
 
-pub use interval::Iv;
-pub use interval_vec::{IvVec2, IvVec3};
+pub use interval_vec::{IntervalVec2, IntervalVec3};
 pub use pcurve_jet::{PcurveJet, PcurveJetSource};
+pub use popkern_math::interval::Interval;
 pub use seam::{
     CertificateStatus, CertifyTargets, InconclusiveReason, SeamCertificate, SeamCertifyOptions,
     SeamCorrespondence, certify_seam,

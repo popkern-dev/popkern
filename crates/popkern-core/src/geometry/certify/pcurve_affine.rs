@@ -21,10 +21,10 @@
 //! span's Taylor forms — valid, as the span is a polynomial — are
 //! contained in the forms computed from it.
 
-use super::interval::Iv;
-use super::interval_vec::IvVec2;
+use super::interval_vec::IntervalVec2;
 use super::pcurve_jet::PCURVE_JET_TERMS;
 use crate::geometry::nurbs_curve::NurbsCurve;
+use popkern_math::interval::Interval;
 
 /// Largest node deviation, relative to the control-point magnitude,
 /// for which a degree-1 pcurve is merged into one affine branch: a
@@ -43,8 +43,8 @@ pub(super) struct AffinePolyline {
     slope_dev: (f64, f64),
 }
 
-fn pt(x: f64) -> Iv {
-    Iv::point(x)
+fn pt(x: f64) -> Interval {
+    Interval::point(x)
 }
 
 impl AffinePolyline {
@@ -107,20 +107,20 @@ impl AffinePolyline {
     }
 
     /// Jet over the parameter interval `t`.
-    pub(super) fn jet(&self, t: Iv) -> [IvVec2; PCURVE_JET_TERMS] {
-        let widen = |x: Iv, d: f64| x + Iv::new(-d, d);
+    pub(super) fn jet(&self, t: Interval) -> [IntervalVec2; PCURVE_JET_TERMS] {
+        let widen = |x: Interval, d: f64| x + Interval::spanning(-d, d);
         let span = pt(self.t.1) - pt(self.t.0);
         let slope = (
             (pt(self.end.0) - pt(self.start.0)) / span,
             (pt(self.end.1) - pt(self.start.1)) / span,
         );
         let offset = t - pt(self.t.0);
-        let mut out = [IvVec2::new(pt(0.0), pt(0.0)); PCURVE_JET_TERMS];
-        out[0] = IvVec2::new(
+        let mut out = [IntervalVec2::new(pt(0.0), pt(0.0)); PCURVE_JET_TERMS];
+        out[0] = IntervalVec2::new(
             widen(pt(self.start.0) + slope.0 * offset, self.value_dev.0),
             widen(pt(self.start.1) + slope.1 * offset, self.value_dev.1),
         );
-        out[1] = IvVec2::new(
+        out[1] = IntervalVec2::new(
             widen(slope.0, self.slope_dev.0),
             widen(slope.1, self.slope_dev.1),
         );

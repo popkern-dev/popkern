@@ -34,9 +34,9 @@
 //! `|Σ| = 0.06`).
 
 use super::CertifyDecline;
-use super::interval::Iv;
 use super::seam_state::{SeamBranch, SeamSideSource, Series, SeriesVec, SideState};
 use super::taylor::SEAM_TERMS;
+use popkern_math::interval::Interval;
 
 /// Why a projected correspondence could not be certified on an
 /// interval.
@@ -88,7 +88,7 @@ impl ProjectedSide {
         let mut table = Vec::with_capacity(SEED_SAMPLES + 1);
         for k in 0..=SEED_SAMPLES {
             let sigma = k as f64 / SEED_SAMPLES as f64;
-            let p = source.state(Iv::point(sigma))?.0.p.value().mid();
+            let p = source.state(Interval::point(sigma))?.0.p.value().mid();
             table.push((sigma, [p.x, p.y, p.z]));
         }
         let (start, end) = (table[0].1, table[SEED_SAMPLES].1);
@@ -105,18 +105,18 @@ impl ProjectedSide {
 
     /// Smooth branches meeting the σ-set, with their states over it
     /// (in each branch's own, shifted, fraction).
-    fn branches(&mut self, sigma: Iv) -> Result<Vec<(Branch, SideState)>, ProjectionFailure> {
+    fn branches(&mut self, sigma: Interval) -> Result<Vec<(Branch, SideState)>, ProjectionFailure> {
         let shifts: Vec<f64> = if self.closed {
             [-1.0, 0.0, 1.0]
                 .into_iter()
-                .filter(|k| sigma.hi - k >= 0.0 && sigma.lo - k <= 1.0)
+                .filter(|k| sigma.hi() - k >= 0.0 && sigma.lo() - k <= 1.0)
                 .collect()
         } else {
             vec![0.0]
         };
         let mut out = Vec::new();
         for shift in shifts {
-            let local = sigma - Iv::point(shift);
+            let local = sigma - Interval::point(shift);
             for (knots, state) in self
                 .source
                 .state_branches(local)
@@ -131,9 +131,13 @@ impl ProjectedSide {
         Ok(out)
     }
 
-    fn branch_state(&mut self, branch: Branch, sigma: Iv) -> Result<SideState, ProjectionFailure> {
+    fn branch_state(
+        &mut self,
+        branch: Branch,
+        sigma: Interval,
+    ) -> Result<SideState, ProjectionFailure> {
         self.source
-            .state_in(sigma - Iv::point(branch.shift), branch.knots)
+            .state_in(sigma - Interval::point(branch.shift), branch.knots)
             .map_err(ProjectionFailure::Side)
     }
 
@@ -153,7 +157,7 @@ impl ProjectedSide {
             } else {
                 sigma
             };
-            let Ok((state, _)) = self.source.state(Iv::point(wrapped)) else {
+            let Ok((state, _)) = self.source.state(Interval::point(wrapped)) else {
                 break;
             };
             let (pb, tb) = (state.p.value().mid(), state.tangent.value().mid());
@@ -203,7 +207,7 @@ impl ProjectedSide {
         const SAMPLES: usize = 8;
         let mut sigmas = Vec::with_capacity(SAMPLES + 1);
         for k in 0..=SAMPLES {
-            let (state, _) = a.state(Iv::point(k as f64 / SAMPLES as f64)).ok()?;
+            let (state, _) = a.state(Interval::point(k as f64 / SAMPLES as f64)).ok()?;
             let (p, t) = (state.p.value().mid(), state.tangent.value().mid());
             let sigma = self.guess([p.x, p.y, p.z], [t.x, t.y, t.z]);
             sigmas.push(sigma - sigma.floor());
@@ -227,15 +231,15 @@ impl ProjectedSide {
     /// itself, as fraction correspondence is.
     pub fn shifted_states(
         &mut self,
-        s: Iv,
+        s: Interval,
         m: f64,
         phase: f64,
         dir: f64,
     ) -> Result<ProjectedStates, ProjectionFailure> {
-        let map = |x: Iv| Iv::point(phase) + Iv::point(dir) * x;
-        let (sigma, sigma_m) = (map(s), map(Iv::point(m)));
-        let mut delta = Series::constant(Iv::point(0.0));
-        delta.c[1] = Iv::point(dir);
+        let map = |x: Interval| Interval::point(phase) + Interval::point(dir) * x;
+        let (sigma, sigma_m) = (map(s), map(Interval::point(m)));
+        let mut delta = Series::constant(Interval::point(0.0));
+        delta.c[1] = Interval::point(dir);
         let mut out = ProjectedStates {
             pieces: Vec::new(),
             witnesses: Vec::new(),
@@ -244,7 +248,7 @@ impl ProjectedSide {
             let b_m = self.branch_state(branch, sigma_m)?;
             out.pieces.push((b_over.compose(delta), b_m.compose(delta)));
         }
-        let wrapped = sigma_m - Iv::point(sigma_m.mid().floor());
+        let wrapped = sigma_m - Interval::point(sigma_m.mid().floor());
         if let Ok((truth, _)) = self.source.state(wrapped) {
             out.witnesses.push(truth);
         }
@@ -256,16 +260,16 @@ impl ProjectedSide {
     pub fn states_along(
         &mut self,
         a: &SideState,
-        s: Iv,
+        s: Interval,
         a_at_m: &SideState,
         m: f64,
     ) -> Result<ProjectedStates, ProjectionFailure> {
         let (pa, ta) = (a_at_m.p.value().mid(), a_at_m.tangent.value().mid());
         let guess = self.guess([pa.x, pa.y, pa.z], [ta.x, ta.y, ta.z]);
-        let rate = a_at_m.tangent.value().mag() / self.table_speed().max(1e-300);
+        let rate = a_at_m.tangent.value().norm_upper() / self.table_speed().max(1e-300);
         let mut radius = (1.5 * rate * s.width()).max(1e-12);
         for _ in 0..4 {
-            let sigma = Iv::new(guess - radius, guess + radius);
+            let sigma = Interval::spanning(guess - radius, guess + radius);
             match self.contract_all(a, s, a_at_m, m, guess, sigma) {
                 Ok(states) => return Ok(states),
                 Err(ProjectionFailure::NotContracting) => radius *= 2.0,
@@ -278,18 +282,18 @@ impl ProjectedSide {
     fn contract_all(
         &mut self,
         a: &SideState,
-        s: Iv,
+        s: Interval,
         a_at_m: &SideState,
         m: f64,
         guess: f64,
-        sigma: Iv,
+        sigma: Interval,
     ) -> Result<ProjectedStates, ProjectionFailure> {
         let mut out = ProjectedStates {
             pieces: Vec::new(),
             witnesses: Vec::new(),
         };
-        let point = Iv::point(guess);
-        let offset_s = s - Iv::point(m);
+        let point = Interval::point(guess);
+        let offset_s = s - Interval::point(m);
         for (branch, b_over) in self.branches(sigma)? {
             let b_point = self.branch_state(branch, point)?;
             let Some(root) = krawczyk(a, a_at_m, &b_point, &b_over, point, sigma, offset_s)? else {
@@ -311,9 +315,9 @@ impl ProjectedSide {
             let f_point = (b_point.p.value() - a_at_m.p.value()).dot(a_at_m.tangent.value());
             let newton = (f_point / b_point.tangent.value().dot(a_at_m.tangent.value())).mag();
             let radius = 4.0 * newton + 1e-15 * (1.0 + guess.abs());
-            let seed = Iv::new(guess - radius, guess + radius);
-            let seed = Iv::new(seed.lo.max(root.lo), seed.hi.min(root.hi));
-            let mut root_m = if seed.lo <= seed.hi { seed } else { root };
+            let seed = Interval::spanning(guess - radius, guess + radius);
+            // Apart from the root set, the seed holds no root.
+            let mut root_m = seed.intersect(root).unwrap_or(root);
             for _ in 0..2 {
                 let b_iter = self.branch_state(branch, root_m)?;
                 let next = krawczyk_image(
@@ -323,15 +327,11 @@ impl ProjectedSide {
                     &b_iter,
                     point,
                     root_m,
-                    Iv::point(0.0),
+                    Interval::point(0.0),
                 )?;
-                let (lo, hi) = (next.lo.max(root_m.lo), next.hi.min(root_m.hi));
-                if lo > hi {
-                    // The seed missed the root: fall back to the root set.
-                    root_m = root;
-                    continue;
-                }
-                root_m = Iv::new(lo, hi);
+                // Nothing shared: the seed missed the root, fall back to
+                // the root set.
+                root_m = next.intersect(root_m).unwrap_or(root);
             }
             let b_m = self.branch_state(branch, root_m)?;
             let (f_sigma_m, _) = derivatives(a_at_m, &b_point, &b_m, root_m - point);
@@ -339,7 +339,7 @@ impl ProjectedSide {
             out.pieces.push((over, at_m));
             // A witness only where the true side b also puts the root
             // on the normal plane.
-            if let Ok((truth, _)) = self.source.state(root_m - Iv::point(branch.shift)) {
+            if let Ok((truth, _)) = self.source.state(root_m - Interval::point(branch.shift)) {
                 let f_true = (truth.p.value() - a_at_m.p.value()).dot(a_at_m.tangent.value());
                 if f_true.contains_zero() {
                     out.witnesses.push(truth);
@@ -358,7 +358,12 @@ impl ProjectedSide {
 /// `f_s = (P_b − P_a) · T_a′ − T_a · T_a` over `T × Σ`: side a over
 /// `T` naturally, side b by Taylor forms in σ about `σ̃` (`b_point`
 /// at σ̃, `b_over` over Σ, `offset = Σ − σ̃`).
-fn derivatives(a: &SideState, b_point: &SideState, b_over: &SideState, offset: Iv) -> (Iv, Iv) {
+fn derivatives(
+    a: &SideState,
+    b_point: &SideState,
+    b_over: &SideState,
+    offset: Interval,
+) -> (Interval, Interval) {
     let (pa, ta, ta1) = (a.p.value(), a.tangent.value(), a.tangent.coefficient(1));
     let series = |b: &SideState| {
         let f_sigma = b.tangent.dot(SeriesVec::constant(ta));
@@ -380,20 +385,20 @@ fn krawczyk_image(
     a_at_m: &SideState,
     b_point: &SideState,
     b_over: &SideState,
-    point: Iv,
-    sigma: Iv,
-    offset_s: Iv,
-) -> Result<Iv, ProjectionFailure> {
+    point: Interval,
+    sigma: Interval,
+    offset_s: Interval,
+) -> Result<Interval, ProjectionFailure> {
     let ta_m = a_at_m.tangent.value();
     let f_point = (b_point.p.value() - a_at_m.p.value()).dot(ta_m);
     let c = 1.0 / b_point.tangent.value().dot(ta_m).mid();
     if !c.is_finite() {
         return Err(ProjectionFailure::NotContracting);
     }
-    let c_iv = Iv::point(c);
+    let c_iv = Interval::point(c);
     let (f_sigma, f_s) = derivatives(a, b_point, b_over, sigma - point);
     Ok(
-        point - c_iv * f_point + (Iv::point(1.0) - c_iv * f_sigma) * (sigma - point)
+        point - c_iv * f_point + (Interval::point(1.0) - c_iv * f_sigma) * (sigma - point)
             - c_iv * f_s * offset_s,
     )
 }
@@ -405,15 +410,15 @@ fn krawczyk(
     a_at_m: &SideState,
     b_point: &SideState,
     b_over: &SideState,
-    point: Iv,
-    sigma: Iv,
-    offset_s: Iv,
-) -> Result<Option<Iv>, ProjectionFailure> {
+    point: Interval,
+    sigma: Interval,
+    offset_s: Interval,
+) -> Result<Option<Interval>, ProjectionFailure> {
     let k = krawczyk_image(a, a_at_m, b_point, b_over, point, sigma, offset_s)?;
-    if k.hi < sigma.lo || k.lo > sigma.hi {
+    if k.hi() < sigma.lo() || k.lo() > sigma.hi() {
         return Ok(None);
     }
-    if k.lo > sigma.lo && k.hi < sigma.hi {
+    if k.lo() > sigma.lo() && k.hi() < sigma.hi() {
         return Ok(Some(k));
     }
     Err(ProjectionFailure::NotContracting)
@@ -422,10 +427,10 @@ fn krawczyk(
 /// Taylor series of `σ(s) − σ₀` from `F(s) = (P_b(σ(s)) − P_a(s)) ·
 /// T_a(s) ≡ 0`, solved order by order with the enclosure `f_sigma`
 /// of `∂f/∂σ` (see module docs).
-fn sigma_series(a: &SideState, b: &SideState, f_sigma: Iv) -> Series {
-    let mut delta = Series::constant(Iv::point(0.0));
+fn sigma_series(a: &SideState, b: &SideState, f_sigma: Interval) -> Series {
+    let mut delta = Series::constant(Interval::point(0.0));
     for k in 1..SEAM_TERMS {
-        delta.c[k] = Iv::point(0.0);
+        delta.c[k] = Interval::point(0.0);
         let residual = (b.p.compose(delta) - a.p).dot(a.tangent);
         delta.c[k] = -(residual.c[k] / f_sigma);
     }

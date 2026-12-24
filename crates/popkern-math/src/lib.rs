@@ -275,6 +275,8 @@ impl PortableMath for f32 {
 #[path = "lib_tests.rs"]
 mod tests;
 
+pub mod bit_table;
 pub mod hash;
+pub mod interval;
 pub mod linalg;
 pub mod periodic;

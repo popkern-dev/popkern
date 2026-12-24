@@ -25,7 +25,11 @@ impl NurbsJetSource {
     /// [`CertifyDecline::DenominatorContainsZero`] when an entry not
     /// known to be zero has a weight enclosure reaching zero;
     /// [`CertifyDecline::SpanStraddle`] for a box leaving the domain.
-    pub fn position_hull(&mut self, u: Iv, v: Iv) -> Result<IvVec3, CertifyDecline> {
+    pub fn position_hull(
+        &mut self,
+        u: Interval,
+        v: Interval,
+    ) -> Result<IntervalVec3, CertifyDecline> {
         let (u, v) = self.snapped(u, v);
         let (p, q) = self.degree;
         let domain = |knots: &[f64], degree: usize, num: usize| (knots[degree], knots[num]);
@@ -33,10 +37,10 @@ impl NurbsJetSource {
             domain(&self.knots_u, p, self.num.0),
             domain(&self.knots_v, q, self.num.1),
         );
-        if u.lo < du.0 || u.hi > du.1 || v.lo < dv.0 || v.hi > dv.1 {
+        if u.lo() < du.0 || u.hi() > du.1 || v.lo() < dv.0 || v.hi() > dv.1 {
             return Err(CertifyDecline::SpanStraddle);
         }
-        let mut out: Option<IvVec3> = None;
+        let mut out: Option<IntervalVec3> = None;
         for (su, sv) in self.spans_touching(u, v)? {
             if !self.cache.contains_key(&(su, sv)) {
                 let nets = self.span_nets(su, sv);
@@ -53,16 +57,16 @@ impl NurbsJetSource {
             // tracking below needs them exact).
             let unit = |x: f64, s: (f64, f64)| {
                 if x == s.0 {
-                    Iv::point(0.0)
+                    Interval::point(0.0)
                 } else if x == s.1 {
-                    Iv::point(1.0)
+                    Interval::point(1.0)
                 } else {
                     let t = bernstein::local_param(x, s.0, s.1);
-                    Iv::new(t.lo.clamp(0.0, 1.0), t.hi.clamp(0.0, 1.0))
+                    Interval::spanning(t.lo().clamp(0.0, 1.0), t.hi().clamp(0.0, 1.0))
                 }
             };
-            let local = |x: Iv, s: (f64, f64)| {
-                let (lo, hi) = (x.lo.max(s.0), x.hi.min(s.1));
+            let local = |x: Interval, s: (f64, f64)| {
+                let (lo, hi) = (x.lo().max(s.0), x.hi().min(s.1));
                 (unit(lo, s), unit(hi.max(lo), s))
             };
             let ((au, bu), (av, bv)) = (local(u, span.u), local(v, span.v));
@@ -91,18 +95,18 @@ impl NurbsJetSource {
             // combines with positive coefficients: its blossom's
             // arguments are `a` m−1−k times and `b` k times, or the one
             // point `a ∪ b` n times on a point-width box.
-            let reach = |k: usize, m: usize, n: usize, a: Iv, b: Iv| {
+            let reach = |k: usize, m: usize, n: usize, a: Interval, b: Interval| {
                 if m == 1 {
-                    return if a.hi <= 0.0 && b.hi <= 0.0 {
+                    return if a.hi() <= 0.0 && b.hi() <= 0.0 {
                         0..=0
-                    } else if a.lo >= 1.0 && b.lo >= 1.0 {
+                    } else if a.lo() >= 1.0 && b.lo() >= 1.0 {
                         n..=n
                     } else {
                         0..=n
                     };
                 }
-                let lo = if b.lo >= 1.0 { k } else { 0 };
-                let hi = if a.hi <= 0.0 { k } else { n };
+                let lo = if b.lo() >= 1.0 { k } else { 0 };
+                let hi = if a.hi() <= 0.0 { k } else { n };
                 lo..=hi
             };
             // `restricted` is indexed `[i_v][i_u]` (rows were restricted
@@ -117,10 +121,10 @@ impl NurbsJetSource {
                     if null {
                         continue;
                     }
-                    if w.lo <= 0.0 {
+                    if w.lo() <= 0.0 {
                         return Err(CertifyDecline::DenominatorContainsZero);
                     }
-                    let at = IvVec3::new(entry[0].div(w), entry[1].div(w), entry[2].div(w));
+                    let at = IntervalVec3::new(entry[0].div(w), entry[1].div(w), entry[2].div(w));
                     out = Some(out.map_or(at, |acc| acc.hull(at)));
                 }
             }
@@ -142,7 +146,12 @@ impl NurbsJetSource {
     /// # Errors
     ///
     /// As [`NurbsJetSource::position_hull`].
-    pub fn difference_hull(&mut self, u: Iv, v: Iv, l: &ParamMap) -> Result<f64, CertifyDecline> {
+    pub fn difference_hull(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        l: &ParamMap,
+    ) -> Result<f64, CertifyDecline> {
         let (u, v) = self.snapped(u, v);
         let (p, q) = self.degree;
         let domain = |knots: &[f64], degree: usize, num: usize| (knots[degree], knots[num]);
@@ -150,7 +159,7 @@ impl NurbsJetSource {
             domain(&self.knots_u, p, self.num.0),
             domain(&self.knots_v, q, self.num.1),
         );
-        if u.lo < du.0 || u.hi > du.1 || v.lo < dv.0 || v.hi > dv.1 {
+        if u.lo() < du.0 || u.hi() > du.1 || v.lo() < dv.0 || v.hi() > dv.1 {
             return Err(CertifyDecline::SpanStraddle);
         }
         let mut worst = 0.0_f64;
@@ -160,12 +169,12 @@ impl NurbsJetSource {
             // with α = α0 + s·dα, β = β0 + t·dβ the map's own
             // coordinates, L = a + s·b + t·c + s·t·d.
             let (a0, da) = (
-                (Iv::point(ub.0) - l.u0) / l.hu,
-                (Iv::point(ub.1) - Iv::point(ub.0)) / l.hu,
+                (Interval::point(ub.0) - l.u0) / l.hu,
+                (Interval::point(ub.1) - Interval::point(ub.0)) / l.hu,
             );
             let (b0, db) = (
-                (Iv::point(vb.0) - l.v0) / l.hv,
-                (Iv::point(vb.1) - Iv::point(vb.0)) / l.hv,
+                (Interval::point(vb.0) - l.v0) / l.hv,
+                (Interval::point(vb.1) - Interval::point(vb.0)) / l.hv,
             );
             let a = l.p + l.q.scale(a0) + l.r.scale(b0) + l.t.scale(a0 * b0);
             let b = (l.q + l.t.scale(b0)).scale(da);
@@ -176,7 +185,7 @@ impl NurbsJetSource {
             // Elevated entry (i, j) of degree (nu, nv) from the
             // degree-(nu − 1, nv − 1) entries `f(i', j')`.
             let elevate = |f: &dyn Fn(usize, usize) -> Coef<4>, i: usize, j: usize| -> Coef<4> {
-                let mut acc = [Iv::point(0.0); 4];
+                let mut acc = [Interval::point(0.0); 4];
                 for (ii, ai) in [(i.wrapping_sub(1), i), (i, nu - i)] {
                     if ii >= nu || ai == 0 {
                         continue;
@@ -185,7 +194,7 @@ impl NurbsJetSource {
                         if jj >= nv || aj == 0 {
                             continue;
                         }
-                        let k = Iv::point((ai * aj) as f64 / (nu * nv) as f64);
+                        let k = Interval::point((ai * aj) as f64 / (nu * nv) as f64);
                         let e = f(ii, jj);
                         for m in 0..4 {
                             acc[m] = acc[m] + e[m] * k;
@@ -198,36 +207,38 @@ impl NurbsJetSource {
             let w_only = |i: usize, j: usize| [weight(i, j); 4];
             // s·W and t·W, each one degree up in its own direction and
             // elevated in the other.
-            let s_w = |i: usize, j: usize| -> Iv {
-                let mut acc = Iv::point(0.0);
+            let s_w = |i: usize, j: usize| -> Interval {
+                let mut acc = Interval::point(0.0);
                 if i >= 1 {
                     for (jj, aj) in [(j.wrapping_sub(1), j), (j, nv - j)] {
                         if jj < nv && aj != 0 {
                             acc = acc
-                                + weight(i - 1, jj) * Iv::point((i * aj) as f64 / (nu * nv) as f64);
+                                + weight(i - 1, jj)
+                                    * Interval::point((i * aj) as f64 / (nu * nv) as f64);
                         }
                     }
                 }
                 acc
             };
-            let t_w = |i: usize, j: usize| -> Iv {
-                let mut acc = Iv::point(0.0);
+            let t_w = |i: usize, j: usize| -> Interval {
+                let mut acc = Interval::point(0.0);
                 if j >= 1 {
                     for (ii, ai) in [(i.wrapping_sub(1), i), (i, nu - i)] {
                         if ii < nu && ai != 0 {
                             acc = acc
-                                + weight(ii, j - 1) * Iv::point((ai * j) as f64 / (nu * nv) as f64);
+                                + weight(ii, j - 1)
+                                    * Interval::point((ai * j) as f64 / (nu * nv) as f64);
                         }
                     }
                 }
                 acc
             };
             // s·t·W, one degree up in both.
-            let st_w = |i: usize, j: usize| -> Iv {
+            let st_w = |i: usize, j: usize| -> Interval {
                 if i >= 1 && j >= 1 {
-                    weight(i - 1, j - 1) * Iv::point((i * j) as f64 / (nu * nv) as f64)
+                    weight(i - 1, j - 1) * Interval::point((i * j) as f64 / (nu * nv) as f64)
                 } else {
-                    Iv::point(0.0)
+                    Interval::point(0.0)
                 }
             };
             for i in 0..=nu {
@@ -247,13 +258,13 @@ impl NurbsJetSource {
                     }
                     let r = elevate(&entry, i, j);
                     let w = elevate(&w_only, i, j)[3];
-                    if w.lo <= 0.0 {
+                    if w.lo() <= 0.0 {
                         return Err(CertifyDecline::DenominatorContainsZero);
                     }
                     let wl =
                         a.scale(w) + b.scale(s_w(i, j)) + c.scale(t_w(i, j)) + d.scale(st_w(i, j));
-                    let diff = IvVec3::new(r[0], r[1], r[2]) - wl;
-                    worst = worst.max((diff.norm() / w).hi);
+                    let diff = IntervalVec3::new(r[0], r[1], r[2]) - wl;
+                    worst = worst.max((diff.norm() / w).hi());
                 }
             }
         }
@@ -267,9 +278,9 @@ impl NurbsJetSource {
     /// Gregory corner otherwise mixes the corner's near-zero weights
     /// into every box beside it (pentagon_tower, 4.2e-2 at any size
     /// against a 2.2e-3 witness, PK-910).
-    fn snapped(&self, u: Iv, v: Iv) -> (Iv, Iv) {
+    fn snapped(&self, u: Interval, v: Interval) -> (Interval, Interval) {
         let (p, q) = self.degree;
-        let snap = |x: Iv, knots: &[f64], degree: usize, num: usize| {
+        let snap = |x: Interval, knots: &[f64], degree: usize, num: usize| {
             let Some(inner) = knots.get(degree..=num) else {
                 return x;
             };
@@ -277,7 +288,7 @@ impl NurbsJetSource {
                 return x;
             };
             let reach = KNOT_SNAP * (last - first);
-            let (mut lo, mut hi) = (x.lo, x.hi);
+            let (mut lo, mut hi) = (x.lo(), x.hi());
             for &k in inner {
                 if k < lo && lo - k <= reach {
                     lo = k;
@@ -286,7 +297,7 @@ impl NurbsJetSource {
                     hi = k;
                 }
             }
-            Iv::new(lo, hi)
+            Interval::spanning(lo, hi)
         };
         (
             snap(u, &self.knots_u, p, self.num.0),
@@ -301,8 +312,8 @@ impl NurbsJetSource {
     fn restricted(
         &mut self,
         (su, sv): (usize, usize),
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
     ) -> Result<(Net, Vec<Vec<bool>>, ((f64, f64), (f64, f64))), CertifyDecline> {
         let (p, q) = self.degree;
         if !self.cache.contains_key(&(su, sv)) {
@@ -315,17 +326,17 @@ impl NurbsJetSource {
             .ok_or(CertifyDecline::MalformedNurbs)?;
         let unit = |x: f64, s: (f64, f64)| {
             if x == s.0 {
-                Iv::point(0.0)
+                Interval::point(0.0)
             } else if x == s.1 {
-                Iv::point(1.0)
+                Interval::point(1.0)
             } else {
                 let t = bernstein::local_param(x, s.0, s.1);
-                Iv::new(t.lo.clamp(0.0, 1.0), t.hi.clamp(0.0, 1.0))
+                Interval::spanning(t.lo().clamp(0.0, 1.0), t.hi().clamp(0.0, 1.0))
             }
         };
-        let clip = |x: Iv, s: (f64, f64)| {
-            let lo = x.lo.max(s.0);
-            (lo, x.hi.min(s.1).max(lo))
+        let clip = |x: Interval, s: (f64, f64)| {
+            let lo = x.lo().max(s.0);
+            (lo, x.hi().min(s.1).max(lo))
         };
         let (cu, cv) = (clip(u, span.u), clip(v, span.v));
         let ((au, bu), (av, bv)) = (
@@ -351,18 +362,18 @@ impl NurbsJetSource {
             .iter()
             .map(|col| bernstein::restrict(col, au, bu))
             .collect();
-        let reach = |k: usize, m: usize, n: usize, a: Iv, b: Iv| {
+        let reach = |k: usize, m: usize, n: usize, a: Interval, b: Interval| {
             if m == 1 {
-                return if a.hi <= 0.0 && b.hi <= 0.0 {
+                return if a.hi() <= 0.0 && b.hi() <= 0.0 {
                     0..=0
-                } else if a.lo >= 1.0 && b.lo >= 1.0 {
+                } else if a.lo() >= 1.0 && b.lo() >= 1.0 {
                     n..=n
                 } else {
                     0..=n
                 };
             }
-            let lo = if b.lo >= 1.0 { k } else { 0 };
-            let hi = if a.hi <= 0.0 { k } else { n };
+            let lo = if b.lo() >= 1.0 { k } else { 0 };
+            let hi = if a.hi() <= 0.0 { k } else { n };
             lo..=hi
         };
         let null = restricted
@@ -404,7 +415,7 @@ impl NurbsJetSource {
                         .map(|j| {
                             self.homogeneous[i * num_v + j]
                                 .iter()
-                                .all(|c| c.lo == 0.0 && c.hi == 0.0)
+                                .all(|c| c.lo() == 0.0 && c.hi() == 0.0)
                         })
                         .collect()
                 })

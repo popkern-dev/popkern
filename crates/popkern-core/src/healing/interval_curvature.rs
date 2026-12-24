@@ -27,9 +27,8 @@
 //! [`GuaranteedCurvatureBounds::degenerate_cells`], and the bounds are
 //! then the whole line, never a guess.
 
-use crate::geometry::certify::{Iv, SurfaceJetSource};
+use crate::geometry::certify::{Interval, SurfaceJetSource};
 use crate::geometry::surface::SurfaceGeometry;
-use crate::healing::interval::Interval;
 
 /// Guaranteed curvature bounds over a parameter region.
 ///
@@ -84,15 +83,18 @@ impl Cell {
 
 /// Enclosures of `(K, H)` over one cell, or `None` when the cell cannot
 /// be enclosed.
-fn cell_bounds(source: &mut SurfaceJetSource, cell: &Cell) -> Option<(Iv, Iv)> {
+fn cell_bounds(source: &mut SurfaceJetSource, cell: &Cell) -> Option<(Interval, Interval)> {
     let (jet, _) = source
-        .jet_piecewise(Iv::new(cell.u.0, cell.u.1), Iv::new(cell.v.0, cell.v.1))
+        .jet_piecewise(
+            Interval::spanning(cell.u.0, cell.u.1),
+            Interval::spanning(cell.v.0, cell.v.1),
+        )
         .ok()?;
     let (su, sv) = (jet.partial(1, 0), jet.partial(0, 1));
     let (suu, suv, svv) = (jet.partial(2, 0), jet.partial(1, 1), jet.partial(0, 2));
     let n = su.cross(sv);
     let nn = n.norm_sqr();
-    if nn.lo.is_nan() || nn.lo <= 0.0 {
+    if nn.lo().is_nan() || nn.lo() <= 0.0 {
         return None;
     }
     let (l, m, nu) = (suu.dot(n), suv.dot(n), svv.dot(n));
@@ -114,8 +116,8 @@ pub fn guaranteed_curvature_bounds(
     max_subdivisions: usize,
 ) -> GuaranteedCurvatureBounds {
     let unbounded = |subdivisions: usize, degenerate_cells: usize| GuaranteedCurvatureBounds {
-        gaussian: Interval::new(f64::NEG_INFINITY, f64::INFINITY),
-        mean: Interval::new(f64::NEG_INFINITY, f64::INFINITY),
+        gaussian: Interval::ENTIRE,
+        mean: Interval::ENTIRE,
         gaussian_width: f64::INFINITY,
         subdivisions,
         degenerate_cells,
@@ -130,7 +132,7 @@ pub fn guaranteed_curvature_bounds(
         },
         0usize,
     )];
-    let mut hull: Option<(Iv, Iv)> = None;
+    let mut hull: Option<(Interval, Interval)> = None;
     let (mut max_depth, mut degenerate_cells) = (0usize, 0usize);
     while let Some((cell, depth)) = cells.pop() {
         max_depth = max_depth.max(depth);
@@ -153,8 +155,8 @@ pub fn guaranteed_curvature_bounds(
     }
     match hull {
         Some((gaussian, mean)) if degenerate_cells == 0 => GuaranteedCurvatureBounds {
-            gaussian: Interval::new(gaussian.lo, gaussian.hi),
-            mean: Interval::new(mean.lo, mean.hi),
+            gaussian,
+            mean,
             gaussian_width: gaussian.width(),
             subdivisions: max_depth,
             degenerate_cells: 0,

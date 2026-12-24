@@ -9,11 +9,11 @@
 
 use super::CertifyDecline;
 use super::bernstein::{self, Coef};
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
 use super::surface_jet::{JET_ORDERS, MAX_JET_ORDER, SurfaceJet, jet_slot, jet_slots};
 use crate::geometry::nurbs_surface::NurbsSurface;
 use popkern_math::hash::FastHashMap as HashMap;
+use popkern_math::interval::Interval;
 use std::ops::Div;
 
 type Net = Vec<Vec<Coef<4>>>;
@@ -74,17 +74,17 @@ impl NurbsJetSource {
             .enumerate()
         {
             if zero_weight.contains(&k) {
-                homogeneous.push([Iv::point(0.0); 4]);
+                homogeneous.push([Interval::point(0.0); 4]);
                 continue;
             }
             if w <= 0.0 || !w.is_finite() {
                 return Err(CertifyDecline::NonPositiveWeight);
             }
-            let w_iv = Iv::point(w);
+            let w_iv = Interval::point(w);
             homogeneous.push([
-                Iv::point(p.x) * w_iv,
-                Iv::point(p.y) * w_iv,
-                Iv::point(p.z) * w_iv,
+                Interval::point(p.x) * w_iv,
+                Interval::point(p.y) * w_iv,
+                Interval::point(p.z) * w_iv,
                 w_iv,
             ]);
         }
@@ -123,7 +123,11 @@ impl NurbsJetSource {
     /// whether a cut happened — across a knot the partials above the
     /// continuity order are two-valued, so a consumer must not apply
     /// a mean-value form over a straddled box.
-    pub fn jet_piecewise(&mut self, u: Iv, v: Iv) -> Result<(SurfaceJet, bool), CertifyDecline> {
+    pub fn jet_piecewise(
+        &mut self,
+        u: Interval,
+        v: Interval,
+    ) -> Result<(SurfaceJet, bool), CertifyDecline> {
         self.jet_piecewise_to(u, v, MAX_JET_ORDER)
     }
 
@@ -131,16 +135,18 @@ impl NurbsJetSource {
     /// only those partial nets are restricted and divided.
     pub fn jet_piecewise_to(
         &mut self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
         order: usize,
     ) -> Result<(SurfaceJet, bool), CertifyDecline> {
         let (bu, bv) = self.breaks();
-        let pieces = |x: Iv, breaks: &[f64]| -> Vec<Iv> {
-            let mut cuts: Vec<f64> = vec![x.lo];
-            cuts.extend(breaks.iter().copied().filter(|&k| k > x.lo && k < x.hi));
-            cuts.push(x.hi);
-            cuts.windows(2).map(|w| Iv::new(w[0], w[1])).collect()
+        let pieces = |x: Interval, breaks: &[f64]| -> Vec<Interval> {
+            let mut cuts: Vec<f64> = vec![x.lo()];
+            cuts.extend(breaks.iter().copied().filter(|&k| k > x.lo() && k < x.hi()));
+            cuts.push(x.hi());
+            cuts.windows(2)
+                .map(|w| Interval::spanning(w[0], w[1]))
+                .collect()
         };
         let (pu, pv) = (pieces(u, &bu), pieces(v, &bv));
         if pu.len() * pv.len() > MAX_KNOT_PIECES {
@@ -162,13 +168,18 @@ impl NurbsJetSource {
     }
 
     /// Enclosure of every partial up to order 6 over the box.
-    pub fn jet(&mut self, u: Iv, v: Iv) -> Result<SurfaceJet, CertifyDecline> {
+    pub fn jet(&mut self, u: Interval, v: Interval) -> Result<SurfaceJet, CertifyDecline> {
         self.jet_to(u, v, MAX_JET_ORDER)
     }
 
     /// Enclosure of every partial up to total order `order` over the
     /// box.
-    pub fn jet_to(&mut self, u: Iv, v: Iv, order: usize) -> Result<SurfaceJet, CertifyDecline> {
+    pub fn jet_to(
+        &mut self,
+        u: Interval,
+        v: Interval,
+        order: usize,
+    ) -> Result<SurfaceJet, CertifyDecline> {
         let su = span_of(&self.knots_u, self.degree.0, self.num.0, u)?;
         let sv = span_of(&self.knots_v, self.degree.1, self.num.1, v)?;
         self.jet_in_span_to(u, v, (su, sv), order)
@@ -177,19 +188,23 @@ impl NurbsJetSource {
     /// Knot spans `(u, v)` whose closed parameter intervals meet the
     /// box (the first/last span also covers extrapolation beyond the
     /// domain).
-    pub fn spans_touching(&self, u: Iv, v: Iv) -> Result<Vec<(usize, usize)>, CertifyDecline> {
+    pub fn spans_touching(
+        &self,
+        u: Interval,
+        v: Interval,
+    ) -> Result<Vec<(usize, usize)>, CertifyDecline> {
         if !u.is_finite() || !v.is_finite() {
             return Err(CertifyDecline::NonFinite);
         }
-        let touching = |knots: &[f64], degree: usize, num: usize, x: Iv| -> Vec<usize> {
+        let touching = |knots: &[f64], degree: usize, num: usize, x: Interval| -> Vec<usize> {
             let spans: Vec<usize> = (degree..num).filter(|&k| knots[k] < knots[k + 1]).collect();
             let (first, last) = (spans.first().copied(), spans.last().copied());
             spans
                 .iter()
                 .copied()
                 .filter(|&k| {
-                    let lo_ok = x.hi >= knots[k] || Some(k) == first;
-                    let hi_ok = x.lo <= knots[k + 1] || Some(k) == last;
+                    let lo_ok = x.hi() >= knots[k] || Some(k) == first;
+                    let hi_ok = x.lo() <= knots[k + 1] || Some(k) == last;
                     lo_ok && hi_ok
                 })
                 .collect()
@@ -207,8 +222,8 @@ impl NurbsJetSource {
     /// function that equals the surface wherever the span applies.
     pub fn jet_in_span(
         &mut self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
         span: (usize, usize),
     ) -> Result<SurfaceJet, CertifyDecline> {
         self.jet_in_span_to(u, v, span, MAX_JET_ORDER)
@@ -216,8 +231,8 @@ impl NurbsJetSource {
 
     fn jet_in_span_to(
         &mut self,
-        u: Iv,
-        v: Iv,
+        u: Interval,
+        v: Interval,
         (su, sv): (usize, usize),
         order: usize,
     ) -> Result<SurfaceJet, CertifyDecline> {
@@ -231,12 +246,12 @@ impl NurbsJetSource {
             .get(&(su, sv))
             .ok_or(CertifyDecline::MalformedNurbs)?;
         let (au, bu) = (
-            bernstein::local_param(u.lo, span.u.0, span.u.1),
-            bernstein::local_param(u.hi, span.u.0, span.u.1),
+            bernstein::local_param(u.lo(), span.u.0, span.u.1),
+            bernstein::local_param(u.hi(), span.u.0, span.u.1),
         );
         let (av, bv) = (
-            bernstein::local_param(v.lo, span.v.0, span.v.1),
-            bernstein::local_param(v.hi, span.v.0, span.v.1),
+            bernstein::local_param(v.lo(), span.v.0, span.v.1),
+            bernstein::local_param(v.hi(), span.v.0, span.v.1),
         );
         let homogeneous = self
             .boxes
@@ -266,8 +281,8 @@ impl NurbsJetSource {
         let u = (self.knots_u[su], self.knots_u[su + 1]);
         let v = (self.knots_v[sv], self.knots_v[sv + 1]);
         let (wu, wv) = (
-            Iv::point(u.1) - Iv::point(u.0),
-            Iv::point(v.1) - Iv::point(v.0),
+            Interval::point(u.1) - Interval::point(u.0),
+            Interval::point(v.1) - Interval::point(v.0),
         );
         let nets = JET_ORDERS
             .iter()
@@ -317,7 +332,7 @@ fn interior_breaks(knots: &[f64], degree: usize, num: usize) -> Vec<f64> {
 /// the domain extend the first or last span's polynomial (as the
 /// kernel's evaluator does); a box straddling an interior knot is
 /// declined, since the caller splits there.
-fn span_of(knots: &[f64], degree: usize, num: usize, x: Iv) -> Result<usize, CertifyDecline> {
+fn span_of(knots: &[f64], degree: usize, num: usize, x: Interval) -> Result<usize, CertifyDecline> {
     if !x.is_finite() {
         return Err(CertifyDecline::NonFinite);
     }
@@ -332,13 +347,13 @@ fn span_of(knots: &[f64], degree: usize, num: usize, x: Iv) -> Result<usize, Cer
             .find(|&k| t < knots[k + 1])
             .unwrap_or(last)
     };
-    let (a, b) = (locate(x.lo), locate(x.hi));
+    let (a, b) = (locate(x.lo()), locate(x.hi()));
     if a == b {
         return Ok(a);
     }
     // x.hi sitting exactly on the knot that closes x.lo's span belongs
     // to x.lo's span (closed span).
-    if x.hi == knots[a + 1] {
+    if x.hi() == knots[a + 1] {
         return Ok(a);
     }
     Err(CertifyDecline::SpanStraddle)
@@ -362,7 +377,7 @@ pub(super) fn rational_quotient(homogeneous: &[Coef<4>]) -> Result<SurfaceJet, C
     let mut jet = SurfaceJet::entire().truncated(order);
     for &(k, l) in JET_ORDERS[..jet_slots(order)].iter() {
         let a = homogeneous[jet_slot(k, l)];
-        let mut acc = IvVec3::new(a[0], a[1], a[2]);
+        let mut acc = IntervalVec3::new(a[0], a[1], a[2]);
         for i in 0..=k {
             for j in 0..=l {
                 if i == 0 && j == 0 {
@@ -370,10 +385,14 @@ pub(super) fn rational_quotient(homogeneous: &[Coef<4>]) -> Result<SurfaceJet, C
                 }
                 let c = binom(k, i) * binom(l, j);
                 let wij = homogeneous[jet_slot(i, j)][3];
-                acc = acc - jet.partial(k - i, l - j).scale(wij * Iv::point(c));
+                acc = acc - jet.partial(k - i, l - j).scale(wij * Interval::point(c));
             }
         }
-        jet.set(k, l, IvVec3::new(acc.x.div(w), acc.y.div(w), acc.z.div(w)));
+        jet.set(
+            k,
+            l,
+            IntervalVec3::new(acc.x.div(w), acc.y.div(w), acc.z.div(w)),
+        );
     }
     Ok(jet)
 }

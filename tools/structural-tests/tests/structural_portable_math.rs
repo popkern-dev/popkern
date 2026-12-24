@@ -12,7 +12,7 @@
 //! showcase binaries and probes, never part of a wasm build).
 //!
 //! The scan is textual: `.sin(` on a non-float type with its own `sin`
-//! (the certified interval `Iv`) is spelled `Iv::sin(x)` in library
+//! (`popkern_math::interval::Interval`) is spelled `Interval::sin(x)` in library
 //! code so the method form stays reserved for floats.
 //!
 //! REMEDIATION: `use popkern_math::PortableMath;` and call the `p`

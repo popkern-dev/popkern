@@ -4,13 +4,13 @@
 //! (`analytic_surfaces.rs`) with the same float frame vectors from
 //! [`orthonormal_basis`], so the enclosed surface is the one the
 //! kernel evaluates. Only `cos`/`sin`/`tan` are transcendental and
-//! carry the libm widening of [`Iv::cos`].
+//! carry the libm widening of [`Interval::cos`].
 
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
 use super::surface_jet::{JET_ORDERS, MAX_JET_ORDER, SurfaceJet, jet_slots};
 use crate::geometry::analytic_surfaces::orthonormal_basis;
 use crate::geometry::{Point3, Vec3};
+use popkern_math::interval::Interval;
 
 /// An analytic surface with its evaluation frame resolved.
 #[derive(Debug, Clone, Copy)]
@@ -78,7 +78,7 @@ pub fn frame_of(axis: Vec3) -> (Vec3, Vec3) {
 }
 
 /// `d^k/dx^k cos x` over `x`, from the enclosures of `cos x`, `sin x`.
-fn cos_deriv(k: usize, c: Iv, s: Iv) -> Iv {
+fn cos_deriv(k: usize, c: Interval, s: Interval) -> Interval {
     match k % 4 {
         0 => c,
         1 => -s,
@@ -88,7 +88,7 @@ fn cos_deriv(k: usize, c: Iv, s: Iv) -> Iv {
 }
 
 /// `d^k/dx^k sin x`.
-fn sin_deriv(k: usize, c: Iv, s: Iv) -> Iv {
+fn sin_deriv(k: usize, c: Interval, s: Interval) -> Interval {
     match k % 4 {
         0 => s,
         1 => c,
@@ -97,32 +97,32 @@ fn sin_deriv(k: usize, c: Iv, s: Iv) -> Iv {
     }
 }
 
-fn v3(v: Vec3) -> IvVec3 {
-    IvVec3::from_vec(v)
+fn v3(v: Vec3) -> IntervalVec3 {
+    IntervalVec3::from_vec(v)
 }
 
-fn p3(p: Point3) -> IvVec3 {
-    IvVec3::from_point(p)
+fn p3(p: Point3) -> IntervalVec3 {
+    IntervalVec3::from_point(p)
 }
 
 /// `a·e1 + b·e2`.
-fn comb(frame: (Vec3, Vec3), a: Iv, b: Iv) -> IvVec3 {
+fn comb(frame: (Vec3, Vec3), a: Interval, b: Interval) -> IntervalVec3 {
     v3(frame.0).scale(a) + v3(frame.1).scale(b)
 }
 
 impl AnalyticJetSource {
     /// Enclosure of every partial up to order 6 over the box.
-    pub fn jet(&self, u: Iv, v: Iv) -> SurfaceJet {
+    pub fn jet(&self, u: Interval, v: Interval) -> SurfaceJet {
         self.jet_to(u, v, MAX_JET_ORDER)
     }
 
     /// Enclosure of every partial up to total order `order` over the
     /// box (higher ones read as unbounded).
-    pub fn jet_to(&self, u: Iv, v: Iv, order: usize) -> SurfaceJet {
+    pub fn jet_to(&self, u: Interval, v: Interval, order: usize) -> SurfaceJet {
         let order = order.min(MAX_JET_ORDER);
         let mut jet = SurfaceJet::zero().truncated(order);
-        let (cu, su) = (Iv::cos(u), Iv::sin(u));
-        let (cv, sv) = (Iv::cos(v), Iv::sin(v));
+        let (cu, su) = (Interval::cos(u), Interval::sin(u));
+        let (cv, sv) = (Interval::cos(v), Interval::sin(v));
         for &(k, l) in JET_ORDERS[..jet_slots(order)].iter() {
             let value = match *self {
                 AnalyticJetSource::Plane {
@@ -133,7 +133,7 @@ impl AnalyticJetSource {
                     (0, 0) => p3(origin) + v3(u_axis).scale(u) + v3(v_axis).scale(v),
                     (1, 0) => v3(u_axis),
                     (0, 1) => v3(v_axis),
-                    _ => IvVec3::ZERO,
+                    _ => IntervalVec3::ZERO,
                 },
                 AnalyticJetSource::Cylinder {
                     origin,
@@ -141,13 +141,13 @@ impl AnalyticJetSource {
                     frame,
                     radius,
                 } => {
-                    let r = Iv::point(radius);
+                    let r = Interval::point(radius);
                     let ring = comb(frame, r * cos_deriv(k, cu, su), r * sin_deriv(k, cu, su));
                     match (k, l) {
                         (0, 0) => p3(origin) + ring + v3(axis).scale(v),
                         (_, 0) => ring,
                         (0, 1) => v3(axis),
-                        _ => IvVec3::ZERO,
+                        _ => IntervalVec3::ZERO,
                     }
                 }
                 AnalyticJetSource::Cone {
@@ -156,14 +156,14 @@ impl AnalyticJetSource {
                     frame,
                     half_angle,
                 } => {
-                    let t = Iv::tan_point(half_angle);
+                    let t = Interval::tan_point(half_angle);
                     let ring = comb(frame, t * cos_deriv(k, cu, su), t * sin_deriv(k, cu, su));
                     match (k, l) {
                         (0, 0) => p3(apex) + v3(axis).scale(v) + ring.scale(v),
                         (_, 0) => ring.scale(v),
                         (0, 1) => v3(axis) + ring,
                         (_, 1) => ring,
-                        _ => IvVec3::ZERO,
+                        _ => IntervalVec3::ZERO,
                     }
                 }
                 AnalyticJetSource::Sphere {
@@ -171,14 +171,14 @@ impl AnalyticJetSource {
                     radius,
                     axis,
                 } => {
-                    let r = Iv::point(radius);
+                    let r = Interval::point(radius);
                     let s_l = sin_deriv(l, cv, sv);
                     let z = if k == 0 {
                         r * cos_deriv(l, cv, sv)
                     } else {
-                        Iv::point(0.0)
+                        Interval::point(0.0)
                     };
-                    let local = IvVec3::new(
+                    let local = IntervalVec3::new(
                         r * s_l * cos_deriv(k, cu, su),
                         r * s_l * sin_deriv(k, cu, su),
                         z,
@@ -204,9 +204,9 @@ impl AnalyticJetSource {
                     major,
                     minor,
                 } => {
-                    let r = Iv::point(minor);
+                    let r = Interval::point(minor);
                     let f = if l == 0 {
-                        Iv::point(major) + r * cv
+                        Interval::point(major) + r * cv
                     } else {
                         r * cos_deriv(l, cv, sv)
                     };
@@ -214,7 +214,7 @@ impl AnalyticJetSource {
                     let axial = if k == 0 {
                         v3(axis).scale(r * sin_deriv(l, cv, sv))
                     } else {
-                        IvVec3::ZERO
+                        IntervalVec3::ZERO
                     };
                     let local = ring + axial;
                     if (k, l) == (0, 0) {

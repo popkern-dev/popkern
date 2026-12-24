@@ -21,7 +21,7 @@ fn side(surface: &SurfaceGeometry, pcurve: &Pcurve, reversed: bool) -> SeamSideS
 fn dense(a: &mut SeamSideSource, b: &mut SeamSideSource) -> [f64; 3] {
     let mut out = [0.0_f64; 3];
     for k in 0..=2000 {
-        let s = Iv::point(k as f64 / 2000.0);
+        let s = Interval::point(k as f64 / 2000.0);
         let (Ok((sa, _)), Ok((sb, _))) = (a.state(s), b.state(s)) else {
             continue;
         };

@@ -16,8 +16,8 @@
 //! every `s ∈ T`.
 #![allow(clippy::needless_range_loop)] // Coefficient recurrences index several series at once (`c_j · q_{k−j}`); index loops state them as written.
 
-use super::interval::Iv;
-use super::interval_vec::IvVec3;
+use super::interval_vec::IntervalVec3;
+use popkern_math::interval::Interval;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
 /// Taylor order of the certifier's seam forms: coefficients `0..=4`.
@@ -30,29 +30,29 @@ pub const SEAM_TERMS: usize = SEAM_TAYLOR_ORDER + 1;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Taylor<const M: usize> {
     /// Normalized coefficients `q⁽ᵏ⁾/k!`.
-    pub c: [Iv; M],
+    pub c: [Interval; M],
 }
 
 impl<const M: usize> Taylor<M> {
     /// The series with the given coefficients.
-    pub fn new(c: [Iv; M]) -> Self {
+    pub fn new(c: [Interval; M]) -> Self {
         Self { c }
     }
 
     /// A constant.
-    pub fn constant(v: Iv) -> Self {
-        let mut c = [Iv::point(0.0); M];
+    pub fn constant(v: Interval) -> Self {
+        let mut c = [Interval::point(0.0); M];
         c[0] = v;
         Self { c }
     }
 
     /// The value (coefficient 0).
-    pub fn value(&self) -> Iv {
+    pub fn value(&self) -> Interval {
         self.c[0]
     }
 
     /// Scale by an interval.
-    pub fn scale(self, k: Iv) -> Self {
+    pub fn scale(self, k: Interval) -> Self {
         Self {
             c: self.c.map(|x| x * k),
         }
@@ -65,10 +65,10 @@ impl<const M: usize> Taylor<M> {
         out
     }
 
-    /// `√q`; every coefficient beyond 0 is [`Iv::ENTIRE`] when the
+    /// `√q`; every coefficient beyond 0 is [`Interval::ENTIRE`] when the
     /// value can reach 0.
     pub fn sqrt(self) -> Self {
-        let mut r = [Iv::point(0.0); M];
+        let mut r = [Interval::point(0.0); M];
         r[0] = self.c[0].sqrt();
         let twice = r[0].scale(2.0);
         for k in 1..M {
@@ -84,20 +84,20 @@ impl<const M: usize> Taylor<M> {
     /// `atan q`: `θ′ = q′/(1 + q²)` integrated term by term.
     pub fn atan(self) -> Self {
         let derivative = self.derivative_series();
-        let one_plus = Self::constant(Iv::point(1.0)) + self.sqr();
+        let one_plus = Self::constant(Interval::point(1.0)) + self.sqr();
         let rate = derivative / one_plus;
-        let mut c = [Iv::point(0.0); M];
-        c[0] = Iv::atan(self.c[0]);
+        let mut c = [Interval::point(0.0); M];
+        c[0] = Interval::atan(self.c[0]);
         for k in 1..M {
-            c[k] = rate.c[k - 1] / Iv::point(k as f64);
+            c[k] = rate.c[k - 1] / Interval::point(k as f64);
         }
         Self { c }
     }
 
     /// `dq/ds` as a series (its top coefficient is unknown and set to
-    /// [`Iv::ENTIRE`]; callers integrate or truncate it away).
+    /// [`Interval::ENTIRE`]; callers integrate or truncate it away).
     pub fn derivative_series(self) -> Self {
-        let mut c = [Iv::ENTIRE; M];
+        let mut c = [Interval::ENTIRE; M];
         for k in 0..M - 1 {
             c[k] = self.c[k + 1].scale((k + 1) as f64);
         }
@@ -106,7 +106,7 @@ impl<const M: usize> Taylor<M> {
 
     /// Integer power (`n ≥ 0`), truncated.
     pub fn powi(self, n: usize) -> Self {
-        let mut out = Self::constant(Iv::point(1.0));
+        let mut out = Self::constant(Interval::point(1.0));
         for _ in 0..n {
             out = out * self;
         }
@@ -132,9 +132,9 @@ impl<const M: usize> Taylor<M> {
     /// intersection of the natural enclosure `over.c[0]` and every
     /// Taylor form `Σ_{k<j} c_k(x₀) offset^k + over.c[j] offset^j`
     /// (non-finite forms are skipped).
-    pub fn enclose_over(&self, over: &Self, offset: Iv) -> Iv {
+    pub fn enclose_over(&self, over: &Self, offset: Interval) -> Interval {
         // offset^k, even powers through the tight square.
-        let mut powers = [Iv::point(1.0); M];
+        let mut powers = [Interval::point(1.0); M];
         for k in 1..M {
             powers[k] = if k % 2 == 0 {
                 powers[k / 2].sqr()
@@ -143,24 +143,28 @@ impl<const M: usize> Taylor<M> {
             };
         }
         let natural = over.c[0];
-        let (mut lo, mut hi) = (natural.lo, natural.hi);
+        let (mut lo, mut hi) = (natural.lo(), natural.hi());
         let mut head = self.c[0];
         for j in 1..M {
             let form = head + over.c[j] * powers[j];
             if form.is_finite() {
-                lo = lo.max(form.lo);
-                hi = hi.min(form.hi);
+                lo = lo.max(form.lo());
+                hi = hi.min(form.hi());
             }
             head = head + self.c[j] * powers[j];
         }
-        if lo <= hi { Iv::new(lo, hi) } else { natural }
+        if lo <= hi {
+            Interval::spanning(lo, hi)
+        } else {
+            natural
+        }
     }
 
     /// Compose `self(σ)` with `σ(s) = σ₀ + Δ(s)`: `Σ_j c_j Δ^j`, where
     /// `delta` has zero constant term.
     pub fn compose(self, delta: Self) -> Self {
         let mut out = Self::constant(self.c[0]);
-        let mut power = Self::constant(Iv::point(1.0));
+        let mut power = Self::constant(Interval::point(1.0));
         for j in 1..M {
             power = power * delta;
             out = out + power.scale(self.c[j]);
@@ -200,7 +204,7 @@ impl<const M: usize> Mul for Taylor<M> {
     type Output = Self;
     /// Truncated Cauchy product.
     fn mul(self, o: Self) -> Self {
-        let mut c = [Iv::point(0.0); M];
+        let mut c = [Interval::point(0.0); M];
         for (k, slot) in c.iter_mut().enumerate() {
             let mut acc = self.c[0] * o.c[k];
             for j in 1..=k {
@@ -215,9 +219,9 @@ impl<const M: usize> Mul for Taylor<M> {
 impl<const M: usize> Div for Taylor<M> {
     type Output = Self;
     /// `q_k = (a_k − Σ_{j≥1} b_j q_{k−j}) / b_0`; every coefficient is
-    /// [`Iv::ENTIRE`] when `b_0` contains 0.
+    /// [`Interval::ENTIRE`] when `b_0` contains 0.
     fn div(self, o: Self) -> Self {
-        let mut q = [Iv::point(0.0); M];
+        let mut q = [Interval::point(0.0); M];
         for k in 0..M {
             let mut acc = self.c[k];
             for j in 1..=k {
@@ -242,7 +246,7 @@ pub struct TaylorVec3<const M: usize> {
 
 impl<const M: usize> TaylorVec3<M> {
     /// From per-coefficient vector boxes.
-    pub fn from_coefficients(c: [IvVec3; M]) -> Self {
+    pub fn from_coefficients(c: [IntervalVec3; M]) -> Self {
         Self {
             x: Taylor::new(c.map(|v| v.x)),
             y: Taylor::new(c.map(|v| v.y)),
@@ -251,7 +255,7 @@ impl<const M: usize> TaylorVec3<M> {
     }
 
     /// A constant vector.
-    pub fn constant(v: IvVec3) -> Self {
+    pub fn constant(v: IntervalVec3) -> Self {
         Self {
             x: Taylor::constant(v.x),
             y: Taylor::constant(v.y),
@@ -260,12 +264,12 @@ impl<const M: usize> TaylorVec3<M> {
     }
 
     /// Coefficient `k` as a vector box.
-    pub fn coefficient(&self, k: usize) -> IvVec3 {
-        IvVec3::new(self.x.c[k], self.y.c[k], self.z.c[k])
+    pub fn coefficient(&self, k: usize) -> IntervalVec3 {
+        IntervalVec3::new(self.x.c[k], self.y.c[k], self.z.c[k])
     }
 
     /// The value (coefficient 0).
-    pub fn value(&self) -> IvVec3 {
+    pub fn value(&self) -> IntervalVec3 {
         self.coefficient(0)
     }
 

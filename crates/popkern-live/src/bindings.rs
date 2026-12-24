@@ -43,6 +43,13 @@ pub fn protocol_version() -> String {
     PROTOCOL_VERSION.to_string()
 }
 
+/// The kernel's fixed table of arithmetic results as this module works it
+/// out (`popkern_math::bit_table`): it must read as every other build's.
+#[wasm_bindgen]
+pub fn bit_table() -> String {
+    popkern_math::bit_table::bit_table()
+}
+
 /// A popkern live session as the page holds it.
 #[wasm_bindgen]
 pub struct LiveSession {

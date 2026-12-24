@@ -35,8 +35,8 @@ fn interval_arithmetic_encloses_random_point_operations() {
     for _ in 0..20_000 {
         let (a0, a1) = (rng.range(-3.0, 3.0), rng.range(-3.0, 3.0));
         let (b0, b1) = (rng.range(-3.0, 3.0), rng.range(-3.0, 3.0));
-        let (a, b) = (Iv::new(a0, a1), Iv::new(b0, b1));
-        let (x, y) = (rng.range(a.lo, a.hi), rng.range(b.lo, b.hi));
+        let (a, b) = (Interval::spanning(a0, a1), Interval::spanning(b0, b1));
+        let (x, y) = (rng.range(a.lo(), a.hi()), rng.range(b.lo(), b.hi()));
         assert!((a + b).contains(x + y));
         assert!((a - b).contains(x - y));
         assert!((a * b).contains(x * y));
@@ -45,30 +45,33 @@ fn interval_arithmetic_encloses_random_point_operations() {
         if !b.contains_zero() {
             assert!(a.div(b).contains(x / y));
         }
-        if a.lo >= 0.0 {
+        if a.lo() >= 0.0 {
             assert!(a.sqrt().contains(x.sqrt()));
         }
         assert!(a.atan().contains(x.atan()));
-        let wide = Iv::new(a0 * 4.0, a1 * 4.0);
-        let z = rng.range(wide.lo, wide.hi);
+        let wide = Interval::spanning(a0 * 4.0, a1 * 4.0);
+        let z = rng.range(wide.lo(), wide.hi());
         assert!(wide.cos().contains(z.cos()), "cos {wide:?} at {z}");
         assert!(wide.sin().contains(z.sin()), "sin {wide:?} at {z}");
     }
-    assert_eq!(Iv::new(1.0, 2.0).div(Iv::new(-1.0, 1.0)), Iv::ENTIRE);
+    assert_eq!(
+        Interval::spanning(1.0, 2.0).div(Interval::spanning(-1.0, 1.0)),
+        Interval::ENTIRE
+    );
     // Extrema inside an interval are reached.
-    assert_eq!(Iv::new(-0.1, 0.1).cos().hi, 1.0);
-    assert_eq!(Iv::new(3.0, 3.3).cos().lo, -1.0);
-    assert_eq!(Iv::new(1.5, 1.6).sin().hi, 1.0);
+    assert_eq!(Interval::spanning(-0.1, 0.1).cos().hi(), 1.0);
+    assert_eq!(Interval::spanning(3.0, 3.3).cos().lo(), -1.0);
+    assert_eq!(Interval::spanning(1.5, 1.6).sin().hi(), 1.0);
 }
 
 #[test]
 fn taylor_arithmetic_matches_closed_form_series() {
     // Series about s = 0.5 of the identity: 0.5 + δ.
-    let mut c = [Iv::point(0.0); 5];
-    c[0] = Iv::point(0.5);
-    c[1] = Iv::point(1.0);
+    let mut c = [Interval::point(0.0); 5];
+    c[0] = Interval::point(0.5);
+    c[1] = Interval::point(1.0);
     let s = Taylor::new(c);
-    let one = Taylor::<5>::constant(Iv::point(1.0));
+    let one = Taylor::<5>::constant(Interval::point(1.0));
     // 1/(1 + s): coefficients (−1)^k / 1.5^{k+1}.
     let q = one / (one + s);
     for k in 0..5 {
@@ -250,7 +253,7 @@ fn check_third_order(source: &mut SurfaceJetSource, name: &str, u: f64, v: f64) 
     let h = 1e-6;
     let at = |source: &mut SurfaceJetSource, u: f64, v: f64| {
         source
-            .jet(Iv::point(u), Iv::point(v))
+            .jet(Interval::point(u), Interval::point(v))
             .unwrap_or_else(|e| panic!("{e}"))
     };
     let (up, um) = (at(source, u + h, v), at(source, u - h, v));
@@ -289,7 +292,7 @@ fn surface_point_jets_match_the_kernel_evaluators() {
                 continue;
             }
             let jet = source
-                .jet(Iv::point(u), Iv::point(v))
+                .jet(Interval::point(u), Interval::point(v))
                 .unwrap_or_else(|e| panic!("{} at ({u}, {v}): {e}", surface.kind_name()));
             for ((a, b), expected, tol) in reference(&surface, u, v) {
                 let got = jet.partial(a, b);
@@ -301,7 +304,7 @@ fn surface_point_jets_match_the_kernel_evaluators() {
                     surface.kind_name()
                 );
                 assert!(
-                    got.mag() - got.mid().length() < 1e-9 * scale,
+                    got.norm_upper() - got.mid().length() < 1e-9 * scale,
                     "point jet too wide"
                 );
             }
@@ -328,14 +331,14 @@ fn surface_box_jets_contain_dense_point_jets() {
                 (v0, v0)
             };
             let boxed = source
-                .jet(Iv::new(u0, u1), Iv::new(v0, v1))
+                .jet(Interval::spanning(u0, u1), Interval::spanning(v0, v1))
                 .unwrap_or_else(|e| panic!("{} box: {e}", surface.kind_name()));
             for k in 0..=12 {
                 for l in 0..=12 {
                     let u = u0 + (u1 - u0) * k as f64 / 12.0;
                     let v = v0 + (v1 - v0) * l as f64 / 12.0;
                     let point = source
-                        .jet(Iv::point(u), Iv::point(v))
+                        .jet(Interval::point(u), Interval::point(v))
                         .unwrap_or_else(|e| panic!("{e}"));
                     let (on_u_break, on_v_break) = (bu.contains(&u), bv.contains(&v));
                     for &(a, b) in surface_jet::JET_ORDERS.iter() {
@@ -346,7 +349,8 @@ fn surface_box_jets_contain_dense_point_jets() {
                             continue;
                         }
                         let (outer, inner) = (boxed.partial(a, b), point.partial(a, b));
-                        let inside = |o: Iv, i: Iv| o.lo <= i.hi && i.lo <= o.hi;
+                        let inside =
+                            |o: Interval, i: Interval| o.lo() <= i.hi() && i.lo() <= o.hi();
                         assert!(
                             inside(outer.x, inner.x)
                                 && inside(outer.y, inner.y)
@@ -366,11 +370,15 @@ fn nurbs_boxes_straddling_a_knot_are_declined() {
     let mut source = SurfaceJetSource::new(&SurfaceGeometry::Nurbs(rational_nurbs()))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(
-        source.jet(Iv::new(0.3, 0.5), Iv::point(0.2)),
+        source.jet(Interval::spanning(0.3, 0.5), Interval::point(0.2)),
         Err(CertifyDecline::SpanStraddle)
     );
     // Closed spans: a box ending exactly on the knot is inside.
-    assert!(source.jet(Iv::new(0.3, 0.4), Iv::point(0.2)).is_ok());
+    assert!(
+        source
+            .jet(Interval::spanning(0.3, 0.4), Interval::point(0.2))
+            .is_ok()
+    );
 }
 
 #[path = "certify_pcurve_tests.rs"]
@@ -394,10 +402,10 @@ fn a_jet_to_a_lower_order_is_the_full_jets_prefix_and_unbounded_past_it() {
     for surface in [torus, nurbs] {
         let mut source = surface_jet::SurfaceJetSource::new(&surface).expect("source");
         for (u, v) in [
-            (Iv::new(0.1, 0.3), Iv::new(0.2, 0.25)),
-            (Iv::point(0.35), Iv::point(0.6)),
+            (Interval::spanning(0.1, 0.3), Interval::spanning(0.2, 0.25)),
+            (Interval::point(0.35), Interval::point(0.6)),
             // Straddling the NURBS's interior knots.
-            (Iv::new(0.3, 0.5), Iv::new(0.5, 0.6)),
+            (Interval::spanning(0.3, 0.5), Interval::spanning(0.5, 0.6)),
         ] {
             let (full, _) = source.jet_piecewise(u, v).expect("full");
             for order in [0, 2] {

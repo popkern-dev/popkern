@@ -83,6 +83,8 @@ fn wasm_bundle_answers_as_the_native_engine_does() {
     let dump = Path::new(env!("CARGO_TARGET_TMPDIR")).join("popkern_live_wasm/dump");
     let wasm = smoke_dumping(&pkg, &script, None, None, Some(&dump));
     assert_eq!(wasm["protocol_version"], "1");
+    // Intervals round to the same bits in the browser.
+    assert_eq!(wasm["bit_table"], popkern_math::bit_table::EXPECTED);
     assert_eq!(wasm["clock_available"], true, "performance.now registered");
     assert_eq!(wasm["outcome"], "served", "{wasm}");
     assert_eq!(wasm["features"], 6);

@@ -10,12 +10,12 @@
 //! most `h_u²/8 · sup |S_uu| + h_v²/8 · sup |S_vv|` over `R`.
 
 use super::super::CertifyDecline;
-use super::super::interval::Iv;
-use super::super::interval_vec::IvVec3;
+use super::super::interval_vec::IntervalVec3;
 use super::super::surface_jet::{ParamMap, SurfaceJetSource};
 use super::chord_triangle::{CORNER_DEPTH, CORNER_WORK, Uv, wrap};
 use super::{C0Breaks, ROUNDING, magnitude, point_to_box};
 use crate::geometry::Point3;
+use popkern_math::interval::Interval;
 
 /// Bisection depth of a rectangle (4^depth sub-rectangles at most).
 const RECTANGLE_DEPTH: usize = 3;
@@ -81,9 +81,9 @@ impl Bilinear {
     /// (a spline chart's). A collapsed side reads its coordinate as 0,
     /// as [`Bilinear::at`] does: its terms drop.
     fn param_map(&self, shift: Uv) -> ParamMap {
-        let p = Iv::point;
-        let c = self.corners.map(IvVec3::from_point);
-        let zero = IvVec3::new(p(0.0), p(0.0), p(0.0));
+        let p = Interval::point;
+        let c = self.corners.map(IntervalVec3::from_point);
+        let zero = IntervalVec3::new(p(0.0), p(0.0), p(0.0));
         let (open_u, open_v) = (self.u.1 != self.u.0, self.v.1 != self.v.0);
         let side = |open: bool, a: f64, b: f64| if open { p(b) - p(a) } else { p(1.0) };
         ParamMap {
@@ -145,7 +145,10 @@ fn piece_bound(
     if near || own > target {
         let chart = wrap(corners, breaks, source);
         let (du, dv) = (chart[0].0 - corners[0].0, chart[0].1 - corners[0].1);
-        let (bu, bv) = (Iv::new(u.0 + du, u.1 + du), Iv::new(v.0 + dv, v.1 + dv));
+        let (bu, bv) = (
+            Interval::spanning(u.0 + du, u.1 + du),
+            Interval::spanning(v.0 + dv, v.1 + dv),
+        );
         if near {
             let hull = source.position_hull(bu, bv)?;
             own = own.min(
@@ -200,15 +203,20 @@ fn own_bound(
     let mut disc = 0.0_f64;
     for (q, c) in corners.iter().zip(&chart) {
         let jet = source
-            .jet_piecewise_to(Iv::point(c.0), Iv::point(c.1), 0)?
+            .jet_piecewise_to(Interval::point(c.0), Interval::point(c.1), 0)?
             .0;
         disc = disc.max(point_to_box(map.at(*q), jet.partial(0, 0)));
     }
     let (du, dv) = (chart[0].0 - corners[0].0, chart[0].1 - corners[0].1);
-    let (jet, _) =
-        source.jet_piecewise_to(Iv::new(u.0 + du, u.1 + du), Iv::new(v.0 + dv, v.1 + dv), 2)?;
-    let (a, c) = (jet.partial(2, 0).norm().hi, jet.partial(0, 2).norm().hi);
-    let eighth = |h: f64, m: f64| (Iv::point(h).sqr() * Iv::point(m) / Iv::point(8.0)).hi;
+    let (jet, _) = source.jet_piecewise_to(
+        Interval::spanning(u.0 + du, u.1 + du),
+        Interval::spanning(v.0 + dv, v.1 + dv),
+        2,
+    )?;
+    let (a, c) = (jet.partial(2, 0).norm().hi(), jet.partial(0, 2).norm().hi());
+    let eighth = |h: f64, m: f64| {
+        (Interval::point(h).sqr() * Interval::point(m) / Interval::point(8.0)).hi()
+    };
     Ok((eighth(u.1 - u.0, a) + eighth(v.1 - v.0, c)) * (1.0 + 1e-12) + disc)
 }
 

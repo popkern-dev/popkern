@@ -13,8 +13,8 @@
 use popkern_math::hash::FastHashMap as HashMap;
 
 use super::super::bernstein::{self, Coef};
-use super::super::interval::Iv;
 use super::Net;
+use popkern_math::interval::Interval;
 
 /// `(span_u, span_v, bits of the local box ends in the point direction)`.
 type IsoKey = (usize, usize, [u64; 4]);
@@ -61,8 +61,8 @@ impl SpanBoxEncloser {
         &mut self,
         span: (usize, usize),
         nets: &[Net],
-        (au, bu): (Iv, Iv),
-        (av, bv): (Iv, Iv),
+        (au, bu): (Interval, Interval),
+        (av, bv): (Interval, Interval),
     ) -> Vec<Coef<4>> {
         let (su, sv) = span;
         let s = &mut self.scratch;
@@ -72,10 +72,18 @@ impl SpanBoxEncloser {
         // only restricts the line across the other direction. Caches
         // fill from genuine iso boxes; a point box (an interval
         // midpoint) only looks them up.
-        let u_point = bu.hi - au.lo <= bernstein::POINT_BOX_WIDTH;
-        let v_point = bv.hi - av.lo <= bernstein::POINT_BOX_WIDTH;
-        let u_key = (su, sv, [au.lo, au.hi, bu.lo, bu.hi].map(f64::to_bits));
-        let v_key = (su, sv, [av.lo, av.hi, bv.lo, bv.hi].map(f64::to_bits));
+        let u_point = bu.hi() - au.lo() <= bernstein::POINT_BOX_WIDTH;
+        let v_point = bv.hi() - av.lo() <= bernstein::POINT_BOX_WIDTH;
+        let u_key = (
+            su,
+            sv,
+            [au.lo(), au.hi(), bu.lo(), bu.hi()].map(f64::to_bits),
+        );
+        let v_key = (
+            su,
+            sv,
+            [av.lo(), av.hi(), bv.lo(), bv.hi()].map(f64::to_bits),
+        );
         if u_point && !v_point && !self.iso_u_rows.contains_key(&u_key) {
             if self.iso_u_rows.len() >= ISO_LINES_CACHED {
                 self.iso_u_rows.clear();
@@ -115,7 +123,7 @@ impl SpanBoxEncloser {
             .enumerate()
             .map(|(n, net)| {
                 if net.is_empty() || net[0].is_empty() {
-                    return [Iv::point(0.0); 4];
+                    return [Interval::point(0.0); 4];
                 }
                 let mut hull: Option<Coef<4>> = None;
                 let mut absorb = |coefficients: &[Coef<4>]| {
@@ -159,7 +167,7 @@ impl SpanBoxEncloser {
                     }
                     s.across_u = across_u;
                 }
-                hull.unwrap_or([Iv::point(0.0); 4])
+                hull.unwrap_or([Interval::point(0.0); 4])
             })
             .collect();
         homogeneous
@@ -170,8 +178,8 @@ impl SpanBoxEncloser {
 /// written column-major into `out`; returns the restricted length.
 fn restrict_columns(
     net: &[Vec<Coef<4>>],
-    alpha: Iv,
-    beta: Iv,
+    alpha: Interval,
+    beta: Interval,
     s: &mut BoxScratch,
     out: &mut Vec<Coef<4>>,
 ) -> usize {

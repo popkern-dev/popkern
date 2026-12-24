@@ -2,11 +2,11 @@
 //! the pairing the triangle chordal bound compares the surface with
 //! (see `chord_triangle`).
 
-use super::super::interval::Iv;
-use super::super::interval_vec::IvVec3;
+use super::super::interval_vec::IntervalVec3;
 use super::super::surface_jet::ParamMap;
 use super::chord_triangle::Uv;
 use crate::geometry::Point3;
+use popkern_math::interval::Interval;
 
 /// The affine map of the parameter triangle onto the emitted one.
 pub(super) struct Affine {
@@ -24,7 +24,7 @@ impl Affine {
     /// `L` as `l0 + u·lu + v·lv` in the parameters shifted by `shift`
     /// (a spline chart's), enclosed; `None` for a degenerate triangle.
     pub(super) fn param_map(&self, shift: Uv) -> Option<ParamMap> {
-        let p = |x: f64| Iv::point(x);
+        let p = |x: f64| Interval::point(x);
         let w = &self.w;
         let (e1, e2) = (
             [p(w[1].0) - p(w[0].0), p(w[1].1) - p(w[0].1)],
@@ -36,10 +36,10 @@ impl Affine {
         }
         // ∇λ1 = (e2.v, −e2.u) / det, ∇λ2 = (−e1.v, e1.u) / det.
         let (g1, g2) = ([e2[1] / det, -e2[0] / det], [-e1[1] / det, e1[0] / det]);
-        let p0 = IvVec3::from_point(self.p[0]);
+        let p0 = IntervalVec3::from_point(self.p[0]);
         let (d1, d2) = (
-            IvVec3::from_point(self.p[1]) - p0,
-            IvVec3::from_point(self.p[2]) - p0,
+            IntervalVec3::from_point(self.p[1]) - p0,
+            IntervalVec3::from_point(self.p[2]) - p0,
         );
         let lu = d1.scale(g1[0]) + d2.scale(g2[0]);
         let lv = d1.scale(g1[1]) + d2.scale(g2[1]);
@@ -53,7 +53,7 @@ impl Affine {
             p: l0,
             q: lu,
             r: lv,
-            t: IvVec3::new(p(0.0), p(0.0), p(0.0)),
+            t: IntervalVec3::new(p(0.0), p(0.0), p(0.0)),
         })
     }
 

@@ -65,14 +65,17 @@ fn rational_gregory_forms_enclose_the_patch_and_decline_at_blended_corners() {
         for _ in 0..60 {
             let (u, v) = (rng.range(0.03, 0.97), rng.range(0.03, 0.97));
             let jet = source
-                .jet(Iv::point(u), Iv::point(v))
+                .jet(Interval::point(u), Interval::point(v))
                 .unwrap_or_else(|e| panic!("point ({u}, {v}): {e}"));
             let p = surface.point_at(u, v);
             let err = (jet.partial(0, 0).mid() - Vec3::new(p.x, p.y, p.z)).length();
             assert!(err < 1e-11, "Gregory value at ({u}, {v}) off by {err:e}");
             let (u0, v0) = (rng.range(0.03, 0.8), rng.range(0.03, 0.8));
             let boxed = source
-                .jet(Iv::new(u0, u0 + 0.15), Iv::new(v0, v0 + 0.15))
+                .jet(
+                    Interval::spanning(u0, u0 + 0.15),
+                    Interval::spanning(v0, v0 + 0.15),
+                )
                 .unwrap_or_else(|e| panic!("box at ({u0}, {v0}): {e}"));
             for k in 0..=6 {
                 for l in 0..=6 {
@@ -81,10 +84,10 @@ fn rational_gregory_forms_enclose_the_patch_and_decline_at_blended_corners() {
                     let pos = boxed.partial(0, 0);
                     let slack = 1e-12;
                     assert!(
-                        pos.x.lo - slack <= q.x
-                            && q.x <= pos.x.hi + slack
-                            && pos.z.lo - slack <= q.z
-                            && q.z <= pos.z.hi + slack,
+                        pos.x.lo() - slack <= q.x
+                            && q.x <= pos.x.hi() + slack
+                            && pos.z.lo() - slack <= q.z
+                            && q.z <= pos.z.hi() + slack,
                         "Gregory box misses ({su}, {sv})"
                     );
                 }
@@ -92,7 +95,7 @@ fn rational_gregory_forms_enclose_the_patch_and_decline_at_blended_corners() {
         }
         // A box touching a blended corner cannot bound the quotient.
         assert_eq!(
-            source.jet(Iv::new(0.0, 0.1), Iv::new(0.0, 0.1)),
+            source.jet(Interval::spanning(0.0, 0.1), Interval::spanning(0.0, 0.1)),
             Err(CertifyDecline::DenominatorContainsZero)
         );
     }
@@ -107,8 +110,8 @@ fn rational_gregory_forms_enclose_the_patch_and_decline_at_blended_corners() {
 fn a_patch_edge_subnormal_box_encloses_tightly() {
     let surface = binonic();
     let mut source = SurfaceJetSource::new(&surface).unwrap_or_else(|e| panic!("{e}"));
-    let edge = Iv::new(-1.5e-323, 1.5e-323);
-    let near_half = Iv::new(0.5f64.next_down().next_down(), 0.5f64.next_up().next_up());
+    let edge = Interval::spanning(-1.5e-323, 1.5e-323);
+    let near_half = Interval::spanning(0.5f64.next_down().next_down(), 0.5f64.next_up().next_up());
     for (u, v) in [(edge, near_half), (near_half, edge), (edge, edge)] {
         let jet = source
             .jet(u, v)
@@ -131,7 +134,7 @@ fn a_blended_corner_is_enclosed_by_its_hull_and_its_triangle_is_bounded() {
     let mut corners = 0;
     for surface in rational_gregories() {
         let mut source = SurfaceJetSource::new(&surface).unwrap_or_else(|e| panic!("{e}"));
-        let (u, v) = (Iv::new(0.0, 0.1), Iv::new(0.0, 0.1));
+        let (u, v) = (Interval::spanning(0.0, 0.1), Interval::spanning(0.0, 0.1));
         if source.jet(u, v).is_ok() {
             continue;
         }
@@ -140,8 +143,8 @@ fn a_blended_corner_is_enclosed_by_its_hull_and_its_triangle_is_bounded() {
         for i in 0..=8 {
             for j in 0..=8 {
                 let q = surface.point_at(0.1 * i as f64 / 8.0, 0.1 * j as f64 / 8.0);
-                let gap = (hull - IvVec3::from_point(q)).norm();
-                assert!(gap.lo <= 1e-12, "hull misses ({i}, {j})");
+                let gap = (hull - IntervalVec3::from_point(q)).norm();
+                assert!(gap.lo() <= 1e-12, "hull misses ({i}, {j})");
             }
         }
         let w = [(0.0, 0.0), (0.2, 0.0), (0.0, 0.2)];
@@ -187,12 +190,12 @@ fn sampled_map(
                 v.0 + (v.1 - v.0) * j as f64 / 40.0,
             );
             let (al, be) = (
-                (Iv::point(a) - map.u0) / map.hu,
-                (Iv::point(b) - map.v0) / map.hv,
+                (Interval::point(a) - map.u0) / map.hu,
+                (Interval::point(b) - map.v0) / map.hv,
             );
             let l = map.p + map.q.scale(al) + map.r.scale(be) + map.t.scale(al * be);
             worst = worst.max(
-                (l - IvVec3::from_point(surface.point_at(a, b)))
+                (l - IntervalVec3::from_point(surface.point_at(a, b)))
                     .norm()
                     .mid(),
             );
@@ -209,7 +212,10 @@ fn the_difference_hull_bounds_a_blended_corner_to_second_order() {
     let mut corners = 0;
     for surface in rational_gregories() {
         let mut source = SurfaceJetSource::new(&surface).unwrap_or_else(|e| panic!("{e}"));
-        if source.jet(Iv::new(0.0, 0.1), Iv::new(0.0, 0.1)).is_ok() {
+        if source
+            .jet(Interval::spanning(0.0, 0.1), Interval::spanning(0.0, 0.1))
+            .is_ok()
+        {
             continue;
         }
         corners += 1;
@@ -217,18 +223,22 @@ fn the_difference_hull_bounds_a_blended_corner_to_second_order() {
         for h in [0.1, 0.05, 0.025, 0.0125] {
             let w = [(0.0, 0.0), (h, 0.0), (0.0, h)];
             let p = w.map(|(a, b)| surface.point_at(a, b));
-            let p0 = IvVec3::from_point(p[0]);
+            let p0 = IntervalVec3::from_point(p[0]);
             let map = surface_jet::ParamMap {
-                u0: Iv::point(0.0),
-                v0: Iv::point(0.0),
-                hu: Iv::point(h),
-                hv: Iv::point(h),
+                u0: Interval::point(0.0),
+                v0: Interval::point(0.0),
+                hu: Interval::point(h),
+                hv: Interval::point(h),
                 p: p0,
-                q: IvVec3::from_point(p[1]) - p0,
-                r: IvVec3::from_point(p[2]) - p0,
-                t: IvVec3::new(Iv::point(0.0), Iv::point(0.0), Iv::point(0.0)),
+                q: IntervalVec3::from_point(p[1]) - p0,
+                r: IntervalVec3::from_point(p[2]) - p0,
+                t: IntervalVec3::new(
+                    Interval::point(0.0),
+                    Interval::point(0.0),
+                    Interval::point(0.0),
+                ),
             };
-            let (u, v) = (Iv::new(0.0, h), Iv::new(0.0, h));
+            let (u, v) = (Interval::spanning(0.0, h), Interval::spanning(0.0, h));
             let bound = source
                 .difference_hull(u, v, &map)
                 .unwrap_or_else(|e| panic!("{e}"));
@@ -237,7 +247,7 @@ fn the_difference_hull_bounds_a_blended_corner_to_second_order() {
             let hull = source.position_hull(u, v).unwrap_or_else(|e| panic!("{e}"));
             let first = p
                 .iter()
-                .map(|q| (hull - IvVec3::from_point(*q)).norm().hi)
+                .map(|q| (hull - IntervalVec3::from_point(*q)).norm().hi())
                 .fold(0.0, f64::max);
             if let Some((b, f)) = last {
                 assert!(bound <= 0.4 * b, "h {h}: {bound} after {b} (second order)");
@@ -248,7 +258,11 @@ fn the_difference_hull_bounds_a_blended_corner_to_second_order() {
             }
             last = Some((bound, first));
             // Negative control: the pairing lifted 0.05 off the patch.
-            let lift = IvVec3::new(Iv::point(0.0), Iv::point(0.0), Iv::point(0.05));
+            let lift = IntervalVec3::new(
+                Interval::point(0.0),
+                Interval::point(0.0),
+                Interval::point(0.05),
+            );
             let moved = surface_jet::ParamMap {
                 p: p0 + lift,
                 ..map
@@ -258,7 +272,11 @@ fn the_difference_hull_bounds_a_blended_corner_to_second_order() {
                 .unwrap_or_else(|e| panic!("{e}"));
             assert!(off >= 0.05 - bound, "h {h}: {off}");
             // A bilinear pairing (a twist term) is bounded too.
-            let twist = IvVec3::new(Iv::point(0.01), Iv::point(-0.02), Iv::point(0.03));
+            let twist = IntervalVec3::new(
+                Interval::point(0.01),
+                Interval::point(-0.02),
+                Interval::point(0.03),
+            );
             let bilinear = surface_jet::ParamMap { t: twist, ..map };
             let b2 = source
                 .difference_hull(u, v, &bilinear)

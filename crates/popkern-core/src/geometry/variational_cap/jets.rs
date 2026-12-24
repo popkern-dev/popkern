@@ -3,7 +3,7 @@
 //! polynomials (the certifier's jet source) rather than finite
 //! differences.
 
-use crate::geometry::certify::interval::Iv;
+use crate::geometry::certify::Interval;
 use crate::geometry::certify::surface_jet::SurfaceJetSource;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::geometry::uv_projection::{project_point_to_uv, project_point_to_uv_near};
@@ -74,7 +74,7 @@ impl<'a> NeighbourSampler<'a> {
         }
         .ok_or("projection failed")?;
         self.hint = Some(uv);
-        let (iu, iv) = (Iv::point(uv.0), Iv::point(uv.1));
+        let (iu, iv) = (Interval::point(uv.0), Interval::point(uv.1));
         let span = self
             .source
             .spans_touching(iu, iv)
