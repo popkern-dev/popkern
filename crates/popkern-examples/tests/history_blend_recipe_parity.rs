@@ -96,7 +96,7 @@ fn assert_replay_clean(result: &ReplayResult) {
     let failures: Vec<_> = result
         .feature_results
         .iter()
-        .filter(|(_, r)| !matches!(r, FeatureResult::Success { .. }))
+        .filter(|(_, r)| !matches!(r, FeatureResult::Success))
         .collect();
     assert!(failures.is_empty(), "replay failures: {failures:?}");
 }
@@ -376,7 +376,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        None,
     )
     .expect("direct chamfer")
     .brep;
@@ -389,7 +388,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             kind: popkern_blend::ChamferKind::Equal(0.1),
         }],
         &popkern_blend::ChamferOptions::default(),
-        None,
     )
     .expect("equal chamfer")
     .brep;
@@ -433,7 +431,6 @@ fn chamfer_kinds_replay_to_kernel_parity() {
             },
         }],
         &popkern_blend::ChamferOptions::default(),
-        None,
     )
     .expect("direct chamfer")
     .brep;

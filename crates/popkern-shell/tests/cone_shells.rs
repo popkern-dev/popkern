@@ -29,7 +29,6 @@ fn outward_cone_shell_serves_clean_with_honest_pcurves() {
         &[base_cap],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     let errors = result.brep.validate_all();

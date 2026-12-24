@@ -3,6 +3,8 @@
 //! vertex. Trims of the supports are pieces of them, said by the operators
 //! that cut them.
 
+use popkern_math::hash::FastHashSet as HashSet;
+
 use popkern_core::precision::EntityHandle;
 use popkern_core::topology::entity_history::{Origin, Source};
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
@@ -64,6 +66,7 @@ pub(crate) fn state_corners(
 /// said. One on a strip's surface is of that strip's edge, any other of
 /// the blended end nearest it.
 pub(crate) fn state_repaired(body: &mut BRep, input: &BRep, edges: &[EdgeGeometry]) {
+    keep_to_surfaces(body, input);
     let unsaid: Vec<FaceHandle> = body
         .faces
         .keys()
@@ -81,6 +84,83 @@ pub(crate) fn state_repaired(body: &mut BRep, input: &BRep, edges: &[EdgeGeometr
         if let Some(cause) = cause {
             body.set_origin(face, Origin::From(input.sources_of([cause])));
         }
+    }
+}
+
+/// Hold each face of `body` said to be a piece of faces to those whose
+/// surface it is on. The surgery joins a face with scraps of its neighbours
+/// (a corner's flap, a run-off strip) and leaves every support's surface as
+/// it was; a face on none of them is left without an answer.
+fn keep_to_surfaces(body: &mut BRep, input: &BRep) {
+    let of_input: Vec<(FaceHandle, Vec<Source>)> = input
+        .faces
+        .keys()
+        .map(|f| (f, input.sources_of([f.into()])))
+        .collect();
+    let faces: Vec<FaceHandle> = body.faces.keys().collect();
+    for face in faces {
+        let Origin::Piece(of) = body.origin(face.into()) else {
+            continue;
+        };
+        let Some(on) = body.faces[face].surface.as_ref() else {
+            continue;
+        };
+        let same = |f: FaceHandle| {
+            let surface = input.faces[f].surface.as_ref();
+            surface.is_some_and(|s| s.geometry == on.geometry)
+        };
+        let holds = |source: &Source| {
+            let known =
+                |(f, sources): &(FaceHandle, Vec<Source>)| sources.contains(source) && same(*f);
+            of_input.iter().any(known)
+        };
+        let kept: Vec<Source> = of.iter().copied().filter(holds).collect();
+        if kept.is_empty() {
+            body.set_origin(face, Origin::Unstated);
+        } else if kept.len() < of.len() {
+            body.set_origin(face, Origin::Piece(kept));
+        }
+    }
+}
+
+/// What each face of a blended body is, once its strips and corners are
+/// built. The stages after that settle corners and take up scraps by joining
+/// them into the faces beside, which stay what they were.
+pub(crate) struct FaceOrigins(Vec<(FaceHandle, Origin)>);
+
+impl FaceOrigins {
+    pub(crate) fn of(body: &BRep) -> Self {
+        let faces = body.faces.keys();
+        Self(faces.map(|f| (f, body.origin(f.into()))).collect())
+    }
+
+    /// Say so again of the faces `body` still has.
+    pub(crate) fn state(self, body: &mut BRep) {
+        for (face, origin) in self.0 {
+            if body.faces.contains_key(face) {
+                body.set_origin(face, origin);
+            }
+        }
+    }
+}
+
+/// Say of every edge and vertex round the new faces of `body` that it is
+/// only where they meet their neighbours. The surgery builds rails and rims
+/// on the handles of edges it takes away, and they are no pieces of those.
+pub(crate) fn state_boundaries(body: &mut BRep) {
+    let new: HashSet<FaceHandle> = body
+        .faces
+        .keys()
+        .filter(|&f| matches!(body.origin(f.into()), Origin::From(_) | Origin::New))
+        .collect();
+    let round: Vec<EntityHandle> = body
+        .half_edges
+        .iter()
+        .filter(|(h, _)| body.fin_face(*h).is_some_and(|f| new.contains(&f)))
+        .flat_map(|(_, fin)| [fin.edge.into(), fin.origin.into()])
+        .collect();
+    for entity in round {
+        body.set_origin(entity, Origin::Between);
     }
 }
 

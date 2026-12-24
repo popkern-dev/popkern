@@ -25,7 +25,7 @@ fn corner_patch_support_completion_emits_coherence_validation_diagnostic() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default())
         .expect("uniform cube fillet should succeed");
     let coherence_count = result
         .repair_report

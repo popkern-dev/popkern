@@ -44,9 +44,9 @@ fn subtractive_grooved_cylinder_matches_the_additive_construction() {
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, 0.35))
         .unwrap();
-    let tube = popkern_bool::subtraction(ring, plug, None).expect("tube");
+    let tube = popkern_bool::subtraction(ring, plug).expect("tube");
     assert!(tube.validate_all().is_empty());
-    let result = popkern_bool::subtraction(base, tube, None).expect("grooved");
+    let result = popkern_bool::subtraction(base, tube).expect("grooved");
 
     // Exact grooved topology — identical to the additive fixture:
     // 2 wall bands + groove floor (cylinders), 2 caps + 2 annular

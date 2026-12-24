@@ -314,5 +314,5 @@ fn mixed_radius_gregory_cube() -> popkern_blend::BlendResult {
         use_direct_apex_construction: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &options, None).expect("mixed-radius Gregory cube must build")
+    fillet_edges(&cube, &specs, &options).expect("mixed-radius Gregory cube must build")
 }

@@ -64,7 +64,7 @@ fn flat_pyramid_strip_ends_are_designed_creases() {
             continuity: ContinuityLevel::G2,
             ..Default::default()
         };
-        let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
+        let result = fillet_edges(&body, &specs, &options).expect("fillet");
         let ev = evidence(&result.brep, &pre, ContinuityLevel::G2);
         assert_eq!(ev.achieved, ContinuityLevel::G2, "n={n}: {ev:?}");
         assert_eq!(census(&ev), (gated, sharp), "n={n}: gated/sharp census");
@@ -94,7 +94,7 @@ fn filleted_cube_edge(continuity: ContinuityLevel) -> (BRep, BTreeSet<FaceHandle
         continuity,
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&cube, &specs, &options).expect("fillet");
     // The fillet makes the strip and a support plane anew; the strip is
     // the new face that is not a plane.
     let strip = result

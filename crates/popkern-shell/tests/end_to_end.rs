@@ -52,7 +52,6 @@ fn shell_cube_no_removal() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outer (6) + inner (6) = 12 faces, two disjoint closed surfaces.
@@ -72,7 +71,6 @@ fn shell_cube_one_face_removed() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outer (5) + inner (5) + side walls (4) = 14 faces.
@@ -91,7 +89,6 @@ fn shell_cube_two_adjacent_removed() {
         &[faces[0], faces[1]],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outer (4) + inner (4) + side walls around the merged opening.
@@ -111,7 +108,6 @@ fn shell_variable_thickness() {
         ShellDirection::Inward,
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     assert_eq!(result.brep.faces.len(), 12);
@@ -130,7 +126,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     assert_eq!(r_in.brep.faces.len(), 12);
@@ -144,7 +139,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outward shell: the moved (void) skin is an outward offset —
@@ -163,7 +157,6 @@ fn shell_inward_outward_midplane() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Midplane: outward-moved skin rounds (26), inward skin stays
@@ -209,7 +202,6 @@ fn shell_midplane_with_removed_face_serves_rim_walls() {
         &[face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // PK-340: the outward-moved outer skin serves ROUNDED (8 gap
@@ -297,7 +289,6 @@ fn shell_empty_brep_error() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     assert!(matches!(result, Err(ShellError::NoFaces)));
 }
@@ -378,7 +369,6 @@ fn shell_cone_serves_with_exact_offset_arm() {
         &[base_cap],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
 

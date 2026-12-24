@@ -39,7 +39,6 @@ pub use popkern_core::topology::{BRep, FaceHandle, LoopHandle};
 use popkern_math::hash::FastHashMap as HashMap;
 
 use popkern_constraint::ElementHandle;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
 
 /// A 2D parametric sketch placed on a 3D plane.
@@ -54,7 +53,7 @@ pub struct SketchOnPlane {
     /// Names assigned to non-construction sketch elements.
     ///
     /// Populated by [`assign_element_names`](Self::assign_element_names)
-    /// before calling [`to_brep`](Self::to_brep) with tracking enabled.
+    /// before calling [`to_brep`](Self::to_brep) with an operation to name by.
     pub element_names: HashMap<ElementHandle, EntityName>,
 }
 
@@ -92,7 +91,7 @@ impl SketchOnPlane {
 
     /// Assign stable names to all non-construction sketch elements.
     ///
-    /// Call this before [`to_brep`](Self::to_brep) when tracking is enabled.
+    /// Call this before [`to_brep`](Self::to_brep) when the result is to be named.
     /// Each non-construction curve element receives a `Generated` name
     /// with the given `operation` id, indexed in iteration order.
     pub fn assign_element_names(&mut self, operation: OperationId) {
@@ -120,8 +119,8 @@ impl SketchOnPlane {
     /// 4. Classify nesting (faces vs. holes)
     /// 5. Build BRep topology with curves and surfaces
     ///
-    /// When `tracking` is `Some`, assigns stable names to all BRep entities
-    /// and records them in the tracking context. Call
+    /// With `named_by`, assigns stable names to all BRep entities under
+    /// that operation. Call
     /// [`assign_element_names`](Self::assign_element_names) beforehand to
     /// propagate sketch element names as ancestors.
     ///
@@ -130,10 +129,7 @@ impl SketchOnPlane {
     /// - [`SketchError::NoClosedLoops`] if the sketch has no closed loops
     /// - [`SketchError::SelfIntersectingProfile`] if any loop crosses itself
     /// - [`SketchError::InvalidTopology`] if BRep construction fails
-    pub fn to_brep(
-        &self,
-        tracking: Option<&mut TrackingContext>,
-    ) -> Result<SketchBrepResult, SketchError> {
+    pub fn to_brep(&self, named_by: Option<OperationId>) -> Result<SketchBrepResult, SketchError> {
         let tolerance = popkern_core::tolerance::Tolerance::default();
         // 1. Build edge graph.
         let (graph, warnings) = edge_graph::build_edge_graph(&self.sketch, &tolerance);
@@ -160,10 +156,10 @@ impl SketchOnPlane {
         let (mut brep, built_regions) =
             brep_builder::build_brep(&roots, &loops, &self.sketch, &self.plane)?;
 
-        // 6. Assign stable names when tracking is active.
-        if let Some(ctx) = tracking {
+        // 6. Assign stable names under the operation given.
+        if let Some(operation) = named_by {
             let front_faces: Vec<FaceHandle> = built_regions.iter().map(|r| r.face).collect();
-            assign_brep_names(&mut brep, &front_faces, ctx);
+            assign_brep_names(&mut brep, &front_faces, operation);
         }
 
         let regions = built_regions
@@ -189,13 +185,13 @@ mod lib_tests;
 /// Assign stable names to all entities in a freshly-built sketch BRep.
 ///
 /// Faces get `Generated` names, edges get `Generated` names, and
-/// vertices get `Junction` names. All are recorded in the tracking context.
+/// vertices get `Junction` names.
 ///
 /// Face indices are role-stable: each region's front face (the one
 /// facing the sketch normal) is named before any back face, so
 /// `Generated/0` is the first region's front face regardless of which
 /// Euler-op face the loop tracer's direction made it (PK-376).
-fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut TrackingContext) {
+fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], operation: OperationId) {
     use popkern_core::naming_criteria::{
         GeometricCriteria, capture_edge, capture_face, capture_vertex,
     };
@@ -206,7 +202,7 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
     face_handles.extend(brep.faces.keys().filter(|fh| !front_faces.contains(fh)));
     for (i, fh) in face_handles.iter().enumerate() {
         let name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Generated,
                 index: i as u32,
@@ -214,16 +210,15 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
             ancestors: Vec::new(),
         };
         let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
-        let name_id = brep.name_pool.intern(name.clone(), criteria);
+        let name_id = brep.name_pool.intern(name, criteria);
         brep.set_face_name(*fh, Some(name_id));
-        ctx.record_generated(name);
     }
 
     // Edges: Generated
     let edge_handles: Vec<_> = brep.edges.keys().collect();
     for (i, eh) in edge_handles.iter().enumerate() {
         let name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Lateral,
                 index: i as u32,
@@ -231,16 +226,15 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
             ancestors: Vec::new(),
         };
         let criteria = capture_edge(brep, *eh).map(GeometricCriteria::Edge);
-        let name_id = brep.name_pool.intern(name.clone(), criteria);
+        let name_id = brep.name_pool.intern(name, criteria);
         brep.set_edge_name(*eh, Some(name_id));
-        ctx.record_generated(name);
     }
 
     // Vertices: Junction
     let vertex_handles: Vec<_> = brep.vertices.keys().collect();
     for (i, vh) in vertex_handles.iter().enumerate() {
         let name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Junction,
                 index: i as u32,
@@ -248,8 +242,7 @@ fn assign_brep_names(brep: &mut BRep, front_faces: &[FaceHandle], ctx: &mut Trac
             ancestors: Vec::new(),
         };
         let criteria = capture_vertex(brep, *vh).map(GeometricCriteria::Vertex);
-        let name_id = brep.name_pool.intern(name.clone(), criteria);
+        let name_id = brep.name_pool.intern(name, criteria);
         brep.set_vertex_name(*vh, Some(name_id));
-        ctx.record_generated(name);
     }
 }

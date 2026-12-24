@@ -30,13 +30,8 @@ fn capture_reporter_records_one_edge_event_per_spec() {
     let original_count = specs.len();
 
     let mut reporter = CaptureReporter::default();
-    let _result = fillet_edges_with_progress(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        None,
-        &mut reporter,
-    );
+    let _result =
+        fillet_edges_with_progress(&cube, &specs, &FilletOptions::default(), &mut reporter);
     let tel = reporter.telemetry();
 
     assert_eq!(
@@ -78,13 +73,8 @@ fn capture_reporter_records_one_corner_event_per_vertex_blend() {
     assert_eq!(specs.len(), 12);
 
     let mut reporter = CaptureReporter::default();
-    let result = fillet_edges_with_progress(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        None,
-        &mut reporter,
-    );
+    let result =
+        fillet_edges_with_progress(&cube, &specs, &FilletOptions::default(), &mut reporter);
     assert!(result.is_ok(), "12-edge cube fillet serves: {result:?}");
 
     assert_eq!(
@@ -127,13 +117,7 @@ fn capture_reporter_records_all_pipeline_phases() {
     }];
 
     let mut reporter = CaptureReporter::default();
-    let _ = fillet_edges_with_progress(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        None,
-        &mut reporter,
-    );
+    let _ = fillet_edges_with_progress(&cube, &specs, &FilletOptions::default(), &mut reporter);
     let tel = reporter.telemetry();
 
     // Phase events should cover the standard pipeline sequence.
@@ -187,13 +171,7 @@ fn walker_path_populates_newton_iterations() {
     }];
 
     let mut reporter = CaptureReporter::default();
-    let _ = fillet_edges_with_progress(
-        &cone,
-        &specs,
-        &FilletOptions::default(),
-        None,
-        &mut reporter,
-    );
+    let _ = fillet_edges_with_progress(&cone, &specs, &FilletOptions::default(), &mut reporter);
     let tel = reporter.telemetry();
 
     // Acceptable outcomes:
@@ -253,13 +231,7 @@ fn offset_intersect_path_leaves_newton_iterations_none() {
     }];
 
     let mut reporter = CaptureReporter::default();
-    let _ = fillet_edges_with_progress(
-        &cube,
-        &specs,
-        &FilletOptions::default(),
-        None,
-        &mut reporter,
-    );
+    let _ = fillet_edges_with_progress(&cube, &specs, &FilletOptions::default(), &mut reporter);
     let tel = reporter.telemetry();
 
     // Only check successful edges — failures naturally have None.

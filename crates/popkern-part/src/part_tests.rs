@@ -381,7 +381,7 @@ fn through_hole_tessellation_gap_is_pinned() {
         .expect("cyl")
         .transform(&t)
         .expect("move");
-    let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube, drill, None)
+    let out = popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube, drill)
         .expect("subtract");
     let part =
         Part::from_brep(out, "cube with through-hole").expect("hole solid validates (genus-aware)");

@@ -37,7 +37,7 @@ fn steep_apex(options: &FilletOptions) -> Result<BlendResult, BlendError> {
         })
         .collect();
     assert_eq!(specs.len(), 3);
-    fillet_edges(&pyramid, &specs, options, None)
+    fillet_edges(&pyramid, &specs, options)
 }
 
 /// Default options serve the apex check-9 clean through the retry,

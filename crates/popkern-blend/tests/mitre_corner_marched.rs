@@ -142,7 +142,7 @@ fn serve(radii: [FilletRadius; 3], continuity: ContinuityLevel) -> (BRep, BRep) 
         .zip(radii)
         .map(|(&edge, radius)| FilletSpec { edge, radius })
         .collect();
-    let result = popkern_blend::fillet_edges(&cube, &specs, &mitred(continuity), None)
+    let result = popkern_blend::fillet_edges(&cube, &specs, &mitred(continuity))
         .unwrap_or_else(|e| panic!("marched mitre must serve: {e}"));
     let report = &result.repair_report.mitre_corner;
     assert_eq!(report.corners_built, 1, "{report:?}");
@@ -232,7 +232,7 @@ fn whole_bodies_mitre_every_mixed_radius_corner() {
                 radius: FilletRadius::Constant([0.04, 0.06, 0.08][i % 3]),
             })
             .collect();
-        let result = popkern_blend::fillet_edges(&body, &specs, &mitred(ContinuityLevel::G1), None)
+        let result = popkern_blend::fillet_edges(&body, &specs, &mitred(ContinuityLevel::G1))
             .unwrap_or_else(|e| panic!("{label}: mixed-radius whole-body mitre must serve: {e}"));
         assert_eq!(
             result.repair_report.mitre_corner.corners_built, corners,

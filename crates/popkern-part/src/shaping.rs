@@ -58,7 +58,7 @@ impl Part {
             // slot-interrupted chamfer shipped for months with 2 of 4
             // legs missing and no diagnostic).
             let mut skipped: Vec<String> = Vec::new();
-            let attempt = chamfer_edges(self.brep(), &specs, &ChamferOptions::default(), None);
+            let attempt = chamfer_edges(self.brep(), &specs, &ChamferOptions::default());
             let result = match attempt {
                 Ok(r) => r,
                 Err(popkern_blend::BlendError::PartialFailure { ref failures, .. })
@@ -78,11 +78,12 @@ impl Part {
                         .filter(|s| !failed.contains(&s.edge))
                         .cloned()
                         .collect();
-                    chamfer_edges(self.brep(), &surviving, &ChamferOptions::default(), None)
-                        .map_err(|source| PartError::Blend {
+                    chamfer_edges(self.brep(), &surviving, &ChamferOptions::default()).map_err(
+                        |source| PartError::Blend {
                             selection: selection.clone(),
                             source,
-                        })?
+                        },
+                    )?
                 }
                 Err(source) => {
                     return Err(PartError::Blend {
@@ -199,7 +200,6 @@ impl Part {
                 self.brep(),
                 &specs,
                 &popkern_draft::DraftOptions::default(),
-                None,
             )
             .map_err(|e| PartError::NotApplicable(format!("draft failed: {e}")))?;
             let mut part = Part::from_validated(

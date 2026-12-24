@@ -68,7 +68,7 @@ fn corner(
         Scene::CubeCorner => at_the_top(BRep::unit_cube().expect("cube"), &[0.15, 0.1, 0.1]),
     };
     let options = options(construction, ContinuityLevel::G1);
-    decision::record(|| with_forced_decline(forced, || fillet_edges(&body, &specs, &options, None)))
+    decision::record(|| with_forced_decline(forced, || fillet_edges(&body, &specs, &options)))
 }
 
 /// Which rung of `ladder` served last.
@@ -132,9 +132,7 @@ fn the_second_pass_serves_and_the_first_ones_records_do_not_stand() {
     // Forcing nothing still waits for the tests that force: it reaches
     // every thread.
     let (result, log) = decision::record(|| {
-        with_forced_decline(&[], || {
-            fillet_edges(&body, &specs, &Default::default(), None)
-        })
+        with_forced_decline(&[], || fillet_edges(&body, &specs, &Default::default()))
     });
     result.expect("the steep apex serves");
     assert_eq!(
@@ -203,7 +201,7 @@ fn the_first_pass_stands_when_the_second_declines() {
     let (body, specs) = base_corner([0.08, 0.10, 0.12]);
     let (result, log) = decision::record(|| {
         with_forced_decline(NO_SECOND, || {
-            fillet_edges(&body, &specs, &Default::default(), None)
+            fillet_edges(&body, &specs, &Default::default())
         })
     });
     result.expect("the first pass serves");
@@ -216,9 +214,8 @@ fn the_first_pass_stands_when_the_second_declines() {
 /// `scene`'s corner closed by `fit` alone, every other declining.
 fn fitted_alone((body, specs): &(BRep, Vec<FilletSpec>), fit: &str) {
     let options = options(CornerConstruction::Fitted, ContinuityLevel::G2);
-    let (result, log) = decision::record(|| {
-        with_forced_decline(only(fit), || fillet_edges(body, specs, &options, None))
-    });
+    let (result, log) =
+        decision::record(|| with_forced_decline(only(fit), || fillet_edges(body, specs, &options)));
     result.expect("the corner serves");
     // A first rung that serves leaves no climb.
     let expected = (fit != FITS[0]).then_some(fit);

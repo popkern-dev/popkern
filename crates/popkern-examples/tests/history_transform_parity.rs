@@ -107,7 +107,7 @@ fn assert_replay_clean(result: &ReplayResult) {
     let failures: Vec<_> = result
         .feature_results
         .iter()
-        .filter(|(_, r)| !matches!(r, FeatureResult::Success { .. }))
+        .filter(|(_, r)| !matches!(r, FeatureResult::Success))
         .collect();
     assert!(failures.is_empty(), "replay failures: {failures:?}");
 }

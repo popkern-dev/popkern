@@ -109,7 +109,7 @@ fn filleted_cube_corner_patches_round_trip_with_their_material_side() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+    let filleted = fillet_edges(&cube, &specs, &FilletOptions::default())
         .expect("all-edge fillet")
         .brep;
     assert_sphere_faces_survive("filleted cube", &filleted);

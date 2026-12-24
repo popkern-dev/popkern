@@ -142,7 +142,7 @@ fn two_bodies_with_separate_breps() {
         result
             .feature_results
             .values()
-            .all(|r| matches!(r, FeatureResult::Success { .. })),
+            .all(|r| matches!(r, FeatureResult::Success)),
         "all features should succeed"
     );
 
@@ -226,7 +226,7 @@ fn boolean_union_of_two_bodies() {
 
     // The boolean feature itself should succeed.
     match result.feature_results.get(&bool_id) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected Boolean Success, got: {other:?}"),
     }
 

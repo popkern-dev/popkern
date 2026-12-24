@@ -57,7 +57,7 @@ fn cube_corner_g1(
         continuity: ContinuityLevel::G1,
         ..options
     };
-    let result = fillet_edges(&cube, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&cube, &specs, &options).expect("fillet");
     let pre: BTreeSet<FaceHandle> = cube.faces.keys().collect();
     let blend: Vec<FaceHandle> = result
         .brep

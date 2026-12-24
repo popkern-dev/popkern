@@ -193,7 +193,7 @@ mod tests {
             10.0,
         )
         .expect("block");
-        let grooved = crate::boolean(crate::BoolOperation::Subtraction, block, cutter, None)
+        let grooved = crate::boolean(crate::BoolOperation::Subtraction, block, cutter)
             .expect("grooved block");
         let groove = grooved
             .faces

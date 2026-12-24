@@ -242,7 +242,7 @@ fn single_edge_fast_path_has_no_batch_overhead() {
     }];
     // Warmup
     for _ in 0..3 {
-        let _ = fillet_edges(&cube, &one_spec, &FilletOptions::default(), None);
+        let _ = fillet_edges(&cube, &one_spec, &FilletOptions::default());
     }
     let t0 = Instant::now();
     // 4× the batch iteration count so both timing windows cover a
@@ -252,7 +252,7 @@ fn single_edge_fast_path_has_no_batch_overhead() {
     let one_edge_iterations = 20;
     let iterations = 5;
     for _ in 0..one_edge_iterations {
-        let _ = fillet_edges(&cube, &one_spec, &FilletOptions::default(), None);
+        let _ = fillet_edges(&cube, &one_spec, &FilletOptions::default());
     }
     let one_edge_total = t0.elapsed();
     let one_edge_per_edge = one_edge_total / (one_edge_iterations as u32);
@@ -267,11 +267,11 @@ fn single_edge_fast_path_has_no_batch_overhead() {
         })
         .collect();
     for _ in 0..3 {
-        let _ = fillet_edges(&cube, &all_specs, &FilletOptions::default(), None);
+        let _ = fillet_edges(&cube, &all_specs, &FilletOptions::default());
     }
     let t1 = Instant::now();
     for _ in 0..iterations {
-        let _ = fillet_edges(&cube, &all_specs, &FilletOptions::default(), None);
+        let _ = fillet_edges(&cube, &all_specs, &FilletOptions::default());
     }
     let twelve_edge_total = t1.elapsed();
     let twelve_edge_per_edge = twelve_edge_total / (iterations as u32 * 12);

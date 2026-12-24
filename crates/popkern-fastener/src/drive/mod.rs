@@ -18,7 +18,7 @@ mod sizes;
 mod spec;
 
 pub use placement::drive_axis_on_face;
-pub use recess::{DriveRecessOptions, drive_recess};
+pub use recess::{DriveRecessOptions, drive_recess, drive_recess_by_matching};
 pub use spec::{DriveSpec, DriveStyle};
 
 #[cfg(test)]

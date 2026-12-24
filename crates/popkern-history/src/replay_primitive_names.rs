@@ -5,7 +5,7 @@
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::naming::{EntityName, EntityRole, NameId, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
@@ -45,27 +45,25 @@ fn plane_normal(brep: &BRep, face: FaceHandle) -> Option<Vec3> {
 }
 
 fn mint(
-    ctx: &mut TrackingContext,
+    operation: OperationId,
     category: RoleCategory,
     index: usize,
     ancestors: Vec<NameId>,
 ) -> EntityName {
-    let name = EntityName {
-        operation: ctx.operation,
+    EntityName {
+        operation,
         role: EntityRole {
             category,
             index: index as u32,
         },
         ancestors,
-    };
-    ctx.record_generated(name.clone());
-    name
+    }
 }
 
 /// Name every face, edge and vertex of the local primitive. `sector`:
 /// the planar faces through the axis are a sector's start (`Cap 2`, at
 /// angle 0) and end (`Cap 3`).
-pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: bool) {
+pub(super) fn name_by_role(brep: &mut BRep, operation: OperationId, sector: bool) {
     let z = Vec3::new(0.0, 0.0, 1.0);
     let mut caps: Vec<(u32, FaceHandle)> = Vec::new();
     let mut laterals: Vec<((f64, f64), FaceHandle)> = Vec::new();
@@ -104,7 +102,7 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
         )
         .collect::<Vec<_>>();
     for (category, index, fh) in roles {
-        let name = mint(ctx, category, index, Vec::new());
+        let name = mint(operation, category, index, Vec::new());
         let criteria = capture_face(brep, fh).map(GeometricCriteria::Face);
         let id = brep.name_pool.intern(name, criteria);
         brep.set_face_name(fh, Some(id));
@@ -147,7 +145,7 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
             .then(a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
     });
     for (i, (ancestors, _, eh)) in edges.into_iter().enumerate() {
-        let name = mint(ctx, RoleCategory::Intersection, i, ancestors);
+        let name = mint(operation, RoleCategory::Intersection, i, ancestors);
         let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
         let id = brep.name_pool.intern(name, criteria);
         brep.set_edge_name(eh, Some(id));
@@ -178,7 +176,7 @@ pub(super) fn name_by_role(brep: &mut BRep, ctx: &mut TrackingContext, sector: b
             .then(a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
     });
     for (i, (ancestors, _, vh)) in vertices.into_iter().enumerate() {
-        let name = mint(ctx, RoleCategory::Junction, i, ancestors);
+        let name = mint(operation, RoleCategory::Junction, i, ancestors);
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
         let id = brep.name_pool.intern(name, criteria);
         brep.set_vertex_name(vh, Some(id));

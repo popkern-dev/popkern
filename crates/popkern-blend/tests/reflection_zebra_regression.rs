@@ -44,7 +44,7 @@ fn single_edge_cube_fillet() -> BRep {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+    fillet_edges(&cube, &specs, &FilletOptions::default())
         .unwrap()
         .brep
 }
@@ -65,7 +65,7 @@ fn cube_corner_uniform() -> (BRep, popkern_core::topology::FaceHandle) {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     let corner_face = r
         .corner_patches
         .iter()
@@ -96,7 +96,7 @@ fn cube_corner_mixed_native_cap() -> (BRep, popkern_core::topology::FaceHandle) 
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let r = fillet_edges(&cube, &specs, &opts).unwrap();
     // Exact-boundary commits author CornerPatchInfo per committed
     // sector face (PK-119), so corner_patches is the single source of
     // cap ownership for both the exact-boundary and Gregory routes.
@@ -141,7 +141,7 @@ fn pyramid_apex_gregory() -> Option<(BRep, Vec<popkern_core::topology::FaceHandl
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&pyramid, &specs, &opts, None).ok()?;
+    let r = fillet_edges(&pyramid, &specs, &opts).ok()?;
     // Exact-boundary commits author CornerPatchInfo per committed
     // sector face (PK-119): the direct-apex partition route (method
     // Coons), rational-Gregory caps and the setback rung's fitted

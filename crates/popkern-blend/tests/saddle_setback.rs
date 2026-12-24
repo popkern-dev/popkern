@@ -30,7 +30,7 @@ fn notched_cube(corner: Point3) -> (BRep, VertexHandle) {
         .expect("cube")
         .transform(&notch)
         .expect("notch transform");
-    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool, None)
+    let body = popkern_bool::subtraction(BRep::unit_cube().expect("cube"), tool)
         .expect("notched cube builds");
     let vertex = body
         .vertices
@@ -57,7 +57,7 @@ fn fillet_saddle(corner: Point3, radii: [FilletRadius; 3]) -> (BlendResult, Vert
         .map(|(edge, radius)| FilletSpec { edge, radius })
         .collect();
     let result =
-        fillet_edges(&body, &specs, &FilletOptions::default(), None).expect("saddle fillet serves");
+        fillet_edges(&body, &specs, &FilletOptions::default()).expect("saddle fillet serves");
     (result, vertex)
 }
 
@@ -195,7 +195,7 @@ fn g2_saddle(corner_cap: popkern_blend::CornerCapPreference) -> (BRep, VertexHan
         ..FilletOptions::default()
     };
     let result =
-        fillet_edges(&body, &specs, &options, None).expect("the saddle serves under a G2 request");
+        fillet_edges(&body, &specs, &options).expect("the saddle serves under a G2 request");
     (body, vertex, result)
 }
 

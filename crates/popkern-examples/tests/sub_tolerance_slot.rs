@@ -112,7 +112,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 let decisions = popkern_core::decision::Recording::start();
                 problems.extend(check(
                     &name("union"),
-                    boolean(BoolOperation::Union, a(), b(), None),
+                    boolean(BoolOperation::Union, a(), b()),
                     &union,
                     &tol,
                 ));
@@ -136,7 +136,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 };
                 problems.extend(check(
                     &name("cut"),
-                    boolean(BoolOperation::Subtraction, a(), b(), None),
+                    boolean(BoolOperation::Subtraction, a(), b()),
                     &first,
                     &tol,
                 ));
@@ -147,7 +147,7 @@ fn a_gap_at_or_under_the_tolerance_is_closed_and_one_over_it_stays_open() {
                 };
                 problems.extend(check(
                     &name("common"),
-                    boolean(BoolOperation::Intersection, a(), b(), None),
+                    boolean(BoolOperation::Intersection, a(), b()),
                     &empty,
                     &tol,
                 ));

@@ -82,7 +82,7 @@ fn drafted_faces_serve_apart_and_decline_where_they_meet() {
                     angle_variation: AngleVariation::Constant,
                 })
                 .collect();
-            let served = draft_faces(&body, &specs, &DraftOptions::default(), None);
+            let served = draft_faces(&body, &specs, &DraftOptions::default());
             // The sides meet at height 1 / (2 tan a); at or below the
             // top the rib is a triangular prism of that height, its
             // top face gone: base, two ends, two sides.

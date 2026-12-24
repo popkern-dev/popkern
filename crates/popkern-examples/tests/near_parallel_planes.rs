@@ -48,7 +48,6 @@ fn wedge(slope: f64) -> Result<BRep, popkern_bool::BoolError> {
         slab((-20.0, -20.0, 0.0), (20.0, 20.0, 20.0), tol)
             .transform(&tilt)
             .expect("tilted"),
-        None,
     )
 }
 
@@ -99,7 +98,6 @@ fn a_cube_united_with_itself_turned_a_hair() {
         BoolOperation::Union,
         cube(),
         cube().transform(&turn).expect("turned"),
-        None,
     )
     .expect("serves");
     assert!(body.validate_all().is_empty(), "{:?}", body.validate_all());
@@ -131,7 +129,7 @@ fn creased_union(rise: f64, place: &Transform3) -> Result<BRep, popkern_bool::Bo
         quad(10.0, 20.0, 0.0, 0.0),
         quad(10.0, 20.0, 1.0, 1.0 + rise),
     );
-    boolean(BoolOperation::Union, a, b, None)
+    boolean(BoolOperation::Union, a, b)
 }
 
 /// Two tops meeting at a crease too shallow for the surface comparison

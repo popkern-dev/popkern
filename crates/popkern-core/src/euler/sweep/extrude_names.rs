@@ -1,8 +1,7 @@
 //! Stable names for everything an extrude creates (split from
 //! `extrude.rs`).
 
-use crate::history::TrackingContext;
-use crate::naming::{EntityName, EntityRole, NameId, RoleCategory};
+use crate::naming::{EntityName, EntityRole, NameId, OperationId, RoleCategory};
 use crate::naming_criteria::{GeometricCriteria, capture_edge, capture_face, capture_vertex};
 use crate::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 
@@ -22,7 +21,7 @@ use crate::topology::{BRep, EdgeHandle, FaceHandle, VertexHandle};
 #[allow(clippy::too_many_arguments)]
 pub(super) fn assign_extrude_names(
     brep: &mut BRep,
-    ctx: &mut TrackingContext,
+    operation: OperationId,
     bottom_face: Option<FaceHandle>,
     input_face_name: Option<NameId>,
     boundary_edge_names: &[Option<NameId>],
@@ -38,7 +37,7 @@ pub(super) fn assign_extrude_names(
     // --- Bottom face (modified) ---
     if let Some(bottom_fh) = bottom_face {
         let bottom_name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Modified,
                 index: 0,
@@ -46,18 +45,13 @@ pub(super) fn assign_extrude_names(
             ancestors: input_ancestors.clone(),
         };
         let criteria = capture_face(brep, bottom_fh).map(GeometricCriteria::Face);
-        let bottom_name_id = brep.name_pool.intern(bottom_name.clone(), criteria);
+        let bottom_name_id = brep.name_pool.intern(bottom_name, criteria);
         brep.faces.at(bottom_fh).name = Some(bottom_name_id);
-        if let Some(old_name) = input_face_name.and_then(|id| brep.name_pool.get(id).cloned()) {
-            ctx.record_modified(old_name, bottom_name);
-        } else {
-            ctx.record_generated(bottom_name);
-        }
     }
 
     // --- Cap (top) face ---
     let cap_name = EntityName {
-        operation: ctx.operation,
+        operation,
         role: EntityRole {
             category: RoleCategory::Cap,
             index: 0,
@@ -65,9 +59,8 @@ pub(super) fn assign_extrude_names(
         ancestors: input_ancestors,
     };
     let criteria = capture_face(brep, cap_face).map(GeometricCriteria::Face);
-    let cap_name_id = brep.name_pool.intern(cap_name.clone(), criteria);
+    let cap_name_id = brep.name_pool.intern(cap_name, criteria);
     brep.faces.at(cap_face).name = Some(cap_name_id);
-    ctx.record_generated(cap_name);
 
     // --- Lateral (side) faces ---
     for (i, &side_fh) in side_faces.iter().enumerate() {
@@ -78,7 +71,7 @@ pub(super) fn assign_extrude_names(
             .into_iter()
             .collect();
         let lateral_name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Lateral,
                 index: i as u32,
@@ -86,9 +79,8 @@ pub(super) fn assign_extrude_names(
             ancestors,
         };
         let criteria = capture_face(brep, side_fh).map(GeometricCriteria::Face);
-        let name_id = brep.name_pool.intern(lateral_name.clone(), criteria);
+        let name_id = brep.name_pool.intern(lateral_name, criteria);
         brep.faces.at(side_fh).name = Some(name_id);
-        ctx.record_generated(lateral_name);
     }
 
     // --- New vertices (extruded copies) ---
@@ -101,7 +93,7 @@ pub(super) fn assign_extrude_names(
             .into_iter()
             .collect();
         let vertex_name = EntityName {
-            operation: ctx.operation,
+            operation,
             role: EntityRole {
                 category: RoleCategory::Generated,
                 index: i as u32,
@@ -109,9 +101,8 @@ pub(super) fn assign_extrude_names(
             ancestors,
         };
         let criteria = capture_vertex(brep, vh).map(GeometricCriteria::Vertex);
-        let name_id = brep.name_pool.intern(vertex_name.clone(), criteria);
+        let name_id = brep.name_pool.intern(vertex_name, criteria);
         brep.vertices.at(vh).name = Some(name_id);
-        ctx.record_generated(vertex_name);
     }
 
     // --- New edges ---
@@ -127,7 +118,7 @@ pub(super) fn assign_extrude_names(
                 .into_iter()
                 .collect();
             let edge_name = EntityName {
-                operation: ctx.operation,
+                operation,
                 role: EntityRole {
                     category: RoleCategory::Lateral,
                     index: i as u32,
@@ -135,9 +126,8 @@ pub(super) fn assign_extrude_names(
                 ancestors,
             };
             let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
-            let name_id = brep.name_pool.intern(edge_name.clone(), criteria);
+            let name_id = brep.name_pool.intern(edge_name, criteria);
             brep.edges.at(eh).name = Some(name_id);
-            ctx.record_generated(edge_name);
         }
     }
 
@@ -151,7 +141,7 @@ pub(super) fn assign_extrude_names(
                 .into_iter()
                 .collect();
             let edge_name = EntityName {
-                operation: ctx.operation,
+                operation,
                 role: EntityRole {
                     category: RoleCategory::Cap,
                     index: i as u32,
@@ -159,9 +149,8 @@ pub(super) fn assign_extrude_names(
                 ancestors,
             };
             let criteria = capture_edge(brep, eh).map(GeometricCriteria::Edge);
-            let name_id = brep.name_pool.intern(edge_name.clone(), criteria);
+            let name_id = brep.name_pool.intern(edge_name, criteria);
             brep.edges.at(eh).name = Some(name_id);
-            ctx.record_generated(edge_name);
         }
     }
 }

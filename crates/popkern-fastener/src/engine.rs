@@ -435,13 +435,12 @@ pub(crate) fn chamfer_circular_rims_at(
             detail: format!("no circular rim found at z = {z} to chamfer"),
         });
     }
-    let result =
-        chamfer_edges(body, &specs, &ChamferOptions::default(), None).map_err(|source| {
-            FastenerError::Blend {
-                stage: stage.to_string(),
-                source,
-            }
-        })?;
+    let result = chamfer_edges(body, &specs, &ChamferOptions::default()).map_err(|source| {
+        FastenerError::Blend {
+            stage: stage.to_string(),
+            source,
+        }
+    })?;
     validated(result.brep, stage, tolerance)
 }
 

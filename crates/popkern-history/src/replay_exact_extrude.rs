@@ -19,7 +19,6 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, OperationId};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -230,7 +229,7 @@ pub(crate) fn try_execute_exact(
     draft_angle: Option<&ParameterId>,
     second_direction: Option<&ExtrudeSecondDir>,
     host_brep: Option<&BRep>,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<bool, ReplayError> {
@@ -296,7 +295,7 @@ pub(crate) fn try_execute_exact(
         face.operation,
         (lo, hi),
         draft,
-        tracking,
+        operation,
         tolerance,
     )?;
     Ok(true)
@@ -308,7 +307,7 @@ pub(crate) fn execute_extrude_exact(
     sketch_op: OperationId,
     span: (f64, f64),
     draft: Option<f64>,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     _tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let failed = |error: String| ReplayError::FeatureFailed {
@@ -418,7 +417,7 @@ pub(crate) fn execute_extrude_exact(
             })
             .collect();
         let drafted =
-            popkern_draft::draft_faces(brep, &specs, &popkern_draft::DraftOptions::default(), None)
+            popkern_draft::draft_faces(brep, &specs, &popkern_draft::DraftOptions::default())
                 .map_err(|e| failed(format!("draft of the periodic lateral: {e}")))?;
         *brep = drafted.brep;
     }
@@ -441,7 +440,7 @@ pub(crate) fn execute_extrude_exact(
     };
     crate::replay_exact_extrude_names::name_exact_extrude(
         brep,
-        tracking,
+        operation,
         sketch_op,
         &placed_wire,
         start,

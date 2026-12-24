@@ -61,7 +61,7 @@ fn corner_cube_with_flag(radii: [f64; 3], use_kp_binonic: bool) -> BlendResult {
         },
         ..FilletOptions::default()
     };
-    fillet_edges(&cube, &specs, &opts, None).unwrap()
+    fillet_edges(&cube, &specs, &opts).unwrap()
 }
 
 fn corner_patch_faces(result: &BlendResult) -> Vec<popkern_core::topology::FaceHandle> {

@@ -43,7 +43,7 @@ fn cut(alpha: f64, eps: f64, turn: f64) -> (BRep, f64) {
         .and_then(|b| b.transform(&tilt))
         .and_then(|b| b.transform(&Transform3::translation(n.x * p, n.y * p, n.z * p)))
         .expect("slab");
-    let body = boolean(BoolOperation::Subtraction, ball, slab, None)
+    let body = boolean(BoolOperation::Subtraction, ball, slab)
         .unwrap_or_else(|e| panic!("alpha {alpha} eps {eps} turn {turn}: {e}"));
     (body, p)
 }

@@ -41,7 +41,6 @@ fn render_pk324_serving_bodies() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     render(&shelled_sphere.brep, "shelled_sphere", (1.4, 1.0, 0.9));
@@ -54,7 +53,6 @@ fn render_pk324_serving_bodies() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     render(&shelled_torus.brep, "shelled_torus", (1.8, 1.4, 1.2));

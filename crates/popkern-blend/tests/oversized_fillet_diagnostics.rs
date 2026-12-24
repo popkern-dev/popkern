@@ -29,7 +29,7 @@ fn all_edge_specs(cube: &BRep, radius: f64) -> Vec<FilletSpec> {
 fn oversized_cube_fillet_reports_radius_too_large_once_per_edge() {
     let cube = BRep::unit_cube().expect("cube");
     let specs = all_edge_specs(&cube, 0.9);
-    let Err(err) = fillet_edges(&cube, &specs, &FilletOptions::default(), None) else {
+    let Err(err) = fillet_edges(&cube, &specs, &FilletOptions::default()) else {
         panic!("r=0.9 on every edge of a unit cube cannot construct");
     };
     let BlendError::PartialFailure {
@@ -132,7 +132,7 @@ fn ridge_completed_pair_still_serves() {
         })
         .collect();
     assert_eq!(specs.len(), 2);
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None)
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default())
         .expect("PK-159 ridge completion serves 0.6 + 0.6 across a 1.0 face");
     assert!(result.brep.validate().is_ok());
 }

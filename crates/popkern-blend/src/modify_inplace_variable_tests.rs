@@ -27,7 +27,7 @@ fn modify_open_in_place_variable_assigns_nurbs_sweep_surface() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -75,7 +75,7 @@ fn modify_closed_variable_takes_in_place_fast_path() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -97,7 +97,7 @@ fn modify_closed_variable_takes_in_place_fast_path() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -193,7 +193,7 @@ fn modify_open_in_place_bypoints_assigns_nurbs_sweep() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -272,7 +272,7 @@ fn modify_open_in_place_variable_uses_per_end_radii() {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = crate::fillet_edges(&brep, &specs, &opts, None).unwrap();
+    let r1 = crate::fillet_edges(&brep, &specs, &opts).unwrap();
     let blend = r1
         .brep
         .faces
@@ -347,7 +347,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated, None) {
+    let subtracted = match boolean(BoolOperation::Subtraction, cube_brep, translated) {
         Ok(b) => b,
         Err(_) => return,
     };
@@ -369,7 +369,7 @@ fn modify_closed_bypoints_assigns_varying_nurbs_sweep() {
         )
     });
     let Some(edge) = edge else { return };
-    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05, None) {
+    let r1 = match crate::fillet_edge(&subtracted, edge, 0.05) {
         Ok(b) => b,
         Err(_) => return,
     };

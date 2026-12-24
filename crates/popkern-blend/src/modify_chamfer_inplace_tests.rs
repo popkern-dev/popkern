@@ -14,7 +14,6 @@ fn chamfered_cube(dist: f64) -> (BRep, popkern_core::topology::FaceHandle) {
             kind: ChamferKind::Equal(dist),
         }],
         &ChamferOptions::default(),
-        None,
     )
     .unwrap()
     .brep;
@@ -113,7 +112,6 @@ fn fillet_face_declines_with_kind_reason() {
             radius: crate::FilletRadius::Constant(0.1),
         }],
         &crate::FilletOptions::default(),
-        None,
     )
     .unwrap()
     .brep;

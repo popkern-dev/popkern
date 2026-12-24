@@ -51,7 +51,6 @@ fn draft_single_face_is_winding_honest() {
         5.0_f64.to_radians(),
         Vec3::new(0.0, 0.0, 1.0),
         NeutralReference::Auto,
-        None,
     )
     .expect("draft");
     assert_honest(&result.brep, "draft_single_face");
@@ -80,6 +79,6 @@ fn draft_four_sides_is_winding_honest() {
         })
         .collect();
     assert_eq!(specs.len(), 4, "cube has four side faces");
-    let result = draft_faces(&brep, &specs, &DraftOptions::default(), None).expect("draft sides");
+    let result = draft_faces(&brep, &specs, &DraftOptions::default()).expect("draft sides");
     assert_honest(&result.brep, "draft_four_sides");
 }

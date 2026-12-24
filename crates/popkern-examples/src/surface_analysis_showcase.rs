@@ -56,7 +56,7 @@ fn main() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("fillet");
     let brep = result.brep;
     println!(
         "  Flagship: {} faces, {} corner patches",

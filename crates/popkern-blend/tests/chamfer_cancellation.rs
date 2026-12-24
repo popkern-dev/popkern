@@ -33,7 +33,7 @@ fn pre_signalled_token_cancels_chamfer_before_any_work() {
     let specs = cube_chamfer_specs(&cube, 12);
     let token = CancellationToken::new();
     token.cancel();
-    let result = chamfer_edges_cancellable(&cube, &specs, &ChamferOptions::default(), None, &token);
+    let result = chamfer_edges_cancellable(&cube, &specs, &ChamferOptions::default(), &token);
     assert!(
         matches!(result, Err(BlendError::Cancelled)),
         "pre-signalled token must surface Cancelled, got {result:?}"
@@ -49,12 +49,11 @@ fn pre_signalled_token_cancels_chamfer_before_any_work() {
 fn never_fired_token_matches_plain_chamfer() {
     let cube = BRep::unit_cube().expect("unit cube builds");
     let specs = cube_chamfer_specs(&cube, 12);
-    let plain = chamfer_edges(&cube, &specs, &ChamferOptions::default(), None)
+    let plain = chamfer_edges(&cube, &specs, &ChamferOptions::default())
         .expect("plain 12-edge chamfer serves");
     let token = CancellationToken::new();
-    let detached =
-        chamfer_edges_cancellable(&cube, &specs, &ChamferOptions::default(), None, &token)
-            .expect("cancellable 12-edge chamfer serves");
+    let detached = chamfer_edges_cancellable(&cube, &specs, &ChamferOptions::default(), &token)
+        .expect("cancellable 12-edge chamfer serves");
     assert_eq!(plain.brep.faces.len(), detached.brep.faces.len());
     assert_eq!(plain.brep.edges.len(), detached.brep.edges.len());
     assert_eq!(plain.brep.vertices.len(), detached.brep.vertices.len());
@@ -78,7 +77,6 @@ fn mid_flight_chamfer_cancel_returns_within_one_second() {
             &worker_cube,
             &worker_specs,
             &ChamferOptions::default(),
-            None,
             &worker_token,
         )
     });

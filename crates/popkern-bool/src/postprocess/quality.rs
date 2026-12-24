@@ -255,7 +255,7 @@ mod tests {
             .unwrap()
             .transform(&Transform3::translation(0.5, 0.3, 0.2))
             .unwrap();
-        if let Ok(result) = crate::union(a, b, None) {
+        if let Ok(result) = crate::union(a, b) {
             let report = quality_report(&result, &tol(), QualityThresholds::default());
             // Score is in valid range
             assert!(report.score <= 100);

@@ -86,7 +86,7 @@ fn seam_straddling_partial_cylinders_cut_by_a_box_serve() {
     for (pieces, phase) in [(4, 0.0), (4, 30.0), (3, 45.0), (5, 70.0), (4, 85.0)] {
         let decisions = popkern_core::decision::Recording::start();
         let body = leaf(pieces, phase);
-        let cut = boolean(BoolOperation::Subtraction, body, tooth(), None)
+        let cut = boolean(BoolOperation::Subtraction, body, tooth())
             .unwrap_or_else(|e| panic!("{pieces} pieces at phase {phase}: {e}"));
         cut.validate().expect("valid");
         let events = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());

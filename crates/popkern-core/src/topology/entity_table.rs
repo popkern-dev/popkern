@@ -22,7 +22,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use slotmap::{Key, SecondaryMap, SlotMap};
 
-use super::entity_history::Origin;
+use super::entity_history::{Origin, Source};
 use super::{
     EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle, RegionHandle, ShellHandle, VertexHandle,
 };
@@ -57,32 +57,44 @@ impl EntityKey for RegionHandle {
     const CREATED: Option<Origin> = None;
 }
 
-/// An [`Origin`] as a table holds it: a copy of the table shares its list
-/// of sources instead of copying it (a blend clones its body often).
+/// An [`Origin`] as a table holds it. Nearly every entity is a piece of
+/// one other, which takes no memory of its own; a longer list is shared by
+/// the copies of the table (a blend clones its body often).
 #[derive(Debug, Clone)]
 pub(crate) enum Said {
-    /// One with no sources to list.
-    Plain(Origin),
-    /// One naming its sources.
+    /// A piece of this one entity.
+    PieceOf(Source),
+    /// Any other naming its sources.
     Listed(Arc<Origin>),
+    Between,
+    New,
+    Unstated,
+}
+
+impl Said {
+    /// What was said.
+    pub(crate) fn origin(&self) -> Origin {
+        match self {
+            Self::PieceOf(source) => Origin::Piece(vec![*source]),
+            Self::Listed(origin) => Origin::clone(origin),
+            Self::Between => Origin::Between,
+            Self::New => Origin::New,
+            Self::Unstated => Origin::Unstated,
+        }
+    }
 }
 
 impl From<Origin> for Said {
     fn from(origin: Origin) -> Self {
         match origin {
-            Origin::Piece(_) | Origin::From(_) => Self::Listed(Arc::new(origin)),
-            Origin::Between | Origin::New | Origin::Unstated => Self::Plain(origin),
-        }
-    }
-}
-
-impl Deref for Said {
-    type Target = Origin;
-
-    fn deref(&self) -> &Origin {
-        match self {
-            Self::Plain(origin) => origin,
-            Self::Listed(origin) => origin,
+            Origin::Piece(of) => match of[..] {
+                [source] => Self::PieceOf(source),
+                _ => Self::Listed(Arc::new(Origin::Piece(of))),
+            },
+            Origin::From(_) => Self::Listed(Arc::new(origin)),
+            Origin::Between => Self::Between,
+            Origin::New => Self::New,
+            Origin::Unstated => Self::Unstated,
         }
     }
 }
@@ -223,12 +235,12 @@ impl<K: EntityKey, V> EntityTable<K, V> {
     }
 
     /// What was said of where `key` came from; `None` for the body's own.
-    pub(crate) fn origin(&self, key: K) -> Option<&Origin> {
-        self.origins.get(key).map(|said| &**said)
+    pub(crate) fn origin(&self, key: K) -> Option<Origin> {
+        self.origins.get(key).map(Said::origin)
     }
 
     /// Say where `key` came from (ignored for a stale handle).
-    pub(crate) fn set_origin(&mut self, key: K, origin: Origin) {
+    pub(crate) fn set_origin(&mut self, key: K, origin: impl Into<Said>) {
         if self.map.contains_key(key) {
             Arc::make_mut(&mut self.origins).insert(key, origin.into());
         }

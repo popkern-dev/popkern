@@ -207,8 +207,8 @@ fn build_at(fx: &Fixture, height: f64) -> (BlendResult, BTreeSet<FaceHandle>) {
     // bends to 4.73 / r_min, past the bound, and in production the
     // fairer tangent fit (2.89) serves it at G1. Every other member's
     // fan is under the bound (octagon8_mixed 3.92, hexagon6_mixed 2.00).
-    let result = with_cap_fairness_ladder_disabled(|| fillet_edges(&pyr, &specs, &options, None))
-        .expect("fillet");
+    let result =
+        with_cap_fairness_ladder_disabled(|| fillet_edges(&pyr, &specs, &options)).expect("fillet");
     (result, pre)
 }
 

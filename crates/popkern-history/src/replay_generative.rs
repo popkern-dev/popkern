@@ -3,7 +3,7 @@
 //! recipe's volume fraction replaces it, through `popkern-generative`'s
 //! cache (an unchanged design is not solved again).
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::topology::BRep;
 use popkern_generative::{
     BuildDirection, GenerativeRequest, LoadGroup, SupportGroup, SupportKind, generate_cached,
@@ -78,11 +78,11 @@ fn request(
 }
 
 /// Replaces `brep` (the design space) with its design, every entity
-/// named under `tracking`.
+/// named under `operation`.
 pub(crate) fn execute_generative(
     brep: &mut BRep,
     spec: &GenerativeDesc,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
     let request = request(spec, brep, table)?;
@@ -103,7 +103,7 @@ pub(crate) fn execute_generative(
             body.taken_from(face, brep, *source);
         }
     }
-    popkern_generative::name_design(brep, &mut body, &result.sources, tracking);
+    popkern_generative::name_design(brep, &mut body, &result.sources, operation);
     let r = &result.report;
     let mut evidence = FeatureEvidence::empty();
     evidence.warnings = r

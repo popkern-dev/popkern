@@ -170,7 +170,7 @@ fn run_n_pyramid_cap_outer_result(
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyr, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&pyr, &specs, &opts).unwrap();
     let faces = cap_outer_faces_from_result(&result);
     let metrics = measure_cap_outer_boundary(&result.brep, &faces, N_SAMPLES);
     (result, metrics)

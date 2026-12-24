@@ -168,14 +168,8 @@ pub enum ReplayError {
 /// The cached outcome of evaluating a single [`crate::feature::Feature`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FeatureResult {
-    /// The feature evaluated successfully.  The [`HistoryMap`] records the
-    /// stable names assigned to the topology produced by this feature.
-    ///
-    /// [`HistoryMap`]: popkern_core::history::HistoryMap
-    Success {
-        /// Stable-name tracking output from the operation.
-        history: popkern_core::history::HistoryMap,
-    },
+    /// The feature evaluated successfully.
+    Success,
     /// The feature was attempted but failed; the error message is stored so
     /// it can be displayed without re-evaluating.
     Failed {

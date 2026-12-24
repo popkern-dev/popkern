@@ -39,7 +39,7 @@ fn dented_box(place: &Transform3, _tol: Tolerance) -> BRep {
     let ball = BRep::sphere(4.0)
         .and_then(|s| s.transform(&Transform3::translation(0.0, 0.0, -1.0)))
         .expect("ball");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, ball, None)
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, ball)
         .and_then(|b| b.transform(place).map_err(Into::into))
         .expect("dent")
 }
@@ -68,7 +68,7 @@ fn a_shell_touching_itself_at_a_point_serves_a_pinch_use() {
         let input = dented_box(&place, tol);
         let back = place.inverse().expect("inverse");
         let run = |t: f64, options: &ShellOptions| {
-            shell(&input, t, ShellDirection::Inward, &[], &[], options, None)
+            shell(&input, t, ShellDirection::Inward, &[], &[], options)
         };
         match run(3.0, &ShellOptions::default()) {
             Ok(r) => {

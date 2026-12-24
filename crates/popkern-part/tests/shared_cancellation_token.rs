@@ -36,7 +36,6 @@ fn one_token_cancels_both_a_fillet_and_a_boolean() {
         &cube,
         &specs,
         &popkern_blend::FilletOptions::default(),
-        None,
         &token,
     );
     assert!(

@@ -181,7 +181,6 @@ fn a_seam_straddling_cutout_trims_its_sphere_face() {
         crate::BoolOperation::Subtraction,
         sphere,
         rod,
-        None,
         &crate::BoolOptions::default(),
     )
     .expect("cut");

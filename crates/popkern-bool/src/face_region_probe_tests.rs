@@ -20,7 +20,7 @@ fn slotted_disc() -> BRep {
             Point3::new(22.0 * ca - w * sa, 22.0 * sa + w * ca, -1.0),
         ];
         let slot = BRep::prism(&pts, Vec3::new(0.0, 0.0, 1.0), 4.0).expect("slot");
-        body = boolean(BoolOperation::Subtraction, body, slot, None).expect("cut");
+        body = boolean(BoolOperation::Subtraction, body, slot).expect("cut");
     }
     body
 }

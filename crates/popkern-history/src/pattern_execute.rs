@@ -7,8 +7,7 @@
 use crate::working_bodies::WorkingBodies;
 use popkern_math::hash::FastHashMap as HashMap;
 
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::OperationId;
+use popkern_core::naming::{Minting, OperationId};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -185,7 +184,7 @@ pub(crate) fn execute_pattern(ctx: &mut PatternContext<'_>) -> Result<PatternRes
                 ctx.body_breps,
                 host_target,
                 bool_op,
-                TrackingContext::new(ctx.pattern_op_id).with_naming_scheme(ctx.naming_scheme),
+                Minting::new(ctx.pattern_op_id).by_scheme(ctx.naming_scheme),
                 ctx.tolerance,
             ) {
                 Ok(()) => {
@@ -275,7 +274,7 @@ fn boolean_into_host(
         Some(h) if h != tool_body => h,
         _ => return Ok(()),
     };
-    let mut ctx = TrackingContext::new(op_id).with_naming_scheme(naming_scheme);
+    let minting = Minting::new(op_id).by_scheme(naming_scheme);
     auto_merge::execute_auto_merge(
         match bool_op {
             popkern_bool::BoolOperation::Union => OperationMode::Boss,
@@ -285,7 +284,7 @@ fn boolean_into_host(
         tool_body,
         host,
         body_breps,
-        &mut ctx,
+        minting,
         tolerance,
     )
 }
@@ -360,9 +359,9 @@ fn try_feature_replay(
             error: format!("host body {host_body:?} has no BRep").into(),
         })?;
 
-    let mut ctx = TrackingContext::new(pattern_op_id).with_naming_scheme(naming_scheme);
+    let minting = Minting::new(pattern_op_id).by_scheme(naming_scheme);
     let result =
-        popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(&mut ctx)).map_err(|e| {
+        crate::named_merge::merge(bool_op, host_brep, tool_brep, minting).map_err(|e| {
             ReplayError::FeatureFailed {
                 label: "pattern".into(),
                 error: e.to_string().into(),
@@ -383,7 +382,7 @@ fn try_geometry_fallback(
     body_breps: &mut WorkingBodies,
     host_body: BodyId,
     bool_op: popkern_bool::BoolOperation,
-    mut ctx: TrackingContext,
+    minting: Minting,
     _tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let snapshot = tool_snapshot
@@ -408,7 +407,7 @@ fn try_geometry_fallback(
         })?;
 
     let result =
-        popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(&mut ctx)).map_err(|e| {
+        crate::named_merge::merge(bool_op, host_brep, tool_brep, minting).map_err(|e| {
             ReplayError::FeatureFailed {
                 label: "pattern".into(),
                 error: e.to_string().into(),

@@ -42,7 +42,7 @@ fn box_and_holder(turned: bool) -> (BRep, BRep) {
             Transform3::rotation_around_axis(centre, Vec3::new(1.0, 2.0, 3.0), 0.7).expect("axis");
         ball = ball.transform(&turn).expect("turned");
     }
-    let holder = boolean(BoolOperation::Union, c, ball, None).expect("the roof holds it");
+    let holder = boolean(BoolOperation::Union, c, ball).expect("the roof holds it");
     (block, holder)
 }
 
@@ -75,7 +75,7 @@ fn a_touch_on_no_record_is_a_contact_vertex_of_the_result() {
         let isolated = table.isolated_contacts((&block, &holder), tol.linear());
         assert_eq!(isolated.len(), 1, "turned {turned}");
         // The decline names the candidate's vertex.
-        match boolean(BoolOperation::Union, block, holder, None) {
+        match boolean(BoolOperation::Union, block, holder) {
             Err(BoolError::NonManifoldResult { contacts }) => {
                 assert!(
                     contacts

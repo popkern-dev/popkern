@@ -5,8 +5,8 @@
 //! (its `None` join sink was the recorded PK-328 gap).
 
 use popkern_core::cancellation::CancellationToken;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
+use popkern_core::naming_from_history::name_from_history;
 use popkern_core::progress::OperationControl;
 use popkern_core::topology::BRep;
 use popkern_shell::{ShellDirection, ShellOptions, shell, shell_with_control};
@@ -42,7 +42,7 @@ fn census(out: &BRep, face_names: &[EntityName]) -> (usize, usize, usize) {
         let name = f
             .name
             .and_then(|id| out.name_pool.get(id))
-            .expect("every face named under tracking");
+            .expect("every face named from its history");
         let face_ancestor = name.ancestors.len() == 1
             && out
                 .name_pool
@@ -69,17 +69,16 @@ fn census(out: &BRep, face_names: &[EntityName]) -> (usize, usize, usize) {
 #[test]
 fn moved_skin_faces_carry_source_face_ancestor() {
     let (brep, face_names) = named_cube();
-    let mut ctx = TrackingContext::new(OperationId(99));
-    let result = shell(
+    let mut result = shell(
         &brep,
         0.1,
         ShellDirection::Inward,
         &[],
         &[],
         &ShellOptions::default(),
-        Some(&mut ctx),
     )
     .unwrap();
+    name_from_history(&mut [&mut result.brep], &[&brep], OperationId(99));
     let (modified, offset, plain) = census(&result.brep, &face_names);
     assert_eq!(modified, 6, "un-moved outer skin is Modified-from-source");
     assert_eq!(offset, 6, "moved skin is Generated with source ancestor");
@@ -92,17 +91,16 @@ fn moved_skin_faces_carry_source_face_ancestor() {
 #[test]
 fn midplane_names_both_skins_from_their_source_faces() {
     let (brep, face_names) = named_cube();
-    let mut ctx = TrackingContext::new(OperationId(99));
-    let result = shell(
+    let mut result = shell(
         &brep,
         0.2,
         ShellDirection::Midplane,
         &[],
         &[],
         &ShellOptions::default(),
-        Some(&mut ctx),
     )
     .unwrap();
+    name_from_history(&mut [&mut result.brep], &[&brep], OperationId(99));
     let (modified, offset, plain) = census(&result.brep, &face_names);
     assert_eq!(modified, 6, "outward midplane skin is Modified-from-source");
     assert_eq!(offset, 6, "inward midplane skin carries source ancestry");
@@ -156,31 +154,29 @@ fn interactive_path_names_identically_to_plain_path() {
         rows
     };
 
-    let mut ctx_plain = TrackingContext::new(OperationId(99));
-    let plain = shell(
+    let mut plain = shell(
         &brep,
         0.1,
         ShellDirection::Outward,
         &[],
         &[],
         &ShellOptions::default(),
-        Some(&mut ctx_plain),
     )
     .unwrap();
+    name_from_history(&mut [&mut plain.brep], &[&brep], OperationId(99));
 
     let token = CancellationToken::new();
-    let mut ctx_ctl = TrackingContext::new(OperationId(99));
-    let controlled = shell_with_control(
+    let mut controlled = shell_with_control(
         &brep,
         0.1,
         ShellDirection::Outward,
         &[],
         &[],
         &ShellOptions::default(),
-        Some(&mut ctx_ctl),
         OperationControl::with_cancel(&token),
     )
     .unwrap();
+    name_from_history(&mut [&mut controlled.brep], &[&brep], OperationId(99));
 
     let plain_rows = name_census(&plain.brep);
     let controlled_rows = name_census(&controlled.brep);

@@ -53,8 +53,7 @@ fn verdict(n: usize, h: f64, radii: &[f64]) -> ContinuityLevel {
         ..Default::default()
     };
     let label = format!("pyr{n} h{h} {radii:?}");
-    let result =
-        fillet_edges(&body, &specs, &options, None).unwrap_or_else(|e| panic!("{label}: {e:?}"));
+    let result = fillet_edges(&body, &specs, &options).unwrap_or_else(|e| panic!("{label}: {e:?}"));
     assert!(
         !result.corner_patches.is_empty() && result.corner_patches.iter().all(|p| p.setback_cap),
         "{label}: the setback rung serves: {:?}",

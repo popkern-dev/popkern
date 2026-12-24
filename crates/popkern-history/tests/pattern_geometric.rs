@@ -210,7 +210,7 @@ fn linear_pattern_boss_seed_produces_multiple_instances() {
 
     // The pattern feature should succeed.
     match result.feature_results.get(&pattern_id) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected LinearPattern Success, got: {other:?}"),
     }
 
@@ -255,7 +255,7 @@ fn pattern_count_1_is_just_original() {
 
     let result = tree.replay().expect("replay pattern");
     match result.feature_results.get(&pattern_id) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected Success for count=1 pattern, got: {other:?}"),
     }
 
@@ -300,7 +300,7 @@ fn pattern_skip_instance_reduces_count() {
 
     let result_a = tree.replay().expect("replay patA");
     match result_a.feature_results.get(&pat_a) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected PatternA Success, got: {other:?}"),
     }
     let faces_4_instances = tree
@@ -337,7 +337,7 @@ fn pattern_skip_instance_reduces_count() {
 
     let result_b = tree.replay().expect("replay with skip");
     match result_b.feature_results.get(&pat_a) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected modified pattern Success, got: {other:?}"),
     }
     let faces_3_instances = tree
@@ -375,7 +375,7 @@ fn mirror_pattern_produces_symmetric_geometry() {
 
     let result = tree.replay().expect("replay mirror");
     match result.feature_results.get(&mirror_id) {
-        Some(FeatureResult::Success { .. }) => {}
+        Some(FeatureResult::Success) => {}
         other => panic!("expected Mirror Success, got: {other:?}"),
     }
 

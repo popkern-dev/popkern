@@ -81,7 +81,7 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.2))
                 .unwrap();
-            let b = popkern_bool::subtraction(cube, cyl, None)
+            let b = popkern_bool::subtraction(cube, cyl)
                 .unwrap_or_else(|e| panic!("cyl-cube at {lin:e} must serve: {e}"));
             assert!(
                 b.validate_all().is_empty(),
@@ -123,7 +123,7 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
             // at every finer tolerance (PK-779: circle recognition once
             // demanded a chord of 100 x the tolerance and left the 1e-2 rims
             // fitted).
-            match popkern_bool::subtraction(torus, box_, None) {
+            match popkern_bool::subtraction(torus, box_) {
                 Ok(b) => {
                     assert!(
                         b.validate_all().is_empty(),
@@ -160,7 +160,7 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
                 .unwrap()
                 .transform(&Transform3::translation(-1.5, -1.5, 0.0))
                 .unwrap();
-            match popkern_bool::subtraction(torus, box_, None) {
+            match popkern_bool::subtraction(torus, box_) {
                 Ok(b) => {
                     // Serves clean at every tolerance in the envelope
                     // (1e-2 included): a served body must be clean.
@@ -206,7 +206,7 @@ fn boolean_tolerance_envelope_serves_clean_or_declines_structured() {
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, 0.5))
                 .unwrap();
-            match popkern_bool::subtraction(cube, sphere, None) {
+            match popkern_bool::subtraction(cube, sphere) {
                 Ok(b) => {
                     let errors = b.validate_all();
                     assert!(

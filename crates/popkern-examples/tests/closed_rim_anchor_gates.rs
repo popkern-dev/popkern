@@ -86,7 +86,6 @@ fn rod_inward_serves_arc_joins_to_the_wall_vanish_max() {
             &[],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .unwrap_or_else(|e| panic!("inward hollow at {d} must serve: {e}"));
         assert!(
@@ -129,7 +128,6 @@ fn closed_rim_serves_pass_the_occ_oracle() {
             &[],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .expect("serves")
         .brep,

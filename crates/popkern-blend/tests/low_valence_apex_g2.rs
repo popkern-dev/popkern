@@ -47,7 +47,7 @@ fn apex_g2(n: usize) {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("apex fillet serves");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("apex fillet serves");
     let setback: Vec<_> = result
         .corner_patches
         .iter()

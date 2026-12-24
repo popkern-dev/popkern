@@ -21,7 +21,7 @@
 //! ```rust,ignore
 //! use popkern_bool::{BoolOperation, boolean};
 //!
-//! let result = boolean(BoolOperation::Union, solid_a, solid_b, None)?;
+//! let result = boolean(BoolOperation::Union, solid_a, solid_b)?;
 //! ```
 
 pub mod adaptive_precision;
@@ -83,6 +83,7 @@ pub(crate) mod intersect_residue_filter;
 pub(crate) mod intersect_residue_split;
 pub(crate) mod intersect_residue_witness;
 mod kind_gate;
+mod matched_names;
 pub(crate) mod merge;
 mod pcurve_box;
 pub(crate) mod periodic_chart_parity;
@@ -93,6 +94,7 @@ pub mod sub_tolerance;
 mod wire_boolean;
 pub use history_check::check as check_history;
 pub use kind_gate::require_operand as require_operand_kind;
+pub use matched_names::{boolean_bodies_by_matching, boolean_by_matching, name_by_matching};
 pub use wire_boolean::boolean_with_wire;
 pub mod propagation_report;
 mod record_coparam;
@@ -166,8 +168,7 @@ mod integration_tests_multicurve;
 #[cfg(test)]
 mod translate_helper_tests;
 
-use popkern_core::history::TrackingContext;
-use popkern_core::{tolerance::Tolerance, topology::BRep};
+use popkern_core::topology::BRep;
 
 /// Perform a boolean operation on two solids, consuming both inputs.
 ///
@@ -179,15 +180,10 @@ use popkern_core::{tolerance::Tolerance, topology::BRep};
 /// * `a` — the first (left-hand) operand solid.
 /// * `b` — the second (right-hand) operand solid.
 /// * `tol` — geometric tolerance for all distance and coincidence tests.
-pub fn boolean(
-    op: BoolOperation,
-    a: BRep,
-    b: BRep,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
+pub fn boolean(op: BoolOperation, a: BRep, b: BRep) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
-        bool_api_core::boolean_under(op, a, b, tol, tracking, options::NonManifoldPolicy::Decline)
+        bool_api_core::boolean_under(op, a, b, tol, None, options::NonManifoldPolicy::Decline)
             .map(|pieces| pieces.body)
     })
 }
@@ -210,13 +206,13 @@ pub fn boolean(
 ///     .unwrap();
 /// let general = BoolOptions { non_manifold: NonManifoldPolicy::General };
 /// let body =
-///     boolean_with_options(BoolOperation::Union, a.clone(), b.clone(), None, &general)
+///     boolean_with_options(BoolOperation::Union, a.clone(), b.clone(), &general)
 ///         .unwrap();
 /// assert!(!body.contacts().is_empty());
 /// assert!(body.validate_all().is_empty());
 /// // Split, the two cubes are two bodies.
 /// let split = BoolOptions { non_manifold: NonManifoldPolicy::SplitToManifold };
-/// let bodies = boolean_bodies(BoolOperation::Union, a, b, None, &split).unwrap();
+/// let bodies = boolean_bodies(BoolOperation::Union, a, b, &split).unwrap();
 /// assert_eq!(bodies.len(), 2);
 /// ```
 ///
@@ -233,12 +229,11 @@ pub fn boolean_with_options(
     op: BoolOperation,
     a: BRep,
     b: BRep,
-    tracking: Option<&mut TrackingContext>,
     options: &BoolOptions,
 ) -> Result<BRep, BoolError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
-        bool_api_core::boolean_one(op, a, b, tol, tracking, options)
+        bool_api_core::boolean_one(op, a, b, tol, options)
     })
 }
 
@@ -271,74 +266,31 @@ pub fn boolean_with_tool(
     popkern_core::kept_report!({
         let made = tool.as_made();
         let step = made.step();
-        let mut result = boolean(operation, body.clone(), made, None)?;
+        let mut result = boolean(operation, body.clone(), made)?;
         result.follow_history(&step);
         Ok(result)
     })
 }
 
-/// Name `result` after the operands it was built from, as [`boolean`]
-/// names its result under a tracking context: `target`'s unchanged
-/// entities clear of every tool keep their names, the rest are named
-/// by the operand entities they are pieces of, with their lineage.
-/// For the partition's operations, whose results come from one target
-/// and several tools ([`split`], [`nary_boolean`] with the target as
-/// body 0, [`ops::imprint::imprint`]); a split's kept pieces are named
-/// together, as one body, so their names stay distinct.
-///
-/// ```
-/// use popkern_bool::{SetExpr, BoolOptions, nary_boolean, name_from_operands};
-/// use popkern_core::{geometry::Transform3, history::TrackingContext};
-/// use popkern_core::{naming::OperationId, tolerance::Tolerance, topology::BRep};
-///
-/// let tol = Tolerance::default();
-/// let a = BRep::unit_cube().unwrap();
-/// let b = BRep::unit_cube()
-///     .unwrap()
-///     .transform(&Transform3::translation(0.5, 0.5, 0.5))
-///     .unwrap();
-/// let mut body = nary_boolean(&[&a, &b], &SetExpr::Any, &BoolOptions::default()).unwrap();
-/// let mut tracking = TrackingContext::new(OperationId(7));
-/// name_from_operands(&mut body, &a, &[&b], &tol, &mut tracking);
-/// assert!(body.faces.values().all(|f| f.name.is_some()));
-/// ```
-pub fn name_from_operands(
-    result: &mut BRep,
-    target: &BRep,
-    tools: &[&BRep],
-    tolerance: &Tolerance,
-    tracking: &mut TrackingContext,
-) {
-    entity_naming_result::name_result(result, target, tools, tracking, tolerance);
-}
-
 /// Compute the union of two solids (A ∪ B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Union, a, b, tracking)`.
-pub fn union(a: BRep, b: BRep, tracking: Option<&mut TrackingContext>) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Union, a, b, tracking) })
+/// Equivalent to `boolean(BoolOperation::Union, a, b)`.
+pub fn union(a: BRep, b: BRep) -> Result<BRep, BoolError> {
+    popkern_core::kept_report!({ boolean(BoolOperation::Union, a, b) })
 }
 
 /// Compute the intersection of two solids (A ∩ B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Intersection, a, b, tracking)`.
-pub fn intersection(
-    a: BRep,
-    b: BRep,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Intersection, a, b, tracking) })
+/// Equivalent to `boolean(BoolOperation::Intersection, a, b)`.
+pub fn intersection(a: BRep, b: BRep) -> Result<BRep, BoolError> {
+    popkern_core::kept_report!({ boolean(BoolOperation::Intersection, a, b) })
 }
 
 /// Subtract `b` from `a` (A − B), consuming both inputs.
 ///
-/// Equivalent to `boolean(BoolOperation::Subtraction, a, b, tracking)`.
-pub fn subtraction(
-    a: BRep,
-    b: BRep,
-    tracking: Option<&mut TrackingContext>,
-) -> Result<BRep, BoolError> {
-    popkern_core::kept_report!({ boolean(BoolOperation::Subtraction, a, b, tracking) })
+/// Equivalent to `boolean(BoolOperation::Subtraction, a, b)`.
+pub fn subtraction(a: BRep, b: BRep) -> Result<BRep, BoolError> {
+    popkern_core::kept_report!({ boolean(BoolOperation::Subtraction, a, b) })
 }
 
 /// Perform a boolean operation and return per-phase telemetry alongside the result.

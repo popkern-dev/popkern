@@ -300,13 +300,11 @@ pub fn two_cut_nm_edge(place: &Transform3, _tol: Tolerance) -> Result<BRep, Bool
         BoolOperation::Subtraction,
         build(Shape::Cube((0.0, 0.0, 0.0), 2.0), place),
         build(Shape::Cube((1.0, -0.5, -0.5), 1.5), place),
-        None,
     )?;
     boolean(
         BoolOperation::Subtraction,
         s1,
         build(Shape::Cube((-0.5, 1.0, -0.5), 1.5), place),
-        None,
     )
 }
 

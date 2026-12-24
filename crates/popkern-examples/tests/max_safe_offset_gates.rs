@@ -82,7 +82,6 @@ fn run_operation(
             &[],
             &[],
             &ShellOptions::default(),
-            None,
         ),
         _ => offset_solid(brep, distance, &ShellOptions::default()),
     }

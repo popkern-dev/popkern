@@ -35,7 +35,7 @@ fn fillet(body: &BRep, vertex: VertexHandle, radii: &[f64]) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(body, &specs, &options, None).expect("fillet")
+    fillet_edges(body, &specs, &options).expect("fillet")
 }
 
 /// Worst certified bounds `(g0, g1, g2)` over the cap's rim and spoke seams.

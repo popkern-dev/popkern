@@ -115,7 +115,7 @@ pub fn fillet_corner_cap_outer_faces(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(brep, &specs, &opts, None).unwrap();
+    let result = fillet_edges(brep, &specs, &opts).unwrap();
     let faces = cap_outer_faces_from_result(&result);
     (result.brep, faces)
 }
@@ -166,7 +166,7 @@ pub fn try_fillet_corner_full(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    fillet_edges(brep, &specs, &opts, None)
+    fillet_edges(brep, &specs, &opts)
 }
 
 /// Cap faces in construction-report order (corner patches, then

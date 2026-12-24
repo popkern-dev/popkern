@@ -36,7 +36,7 @@ fn g2_rim(radius: f64) -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    match fillet_edges(&brep, &specs, &opts, None) {
+    match fillet_edges(&brep, &specs, &opts) {
         Ok(r) => r,
         Err(e) => panic!("G2 rim fillet declined: {e}"),
     }

@@ -42,14 +42,8 @@ fn operands() -> (BRep, BRep) {
     let tol = Tolerance::default();
     let base = block((-5.0, -5.0, -2.0), (5.0, 5.0, 0.0), tol);
     let step = block((2.0, -5.0, -1.0), (5.0, 5.0, 3.0), tol);
-    let stepped = boolean_with_options(
-        BoolOperation::Union,
-        base,
-        step,
-        None,
-        &BoolOptions::default(),
-    )
-    .expect("the stepped block");
+    let stepped = boolean_with_options(BoolOperation::Union, base, step, &BoolOptions::default())
+        .expect("the stepped block");
     let rod = BRep::cylinder(1.0, 8.0)
         .and_then(|r| r.transform(&Transform3::rotation_y(0.5 * PI)))
         .and_then(|r| r.transform(&Transform3::translation(-4.0, 0.0, 1.0)))
@@ -68,7 +62,6 @@ fn union_declines_on_the_line(stepped: &BRep, rod: &BRep) -> Result<(), String> 
         BoolOperation::Union,
         stepped.clone(),
         rod.clone(),
-        None,
         &options(NonManifoldPolicy::Decline),
     );
     match declined {
@@ -98,7 +91,6 @@ fn the_union_touches_itself_along_the_tangent_line() {
         BoolOperation::Union,
         stepped,
         rod,
-        None,
         &options(NonManifoldPolicy::General),
     )
     .expect("the general union serves");
@@ -146,7 +138,7 @@ fn one_side_kept_touches_nowhere() {
             } else {
                 (stepped.clone(), rod.clone())
             };
-            let body = boolean_with_options(op, x, y, None, &options(policy))
+            let body = boolean_with_options(op, x, y, &options(policy))
                 .unwrap_or_else(|e| panic!("{op:?} {swap} {policy:?}: {e}"));
             assert_eq!(
                 body.body_kind(),

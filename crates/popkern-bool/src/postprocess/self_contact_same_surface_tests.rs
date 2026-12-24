@@ -133,8 +133,8 @@ fn halved_torus(gap: f64) -> (BRep, FaceHandle, FaceHandle, f64) {
         10.0,
     )
     .expect("slab");
-    let body = crate::boolean(crate::BoolOperation::Subtraction, ring, slab, None)
-        .expect("torus less slab");
+    let body =
+        crate::boolean(crate::BoolOperation::Subtraction, ring, slab).expect("torus less slab");
     let tori: Vec<FaceHandle> = body
         .faces
         .keys()

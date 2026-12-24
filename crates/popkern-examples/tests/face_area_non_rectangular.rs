@@ -58,7 +58,7 @@ fn rotations() -> Vec<(&'static str, Transform3)> {
 fn op(kind: BoolOperation, a: BRep, b: BRep, r: &Transform3, _tol: Tolerance) -> BRep {
     let a = a.transform(r).expect("rotate");
     let b = b.transform(r).expect("rotate");
-    boolean(kind, a, b, None).expect("boolean")
+    boolean(kind, a, b).expect("boolean")
 }
 
 fn assert_close(what: &str, got: f64, want: f64) {

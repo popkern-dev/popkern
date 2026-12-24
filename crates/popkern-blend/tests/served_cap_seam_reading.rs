@@ -46,7 +46,7 @@ fn the_whole_seam_reading_sees_a_crease_the_mid_seam_misses() {
         serving_self_intersection_retry: false,
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&cube, &specs, &options).expect("fillet");
     let details: Vec<String> = result
         .repair_report
         .apex_routes

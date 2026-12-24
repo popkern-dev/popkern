@@ -35,7 +35,7 @@ fn twelve_edge_cube_fillet_face_type_count() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let result = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
 
     let (planes, tori, spheres, others) = count_face_types(&result.brep);
     assert_eq!(planes, 6, "expected 6 plane centres");

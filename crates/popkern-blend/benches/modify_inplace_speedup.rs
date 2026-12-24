@@ -35,7 +35,7 @@ fn open_setup() -> (BRep, FaceHandle) {
         edge,
         radius: FilletRadius::Constant(0.1),
     }];
-    let r1 = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let r1 = fillet_edges(&cube, &specs, &opts).unwrap();
     // Plane-plane fillets on straight edges emit a Cylinder strip
     // (kernel convention — a torus would only arise on a curved
     // edge). The pre-fillet cube has no cylinder faces, so the match
@@ -66,7 +66,7 @@ fn closed_setup() -> Option<(BRep, FaceHandle)> {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .ok()?;
-    let subtracted = boolean(BoolOperation::Subtraction, cube, translated, None).ok()?;
+    let subtracted = boolean(BoolOperation::Subtraction, cube, translated).ok()?;
     let edge = subtracted.edges.keys().find(|e| {
         let he = &subtracted.half_edges[subtracted.edges[*e].half_edge];
         let fa = subtracted.loops[he.loop_].face;
@@ -85,7 +85,7 @@ fn closed_setup() -> Option<(BRep, FaceHandle)> {
             )
         )
     })?;
-    let r1 = fillet_edge(&subtracted, edge, 0.05, None).ok()?;
+    let r1 = fillet_edge(&subtracted, edge, 0.05).ok()?;
     let annulus = r1.brep.faces.keys().find(|fh| {
         let f = &r1.brep.faces[*fh];
         if f.inner_loops.len() != 1 {
@@ -144,7 +144,7 @@ fn bench_open_constant(c: &mut Criterion) {
             let unfilleted = unfillet::unfillet_face(&brep, blend).unwrap();
             let plan = unfillet::compute_unfillet_plan(&brep, blend).unwrap();
             let restored = find_open_restored_edge(&unfilleted, &plan).unwrap();
-            fillet_edge(&unfilleted, restored, 0.15, None).unwrap();
+            fillet_edge(&unfilleted, restored, 0.15).unwrap();
         });
     });
 
@@ -174,7 +174,7 @@ fn bench_open_variable(c: &mut Criterion) {
                     end: 0.20,
                 },
             }];
-            fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None).unwrap();
+            fillet_edges(&unfilleted, &specs, &FilletOptions::default()).unwrap();
         });
     });
 
@@ -202,7 +202,7 @@ fn bench_open_bypoints(c: &mut Criterion) {
                 edge: restored,
                 radius: FilletRadius::ByPoints(pts.clone()),
             }];
-            fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None).unwrap();
+            fillet_edges(&unfilleted, &specs, &FilletOptions::default()).unwrap();
         });
     });
 
@@ -252,7 +252,7 @@ fn bench_closed_constant(c: &mut Criterion) {
                     )
                 })
                 .unwrap();
-            fillet_edge(&unfilleted, rim, 0.08, None).unwrap();
+            fillet_edge(&unfilleted, rim, 0.08).unwrap();
         });
     });
 

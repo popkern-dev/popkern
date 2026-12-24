@@ -49,7 +49,7 @@ fn g2_rim() -> BlendResult {
         continuity: ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, None).expect("G2 rim fillet")
+    fillet_edges(&brep, &specs, &opts).expect("G2 rim fillet")
 }
 
 fn strip(result: &BlendResult) -> (FaceHandle, NurbsSurface) {

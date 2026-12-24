@@ -42,7 +42,7 @@ fn chamfer_report(body: &BRep, edges: &[(Point3, Point3)], d: f64) -> BlendResul
             kind: ChamferKind::Equal(d),
         })
         .collect();
-    chamfer_edges(body, &specs, &ChamferOptions::default(), None)
+    chamfer_edges(body, &specs, &ChamferOptions::default())
         .unwrap_or_else(|e| panic!("declined: {e}"))
 }
 

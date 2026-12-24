@@ -52,7 +52,7 @@ fn apex_cap(n: usize) -> BRep {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    fillet_edges(&pyramid, &specs, &options, None)
+    fillet_edges(&pyramid, &specs, &options)
         .expect("apex fillet serves")
         .brep
 }

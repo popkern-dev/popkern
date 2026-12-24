@@ -45,13 +45,13 @@ pub fn split_solid_by_plane(
         // Each half by SUBTRACTING the opposite half-space: `solid - below`
         // leaves the positive half.
         let mut pieces = Vec::new();
-        if let Ok(mut positive) = crate::subtraction_ref(solid, &below, None)
+        if let Ok(mut positive) = crate::subtraction_ref(solid, &below)
             && !positive.faces.is_empty()
         {
             positive.follow_history(&below.step());
             pieces.push(positive);
         }
-        if let Ok(mut negative) = crate::subtraction_ref(solid, &above, None)
+        if let Ok(mut negative) = crate::subtraction_ref(solid, &above)
             && !negative.faces.is_empty()
         {
             negative.follow_history(&above.step());

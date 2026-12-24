@@ -141,7 +141,7 @@ pub fn screw(params: &ScrewParams) -> Result<BRep, FastenerError> {
                 };
                 let top = Point3::new(0.0, 0.0, blank.top);
                 let direction = Vec3::new(0.0, 0.0, 1.0);
-                let cut = drive_recess(&blank.body, &drive, top, direction, &options, None)?;
+                let cut = drive_recess(&blank.body, &drive, top, direction, &options)?;
                 (cut, 0.5 * (blank.top + depth + blank.bottom))
             }
         };

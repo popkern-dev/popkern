@@ -68,7 +68,7 @@ struct Case {
 fn cases() -> Vec<Case> {
     let tol = Tolerance::default();
     let union = |a: BRep, b: BRep| {
-        boolean_with_options(BoolOperation::Union, a, b, None, &GENERAL)
+        boolean_with_options(BoolOperation::Union, a, b, &GENERAL)
             .expect("the general union serves")
     };
     let slab = || block((-5.0, -5.0, -2.0), (5.0, 5.0, 0.0), tol);
@@ -80,7 +80,6 @@ fn cases() -> Vec<Case> {
         BoolOperation::Subtraction,
         slab(),
         rod(Point3::new(0.0, 0.0, -3.0), false, 1.0, 4.0),
-        None,
         &GENERAL,
     )
     .expect("the bore");
@@ -235,9 +234,8 @@ fn a_boolean_takes_a_tangent_record_body_as_an_operand() {
     let tol = Tolerance::default();
     for case in cases() {
         let far = block((-5.0, -5.0, -4.0), (5.0, 5.0, -3.0), tol);
-        let united =
-            boolean_with_options(BoolOperation::Union, case.body.clone(), far, None, &GENERAL)
-                .unwrap_or_else(|e| panic!("{}: {e}", case.name));
+        let united = boolean_with_options(BoolOperation::Union, case.body.clone(), far, &GENERAL)
+            .unwrap_or_else(|e| panic!("{}: {e}", case.name));
         assert_eq!(united.body_kind(), BodyKind::General, "{}", case.name);
         assert!(!united.contacts().is_empty(), "{}: contact kept", case.name);
         let errors = united.validate_all();

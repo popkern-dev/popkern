@@ -15,7 +15,7 @@ use popkern_core::constructors::BRepBuilder;
 use popkern_core::geometry::analytic_curves::circle_basis;
 use popkern_core::geometry::curve::{CurveGeometry, CurveOnEdge};
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
 use popkern_core::naming_criteria::{GeometricCriteria, capture_edge, capture_vertex};
 use popkern_core::tolerance::Tolerance;
@@ -227,18 +227,14 @@ fn nurbs_wire(curve: NurbsCurve, tolerance: Tolerance) -> BRep {
 }
 
 /// Name the wire's edges and vertices in order.
-pub(super) fn name_wire(brep: &mut BRep, ctx: &mut TrackingContext) {
-    let mut mint = |category: RoleCategory, index: usize| {
-        let name = EntityName {
-            operation: ctx.operation,
-            role: EntityRole {
-                category,
-                index: index as u32,
-            },
-            ancestors: Vec::new(),
-        };
-        ctx.record_generated(name.clone());
-        name
+pub(super) fn name_wire(brep: &mut BRep, operation: OperationId) {
+    let mint = |category: RoleCategory, index: usize| EntityName {
+        operation,
+        role: EntityRole {
+            category,
+            index: index as u32,
+        },
+        ancestors: Vec::new(),
     };
     let edges: Vec<_> = brep.edges.keys().collect();
     for (i, eh) in edges.into_iter().enumerate() {

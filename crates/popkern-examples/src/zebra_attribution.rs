@@ -177,7 +177,7 @@ fn fillet_vertex_radii(
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(body, &specs, &options, None).expect("vertex fillet");
+    let result = fillet_edges(body, &specs, &options).expect("vertex fillet");
     let caps = result.corner_patches.iter().map(|p| p.face).collect();
     (result.brep, caps)
 }

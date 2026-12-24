@@ -114,7 +114,7 @@ fn a_pin_through_several_disjoint_teeth_unions_watertight() {
     ];
     for (teeth, z0, z1) in cases {
         let label = format!("{} teeth, pin z [{z0}, {z1}]", teeth.len());
-        let result = boolean(BoolOperation::Union, comb(teeth), pin(z0, z1), None)
+        let result = boolean(BoolOperation::Union, comb(teeth), pin(z0, z1))
             .unwrap_or_else(|e| panic!("{label}: {e}"));
         result
             .validate()

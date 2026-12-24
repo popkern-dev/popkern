@@ -4,8 +4,8 @@
 
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::EntityName;
+use popkern_core::naming::{Minting, OperationId};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 
@@ -42,7 +42,7 @@ pub(super) fn execute_sketch(
     plane_desc: &SketchPlaneDesc,
     payload: &SketchPayload,
     host_brep: Option<&BRep>,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     param_table: &ParameterTable,
 ) -> Result<(), ReplayError> {
     // An on-face plane lives on the host body (this sketch is its own
@@ -68,15 +68,15 @@ pub(super) fn execute_sketch(
                 plane,
                 element_names: popkern_math::hash::FastHashMap::default(),
             };
-            sketch_on_plane.assign_element_names(tracking.operation);
+            sketch_on_plane.assign_element_names(operation);
             sketch_on_plane
-                .to_brep(Some(tracking))
+                .to_brep(Some(operation))
                 .map_err(|e| failed(e.to_string()))?
         }
         SketchPayload::Analytic(profile) => {
             let profile = crate::feature_sketch::resolve_profile(profile, param_table)?;
             profile
-                .to_brep(plane, Some(tracking))
+                .to_brep(plane, Some(operation))
                 .map_err(|e| failed(format!("analytic profile {}: {e}", profile.describe())))?
         }
     };
@@ -202,7 +202,7 @@ fn apply_draft_to_side_faces(
     pull_direction: Vec3,
     neutral_origin: Point3,
     _tolerance: &Tolerance,
-    tracking: &mut TrackingContext,
+    minting: Minting,
 ) -> Result<(), ReplayError> {
     let specs: Vec<popkern_draft::DraftSpec> = side_faces
         .iter()
@@ -219,17 +219,16 @@ fn apply_draft_to_side_faces(
         .collect();
 
     if !specs.is_empty() {
-        let draft_result = popkern_draft::draft_faces(
-            brep,
-            &specs,
-            &popkern_draft::DraftOptions::default(),
-            Some(tracking),
-        )
-        .map_err(|e| ReplayError::FeatureFailed {
-            label: String::new(),
-            error: format!("draft angle failed: {e}").into(),
-        })?;
+        let draft_result =
+            popkern_draft::draft_faces(brep, &specs, &popkern_draft::DraftOptions::default())
+                .map_err(|e| ReplayError::FeatureFailed {
+                    label: String::new(),
+                    error: format!("draft angle failed: {e}").into(),
+                })?;
         *brep = draft_result.brep;
+        if let Some(minting) = minting.by_matching() {
+            popkern_draft::name_drafted_faces(brep, &specs, minting);
+        }
     }
     Ok(())
 }
@@ -253,7 +252,7 @@ pub(super) fn execute_extrude(
     draft_angle: Option<&ParameterId>,
     second_direction: Option<&ExtrudeSecondDir>,
     host_brep: Option<&BRep>,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<(), ReplayError> {
@@ -303,7 +302,7 @@ pub(super) fn execute_extrude(
 
     // Primary extrude.
     let extrude_result = brep
-        .extrude(face_handle, dir, dist, Some(tracking))
+        .extrude(face_handle, dir, dist, Some(minting.operation))
         .map_err(|e| ReplayError::FeatureFailed {
             label: "extrude".into(),
             error: crate::failure::FeatureFailure::sweep("extrude", &e).into(),
@@ -320,7 +319,7 @@ pub(super) fn execute_extrude(
                 dir,
                 centroid,
                 tolerance,
-                tracking,
+                minting,
             )?;
         }
     }
@@ -341,7 +340,7 @@ pub(super) fn execute_extrude(
                 label: String::new(),
                 error: "could not find base face for mid-plane extrude".into(),
             })?;
-        brep.extrude(base_face, -dir, dist, Some(tracking))
+        brep.extrude(base_face, -dir, dist, Some(minting.operation))
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "extrude".into(),
                 error: crate::failure::FeatureFailure::sweep(
@@ -378,7 +377,7 @@ pub(super) fn execute_extrude(
             })?;
 
         let result2 = brep
-            .extrude(base_face, dir2, dist2, Some(tracking))
+            .extrude(base_face, dir2, dist2, Some(minting.operation))
             .map_err(|e| ReplayError::FeatureFailed {
                 label: "extrude".into(),
                 error: crate::failure::FeatureFailure::sweep(
@@ -399,7 +398,7 @@ pub(super) fn execute_extrude(
                     dir2,
                     centroid,
                     tolerance,
-                    tracking,
+                    minting,
                 )?;
             }
         }

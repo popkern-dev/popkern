@@ -38,7 +38,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::naming::{EntityName, EntityRole, NameId, RoleCategory};
 use popkern_core::naming_criteria::{
     GeometricCriteria, capture_edge, capture_face, capture_vertex,
@@ -68,15 +68,13 @@ pub(crate) struct Operands<'a> {
     pub carry: Option<&'a CarryIndex>,
 }
 
-/// One result entity awaiting its name: role, ancestors, its tie key
-/// and the operand name it is recorded as modified from.
+/// One result entity awaiting its name: role, ancestors and its tie key.
 struct Pending<H> {
     handle: H,
     category: RoleCategory,
     ancestors: Vec<NameId>,
     signature: Vec<u32>,
     at: Point3,
-    from: Option<EntityName>,
     /// The lineage it records (the sources' names and ancestry).
     lineage: Vec<EntityName>,
 }
@@ -87,13 +85,13 @@ struct Pending<H> {
 pub(crate) fn assign_topological_names(
     result: &mut BRep,
     ops: &Operands<'_>,
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tol: &Tolerance,
 ) {
     let band = tol.linear() * 100.0;
     // Faces.
     let sources =
-        FaceSources::new(ops.a, ops.tools, tol, ops.carry).confirming(ctx.naming_scheme >= 6);
+        FaceSources::new(ops.a, ops.tools, tol, ops.carry).confirming(minting.scheme >= 6);
     let mut piece_of: HashMap<FaceHandle, Vec<NameId>> = HashMap::default();
     let mut pending = Vec::new();
     let faces: Vec<FaceHandle> = result.faces.keys().collect();
@@ -123,7 +121,6 @@ pub(crate) fn assign_topological_names(
             // operand face, one faces the way it does and one opposite.
             signature: vec![u32::from(opposed)],
             at: fc.centroid,
-            from: first_name(&from),
             lineage: lineage_of(&from),
         });
     }
@@ -137,7 +134,7 @@ pub(crate) fn assign_topological_names(
             .collect();
         p.signature.extend(around);
     }
-    for (f, name, lineage) in ranked(pending, ctx) {
+    for (f, name, lineage) in ranked(pending, minting) {
         let criteria = capture_face(result, f).map(GeometricCriteria::Face);
         let id = result.name_pool.intern(name, criteria);
         result.set_face_name(f, Some(id));
@@ -170,7 +167,7 @@ pub(crate) fn assign_topological_names(
         // telling its siblings apart: an upstream edit that renames a
         // face it lies on leaves its ancestry whole. An intersection
         // edge has only its faces to be named by.
-        let contact = ctx.naming_scheme >= 7 && result.radial_fins(e).len() > 2;
+        let contact = minting.scheme >= 7 && result.radial_fins(e).len() > 2;
         let (category, signature) = if ancestors.is_empty() {
             ancestors.extend(faces.into_iter().map(NameId));
             // Naming scheme 7: where pieces touch along it, a contact
@@ -191,11 +188,10 @@ pub(crate) fn assign_topological_names(
             ancestors,
             signature,
             at: mid,
-            from: first_name(&from),
             lineage: lineage_of(&from),
         });
     }
-    for (e, name, lineage) in ranked(pending, ctx) {
+    for (e, name, lineage) in ranked(pending, minting) {
         let criteria = capture_edge(result, e).map(GeometricCriteria::Edge);
         let id = result.name_pool.intern(name, criteria);
         result.set_edge_name(e, Some(id));
@@ -227,7 +223,6 @@ pub(crate) fn assign_topological_names(
                     .total_cmp(&vc.position.distance_to(&y.1))
             });
         let mut ancestors = Vec::new();
-        let mut from = None;
         if let Some((input, _)) = near {
             let id = result.name_pool.intern(input.clone(), None);
             if let Some(c) = ops.carry
@@ -239,11 +234,10 @@ pub(crate) fn assign_topological_names(
                 continue;
             }
             ancestors.push(id);
-            from = Some(input.clone());
         }
         let edges = incident.get(&v).into_iter().flatten().copied();
         let (category, signature) =
-            if ancestors.is_empty() && ctx.naming_scheme >= 6 && !incident.contains_key(&v) {
+            if ancestors.is_empty() && minting.scheme >= 6 && !incident.contains_key(&v) {
                 // Naming scheme 6 (PK-1160): a contact with no edges to
                 // meet at, a vertex loop where pieces touch, is named by
                 // the faces it lies on.
@@ -261,11 +255,10 @@ pub(crate) fn assign_topological_names(
             ancestors,
             signature,
             at: vc.position,
-            from,
             lineage: Vec::new(),
         });
     }
-    for (v, name, _) in ranked(pending, ctx) {
+    for (v, name, _) in ranked(pending, minting) {
         let criteria = capture_vertex(result, v).map(GeometricCriteria::Vertex);
         let id = result.name_pool.intern(name, criteria);
         result.set_vertex_name(v, Some(id));
@@ -273,11 +266,10 @@ pub(crate) fn assign_topological_names(
 }
 
 /// Each pending entity's name: its index the rank among entities of
-/// its role and ancestors, by neighbour signature then position; each
-/// recorded in `ctx` as modified from its source or generated.
+/// its role and ancestors, by neighbour signature then position.
 fn ranked<H: Copy>(
     pending: Vec<Pending<H>>,
-    ctx: &mut TrackingContext,
+    minting: Minting,
 ) -> Vec<(H, EntityName, Vec<EntityName>)> {
     let mut groups: BTreeMap<(u8, Vec<u32>), Vec<Pending<H>>> = BTreeMap::new();
     for p in pending {
@@ -298,17 +290,13 @@ fn ranked<H: Copy>(
         });
         for (index, p) in group.into_iter().enumerate() {
             let name = EntityName {
-                operation: ctx.operation,
+                operation: minting.operation,
                 role: EntityRole {
                     category: p.category,
                     index: index as u32,
                 },
                 ancestors: p.ancestors,
             };
-            match p.from {
-                Some(from) => ctx.record_modified(from, name.clone()),
-                None => ctx.record_generated(name.clone()),
-            }
             out.push((p.handle, name, p.lineage));
         }
     }
@@ -364,12 +352,6 @@ fn imported(result: &mut BRep, sources: &[Source<'_>]) -> Vec<NameId> {
         }
     }
     out
-}
-
-fn first_name(sources: &[Source<'_>]) -> Option<EntityName> {
-    sources
-        .first()
-        .and_then(|(input, id)| input.name_pool.get(*id).cloned())
 }
 
 /// Each face's neighbours across its edges.

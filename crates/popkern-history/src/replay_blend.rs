@@ -3,8 +3,8 @@
 //! deferred per the tree's policy (see [`crate::deferred_certification`]).
 
 use popkern_blend::ContinuityCertification;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::EntityName;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -23,7 +23,7 @@ pub(super) fn execute_fillet(
     edges: &[EntityName],
     radius: ParameterId,
     recipe: &FilletRecipeDesc,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     _tolerance: &Tolerance,
     param_table: &ParameterTable,
     certification: ContinuityCertification,
@@ -41,13 +41,14 @@ pub(super) fn execute_fillet(
     let mut options = recipe.to_kernel_options();
     options.corner_setback.ends = end_setbacks(brep, edges, recipe)?;
     let pre_faces = face_census(brep);
-    let result =
-        popkern_blend::fillet_edges(brep, &specs, &options, Some(tracking)).map_err(|e| {
-            ReplayError::FeatureFailed {
-                label: "fillet".into(),
-                error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
-            }
-        })?;
+    let result = match minting.by_matching() {
+        Some(minting) => popkern_blend::fillet_edges_by_matching(brep, &specs, &options, minting),
+        None => popkern_blend::fillet_edges(brep, &specs, &options),
+    }
+    .map_err(|e| ReplayError::FeatureFailed {
+        label: "fillet".into(),
+        error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
+    })?;
     let evidence = FeatureEvidence::blend(
         &result,
         &pre_faces,
@@ -185,7 +186,7 @@ pub(super) fn execute_chamfer(
     brep: &mut BRep,
     edges: &[EntityName],
     (distance, kind, corner): (ParameterId, &ChamferKindDesc, ChamferCornerDesc),
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     param_table: &ParameterTable,
     certification: ContinuityCertification,
@@ -194,22 +195,22 @@ pub(super) fn execute_chamfer(
     let edges_requested = edge_handles.len();
     let specs = chamfer_specs(brep, edge_handles, distance, kind, param_table)?;
     let pre_faces = face_census(brep);
-    let result = popkern_blend::chamfer_edges(
-        brep,
-        &specs,
-        &popkern_blend::ChamferOptions::default(),
-        Some(&mut *tracking),
-    )
-    .map_err(|e| ReplayError::FeatureFailed {
-        label: "chamfer".into(),
-        error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
-    })?;
+    let result =
+        popkern_blend::chamfer_edges(brep, &specs, &popkern_blend::ChamferOptions::default())
+            .map_err(|e| ReplayError::FeatureFailed {
+                label: "chamfer".into(),
+                error: crate::failure::FeatureFailure::blend(&e, Some(brep)).into(),
+            })?;
     let mut evidence =
         FeatureEvidence::blend(&result, &pre_faces, edges_requested, None, certification);
     let mut body = result.brep;
+    let named = minting.by_matching();
+    if let Some(minting) = named {
+        popkern_blend::naming::name_by_matching(&mut body, brep, minting, tolerance);
+    }
     if corner == ChamferCornerDesc::Flat {
         let kept =
-            crate::replay_chamfer_corner::flatten_corners(brep, &mut body, tracking, *tolerance);
+            crate::replay_chamfer_corner::flatten_corners(brep, &mut body, named, *tolerance);
         for reason in kept {
             evidence
                 .fallbacks

@@ -85,8 +85,8 @@ fn run() -> Result<(), String> {
 
     // The production pipeline: G² edge fillets + the KP20 setback
     // vertex blend (on by default for eligible apexes).
-    let result = fillet_edges(&pyramid, &specs, &options, None)
-        .map_err(|e| format!("fillet_edges: {e:?}"))?;
+    let result =
+        fillet_edges(&pyramid, &specs, &options).map_err(|e| format!("fillet_edges: {e:?}"))?;
     let brep = &result.brep;
     brep.validate()
         .map_err(|e| format!("blended BRep failed validation: {e}"))?;

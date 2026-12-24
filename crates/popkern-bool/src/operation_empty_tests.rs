@@ -108,13 +108,8 @@ fn a_face_over_a_notch_is_not_certified_inside() {
         .expect("scales")
         .transform(&Transform3::translation(0.3, 0.3, 0.8))
         .expect("translates");
-    let notched = crate::boolean(
-        BoolOperation::Subtraction,
-        cube_at(0.0, 0.0, 0.0),
-        notch,
-        None,
-    )
-    .expect("notch cut");
+    let notched = crate::boolean(BoolOperation::Subtraction, cube_at(0.0, 0.0, 0.0), notch)
+        .expect("notch cut");
     assert!(!verify_whole_body_containment(
         &cube_at(0.0, 0.0, 0.0),
         &notched
@@ -172,7 +167,6 @@ fn half_balls() -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball(),
         slab((-6.0, -6.0, -6.0), (6.0, 6.0, 0.0)),
-        None,
     )
     .expect("top half");
     let turn = Transform3::rotation_around_axis(
@@ -185,7 +179,6 @@ fn half_balls() -> (BRep, BRep) {
         BoolOperation::Subtraction,
         ball().transform(&turn).expect("turned"),
         slab((-6.0, -6.0, -6.0), (0.0, 6.0, 6.0)),
-        None,
     )
     .expect("side half");
     (top, side)

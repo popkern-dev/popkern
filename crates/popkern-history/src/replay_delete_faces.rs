@@ -117,7 +117,7 @@ pub(super) fn offset_faces(
             region.taken_from(far, brep, face);
         }
         let (moving, made) = (out.step(), region.step());
-        out = popkern_bool::boolean(operation, out, region, None)
+        out = popkern_bool::boolean(operation, out, region)
             .map_err(|e| failed(format!("closing the face's sweep: {e}")))?;
         out.follow_history(&made);
         out.follow_history(&moving);

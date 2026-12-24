@@ -54,7 +54,7 @@ fn oblique_apex_result(options: &FilletOptions) -> popkern_blend::BlendResult {
             radius: FilletRadius::Constant(0.08),
         })
         .collect();
-    fillet_edges(&brep, &specs, options, None).expect("oblique apex fillet succeeds")
+    fillet_edges(&brep, &specs, options).expect("oblique apex fillet succeeds")
 }
 
 fn direct_apex_committed_faces(
@@ -240,7 +240,7 @@ fn orthogonal_cube_corner_does_not_promote_to_direct_apex() {
             radius: FilletRadius::Constant(0.15),
         })
         .collect();
-    let result = fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+    let result = fillet_edges(&brep, &specs, &FilletOptions::default())
         .expect("cube corner fillet succeeds");
     assert!(
         direct_apex_committed_faces(&result).is_empty(),

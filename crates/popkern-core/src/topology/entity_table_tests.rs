@@ -6,12 +6,12 @@ use super::*;
 fn a_new_entity_has_an_origin_until_it_goes() {
     let mut faces: EntityTable<FaceHandle, u32> = EntityTable::default();
     let f = faces.insert(1);
-    assert_eq!(faces.origin(f), Some(&Origin::Unstated));
+    assert_eq!(faces.origin(f), Some(Origin::Unstated));
     faces.set_origin(f, Origin::New);
     let mut tried = faces.clone();
     assert_eq!(tried.remove(f), Some(1));
     assert_eq!(tried.origin(f), None);
-    assert_eq!(faces.origin(f), Some(&Origin::New), "a clone's own");
+    assert_eq!(faces.origin(f), Some(Origin::New), "a clone's own");
     tried.set_origin(f, Origin::New);
     assert_eq!(tried.origin(f), None, "nothing is said of a stale handle");
     faces.retain(|_, _| false);

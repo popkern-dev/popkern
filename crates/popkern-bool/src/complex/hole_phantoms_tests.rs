@@ -17,7 +17,7 @@ fn ring(inner: f64, outer: f64, height: f64) -> BRep {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -1.0))
         .expect("placed bore");
-    crate::boolean(BoolOperation::Subtraction, body, bore, None).expect("ring")
+    crate::boolean(BoolOperation::Subtraction, body, bore).expect("ring")
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn a_hole_ring_filed_apart_rejoins_the_piece_around_it() {
     let tol = Tolerance::default();
     let body = block((0.0, 0.0, 0.0), (80.0, 50.0, 30.0));
     let tab = block((60.0, 50.0, 27.0), (72.0, 52.0, 29.0));
-    let tabbed = crate::boolean(BoolOperation::Union, body, tab, None).expect("tabbed box");
+    let tabbed = crate::boolean(BoolOperation::Union, body, tab).expect("tabbed box");
     let slab = block((0.0, 45.0, 19.0), (80.0, 55.0, 21.0));
     for op in [BoolOperation::Intersection, BoolOperation::Union] {
         let ix = crate::intersect::find_intersections(&tabbed, &slab, &tol).expect("intersections");

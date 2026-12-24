@@ -20,7 +20,7 @@
 
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::{NurbsCurve, Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_math::PortableMath;
@@ -65,7 +65,7 @@ fn failed(shape: &str, what: &str, e: impl std::fmt::Display) -> ReplayError {
 pub(super) fn execute(
     brep: &mut BRep,
     desc: &PrimitiveDesc,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     tolerance: &Tolerance,
     table: &ParameterTable,
     bodies: &crate::working_bodies::WorkingBodies,
@@ -147,13 +147,13 @@ pub(super) fn execute(
                 PrimitiveShape::SheetFill { edges } => {
                     // World coordinates: the wire is already placed.
                     let mut sheet = replay_primitive_sheet::fill(shape, edges, bodies, *tolerance)?;
-                    replay_primitive_sheet::name_sheet(&mut sheet, tracking);
+                    replay_primitive_sheet::name_sheet(&mut sheet, operation);
                     *brep = sheet;
                     return Ok(ExecuteSideEffects::empty());
                 }
                 _ => return Err(invalid(shape, "shape", 0.0, "not a sheet")),
             };
-            replay_primitive_sheet::name_sheet(&mut local, tracking);
+            replay_primitive_sheet::name_sheet(&mut local, operation);
             *brep = placed(shape, &local, &desc.frame)?;
             return Ok(ExecuteSideEffects::empty());
         }
@@ -163,7 +163,7 @@ pub(super) fn execute(
         | PrimitiveShape::WireHelix { .. }
         | PrimitiveShape::WireSpline { .. }) => {
             let mut local = wire(shape, w, &positive, *tolerance)?;
-            replay_primitive_wire::name_wire(&mut local, tracking);
+            replay_primitive_wire::name_wire(&mut local, operation);
             *brep = placed(shape, &local, &desc.frame)?;
             return Ok(ExecuteSideEffects::empty());
         }
@@ -302,7 +302,7 @@ pub(super) fn execute(
             revolved(shape, &profile, sweep, *tolerance)?
         }
     };
-    super::replay_primitive_names::name_by_role(&mut local, tracking, sweep.is_some());
+    super::replay_primitive_names::name_by_role(&mut local, operation, sweep.is_some());
     *brep = placed(shape, &local, &desc.frame)?;
     Ok(ExecuteSideEffects::empty())
 }

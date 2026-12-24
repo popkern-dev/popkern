@@ -30,7 +30,7 @@ fn cube_union_sphere() -> BRep {
         .expect("sphere")
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .expect("translate");
-    popkern_bool::union(cube, sphere, None).expect("union (kernel-exact per OCC)")
+    popkern_bool::union(cube, sphere).expect("union (kernel-exact per OCC)")
 }
 
 #[test]

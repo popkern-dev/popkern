@@ -5,7 +5,6 @@
 
 use popkern_math::hash::FastHashSet as HashSet;
 
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, NameId, OperationId, RoleCategory};
 use popkern_core::naming_criteria::{GeometricCriteria, capture_face, capture_vertex};
 use popkern_core::naming_resolve::{
@@ -23,7 +22,6 @@ fn full_naming_lifecycle() {
     let mut cube = BRep::unit_cube().expect("cube");
 
     let op = OperationId(1);
-    let mut ctx = TrackingContext::new(op);
 
     // Name all 6 faces.
     let face_handles: Vec<_> = cube.faces.keys().collect();
@@ -39,14 +37,9 @@ fn full_naming_lifecycle() {
             ancestors: vec![],
         };
         let criteria = capture_face(&cube, fh).map(GeometricCriteria::Face);
-        let name_id = cube.name_pool.intern(name.clone(), criteria);
+        let name_id = cube.name_pool.intern(name, criteria);
         cube.faces[fh].name = Some(name_id);
-        ctx.record_generated(name);
     }
-
-    let history = ctx.finish();
-    assert_eq!(history.generated.len(), 6);
-    assert_eq!(history.operation, op);
 
     // Resolve each face.
     for &fh in &face_handles {

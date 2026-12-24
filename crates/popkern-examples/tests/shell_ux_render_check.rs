@@ -39,7 +39,6 @@ fn render_pk328_sense_fixed_hollows() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("rod hollow serves");
     assert!(hollow.brep.validate_all().is_empty());
@@ -53,7 +52,6 @@ fn render_pk328_sense_fixed_hollows() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("bracket hollow serves");
     assert!(hollow.brep.validate_all().is_empty());
@@ -91,7 +89,6 @@ fn render_pk328_sense_fixed_hollows() {
         &[side],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("bracket open cup serves");
     render(

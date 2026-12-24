@@ -1,10 +1,10 @@
 //! Replay of the two-operand boolean and the partition's features
 //! (design: operations on the cell complex, 5.4): a split keeping the
 //! pieces a rule selects, an N-ary boolean, an imprint. Each consumes
-//! its tools and names its result after the target and the tools.
+//! its tools.
 
 use popkern_bool::{BoolError, BoolOptions};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -19,7 +19,7 @@ use crate::working_bodies::WorkingBodies;
 pub(crate) fn execute_boolean(
     brep: &mut BRep,
     feature: &Feature,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     _tolerance: &Tolerance,
     body_breps: &WorkingBodies,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -42,13 +42,18 @@ pub(crate) fn execute_boolean(
     };
     // The boolean's decisions go to the replay step's scope around this
     // feature (docs/architecture/decision-records.md §8).
-    let bodies = popkern_bool::boolean_bodies(
-        crate::replay::replay_fns::to_bool_operation(*operation),
-        brep.clone(),
-        tool_brep,
-        Some(tracking),
-        &options,
-    )
+    let operation_of_set = crate::replay::replay_fns::to_bool_operation(*operation);
+    let target = brep.clone();
+    let bodies = match minting.by_matching() {
+        Some(minting) => popkern_bool::boolean_bodies_by_matching(
+            operation_of_set,
+            target,
+            tool_brep,
+            &options,
+            minting,
+        ),
+        None => popkern_bool::boolean_bodies(operation_of_set, target, tool_brep, &options),
+    }
     .map_err(|e| {
         let op = format!("{operation:?}").to_lowercase();
         failed_with("boolean", FeatureFailure::boolean(&op, &e).into())
@@ -58,6 +63,7 @@ pub(crate) fn execute_boolean(
         evidence: FeatureEvidence::empty(),
         written_bodies: Vec::new(),
         served_bodies: bodies,
+        imprinted: Vec::new(),
     })
 }
 
@@ -65,7 +71,7 @@ pub(crate) fn execute_boolean(
 pub(crate) fn execute(
     brep: &mut BRep,
     feature: &Feature,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     body_breps: &WorkingBodies,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -113,19 +119,8 @@ pub(crate) fn execute(
         Ok::<_, ReplayError>((result, touching_pieces, classes))
     })();
     let (mut result, touching_pieces, classes) = outcome?;
-    popkern_bool::name_from_operands(&mut result, brep, &refs, tolerance, tracking);
-    let mut evidence = FeatureEvidence::empty();
-    if matches!(feature, Feature::Imprint { .. }) {
-        // Naming keeps face handles: each class is keyed by the name
-        // its face now carries.
-        let classes = classes
-            .into_iter()
-            .filter_map(|(face, class)| {
-                let id = result.faces.get(face)?.name?;
-                Some((result.name_pool.get(id)?.clone(), class))
-            })
-            .collect();
-        evidence.imprint = Some(crate::replay_report::ImprintRecord { classes });
+    if let Some(minting) = minting.by_matching() {
+        popkern_bool::name_by_matching(&mut result, brep, &refs, tolerance, minting);
     }
     // Named as one, then served as its pieces: a split serves a body
     // per kept piece, an N-ary boolean a body per touching piece
@@ -150,9 +145,10 @@ pub(crate) fn execute(
     };
     Ok(ExecuteSideEffects {
         consumed_bodies: tools,
-        evidence,
+        evidence: FeatureEvidence::empty(),
         written_bodies: Vec::new(),
         served_bodies,
+        imprinted: classes,
     })
 }
 

@@ -221,9 +221,8 @@ fn row_876_all_edge_pyramids_serve_every_corner_with_kp20_forced_off() {
             continuity: ContinuityLevel::G2,
             ..Default::default()
         };
-        let result =
-            with_kp20_cap_forced_to_decline(|| fillet_edges(&body, &specs, &options, None))
-                .expect("fillet");
+        let result = with_kp20_cap_forced_to_decline(|| fillet_edges(&body, &specs, &options))
+            .expect("fillet");
         let records = fit_records(&result);
         assert_eq!(records.len(), n + 1, "{name}: one record per corner");
         for record in records {

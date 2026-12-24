@@ -22,7 +22,7 @@ use std::fmt;
 ///
 /// Wraps [`VertexHandle`], [`EdgeHandle`], or [`FaceHandle`] so that
 /// diagnostics can reference any entity uniformly.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum EntityHandle {
     /// A vertex entity.
     Vertex(VertexHandle),

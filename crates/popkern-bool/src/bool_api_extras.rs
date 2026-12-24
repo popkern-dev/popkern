@@ -81,7 +81,7 @@ pub fn boolean_strict(
         let tol = popkern_core::tolerance::Tolerance::default();
         use crate::error::Severity;
 
-        let result = boolean_ref(op, a, b, None)?;
+        let result = boolean_ref(op, a, b)?;
         let report = validate::post_check::post_check(&result, &tol, check_self_intersection);
 
         let errors: Vec<String> = report
@@ -107,7 +107,7 @@ pub fn boolean_with_provenance(
     b: &BRep,
 ) -> Result<(BRep, EntityHistory), BoolError> {
     popkern_core::kept_report!({
-        let result = boolean_ref(op, a, b, None)?;
+        let result = boolean_ref(op, a, b)?;
         let history = result.history_of(&[a, b]);
         Ok((result, history))
     })

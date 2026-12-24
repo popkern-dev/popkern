@@ -61,7 +61,7 @@ fn slab() -> BRep {
 
 fn serve_on_charts(a: BRep, b: BRep, name: &str) -> BRep {
     let decisions = popkern_core::decision::Recording::start();
-    let out = boolean(BoolOperation::Union, a, b, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let out = boolean(BoolOperation::Union, a, b).unwrap_or_else(|e| panic!("{name}: {e}"));
     out.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
     let merges = popkern_bool::decision::BoolDecision::selection_climbs(&decisions.log());
     assert!(

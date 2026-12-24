@@ -59,7 +59,7 @@ fn fillet_mixed_corner(
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
     let mut corner_faces: Vec<_> = result.corner_patches.iter().map(|p| p.face).collect();
     if corner_faces.is_empty() {
         corner_faces = result

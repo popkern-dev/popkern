@@ -33,13 +33,7 @@ fn a_rod_lying_along_a_top_touches_along_a_contact_curve() {
         let decline = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
         };
-        match boolean_with_options(
-            BoolOperation::Union,
-            block.clone(),
-            rod.clone(),
-            None,
-            &decline,
-        ) {
+        match boolean_with_options(BoolOperation::Union, block.clone(), rod.clone(), &decline) {
             Err(BoolError::NonManifoldResult { contacts }) => {
                 assert!(
                     contacts
@@ -54,7 +48,7 @@ fn a_rod_lying_along_a_top_touches_along_a_contact_curve() {
         let general = BoolOptions {
             non_manifold: NonManifoldPolicy::General,
         };
-        let body = boolean_with_options(BoolOperation::Union, block, rod, None, &general)
+        let body = boolean_with_options(BoolOperation::Union, block, rod, &general)
             .unwrap_or_else(|e| panic!("gap {gap}: {e}"));
         assert!(
             body.validate_all().is_empty(),
@@ -97,7 +91,7 @@ fn a_turned_rod_on_a_top_is_traced_into_a_contact_line() {
             "{p:?}"
         );
     }
-    match crate::boolean(BoolOperation::Union, block, rod, None) {
+    match crate::boolean(BoolOperation::Union, block, rod) {
         Err(BoolError::NonManifoldResult { contacts }) => {
             assert!(
                 contacts.iter().any(|k| (k.location.z - 2.0).abs() < 1e-6),
@@ -135,14 +129,8 @@ fn balls_two_hundred_across_two_tolerances_deep_meet_in_a_lens() {
             ))
         })
         .expect("b");
-    let common = boolean_with_options(
-        BoolOperation::Intersection,
-        a,
-        b,
-        None,
-        &BoolOptions::default(),
-    )
-    .expect("common");
+    let common = boolean_with_options(BoolOperation::Intersection, a, b, &BoolOptions::default())
+        .expect("common");
     assert_eq!(common.faces.len(), 2, "the lens: {}", common.faces.len());
     common.validate().expect("valid");
 }

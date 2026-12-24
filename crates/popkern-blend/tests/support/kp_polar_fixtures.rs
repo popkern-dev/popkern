@@ -57,5 +57,5 @@ pub fn fillet_n_gonal_pyramid_result_with_continuity(
         use_kp_polar_gregory: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&pyr, &specs, &opts, None).unwrap()
+    fillet_edges(&pyr, &specs, &opts).unwrap()
 }

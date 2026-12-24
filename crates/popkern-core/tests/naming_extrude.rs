@@ -1,6 +1,6 @@
 //! Integration tests for extrude naming — verifies that the extrude Euler
 //! operator correctly assigns stable names to lateral faces, caps, edges,
-//! and vertices when a `TrackingContext` is provided.
+//! and vertices when an operation names them.
 
 // Index loops follow the coefficient-grid index algebra (PK-795).
 #![allow(clippy::needless_range_loop)]
@@ -8,7 +8,6 @@
 use popkern_math::hash::FastHashSet as HashSet;
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::{EntityName, EntityRole, OperationId, RoleCategory};
 use popkern_core::topology::{BRep, FaceHandle};
 
@@ -78,13 +77,11 @@ fn extrude_named_face_produces_named_entities() {
     let face_name_id = brep.name_pool.intern(face_name.clone(), None);
     brep.faces[face].name = Some(face_name_id);
 
-    // Extrude with tracking.
+    // Extrude, named.
     let extrude_op = OperationId(2);
-    let mut ctx = TrackingContext::new(extrude_op);
     let result = brep
-        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx))
+        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(extrude_op))
         .unwrap();
-    let history = ctx.finish();
 
     // 4 lateral faces with Lateral role.
     assert_eq!(result.side_faces.len(), 4);
@@ -129,18 +126,14 @@ fn extrude_named_face_produces_named_entities() {
     for &eh in &result.new_edges {
         assert!(brep.edges[eh].name.is_some(), "edge named");
     }
-
-    // History has generated and modified entries.
-    assert!(!history.generated.is_empty());
-    assert!(!history.modified.is_empty());
 }
 
 // ---------------------------------------------------------------------------
-// Test: Extrude without tracking produces no names
+// Test: An unnamed extrude mints no names
 // ---------------------------------------------------------------------------
 
 #[test]
-fn extrude_without_tracking_produces_no_names() {
+fn an_unnamed_extrude_mints_no_names() {
     let (mut brep, face) = build_square();
 
     let _result = brep
@@ -168,11 +161,9 @@ fn extrude_triangle_naming_correct_counts() {
     let (mut brep, face) = build_triangle();
 
     let extrude_op = OperationId(10);
-    let mut ctx = TrackingContext::new(extrude_op);
     let result = brep
-        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx))
+        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(extrude_op))
         .unwrap();
-    let history = ctx.finish();
 
     // 3 lateral faces.
     assert_eq!(result.side_faces.len(), 3);
@@ -199,8 +190,13 @@ fn extrude_triangle_naming_correct_counts() {
     assert_eq!(bottom.role.category, RoleCategory::Modified);
     assert!(bottom.ancestors.is_empty());
 
-    // History: 3 laterals + 1 cap + 3 vertices + 6 edges + 1 bottom = 14.
-    assert_eq!(history.generated.len(), 14);
+    // 3 laterals + 1 cap + 3 vertices + 6 edges + 1 bottom, beside the
+    // unnamed profile.
+    let ids = (brep.faces.values().map(|f| f.name))
+        .chain(brep.edges.values().map(|e| e.name))
+        .chain(brep.vertices.values().map(|v| v.name));
+    let named = ids.flatten().filter_map(|id| brep.name_pool.get(id));
+    assert_eq!(named.filter(|n| n.operation == extrude_op).count(), 14);
 }
 
 // ---------------------------------------------------------------------------
@@ -212,11 +208,9 @@ fn extrude_edge_roles_are_correct() {
     let (mut brep, face) = build_square();
 
     let op = OperationId(20);
-    let mut ctx = TrackingContext::new(op);
     let result = brep
-        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(&mut ctx))
+        .extrude(face, Vec3::new(0.0, 0.0, 1.0), 1.0, Some(op))
         .unwrap();
-    let _history = ctx.finish();
 
     // First 4 edges are vertical (Lateral role).
     for i in 0..4 {

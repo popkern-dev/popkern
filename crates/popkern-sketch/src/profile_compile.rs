@@ -25,7 +25,7 @@
 
 use popkern_constraint::Sketch;
 use popkern_core::geometry::{NurbsCurve, Point3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_math::PortableMath;
 
 use crate::error::SketchError;
@@ -314,7 +314,7 @@ impl AnalyticProfile<f64> {
     /// Compile the profile to a planar sheet body on `plane` — the same
     /// lamina the constraint dialect produces (front face
     /// `Generated/0`, exact `Line` / `Arc` edge curves, exact rational
-    /// pcurves). With `tracking`, element and entity names are minted
+    /// pcurves). With `named_by`, element and entity names are minted
     /// under the context's operation exactly as for a constraint
     /// sketch.
     ///
@@ -325,17 +325,17 @@ impl AnalyticProfile<f64> {
     pub fn to_brep(
         &self,
         plane: SketchPlane,
-        tracking: Option<&mut TrackingContext>,
+        named_by: Option<OperationId>,
     ) -> Result<SketchBrepResult, SketchError> {
         let mut on_plane = SketchOnPlane {
             sketch: self.to_sketch_elements()?,
             plane,
             element_names: Default::default(),
         };
-        match tracking {
-            Some(ctx) => {
-                on_plane.assign_element_names(ctx.operation);
-                on_plane.to_brep(Some(ctx))
+        match named_by {
+            Some(operation) => {
+                on_plane.assign_element_names(operation);
+                on_plane.to_brep(Some(operation))
             }
             None => on_plane.to_brep(None),
         }

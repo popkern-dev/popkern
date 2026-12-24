@@ -66,7 +66,7 @@ pub fn extend_convex_faces(body: &BRep, deleted: &[FaceHandle]) -> Option<BRep> 
                 Some(h) => {
                     let (first, second) = (h.step(), solid.step());
                     let mut both =
-                        popkern_bool::boolean(BoolOperation::Intersection, h, solid, None).ok()?;
+                        popkern_bool::boolean(BoolOperation::Intersection, h, solid).ok()?;
                     both.follow_history(&first);
                     both.follow_history(&second);
                     both

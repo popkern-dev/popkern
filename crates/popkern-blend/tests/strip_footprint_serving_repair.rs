@@ -61,7 +61,7 @@ fn pyramid_default_result(radii: [f64; 4]) -> BlendResult {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&pyramid, &specs, &FilletOptions::default(), None).expect("pyramid fillet")
+    fillet_edges(&pyramid, &specs, &FilletOptions::default()).expect("pyramid fillet")
 }
 
 fn cube_default_result(radii: [f64; 3]) -> BlendResult {
@@ -98,7 +98,7 @@ fn cube_result_with(radii: [f64; 3], options: &FilletOptions) -> BlendResult {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    fillet_edges(&brep, &specs, options, None).expect("cube fillet")
+    fillet_edges(&brep, &specs, options).expect("cube fillet")
 }
 
 /// Whether the serve took PK-597's crease re-run (a direct-apex cap

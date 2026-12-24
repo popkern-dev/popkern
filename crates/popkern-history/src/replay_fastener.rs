@@ -3,7 +3,7 @@
 //! plus the `TappedHole` / `ClearanceHole` cuts, executed through
 //! [`popkern_fastener`].
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use popkern_fastener::builders;
@@ -67,7 +67,7 @@ fn optional_param(
 pub(super) fn execute_any(
     feature: &crate::feature::Feature,
     brep: &mut BRep,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     param_table: &ParameterTable,
 ) -> Result<ExecuteSideEffects, ReplayError> {
@@ -108,7 +108,7 @@ pub(super) fn execute_any(
             clearance,
             entry_chamfer,
         } => execute_tapped_hole(
-            (brep, tracking),
+            (brep, minting),
             axis,
             thread,
             *depth,
@@ -126,7 +126,7 @@ pub(super) fn execute_any(
             counterbore,
             entry_chamfer,
         } => execute_clearance_hole(
-            (brep, tracking),
+            (brep, minting),
             axis,
             thread,
             fit,
@@ -252,7 +252,7 @@ fn execute_fastener(
 /// The `Feature::TappedHole` arm: cut a threaded hole into the body.
 #[allow(clippy::too_many_arguments)]
 fn execute_tapped_hole(
-    (brep, tracking): (&mut BRep, &mut TrackingContext),
+    (brep, minting): (&mut BRep, Minting),
     axis: &AxisDesc,
     thread: &ThreadDesc,
     depth: Option<ParameterId>,
@@ -271,11 +271,15 @@ fn execute_tapped_hole(
         clearance: resolve_param(param_table, clearance)?,
         entry_chamfer,
     };
-    let result = popkern_fastener::holes::tapped_hole_tracked(
-        brep, &spec, origin, direction, depth, &options, tracking,
-    )
+    *brep = match minting.by_matching() {
+        Some(minting) => popkern_fastener::holes::tapped_hole_by_matching(
+            brep, &spec, origin, direction, depth, &options, minting,
+        ),
+        None => {
+            popkern_fastener::holes::tapped_hole(brep, &spec, origin, direction, depth, &options)
+        }
+    }
     .map_err(|e| fastener_failed("tapped_hole", &e))?;
-    *brep = result;
     Ok(ExecuteSideEffects::empty())
 }
 
@@ -283,7 +287,7 @@ fn execute_tapped_hole(
 /// body.
 #[allow(clippy::too_many_arguments)]
 fn execute_clearance_hole(
-    (brep, tracking): (&mut BRep, &mut TrackingContext),
+    (brep, minting): (&mut BRep, Minting),
     axis: &AxisDesc,
     thread: &ThreadDesc,
     fit: &ClearanceFitDesc,
@@ -314,11 +318,15 @@ fn execute_clearance_hole(
         counterbore: optional_param(param_table, counterbore)?,
         entry_chamfer,
     };
-    let result = popkern_fastener::holes::clearance_hole_tracked(
-        brep, &spec, origin, direction, depth, &options, tracking,
-    )
+    *brep = match minting.by_matching() {
+        Some(minting) => popkern_fastener::holes::clearance_hole_by_matching(
+            brep, &spec, origin, direction, depth, &options, minting,
+        ),
+        None => {
+            popkern_fastener::holes::clearance_hole(brep, &spec, origin, direction, depth, &options)
+        }
+    }
     .map_err(|e| fastener_failed("clearance_hole", &e))?;
-    *brep = result;
     Ok(ExecuteSideEffects::empty())
 }
 

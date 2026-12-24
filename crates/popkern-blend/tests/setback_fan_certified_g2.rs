@@ -60,7 +60,7 @@ fn serve_n(n: usize, h: f64) -> (ContinuityLevel, CornerMethod, ContinuityLevel)
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options).expect("fillet");
     assert!(result.brep.validate().is_ok(), "h{h}");
     let fairness = result
         .repair_report

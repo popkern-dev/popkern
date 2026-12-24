@@ -129,7 +129,6 @@ fn plane_only_cube_shell_within_budget() {
             &[top],
             &[],
             &ShellOptions::default(),
-            None,
         )
         .expect("cube shell serves");
         assert!(r.brep.faces.len() > 6, "shell must add walls and skin");

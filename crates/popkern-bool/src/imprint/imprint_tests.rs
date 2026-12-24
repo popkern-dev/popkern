@@ -202,7 +202,7 @@ fn boolean_result_watertightness() {
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
 
-    if let Ok(result) = crate::union(a, b, None) {
+    if let Ok(result) = crate::union(a, b) {
         let report = validate_watertightness(&result, 1e-3, 5);
         // Report gaps if any — this is informational, not a hard assert,
         // since the current graph-merge doesn't enforce shared geometry yet.

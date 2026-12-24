@@ -2,7 +2,7 @@
 //! sweep arms of [`super::execute_feature`] (split per file-size rule).
 
 use crate::working_bodies::WorkingBodies;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -30,7 +30,7 @@ pub(super) fn execute_sweep(
     face: &EntityName,
     path_edge: &EntityName,
     twist: ParameterId,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     tolerance: &Tolerance,
     body_breps: &WorkingBodies,
     param_table: &ParameterTable,
@@ -75,7 +75,7 @@ pub(super) fn execute_sweep(
             }
         })?;
         *brep =
-            replay_sweep_chain::sweep_chain(&profile, &pieces, path.corner, tracking, *tolerance)?;
+            replay_sweep_chain::sweep_chain(&profile, &pieces, path.corner, operation, *tolerance)?;
         return Ok(ExecuteSideEffects::empty());
     }
     // The path edge usually lives on another body (the profile
@@ -110,7 +110,7 @@ pub(super) fn execute_sweep(
         ..popkern_sweep::SweepOptions::default()
     };
     let result =
-        popkern_sweep::sweep(&profile, &path_curve, &options, Some(tracking)).map_err(|e| {
+        popkern_sweep::sweep(&profile, &path_curve, &options, Some(operation)).map_err(|e| {
             ReplayError::FeatureFailed {
                 label: "sweep".into(),
                 error: crate::failure::FeatureFailure::sweep("sweep", &e).into(),
@@ -127,7 +127,7 @@ pub(super) fn execute_loft(
     brep: &mut BRep,
     sections: &[EntityName],
     closed: bool,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     _tolerance: &Tolerance,
     body_breps: &WorkingBodies,
     exact_profiles: &crate::replay_exact_extrude::ExactProfileSet,
@@ -189,7 +189,7 @@ pub(super) fn execute_loft(
         closed,
         ..popkern_sweep::LoftOptions::default()
     };
-    let result = popkern_sweep::loft(&loft_sections, &options, Some(tracking)).map_err(|e| {
+    let result = popkern_sweep::loft(&loft_sections, &options, Some(operation)).map_err(|e| {
         ReplayError::FeatureFailed {
             label: "loft".into(),
             error: crate::failure::FeatureFailure::sweep("loft", &e).into(),
@@ -202,6 +202,7 @@ pub(super) fn execute_loft(
         evidence,
         written_bodies: Vec::new(),
         served_bodies: Vec::new(),
+        imprinted: Vec::new(),
     })
 }
 
@@ -213,7 +214,7 @@ pub(super) fn execute_pipe(
     brep: &mut BRep,
     path_edge: &EntityName,
     radius: ParameterId,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     tolerance: &Tolerance,
     body_breps: &WorkingBodies,
     param_table: &ParameterTable,
@@ -232,7 +233,7 @@ pub(super) fn execute_pipe(
     };
     let edge = resolve_edge(path_edge, owner)?;
     if let Some(curve) = owner.edges[edge].curve.as_ref()
-        && let Some(result) = replay_pipe_arc::pipe_along_arc(curve, r, tracking, tolerance)?
+        && let Some(result) = replay_pipe_arc::pipe_along_arc(curve, r, operation, tolerance)?
     {
         *brep = result;
         return Ok(ExecuteSideEffects::empty());
@@ -242,7 +243,7 @@ pub(super) fn execute_pipe(
         &path_curve,
         &popkern_sweep::PipeRadius::Constant(r),
         &popkern_sweep::SweepOptions::default(),
-        Some(tracking),
+        Some(operation),
     )
     .map_err(|e| ReplayError::FeatureFailed {
         label: "pipe".into(),
@@ -278,7 +279,7 @@ pub(super) struct HelicalSweepInputs<'a> {
 pub(super) fn execute_helical_sweep(
     brep: &mut BRep,
     inputs: HelicalSweepInputs<'_>,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     _tolerance: &Tolerance,
     param_table: &ParameterTable,
     exact_profile: Option<&crate::replay_exact_extrude::ExactProfileWire>,
@@ -309,7 +310,7 @@ pub(super) fn execute_helical_sweep(
         &profile,
         &spec,
         &popkern_sweep::SweepOptions::default(),
-        Some(tracking),
+        Some(operation),
     )
     .map_err(|e| ReplayError::FeatureFailed {
         label: "helical_sweep".into(),

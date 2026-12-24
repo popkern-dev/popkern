@@ -53,7 +53,7 @@ fn pyramid4_apex_fillet() -> BRep {
         use_kp_binonic_gregory: true,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, None).unwrap().brep
+    fillet_edges(&brep, &specs, &opts).unwrap().brep
 }
 
 /// The audit itself must be clean at the fillet serving boundary.

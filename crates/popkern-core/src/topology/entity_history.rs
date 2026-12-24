@@ -135,7 +135,7 @@ impl HistoryStep {
             EntityHandle::Edge(h) => self.edges.get(h),
             EntityHandle::Face(h) => self.faces.get(h),
         };
-        said.map(|said| Origin::clone(said)).unwrap_or_else(|| {
+        said.map(Said::origin).unwrap_or_else(|| {
             Origin::Piece(vec![Source {
                 body: self.lineage.before,
                 entity,
@@ -196,6 +196,15 @@ impl BRep {
         self.faces.forget_origins();
     }
 
+    /// This body as one of several made at once from the same bodies: its
+    /// entities come from where they did, and a later body refers to them
+    /// as this body's, not another's.
+    #[must_use]
+    pub fn set_apart(mut self) -> Self {
+        self.lineage.identity = BodyIdentity::fresh();
+        self
+    }
+
     /// This body unchanged, as the result of an operation on it.
     #[must_use]
     pub fn as_result(mut self) -> Self {
@@ -211,7 +220,7 @@ impl BRep {
             EntityHandle::Edge(h) => self.edges.origin(h),
             EntityHandle::Face(h) => self.faces.origin(h),
         };
-        said.cloned().unwrap_or_else(|| {
+        said.unwrap_or_else(|| {
             Origin::Piece(vec![Source {
                 body: self.lineage.before,
                 entity,
@@ -280,8 +289,12 @@ impl BRep {
         operand: &BRep,
         original: impl Into<EntityHandle>,
     ) {
-        let source = operand.source(original);
-        self.set_origin(entity, Origin::Piece(vec![source]));
+        let said = Said::PieceOf(operand.source(original));
+        match entity.into() {
+            EntityHandle::Vertex(h) => self.vertices.set_origin(h, said),
+            EntityHandle::Edge(h) => self.edges.set_origin(h, said),
+            EntityHandle::Face(h) => self.faces.set_origin(h, said),
+        }
     }
 
     /// `entity` of this body, as a later body refers to it.
@@ -469,7 +482,7 @@ impl BRep {
     }
 
     /// Every vertex, edge and face.
-    pub(super) fn entities(&self) -> impl Iterator<Item = EntityHandle> + '_ {
+    pub(crate) fn entities(&self) -> impl Iterator<Item = EntityHandle> + '_ {
         let vertices = self.vertices.keys().map(EntityHandle::Vertex);
         let edges = self.edges.keys().map(EntityHandle::Edge);
         let faces = self.faces.keys().map(EntityHandle::Face);

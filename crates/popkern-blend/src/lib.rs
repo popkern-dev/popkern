@@ -160,7 +160,6 @@ pub use identify::{
 pub use modify::modify_fillet_radius;
 pub use modify_chamfer_inplace::modify_chamfer_distance;
 pub use modify_via_record::modify_fillet_radius_via_record;
-use popkern_core::history::TrackingContext;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle};
 pub use precheck::{
@@ -182,11 +181,10 @@ pub fn fillet_edges(
     brep: &BRep,
     specs: &[FilletSpec],
     options: &FilletOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<BlendResult, BlendError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
-        fillet_edges_internal(brep, specs, options, tolerance, tracking, None, None)
+        fillet_edges_internal(brep, specs, options, tolerance, None, None, None)
     })
 }
 mod fillet_pipeline;
@@ -212,10 +210,9 @@ mod lib_convenience;
 pub use face_blend::{FaceBlendAttach, FaceBlendResult, FaceBlendSpec, face_blend};
 use geometry_compute::compute_chamfer_geometry;
 pub use lib_convenience::{
-    chamfer_edge, fillet_edge, fillet_edges_cancellable, fillet_edges_with_progress,
-    fillet_edges_with_quality,
+    chamfer_edge, fillet_edge, fillet_edges_by_matching, fillet_edges_cancellable,
+    fillet_edges_with_progress, fillet_edges_with_quality,
 };
-use naming::assign_fillet_names;
 #[cfg(test)]
 #[path = "conic_profile_tests.rs"]
 mod conic_profile_tests;

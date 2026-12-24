@@ -72,7 +72,7 @@ fn fillet_and_mesh(use_rational_gregory: bool) -> MeshRun {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None)
+    let result = fillet_edges(&cube, &specs, &opts)
         .expect("fillet_edges should succeed on mixed-radius cube corner");
 
     let mesh_opts = TessellationOptions::default();
@@ -186,7 +186,7 @@ fn gregory_tessellation_chord_height_within_tolerance() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
 
     let chord_height = 0.01_f64;
     let mesh_opts = TessellationOptions {
@@ -277,7 +277,7 @@ fn r8_c8_mesh_covers_every_gregory_subpatch() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
 
     let mesh_opts = TessellationOptions::default();
     let mesh = tessellate(&result.brep, &mesh_opts).unwrap();

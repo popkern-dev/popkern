@@ -43,7 +43,7 @@ fn setback_commit_produces_valid_g2_vertex_blend() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("blended BRep must validate");
     assert_eq!(
@@ -152,7 +152,7 @@ fn setback_commit_is_independent_of_spec_order() {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("pipeline");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("pipeline");
     let brep = &result.brep;
     brep.validate().expect("blended BRep must validate");
     assert_eq!(

@@ -27,7 +27,7 @@ fn holed_cube() -> BRep {
         .expect("cylinder")
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .expect("translate");
-    popkern_bool::boolean(BoolOperation::Subtraction, cube, cyl, None).expect("subtraction")
+    popkern_bool::boolean(BoolOperation::Subtraction, cube, cyl).expect("subtraction")
 }
 
 /// The boolean output must ship rim pcurves that measure clean — both

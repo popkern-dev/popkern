@@ -6,7 +6,7 @@
 
 use crate::working_bodies::WorkingBodies;
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::naming_resolve::{Resolution, ResolvedEntity, resolve_name};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -222,7 +222,7 @@ pub(crate) fn execute_auto_merge(
     tool_body: BodyId,
     host_body: BodyId,
     body_breps: &mut WorkingBodies,
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
 ) -> Result<(), ReplayError> {
     let tool_brep = body_breps
@@ -264,12 +264,13 @@ pub(crate) fn execute_auto_merge(
         _ => None,
     };
 
-    let result = popkern_bool::boolean(bool_op, host_brep, tool_brep, Some(ctx)).map_err(|e| {
-        ReplayError::FeatureFailed {
-            label: "auto_merge".into(),
-            error: e.to_string().into(),
-        }
-    })?;
+    let result =
+        crate::named_merge::merge(bool_op, host_brep, tool_brep, minting).map_err(|e| {
+            ReplayError::FeatureFailed {
+                label: "auto_merge".into(),
+                error: e.to_string().into(),
+            }
+        })?;
 
     if let Some(witness) = &cut_witness
         && witness.removed_nothing(&result, tolerance)

@@ -67,10 +67,53 @@ use crate::naming_store::ChunkedVec;
 ///   offset, fasteners, hinges) has its result named as a boolean's is,
 ///   by what each entity is a piece of on the feature's input; scheme 7
 ///   served those bodies with no names.
-pub const NAMING_SCHEME_VERSION: u32 = 8;
+/// - **9** (PK-1426): a result is named from its history
+///   ([`crate::naming_from_history`]), by one function whatever the
+///   operation: what is still whole keeps its name, a piece is `Modified`,
+///   what is made from an entity is `Generated` with it as ancestor.
+///   Schemes to 8 matched the result's shape against the operands', each
+///   operation its own way, and a blend or a shell renamed every entity.
+pub const NAMING_SCHEME_VERSION: u32 = 9;
+
+/// The first scheme that names results from their history.
+const NAMES_FROM_HISTORY: u32 = 9;
 
 /// The oldest naming scheme this kernel still replays.
 pub const OLDEST_NAMING_SCHEME: u32 = 1;
+
+/// Which operation a result is being named under, and by which scheme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Minting {
+    /// The operation new names carry.
+    pub operation: OperationId,
+    /// The naming scheme: [`NAMING_SCHEME_VERSION`], or the one a stored
+    /// document was made under.
+    pub scheme: u32,
+}
+
+impl Minting {
+    /// Naming under `operation` by the newest scheme.
+    pub fn new(operation: OperationId) -> Self {
+        Self {
+            operation,
+            scheme: NAMING_SCHEME_VERSION,
+        }
+    }
+
+    /// The same by naming scheme `scheme`.
+    #[must_use]
+    pub fn by_scheme(self, scheme: u32) -> Self {
+        Self { scheme, ..self }
+    }
+
+    /// Itself where the scheme is one that matches a result's shape
+    /// against the operands' (each operation's own rules, kept for the
+    /// documents stored under them), `None` where names come from the
+    /// history.
+    pub fn by_matching(self) -> Option<Self> {
+        (self.scheme < NAMES_FROM_HISTORY).then_some(self)
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Primitive handles

@@ -47,7 +47,7 @@ fn apex_fillet(vertex_mode: VertexMode) -> (BRep, VertexHandle, Result<(), Blend
         ..Default::default()
     };
     let result = popkern_blend::dispatch_overrides::with_setback_forced_to_decline(|| {
-        fillet_edges(&pyramid, &specs, &options, None).map(|_| ())
+        fillet_edges(&pyramid, &specs, &options).map(|_| ())
     });
     (pyramid, apex, result)
 }
@@ -162,7 +162,7 @@ fn requested_mitre_serves_the_g2_apex() {
         vertex_mode: VertexMode::Mitred,
         ..Default::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("the G2 apex mitres");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("the G2 apex mitres");
     assert_eq!(result.repair_report.mitre_corner.corners_built, 1);
     let errors = result.brep.validate_all();
     assert!(errors.is_empty(), "validate_all: {errors:?}");

@@ -25,6 +25,30 @@ fn unnamed(script: &str) -> ([usize; 3], usize) {
     (out, faces)
 }
 
+/// Names two faces, two edges or two vertices of one body share, over the
+/// bodies `script` serves.
+fn shared(script: &str) -> usize {
+    let mut host = ScriptHost::new();
+    let run = host
+        .run(script, "operation_names.rhai")
+        .unwrap_or_else(|e| panic!("{e}\n{script}"));
+    let parts = run.model.expect("model").to_parts_all().expect("parts");
+    let mut out = 0;
+    for part in &parts {
+        let b = part.brep();
+        let kinds: [Vec<_>; 3] = [
+            b.faces.values().filter_map(|f| f.name).collect(),
+            b.edges.values().filter_map(|e| e.name).collect(),
+            b.vertices.values().filter_map(|v| v.name).collect(),
+        ];
+        for ids in kinds {
+            let distinct: std::collections::BTreeSet<_> = ids.iter().map(|id| id.0).collect();
+            out += ids.len() - distinct.len();
+        }
+    }
+    out
+}
+
 const BLOCK: &str = "let b = m.box(20.0, 20.0, 10.0);\n";
 
 /// Each operation by name, with a script that ends in it.
@@ -96,6 +120,18 @@ fn every_operation_names_every_face_and_edge() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+#[test]
+fn every_operation_names_every_entity_apart() {
+    let mut bad = Vec::new();
+    for (what, body) in operations() {
+        let shared = shared(&format!("let m = model();\n{body}\nm"));
+        if shared > 0 {
+            bad.push(format!("{what}: {shared} names shared"));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
 /// How many entities each feature of `script` left without saying where
 /// they came from, by operation.
 fn unsaid(script: &str) -> Vec<String> {
@@ -153,9 +189,9 @@ fn a_scheme_seven_document_replays_as_it_did() {
     let run = host.run(&script, "scheme.rhai").expect("runs");
     let saved = run.model.expect("model").tree().save().expect("saves");
     let text = String::from_utf8(saved).expect("utf8");
-    for (scheme, named) in [(8, 6), (7, 0)] {
+    for (scheme, named) in [(9, 6), (8, 6), (7, 0)] {
         let text = text.replace(
-            "\"naming_scheme\":8",
+            "\"naming_scheme\":9",
             &format!("\"naming_scheme\":{scheme}"),
         );
         let mut tree = popkern_history::FeatureTree::load(text.as_bytes()).expect("loads");

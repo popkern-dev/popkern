@@ -376,7 +376,7 @@ fn boolean_with_sheets_sheet_minus_solid_declines_a_surfaceless_face() {
 fn boolean_on_sheet_body_returns_open_shell_error() {
     let sheet = build_planar_sheet(-0.5, 1.5, -0.5, 1.5, 0.5);
     let cube = BRep::unit_cube().unwrap();
-    let result = crate::union(sheet, cube, None);
+    let result = crate::union(sheet, cube);
     assert!(
         matches!(
             result,

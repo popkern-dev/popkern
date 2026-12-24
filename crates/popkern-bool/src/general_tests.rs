@@ -15,7 +15,6 @@ fn under(policy: NonManifoldPolicy, op: BoolOperation, a: BRep, b: BRep) -> BRep
         op,
         a,
         b,
-        None,
         &BoolOptions {
             non_manifold: policy,
         },
@@ -59,7 +58,6 @@ fn boxes_meeting_along_an_edge_union_into_one_general_body() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        None,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::SplitToManifold,
         },
@@ -92,7 +90,6 @@ fn a_split_into_touching_bodies_is_no_single_body() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        None,
         &split,
     );
     match touching {
@@ -188,7 +185,7 @@ fn the_general_policy_is_opt_in_and_reaches_nary_booleans() {
         cube_at(1.0, 1.0, 0.0),
     );
     assert!(matches!(
-        crate::boolean(BoolOperation::Union, general, cube_at(5.0, 0.0, 0.0), None),
+        crate::boolean(BoolOperation::Union, general, cube_at(5.0, 0.0, 0.0)),
         Err(crate::BoolError::UnsupportedBodyKind { .. })
     ));
     let (a, b, c) = (

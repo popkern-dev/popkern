@@ -10,7 +10,7 @@ use std::f64::consts::TAU;
 
 use popkern_core::geometry::Vec3;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, CurveOnEdge};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -21,7 +21,7 @@ use crate::error::ReplayError;
 pub(super) fn pipe_along_arc(
     path: &CurveOnEdge,
     radius: f64,
-    tracking: &mut TrackingContext,
+    operation: OperationId,
     _tolerance: &Tolerance,
 ) -> Result<Option<BRep>, ReplayError> {
     let (center, normal, bend) = match path.geometry {
@@ -70,7 +70,7 @@ pub(super) fn pipe_along_arc(
         &center,
         &axis,
         sweep,
-        Some(tracking),
+        Some(operation),
     )
     .map(|r| Some(r.brep))
     .map_err(|e| fail(e.to_string()))

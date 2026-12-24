@@ -56,7 +56,7 @@ fn mid_flight_boolean_cancellation_terminates_within_one_second() {
 
     // Uncancelled reference run: calibrates where "mid-flight" is.
     let t0 = Instant::now();
-    let uncancelled = boolean(BoolOperation::Union, a.clone(), b.clone(), None);
+    let uncancelled = boolean(BoolOperation::Union, a.clone(), b.clone());
     let full_run = t0.elapsed();
     assert!(
         uncancelled.is_ok(),

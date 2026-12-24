@@ -66,7 +66,7 @@ fn fillet_pyramid4_uniform(use_biquintic_full: bool) -> BlendResult {
         use_biquintic_full_gregory: use_biquintic_full,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, None)
+    fillet_edges(&brep, &specs, &opts)
         .expect("fillet_edges should succeed on the uniform pyramid4 apex")
 }
 

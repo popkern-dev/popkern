@@ -1,12 +1,11 @@
-//! Tests for BoolError variant coverage and boolean_ref / tracking context paths.
+//! Tests for BoolError variant coverage and boolean_ref / naming paths.
 //!
-//! Covers Gap 1 (error path coverage) and Gap 4 (boolean_ref / tracking context).
+//! Covers Gap 1 (error path coverage) and Gap 4 (boolean_ref / naming).
 
 #[cfg(test)]
 use popkern_core::{
     geometry::Vec3,
-    history::TrackingContext,
-    naming::OperationId,
+    naming::{Minting, OperationId},
     topology::{BRep, FaceHandle},
 };
 
@@ -192,7 +191,7 @@ fn bool_operation_variants_are_distinct() {
 fn empty_brep_a_returns_degenerate_input() {
     let a = BRep::new();
     let b = BRep::unit_cube().expect("unit cube");
-    let result = crate::boolean(BoolOperation::Union, a, b, None);
+    let result = crate::boolean(BoolOperation::Union, a, b);
     assert!(result.is_err());
     assert!(
         matches!(result.unwrap_err(), BoolError::DegenerateInput(_)),
@@ -204,7 +203,7 @@ fn empty_brep_a_returns_degenerate_input() {
 fn empty_brep_b_returns_degenerate_input() {
     let a = BRep::unit_cube().expect("unit cube");
     let b = BRep::new();
-    let result = crate::boolean(BoolOperation::Union, a, b, None);
+    let result = crate::boolean(BoolOperation::Union, a, b);
     assert!(result.is_err());
     assert!(
         matches!(result.unwrap_err(), BoolError::DegenerateInput(_)),
@@ -216,7 +215,7 @@ fn empty_brep_b_returns_degenerate_input() {
 fn both_empty_breps_returns_degenerate_input() {
     let a = BRep::new();
     let b = BRep::new();
-    let result = crate::boolean(BoolOperation::Intersection, a, b, None);
+    let result = crate::boolean(BoolOperation::Intersection, a, b);
     assert!(result.is_err());
     assert!(matches!(result.unwrap_err(), BoolError::DegenerateInput(_)));
 }
@@ -228,7 +227,7 @@ fn boolean_ref_union_matches_boolean() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
 
-    let result_ref = crate::boolean_ref(BoolOperation::Union, &a, &b, None);
+    let result_ref = crate::boolean_ref(BoolOperation::Union, &a, &b);
     assert!(
         result_ref.is_ok(),
         "boolean_ref union failed: {:?}",
@@ -237,7 +236,7 @@ fn boolean_ref_union_matches_boolean() {
     let brep_ref = result_ref.unwrap();
 
     // Also run the consuming version to compare face count.
-    let result_owned = crate::boolean(BoolOperation::Union, a, b, None);
+    let result_owned = crate::boolean(BoolOperation::Union, a, b);
     assert!(result_owned.is_ok());
     let brep_owned = result_owned.unwrap();
 
@@ -252,7 +251,7 @@ fn boolean_ref_union_matches_boolean() {
 fn boolean_ref_subtraction_works() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::boolean_ref(BoolOperation::Subtraction, &a, &b, None);
+    let result = crate::boolean_ref(BoolOperation::Subtraction, &a, &b);
     assert!(
         result.is_ok(),
         "boolean_ref subtraction failed: {:?}",
@@ -264,7 +263,7 @@ fn boolean_ref_subtraction_works() {
 fn boolean_ref_intersection_works() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::boolean_ref(BoolOperation::Intersection, &a, &b, None);
+    let result = crate::boolean_ref(BoolOperation::Intersection, &a, &b);
     assert!(
         result.is_ok(),
         "boolean_ref intersection failed: {:?}",
@@ -279,7 +278,7 @@ fn boolean_ref_preserves_inputs() {
     let a_faces_before = a.faces.len();
     let b_faces_before = b.faces.len();
 
-    let _ = crate::boolean_ref(BoolOperation::Union, &a, &b, None);
+    let _ = crate::boolean_ref(BoolOperation::Union, &a, &b);
 
     // Inputs must be unchanged after boolean_ref.
     assert_eq!(a.faces.len(), a_faces_before);
@@ -292,7 +291,7 @@ fn boolean_ref_error_preserves_inputs() {
     let b = BRep::unit_cube().expect("cube b");
     let a_verts = a.vertices.len();
 
-    let result = crate::boolean_ref(BoolOperation::Union, &a, &b, None);
+    let result = crate::boolean_ref(BoolOperation::Union, &a, &b);
     assert!(result.is_err());
 
     // Input a is still intact.
@@ -300,25 +299,21 @@ fn boolean_ref_error_preserves_inputs() {
 }
 
 #[test]
-fn boolean_with_tracking_none_succeeds() {
+fn boolean_succeeds() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::boolean(BoolOperation::Union, a, b, None);
+    let result = crate::boolean(BoolOperation::Union, a, b);
     assert!(result.is_ok());
 }
 
 #[test]
-fn boolean_with_tracking_context_assigns_names() {
+fn a_boolean_named_by_matching_names_every_face() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let mut ctx = TrackingContext::new(OperationId(42));
+    let minting = Minting::new(OperationId(42)).by_scheme(8);
 
-    let result = crate::boolean(BoolOperation::Union, a, b, Some(&mut ctx));
-    assert!(
-        result.is_ok(),
-        "boolean with tracking failed: {:?}",
-        result.err()
-    );
+    let result = crate::boolean_by_matching(BoolOperation::Union, a, b, minting);
+    assert!(result.is_ok(), "boolean failed: {:?}", result.err());
     let brep = result.unwrap();
 
     // Every face in the result should have a name assigned.
@@ -326,67 +321,19 @@ fn boolean_with_tracking_context_assigns_names() {
     assert_eq!(
         named_count,
         brep.faces.len(),
-        "all result faces should be named when tracking is active"
+        "all result faces should be named "
     );
 }
 
 #[test]
-fn boolean_ref_with_tracking_context_assigns_names() {
-    let a = BRep::unit_cube().expect("cube a");
-    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let mut ctx = TrackingContext::new(OperationId(99));
-
-    let result = crate::boolean_ref(BoolOperation::Union, &a, &b, Some(&mut ctx));
-    assert!(result.is_ok());
-    let brep = result.unwrap();
-
-    let named_count = brep.faces.iter().filter(|(_, f)| f.name.is_some()).count();
-    assert_eq!(named_count, brep.faces.len());
-}
-
-#[test]
-fn tracking_context_records_history() {
-    let a = BRep::unit_cube().expect("cube a");
-    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let mut ctx = TrackingContext::new(OperationId(7));
-
-    let result = crate::boolean(BoolOperation::Union, a, b, Some(&mut ctx));
-    assert!(result.is_ok());
-
-    let history = ctx.finish();
-    // A union of two overlapping cubes should produce both modified and
-    // generated faces. At minimum, some faces are modified from the inputs.
-    let total_records = history.modified.len() + history.generated.len();
-    assert!(
-        total_records > 0,
-        "tracking should record at least one modified or generated entity"
-    );
-}
-
-#[test]
-fn tracking_disabled_does_not_record() {
-    let a = BRep::unit_cube().expect("cube a");
-    let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    let mut ctx = TrackingContext::new(OperationId(8));
-    ctx.enabled = false;
-
-    let result = crate::boolean(BoolOperation::Union, a, b, Some(&mut ctx));
-    assert!(result.is_ok());
-
-    let history = ctx.finish();
-    assert_eq!(history.modified.len(), 0);
-    assert_eq!(history.generated.len(), 0);
-}
-
-#[test]
-fn boolean_with_tracking_disjoint_cubes_still_names_faces() {
-    // Disjoint cubes follow the no-intersection shortcut, so tracking
-    // still runs on the result.
+fn disjoint_cubes_named_by_matching_name_every_face() {
+    // Disjoint cubes follow the no-intersection shortcut, and are
+    // named all the same.
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(5.0, 0.0, 0.0));
-    let mut ctx = TrackingContext::new(OperationId(10));
+    let minting = Minting::new(OperationId(10)).by_scheme(8);
 
-    let result = crate::boolean(BoolOperation::Union, a, b, Some(&mut ctx));
+    let result = crate::boolean_by_matching(BoolOperation::Union, a, b, minting);
     assert!(result.is_ok());
     let brep = result.unwrap();
 
@@ -401,9 +348,9 @@ fn boolean_with_tracking_disjoint_cubes_still_names_faces() {
 fn ref_convenience_wrappers_work() {
     let a = BRep::unit_cube().expect("cube a");
     let b = translate(BRep::unit_cube().expect("cube b"), Vec3::new(0.5, 0.3, 0.2));
-    assert!(crate::union_ref(&a, &b, None).is_ok());
-    assert!(crate::intersection_ref(&a, &b, None).is_ok());
-    assert!(crate::subtraction_ref(&a, &b, None).is_ok());
+    assert!(crate::union_ref(&a, &b).is_ok());
+    assert!(crate::intersection_ref(&a, &b).is_ok());
+    assert!(crate::subtraction_ref(&a, &b).is_ok());
 }
 
 #[test]
@@ -415,11 +362,11 @@ fn owned_convenience_wrappers_work() {
         )
     };
     let (a, b) = mk();
-    assert!(crate::union(a, b, None).is_ok());
+    assert!(crate::union(a, b).is_ok());
     let (a, b) = mk();
-    assert!(crate::intersection(a, b, None).is_ok());
+    assert!(crate::intersection(a, b).is_ok());
     let (a, b) = mk();
-    assert!(crate::subtraction(a, b, None).is_ok());
+    assert!(crate::subtraction(a, b).is_ok());
 }
 
 // §13.4 remediation hint tests live in `error_remediation_tests.rs`.

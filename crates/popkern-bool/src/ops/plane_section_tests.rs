@@ -78,13 +78,13 @@ fn a_bored_plate_section_keeps_its_hole_and_a_boss_its_disc() {
         ))
         .expect("placed")
     };
-    let bored = crate::subtraction_ref(&plate, &post(-1.0, 4.0), None).expect("bore");
+    let bored = crate::subtraction_ref(&plate, &post(-1.0, 4.0)).expect("bore");
     let s = section(&bored, Point3::new(0.0, 0.0, 1.0), Vec3::new(0.0, 0.0, 1.0));
     assert_eq!(s.regions.len(), 1);
     assert_eq!(s.regions[0].holes.len(), 1);
     let ring = 100.0 - 4.0 * std::f64::consts::PI;
     assert!((s.area() - ring).abs() < 1e-9, "{} vs {ring}", s.area());
-    let boss = crate::union_ref(&plate, &post(2.0, 4.0), None).expect("boss");
+    let boss = crate::union_ref(&plate, &post(2.0, 4.0)).expect("boss");
     let s = section(&boss, Point3::new(0.0, 0.0, 4.0), Vec3::new(0.0, 0.0, 1.0));
     assert_eq!(s.regions.len(), 1);
     let disc = 4.0 * std::f64::consts::PI;

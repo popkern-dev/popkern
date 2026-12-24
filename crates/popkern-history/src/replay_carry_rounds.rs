@@ -151,7 +151,6 @@ pub(super) fn offset_carrying_rounds(
                 &out,
                 &[spec],
                 &popkern_blend::FilletOptions::default(),
-                None,
             )
             .map_err(|e| failed(format!("rounding the moved edge again: {e}")))?
             .brep;

@@ -21,7 +21,7 @@ fn holed_box() -> BRep {
         .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))
         .expect("rod");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, None).expect("hole")
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod).expect("hole")
 }
 
 fn shelled(t: f64, tol: Tolerance) -> BRep {

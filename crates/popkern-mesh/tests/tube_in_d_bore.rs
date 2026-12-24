@@ -42,7 +42,7 @@ fn a_tube_flush_in_a_d_bore_serves_every_operation() {
         .expect("bore")
         .transform(&Transform3::translation(0.0, 0.0, -0.3))
         .expect("placed");
-    let tube = boolean(BoolOperation::Subtraction, outer, bore, None).expect("tube");
+    let tube = boolean(BoolOperation::Subtraction, outer, bore).expect("tube");
     let disc = BRep::cylinder(1.0, 1.0)
         .expect("disc")
         .transform(&Transform3::translation(0.0, 0.0, -0.5))
@@ -55,7 +55,7 @@ fn a_tube_flush_in_a_d_bore_serves_every_operation() {
     ];
     let mut slab = BRep::prism(&square, Vec3::new(0.0, 0.0, 1.0), 2.0).expect("slab");
     slab.reverse_body_orientation();
-    let d = boolean(BoolOperation::Intersection, disc, slab, None).expect("D");
+    let d = boolean(BoolOperation::Intersection, disc, slab).expect("D");
 
     let v_tube = std::f64::consts::PI * (1.0 - 0.81);
     let v_d = d_area(1.0);
@@ -93,8 +93,7 @@ fn a_tube_flush_in_a_d_bore_serves_every_operation() {
         ),
     ];
     for (name, op, a, b, want) in cases {
-        let body =
-            boolean(op, a.clone(), b.clone(), None).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let body = boolean(op, a.clone(), b.clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let errors = body.validate_all();
         assert!(errors.is_empty(), "{name}: {errors:?}");
         let v = volume(&body);

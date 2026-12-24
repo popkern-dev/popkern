@@ -237,27 +237,27 @@ fn a_stored_build_tolerance_is_ignored_and_reported() {
 
 #[test]
 fn naming_scheme_rides_the_envelope() {
-    // A new tree mints under the current scheme (8, PK-1465) and says so
+    // A new tree mints under the current scheme (9, names from history) and says so
     // in the envelope and in the tree.
     let tree = FeatureTree::new();
-    assert_eq!(tree.naming_scheme(), 8);
+    assert_eq!(tree.naming_scheme(), 9);
     let json = String::from_utf8(tree.save().expect("save")).expect("utf8");
-    assert!(json.contains("\"naming_scheme\":8"), "{json}");
+    assert!(json.contains("\"naming_scheme\":9"), "{json}");
 
-    let newer = json.replace("\"naming_scheme\":8", "\"naming_scheme\":99");
+    let newer = json.replace("\"naming_scheme\":9", "\"naming_scheme\":99");
     assert!(matches!(
         FeatureTree::load(newer.as_bytes()),
         Err(HistoryError::UnsupportedNamingScheme {
             file_scheme: 99,
-            supported: 8
+            supported: 9
         })
     ));
 
     // A document written before either field existed is scheme 1, keeps
     // scheme 1's rules, and saves back as scheme 1.
     let unrecorded = json
-        .replace("\"naming_scheme\":8,", "")
-        .replace(",\"naming_scheme\":8", "");
+        .replace("\"naming_scheme\":9,", "")
+        .replace(",\"naming_scheme\":9", "");
     assert!(!unrecorded.contains("naming_scheme"), "{unrecorded}");
     let old =
         FeatureTree::load(unrecorded.as_bytes()).expect("documents without the field are scheme 1");

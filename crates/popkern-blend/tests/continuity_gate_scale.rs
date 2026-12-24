@@ -46,7 +46,7 @@ fn apex_evidence(k: f64) -> BlendContinuityEvidence {
         continuity: ContinuityLevel::G2,
         ..Default::default()
     };
-    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options).expect("fillet");
     let pre: BTreeSet<FaceHandle> = body.faces.keys().collect();
     let blend: Vec<FaceHandle> = result
         .brep

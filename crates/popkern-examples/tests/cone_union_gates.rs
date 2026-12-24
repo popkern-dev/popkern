@@ -34,7 +34,7 @@ fn cone_through_cube_union_serves_the_apex_whole() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let result = popkern_bool::union(cube, cone, None).expect("union serves");
+    let result = popkern_bool::union(cube, cone).expect("union serves");
 
     // 6 cube faces (top/bottom holed) + frustum lateral + base cap +
     // apex piece.

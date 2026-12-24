@@ -42,7 +42,7 @@ fn served_or_declined(
             kind: ChamferKind::Equal(d),
         })
         .collect();
-    match chamfer_edges(body, &specs, &ChamferOptions::default(), None) {
+    match chamfer_edges(body, &specs, &ChamferOptions::default()) {
         Ok(result) => Some(result.brep),
         Err(BlendError::PartialFailure { partial_result, .. }) => {
             assert_eq!(

@@ -24,7 +24,7 @@ fn a_drafted_wall_is_the_wall_it_was() {
         origin: Point3::new(0.0, 0.0, 0.0),
         normal: Vec3::Z,
     };
-    let drafted = draft_face(&cube, wall, 0.1, Vec3::Z, neutral, None).expect("drafts");
+    let drafted = draft_face(&cube, wall, 0.1, Vec3::Z, neutral).expect("drafts");
     let body = drafted.brep;
     let unstated = body.unstated(&[&cube]);
     assert!(unstated.is_empty(), "unstated {unstated:?}");

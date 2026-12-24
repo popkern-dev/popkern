@@ -3,7 +3,6 @@ use popkern_core::tolerance::Tolerance;
 
 use super::*;
 use popkern_core::geometry::Point3;
-use popkern_core::history::TrackingContext;
 use popkern_core::naming::OperationId;
 
 /// Build a unit circle profile.
@@ -133,11 +132,15 @@ fn check_path_closed_open() {
 }
 
 #[test]
-fn sweep_tracking_assigns_names() {
+fn a_named_sweep_names_every_entity() {
     let profile = circle_profile(1.0);
     let path = z_path(5.0);
-    let mut ctx = TrackingContext::new(OperationId(42));
-    let result = sweep(&profile, &path, &SweepOptions::default(), Some(&mut ctx));
+    let result = sweep(
+        &profile,
+        &path,
+        &SweepOptions::default(),
+        Some(OperationId(42)),
+    );
     assert!(result.is_ok(), "sweep failed: {:?}", result.err());
     let brep = &result.unwrap().brep; // ok in tests
 
@@ -153,16 +156,6 @@ fn sweep_tracking_assigns_names() {
     for (_, vertex) in &brep.vertices {
         assert!(vertex.name.is_some(), "vertex should have a name");
     }
-
-    // The tracking context should have recorded generated entities.
-    let history = ctx.finish();
-    assert!(
-        !history.generated.is_empty(),
-        "tracking should record generated entities"
-    );
-    // Total generated = faces + edges + vertices.
-    let expected = brep.faces.len() + brep.edges.len() + brep.vertices.len();
-    assert_eq!(history.generated.len(), expected);
 }
 
 // Helper trait for test convenience.

@@ -48,7 +48,7 @@ fn pyramid_apex(n: usize, h: f64, radii: &[f64]) -> (BlendResult, BTreeSet<FaceH
         ..Default::default()
     };
     let pre = body.faces.keys().collect();
-    let result = fillet_edges(&body, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(&body, &specs, &options).expect("fillet");
     (result, pre)
 }
 

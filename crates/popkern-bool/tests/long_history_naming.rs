@@ -13,10 +13,9 @@
 //! - the pool is shared copy-on-write, so the result's pool extends the
 //!   target's by pointer.
 
-use popkern_bool::{BoolOperation, boolean};
+use popkern_bool::{BoolOperation, boolean_by_matching};
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::{EntityName, EntityRole, NameId, OperationId, RoleCategory};
+use popkern_core::naming::{EntityName, EntityRole, Minting, NameId, OperationId, RoleCategory};
 use popkern_core::naming_lineage::prune_unreadable_lineage;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
@@ -49,15 +48,10 @@ fn slotted(n: usize, scheme: u32) -> Vec<BRep> {
     let _tol = Tolerance::default();
     let mut bodies = vec![BRep::cylinder(30.0, 1.5).expect("disc")];
     for k in 0..n {
-        let mut ctx = TrackingContext::new(OperationId(100 + k as u64)).with_naming_scheme(scheme);
+        let minting = Minting::new(OperationId(100 + k as u64)).by_scheme(scheme);
         let target = bodies.last().cloned().expect("a body");
-        let cut = boolean(
-            BoolOperation::Subtraction,
-            target,
-            slot(k, n),
-            Some(&mut ctx),
-        )
-        .expect("slot cut serves");
+        let cut = boolean_by_matching(BoolOperation::Subtraction, target, slot(k, n), minting)
+            .expect("slot cut serves");
         bodies.push(cut);
     }
     bodies

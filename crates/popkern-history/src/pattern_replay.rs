@@ -7,8 +7,7 @@
 use crate::working_bodies::WorkingBodies;
 use popkern_math::hash::FastHashMap as HashMap;
 
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::OperationId;
+use popkern_core::naming::{Minting, OperationId};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -61,7 +60,7 @@ pub(crate) fn replay_seed_chain(
         _ => None,
     });
     for (feature, op_id) in seed_features {
-        let mut ctx = TrackingContext::new(*op_id).with_naming_scheme(naming_scheme);
+        let minting = Minting::new(*op_id).by_scheme(naming_scheme);
         let exact_profiles = crate::replay_exact_extrude::exact_profile_set(
             feature,
             seed_features.iter().map(|(f, op)| (f, *op)),
@@ -71,7 +70,7 @@ pub(crate) fn replay_seed_chain(
         replay::execute_feature(
             &mut brep,
             feature,
-            &mut ctx,
+            minting,
             tolerance,
             body_breps,
             param_table,

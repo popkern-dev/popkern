@@ -37,7 +37,7 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
         use_rational_gregory,
         ..FilletOptions::default()
     };
-    let filleted = fillet_edges(&cube, &specs, &opts, None)
+    let filleted = fillet_edges(&cube, &specs, &opts)
         .map_err(|e| format!("fillet failed: {e:?}"))?
         .brep;
 
@@ -50,7 +50,7 @@ fn fillet_and_boolean(use_rational_gregory: bool) -> Result<BRep, String> {
         .transform(&Transform3::translation(-0.5, -0.5, -0.5))
         .map_err(|e| format!("probe cube transform failed: {e:?}"))?;
 
-    boolean_ref(BoolOperation::Intersection, &filleted, &probe, None)
+    boolean_ref(BoolOperation::Intersection, &filleted, &probe)
         .map_err(|e| format!("bool intersection failed: {e:?}"))
 }
 

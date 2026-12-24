@@ -58,23 +58,15 @@ fn booleans_refuse_a_general_body() {
         BoolOperation::Intersection,
         BoolOperation::Subtraction,
     ] {
-        assert_refused(
-            crate::boolean(op, cube(), general_body(), None),
-            "boolean",
-            1,
-        );
-        assert_refused(
-            crate::boolean(op, general_body(), cube(), None),
-            "boolean",
-            0,
-        );
+        assert_refused(crate::boolean(op, cube(), general_body()), "boolean", 1);
+        assert_refused(crate::boolean(op, general_body(), cube()), "boolean", 0);
         assert_refused(
             crate::boolean_with_sheets(op, &general_body(), &cube(), tol()),
             "sheet boolean",
             0,
         );
     }
-    let message = crate::union(cube(), general_body(), None)
+    let message = crate::union(cube(), general_body())
         .expect_err("refused")
         .to_string();
     assert_eq!(message, "boolean needs solids; operand 1 is a general body");

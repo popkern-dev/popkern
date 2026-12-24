@@ -402,7 +402,7 @@ pub(crate) fn convex_cavity_shell(
             None => solid,
             Some(c) => {
                 let (first, second) = (c.step(), solid.step());
-                match popkern_bool::boolean(BoolOperation::Intersection, c, solid, None) {
+                match popkern_bool::boolean(BoolOperation::Intersection, c, solid) {
                     Ok(b) if b.faces.is_empty() => return empty_cavity(body, removed),
                     Ok(mut b) => {
                         b.follow_history(&first);
@@ -422,14 +422,13 @@ pub(crate) fn convex_cavity_shell(
     // Every face removed or consumed: nothing bounds the cavity.
     let cavity = cavity?.as_derived();
     let hollow = cavity.step();
-    let shelled =
-        match popkern_bool::boolean(BoolOperation::Subtraction, body.clone(), cavity, None) {
-            Ok(mut b) => {
-                b.follow_history(&hollow);
-                b
-            }
-            Err(_) => return None,
-        };
+    let shelled = match popkern_bool::boolean(BoolOperation::Subtraction, body.clone(), cavity) {
+        Ok(mut b) => {
+            b.follow_history(&hollow);
+            b
+        }
+        Err(_) => return None,
+    };
     shelled
         .validate_collect_structural()
         .is_empty()

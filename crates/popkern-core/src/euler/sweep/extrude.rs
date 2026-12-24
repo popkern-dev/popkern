@@ -2,8 +2,9 @@
 
 use crate::error::CoreError;
 use crate::geometry::Vec3;
-use crate::history::TrackingContext;
 use crate::naming::NameId;
+use crate::naming::OperationId;
+use crate::topology::entity_history::{Origin, Source};
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, VertexHandle};
 
 /// Result of the extrude sweep operation.
@@ -24,6 +25,15 @@ pub struct ExtrudeResult {
     /// half-arcs, a line-plus-arc "D"), where every top edge received
     /// the SAME base curve and one wall tessellated to nothing.
     pub top_edge_of_base: Vec<(EdgeHandle, EdgeHandle)>,
+}
+
+/// Made from `sources`, or new where they are none.
+fn from(sources: &[Source]) -> Origin {
+    if sources.is_empty() {
+        Origin::New
+    } else {
+        Origin::From(sources.to_vec())
+    }
 }
 
 impl BRep {
@@ -57,13 +67,13 @@ impl BRep {
         face: FaceHandle,
         direction: Vec3,
         distance: f64,
-        tracking: Option<&mut TrackingContext>,
+        named_by: Option<OperationId>,
     ) -> Result<ExtrudeResult, CoreError> {
         use crate::euler::contract::{EulerDelta, EulerTopologyCounts};
         let before = EulerTopologyCounts::from_brep(self);
         let lamina = self.is_lamina_face(face);
         let mut work = self.clone();
-        let result = work.extrude_steps(face, direction, distance, tracking)?;
+        let result = work.extrude_steps(face, direction, distance, named_by)?;
         if lamina {
             work.orient_extruded_lamina(&result, direction * distance);
         }
@@ -90,7 +100,7 @@ impl BRep {
         face: FaceHandle,
         direction: Vec3,
         distance: f64,
-        tracking: Option<&mut TrackingContext>,
+        named_by: Option<OperationId>,
     ) -> Result<ExtrudeResult, CoreError> {
         let face_data = self
             .faces
@@ -158,6 +168,16 @@ impl BRep {
         let n = loop_vertices.len();
         let displacement = direction * distance;
 
+        // What each new entity comes of, read before any of it is made.
+        let sources: Vec<[Vec<Source>; 2]> = loop_half_edges
+            .iter()
+            .zip(&loop_vertices)
+            .map(|(&fin, &vertex)| {
+                [vertex.into(), self.half_edges[fin].edge.into()].map(|e| self.sources_of([e]))
+            })
+            .collect();
+        let of_face = self.sources_of([face.into()]);
+
         let mut new_vertices = Vec::with_capacity(n);
         let mut new_edges = Vec::with_capacity(3 * n);
         let mut side_faces = Vec::with_capacity(n);
@@ -223,8 +243,8 @@ impl BRep {
             }
         }
 
-        // Assign stable names when tracking is active.
-        if let Some(ctx) = tracking {
+        // Assign stable names when an operation is given.
+        if let Some(operation) = named_by {
             // Find the bottom face: it's the pre-existing face that is NOT
             // in side_faces and NOT the cap. The input `face` handle becomes
             // a side face after extrude.
@@ -241,7 +261,7 @@ impl BRep {
 
             super::extrude_names::assign_extrude_names(
                 self,
-                ctx,
+                operation,
                 bottom_face,
                 input_face_name,
                 &boundary_edge_names,
@@ -265,6 +285,15 @@ impl BRep {
         // new face and no curves on the new edges (mechanism and
         // measured failure in `extrude_geometry`).
         super::extrude_geometry::author_extrude_geometry(self, &result, face, displacement)?;
+        // Each corner of the profile drew a vertex and an edge, each of its
+        // edges a wall and the wall's top edge, and the face itself the cap.
+        self.set_origin(result.cap_face, from(&of_face));
+        for (i, [of_vertex, of_edge]) in sources.iter().enumerate() {
+            self.set_origin(result.new_vertices[i], from(of_vertex));
+            self.set_origin(result.new_edges[i], from(of_vertex));
+            self.set_origin(result.new_edges[n + i], from(of_edge));
+            self.set_origin(result.side_faces[i], from(of_edge));
+        }
         Ok(result)
     }
 }

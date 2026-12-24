@@ -10,12 +10,9 @@
 //! faces it lies on, so the name survives the ball moving across the
 //! face. A tree recorded under scheme 5 replays under it, unchanged.
 
-use popkern_bool::{
-    BoolOperation, BoolOptions, NonManifoldPolicy, boolean_bodies, boolean_with_options,
-};
+use popkern_bool::{BoolOperation, BoolOptions, NonManifoldPolicy, boolean_bodies_by_matching};
 use popkern_core::geometry::{Point3, Transform3, Vec3};
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::{EntityName, OperationId, RoleCategory};
+use popkern_core::naming::{EntityName, Minting, OperationId, RoleCategory};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, VertexHandle};
 
@@ -67,16 +64,29 @@ fn named(mut body: BRep, op: u64) -> BRep {
     body
 }
 
+/// The one body a general union of `a` and `b` serves, named by matching.
+fn united(
+    operation: BoolOperation,
+    a: BRep,
+    b: BRep,
+    options: &BoolOptions,
+    minting: Minting,
+) -> Result<BRep, popkern_bool::BoolError> {
+    let mut bodies = boolean_bodies_by_matching(operation, a, b, options, minting)?;
+    assert_eq!(bodies.len(), 1, "one general body");
+    Ok(bodies.remove(0))
+}
+
 fn ball_on_cube(x: f64, y: f64, scheme: u32) -> BRep {
     let _tol = Tolerance::default();
     let cube = named(BRep::unit_cube().expect("cube"), 1);
-    let mut ctx = TrackingContext::new(OperationId(7)).with_naming_scheme(scheme);
-    boolean_with_options(
+    let minting = Minting::new(OperationId(7)).by_scheme(scheme);
+    united(
         BoolOperation::Union,
         cube,
         named(ball(0.25, (x, y, 1.0)), 2),
-        Some(&mut ctx),
         &GENERAL,
+        minting,
     )
     .expect("general union")
 }
@@ -173,13 +183,13 @@ fn a_contact_on_an_edge_names_the_edge_pieces_too() {
         .transform(&Transform3::translation(2.0, 0.0, 0.0))
         .expect("moved");
     for (scheme, want) in [(6, (0, 0, 0)), (5, (1, 1, 0))] {
-        let mut ctx = TrackingContext::new(OperationId(3)).with_naming_scheme(scheme);
-        let bodies = boolean_bodies(
+        let minting = Minting::new(OperationId(3)).by_scheme(scheme);
+        let bodies = boolean_bodies_by_matching(
             BoolOperation::Union,
             one(),
             other.clone(),
-            Some(&mut ctx),
             &GENERAL,
+            minting,
         )
         .expect("general union");
         assert_eq!(bodies.len(), 1);
@@ -209,15 +219,9 @@ fn a_contact_curve_is_named_a_contact_under_scheme_seven() {
             .and_then(|c| c.transform(&Transform3::rotation_y(std::f64::consts::FRAC_PI_2)))
             .and_then(|c| c.transform(&Transform3::translation(0.2, 0.5, 1.25)))
             .expect("rod");
-        let mut ctx = TrackingContext::new(OperationId(7)).with_naming_scheme(scheme);
-        let body = boolean_with_options(
-            BoolOperation::Union,
-            cube,
-            named(rod, 2),
-            Some(&mut ctx),
-            &GENERAL,
-        )
-        .expect("general union");
+        let minting = Minting::new(OperationId(7)).by_scheme(scheme);
+        let body = united(BoolOperation::Union, cube, named(rod, 2), &GENERAL, minting)
+            .expect("general union");
         let ring: Vec<_> = body
             .edges
             .keys()

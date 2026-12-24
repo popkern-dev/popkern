@@ -160,8 +160,7 @@ fn modify_open_fillet_radius(
                     },
                 })
                 .collect();
-            let result =
-                crate::fillet_edges(&restore.brep, &specs, &FilletOptions::default(), None)?;
+            let result = crate::fillet_edges(&restore.brep, &specs, &FilletOptions::default())?;
             return Ok(result.brep.after(&restore.brep));
         }
     };
@@ -181,7 +180,7 @@ fn modify_open_fillet_radius(
         edge: restored_edge,
         radius: new_radius,
     }];
-    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
+    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default())?;
     Ok(result.brep.after(&unfilleted))
 }
 
@@ -261,7 +260,7 @@ fn modify_closed_fillet_radius(
         edge: restored_edge,
         radius: new_radius,
     }];
-    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default(), None)?;
+    let result = crate::fillet_edges(&unfilleted, &specs, &FilletOptions::default())?;
     Ok(result.brep.after(&unfilleted))
 }
 

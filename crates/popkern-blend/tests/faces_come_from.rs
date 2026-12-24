@@ -9,6 +9,7 @@ use popkern_blend::{
     BlendResult, ChamferKind, ChamferOptions, ChamferSpec, FilletOptions, FilletRadius, FilletSpec,
     chamfer_edges, fillet_edges,
 };
+use popkern_core::geometry::CurveEval;
 use popkern_core::precision::EntityHandle;
 use popkern_core::topology::entity_history::Origin;
 use popkern_core::topology::{BRep, EdgeHandle, VertexHandle};
@@ -21,7 +22,7 @@ fn fillet(body: &BRep, edges: &[EdgeHandle], radius: f64) -> BlendResult {
             radius: FilletRadius::Constant(radius),
         })
         .collect();
-    fillet_edges(body, &specs, &FilletOptions::default(), None).expect("fillets")
+    fillet_edges(body, &specs, &FilletOptions::default()).expect("fillets")
 }
 
 fn chamfer(body: &BRep, edges: &[EdgeHandle], distance: f64) -> BlendResult {
@@ -32,7 +33,7 @@ fn chamfer(body: &BRep, edges: &[EdgeHandle], distance: f64) -> BlendResult {
             kind: ChamferKind::Equal(distance),
         })
         .collect();
-    chamfer_edges(body, &specs, &ChamferOptions::default(), None).expect("chamfers")
+    chamfer_edges(body, &specs, &ChamferOptions::default()).expect("chamfers")
 }
 
 /// A corner of `body` and the edges that meet there.
@@ -42,6 +43,40 @@ fn corner(body: &BRep) -> (VertexHandle, Vec<EdgeHandle>) {
     let edges = body.edges.keys();
     let meet = edges.filter(|e| ends(e).0 == vertex || ends(e).1 == vertex);
     (vertex, meet.collect())
+}
+
+/// Every edge and vertex said to be a piece of one of `input`'s is still
+/// where that one is: a rail built on the old edge's handle is no piece of
+/// it.
+fn assert_boundaries(what: &str, input: &BRep, result: &BRep) {
+    let sources = |entity: EntityHandle| match result.origin(entity) {
+        Origin::Piece(of) => of.into_iter().map(|s| s.entity).collect(),
+        _ => Vec::new(),
+    };
+    for (vertex, data) in result.vertices.iter() {
+        for source in sources(vertex.into()) {
+            let EntityHandle::Vertex(v) = source else {
+                panic!("{what}: {vertex:?} is a piece of {source:?}");
+            };
+            let gap = data.position.distance_to(&input.vertices[v].position);
+            assert!(gap < 1e-9, "{what}: {vertex:?} is {gap} from {v:?}");
+        }
+    }
+    for (edge, data) in result.edges.iter() {
+        for source in sources(edge.into()) {
+            let EntityHandle::Edge(e) = source else {
+                panic!("{what}: {edge:?} is a piece of {source:?}");
+            };
+            let curve = data.curve.as_ref().unwrap();
+            let middle = curve.geometry.point_at(0.5 * (curve.t_start + curve.t_end));
+            let of = input.edges[e].curve.as_ref().unwrap();
+            let gap = (0..=1000)
+                .map(|k| of.t_start + f64::from(k) / 1000.0 * (of.t_end - of.t_start))
+                .map(|t| of.geometry.point_at(t).distance_to(&middle))
+                .fold(f64::INFINITY, f64::min);
+            assert!(gap < 1e-2, "{what}: {edge:?} is {gap} from {e:?}");
+        }
+    }
 }
 
 /// Every input face is still there, in one piece or more; every other
@@ -71,6 +106,7 @@ fn assert_faces(what: &str, input: &BRep, result: &BRep, made: &[EntityHandle]) 
         }
     }
     assert_eq!(kept.len(), input.faces.len(), "{what}: faces kept");
+    assert_boundaries(what, input, result);
     let made: HashSet<EntityHandle> = made.iter().copied().collect();
     assert_eq!(causes, made, "{what}: what the new faces were made from");
 }
@@ -102,6 +138,39 @@ fn a_corner_comes_from_its_vertex() {
         "a face for the corner alone"
     );
     assert_faces("corner", &cube, &round, &made);
+}
+
+#[test]
+fn a_rim_of_edges_comes_from_each_of_them() {
+    let cube = BRep::unit_cube().expect("cube");
+    let top = cube
+        .vertices
+        .values()
+        .map(|v| v.position.z)
+        .fold(f64::MIN, f64::max);
+    let at_top = |v: VertexHandle| cube.vertices[v].position.z == top;
+    let rim: Vec<EdgeHandle> = cube
+        .edges
+        .keys()
+        .filter(|&e| {
+            cube.edge_vertices(e)
+                .is_some_and(|(a, b)| at_top(a) && at_top(b))
+        })
+        .collect();
+    assert_eq!(rim.len(), 4);
+    let made: Vec<EntityHandle> = rim.iter().map(|&e| e.into()).collect();
+    assert_faces(
+        "rim of edges, fillet",
+        &cube,
+        &fillet(&cube, &rim, 0.05).brep,
+        &made,
+    );
+    assert_faces(
+        "rim of edges, chamfer",
+        &cube,
+        &chamfer(&cube, &rim, 0.05).brep,
+        &made,
+    );
 }
 
 #[test]

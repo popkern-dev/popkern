@@ -71,8 +71,8 @@ fn detect_post_fillet_cube_uniform_apex_region() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet uniform cube");
+    let result =
+        crate::fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet uniform cube");
 
     // Find the cap face from the corner_patches (one entry for
     // the apex blend).
@@ -159,8 +159,8 @@ fn outer_loop_valence_post_fillet_cube_cap_is_six() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet uniform cube");
+    let result =
+        crate::fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     assert_eq!(
         outer_loop_valence(&result.brep, cap_face),
@@ -187,8 +187,8 @@ fn probe_cube_uniform_cap_surface_kind() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet uniform cube");
+    let result =
+        crate::fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let surf = result.brep.faces[cap_face]
         .surface
@@ -237,8 +237,8 @@ fn probe_cube_uniform_rolling_ball_footprint_topology() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet uniform cube");
+    let result =
+        crate::fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let cap_loop = result.brep.loops[result.brep.faces[cap_face].outer_loop].half_edge;
 
@@ -309,8 +309,8 @@ fn detect_post_fillet_cap_face_in_region_faces() {
             radius: FilletRadius::Constant(0.10),
         })
         .collect();
-    let result = crate::fillet_edges(&cube, &specs, &FilletOptions::default(), None)
-        .expect("fillet uniform cube");
+    let result =
+        crate::fillet_edges(&cube, &specs, &FilletOptions::default()).expect("fillet uniform cube");
     let cap_face = result.corner_patches[0].face;
     let cap_loop = result.brep.loops[result.brep.faces[cap_face].outer_loop].half_edge;
     let probe_v = result.brep.half_edges[cap_loop].origin;

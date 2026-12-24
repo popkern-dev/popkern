@@ -1,6 +1,7 @@
-//! Stable-name assignment for entities produced by fillet/chamfer
-//! operations (faces since the naming substrate; edges and vertices
-//! since PK-407).
+//! Names of a blended body matched against the body it was made of, as
+//! naming schemes 1 to 8 gave them: only a document stored under one of
+//! those is named this way, every other result from its history
+//! (`popkern_core::naming_from_history`).
 //!
 //! Faces: a surviving face is `Modified` with its old name as
 //! ancestor, a new blend face is `Generated`. Edges and vertices
@@ -15,8 +16,7 @@
 //! the result.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
-use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
+use popkern_core::naming::{EntityName, EntityRole, Minting, RoleCategory};
 use popkern_core::naming_criteria::{
     CurveType, GeometricCriteria, capture_edge, capture_face, capture_vertex,
 };
@@ -42,7 +42,7 @@ pub struct VertexSnapshot {
 /// Everything the naming pass needs from the body before a blend.
 pub struct PreOperationSnapshot {
     /// Face handles present before the operation.
-    pub(crate) faces: popkern_math::hash::FastHashSet<FaceHandle>,
+    faces: popkern_math::hash::FastHashSet<FaceHandle>,
     edges: Vec<EdgeSnapshot>,
     vertices: Vec<VertexSnapshot>,
 }
@@ -107,9 +107,9 @@ impl PreOperationSnapshot {
 
 /// Assign stable names to the faces produced by a fillet or chamfer
 /// operation (surviving faces `Modified`, new faces `Generated`).
-pub(crate) fn assign_fillet_names(
+fn assign_fillet_names(
     brep: &mut BRep,
-    ctx: &mut TrackingContext,
+    minting: Minting,
     pre_faces: &popkern_math::hash::FastHashSet<FaceHandle>,
 ) {
     let post_faces: Vec<FaceHandle> = brep.faces.keys().collect();
@@ -117,12 +117,9 @@ pub(crate) fn assign_fillet_names(
     let mut mod_idx: u32 = 0;
     for fh in &post_faces {
         if pre_faces.contains(fh) {
-            let old_name = brep.faces[*fh]
-                .name
-                .and_then(|nid| brep.name_pool.get(nid).cloned());
             let ancestors: Vec<_> = brep.faces[*fh].name.into_iter().collect();
             let new_name = EntityName {
-                operation: ctx.operation,
+                operation: minting.operation,
                 role: EntityRole {
                     category: RoleCategory::Modified,
                     index: mod_idx,
@@ -130,17 +127,12 @@ pub(crate) fn assign_fillet_names(
                 ancestors,
             };
             let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
-            let name_id = brep.name_pool.intern(new_name.clone(), criteria);
+            let name_id = brep.name_pool.intern(new_name, criteria);
             brep.set_face_name(*fh, Some(name_id));
-            if let Some(old) = old_name {
-                ctx.record_modified(old, new_name);
-            } else {
-                ctx.record_generated(new_name);
-            }
             mod_idx += 1;
         } else {
             let new_name = EntityName {
-                operation: ctx.operation,
+                operation: minting.operation,
                 role: EntityRole {
                     category: RoleCategory::Generated,
                     index: gen_idx,
@@ -148,12 +140,20 @@ pub(crate) fn assign_fillet_names(
                 ancestors: Vec::new(),
             };
             let criteria = capture_face(brep, *fh).map(GeometricCriteria::Face);
-            let name_id = brep.name_pool.intern(new_name.clone(), criteria);
+            let name_id = brep.name_pool.intern(new_name, criteria);
             brep.set_face_name(*fh, Some(name_id));
-            ctx.record_generated(new_name);
             gen_idx += 1;
         }
     }
+}
+
+/// Name every face, edge and vertex of `result`, `input` blended, by
+/// matching: its faces by their handles, its edges and vertices by where
+/// they lie.
+pub fn name_by_matching(result: &mut BRep, input: &BRep, minting: Minting, tol: &Tolerance) {
+    let pre = PreOperationSnapshot::capture(input);
+    assign_fillet_names(result, minting, &pre.faces);
+    assign_output_edge_vertex_names(result, minting, &pre, tol);
 }
 
 /// Distance from `point` to the infinite line through `origin` along
@@ -200,7 +200,7 @@ fn matching_input<'a>(
 /// with their ancestor, the rest `Lateral` / `Junction`.
 pub fn assign_output_edge_vertex_names(
     brep: &mut BRep,
-    ctx: &mut TrackingContext,
+    minting: Minting,
     pre: &PreOperationSnapshot,
     tol: &Tolerance,
 ) {
@@ -227,7 +227,7 @@ pub fn assign_output_edge_vertex_names(
                     .find(&input_name)
                     .unwrap_or_else(|| brep.name_pool.intern(input_name.clone(), None));
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_e,
@@ -235,12 +235,11 @@ pub fn assign_output_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_e += 1;
-                ctx.record_modified(input_name, name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Lateral,
                         index: gen_e,
@@ -248,7 +247,6 @@ pub fn assign_output_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_e += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };
@@ -281,7 +279,7 @@ pub fn assign_output_edge_vertex_names(
                     .find(&input_name)
                     .unwrap_or_else(|| brep.name_pool.intern(input_name.clone(), None));
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_v,
@@ -289,12 +287,11 @@ pub fn assign_output_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_v += 1;
-                ctx.record_modified(input_name, name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Junction,
                         index: gen_v,
@@ -302,7 +299,6 @@ pub fn assign_output_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_v += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };

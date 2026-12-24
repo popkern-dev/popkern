@@ -110,7 +110,7 @@ fn boss_plate() -> BRep {
         0.4,
     );
     let boss = extrude(circle(0.35, 0.0), 0.2, 1.0);
-    let body = popkern_bool::union(plate, boss, None).expect("union");
+    let body = popkern_bool::union(plate, boss).expect("union");
     let mut edges = Vec::new();
     for (eh, edge) in body.edges.iter() {
         let he = &body.half_edges[edge.half_edge];
@@ -143,7 +143,7 @@ fn boss_plate() -> BRep {
         continuity: ContinuityLevel::G1,
         ..Default::default()
     };
-    fillet_edges(&body, &specs, &options, None)
+    fillet_edges(&body, &specs, &options)
         .expect("rounds serve")
         .brep
 }

@@ -45,7 +45,7 @@ fn angle_change_matches_fresh_draft() {
         neutral: bottom_neutral(),
         angle_variation: AngleVariation::Constant,
     };
-    let drafted = crate::draft_faces(&cube, &[spec(a1)], &DraftOptions::default(), None)
+    let drafted = crate::draft_faces(&cube, &[spec(a1)], &DraftOptions::default())
         .expect("initial draft serves")
         .brep;
     let modified = modify_draft_angle(&drafted, face, a1, a2, pull, bottom_neutral())
@@ -53,7 +53,7 @@ fn angle_change_matches_fresh_draft() {
         .brep;
     modified.validate().expect("modified body validates");
 
-    let fresh = crate::draft_faces(&cube, &[spec(a2)], &DraftOptions::default(), None)
+    let fresh = crate::draft_faces(&cube, &[spec(a2)], &DraftOptions::default())
         .expect("fresh draft serves")
         .brep;
 
@@ -101,7 +101,6 @@ fn angle_round_trip_restores_geometry() {
             angle_variation: AngleVariation::Constant,
         }],
         &DraftOptions::default(),
-        None,
     )
     .expect("initial draft")
     .brep;

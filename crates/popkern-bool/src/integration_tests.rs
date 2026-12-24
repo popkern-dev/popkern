@@ -79,7 +79,7 @@ fn scale_to_enclosing(brep: BRep) -> BRep {
 fn overlapping_cubes_union_succeeds() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::union(a, b, None);
+    let result = crate::union(a, b);
     assert!(result.is_ok(), "Union should succeed: {:?}", result.err());
     let brep = result.unwrap();
     let errs = brep.validate_all();
@@ -136,7 +136,7 @@ fn union_output_is_deterministic_across_executions() {
     let run = || {
         let a = BRep::unit_cube().unwrap();
         let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-        crate::union(a, b, None).expect("union should succeed")
+        crate::union(a, b).expect("union should succeed")
     };
     let first = face_order_signature(&run());
     for _ in 0..3 {
@@ -152,7 +152,7 @@ fn union_output_is_deterministic_across_executions() {
 fn overlapping_cubes_intersection_succeeds() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::intersection(a, b, None);
+    let result = crate::intersection(a, b);
     assert!(
         result.is_ok(),
         "Intersection should succeed: {:?}",
@@ -172,7 +172,7 @@ fn overlapping_cubes_intersection_succeeds() {
 fn overlapping_cubes_subtraction_succeeds() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(0.5, 0.3, 0.2));
-    let result = crate::subtraction(a, b, None);
+    let result = crate::subtraction(a, b);
     assert!(
         result.is_ok(),
         "Subtraction should succeed: {:?}",
@@ -194,7 +194,7 @@ fn overlapping_cubes_subtraction_succeeds() {
 fn disjoint_cubes_union_has_12_faces() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union(a, b, None).unwrap();
+    let result = crate::union(a, b).unwrap();
     assert_eq!(result.faces.len(), 12);
 }
 
@@ -202,7 +202,7 @@ fn disjoint_cubes_union_has_12_faces() {
 fn disjoint_cubes_intersection_is_empty() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::intersection(a, b, None).unwrap();
+    let result = crate::intersection(a, b).unwrap();
     assert_eq!(result.faces.len(), 0);
 }
 
@@ -210,7 +210,7 @@ fn disjoint_cubes_intersection_is_empty() {
 fn disjoint_cubes_subtraction_has_6_faces() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::subtraction(a, b, None).unwrap();
+    let result = crate::subtraction(a, b).unwrap();
     assert_eq!(result.faces.len(), 6);
 }
 
@@ -220,7 +220,7 @@ fn disjoint_cubes_subtraction_has_6_faces() {
 fn containment_union_returns_outer() {
     let a = BRep::unit_cube().unwrap();
     let b = scale_to_enclosing(BRep::unit_cube().unwrap());
-    let result = crate::union(a, b, None).unwrap();
+    let result = crate::union(a, b).unwrap();
     assert_eq!(result.faces.len(), 6, "Union should return B (6 faces)");
 }
 
@@ -228,7 +228,7 @@ fn containment_union_returns_outer() {
 fn containment_intersection_returns_inner() {
     let a = BRep::unit_cube().unwrap();
     let b = scale_to_enclosing(BRep::unit_cube().unwrap());
-    let result = crate::intersection(a, b, None).unwrap();
+    let result = crate::intersection(a, b).unwrap();
     assert_eq!(
         result.faces.len(),
         6,
@@ -240,7 +240,7 @@ fn containment_intersection_returns_inner() {
 fn containment_subtraction_a_inside_b_is_empty() {
     let a = BRep::unit_cube().unwrap();
     let b = scale_to_enclosing(BRep::unit_cube().unwrap());
-    let result = crate::subtraction(a, b, None).expect("A inside B subtraction should succeed");
+    let result = crate::subtraction(a, b).expect("A inside B subtraction should succeed");
     assert_eq!(result.faces.len(), 0, "A inside B: A − B should be empty");
 }
 
@@ -256,7 +256,7 @@ fn containment_subtraction_hollow_solid() {
             0.2, 0.2, 0.2,
         ))
         .unwrap();
-    let result = crate::subtraction(outer, inner, None).expect("hollow subtraction should succeed");
+    let result = crate::subtraction(outer, inner).expect("hollow subtraction should succeed");
     assert_eq!(result.faces.len(), 12, "hollow solid should have 12 faces");
 }
 
@@ -266,7 +266,7 @@ fn containment_subtraction_hollow_solid() {
 fn ref_variants_preserve_inputs() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::union_ref(&a, &b, None);
+    let result = crate::union_ref(&a, &b);
     assert!(result.is_ok());
     // Verify inputs are still usable after the borrow-based call.
     assert_eq!(a.faces.len(), 6);
@@ -277,8 +277,8 @@ fn ref_variants_preserve_inputs() {
 fn ref_intersection_matches_owned() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let ref_result = crate::intersection_ref(&a, &b, None).unwrap();
-    let owned_result = crate::intersection(a.clone(), b.clone(), None).unwrap();
+    let ref_result = crate::intersection_ref(&a, &b).unwrap();
+    let owned_result = crate::intersection(a.clone(), b.clone()).unwrap();
     assert_eq!(ref_result.faces.len(), owned_result.faces.len());
 }
 
@@ -286,8 +286,8 @@ fn ref_intersection_matches_owned() {
 fn ref_subtraction_matches_owned() {
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let ref_result = crate::subtraction_ref(&a, &b, None).unwrap();
-    let owned_result = crate::subtraction(a.clone(), b.clone(), None).unwrap();
+    let ref_result = crate::subtraction_ref(&a, &b).unwrap();
+    let owned_result = crate::subtraction(a.clone(), b.clone()).unwrap();
     assert_eq!(ref_result.faces.len(), owned_result.faces.len());
 }
 
@@ -337,7 +337,7 @@ fn coincident_cubes_union_produces_valid_result() {
     // face pairs produce intersection curves at the shared edges.
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
-    if let Ok(result) = crate::union(a, b, None) {
+    if let Ok(result) = crate::union(a, b) {
         // The result should have a valid topology
         let v = result.vertices.len();
         let e = result.edges.len();
@@ -356,14 +356,14 @@ fn coincident_cubes_union_produces_valid_result() {
 fn coincident_cubes_intersection_does_not_panic() {
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
-    let _result = crate::intersection(a, b, None);
+    let _result = crate::intersection(a, b);
 }
 
 #[test]
 fn coincident_cubes_subtraction_does_not_panic() {
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
-    let _result = crate::subtraction(a, b, None);
+    let _result = crate::subtraction(a, b);
 }
 
 // ── boolean() generic entry point ──────────────────────────────────────
@@ -373,7 +373,7 @@ fn boolean_generic_union() {
     use crate::BoolOperation;
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::boolean(BoolOperation::Union, a, b, None).unwrap();
+    let result = crate::boolean(BoolOperation::Union, a, b).unwrap();
     assert_eq!(result.faces.len(), 12);
 }
 
@@ -382,7 +382,7 @@ fn boolean_ref_generic_intersection() {
     use crate::BoolOperation;
     let a = BRep::unit_cube().unwrap();
     let b = translate(BRep::unit_cube().unwrap(), Vec3::new(5.0, 0.0, 0.0));
-    let result = crate::boolean_ref(BoolOperation::Intersection, &a, &b, None).unwrap();
+    let result = crate::boolean_ref(BoolOperation::Intersection, &a, &b).unwrap();
     assert_eq!(result.faces.len(), 0);
     // Inputs still usable.
     assert_eq!(a.faces.len(), 6);
@@ -398,7 +398,7 @@ fn cube_minus_contained_sphere_serves_hollow_solid() {
     // `is_ok() || is_err()` left from when the path was a TODO.)
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.3).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::subtraction(cube, sphere, None).expect("containment subtraction serves");
+    let result = crate::subtraction(cube, sphere).expect("containment subtraction serves");
     assert!(
         result.validate().is_ok(),
         "hollow solid must validate: {:?}",
@@ -418,7 +418,7 @@ fn cube_minus_overlapping_sphere_succeeds() {
     // pipeline should complete without hanging or panicking.
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::subtraction(cube, sphere, None);
+    let result = crate::subtraction(cube, sphere);
     assert!(
         result.is_ok(),
         "Cube-sphere subtraction should succeed: {:?}",
@@ -434,7 +434,7 @@ fn sphere_minus_overlapping_cube_does_not_hang() {
     // it must not hang or panic.
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
     let cube = BRep::unit_cube().unwrap();
-    let _result = crate::subtraction(sphere, cube, None);
+    let _result = crate::subtraction(sphere, cube);
     // Result may be Ok or Err — both are acceptable at this stage.
 }
 
@@ -442,7 +442,7 @@ fn sphere_minus_overlapping_cube_does_not_hang() {
 fn cube_union_overlapping_sphere_succeeds() {
     let cube = BRep::unit_cube().unwrap();
     let sphere = translate(BRep::sphere(0.8).unwrap(), Vec3::new(0.5, 0.5, 0.5));
-    let result = crate::union(cube, sphere, None);
+    let result = crate::union(cube, sphere);
     assert!(
         result.is_ok(),
         "Cube-sphere union should succeed: {:?}",

@@ -72,7 +72,7 @@ fn uniform_pyramid_apex_blend(
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let result = fillet_edges(&pyramid, &specs, options, None).expect("uniform pyramid apex blend");
+    let result = fillet_edges(&pyramid, &specs, options).expect("uniform pyramid apex blend");
     (result, apex)
 }
 
@@ -292,7 +292,7 @@ fn mixed_pyramid_apex_serves_exact_boundary_over_apex_bridge_poke() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None).expect("mixed pyramid apex blend");
+    let result = fillet_edges(&pyramid, &specs, &options).expect("mixed pyramid apex blend");
 
     let route = result
         .repair_report

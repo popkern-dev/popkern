@@ -19,7 +19,7 @@ fn full_cube_g1_emits_no_corner_continuity_downgraded_warning() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     let count = r
         .edge_warnings
         .iter()
@@ -46,7 +46,7 @@ fn full_cube_corner_patches_classify_as_same_side_convex() {
             radius: FilletRadius::Constant(0.1),
         })
         .collect();
-    let r = fillet_edges(&cube, &specs, &FilletOptions::default(), None).unwrap();
+    let r = fillet_edges(&cube, &specs, &FilletOptions::default()).unwrap();
     assert_eq!(r.corner_patches.len(), 8, "cube has 8 corners");
     for p in &r.corner_patches {
         assert_eq!(
@@ -77,7 +77,7 @@ fn full_cube_g2_request_serves_setback_g2_corners_without_downgrade() {
         continuity: crate::ContinuityLevel::G2,
         ..FilletOptions::default()
     };
-    let r = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let r = fillet_edges(&cube, &specs, &opts).unwrap();
     let corner_warns = r
         .edge_warnings
         .iter()

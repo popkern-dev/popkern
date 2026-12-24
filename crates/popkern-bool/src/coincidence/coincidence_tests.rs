@@ -208,7 +208,7 @@ fn half_ball(turn: &popkern_core::geometry::Transform3) -> BRep {
     };
     let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
     let ball = BRep::sphere(5.0).unwrap();
-    crate::boolean(crate::BoolOperation::Intersection, ball, slab, None)
+    crate::boolean(crate::BoolOperation::Intersection, ball, slab)
         .unwrap()
         .transform(turn)
         .unwrap()
@@ -277,7 +277,7 @@ fn a_half_ball_and_its_hollow_are_opposite_on_the_sphere() {
     let a = half_ball(&Transform3::identity());
     let slab = BRep::polygon_frustum(&rect(0.0), &rect(10.0)).unwrap();
     let ball = BRep::sphere(5.0).unwrap();
-    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball, None).unwrap();
+    let b = crate::boolean(crate::BoolOperation::Subtraction, slab, ball).unwrap();
     let bt = BoolTolerance::from(tol());
     let (aabbs_a, aabbs_b) = (compute_face_aabbs(&a), compute_face_aabbs(&b));
     let map = detect_coincidences(&a, &b, &aabbs_a, &aabbs_b, &bt);
@@ -311,7 +311,7 @@ fn a_holed_faces_side_is_read_inside_it() {
     let square = [(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75)]
         .map(|(x, y)| Point3::new(x, y, -0.5));
     let post = BRep::prism(&square, Vec3::Z, 2.0).unwrap();
-    let mut frame = crate::boolean(crate::BoolOperation::Subtraction, block, post, None).unwrap();
+    let mut frame = crate::boolean(crate::BoolOperation::Subtraction, block, post).unwrap();
     let boxes = compute_face_aabbs(&frame);
     let read = |frame: &BRep, f| {
         super::classify::outward_side(frame, f, &boxes, &tol())

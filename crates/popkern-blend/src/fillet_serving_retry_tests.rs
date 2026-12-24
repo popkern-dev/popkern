@@ -1,7 +1,6 @@
 use super::*;
 use crate::progress::{FilletPhase, ProgressEvent, ProgressReporter};
 use crate::types::FilletRadius;
-use popkern_core::naming::OperationId;
 
 /// Radii at a cube corner whose direct apex creases across its own seams:
 /// the first pass serves it badly and the second is kept.
@@ -77,44 +76,4 @@ fn a_cancel_during_the_second_pass_is_a_cancel() {
             stopped.err()
         );
     }
-}
-
-/// The caller's context holds the names of the pass that served and none
-/// of the other's: what the second pass alone writes.
-#[test]
-fn only_the_served_pass_names_the_result() {
-    let cube = BRep::unit_cube().expect("cube");
-    let specs = at_the_top(&cube, CREASING);
-    let options = FilletOptions::default();
-    let context = || TrackingContext::new(OperationId::default());
-
-    let mut both = context();
-    let result = fillet_edges_internal(
-        &cube,
-        &specs,
-        &options,
-        Tolerance::default(),
-        Some(&mut both),
-        None,
-        None,
-    )
-    .expect("the corner serves");
-    let retries = &result.repair_report.serving_self_intersection_retries;
-    assert!(retries[0].detail.contains("-> retry"), "{retries:?}");
-
-    let mut second = context();
-    let excluded = retries.iter().map(|r| r.vertex).collect();
-    fillet_edges_attempt(
-        &cube,
-        &specs,
-        &options,
-        Tolerance::default(),
-        &mut Some(&mut second),
-        None,
-        &mut None,
-        &excluded,
-        &mut Vec::new(),
-    )
-    .expect("the second pass serves");
-    assert_eq!(format!("{both:?}"), format!("{second:?}"));
 }

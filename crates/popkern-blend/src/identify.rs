@@ -119,7 +119,7 @@ pub struct BlendInfo {
 /// ```ignore
 /// let brep_before = BRep::unit_cube().unwrap();
 /// let edge = brep_before.edges.keys().next().unwrap();
-/// let result = popkern_blend::fillet_edge(&brep_before, edge, 0.1, None).unwrap();
+/// let result = popkern_blend::fillet_edge(&brep_before, edge, 0.1).unwrap();
 ///
 /// for (fh, _) in result.brep.faces.iter() {
 ///     if let Some(info) = popkern_blend::identify_blend(&result.brep, fh) {

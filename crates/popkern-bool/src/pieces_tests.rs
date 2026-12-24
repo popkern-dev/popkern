@@ -71,7 +71,6 @@ fn touching_split_bodies_are_each_valid_alone() {
         BoolOperation::Union,
         cube_at(0.0, 0.0, 0.0),
         cube_at(1.0, 1.0, 0.0),
-        None,
         &options,
     )
     .expect("edge contact serves as bodies");

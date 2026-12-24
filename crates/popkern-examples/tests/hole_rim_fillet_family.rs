@@ -209,7 +209,7 @@ fn interference_policy_drop_pair_serves_rest() {
 
     // Default policy: transactional decline with the structured
     // interference error.
-    let declined = fillet_edges(brep, &specs, &FilletOptions::default(), None);
+    let declined = fillet_edges(brep, &specs, &FilletOptions::default());
     assert!(
         matches!(declined, Err(BlendError::FilletInterference { .. })),
         "default policy must decline: {declined:?}"
@@ -221,7 +221,7 @@ fn interference_policy_drop_pair_serves_rest() {
         interference_policy: InterferencePolicy::ServeNonInterfering,
         ..FilletOptions::default()
     };
-    let served = fillet_edges(brep, &specs, &options, None)
+    let served = fillet_edges(brep, &specs, &options)
         .expect("ServeNonInterfering must serve the non-interfering fillets");
     let dropped: Vec<_> = served
         .edge_warnings

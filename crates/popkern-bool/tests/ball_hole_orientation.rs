@@ -20,7 +20,7 @@ fn a_balls_hole_tells_its_flag() {
         .unwrap()
         .transform(&Transform3::translation(-1.0, 0.0, 0.1))
         .unwrap();
-    let mut body = boolean(BoolOperation::Subtraction, ball, peg, None).unwrap();
+    let mut body = boolean(BoolOperation::Subtraction, ball, peg).unwrap();
     assert!(body.validate_all().is_empty());
     let face = body
         .faces

@@ -40,7 +40,7 @@ fn fitted_octagon_apex() -> (BRep, Vec<FaceHandle>) {
         ..Default::default()
     };
     let result = crate::dispatch_overrides::with_kp20_cap_forced_to_decline(|| {
-        fillet_edges(&body, &specs, &options, None)
+        fillet_edges(&body, &specs, &options)
     })
     .expect("fillet");
     let caps: Vec<FaceHandle> = result

@@ -91,7 +91,7 @@ fn replay_with_literal_override_uses_config_value() {
     // Both features should succeed.
     for outcome in result.feature_results.values() {
         assert!(
-            matches!(outcome, FeatureResult::Success { .. }),
+            matches!(outcome, FeatureResult::Success),
             "all features should succeed, got {outcome:?}"
         );
     }
@@ -210,7 +210,7 @@ fn replay_without_config_uses_defaults() {
     let result = tree.replay().expect("replay");
     for outcome in result.feature_results.values() {
         assert!(
-            matches!(outcome, FeatureResult::Success { .. }),
+            matches!(outcome, FeatureResult::Success),
             "default replay should succeed, got {outcome:?}"
         );
     }

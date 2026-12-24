@@ -128,7 +128,7 @@ fn solid(planes: &[Plane]) -> BRep {
             .unwrap()
             .transform(&Transform3::translation(n.x * d, n.y * d, n.z * d))
             .unwrap();
-        body = boolean(BoolOperation::Subtraction, body, slab, None).unwrap();
+        body = boolean(BoolOperation::Subtraction, body, slab).unwrap();
     }
     body
 }
@@ -173,7 +173,7 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
     let turned = drawn.transform(&turn).unwrap();
     for (how, body) in [("as drawn", &drawn), ("turned", &turned)] {
         let what = format!("{name} {how}");
-        let served = fillet_edges(body, &all_edges(body, r), &on_the_ball(), None)
+        let served = fillet_edges(body, &all_edges(body, r), &on_the_ball())
             .unwrap_or_else(|e| panic!("{what}: {e:?}"));
         check(&what, &served.brep, want);
         let rolled = served
@@ -184,7 +184,7 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
         assert_eq!(rolled, ridges, "{what}: ridges");
     }
     let half = 25.0;
-    let hollow = boolean(BoolOperation::Subtraction, block(half), drawn, None).unwrap();
+    let hollow = boolean(BoolOperation::Subtraction, block(half), drawn).unwrap();
     let inner: Vec<FilletSpec> = all_edges(&hollow, r)
         .into_iter()
         .filter(|s| {
@@ -197,8 +197,8 @@ fn serves(name: &str, planes: &[Plane], r: f64, ridges: usize) {
         })
         .collect();
     let what = format!("{name} as a cavity");
-    let served = fillet_edges(&hollow, &inner, &on_the_ball(), None)
-        .unwrap_or_else(|e| panic!("{what}: {e:?}"));
+    let served =
+        fillet_edges(&hollow, &inner, &on_the_ball()).unwrap_or_else(|e| panic!("{what}: {e:?}"));
     check(&what, &served.brep, (2.0 * half).powi(3) - want);
 }
 
@@ -301,7 +301,6 @@ fn the_default_corners_lose_no_more_than_the_ball() {
                 &body,
                 &all_edges(&body, r * size),
                 &FilletOptions::default(),
-                None,
             )
             .unwrap();
             let issues = served.brep.validate_all();

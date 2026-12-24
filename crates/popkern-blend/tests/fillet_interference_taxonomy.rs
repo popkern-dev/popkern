@@ -17,7 +17,7 @@ use popkern_blend::{BlendResult, FilletOptions, FilletRadius, FilletSpec, fillet
 /// is a WATERTIGHT completion; non-parallel or degenerate pairs keep
 /// the structured FilletInterference decline.
 fn run_class_expect_seam_completion(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let opens = welded_open_edges(&out);
@@ -45,7 +45,7 @@ fn run_class_expect_seam_completion(label: &str, brep: &BRep, specs: &[FilletSpe
 /// (measured alternative: completed body with 12 OCC free closed
 /// edges).
 fn run_class_expect_radius_decline(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default());
     match result {
         Ok(_) => panic!(
             "{label}: completed — transverse support overrun ships open defects; must decline \
@@ -64,7 +64,7 @@ fn run_class_expect_radius_decline(label: &str, brep: &BRep, specs: &[FilletSpec
 
 /// Run specs on a body; enforce the taxonomy bar.
 fn run_class(label: &str, brep: &BRep, specs: &[FilletSpec]) {
-    let result = fillet_edges(brep, specs, &FilletOptions::default(), None);
+    let result = fillet_edges(brep, specs, &FilletOptions::default());
     match result {
         Ok(BlendResult { brep: out, .. }) => {
             let (structural, open, other) = mesh_gauges::brep_open_defects(&out);

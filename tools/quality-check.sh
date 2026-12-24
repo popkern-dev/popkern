@@ -56,7 +56,7 @@ if [[ "$mode" == "--perf" ]]; then
     run_step "KP20 cap assembly perf budget (PK-600)" \
         cargo test --release -p popkern-core --test kp20_cap_perf_budget -- --nocapture
     run_step "boolean perf budgets" \
-        cargo test --release -p popkern-bool --test perf_budget -- --nocapture
+        cargo test --release -p popkern-bool --test perf_budget --test naming_cost -- --nocapture
     run_step "tessellation perf budgets" \
         cargo test --release -p popkern-mesh --test perf_budget -- --nocapture
     run_step "offset/shell perf budgets + determinism pins" \

@@ -58,7 +58,7 @@ fn cube_corner_with_retry(
         serving_self_intersection_retry,
         ..Default::default()
     };
-    fillet_edges(&cube, &specs, &options, None)
+    fillet_edges(&cube, &specs, &options)
 }
 
 fn fitted_sectors(result: &BlendResult) -> usize {

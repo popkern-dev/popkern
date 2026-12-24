@@ -66,7 +66,7 @@ pub fn split_by_plane(body: &BRep, plane: &SplitPlane) -> Result<SplitResult, Bo
             Ok(
                 super::half_space::half_space(body, plane.origin, normal, *tolerance)?
                     .and_then(|cutter| {
-                        let mut half = crate::intersection_ref(body, &cutter, None).ok()?;
+                        let mut half = crate::intersection_ref(body, &cutter).ok()?;
                         half.follow_history(&cutter.step());
                         Some(half)
                     })

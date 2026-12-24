@@ -55,7 +55,6 @@ fn fillet_radius_tweak_refreshes_cached_state() {
                 radius: popkern_blend::FilletRadius::Constant(radius),
             }],
             &popkern_blend::FilletOptions::default(),
-            None,
         )
         .expect("fillet serves")
         .brep
@@ -277,7 +276,7 @@ fn replay_extrude_validates_and_fillet_routes_in_place() {
     assert!(
         matches!(
             rr.feature_results.get(&fillet),
-            Some(crate::FeatureResult::Success { .. })
+            Some(crate::FeatureResult::Success)
         ),
         "fillet feature executes through replay (PK-316), got {:?}",
         rr.feature_results.get(&fillet)
@@ -324,7 +323,6 @@ fn fillet_recipe_change_declines_in_place_route() {
             radius: popkern_blend::FilletRadius::Constant(0.1),
         }],
         &popkern_blend::FilletOptions::default(),
-        None,
     )
     .expect("fillet serves")
     .brep;
@@ -456,7 +454,7 @@ fn literal_plane_draft_angle_tweak_routes_in_place() {
     assert!(
         matches!(
             rr.feature_results.get(&draft),
-            Some(crate::FeatureResult::Success { .. })
+            Some(crate::FeatureResult::Success)
         ),
         "literal-plane draft executes through replay, got {:?}",
         rr.feature_results.get(&draft)

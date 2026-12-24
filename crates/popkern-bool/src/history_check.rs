@@ -80,7 +80,7 @@ pub fn check(operation: &'static str, result: &BRep, operands: &[&BRep], tol: &T
 /// other operands' entities it lies on: a shortcut that found the bodies
 /// coincident by where they lie, and built nothing, has no other source.
 pub(crate) fn say_where_it_lies(result: &mut BRep, operands: &[&BRep], tol: &Tolerance) {
-    for d in disagreements("containment", result, operands, tol) {
+    for d in read_against("containment", result, operands, tol) {
         if d.mismatch == Mismatch::NotSaid {
             result.also_piece_of(d.entity, operands[d.operand].source(d.source));
         }
@@ -94,19 +94,37 @@ pub(crate) fn disagreements(
     operands: &[&BRep],
     tol: &Tolerance,
 ) -> Vec<HistoryDisagreement> {
-    // The naming's own match tolerance.
+    let mut found = read_against(operation, result, operands, tol);
+    found.retain(|d| d.mismatch == Mismatch::NotThere || took_part(result, operands, d));
+    found
+}
+
+/// Every entity of `result` said to be where it is not, or not said to be
+/// where it is, a body it only touches among them.
+fn read_against(
+    operation: &'static str,
+    result: &BRep,
+    operands: &[&BRep],
+    tol: &Tolerance,
+) -> Vec<HistoryDisagreement> {
+    // A piece may have been moved onto its neighbours' curves, by more than
+    // the tolerance; two entities are one place only within it.
     let on = 10.0 * tol.linear();
+    let one_place = tol.linear_reach();
     let boxes = Boxes::new(operands, on);
     let mut out = Vec::new();
     // Where each operand entity is said to go on, to know pieces that
     // touch (each a piece of its own operand's) from an account cut short.
     let mut taken: Vec<((usize, EntityHandle), Point3)> = Vec::new();
-    let mut compare = |entity: EntityHandle, lies: Vec<(usize, EntityHandle)>, at: Point3| {
+    type Lies = Vec<(usize, EntityHandle)>;
+    let mut compare = |entity: EntityHandle, at: Point3, lies: &dyn Fn(f64) -> Lies| {
         // Only a piece claims to lie anywhere; an entity made new may
         // still run along an operand's (a cut's rim on an old edge).
         let Origin::Piece(said) = result.origin(entity) else {
             return;
         };
+        let within = lies;
+        let lies = within(on);
         let said: Vec<(usize, EntityHandle)> = said
             .iter()
             .filter_map(|s| {
@@ -119,8 +137,16 @@ pub(crate) fn disagreements(
             !lies.contains(&(k, source)) && !meet(result, entity, operands[k], source, on)
         });
         let missing = missing.map(|s| (*s, Mismatch::NotThere));
-        let extra = lies.iter().filter(|s| !said.contains(s));
-        let extra = extra.map(|s| (*s, Mismatch::NotSaid));
+        // Where two entities of one operand coincide (a profile's two
+        // sides), a piece of one is not a piece of the other.
+        let told = |k: usize| said.iter().any(|s| s.0 == k && lies.contains(s));
+        let mut extra = lies.clone();
+        extra.retain(|s| !said.contains(s) && !told(s.0));
+        if !extra.is_empty() {
+            let there = within(one_place);
+            extra.retain(|s| there.contains(s));
+        }
+        let extra = extra.into_iter().map(|s| (s, Mismatch::NotSaid));
         for ((operand, source), mismatch) in missing.chain(extra) {
             out.push(HistoryDisagreement {
                 operation,
@@ -134,18 +160,20 @@ pub(crate) fn disagreements(
     };
     for face in result.faces.keys() {
         if let Some((point, normal)) = interior_point(result, face) {
-            let lies = boxes.faces_holding(result, face, (&point, &normal), on);
-            compare(face.into(), lies, point);
+            let lies = |on| boxes.faces_holding(result, face, (&point, &normal), on);
+            compare(face.into(), point, &lies);
         }
     }
     for edge in result.edges.keys() {
-        if let Some((point, lies)) = boxes.edges_holding(result, edge, on) {
-            compare(edge.into(), lies, point);
+        if let Some((point, tangent)) = middle(result, edge) {
+            compare(edge.into(), point, &|on| {
+                boxes.edges_holding(&point, &tangent, on)
+            });
         }
     }
     for (vertex, data) in &result.vertices {
-        let lies = boxes.vertices_at(&data.position, on);
-        compare(vertex.into(), lies, data.position);
+        let lies = |on| boxes.vertices_at(&data.position, on);
+        compare(vertex.into(), data.position, &lies);
     }
     out.retain(|d| {
         let beside = |(s, at): &((usize, EntityHandle), Point3)| {
@@ -154,6 +182,48 @@ pub(crate) fn disagreements(
         d.mismatch == Mismatch::NotThere || !taken.iter().any(beside)
     });
     out
+}
+
+/// Whether what `d` lies on could be part of it: a body that only touched
+/// the result from outside has faces against its faces, looking the other
+/// way, and gives the edges and vertices they meet at nothing.
+fn took_part(result: &BRep, operands: &[&BRep], d: &HistoryDisagreement) -> bool {
+    let operand = operands[d.operand];
+    match (d.entity, d.source) {
+        (EntityHandle::Face(f), EntityHandle::Face(g)) => {
+            let ways = out_of(result, f, &d.at).zip(out_of(operand, g, &d.at));
+            ways.is_none_or(|(own, its)| own.dot(&its) > 0.0)
+        }
+        (entity, _) => {
+            let its = |f: FaceHandle| match result.origin(f.into()) {
+                Origin::Piece(of) | Origin::From(of) => {
+                    of.iter().any(|s| s.body == operand.identity())
+                }
+                Origin::Between | Origin::New | Origin::Unstated => false,
+            };
+            result.half_edges.iter().any(|(h, fin)| {
+                let round = match entity {
+                    EntityHandle::Edge(e) => fin.edge == e,
+                    EntityHandle::Vertex(v) => {
+                        fin.origin == v || result.fin_end(h).is_some_and(|end| end == v)
+                    }
+                    EntityHandle::Face(_) => false,
+                };
+                round && result.fin_face(h).is_some_and(its)
+            })
+        }
+    }
+}
+
+/// The way out of the material behind `face` at `at`; `None` where it
+/// bounds none (a profile, a sheet).
+fn out_of(body: &BRep, face: FaceHandle, at: &Point3) -> Option<Vec3> {
+    use popkern_core::geometry::surface::SurfaceEval;
+    let surface = body.faces.get(face)?.surface.as_ref()?;
+    let (u, v) = popkern_core::geometry::uv_projection::project_point_to_uv(&surface.geometry, at)?;
+    let normal = surface.geometry.normal_at(u, v);
+    let folded = if surface.orientation { normal } else { -normal };
+    Some(folded * body.component_material_sense(face)?.outward_multiplier())
 }
 
 /// Whether `entity` of `result` and `source` of `operand` share a stretch
@@ -291,6 +361,14 @@ fn within(curve: &CurveGeometry, t: f64, span: (f64, f64)) -> bool {
     in_range(curve, t + turns * TAU, span.0, span.1)
 }
 
+/// The middle of `edge` and the way it runs there.
+fn middle(body: &BRep, edge: EdgeHandle) -> Option<(Point3, Vec3)> {
+    let curve = body.edges.get(edge)?.curve.as_ref()?;
+    let t = 0.5 * (curve.t_start + curve.t_end);
+    let way = curve.geometry.tangent_at(t).normalized()?;
+    Some((curve.geometry.point_at(t), way))
+}
+
 /// The operands' entities with padded bounds.
 struct Boxes<'a> {
     operands: &'a [&'a BRep],
@@ -353,26 +431,15 @@ impl<'a> Boxes<'a> {
         lies.into_iter().map(|(k, f)| (k, f.into())).collect()
     }
 
-    /// The middle of `edge` and the operand edges it lies along there.
-    fn edges_holding(
-        &self,
-        result: &BRep,
-        edge: EdgeHandle,
-        on: f64,
-    ) -> Option<(Point3, Vec<(usize, EntityHandle)>)> {
-        let curve = result.edges.get(edge)?.curve.as_ref()?;
-        let t = 0.5 * (curve.t_start + curve.t_end);
-        let point = curve.geometry.point_at(t);
-        let tangent = curve.geometry.tangent_at(t).normalized()?;
-        let lies = self
-            .edges
+    /// The operand edges that run through `point` along `tangent`.
+    fn edges_holding(&self, point: &Point3, tangent: &Vec3, on: f64) -> Vec<(usize, EntityHandle)> {
+        self.edges
             .iter()
             .filter(|(k, e, b)| {
-                contains(b, &point) && along(self.operands[*k], *e, &point, &tangent, on)
+                contains(b, point) && along(self.operands[*k], *e, point, tangent, on)
             })
             .map(|(k, e, _)| (*k, (*e).into()))
-            .collect();
-        Some((point, lies))
+            .collect()
     }
 
     /// The operand vertices standing at `p`.

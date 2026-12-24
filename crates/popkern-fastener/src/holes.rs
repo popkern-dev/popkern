@@ -489,7 +489,7 @@ pub fn external_thread(
 
 #[path = "holes_named.rs"]
 mod holes_named;
-pub use holes_named::{clearance_hole_tracked, tapped_hole_tracked};
+pub use holes_named::{clearance_hole_by_matching, tapped_hole_by_matching};
 
 #[cfg(test)]
 #[path = "seated_tap_tests.rs"]

@@ -169,7 +169,6 @@ pub fn run(
         bop,
         x,
         y,
-        None,
         &BoolOptions {
             non_manifold: policy,
         },

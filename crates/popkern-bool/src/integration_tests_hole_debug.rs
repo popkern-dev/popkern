@@ -18,7 +18,7 @@ fn make_cube_with_hole() -> Result<BRep, crate::error::BoolError> {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    crate::subtraction(cube, cyl, None)
+    crate::subtraction(cube, cyl)
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn overlap_cubes_sub_debug() {
     }
 
     // Run subtraction.
-    match crate::subtraction(a, b, None) {
+    match crate::subtraction(a, b) {
         Ok(brep) => {
             let v = brep.vertices.len();
             let e = brep.edges.len();

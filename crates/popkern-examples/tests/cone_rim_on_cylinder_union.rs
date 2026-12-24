@@ -68,7 +68,7 @@ fn a_cone_on_its_rim_cylinder_unions_in_either_order_under_rotation() {
 
 /// The union serves the four faces, valid, with the exact volume.
 fn assert_union_serves(name: &str, a: &BRep, b: &BRep, want: f64, _tol: Tolerance) {
-    let body = boolean(BoolOperation::Union, a.clone(), b.clone(), None)
+    let body = boolean(BoolOperation::Union, a.clone(), b.clone())
         .unwrap_or_else(|e| panic!("{name}: {e}"));
     let errors = body.validate_all();
     assert!(errors.is_empty(), "{name}: {errors:?}");

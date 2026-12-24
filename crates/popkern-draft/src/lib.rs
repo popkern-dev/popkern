@@ -25,7 +25,7 @@ pub use parting::draft_parting_line;
 pub use types::*;
 
 use popkern_core::geometry::Vec3;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::topology::{BRep, FaceHandle};
 
 /// Apply draft angles to the specified faces of a BRep solid.
@@ -42,7 +42,6 @@ pub fn draft_faces(
     brep: &BRep,
     specs: &[DraftSpec],
     options: &DraftOptions,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
@@ -123,11 +122,6 @@ pub fn draft_faces(
         }
 
         result_brep.answer_for("draft", &[brep]);
-        // Assign stable names when tracking is active.
-        // Draft modifies faces in place (tilts surfaces), so all faces are Modified.
-        if let Some(ctx) = tracking {
-            assign_draft_names(&mut result_brep, ctx, specs);
-        }
 
         Ok(DraftResult {
             brep: result_brep,
@@ -183,7 +177,6 @@ pub fn draft_face(
     angle: f64,
     pull_direction: Vec3,
     neutral: NeutralReference,
-    tracking: Option<&mut TrackingContext>,
 ) -> Result<DraftResult, DraftError> {
     popkern_core::kept_report!({
         brep.require_kind("draft", &[popkern_core::topology::BodyKind::Solid])?;
@@ -197,17 +190,15 @@ pub fn draft_face(
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            tracking,
         )
     })
 }
 
-/// Assign stable names to drafted faces.
-///
-/// Draft modifies existing faces in place (tilts their surfaces), so all
-/// drafted faces get `Modified` names with their original face name as
-/// ancestor. The old→new mapping is recorded via `record_modified`.
-fn assign_draft_names(brep: &mut BRep, ctx: &mut TrackingContext, specs: &[DraftSpec]) {
+/// Name the faces of `body` that `specs` drafted as naming schemes 1 to 8
+/// did: `Modified`, whatever the draft left of them. Only a document stored
+/// under one of those is named this way, every other result from its
+/// history (`popkern_core::naming_from_history`).
+pub fn name_drafted_faces(brep: &mut BRep, specs: &[DraftSpec], minting: Minting) {
     use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
     use popkern_core::naming_criteria::{GeometricCriteria, capture_face};
 
@@ -216,14 +207,9 @@ fn assign_draft_names(brep: &mut BRep, ctx: &mut TrackingContext, specs: &[Draft
             continue;
         }
 
-        // Resolve the existing name (if any) to an EntityName for tracking.
-        let old_name = brep.faces[spec.face]
-            .name
-            .and_then(|nid| brep.name_pool.get(nid).cloned());
-
         let ancestors: Vec<_> = brep.faces[spec.face].name.into_iter().collect();
         let new_name = EntityName {
-            operation: ctx.operation,
+            operation: minting.operation,
             role: EntityRole {
                 category: RoleCategory::Modified,
                 index: i as u32,
@@ -231,16 +217,8 @@ fn assign_draft_names(brep: &mut BRep, ctx: &mut TrackingContext, specs: &[Draft
             ancestors,
         };
         let criteria = capture_face(brep, spec.face).map(GeometricCriteria::Face);
-        let name_id = brep.name_pool.intern(new_name.clone(), criteria);
+        let name_id = brep.name_pool.intern(new_name, criteria);
         brep.set_face_name(spec.face, Some(name_id));
-
-        // Record as modified (old→new) when the face had a prior name,
-        // otherwise record as generated.
-        if let Some(old) = old_name {
-            ctx.record_modified(old, new_name);
-        } else {
-            ctx.record_generated(new_name);
-        }
     }
 }
 
@@ -258,7 +236,7 @@ mod tests {
     #[test]
     fn draft_empty_specs_returns_error() {
         let brep = BRep::unit_cube().unwrap();
-        let result = draft_faces(&brep, &[], &DraftOptions::default(), None);
+        let result = draft_faces(&brep, &[], &DraftOptions::default());
         assert!(matches!(result, Err(DraftError::EmptySpecs)));
     }
 
@@ -273,7 +251,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default());
         assert!(matches!(result, Err(DraftError::AngleTooLarge { .. })));
     }
 
@@ -287,7 +265,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default());
         assert!(matches!(result, Err(DraftError::InvalidFace(_))));
     }
 
@@ -302,7 +280,7 @@ mod tests {
             neutral: NeutralReference::Auto,
             angle_variation: AngleVariation::Constant,
         }];
-        let result = draft_faces(&brep, &specs, &DraftOptions::default(), None);
+        let result = draft_faces(&brep, &specs, &DraftOptions::default());
         assert!(result.is_ok(), "draft failed: {:?}", result.err());
         assert_eq!(result.unwrap().brep.faces.len(), 6);
     }
@@ -314,7 +292,7 @@ mod tests {
         let pull = Vec3::new(0.0, 0.0, 1.0);
         let angle = 0.087;
 
-        let result1 = draft_face(&brep, face, angle, pull, NeutralReference::Auto, None);
+        let result1 = draft_face(&brep, face, angle, pull, NeutralReference::Auto);
         let result2 = draft_faces(
             &brep,
             &[DraftSpec {
@@ -325,7 +303,6 @@ mod tests {
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            None,
         );
 
         assert!(result1.is_ok());

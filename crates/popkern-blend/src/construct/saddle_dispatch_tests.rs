@@ -42,7 +42,7 @@ fn build_notched_cube() -> Option<(BRep, popkern_core::topology::VertexHandle)> 
     let notch_transform = translate.compose(&scale);
     let notch_raw = BRep::unit_cube().expect("unit cube for notch");
     let notch = notch_raw.transform(&notch_transform).ok()?;
-    let notched = subtraction(unit, notch, None).ok()?;
+    let notched = subtraction(unit, notch).ok()?;
 
     // A saddle vertex: one of the 3 boundary vertices where the
     // notch opens onto the original cube surface. Candidates:
@@ -178,7 +178,7 @@ fn item5_saddle_fillet_serves_three_gregory_sub_patches() {
     // (`tests/saddle_setback.rs`). The ring rung remains its fallback,
     // and is pinned here under the setback-decline seam.
     let result = crate::dispatch_overrides::with_setback_forced_to_decline(|| {
-        crate::fillet_edges(&brep, &specs, &opts, None)
+        crate::fillet_edges(&brep, &specs, &opts)
     })
     .expect(
         "saddle fillet pipeline must complete (PK-231: the consumed-merge stage carve restored)",

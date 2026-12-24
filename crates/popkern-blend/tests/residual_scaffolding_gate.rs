@@ -76,7 +76,7 @@ fn mixed_radius_cube_ships_no_unglued_scaffolding() {
             ..FilletOptions::default()
         };
         let result =
-            fillet_edges(&cube, &specs, &opts, None).expect("mixed-radius cube fillet must build");
+            fillet_edges(&cube, &specs, &opts).expect("mixed-radius cube fillet must build");
         assert!(
             !result.repair_report.residual_scaffolding.rolled_back,
             "scaffolding retirement must not roll back on the mixed cube \

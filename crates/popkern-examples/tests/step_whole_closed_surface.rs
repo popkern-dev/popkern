@@ -79,7 +79,7 @@ fn serves(file: &str, seams: (usize, usize), volume: f64, cutter_radius: f64) {
 
     let cutter = BRep::cylinder(cutter_radius, 10.0).expect("cutter");
     let cut = |op| {
-        let piece = boolean(op, body.clone(), cutter.clone(), None).expect("boolean");
+        let piece = boolean(op, body.clone(), cutter.clone()).expect("boolean");
         body_volume(&piece).expect("volume")
     };
     let (inside, outside) = (

@@ -47,7 +47,7 @@ fn hollow_cube() -> BRep {
         .unwrap()
         .transform(&Transform3::translation(1.0, 1.0, 1.0))
         .unwrap();
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, outer, inner, None)
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, outer, inner)
         .expect("hollow cube")
 }
 

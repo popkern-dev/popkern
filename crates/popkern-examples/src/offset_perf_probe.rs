@@ -52,7 +52,6 @@ fn main() {
         &[top],
         &[],
         &ShellOptions::default(),
-        None,
     );
     println!(
         "cube_shell_inward_0.05: {:.1} ms ({})",

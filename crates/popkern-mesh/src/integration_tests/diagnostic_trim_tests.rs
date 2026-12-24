@@ -219,7 +219,6 @@ fn build_shelled_box() -> Option<BRep> {
         &[face_to_remove],
         &[],
         &popkern_shell::ShellOptions::default(),
-        None,
     ) {
         Ok(result) => Some(result.brep),
         Err(e) => {
@@ -240,12 +239,7 @@ fn build_fillet_showcase() -> Option<BRep> {
             radius: popkern_blend::FilletRadius::Constant(0.1),
         })
         .collect();
-    match popkern_blend::fillet_edges(
-        &cube,
-        &specs,
-        &popkern_blend::FilletOptions::default(),
-        None,
-    ) {
+    match popkern_blend::fillet_edges(&cube, &specs, &popkern_blend::FilletOptions::default()) {
         Ok(result) => Some(result.brep),
         Err(e) => {
             println!("  Full fillet failed: {e} -- trying single edge");
@@ -257,7 +251,6 @@ fn build_fillet_showcase() -> Option<BRep> {
                 &cube,
                 &single,
                 &popkern_blend::FilletOptions::default(),
-                None,
             ) {
                 Ok(r) => Some(r.brep),
                 Err(e2) => {
@@ -276,12 +269,7 @@ fn build_boolean_showcase() -> Option<BRep> {
     let hole = hole
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .ok()?;
-    match popkern_bool::boolean(
-        popkern_bool::BoolOperation::Subtraction,
-        cube.clone(),
-        hole,
-        None,
-    ) {
+    match popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, cube.clone(), hole) {
         Ok(brep) => Some(brep),
         Err(e) => {
             println!("  Boolean subtraction failed: {e} -- diagnosing cube");
@@ -354,7 +342,7 @@ fn diagnostic_trim_regression() {
 fn print_single_fillet_vertices() {
     let cube = popkern_core::topology::BRep::unit_cube().unwrap();
     let edge = cube.edges.keys().next().unwrap();
-    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, None).unwrap();
+    let result = popkern_blend::fillet_edge(&cube, edge, 0.1).unwrap();
     eprintln!(
         "Single-edge fillet: {} vertices",
         result.brep.vertices.len()
@@ -385,7 +373,7 @@ fn print_fillet_footprint_positions() {
         v_start.x, v_start.y, v_start.z, v_end.x, v_end.y, v_end.z
     );
 
-    let result = popkern_blend::fillet_edge(&cube, edge, 0.1, None).unwrap();
+    let result = popkern_blend::fillet_edge(&cube, edge, 0.1).unwrap();
     // Print all non-corner vertices
     for (_, v) in result.brep.vertices.iter() {
         let p = v.position;

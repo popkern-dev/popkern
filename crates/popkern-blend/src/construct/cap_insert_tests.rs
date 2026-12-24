@@ -77,7 +77,7 @@ fn sheet_quad_fillet_is_currently_blocked_at_analysis() {
     // Any outcome except a panic is acceptable — this test is a
     // regression guard against the pipeline crashing on unusual
     // topology, not a correctness claim about sheet filleting.
-    let _ = fillet_edges(&sheet, &specs, &opts, None);
+    let _ = fillet_edges(&sheet, &specs, &opts);
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +95,7 @@ fn open_cap_kind_emits_no_cap_applied_warnings() {
         radius: FilletRadius::Constant(0.1),
     }];
     let opts = FilletOptions::default();
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
     let count = result
         .edge_warnings
         .iter()
@@ -118,7 +118,7 @@ fn flat_cap_kind_emits_two_implicit_warnings_on_cube_edge() {
         cap_kind: CapKind::Flat,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
     let cap_warnings: Vec<_> = result
         .edge_warnings
         .iter()
@@ -163,7 +163,7 @@ fn rounded_and_tangent_match_kinds_propagate_to_warnings() {
             cap_kind: kind,
             ..FilletOptions::default()
         };
-        let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+        let result = fillet_edges(&cube, &specs, &opts).unwrap();
         let kinds: Vec<CapKind> = result
             .edge_warnings
             .iter()
@@ -191,7 +191,7 @@ fn user_defined_cap_kind_emits_no_cap_applied_warnings() {
         cap_kind: CapKind::UserDefined,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&cube, &specs, &opts, None).unwrap();
+    let result = fillet_edges(&cube, &specs, &opts).unwrap();
     let count = result
         .edge_warnings
         .iter()
@@ -286,7 +286,7 @@ fn cap_insertion_is_a_no_op_on_closed_cube_topology() {
             cap_kind: k,
             ..FilletOptions::default()
         };
-        fillet_edges(&cube, &specs, &opts, None).unwrap()
+        fillet_edges(&cube, &specs, &opts).unwrap()
     };
     let open_r = with_kind(CapKind::Open);
     for k in [CapKind::Flat, CapKind::Rounded] {

@@ -52,7 +52,6 @@ fn body(continuity: Option<ContinuityLevel>) -> BRep {
             radius: FilletRadius::Constant(0.3),
         }],
         &options,
-        None,
     )
     .expect("fillet")
     .brep

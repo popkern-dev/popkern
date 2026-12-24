@@ -5,7 +5,7 @@
 
 use popkern_bool::BoolOperation;
 use popkern_core::geometry::NurbsCurve;
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::OperationId;
 use popkern_core::topology::BRep;
 
 use crate::error::SweepError;
@@ -23,11 +23,11 @@ pub fn sweep_add(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("sweep add", &[popkern_core::topology::BodyKind::Solid])?;
-        let swept = crate::sweep(profile, path, options, tracking)?;
+        let swept = crate::sweep(profile, path, options, named_by)?;
         let result = with_tool(brep, swept.brep, BoolOperation::Union)?;
         Ok(SweepResult {
             brep: result,
@@ -42,11 +42,11 @@ pub fn sweep_cut(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("sweep cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let swept = crate::sweep(profile, path, options, tracking)?;
+        let swept = crate::sweep(profile, path, options, named_by)?;
         let result = with_tool(brep, swept.brep, BoolOperation::Subtraction)?;
         Ok(SweepResult {
             brep: result,
@@ -61,14 +61,14 @@ pub fn sweep_intersect(
     profile: &SweepProfile,
     path: &NurbsCurve,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind(
             "sweep intersect",
             &[popkern_core::topology::BodyKind::Solid],
         )?;
-        let swept = crate::sweep(profile, path, options, tracking)?;
+        let swept = crate::sweep(profile, path, options, named_by)?;
         let result = with_tool(brep, swept.brep, BoolOperation::Intersection)?;
         Ok(SweepResult {
             brep: result,
@@ -82,11 +82,11 @@ pub fn loft_add(
     brep: &BRep,
     sections: &[LoftSection],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("loft add", &[popkern_core::topology::BodyKind::Solid])?;
-        let lofted = crate::loft(sections, options, tracking)?;
+        let lofted = crate::loft(sections, options, named_by)?;
         let result = with_tool(brep, lofted.brep, BoolOperation::Union)?;
         Ok(SweepResult {
             brep: result,
@@ -100,11 +100,11 @@ pub fn loft_cut(
     brep: &BRep,
     sections: &[LoftSection],
     options: &LoftOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("loft cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let lofted = crate::loft(sections, options, tracking)?;
+        let lofted = crate::loft(sections, options, named_by)?;
         let result = with_tool(brep, lofted.brep, BoolOperation::Subtraction)?;
         Ok(SweepResult {
             brep: result,
@@ -119,11 +119,11 @@ pub fn pipe_add(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("pipe add", &[popkern_core::topology::BodyKind::Solid])?;
-        let piped = crate::pipe(path, radius, options, tracking)?;
+        let piped = crate::pipe(path, radius, options, named_by)?;
         let result = with_tool(brep, piped.brep, BoolOperation::Union)?;
         Ok(SweepResult {
             brep: result,
@@ -138,11 +138,11 @@ pub fn pipe_cut(
     path: &NurbsCurve,
     radius: &PipeRadius,
     options: &SweepOptions,
-    tracking: Option<&mut TrackingContext>,
+    named_by: Option<OperationId>,
 ) -> Result<SweepResult, SweepError> {
     popkern_core::kept_report!({
         brep.require_kind("pipe cut", &[popkern_core::topology::BodyKind::Solid])?;
-        let piped = crate::pipe(path, radius, options, tracking)?;
+        let piped = crate::pipe(path, radius, options, named_by)?;
         let result = with_tool(brep, piped.brep, BoolOperation::Subtraction)?;
         Ok(SweepResult {
             brep: result,

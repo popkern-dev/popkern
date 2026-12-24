@@ -48,7 +48,7 @@ fn torus_cylinder_union_completes_within_budget() {
         .transform(&Transform3::translation(0.8, 0.0, -1.5))
         .expect("translate");
     let t0 = Instant::now();
-    let result = boolean(BoolOperation::Union, torus, cyl, None);
+    let result = boolean(BoolOperation::Union, torus, cyl);
     let wall = t0.elapsed();
     let brep = result.expect("torus x cylinder union completes (PK-304)");
     // Completion + structural closure are the ratcheted claims; the
@@ -93,7 +93,7 @@ fn rotated_torus_torus_union_is_fast_and_transactional() {
         .transform(&Transform3::rotation_x(0.5).compose(&Transform3::translation(0.7, 0.4, 0.15)))
         .expect("transform");
     let t0 = Instant::now();
-    let result = boolean(BoolOperation::Union, torus.clone(), torus_b, None);
+    let result = boolean(BoolOperation::Union, torus.clone(), torus_b);
     let wall = t0.elapsed();
     eprintln!(
         "torus x torus union: {:?}, completed = {}",
@@ -154,7 +154,7 @@ fn grazing_torus_torus_union_never_serves_uncut_overlay() {
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
         let n_input_faces = ta.faces.len() + tb.faces.len();
-        match boolean(BoolOperation::Union, ta, tb, None) {
+        match boolean(BoolOperation::Union, ta, tb) {
             Ok(b) => {
                 assert!(
                     b.validate().is_ok(),
@@ -196,7 +196,7 @@ fn grazing_micro_lens_serves_with_exact_junctions() {
             .expect("torus b")
             .transform(&Transform3::translation(d, 0.0, 0.0))
             .expect("translate");
-        let b = boolean(BoolOperation::Union, ta, tb, None)
+        let b = boolean(BoolOperation::Union, ta, tb)
             .unwrap_or_else(|e| panic!("depth {depth}: micro-lens union must serve, got {e}"));
         assert!(
             b.validate().is_ok(),

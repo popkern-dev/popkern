@@ -144,12 +144,12 @@ fn t46_cube_with_hole_and_fillets() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, None) {
+    match subtraction(cube, hole) {
         Ok(with_hole) => {
             assert_finite_vertices(&with_hole);
             // Try to fillet one edge of the result
             let edge = with_hole.edges.keys().next().unwrap();
-            match fillet_edge(&with_hole, edge, 0.05, None) {
+            match fillet_edge(&with_hole, edge, 0.05) {
                 Ok(result) => {
                     assert!(result.brep.faces.len() > with_hole.faces.len());
                     assert_no_structural_errors(&result.brep);
@@ -170,7 +170,7 @@ fn t47_cube_with_hole_then_shell() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, hole, None) {
+    match subtraction(cube, hole) {
         Ok(with_hole) => {
             assert_finite_vertices(&with_hole);
             let face = with_hole.faces.keys().next().unwrap();
@@ -181,7 +181,6 @@ fn t47_cube_with_hole_then_shell() {
                 &[face],
                 &[],
                 &ShellOptions::default(),
-                None,
             ) {
                 Ok(result) => {
                     assert!(result.brep.faces.len() > 6);
@@ -213,13 +212,13 @@ fn t48_drafted_mold_cavity() {
         })
         .map(|(fh, _)| fh)
         .unwrap();
-    let drafted = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto, None).unwrap();
+    let drafted = draft_face(&cube, face, 0.087, pull, NeutralReference::Auto).unwrap();
     // Then subtract a hole
     let hole = BRep::cylinder(0.15, 2.0)
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(drafted.brep, hole, None) {
+    match subtraction(drafted.brep, hole) {
         Ok(result) => {
             assert!(result.faces.len() > 6);
             assert_no_structural_errors(&result);
@@ -245,7 +244,7 @@ fn t49_pipe_with_flanges() {
         .unwrap()
         .transform(&Transform3::translation(0.0, 0.0, -0.1))
         .unwrap();
-    match union(pipe_result.brep, flange, None) {
+    match union(pipe_result.brep, flange) {
         Ok(result) => {
             assert!(result.faces.len() >= 3);
             assert_no_structural_errors(&result);
@@ -266,7 +265,7 @@ fn t50_cube_with_multiple_holes() {
             .unwrap()
             .transform(&Transform3::translation(x, y, -0.5))
             .unwrap();
-        match subtraction(current.clone(), hole, None) {
+        match subtraction(current.clone(), hole) {
             Ok(result) => {
                 assert_finite_vertices(&result);
                 current = result;
@@ -292,7 +291,7 @@ fn t51_filleted_shelled_box() {
     let cube = BRep::unit_cube().unwrap();
     // Fillet one edge first
     let edge = cube.edges.keys().next().unwrap();
-    match fillet_edge(&cube, edge, 0.1, None) {
+    match fillet_edge(&cube, edge, 0.1) {
         Ok(filleted) => {
             assert_finite_vertices(&filleted.brep);
             let face = filleted.brep.faces.keys().next().unwrap();
@@ -303,7 +302,6 @@ fn t51_filleted_shelled_box() {
                 &[face],
                 &[],
                 &ShellOptions::default(),
-                None,
             ) {
                 Ok(result) => {
                     assert!(result.brep.faces.len() > 7);
@@ -375,7 +373,7 @@ fn t54_mechanical_bracket() {
         .unwrap()
         .transform(&Transform3::translation(0.0, 1.0, 0.0))
         .unwrap();
-    match union(block1, block2, None) {
+    match union(block1, block2) {
         Ok(l_shape) => {
             assert_finite_vertices(&l_shape);
             // Punch a hole
@@ -383,12 +381,12 @@ fn t54_mechanical_bracket() {
                 .unwrap()
                 .transform(&Transform3::translation(0.5, 0.5, -0.5))
                 .unwrap();
-            match subtraction(l_shape, hole, None) {
+            match subtraction(l_shape, hole) {
                 Ok(with_hole) => {
                     assert_finite_vertices(&with_hole);
                     // Fillet an edge
                     let edge = with_hole.edges.keys().next().unwrap();
-                    match fillet_edge(&with_hole, edge, 0.05, None) {
+                    match fillet_edge(&with_hole, edge, 0.05) {
                         Ok(result) => {
                             assert_no_structural_errors(&result.brep);
                             assert_finite_vertices(&result.brep);

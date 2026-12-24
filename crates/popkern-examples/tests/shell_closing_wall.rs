@@ -34,7 +34,7 @@ fn holed_box(place: &Transform3, _tol: Tolerance) -> BRep {
         .and_then(|c| c.transform(&Transform3::rotation_y(FRAC_PI_2)))
         .and_then(|c| c.transform(&Transform3::translation(0.0, 0.0, 5.0)))
         .expect("rod");
-    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod, None)
+    popkern_bool::boolean(popkern_bool::BoolOperation::Subtraction, bx, rod)
         .and_then(|b| b.transform(place).map_err(Into::into))
         .expect("hole")
 }
@@ -56,7 +56,7 @@ fn a_shell_whose_wall_closes_exactly_declines_with_the_contact() {
     for (name, place) in [("identity", Transform3::identity()), ("turned", turned)] {
         let input = holed_box(&place, tol);
         let run_with = |t: f64, options: &ShellOptions| {
-            shell(&input, t, ShellDirection::Inward, &[], &[], options, None)
+            shell(&input, t, ShellDirection::Inward, &[], &[], options)
         };
         let run = |t: f64| run_with(t, &ShellOptions::default());
         match run(0.9) {

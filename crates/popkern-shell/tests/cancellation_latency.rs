@@ -37,7 +37,6 @@ fn shell_cancel_returns_within_one_second_either_way() {
             &[],
             &[],
             &ShellOptions::default(),
-            None,
             OperationControl::with_cancel(&worker_token),
         )
     });

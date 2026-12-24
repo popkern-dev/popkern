@@ -59,7 +59,7 @@ fn main() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    match union(a, b, None) {
+    match union(a, b) {
         Ok(result) => {
             println!();
             if validate_result("cube-cube union", &result) {
@@ -82,7 +82,7 @@ fn main() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    match subtraction(cube, cyl, None) {
+    match subtraction(cube, cyl) {
         Ok(result) => {
             println!();
             if validate_result("cube with hole", &result) {
@@ -105,7 +105,7 @@ fn main() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.0))
         .unwrap();
-    match subtraction(a, b, None) {
+    match subtraction(a, b) {
         Ok(result) => {
             println!();
             if validate_result("overlap subtraction", &result) {
@@ -128,7 +128,7 @@ fn main() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.5, 0.5))
         .unwrap();
-    match intersection(cube, sphere, None) {
+    match intersection(cube, sphere) {
         Ok(result) => {
             println!();
             if validate_result("sphere-cube intersection", &result) {
@@ -161,7 +161,7 @@ fn main() {
         let hole = hole_template
             .transform(&Transform3::translation(*x, *y, -0.5))
             .unwrap();
-        match subtraction_ref(&plate_result, &hole, None) {
+        match subtraction_ref(&plate_result, &hole) {
             Ok(r) => plate_result = r,
             Err(e) => {
                 println!("\n  Hole at ({x},{y}) failed: {e}");
@@ -186,7 +186,7 @@ fn main() {
     print!("Test 6: Identical cubes union... ");
     let a = BRep::unit_cube().unwrap();
     let b = BRep::unit_cube().unwrap();
-    match union(a, b, None) {
+    match union(a, b) {
         Ok(result) => {
             println!();
             if validate_result("identical union", &result) {
@@ -208,7 +208,7 @@ fn main() {
         .unwrap()
         .transform(&Transform3::translation(1.0, 0.0, 0.0))
         .unwrap();
-    match union(a, b, None) {
+    match union(a, b) {
         Ok(result) => {
             println!();
             if validate_result("touching union", &result) {

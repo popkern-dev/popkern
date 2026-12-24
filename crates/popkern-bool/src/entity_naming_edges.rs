@@ -11,7 +11,7 @@
 //! edges / `Junction` vertices of this operation.
 
 use popkern_core::geometry::{Point3, Vec3};
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
 use popkern_core::naming_criteria::{GeometricCriteria, capture_edge, capture_vertex};
 use popkern_core::tolerance::Tolerance;
@@ -82,7 +82,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
     brep: &mut BRep,
     input_edges: &[EdgeSnapshot],
     input_vertices: &[VertexSnapshot],
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tol: &Tolerance,
     carry: Option<(&crate::entity_lineage_carry::CarryIndex, &BRep)>,
 ) {
@@ -92,7 +92,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
         Some((_, a)) => crate::entity_lineage_carry::CarryIndex::first_free_index(
             a,
             kind,
-            ctx.operation,
+            minting.operation,
             category,
         ),
         None => 0,
@@ -139,7 +139,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     continue;
                 }
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_e,
@@ -147,12 +147,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_e += 1;
-                ctx.record_modified(input_name.clone(), name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Intersection,
                         index: gen_e,
@@ -160,7 +159,6 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_e += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };
@@ -202,7 +200,7 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     continue;
                 }
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Modified,
                         index: mod_v,
@@ -210,12 +208,11 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: vec![ancestor],
                 };
                 mod_v += 1;
-                ctx.record_modified(input_name.clone(), name.clone());
                 name
             }
             None => {
                 let name = EntityName {
-                    operation: ctx.operation,
+                    operation: minting.operation,
                     role: EntityRole {
                         category: RoleCategory::Junction,
                         index: gen_v,
@@ -223,7 +220,6 @@ pub(crate) fn assign_boolean_edge_vertex_names(
                     ancestors: Vec::new(),
                 };
                 gen_v += 1;
-                ctx.record_generated(name.clone());
                 name
             }
         };

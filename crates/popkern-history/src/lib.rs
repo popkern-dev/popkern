@@ -67,6 +67,7 @@ pub(crate) mod measure_cache;
 pub mod measure_query;
 pub(crate) mod measure_resolve;
 pub(crate) mod modify_inplace_route;
+mod named_merge;
 pub mod node;
 pub mod param_api;
 pub mod parameter;

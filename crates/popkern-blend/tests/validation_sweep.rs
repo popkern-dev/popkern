@@ -151,7 +151,7 @@ fn run_fillet(
         use_kp_binonic_gregory: kpbn,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&prep.brep, &specs, &opts, None)
+    let result = fillet_edges(&prep.brep, &specs, &opts)
         .map_err(|e| format!("fillet_edges failed: {e:?}"))?;
     let corner_faces: Vec<FaceHandle> = result.corner_patches.iter().map(|p| p.face).collect();
     Ok((result.brep, corner_faces))

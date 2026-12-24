@@ -80,7 +80,7 @@ fn item4_pentagonal_hub_n5_dispatch() {
         use_rational_gregory: true,
         ..FilletOptions::default()
     };
-    let result = match fillet_edges(&brep, &specs, &gregory_opts, None) {
+    let result = match fillet_edges(&brep, &specs, &gregory_opts) {
         Ok(r) => r,
         Err(e) => {
             // N=5 fillet on a tightly-angled pentagonal pyramid

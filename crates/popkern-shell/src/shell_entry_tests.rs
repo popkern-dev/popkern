@@ -13,7 +13,6 @@ fn shell_empty_brep_returns_no_faces() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     );
     assert!(matches!(result, Err(ShellError::NoFaces)));
 }
@@ -28,7 +27,6 @@ fn shell_cube_no_removal_produces_result() {
         &[],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outer (6) + inner (6) = 12 faces.
@@ -46,7 +44,6 @@ fn shell_cube_one_face_removed() {
         &[first_face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     // Outer (5) + inner (5) + side walls (4) = 14 faces.
@@ -64,7 +61,6 @@ fn shell_variable_produces_result() {
         ShellDirection::Inward,
         &[],
         &ShellOptions::default(),
-        None,
     )
     .unwrap();
     assert_eq!(result.brep.faces.len(), 12);

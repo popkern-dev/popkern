@@ -116,7 +116,7 @@ pub fn filleted_cube(_tol: Tolerance) -> Result<CorpusFixture, CorpusError> {
             radius: FilletRadius::Constant(rf),
         })
         .collect();
-    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default(), None)
+    let blend = popkern_blend::fillet_edges(&base, &specs, &FilletOptions::default())
         .map_err(|e| CorpusError::Fillet(format!("{e:?}")))?;
     // Rounded-cube closed forms with core side c = 1 − 2·rf:
     // V = c³ + 6c²·rf + 3πc·rf² + (4π/3)rf³, A = 6c² + 6πc·rf + 4πrf²,

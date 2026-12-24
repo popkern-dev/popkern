@@ -124,7 +124,7 @@ fn bench_single_edge_cube_fillet(c: &mut Criterion) {
         radius: FilletRadius::Constant(0.1),
     }];
     c.bench_function("§18 single-edge cube fillet", |b| {
-        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), None).ok())
+        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default()).ok())
     });
 }
 
@@ -139,7 +139,7 @@ fn bench_twelve_edge_cube_fillet(c: &mut Criterion) {
         })
         .collect();
     c.bench_function("§18 12-edge cube fillet (full pipeline)", |b| {
-        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default(), None).ok())
+        b.iter(|| fillet_edges(&cube, &specs, &FilletOptions::default()).ok())
     });
 }
 
@@ -176,7 +176,7 @@ fn bench_cylinder_base_fillet(c: &mut Criterion) {
     }];
     c.bench_function("§18 cylinder base fillet (curved support)", |b| {
         b.iter(|| {
-            fillet_edges(&cyl, &specs, &FilletOptions::default(), None)
+            fillet_edges(&cyl, &specs, &FilletOptions::default())
                 .expect("cylinder base fillet must keep serving")
         })
     });
@@ -201,7 +201,7 @@ fn bench_cone_base_fillet(c: &mut Criterion) {
     }];
     c.bench_function("§18 cone base fillet (walker path)", |b| {
         b.iter(|| {
-            fillet_edges(&cone, &specs, &FilletOptions::default(), None)
+            fillet_edges(&cone, &specs, &FilletOptions::default())
                 .expect("cone base fillet must keep serving (PK-264)")
         })
     });

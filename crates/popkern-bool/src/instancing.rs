@@ -64,7 +64,7 @@ pub fn boolean_pattern(
         for transform in transforms {
             let instance = tool.at_transform(transform)?;
             let step = result.step();
-            result = crate::boolean(op, result, instance.tool, None)?;
+            result = crate::boolean(op, result, instance.tool)?;
             result.follow_history(&step);
         }
 

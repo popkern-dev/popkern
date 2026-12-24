@@ -32,7 +32,7 @@ pub(crate) fn cone(faces: &[(f64, f64)]) -> BRep {
     for &(az, el) in faces {
         let (az, el) = (az.to_radians(), el.to_radians());
         let n = Vec3::new(el.cos() * az.cos(), el.cos() * az.sin(), el.sin());
-        body = popkern_bool::intersection(body, half_space(a, n, 6.0), None).expect("cone cut");
+        body = popkern_bool::intersection(body, half_space(a, n, 6.0)).expect("cone cut");
     }
     body
 }

@@ -71,7 +71,7 @@ fn faces_a_boolean_carries_are_not_marched_again() {
             hi[2],
         ))
         .expect("placed");
-    let cut = boolean(BoolOperation::Subtraction, g.clone(), cutter, None).expect("cut");
+    let cut = boolean(BoolOperation::Subtraction, g.clone(), cutter).expect("cut");
     assert!(cut.faces.len() > g.faces.len(), "the cut adds faces");
     let ((hits, _), findings) = validate(&cut);
     assert!(findings.is_empty(), "{findings:?}");

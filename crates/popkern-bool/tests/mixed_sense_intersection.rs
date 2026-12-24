@@ -67,7 +67,7 @@ fn a_disc_intersected_with_an_inward_boss_validates_in_either_order() {
         let boss = boss(z0);
         let want = 16.0 * depth;
         for (name, a, b) in [("disc ∩ boss", &disc, &boss), ("boss ∩ disc", &boss, &disc)] {
-            let r = boolean(BoolOperation::Intersection, a.clone(), b.clone(), None)
+            let r = boolean(BoolOperation::Intersection, a.clone(), b.clone())
                 .unwrap_or_else(|e| panic!("{name} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),
@@ -94,7 +94,7 @@ fn every_operation_on_the_mixed_sense_pair_validates_in_either_order() {
     for (z0, depth) in [(1.4, 0.1), (0.5, 1.0)] {
         let boss = boss(z0);
         let run = |op, a: &BRep, b: &BRep| {
-            let r = boolean(op, a.clone(), b.clone(), None)
+            let r = boolean(op, a.clone(), b.clone())
                 .unwrap_or_else(|e| panic!("{op:?} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),
@@ -149,7 +149,7 @@ fn a_scoped_mixed_sense_union_keeps_one_sense_in_either_order() {
             ("block ∪ boss", &block, &boss),
             ("boss ∪ block", &boss, &block),
         ] {
-            let r = boolean(BoolOperation::Union, a.clone(), b.clone(), None)
+            let r = boolean(BoolOperation::Union, a.clone(), b.clone())
                 .unwrap_or_else(|e| panic!("{name} (z0 {z0}): {e}"));
             assert!(
                 r.validate().is_ok(),

@@ -52,7 +52,6 @@ fn pair_result(r1: f64, r2: f64) -> BlendResult {
             },
         ],
         &FilletOptions::default(),
-        None,
     )
     .expect("adjacent pair completes")
 }

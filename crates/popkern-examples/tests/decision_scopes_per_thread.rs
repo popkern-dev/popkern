@@ -40,7 +40,6 @@ fn union_on_its_own_thread(gap: f64) -> DecisionLog {
                 BoolOperation::Union,
                 block(0.0, tol),
                 block(10.0 + gap, tol),
-                None,
             )
             .expect("union")
         })

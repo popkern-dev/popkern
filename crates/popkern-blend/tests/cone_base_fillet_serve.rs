@@ -46,7 +46,7 @@ fn cone_base_fillet_serves_with_inscribed_torus() {
             edge,
             radius: FilletRadius::Constant(radius),
         }];
-        let result = fillet_edges(&cone, &specs, &FilletOptions::default(), None)
+        let result = fillet_edges(&cone, &specs, &FilletOptions::default())
             .unwrap_or_else(|e| panic!("cone base fillet r={radius} must serve: {e}"));
         assert!(
             result.brep.validate().is_ok(),
@@ -101,7 +101,6 @@ fn cone_base_fillet_declines_honestly_above_max_radius() {
                 radius: FilletRadius::Constant(r),
             }],
             &FilletOptions::default(),
-            None,
         )
     };
     // Find the decline threshold by walking up until the op declines.

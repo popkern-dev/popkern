@@ -81,7 +81,6 @@ pub fn modify_draft_angle(
                 angle_variation: AngleVariation::Constant,
             }],
             &DraftOptions::default(),
-            None,
         )
     })
 }

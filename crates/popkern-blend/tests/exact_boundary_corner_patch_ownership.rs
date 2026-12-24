@@ -62,7 +62,7 @@ fn pyramid4_mixed_default_options_reports_exact_boundary_corner_patches() {
         serving_self_intersection_retry: false,
         ..FilletOptions::default()
     };
-    let result = fillet_edges(&pyramid, &specs, &options, None)
+    let result = fillet_edges(&pyramid, &specs, &options)
         .expect("pyramid4_mixed fillet (construction instrument)");
 
     let committed: Vec<_> = result
@@ -172,7 +172,7 @@ fn pyramid4_mixed_default_serve_is_direct_and_clean() {
             radius: FilletRadius::Constant(r),
         })
         .collect();
-    let result = fillet_edges(&pyramid, &specs, &FilletOptions::default(), None)
+    let result = fillet_edges(&pyramid, &specs, &FilletOptions::default())
         .expect("pyramid4_mixed fillet under true default options");
     // PK-597: the direct-apex cap creases across its own seams (certified
     // cap-cap normal sine 4.8e-1, body G0), so the corner takes the

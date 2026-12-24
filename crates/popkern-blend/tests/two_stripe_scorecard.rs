@@ -80,7 +80,7 @@ fn fillet_pyramid4_apex(variant: Variant) -> BlendResult {
         use_two_stripe_gregory: tsp,
         ..FilletOptions::default()
     };
-    fillet_edges(&brep, &specs, &opts, None).unwrap()
+    fillet_edges(&brep, &specs, &opts).unwrap()
 }
 
 fn corner_patches(result: &BlendResult) -> Vec<GregoryPatch> {

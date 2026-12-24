@@ -24,7 +24,6 @@ fn filleted_cube(radius: f64) -> (BRep, Vec<FaceHandle>) {
             radius: crate::FilletRadius::Constant(radius),
         }],
         &crate::FilletOptions::default(),
-        None,
     )
     .expect("single cube-edge fillet is the most-tested path in the kernel");
     let new_faces: Vec<FaceHandle> = result

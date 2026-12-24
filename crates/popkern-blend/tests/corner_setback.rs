@@ -57,7 +57,7 @@ fn fillet_with(
         corner_cap,
         ..Default::default()
     };
-    fillet_edges(&body, &specs, &options, None)
+    fillet_edges(&body, &specs, &options)
 }
 
 /// The out-of-range failure a request produced, if it did.
@@ -203,7 +203,7 @@ fn invalid_setbacks_are_refused_before_any_geometry() {
             vertex_mode,
             ..Default::default()
         };
-        fillet_edges(&body, &specs, &options, None)
+        fillet_edges(&body, &specs, &options)
     };
     let invalid = |r: Result<BlendResult, BlendError>| matches!(r, Err(BlendError::InvalidParameter { ref parameter, .. }) if parameter == "options.corner_setback");
     assert!(invalid(run(
@@ -248,7 +248,7 @@ fn two_setbacks_on_one_edge_must_not_overlap() {
         corner_setback: CornerSetback::uniform(0.6),
         ..Default::default()
     };
-    let result = fillet_edges(&cube, &specs, &options, None);
+    let result = fillet_edges(&cube, &specs, &options);
     let (_, requested, _, maximum) = out_of_range(&result).expect("overlapping setbacks refused");
     assert_eq!(requested, 0.6);
     assert!((maximum - 0.4).abs() < 1e-6, "room {maximum}");

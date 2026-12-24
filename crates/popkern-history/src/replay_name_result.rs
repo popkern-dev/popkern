@@ -1,17 +1,18 @@
-//! A feature's result always has names (PK-1465).
+//! A feature's result is named, whatever feature it is, in one place.
 //!
-//! Several operations served bodies with no names at all (thicken, face
-//! deletion and offset, a solid offset's arcs, bolts, nuts, rods,
-//! hinges), so no later feature could pick a face or edge of them. From
-//! naming scheme 8 a result holding an unnamed face, edge or vertex is
-//! named here by what each entity is a piece of on the feature's input,
-//! and by its neighbours, as a boolean's result is.
+//! What a feature draws (a sketch, an extrude, a primitive) it names as it
+//! draws it, by role: the third wall of an extrude. What it makes of
+//! bodies it was given is named here from the result's history
+//! (`popkern_core::naming_from_history`), and so is a drawn body whose
+//! feature left something unnamed. A document stored under naming scheme
+//! 1 to 8 keeps the names its features matched themselves.
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
+use popkern_core::naming_from_history::name_from_history;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
-use super::replay_history::Given;
+use super::replay_history::{Given, MadeOf, made_of};
 use super::{ExecuteSideEffects, dispatch_feature};
 use crate::error::ReplayError;
 use crate::feature::Feature;
@@ -19,17 +20,16 @@ use crate::node::BodyId;
 use crate::parameter::ParameterTable;
 use crate::working_bodies::WorkingBodies;
 
-/// The first naming scheme that names every feature's result.
+/// The first naming scheme that names every feature's result (PK-1465).
 const NAMES_EVERY_RESULT: u32 = 8;
 
-/// Execute a single feature against the current BRep and name whatever
-/// its operation left unnamed. The arguments and errors are
-/// [`dispatch_feature`]'s.
+/// Execute a single feature against the current BRep and name its result.
+/// The arguments and errors are [`dispatch_feature`]'s.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn execute_feature(
     brep: &mut BRep,
     feature: &Feature,
-    tracking: &mut TrackingContext,
+    minting: Minting,
     tolerance: &Tolerance,
     body_breps: &mut WorkingBodies,
     param_table: &ParameterTable,
@@ -41,7 +41,7 @@ pub(crate) fn execute_feature(
     let mut effects = dispatch_feature(
         brep,
         feature,
-        tracking,
+        minting,
         tolerance,
         body_breps,
         param_table,
@@ -50,9 +50,25 @@ pub(crate) fn execute_feature(
         certification,
     )?;
     given.answer(feature, brep, &mut effects, body_breps, tolerance);
-    if tracking.naming_scheme >= NAMES_EVERY_RESULT && !fully_named(brep) {
-        popkern_bool::name_from_operands(brep, given.body(), &[], tolerance, tracking);
+    match minting.by_matching() {
+        Some(minting) => {
+            if minting.scheme >= NAMES_EVERY_RESULT && !fully_named(brep) {
+                popkern_bool::name_by_matching(brep, given.body(), &[], tolerance, minting);
+            }
+        }
+        None => {
+            let drawn = match made_of(feature) {
+                MadeOf::Recipe | MadeOf::Drawn | MadeOf::Approximated | MadeOf::Nothing => true,
+                MadeOf::Bodies | MadeOf::MovedBodies => false,
+            };
+            if !(drawn && fully_named(brep)) {
+                let operands = given.operands(feature, body_breps);
+                let mut results = effects.results(brep);
+                name_from_history(&mut results, &operands, minting.operation);
+            }
+        }
     }
+    effects.report_imprint(brep);
     Ok(effects)
 }
 

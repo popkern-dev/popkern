@@ -26,8 +26,8 @@ fn bore_rim_fillet() -> (BRep, popkern_core::topology::FaceHandle) {
     let translated = cyl
         .transform(&Transform3::translation(0.5, 0.5, -0.5))
         .unwrap();
-    let subtracted = boolean(BoolOperation::Subtraction, cube, translated, None)
-        .expect("cube minus bore must build");
+    let subtracted =
+        boolean(BoolOperation::Subtraction, cube, translated).expect("cube minus bore must build");
 
     let edge = subtracted
         .edges
@@ -58,7 +58,7 @@ fn bore_rim_fillet() -> (BRep, popkern_core::topology::FaceHandle) {
         })
         .expect("bore rim must expose a plane-cylinder edge");
 
-    let filleted = crate::fillet_edge(&subtracted, edge, 0.05, None)
+    let filleted = crate::fillet_edge(&subtracted, edge, 0.05)
         .expect("closed-rim fillet must build (annulus path)")
         .brep;
 

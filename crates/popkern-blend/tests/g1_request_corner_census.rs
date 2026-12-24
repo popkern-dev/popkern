@@ -45,7 +45,7 @@ fn fillet_corner(
         ..Default::default()
     };
     let pre = body.faces.keys().collect();
-    let result = fillet_edges(body, &specs, &options, None).expect("fillet");
+    let result = fillet_edges(body, &specs, &options).expect("fillet");
     (result, pre)
 }
 

@@ -177,7 +177,8 @@ impl BRep {
     /// its own: its faces with the loops, fins, edges and vertices that
     /// bound them, their handles, names and geometry unchanged, and the
     /// shells and regions they lie in. A body of one piece comes back
-    /// whole.
+    /// whole. Each piece comes from where this body did, and is a body
+    /// apart ([`BRep::set_apart`]).
     ///
     /// # Errors
     ///
@@ -197,7 +198,8 @@ impl BRep {
         if sets.len() <= 1 {
             return Ok(vec![self.clone()]);
         }
-        Ok(sets.iter().map(|set| self.retain_faces(set)).collect())
+        let piece = |set: &Vec<FaceHandle>| self.retain_faces(set).set_apart();
+        Ok(sets.iter().map(piece).collect())
     }
 
     /// This body with only `keep`, a union of pieces: every other face

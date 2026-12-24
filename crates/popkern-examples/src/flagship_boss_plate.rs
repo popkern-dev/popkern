@@ -76,7 +76,7 @@ fn main() {
     );
 
     // Stage 2: boolean union.
-    let unioned = popkern_bool::union(plate, boss, None).expect("union");
+    let unioned = popkern_bool::union(plate, boss).expect("union");
     unioned.validate().expect("union must validate");
     println!(
         "stage 2 union: faces={} edges={} vertices={} (validate ok)",
@@ -283,7 +283,7 @@ fn main() {
             }
         }
     }
-    let result = match popkern_blend::fillet_edges(&unioned, &specs, &options, None) {
+    let result = match popkern_blend::fillet_edges(&unioned, &specs, &options) {
         Ok(r) => r,
         Err(popkern_blend::BlendError::PartialFailure { failures, .. }) => {
             for (eh, f) in &failures {

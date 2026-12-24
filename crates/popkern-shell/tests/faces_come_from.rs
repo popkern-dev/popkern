@@ -42,7 +42,7 @@ fn set(of: impl IntoIterator<Item = EntityHandle>) -> HashSet<EntityHandle> {
 fn a_shells_inside_comes_from_its_outside() {
     let cube = BRep::unit_cube().expect("cube");
     let options = ShellOptions::default();
-    let hollow = shell(&cube, 0.1, ShellDirection::Inward, &[], &[], &options, None);
+    let hollow = shell(&cube, 0.1, ShellDirection::Inward, &[], &[], &options);
     let got = faces("hollow", &cube, &hollow.expect("shells").brep);
     let all = set(cube.faces.keys().map(Into::into));
     assert_eq!((got.kept.len(), set(got.kept)), (6, all.clone()));
@@ -54,15 +54,7 @@ fn an_opening_leaves_walls_from_its_edges() {
     let cube = BRep::unit_cube().expect("cube");
     let open: FaceHandle = cube.faces.keys().next().expect("a face");
     let options = ShellOptions::default();
-    let shelled = shell(
-        &cube,
-        0.1,
-        ShellDirection::Inward,
-        &[open],
-        &[],
-        &options,
-        None,
-    );
+    let shelled = shell(&cube, 0.1, ShellDirection::Inward, &[open], &[], &options);
     let got = faces("open", &cube, &shelled.expect("shells").brep);
     let rest = set(cube.faces.keys().filter(|&f| f != open).map(Into::into));
     let on_open = |e| {

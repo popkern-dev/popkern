@@ -84,10 +84,8 @@ fn snapshot_materialises_as_a_new_body_owning_every_name() {
         .map(|n| n.role.index)
         .collect();
     assert_eq!(faces, (0..6).collect::<Vec<_>>());
-    match tree.feature(id).and_then(|n| n.last_result.as_ref()) {
-        Some(FeatureResult::Success { history }) => assert_eq!(history.generated.len(), 26),
-        other => panic!("expected success, got {other:?}"),
-    }
+    let result = tree.feature(id).and_then(|n| n.last_result.as_ref());
+    assert!(matches!(result, Some(FeatureResult::Success)), "{result:?}");
 }
 
 #[test]

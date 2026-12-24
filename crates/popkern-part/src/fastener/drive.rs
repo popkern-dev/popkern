@@ -34,7 +34,6 @@ impl Part {
                     origin,
                     direction,
                     options,
-                    None,
                 ),
                 format!("{} recess", spec.style.spelling()),
             )?;

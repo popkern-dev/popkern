@@ -4,7 +4,7 @@
 //! is operand `a`: its pool seeds the result's and its unchanged
 //! entities clear of every tool keep their names.
 
-use popkern_core::history::TrackingContext;
+use popkern_core::naming::Minting;
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
@@ -13,12 +13,12 @@ use crate::{
 };
 
 /// Name `result`'s faces, edges and vertices after `a` and `tools`, and
-/// record each one's lineage, under `ctx`'s naming scheme.
+/// record each one's lineage, under `minting`'s naming scheme.
 pub(crate) fn name_result(
     result: &mut BRep,
     a: &BRep,
     tools: &[&BRep],
-    ctx: &mut TrackingContext,
+    minting: Minting,
     tol: &Tolerance,
 ) {
     let mut input_a_faces = entity_naming::collect_face_data(a);
@@ -62,11 +62,11 @@ pub(crate) fn name_result(
     // importing every operand name, ancestors first, which re-interned
     // the target's whole history on every boolean (49k names at the
     // 64th slot of a disc).
-    let seeded = ctx.naming_scheme >= 3;
+    let seeded = minting.scheme >= 3;
     if seeded {
         result.name_pool = a.name_pool.clone();
     }
-    if ctx.naming_scheme >= 2 {
+    if minting.scheme >= 2 {
         // Naming scheme 2 (PK-677): each operand name comes into the
         // result pool by value, ancestors first, so a tool-side name's
         // ancestor ids are this pool's (scheme 1 interned the tool's ids
@@ -94,10 +94,10 @@ pub(crate) fn name_result(
     let input_vertices: Vec<_> = input_vertices.into_iter().map(|(_, v)| v).collect();
     // Naming scheme 4 (PK-803): entities carried unchanged and clear of
     // every tool keep `a`'s names and lineage.
-    let carry = (seeded && ctx.naming_scheme >= 4)
+    let carry = (seeded && minting.scheme >= 4)
         .then(|| entity_lineage_carry::CarryIndex::new(a, tools, 10.0 * tol.linear()));
     let carry_a = carry.as_ref().map(|c| (c, a));
-    if ctx.naming_scheme >= 5 {
+    if minting.scheme >= 5 {
         // Naming scheme 5 (PK-1121): named by what each entity is a
         // piece of and by its neighbours, never by position.
         let ops = entity_naming_topo::Operands {
@@ -111,7 +111,7 @@ pub(crate) fn name_result(
             vertices: &input_vertices,
             carry: carry.as_ref(),
         };
-        entity_naming_topo::assign_topological_names(result, &ops, ctx, tol);
+        entity_naming_topo::assign_topological_names(result, &ops, minting, tol);
         popkern_core::naming_lineage::prune_unreadable_lineage(result);
         return;
     }
@@ -119,7 +119,7 @@ pub(crate) fn name_result(
         result,
         &input_a_faces,
         &input_tool_faces,
-        ctx,
+        minting,
         tol,
         carry_a,
     );
@@ -130,7 +130,7 @@ pub(crate) fn name_result(
         result,
         &input_edges,
         &input_vertices,
-        ctx,
+        minting,
         tol,
         carry_a,
     );

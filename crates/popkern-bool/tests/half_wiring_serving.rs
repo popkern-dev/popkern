@@ -38,7 +38,7 @@ fn rim_filleted_cylinder(_tol: Tolerance) -> BRep {
             radius: FilletRadius::Constant(0.2),
         })
         .collect();
-    fillet_edges(&brep, &specs, &FilletOptions::default(), None)
+    fillet_edges(&brep, &specs, &FilletOptions::default())
         .expect("rim fillet must complete")
         .brep
 }
@@ -89,7 +89,7 @@ fn subtraction_has_no_self_twinned_half_edges() {
     );
 
     let cutter = strip_crossing_cutter();
-    let result = popkern_bool::subtraction(part, cutter, None).expect("subtraction");
+    let result = popkern_bool::subtraction(part, cutter).expect("subtraction");
 
     let self_twins = result
         .half_edges

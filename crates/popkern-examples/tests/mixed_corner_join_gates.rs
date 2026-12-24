@@ -319,7 +319,6 @@ fn outward_shell_with_opening_is_band_faithful_outside_the_opening() {
         &[face],
         &[],
         &ShellOptions::default(),
-        None,
     )
     .expect("outward shell serves");
     assert!(result.brep.validate_all().is_empty());

@@ -116,7 +116,7 @@ pub fn boolean_with_sheets(
 
     match kind {
         SheetOperationKind::SolidSolid => {
-            let result = crate::boolean(op, a.clone(), b.clone(), None)?;
+            let result = crate::boolean(op, a.clone(), b.clone())?;
             Ok(SheetBooleanResult::Solid(result))
         }
         SheetOperationKind::SheetSheetIntersection => {

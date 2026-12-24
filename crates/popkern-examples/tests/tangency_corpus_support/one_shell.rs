@@ -59,7 +59,6 @@ fn on_edge(turned: bool, tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Union,
         l,
         resting_ball((10.0 + d, 5.0, 10.0 + d), turned, tol),
-        None,
     )
     .expect("the column holds the ball");
     (box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol), b)
@@ -84,7 +83,6 @@ fn on_face(turned: bool, tol: Tolerance) -> (BRep, BRep) {
         BoolOperation::Union,
         c,
         resting_ball((6.0, 5.0, 13.0), turned, tol),
-        None,
     )
     .expect("the roof holds the ball");
     (box_at((0.0, 0.0, 0.0), (10.0, 10.0, 10.0), tol), b)

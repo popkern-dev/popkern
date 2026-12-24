@@ -38,8 +38,8 @@ fn two_offset_bosses_fillet_watertight() {
         .expect("boss b")
         .transform(&Transform3::translation(60.0, 40.0, 80.0))
         .expect("translate b");
-    let body = boolean(BoolOperation::Union, plate, boss_a, None).expect("union a");
-    let body = boolean(BoolOperation::Union, body, boss_b, None).expect("union b");
+    let body = boolean(BoolOperation::Union, plate, boss_a).expect("union a");
+    let body = boolean(BoolOperation::Union, body, boss_b).expect("union b");
 
     let specs: Vec<FilletSpec> = body
         .edges
@@ -73,7 +73,7 @@ fn two_offset_bosses_fillet_watertight() {
         .collect();
     assert_eq!(specs.len(), 2, "two base seams expected");
 
-    let result = fillet_edges(&body, &specs, &FilletOptions::default(), None)
+    let result = fillet_edges(&body, &specs, &FilletOptions::default())
         .expect("double boss fillets succeed");
     let deviations = result.brep.validate_curve_surface_all();
     assert!(
@@ -96,7 +96,7 @@ fn closed_rim_fillets_keep_seam_edges_on_surface() {
     let boss = boss
         .transform(&Transform3::translation(25.0, 25.0, 50.0))
         .expect("translate");
-    let body = boolean(BoolOperation::Union, block, boss, None).expect("union");
+    let body = boolean(BoolOperation::Union, block, boss).expect("union");
 
     let specs: Vec<FilletSpec> = body
         .edges
@@ -126,8 +126,8 @@ fn closed_rim_fillets_keep_seam_edges_on_surface() {
         .collect();
     assert_eq!(specs.len(), 2, "base seam + top rim expected");
 
-    let result = fillet_edges(&body, &specs, &FilletOptions::default(), None)
-        .expect("closed rim fillets succeed");
+    let result =
+        fillet_edges(&body, &specs, &FilletOptions::default()).expect("closed rim fillets succeed");
 
     // Check 9 across the whole result: no edge curve off its face
     // surfaces (the chord regression reported deviation ≈ r here).
