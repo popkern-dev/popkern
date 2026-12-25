@@ -16,12 +16,15 @@ use std::collections::BTreeSet;
 use super::chart_subdivision::FaceChartSubdivision;
 use crate::merge::graph::IntersectionGraph;
 
+#[path = "chart_orbit_polyline.rs"]
+mod chart_orbit_polyline;
 #[path = "chart_walk_next.rs"]
 mod chart_walk_next;
 #[path = "chart_walk_seam_side.rs"]
 mod chart_walk_seam_side;
 #[path = "chart_walk_tangent_rays.rs"]
 mod chart_walk_tangent_rays;
+pub(super) use chart_orbit_polyline::orbit_polyline;
 pub(crate) use chart_walk_next::next_in_chart;
 
 /// Enumerate the permutation's orbits, ascending from the lowest
@@ -102,20 +105,6 @@ pub(crate) fn walk_chart_orbits(
 
 /// A chart polyline: sampled oriented-UV points in walk order.
 pub(crate) type ChartPolyline = Vec<(f64, f64)>;
-
-/// Concatenated chart polyline of an orbit: the uv points of each
-/// half-edge's embedding in walk order (consecutive embeddings share
-/// their junction point — skipped after the first).
-pub(crate) fn orbit_polyline(sub: &FaceChartSubdivision, orbit: &[usize]) -> ChartPolyline {
-    let mut pts: Vec<(f64, f64)> = Vec::new();
-    for &h in orbit {
-        if let Some(emb) = sub.embeddings.get(&h) {
-            let skip = usize::from(!pts.is_empty());
-            pts.extend(emb.uv.iter().skip(skip).copied());
-        }
-    }
-    pts
-}
 
 /// Signed shoelace area of a chart polyline (closed implicitly).
 pub(crate) fn polyline_shoelace(pts: &[(f64, f64)]) -> f64 {
@@ -371,6 +360,8 @@ pub(crate) fn assemble_chart_roles(
 
     let mut order: Vec<usize> = (0..loops.len()).filter(|&i| areas[i] > 0.0).collect();
     order.sort_by_key(|&i| (i != primary, i));
+    // A hole and the region holding it may be drawn a turn apart.
+    let shifts = u_period.map_or(vec![0.0], |p| vec![0.0, p, -p]);
     let mut holes_of: Vec<Vec<usize>> = vec![Vec::new(); loops.len()];
     for i in 0..loops.len() {
         if areas[i] > 0.0 {
@@ -417,7 +408,9 @@ pub(crate) fn assemble_chart_roles(
         for (j, &aj) in areas.iter().enumerate() {
             if aj <= 0.0
                 || loops[j].iter().any(|h| hole_twins.contains(h))
-                || !polyline_contains(&polys[j], p)
+                || !shifts
+                    .iter()
+                    .any(|s| polyline_contains(&polys[j], (p.0 + s, p.1)))
             {
                 continue;
             }

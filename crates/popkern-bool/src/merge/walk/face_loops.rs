@@ -251,7 +251,7 @@ fn on_chart(
     let chart_roles = (seam_spine || wrapping_wall || island_pair || wound).then(|| {
         let polylines = orbits
             .iter()
-            .map(|o| chart_walk::orbit_polyline(&sub, o))
+            .map(|o| chart_walk::orbit_polyline(&sub, graph, o))
             .collect();
         (polylines, sub.sigma, sub.u_period)
     });
