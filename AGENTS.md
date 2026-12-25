@@ -8,7 +8,7 @@ coding agent. `CLAUDE.md` imports it.
 ## Project Structure
 
 ```
-crates/popkern-math        Portable transcendentals: same bits natively and in wasm (leaf crate)
+crates/popkern-math        Portable transcendentals, intervals, roots, exact arithmetic: same bits natively and in wasm (leaf crate)
 crates/popkern-core        Topology, geometry, validation (depends: math only)
 crates/popkern-constraint  2D constraint solver (depends: math only)
 crates/popkern-bool        Boolean operations (depends: core)
@@ -207,8 +207,8 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   `check_report`); each replayed feature's row holds the reports of the
   bodies it touched (`FeatureReport::checks`, a defect a warning row,
   the feature still serving); script `Model::check`, Rhai `m.check`.
-  Local checks from the journal, which retire the digest, are FD6's
-  (PK-1441, PK-1442). Check 9's memo remembers a side only when none
+  Local checks from the journal, which retire the digest, are
+  PK-1442's. Check 9's memo remembers a side only when none
   of its samples deviated (a deviation is no proof: another seed may
   find a witness), never by the edge's worst, which its mate may
   already hold (PK-1444). Euler operators check their own links where
@@ -853,6 +853,28 @@ All three take face vertex positions from `BRep::face_outer_loop_positions(face_
   it replaces, must say what the survivor is (`blend_origins.rs`), and a
   face's origin is said after its surface is set. Pieces served apart are
   bodies of their own (`BRep::set_apart`).
+- **Numbers that carry their doubt (PK-1427)** — `popkern_math::interval`
+  is the one interval type (every step rounded outward;
+  `structural_one_interval`), and a measure no point was read for is a
+  state, never a gap of zero. Equations of degree 1 to 4 are solved by
+  `popkern_math::roots::real_roots`: interval coefficients over a window,
+  brackets proved to hold one root or a cluster of up to so many, never a
+  claimed double root. A line past a round section and two circles are
+  half a chord, `sqrt((r - h)(r + h))` (`LinePastRound`, `LinePastCone`,
+  `half_chord`, `circles_meet`), never a discriminant: that is an area,
+  and it keeps no digits at a touch. The caller judges a touch by distance
+  (`Tolerance::tangency_band`, `linear_reach`).
+  `root_solver_register.txt` lists what else takes such a square root and
+  `structural_one_root_solver` refuses a new solver written in place. A
+  length, angle or area against its limit is a close call
+  (`geometry/close_call.rs`): the ladder plain floats with a bound made
+  from the terms' sizes, `popkern_math::exact` for stored numbers (a tie
+  is a tie), intervals for a value that already carries an error, then
+  `UndecidedReason::WithinRounding`. A caller that acts on a sure answer
+  only writes `== Answer::Known(true)` and has a `known_only` row in
+  `undecided_audit.txt`. `conic_kind` is the one place a plane's cut of a
+  cone is named. `bit_table.txt` holds all of it to the same bits natively
+  and in wasm. Splitting a curve within rounding of a knot snaps to it.
 - **Mini hardening (PK-1397..1402)** — a march ends at a tangent crossing
   without its step past it (`marching_crossing.rs` `drop_overshoot`) and
   without a step back within it (`marching_helpers::without_back_steps`:
