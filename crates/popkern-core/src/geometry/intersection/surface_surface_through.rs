@@ -11,13 +11,14 @@
 //! one parameter: the length along the curve.
 
 use crate::error::CoreError;
+use crate::geometry::chart::Axis;
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::marching::march_periods;
 use crate::geometry::intersection::marching::marching_settle::settled;
 use crate::geometry::intersection::marching::marching_space::foot;
 use crate::geometry::intersection::marching::marching_span::{
-    Heading, Span, chart_velocity, heading, rounding_off,
+    Heading, Span, heading, lost_coordinate, rounding_off, velocity_on,
 };
 use crate::geometry::intersection::surface_surface::distinct_samples;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -116,20 +117,22 @@ fn headings(surfaces: Surfaces<'_>, samples: Vec<MarchSample>) -> Vec<Station> {
         .collect()
 }
 
-/// The first station given a heading where the surfaces give none, at a
-/// chart's pole or a tangent crossing: the one a parabola from the station
+/// The first station given a heading where the surfaces give none, or not
+/// in both charts, at a chart's pole or a tangent crossing: the one a parabola from the station
 /// after it arrives with. Stations are solved towards it, halfway each, until
 /// the cubic so ended holds: the parabola's error goes with the length.
 fn ended(surfaces: Surfaces<'_>, stations: &mut Vec<Station>, linear: f64) {
-    if stations[0].1.is_some() {
+    let whole = |h: Heading| h.charts.iter().all(Option::is_some);
+    if stations[0].1.is_some_and(whole) {
         return;
     }
     let (mut best, mut vain) = (f64::INFINITY, VAIN);
     for _ in 0..HALVINGS {
-        let Some(at_end) = parabolic(surfaces, &stations[0].0, &stations[1]) else {
+        let sample = arrived(surfaces, &stations[0].0, &stations[1]);
+        let Some(at_end) = parabolic(surfaces, &sample, &stations[1]) else {
             return;
         };
-        let end = (stations[0].0.clone(), Some(at_end));
+        let end = (sample, Some(at_end));
         let Some((off, span)) = strays(surfaces, &end, &stations[1], linear) else {
             stations[0] = end;
             return;
@@ -147,6 +150,29 @@ fn ended(surfaces: Surfaces<'_>, stations: &mut Vec<Station>, linear: f64) {
     }
 }
 
+/// `end` with the coordinate a pole leaves open there read from the course
+/// at `next`: any names the place, and another turned the curve about it.
+fn arrived(surfaces: Surfaces<'_>, end: &MarchSample, next: &Station) -> MarchSample {
+    let mut out = end.clone();
+    let Some(facing) = next.1 else {
+        return out;
+    };
+    let chord = next.0.point - end.point;
+    let way = chord.length() * chord.dot(&facing.along).signum();
+    let run_back = |s: &SurfaceGeometry, k: usize, u: &mut f64, v: &mut f64, to: (f64, f64)| {
+        let (su, sv) = s.first_partials(*u, *v);
+        match (lost_coordinate(s, su, sv), facing.charts[k]) {
+            (Some(Axis::U), Some((du, _))) => *u = to.0 - way * du,
+            (Some(Axis::V), Some((_, dv))) => *v = to.1 - way * dv,
+            _ => {}
+        }
+    };
+    let to = &next.0;
+    run_back(surfaces.0, 0, &mut out.u1, &mut out.v1, (to.u1, to.v1));
+    run_back(surfaces.1, 1, &mut out.u2, &mut out.v2, (to.u2, to.v2));
+    out
+}
+
 /// The heading at `end` of the parabola through it that passes `next` with
 /// its heading, facing the way `next` does.
 fn parabolic(surfaces: Surfaces<'_>, end: &MarchSample, next: &Station) -> Option<Heading> {
@@ -158,7 +184,7 @@ fn parabolic(surfaces: Surfaces<'_>, end: &MarchSample, next: &Station) -> Optio
     let along = (chord * (2.0 * sign / length) - facing.along).normalized()?;
     let chart = |k: usize, s: &SurfaceGeometry, at: (f64, f64), to: (f64, f64)| {
         let (su, sv) = s.first_partials(at.0, at.1);
-        chart_velocity(su, sv, &along).or_else(|| {
+        velocity_on(s, (su, sv), &along).or_else(|| {
             let (du, dv) = facing.charts[k]?;
             let secant = |a: f64, b: f64| 2.0 * sign * (b - a) / length;
             Some((secant(at.0, to.0) - du, secant(at.1, to.1) - dv))
@@ -193,13 +219,18 @@ fn strays<'a>(
     };
     let off = span.strays()?;
     // What the surfaces lie apart at the ends, and rounding, over the sine
-    // of their angle: halving brings a span no nearer than that.
+    // of their angle: halving brings a span no nearer than that. An end that
+    // is a crossing's place stands so far off a curve that turns aside before
+    // it, where the surfaces pass within the tolerance of crossing; followed
+    // round the turn, the curve left the crossing at any angle at all and a
+    // face was cut into the wrong pieces (FT-V 10116236). The curve bends
+    // toward the end, so by up to twice what its middle says.
     let apart = |s: &MarchSample| {
         let first = surfaces.0.point_at(s.u1, s.v1);
         first.distance_to(&surfaces.1.point_at(s.u2, s.v2))
     };
     let (rounding, sine) = rounding_off(surfaces, &span.middle());
-    let noise = rounding + apart(&from.0).max(apart(&to.0)) / sine;
+    let noise = rounding + 2.0 * apart(&from.0).max(apart(&to.0)) / sine;
     (off > noise.max(MOST_OFF * linear)).then_some((off, span))
 }
 

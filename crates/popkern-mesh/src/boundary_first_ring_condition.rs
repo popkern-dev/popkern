@@ -18,6 +18,30 @@ use popkern_math::PortableMath;
 /// The conditioning's step, as a fraction of a ring's longest segment.
 const CONDITIONING: f64 = 1.0e-7;
 
+/// The most a point is moved, as a fraction of its shorter segment: a
+/// parabola's vertex 1e-8 round, sampled nanometres apart on a face 3
+/// across, was moved 3e-7 a point and its ring crossed itself nine times
+/// (a box over a cone's generator by 2e-8, meshed on a grid; PK-1428).
+const OF_OWN_SPACING: f64 = 1.0e-3;
+
+/// How far each point of `ring` may be moved, along axes of unit `step`.
+fn reaches(ring: &BoundaryRing, step: (f64, f64)) -> Vec<f64> {
+    let n = ring.uv.len();
+    let segment = |i: usize| {
+        let (a, b) = (ring.uv[i], ring.uv[(i + 1) % n]);
+        ((b.0 - a.0) / step.0).phypot((b.1 - a.1) / step.1)
+    };
+    let lengths: Vec<f64> = (0..n).map(segment).collect();
+    // A segment of no length (a pinch's copies) bounds nothing.
+    let bound = |l: f64| if l > 0.0 { l } else { f64::INFINITY };
+    (0..n)
+        .map(|i| {
+            let shorter = bound(lengths[i]).min(bound(lengths[(i + n - 1) % n]));
+            CONDITIONING.min(OF_OWN_SPACING * shorter)
+        })
+        .collect()
+}
+
 /// The longest segment of `rings` along each axis of the chart. Rings
 /// with no extent along an axis take the other's.
 fn axis_steps(rings: &[BoundaryRing]) -> (f64, f64) {
@@ -52,7 +76,7 @@ fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
             continue;
         }
         let step = axis_steps(std::slice::from_ref(ring));
-        let eps = CONDITIONING;
+        let reach = reaches(ring, step);
         let orig: Vec<(f64, f64)> = ring
             .uv
             .iter()
@@ -66,6 +90,7 @@ fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
         }
         let turn = if area2 > 0.0 { 1.0 } else { -1.0 };
         for i in 0..n {
+            let eps = reach[i];
             let p = orig[i];
             let q = orig[(i + n - 1) % n];
             let r = orig[(i + 1) % n];
@@ -84,7 +109,7 @@ fn nudge_collinear_runs(rings: &mut [BoundaryRing]) {
 }
 
 /// Deterministic micro-jitter on every boundary point's UV (≈1e-7 of
-/// the ring scale, direction hashed from the index): exact COCIRCULAR
+/// the ring scale, less where its own segments are short; direction hashed from the index): exact COCIRCULAR
 /// point groups — font-glyph arcs flatten into them by construction —
 /// read as degenerate to the incircle test the same way
 /// exactly-collinear runs do, and cascade coverage holes through the
@@ -94,14 +119,15 @@ fn jitter_cocircular(rings: &mut [BoundaryRing]) {
     let step = axis_steps(rings);
     let mut k = 0u64;
     for ring in rings.iter_mut() {
-        for uv in &mut ring.uv {
+        let reach = reaches(ring, step);
+        for (uv, reach) in ring.uv.iter_mut().zip(reach) {
             // Cheap deterministic hash → angle.
             k = k
                 .wrapping_mul(6364136223846793005)
                 .wrapping_add(1442695040888963407);
             let angle = (k >> 11) as f64 / (1u64 << 53) as f64 * std::f64::consts::TAU;
-            uv.0 += CONDITIONING * step.0 * angle.pcos();
-            uv.1 += CONDITIONING * step.1 * angle.psin();
+            uv.0 += reach * step.0 * angle.pcos();
+            uv.1 += reach * step.1 * angle.psin();
         }
     }
 }

@@ -123,12 +123,13 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         .into_iter()
         .flatten()
         .min_by(|x, y| x.distance_to(&p).total_cmp(&y.distance_to(&p)));
-        let on_seam = |r: &Point3| {
+        let on_seam = |r: &Point3, near: f64| {
             [(brep_a, face_a), (brep_b, face_b)]
                 .into_iter()
-                .any(|(b, f)| on_seam_interior(b, f, r, tolerance))
+                .any(|(b, f)| on_seam_interior(b, f, r, near))
         };
-        if touch && !refined.as_ref().is_some_and(on_seam) {
+        let near = 10.0 * tolerance.linear();
+        if touch && !refined.as_ref().is_some_and(|r| on_seam(r, near)) {
             continue;
         }
         // An endpoint already ON its exact junction (to tolerance) is
@@ -139,6 +140,19 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
         // its own edge, collapsing the cap's imprint and stranding
         // the merge).
         if refined.is_some_and(|r| r.distance_to(&p) <= tolerance.linear()) {
+            continue;
+        }
+        // The record's own end, off a seam crossed near it: the face runs on
+        // past its seam, so the record does too, and the crossing splits it
+        // or the record it goes on as. Moved there, the stretch between was
+        // lost and the curve bent 8e-6 off its cone (a cut round an apex,
+        // its two records meeting 1.6e-6 past the seam; PK-1428).
+        let reach = tolerance.linear_reach();
+        if tolerance.within_linear(endpoint(source, end).distance_to(&p))
+            && refined.as_ref().is_some_and(|r| on_seam(r, reach))
+            && !touch
+            && !on_seam(&p, reach)
+        {
             continue;
         }
         if let Some(r) = refined

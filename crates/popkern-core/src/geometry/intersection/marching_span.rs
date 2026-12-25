@@ -15,6 +15,7 @@
 
 use super::marching_linalg::solve_4x4;
 use super::{MarchSample, normals_sine};
+use crate::geometry::chart::Axis;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 
@@ -43,7 +44,7 @@ pub(crate) struct Heading {
 }
 
 /// The chart velocity whose image is `along`, on the tangents `su`, `sv`.
-pub(crate) fn chart_velocity(su: Vec3, sv: Vec3, along: &Vec3) -> Option<(f64, f64)> {
+fn chart_velocity(su: Vec3, sv: Vec3, along: &Vec3) -> Option<(f64, f64)> {
     let (e, f, g) = (su.dot(&su), su.dot(&sv), sv.dot(&sv));
     let det = e * g - f * f;
     if det <= 1e-16 * e * g || !det.is_normal() {
@@ -51,6 +52,35 @@ pub(crate) fn chart_velocity(su: Vec3, sv: Vec3, along: &Vec3) -> Option<(f64, f
     }
     let (a, b) = (along.dot(&su), along.dot(&sv));
     Some(((g * a - f * b) / det, (e * b - f * a) / det))
+}
+
+/// Which chart coordinate says nothing at a place: the whole of its window
+/// maps within the resolution there (a pole's azimuth).
+pub(crate) fn lost_coordinate(s: &SurfaceGeometry, su: Vec3, sv: Vec3) -> Option<Axis> {
+    let ((u0, u1), (v0, v1)) = s.parameter_range();
+    let lost = |tangent: Vec3, width: f64| {
+        width.is_finite() && tangent.length() * width <= crate::resolution::linear()
+    };
+    match (lost(su, u1 - u0), lost(sv, v1 - v0)) {
+        (true, false) => Some(Axis::U),
+        (false, true) => Some(Axis::V),
+        _ => None,
+    }
+}
+
+/// [`chart_velocity`] on `s`, `None` too where a coordinate says nothing:
+/// at a ball's pole rounding left the azimuth a tangent 1e-17 long, and a
+/// trace ending there was given a piece winding round it 14,000 times,
+/// 1.3e-3 off the ball (BW-V 16148).
+pub(crate) fn velocity_on(
+    s: &SurfaceGeometry,
+    (su, sv): (Vec3, Vec3),
+    along: &Vec3,
+) -> Option<(f64, f64)> {
+    match lost_coordinate(s, su, sv) {
+        Some(_) => None,
+        None => chart_velocity(su, sv, along),
+    }
 }
 
 /// The heading at `sample`, travelling with the normals' cross product
@@ -75,8 +105,8 @@ pub(crate) fn heading(
     Some(Heading {
         along,
         charts: [
-            chart_velocity(su1, sv1, &along),
-            chart_velocity(su2, sv2, &along),
+            velocity_on(s1, (su1, sv1), &along),
+            velocity_on(s2, (su2, sv2), &along),
         ],
     })
 }
@@ -85,16 +115,17 @@ pub(crate) fn heading(
 pub(super) const LEAST_SINE: f64 = 1e-3;
 
 /// How far rounding leaves a solved sample off the curve, over the sine of
-/// the surfaces' angle there; and that sine, no less than [`LEAST_SINE`].
+/// the surfaces' angle there; and that sine.
 pub(crate) fn rounding_off(
     (s1, s2): (&SurfaceGeometry, &SurfaceGeometry),
     sample: &MarchSample,
 ) -> (f64, f64) {
     let sine = normals_sine(s1, s2, sample).unwrap_or(LEAST_SINE);
+    let sine = sine.max(f64::EPSILON);
     let p = &sample.point;
     let size = 1.0 + p.x.abs().max(p.y.abs()).max(p.z.abs());
-    let rounding = 64.0 * f64::EPSILON * size / sine.max(f64::EPSILON);
-    (rounding, sine.max(LEAST_SINE))
+    let rounding = 64.0 * f64::EPSILON * size / sine;
+    (rounding, sine)
 }
 
 /// The longest step from a sample of heading `at` that moves each chart by

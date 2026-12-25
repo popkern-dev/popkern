@@ -18,7 +18,7 @@ use crate::tolerance::Tolerance;
 use crate::topology::{BRep, FaceHandle, HalfEdgeHandle};
 
 #[path = "winding_honesty_samples.rs"]
-mod samples;
+pub(super) mod samples;
 use samples::{push_unwrapped, sample_fractions};
 
 /// Per-face verdict from [`BRep::audit_winding_honesty`].
@@ -459,7 +459,7 @@ impl BRep {
                 vec![(a.x, a.y), (b.x, b.y)]
             });
         }
-        let mut fractions = sample_fractions(pcurve, (t0, t1));
+        let mut fractions = sample_fractions(pcurve, (t0, t1), (period_u, period_v));
         if reversed {
             fractions.reverse();
         }

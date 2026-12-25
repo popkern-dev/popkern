@@ -204,7 +204,7 @@ pub(crate) fn is_exact_touch_end(
 }
 
 /// Whether `p` lies on a seam of `face` (an edge both of whose sides
-/// bound it) within ten tolerances, away from the seam's end vertices.
+/// bound it) within `near`, away from the seam's end vertices.
 /// An exact touch's end moves onto such a junction only: a seam is no
 /// boundary, and a crossing within the tolerance of its face's seam is
 /// on it, the seam's junction its chart copy (SW-V 836: a crossing
@@ -215,10 +215,9 @@ pub(crate) fn on_seam_interior(
     brep: &BRep,
     face: FaceHandle,
     p: &popkern_core::geometry::Point3,
-    tolerance: &popkern_core::tolerance::Tolerance,
+    near: f64,
 ) -> bool {
     use popkern_core::geometry::curve::closest_point_in_window;
-    let near = 10.0 * tolerance.linear();
     brep.edges.iter().any(|(_, e)| {
         let Some(h) = brep.half_edges.get(e.half_edge) else {
             return false;

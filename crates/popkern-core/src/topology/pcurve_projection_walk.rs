@@ -22,9 +22,12 @@
 //! correctly cannot regress.
 
 use crate::geometry::Point3;
+use crate::geometry::chart::ChartDescriptor;
+use crate::geometry::chart::ops::singular_point_near;
 use crate::geometry::curve::{CurveEval, CurveOnEdge};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::{project_point_to_uv, project_point_to_uv_near};
+use crate::tolerance::Tolerance;
 use popkern_math::PortableMath;
 
 /// Sample `curve_on_edge` at the curve `fractions` of `[t_lo, t_hi]`
@@ -86,18 +89,23 @@ pub(super) fn anchored_uv_samples(
     // projection's u is arbitrary. It takes its seed's u — the curve's
     // limit azimuth there — on its neighbour's branch (measured: a
     // dome rim through the sphere pole ended π off, 0.41 out of r 10;
-    // PK-646).
+    // PK-646). At the pole is within the resolution of it: read by the
+    // chart's speed, an end 2.2e-6 from a cone's apex took an azimuth
+    // 0.09 off its own (PK-1428).
     if complete && points.len() >= 2 {
         let ((u_s, _), (u_e, _)) = endpoint_uv_seeds;
-        let period = crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface)
+        let period = ChartDescriptor::evaluation_periods_of(surface)
             .0
             .filter(|&p| p > 0.0);
+        let tolerance = Tolerance::default();
+        let descriptor = ChartDescriptor::of(surface, &tolerance);
         let last = points.len() - 1;
         for (end, next, seed) in [(0, 1, u_s), (last, last - 1, u_e)] {
             let (u, v) = (points[end].x, points[end].y);
-            let du = surface.partial_u(u, v).length();
-            let dv = surface.partial_v(u, v).length();
-            if du <= 1.0e-4 * dv.max(1.0e-12) {
+            let at = surface.point_at(u, v);
+            if singular_point_near(&descriptor, &at, tolerance.linear_reach())
+                .is_some_and(|(_, collapses_u)| collapses_u)
+            {
                 let reference = points[next].x;
                 points[end].x = match period {
                     Some(p) => seed - ((seed - reference) / p).round() * p,

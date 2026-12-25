@@ -12,6 +12,7 @@ use super::self_intersection_uv_containment::{
     RawLoopSample, UvPoint, assemble_periodic_polygon, chart_periods,
 };
 use super::self_intersection_uv_row_runs::ruled_row_polygon;
+use crate::validation::winding_honesty::samples::turns_too_far;
 
 /// How far a loop polygon's chords are refined about a point.
 #[derive(Debug, Clone, Copy)]
@@ -193,7 +194,8 @@ impl BRep {
 /// triangles of a rounded box's bottom face, all of them sound). The
 /// refinement only touches spans near the query, so the polygon is
 /// exact where the answer is decided and as cheap as before elsewhere.
-/// Distances wrap by the chart's periods.
+/// Distances wrap by the chart's periods. A step past a quarter period is
+/// halved wherever the query lies ([`turns_too_far`]).
 fn query_refined_stations(
     pcurve: &crate::geometry::pcurve::Pcurve,
     samples: usize,
@@ -240,7 +242,8 @@ fn query_refined_stations(
         let m = at(tm);
         let sagitta =
             ((m.0 - 0.5 * (a.0 + b.0)).powi(2) + (m.1 - 0.5 * (a.1 + b.1)).powi(2)).sqrt();
-        if depth < MAX_DEPTH && sagitta > 0.25 * band && near(a, b, sagitta) {
+        let bows = || sagitta > 0.25 * band && near(a, b, sagitta);
+        if depth < MAX_DEPTH && (turns_too_far(a, b, periods) || bows()) {
             stack.push((tm, t1, depth + 1));
             stack.push((t0, tm, depth + 1));
         } else {
@@ -285,3 +288,7 @@ fn degenerate_row_witness(
     crate::geometry::chart::ops::singular_point_near(descriptor, &p, linear)
         .is_some_and(|(_, collapses_u)| collapses_u == vary_u)
 }
+
+#[cfg(test)]
+#[path = "self_intersection_uv_polygon_tests.rs"]
+mod tests;
