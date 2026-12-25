@@ -505,7 +505,6 @@ popkern-core/src/geometry/intersection/coincident_analytic.rs are_surfaces_coinc
 popkern-core/src/geometry/intersection/contact_classify.rs classify_contact_at number_default 1 harmless No bending read: the gap on the widest ring decides, or it is undecided.
 popkern-core/src/geometry/intersection/marching_crossing.rs approach nearer 1 harmless accepts a step only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs project_pair nearer 1 harmless accepts a projection only where it comes nearer
-popkern-core/src/geometry/intersection/marching_crossing.rs push bail 1 harmless No crossing found ahead: the march goes on.
 popkern-core/src/geometry/intersection/marching_crossing.rs rescue bail 1 harmless No crossing found: the march ends as it would have.
 popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/marching_newton.rs newton_project known_only 2 harmless not known to have converged, the iteration goes on or gives nothing

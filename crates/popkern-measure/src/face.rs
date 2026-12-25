@@ -1,5 +1,6 @@
 //! Face measurement functions.
 
+use crate::body_quadrature::Integrand;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::uv_projection::tight_bounded_parameter_range;
 use popkern_core::geometry::{CurveEval, Point3, Vec3};
@@ -173,88 +174,16 @@ pub fn face_area(brep: &BRep, face: FaceHandle) -> Result<f64, MeasureError> {
             }
             _ => trimmed_area(brep, face, tolerance),
         },
-        // §5.3 item #9 — Gregory-native surface-integral quadrature.
-        // 8×8 Gauss-Legendre on the pcurve UV rectangle integrates
-        // `|∂u × ∂v|` to ~1e-6 relative on smooth Gregory patches —
-        // orders of magnitude tighter than tessellation. Falls back
-        // to tessellation when trims do not bound the full rectangle;
-        // integrating a UV bounding box would over-count triangular or
-        // curved Gregory subdomains.
-        SurfaceGeometry::Gregory(_) if face_data.inner_loops.is_empty() => {
-            if let Some(((u0, u1), (v0, v1))) = rectangle(brep, face) {
-                if crate::face_helpers::outer_loop_matches_uv_rectangle(
-                    brep,
-                    face,
-                    ((u0, u1), (v0, v1)),
-                ) {
-                    Ok(gauss_legendre_surface_area(
-                        &surface_on_face.geometry,
-                        (u0, u1),
-                        (v0, v1),
-                    ))
-                } else {
-                    tessellate_area(brep, face, tolerance)
-                }
-            } else {
-                tessellate_area(brep, face, tolerance)
+        // A free-form face: its area over its trims, its measuring mesh
+        // where they do not bound a chart region.
+        SurfaceGeometry::Nurbs(_) | SurfaceGeometry::Gregory(_) => {
+            match crate::face_green::trim_integrals(brep, face, Integrand::Area) {
+                Some(x) => Ok(x.area),
+                None => tessellate_area(brep, face, tolerance),
             }
         }
-        // A NURBS face: its area over its trims, its measuring mesh where
-        // they do not bound a chart region.
-        SurfaceGeometry::Nurbs(_) => match crate::face_green::trim_integrals(brep, face) {
-            Some(x) => Ok(x.area),
-            None => tessellate_area(brep, face, tolerance),
-        },
         _ => tessellate_area(brep, face, tolerance),
     }
-}
-
-/// 8-point tensor-product Gauss-Legendre quadrature of
-/// `∫∫ |∂u × ∂v| du dv` over a UV rectangle. Polynomial-exact to
-/// degree 15 per axis; on the Gregory sqrt integrand the 8×8 grid
-/// gives ~1e-6 relative accuracy — far tighter than tessellation-
-/// based area.
-fn gauss_legendre_surface_area(
-    geom: &SurfaceGeometry,
-    (u0, u1): (f64, f64),
-    (v0, v1): (f64, f64),
-) -> f64 {
-    // 8-point Gauss-Legendre nodes + weights on [-1, 1].
-    const GL_X: [f64; 8] = [
-        -0.960_289_856_497_536_2,
-        -0.796_666_477_413_626_7,
-        -0.525_532_409_916_329,
-        -0.183_434_642_495_649_8,
-        0.183_434_642_495_649_8,
-        0.525_532_409_916_329,
-        0.796_666_477_413_626_7,
-        0.960_289_856_497_536_2,
-    ];
-    const GL_W: [f64; 8] = [
-        0.101_228_536_290_376_26,
-        0.222_381_034_453_374_4,
-        0.313_706_645_877_887_3,
-        0.362_683_783_378_362,
-        0.362_683_783_378_362,
-        0.313_706_645_877_887_3,
-        0.222_381_034_453_374_4,
-        0.101_228_536_290_376_26,
-    ];
-    let du = 0.5 * (u1 - u0);
-    let dv = 0.5 * (v1 - v0);
-    let mu = 0.5 * (u1 + u0);
-    let mv = 0.5 * (v1 + v0);
-    let mut sum = 0.0_f64;
-    for i in 0..8 {
-        let u = mu + du * GL_X[i];
-        for j in 0..8 {
-            let v = mv + dv * GL_X[j];
-            let su = geom.partial_u(u, v);
-            let sv = geom.partial_v(u, v);
-            sum += GL_W[i] * GL_W[j] * su.cross(&sv).length();
-        }
-    }
-    du.abs() * dv.abs() * sum
 }
 
 /// Compute the perimeter of a face's outer boundary loop.

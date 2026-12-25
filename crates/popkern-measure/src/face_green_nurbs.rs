@@ -1,11 +1,14 @@
-//! Exact area and divergence term of a trimmed NURBS face (PK-1455).
+//! Exact area and divergence term of a trimmed free-form face: NURBS
+//! (PK-1455) and Gregory corner patches.
 //!
 //! By Green's theorem the integral of `f(u, v)` over a chart region is
 //! `−∮ G(u, v) du` along its trims, with `G(u, v)` the integral of `f`
 //! from the chart's low row up to `v`. The trims are integrated as they
 //! are, never chorded: a measuring mesh's quadrature ends on straight
 //! chords patched by slivers, and two balls' common read 1.3e-5 off
-//! between a chord and a fiftieth of it.
+//! between a chord and a fiftieth of it. A corner patch is one span each
+//! way: over a mesh, a box with curvature-continuous rounds spent seconds
+//! on eight of them, most of the generated corpus's measuring.
 //!
 //! `v` is taken as the direction the chart does not close along (the
 //! roles swap on a chart closed along `v`). Each loop is closed in the
@@ -16,9 +19,9 @@
 //! in `(0, whole]`, says for both. A chart closed both ways, a trim
 //! without a pcurve and a loop that does not close decline.
 
+use crate::body_quadrature::Integrand;
 use popkern_core::geometry::chart::ChartDescriptor;
 use popkern_core::geometry::chart::ops::aligned;
-use popkern_core::geometry::nurbs_surface::NurbsSurface;
 use popkern_core::geometry::pcurve::Pcurve;
 use popkern_core::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use popkern_core::geometry::{Point3, Vec3};
@@ -63,6 +66,8 @@ const KRONROD: [(f64, f64, f64); 4] = [
 /// The two rules' disagreement on a panel, relative to the face's scale,
 /// at which the panel stands (the 7-point value is far closer than that).
 const AGREEMENT: f64 = 1e-11;
+/// The same where the value only tells one chart region from another.
+const ROUGH_AGREEMENT: f64 = 1e-4;
 /// Halvings of a trim panel (a kink of the surface inside one).
 const DEPTH: u32 = 12;
 /// Most panels a span up is summed in, and the spans along it is probed at.
@@ -77,7 +82,7 @@ const WHOLE_BAND: f64 = 1e-9;
 /// in resolutions: past it the loop is not the chart region's boundary.
 const CLOSED_WITHIN: f64 = 1e4;
 
-/// A NURBS chart read as `along × up`, `up` the direction it does not
+/// A free-form chart read as `along × up`, `up` the direction it does not
 /// close along.
 struct Chart<'a> {
     surface: &'a SurfaceGeometry,
@@ -93,11 +98,7 @@ struct Chart<'a> {
 }
 
 impl<'a> Chart<'a> {
-    fn new(
-        surface: &'a SurfaceGeometry,
-        nurbs: &NurbsSurface,
-        descriptor: &'a ChartDescriptor,
-    ) -> Option<Self> {
+    fn new(surface: &'a SurfaceGeometry, descriptor: &'a ChartDescriptor) -> Option<Self> {
         if descriptor.u.is_some() && descriptor.v.is_some() {
             return None;
         }
@@ -110,7 +111,16 @@ impl<'a> Chart<'a> {
             out.dedup();
             out
         };
-        let (ku, kv) = (spans(&nurbs.knots_u, u), spans(&nurbs.knots_v, v));
+        let (ku, kv) = match surface {
+            SurfaceGeometry::Nurbs(n) => (spans(&n.knots_u, u), spans(&n.knots_v, v)),
+            SurfaceGeometry::Gregory(_) => (spans(&[], u), spans(&[], v)),
+            SurfaceGeometry::Plane { .. }
+            | SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::PolyhedralSpline(_) => return None,
+        };
         let (along, along_knots, up_knots) = if swapped { (v, kv, ku) } else { (u, ku, kv) };
         Some(Self {
             surface,
@@ -313,24 +323,35 @@ impl<'a> Chart<'a> {
     }
 }
 
-/// The area and divergence term of a trimmed NURBS face over its
+/// The area and divergence term of a trimmed free-form face over its
 /// pcurves, `None` for another surface or where the trims do not bound a
 /// region of the chart (see the module notes).
-pub(crate) fn trim_integrals(brep: &BRep, face: FaceHandle) -> Option<TrimIntegrals> {
+///
+/// `want` is what the caller reads to the full agreement. Asked for the
+/// volume term, the area of a chart without poles only tells the region
+/// from another, and stands at a rough agreement: the root in it takes
+/// several times the points the polynomial beside it does.
+pub(crate) fn trim_integrals(
+    brep: &BRep,
+    face: FaceHandle,
+    want: Integrand,
+) -> Option<TrimIntegrals> {
     let f = brep.faces.get(face)?;
     let sof = f.surface.as_ref()?;
-    let SurfaceGeometry::Nurbs(nurbs) = &sof.geometry else {
-        return None;
-    };
     let descriptor = ChartDescriptor::of(&sof.geometry, &Tolerance::default());
-    let mut chart = Chart::new(&sof.geometry, nurbs, &descriptor)?;
+    let mut chart = Chart::new(&sof.geometry, &descriptor)?;
     let extent = brep.face_extent_box(face)?;
     let size = extent.min.distance_to(&extent.max);
     let far = [extent.min, extent.max]
         .iter()
         .map(|p| Vec3::new(p.x, p.y, p.z).length())
         .fold(size, f64::max);
-    let allowance = [AGREEMENT * size * size * far / 3.0, AGREEMENT * size * size];
+    // On a chart with a pole the area counts whole surfaces, exactly.
+    let area = match want {
+        Integrand::Volume if descriptor.singular_rows.is_empty() => ROUGH_AGREEMENT,
+        Integrand::Volume | Integrand::Area => AGREEMENT,
+    };
+    let allowance = [AGREEMENT * size * size * far / 3.0, area * size * size];
     chart.resolve(allowance);
     let mut sum = [0.0; 2];
     for l in std::iter::once(f.outer_loop).chain(f.inner_loops.iter().copied()) {
