@@ -28,7 +28,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
 
 use crate::clip_endpoint_far::{far_junction, project_onto_curve_dense, retrim_piece_to_junction};
-use crate::clip_reauthor::reauthor_pinned_run;
+use crate::clip_reauthor::reauthor_moved_end;
 use crate::clip_retrim_on_source::{drag_bends, retrim_on_source};
 
 /// Refines the selected endpoints (`ends`: start, end) of `piece` onto
@@ -172,12 +172,11 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
                     r.distance_to(&p)
                 );
             }
-            // A short move onto the source a drag would bend: a re-trim.
-            if r.distance_to(&p) <= 50.0 * tolerance.linear()
-                && let Some(t) = project_onto_curve_dense(&source.curve_3d, &r)
+            // Onto the source itself, a re-trim, unless a drag does as well.
+            if let Some(t) = project_onto_curve_dense(&source.curve_3d, &r)
                 && tolerance.within_linear(source.curve_3d.point_at(t).distance_to(&r))
                 && drag_bends(&piece.curve_3d, end, r, 0.5 * tolerance.linear())
-                && retrim_on_source(piece, source, (end, t, r), (surf_a, surf_b), tolerance)
+                && retrim_on_source(piece, source, (end, t, r), tolerance)
             {
                 continue;
             }
@@ -432,23 +431,9 @@ pub(crate) fn set_endpoint_3d_uv(
     if move_d > tolerance.linear() * 50.0 {
         let budget = 0.1 * tolerance.linear();
         let source = piece.clone();
-        let pin_at = |p: Point3| {
-            move |pts: &mut [Point3]| {
-                let slot = if end { pts.last_mut() } else { pts.first_mut() };
-                if let Some(q) = slot {
-                    *q = p;
-                }
-            }
-        };
         // Keep the piece's parameter domain: downstream bookkeeping
         // (window t ranges, node parameters, closure flags) reads it.
-        match reauthor_pinned_run(
-            source.curve_3d.parameter_range(),
-            &|ts: &[f64]| ts.iter().map(|&t| source.curve_3d.point_at(t)).collect(),
-            &pin_at(r),
-            &|p: &Point3| *p,
-            budget,
-        ) {
+        match reauthor_moved_end(&source.curve_3d, end, r, &|p: &Point3| *p, budget) {
             Some(fitted) => piece.curve_3d = fitted,
             None => set_cp(&mut piece.curve_3d, r),
         }
@@ -463,13 +448,8 @@ pub(crate) fn set_endpoint_3d_uv(
             };
             let (nu, nv) = unwrap_toward(surf, (nu, nv), (near.x, near.y));
             let pinned = Point3::new(nu, nv, 0.0);
-            match reauthor_pinned_run(
-                range,
-                &|ts: &[f64]| ts.iter().map(|&t| src_uv.point_at(t)).collect(),
-                &pin_at(pinned),
-                &|q: &Point3| surf.point_at(q.x, q.y),
-                budget,
-            ) {
+            let to_space = |q: &Point3| surf.point_at(q.x, q.y);
+            match reauthor_moved_end(src_uv, end, pinned, &to_space, budget) {
                 Some(fitted) => *uv_curve = fitted,
                 None => set_cp(uv_curve, pinned),
             }

@@ -21,11 +21,13 @@
 //! contact at the point is therefore wrong, and declines naming it.
 //!
 //! The point is a pinch at the resolution only where all four wedges have
-//! an inside: along each bisector of the branches, both ways, the surfaces
-//! come a linear tolerance apart, with the signs of a crossing, while
-//! both operands' skins are still the two surfaces (an edge between two
-//! faces of one surface, a seam, does not end a skin). A wedge an edge
-//! cuts off sooner is thinner than the tolerance wherever it lies (PK-1131):
+//! an inside: somewhere between its two branches the surfaces come a
+//! linear tolerance apart, with the signs of a crossing, while both
+//! operands' skins are still the two surfaces (an edge between two faces of
+//! one surface, a seam, does not end a skin). The bisector alone does not
+//! say: an edge crossing a wedge aslant ends it there while it runs on
+//! beside a branch (PT-V 10111191, a box's edge 6 um from the touch). A
+//! wedge an edge cuts off sooner is thinner than the tolerance wherever it lies (PK-1131):
 //! material there has no inside and void there is closed, so the point
 //! parts nothing (tier scenes 7698, 8853 and 3030: a wedge 0.13, 0.57 and
 //! 0.88 tolerances thick where a rim ends it).
@@ -43,6 +45,13 @@ use crate::parallel::ff_parallel::ff_parallel_contacts::FaceCrossing;
 
 /// The step between the radii a wedge is read at.
 const STEP: f64 = 1.25;
+
+/// The directions a wedge is read along, as shares of the way from one of
+/// its branches to the other: the bisector first, which opens soonest.
+const ACROSS: [f64; 9] = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
+
+/// Halvings of the step that left a skin, to read the gap at its edge.
+const TO_THE_EDGE: usize = 12;
 
 /// A point where the result must touch itself.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,25 +109,46 @@ fn pinch(
     };
     let reach = tolerance.linear_reach();
     let largest = size(a, c.point).min(size(b, c.point));
-    // Where the wedge toward `d` opens, and which surface is above.
+    // The gap toward `d` at `r`, while both skins reach there.
+    let read = |d: Vec3, r: f64| -> Option<f64> {
+        let at = c.point + d * r;
+        let carried = on_skin(a, sa, &at) && on_skin(b, sb, &at);
+        carried.then(|| gap(&at)).flatten()
+    };
+    // Where the surfaces open toward `d`, and which is above.
     let opens = |d: Vec3| -> Option<(f64, bool)> {
+        let open = |r: f64, g: f64| (g.abs() > reach).then_some((r, g > 0.0));
+        let mut last = 0.0;
         let mut r = reach;
         while r <= largest {
-            let at = c.point + d * r;
-            if !on_skin(a, sa, &at) || !on_skin(b, sb, &at) {
-                return None;
+            let Some(g) = read(d, r) else {
+                let (mut on, mut off) = (last, r);
+                for _ in 0..TO_THE_EDGE {
+                    let middle = 0.5 * (on + off);
+                    match read(d, middle) {
+                        Some(_) => on = middle,
+                        None => off = middle,
+                    }
+                }
+                return open(on, read(d, on)?);
+            };
+            if let Some(found) = open(r, g) {
+                return Some(found);
             }
-            let g = gap(&at)?;
-            if g.abs() > reach {
-                return Some((r, g > 0.0));
-            }
+            last = r;
             r *= STEP;
         }
         None
     };
+    // Where the wedge between two branches opens.
+    let wedge = |from: Vec3, to: Vec3| {
+        ACROSS
+            .iter()
+            .filter_map(|&k| (from * (1.0 - k) + to * k).normalized())
+            .find_map(opens)
+    };
     let [p, q] = c.branches;
-    let (x, y) = ((p + q).normalized()?, (p - q).normalized()?);
-    let [x0, x1, y0, y1] = [opens(x)?, opens(-x)?, opens(y)?, opens(-y)?];
+    let [x0, x1, y0, y1] = [wedge(p, q)?, wedge(-p, -q)?, wedge(p, -q)?, wedge(-p, q)?];
     (x0.1 == x1.1 && y0.1 == y1.1 && x0.1 != y0.1).then(|| Pinch {
         point: c.point,
         radius: [x0.0, x1.0, y0.0, y1.0]

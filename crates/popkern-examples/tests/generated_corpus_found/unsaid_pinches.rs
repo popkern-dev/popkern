@@ -55,7 +55,6 @@ fn says_its_pinch(json: &str, op: BoolOperation, swap: bool) {
 /// Served with its pinch unsaid: the plane's vertex joined the seam's 1.2e-5 off and one arm passed it by
 /// (tier scene 1152, PK-1409).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance generated scene at 1 m and the 1e-8 resolution"]
 fn a_torus_crossing_a_planes_side_beside_its_seam() {
     says_its_pinch(
         r#"{"cell":{"a":"P","b":"T","config":"V"},"seed":1,"index":12109,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.5500815086660462,0.5712612187225146,0.6091559355430709,-1.8568038473411574],[0.38286850010631446,-0.8207683107406958,0.4239706259992616,0.14547969655628806],[0.7421738647042401,8.217792472451674e-6,-0.6702073966187185,0.3093913623003165],[0.0,0.0,0.0,1.0]],"scene":[[-0.9520483829505542,0.10609817427699794,0.2869617638925486,0.7866434131265034],[0.2998940927961461,0.13796781952822412,0.9439430141065743,-2.4693628003187604],[0.0605591415660061,0.9847375580273738,-0.16317025520318695,-2.297143541375882],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Seam":9.999999999999999e-6}},"aligned":false,"shift":0.0,"contact":[2.219707596921154,-1.989632933579022,-1.9044722040637216],"curve":[],"curve_closed":false,"third":null}"#,

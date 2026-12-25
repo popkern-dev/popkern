@@ -255,9 +255,9 @@ impl SpiricFrame {
         samples
     }
 
-    /// One closed loop over the active arc `[ua, ub]`: forward along
-    /// the `v+` branch, back along `v−`, the branches meeting at the
-    /// arc ends where `|A| = K`.
+    /// The section over the active arc `[ua, ub]`, as sample chains, each
+    /// with whether it closes: forward along the `v+` branch and back along
+    /// `v−`, the branches meeting at the arc ends where `|A| = K`.
     ///
     /// The tube angle has a square-root turning point at each arc end
     /// (`v − φ ~ ±√(u − u_root)`), so uniform-in-`u` samples starve
@@ -265,30 +265,49 @@ impl SpiricFrame {
     /// 1e-4 (measured on the 30°-oblique fixture). Cosine clustering
     /// (`u = ua + (ub−ua)·(1−cos πs)/2`) puts sample density ∝ 1/√ of
     /// the distance to each end and restores fit convergence.
-    pub(super) fn arc_loop(&self, ua: f64, ub: f64, n: usize, swapped: bool) -> Vec<MarchSample> {
-        let u_at = |i: usize| {
-            let s = i as f64 / (n - 1) as f64;
-            ua + (ub - ua) * 0.5 * (1.0 - (std::f64::consts::PI * s).pcos())
+    ///
+    /// At a tangent crossing the branches meet at a corner, and a corner
+    /// lies at a chain's end: fitted across, it was rounded off by 29
+    /// tolerances, and no check against the surfaces saw it, as they lie
+    /// within the tolerance of each other far to the side there (PT-V
+    /// 10111191). So a loop starts at its crossing, and between two each
+    /// branch is a chain of its own.
+    pub(super) fn arc_chains(
+        &self,
+        (ua, ub): (f64, f64),
+        n: usize,
+        swapped: bool,
+    ) -> Vec<(Vec<MarchSample>, bool)> {
+        let run = |(from, to): (f64, f64), sign: f64, chain: &mut Vec<(f64, f64)>| {
+            for i in usize::from(!chain.is_empty())..n {
+                let s = i as f64 / (n - 1) as f64;
+                let u = from + (to - from) * 0.5 * (1.0 - (std::f64::consts::PI * s).pcos());
+                let v = self.v_branch(u, sign, chain.last().map(|c| c.1));
+                chain.push((u, v));
+            }
         };
-        let mut samples = Vec::with_capacity(2 * n);
-        let mut prev_v: Option<f64> = None;
-        for i in 0..n {
-            let u = u_at(i);
-            let v = self.v_branch(u, 1.0, prev_v);
-            prev_v = Some(v);
-            samples.push(self.sample_at(u, v, swapped));
-        }
-        for i in (1..n - 1).rev() {
-            let u = u_at(i);
-            let v = self.v_branch(u, -1.0, prev_v);
-            prev_v = Some(v);
-            samples.push(self.sample_at(u, v, swapped));
-        }
-        // Close the loop on the starting sample (period-consistent in
-        // the tube angle).
-        let v_close = self.v_branch(ua, -1.0, prev_v);
-        samples.push(self.sample_at(ua, v_close, swapped));
-        samples
+        let forward = ((ua, ub), 1.0);
+        let back = ((ub, ua), -1.0);
+        let runs = match (self.crosses_at(ua), self.crosses_at(ub)) {
+            (true, true) => vec![vec![forward], vec![back]],
+            (false, true) => vec![vec![back, forward]],
+            (_, false) => vec![vec![forward, back]],
+        };
+        // Between two crossings a branch closes only round the whole axis.
+        let round = self.crossings() == 1;
+        runs.into_iter()
+            .map(|runs| {
+                let mut chain = Vec::with_capacity(runs.len() * n);
+                for &(over, sign) in &runs {
+                    run(over, sign, &mut chain);
+                }
+                let samples = chain
+                    .iter()
+                    .map(|&(u, v)| self.sample_at(u, v, swapped))
+                    .collect();
+                (samples, runs.len() == 2 || round)
+            })
+            .collect()
     }
 
     /// Verify a fitted intersection curve SERVES: the 3D curve lies on

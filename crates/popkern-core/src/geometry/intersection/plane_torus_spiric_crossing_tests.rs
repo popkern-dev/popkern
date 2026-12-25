@@ -102,3 +102,54 @@ fn a_plane_opened_past_the_tolerance_keeps_its_exact_section() {
         assert!(c.curve_3d.point_at(t).distance_to(&crossing) > 10.0 * linear);
     }
 }
+
+/// A plane tangent across the tube, cutting every tube circle, meets itself
+/// at one crossing with nothing else to turn at: each side of the tube is a
+/// loop of its own, its corner at its closure. Recorded failing state: one
+/// loop, its middle's corner rounded off 29 tolerances from the crossing, so
+/// the two passes met nowhere (PT-V 10111191).
+#[test]
+fn both_passes_of_a_section_with_one_crossing_run_through_it() {
+    let (major, minor) = (1.2e-3, 0.4e-3);
+    let torus = SurfaceGeometry::Torus {
+        center: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        major_radius: major,
+        minor_radius: minor,
+    };
+    let linear = Tolerance::default().linear();
+    for (lean, k) in [(1.0_f64, -0.5), (1.0, 0.5), (0.7, -0.5), (0.4, -0.3)] {
+        // Tangent on the tube's inner side, `lean` from the axis plane.
+        let (s, c) = lean.sin_cos();
+        let normal = Vec3::new(-c, 0.0, s);
+        let touch = Point3::new(major - minor * c, 0.0, minor * s);
+        let wide = (-1e-2, 1e-2);
+        let plane = SurfaceGeometry::Plane {
+            origin: touch + normal * (k * linear),
+            normal,
+            u_axis: Vec3::new(0.0, 1.0, 0.0),
+            v_axis: Vec3::new(s, 0.0, c),
+        };
+        let tol = Tolerance::default();
+        let round = (0.0, TAU);
+        let found = try_plane_torus(&plane, wide, wide, &torus, round, round, &tol).expect("met");
+        let crossing = touch + normal * (0.5 * k * linear);
+        let passes: usize = found
+            .iter()
+            .filter_map(|ix| match ix {
+                SurfaceSurfaceIntersection::Curve(c) => Some(&c.curve_3d),
+                SurfaceSurfaceIntersection::CoincidentRegion { .. } => None,
+            })
+            .map(|c| {
+                let (a, b) = c.parameter_range();
+                let ends = [c.point_at(a), c.point_at(b)];
+                assert!(ends.iter().all(|p| p.distance_to(&crossing) < 0.1 * linear));
+                // Every other time it comes near, counted by its halves.
+                let mid = c.point_at(0.5 * (a + b));
+                assert!(mid.distance_to(&crossing) > 100.0 * linear);
+                1
+            })
+            .sum();
+        assert_eq!(passes, 2, "lean {lean}, opened {k}");
+    }
+}

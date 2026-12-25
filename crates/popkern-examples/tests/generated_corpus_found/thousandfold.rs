@@ -23,7 +23,6 @@ fn a_cylinder_and_a_frustum_a_thousand_across_crossing_at_their_touch_close() {
 /// stamped with the bare default ceiling though both operands carry a
 /// thousandfold one (`assemble_edge_geometry::carry_imprecision_ceiling`).
 #[test]
-#[ignore = "known gap: PK-1428 a near-tolerance scene a thousand metres across, past the 500 m size box (FD3 S6 decides it)"]
 fn a_cylinder_and_a_domed_block_a_thousand_across_touching_close() {
     passes(
         r#"{"cell":{"a":"Y","b":"W","config":"V"},"seed":1,"index":10115225,"variant_a":1,"variant_b":1,"b_scale":1.0,"place_b":[[0.16182311549012787,-0.10448102730920583,-0.9812731496507391,-0.13793186142592184],[0.9011028299652202,-0.38971382392788917,0.19009688389916837,-0.29895753392820523],[-0.4022772291862171,-0.9149900821166945,0.031083444248416636,-0.8298613050737804],[0.0,0.0,0.0,1.0]],"scene":[[993.0699617389604,-53.578721779185116,104.6010117746887,1385.7680395385898],[93.16064028445265,901.4648850425001,-422.70812168339387,1812.9954878012952],[-71.64597820932245,429.52343545820736,900.2091269247431,-1220.13975633533],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.5,"rung":{"offset":0.5,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[555.0825847224912,2837.2095027268583,-1785.9208896556704],"curve":[],"curve_closed":false,"third":null}"#,

@@ -109,7 +109,7 @@ pub(super) fn try_spiric_sections(
     };
 
     let mut curves = Vec::new();
-    let mut emit = |mut samples: Vec<MarchSample>| -> Option<bool> {
+    let mut emit = |mut samples: Vec<MarchSample>, closed: bool| -> Option<bool> {
         // Land the torus chart chain in the CALLER's branch: the
         // marching path wraps samples into the caller windows and
         // downstream UV clipping matches against face trim domains in
@@ -120,7 +120,7 @@ pub(super) fn try_spiric_sections(
         if loop_extent(&samples) <= 10.0 * tolerance.linear() {
             return Some(false);
         }
-        let curve = fit_march_samples(&samples, true).ok()?;
+        let curve = fit_march_samples(&samples, closed).ok()?;
         if !frame.fitted_curve_serves(&curve, swapped, gate) {
             return None;
         }
@@ -134,7 +134,7 @@ pub(super) fn try_spiric_sections(
             let mut accepted = false;
             for &n in &BRANCH_SAMPLES {
                 let samples = frame.full_period_branch(branch, n, swapped);
-                match emit(samples) {
+                match emit(samples, true) {
                     Some(true) | Some(false) => {
                         accepted = true;
                         break;
@@ -147,20 +147,16 @@ pub(super) fn try_spiric_sections(
             }
         }
     } else {
-        for &(ua, ub) in &arcs {
-            let mut accepted = false;
-            for &n in &BRANCH_SAMPLES {
-                let samples = frame.arc_loop(ua, ub, n, swapped);
-                match emit(samples) {
-                    Some(true) | Some(false) => {
-                        accepted = true;
-                        break;
-                    }
-                    None => continue,
+        for &arc in &arcs {
+            let chains = frame.arc_chains(arc, BRANCH_SAMPLES[0], swapped).len();
+            for k in 0..chains {
+                let served = BRANCH_SAMPLES.iter().any(|&n| {
+                    let (samples, closed) = frame.arc_chains(arc, n, swapped).swap_remove(k);
+                    emit(samples, closed).is_some()
+                });
+                if !served {
+                    return None;
                 }
-            }
-            if !accepted {
-                return None;
             }
         }
     }

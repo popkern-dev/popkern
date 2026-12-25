@@ -8,7 +8,7 @@ mod marching_linalg;
 pub mod marching_newton;
 use marching_helpers::{
     arrival_alignment, bounded_window, closing_sample, distance_over_step, exits_window,
-    find_tangent_march_direction, principal_branch_seed, recover_singular_normal,
+    find_tangent_march_direction, has_gone_round, principal_branch_seed, recover_singular_normal,
 };
 
 pub(crate) use marching_newton::march_project;
@@ -273,10 +273,13 @@ pub(crate) fn march_one_direction(
         // branch on it (375) and a small loop a third round (1043). The
         // trace ends on its start. A loop closing through a tangent crossing
         // ends at it, as its march back from the departure did (1060: 4.8e-5
-        // short, the record dangled).
+        // short, the record dangled). A lens a few tolerances deep is shorter
+        // round than that arc, and closes once it has gone round.
         let returned =
             |within: f64, since: f64| to_start <= within && arc_acc - since > 16.0 * within;
-        if returned(closing, 0.0) && alignment > 0.0 && samples.len() > 1 {
+        let round = returned(closing, 0.0)
+            || to_start <= closing && has_gone_round(&samples, sample.point, closing);
+        if round && alignment > 0.0 && samples.len() > 1 {
             samples.push(closing_sample(start, &sample, windows, axes));
             if crossing.closes_at_crossing(&mut samples, 0.25 * length) {
                 termination = "tangent-crossing";

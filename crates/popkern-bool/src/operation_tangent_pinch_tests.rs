@@ -78,6 +78,26 @@ fn a_wedge_an_edge_ends_inside_the_tolerance_is_no_pinch() {
     }
 }
 
+/// A block's side on a ring's inner equator again, one edge of the side
+/// passing `past` from the touch at 45 degrees. The gap there is
+/// `y^2 / 4 - z^2 / 2`: along the bisector the edge ends the wedge at
+/// `past^2 / 2`, and beside a branch at up to `past^2`. Recorded failing
+/// state: read along the bisector alone, 0.72 of a tolerance, no pinch where
+/// the wedge opens 1.44 (PT-V 10111191 served its union).
+#[test]
+fn a_wedge_an_edge_crosses_aslant_is_read_beside_its_branches() {
+    let ring = BRep::torus(3.0, 1.0).unwrap();
+    for (past, pinched) in [(1.2e-4, 1), (6.0e-5, 0)] {
+        let block = BRep::unit_cube()
+            .unwrap()
+            .transform(&Transform3::translation(1.0, past - 1.0, -0.5))
+            .unwrap()
+            .transform(&Transform3::rotation_x(std::f64::consts::FRAC_PI_4))
+            .unwrap();
+        assert_eq!(expected(Union, &ring, &block).len(), pinched, "{past}");
+    }
+}
+
 /// A contact within the pinch meets it; one past it, or none, does not.
 #[test]
 fn a_pinch_is_met_by_a_contact_inside_it() {

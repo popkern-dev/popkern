@@ -176,3 +176,17 @@ fn a_lens_wedge_under_the_tolerance_leaves_no_pinch_at_the_touch() {
         r#"{"cell":{"a":"Y","b":"C","config":"V"},"seed":1,"index":10111190,"variant_a":0,"variant_b":2,"b_scale":1.0,"place_b":[[-0.9055163763978684,0.020171811643804494,0.42383155862946426,0.17640733428336974],[-0.2208686540004439,0.8304671060873738,-0.5114112077251486,-0.8988675667302306],[-0.36229425851827446,-0.5567023295459341,-0.7475462437353453,-1.525987290798864],[0.0,0.0,0.0,1.0]],"scene":[[0.00023192764302517216,0.0007332964500143652,-0.0006391290048160216,-0.0023302275463820514],[-0.0009615269037147537,0.00027227068454555335,-0.00003653337884476149,-0.0008407478272279016],[0.00014722629464028288,0.0006230128335222525,0.0007682313632188333,0.00013061380054471926],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":0.5,"rung":{"offset":0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[-0.002062475542152417,-0.0016130137948088858,0.00009309668858683911],"curve":[],"curve_closed":false,"third":null}"#,
     );
 }
+
+/// PT-V 10111191: a box's side crosses itself on a torus 4e-6 from the box's
+/// edge. The union and the common were served without their pinch: the wedge
+/// at the edge was read along its bisector alone
+/// (`operation_tangent_pinch.rs`), and the general policy lost the crossing
+/// where three fits rounded off the corner its two passes make: the
+/// section's (`plane_torus_spiric_frame.rs`), and the clip's as it moved
+/// their ends on to the edge (`clip_reauthor::reauthor_moved_end`).
+#[test]
+fn a_crossing_beside_a_boxs_edge_is_kept() {
+    passes(
+        r#"{"cell":{"a":"P","b":"T","config":"V"},"seed":1,"index":10111191,"variant_a":0,"variant_b":0,"b_scale":1.0,"place_b":[[-0.9900245335780324,0.14015329601531012,-0.014438716343370211,0.4694535559024012],[0.08393444097972493,0.504365637919706,-0.8594011362008251,0.5864326564526695],[-0.11316550945858249,-0.8520401146083987,-0.5110980439867547,0.43465414673680136],[0.0,0.0,0.0,1.0]],"scene":[[-0.00041706152759357856,-0.00042826852360803593,0.0008016518907156048,0.002290528112648156],[0.00090664464007822,-0.00013424005657774668,0.000399968878573619,-0.0017346319320928048],[-0.00006368028595056519,0.0008936250214136781,0.00044427372450400195,-0.0012459504752063086],[0.0,0.0,0.0,1.0]],"scale":0.001,"offset":-0.5,"rung":{"offset":-0.5,"scale":0.001,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":[0.0012863105070074524,-0.0016812679844732923,-0.0008239739425861997],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}

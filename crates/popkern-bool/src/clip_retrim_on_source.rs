@@ -7,20 +7,22 @@
 //! record: dragging the end control point there bent two balls' overlap
 //! circle 5.5e-6 off both spheres (a 4.75e-5 move), and re-authoring
 //! around a pinned end rings the pin into the next segments by design.
-//! A junction on the source is reached by taking the source itself over
-//! the corrected parameter span, re-authored onto the piece's own
-//! domain (downstream window ranges and node parameters read it), the
-//! three curves alike (they share the source's parameter).
+//! A junction on the source is reached by cutting the source itself over
+//! the corrected parameter span, onto the piece's own domain (downstream
+//! window ranges and node parameters read it), the three curves alike
+//! (they share the source's parameter). Cut, never fitted again: a fit
+//! through samples rounded the corner a source makes at a tangent crossing
+//! 4 um from the end by 29 tolerances, so the two records of it met nowhere
+//! and the crossing was lost (PT-V 10111191).
 
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::nurbs_curve::NurbsCurve;
-use popkern_core::geometry::surface::{SurfaceEval as _, SurfaceGeometry};
 use popkern_core::tolerance::Tolerance;
 
+use crate::clip::clip_curve_wrapped;
 use crate::clip_endpoint_far::project_onto_curve_dense;
-use crate::clip_reauthor::reauthor_pinned_run;
 
 /// Whether moving `curve`'s end control point (`end`: its last) onto `r`
 /// takes the curve farther than `limit` from itself anywhere.
@@ -45,12 +47,11 @@ pub(crate) fn drag_bends(curve: &NurbsCurve, end: bool, r: Point3, limit: f64) -
 /// `piece` re-made as `source` from the other end's parameter to
 /// `t_star` (the junction `r`'s), on the piece's domain; `false` (piece
 /// untouched) when the other end or the piece's middle does not lie on
-/// that span of the source, or a fit fails.
+/// that span of the source, or the cut fails.
 pub(crate) fn retrim_on_source(
     piece: &mut CurveOnSurface,
     source: &CurveOnSurface,
     (end, t_star, r): (bool, f64, Point3),
-    (surf_a, surf_b): (&SurfaceGeometry, &SurfaceGeometry),
     tolerance: &Tolerance,
 ) -> bool {
     let linear = tolerance.linear();
@@ -66,7 +67,7 @@ pub(crate) fn retrim_on_source(
     ) else {
         return false;
     };
-    let (mut s0, mut s1) = if end {
+    let (s0, mut s1) = if end {
         (t_other, t_star)
     } else {
         (t_star, t_other)
@@ -76,75 +77,66 @@ pub(crate) fn retrim_on_source(
     // period on.
     let (a, b) = source.curve_3d.parameter_range();
     let period = b - a;
-    let holds = |s0: f64, s1: f64, t: f64| (s0.min(s1)..=s0.max(s1)).contains(&t);
     if (p1 - p0).abs() < 1e-300 {
         return false;
     }
-    if !holds(s0, s1, t_mid) {
-        let closed = source.is_closed
-            || source
-                .curve_3d
-                .point_at(a)
-                .distance_to(&source.curve_3d.point_at(b))
-                <= linear;
-        if !closed {
+    if s1 <= s0 {
+        let (start, close) = (source.curve_3d.point_at(a), source.curve_3d.point_at(b));
+        if !source.is_closed && start.distance_to(&close) > linear {
             return false;
         }
-        if s0 < s1 {
-            s0 += period;
-        } else {
-            s1 += period;
-        }
-        if !holds(s0, s1, t_mid) && !holds(s0, s1, t_mid + period) {
-            return false;
-        }
+        s1 += period;
     }
-    let map = move |u: f64| s0 + (s1 - s0) * (u - p0) / (p1 - p0);
-    // A source curve at `t`, continued past its closure by its own
-    // end-to-start offset (a whole period of a chart curve, none in
-    // space), so a run across the closure stays continuous.
-    let at = move |c: &NurbsCurve, t: f64| {
-        let jump = c.point_at(b) - c.point_at(a);
-        if t > b {
-            c.point_at(t - period) + jump
-        } else if t < a {
-            c.point_at(t + period) - jump
-        } else {
-            c.point_at(t)
+    let holds = |t: f64| (s0..=s1).contains(&t);
+    if !holds(t_mid) && !holds(t_mid + period) {
+        return false;
+    }
+    // The span of `src` on the piece's domain.
+    let cut = |src: &NurbsCurve| -> Option<NurbsCurve> {
+        let mut c = clip_curve_wrapped(src, s0, s1)?;
+        let (c0, c1) = c.parameter_range();
+        for k in &mut c.knots {
+            *k = p0 + (p1 - p0) * ((*k - c0) / (c1 - c0));
         }
+        Some(c)
     };
-    let budget = 0.1 * linear;
-    let fit = |src: &NurbsCurve, pin_to: Point3, to_space: &dyn Fn(&Point3) -> Point3| {
-        reauthor_pinned_run(
-            (p0, p1),
-            &|ts: &[f64]| ts.iter().map(|&u| at(src, map(u))).collect(),
-            &|pts: &mut [Point3]| {
-                let slot = if end { pts.last_mut() } else { pts.first_mut() };
-                if let Some(q) = slot {
-                    *q = pin_to;
-                }
-            },
-            to_space,
-            budget,
-        )
+    // A chart curve in the copy the piece's lies in: a span past the
+    // closure is cut from the source's start, a whole period back.
+    let kept = if end { p0 } else { p1 };
+    let chart = |src: &NurbsCurve, old: &NurbsCurve| -> Option<NurbsCurve> {
+        let mut c = cut(src)?;
+        let round = src.point_at(b) - src.point_at(a);
+        let off = old.point_at(kept) - c.point_at(kept);
+        let squared = round.dot(&round);
+        let turns = if squared > 0.0 {
+            (off.dot(&round) / squared).round()
+        } else {
+            0.0
+        };
+        // A closure's rounding is no period.
+        if turns != 0.0 && 2.0 * off.length() > round.length() && squared > linear * linear {
+            for q in &mut c.control_points {
+                *q = *q + round * turns;
+            }
+        }
+        Some(c)
     };
-    let t_end = if end { s1 } else { s0 };
-    let uv_at = |c: &NurbsCurve| at(c, t_end);
-    let (Some(c3), Some(u1), Some(u2)) = (
-        fit(&source.curve_3d, r, &|p: &Point3| *p),
-        fit(
-            &source.curve_uv1,
-            uv_at(&source.curve_uv1),
-            &|q: &Point3| surf_a.point_at(q.x, q.y),
-        ),
-        fit(
-            &source.curve_uv2,
-            uv_at(&source.curve_uv2),
-            &|q: &Point3| surf_b.point_at(q.x, q.y),
-        ),
+    let (Some(mut c3), Some(u1), Some(u2)) = (
+        cut(&source.curve_3d),
+        chart(&source.curve_uv1, &piece.curve_uv1),
+        chart(&source.curve_uv2, &piece.curve_uv2),
     ) else {
         return false;
     };
+    // The junction is on the source within the tolerance.
+    let slot = if end {
+        c3.control_points.last_mut()
+    } else {
+        c3.control_points.first_mut()
+    };
+    if let Some(p) = slot {
+        *p = r;
+    }
     (piece.curve_3d, piece.curve_uv1, piece.curve_uv2) = (c3, u1, u2);
     true
 }

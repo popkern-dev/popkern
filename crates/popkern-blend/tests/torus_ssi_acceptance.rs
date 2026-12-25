@@ -9,9 +9,8 @@
 //! runs.
 //!
 //! Two gates:
-//! - the raw SSI ratio on a general-position plane×torus pair must be
-//!   ≥ 5× (the intersection-optimization backlog's 10–100× claim,
-//!   derated for CI jitter exactly as `perf_acceptance.rs` does);
+//! - the exact arm serves a general-position plane×torus pair itself,
+//!   never by handing it to the marching;
 //! - the end-to-end filleted-operand boolean + validation must not be
 //!   slower under the analytic arms, and its result must stay
 //!   verdict-identical with the marching path's.
@@ -21,22 +20,12 @@ use popkern_bool::{BoolOperation, boolean};
 use popkern_core::geometry::Point3;
 use popkern_core::geometry::Transform3;
 use popkern_core::geometry::Vec3;
-use popkern_core::geometry::intersection::intersect_surfaces;
+use popkern_core::geometry::intersection::{SurfaceSurfaceIntersection, intersect_surfaces};
 use popkern_core::geometry::surface::SurfaceGeometry;
 use popkern_core::mechanism::{Mechanism, with_disabled};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 use std::time::{Duration, Instant};
-
-/// Raw-SSI speedup gate. Backlog claim is 10–100×; measured 10.8×
-/// standalone in debug and 4.8× under a fully-loaded 12-way nextest
-/// sweep (contention compresses the ratio). Gated at 3× — the
-/// `perf_acceptance.rs` derating convention (its spec target 10 is
-/// gated at 4) — which still catches the failure this gate exists
-/// for: the analytic arm silently declining to marching would read
-/// ~1×. N=3 keeps the marching arm (~4.4 s/call in debug) from
-/// dominating the sweep.
-const MIN_SSI_SPEEDUP: f64 = 3.0;
 
 /// Serializes the tests under plain `cargo test` (nextest isolates per
 /// process anyway): the mechanism switch and the shadow variable are
@@ -107,12 +96,16 @@ fn time_once<T>(f: impl FnOnce() -> T) -> (T, Duration) {
     (out, t0.elapsed())
 }
 
-/// Gate 1: raw SSI ratio on a general-position plane×torus pair.
+/// Gate 1: the exact arm serves a general-position plane×torus pair.
+/// An arm that declined to the marching would give the marching's own
+/// curves, bit for bit, as two marched runs do. This was a speed ratio of
+/// 3 at least until the march took steps as long as its curve allows: 226 ms
+/// a pair in debug became 5.6 (PK-1428), against the arm's 3.5, and a ratio
+/// no longer tells the two apart.
 #[test]
-fn analytic_plane_torus_ssi_is_at_least_5x_faster_than_marching() {
+fn a_general_plane_torus_pair_is_served_by_the_exact_arm() {
     let _guard = ENV_LOCK.lock().expect("env lock");
-    let tol = Tolerance::default();
-
+    let tau = std::f64::consts::TAU;
     let torus = SurfaceGeometry::Torus {
         center: Point3::new(0.0, 0.0, 0.0),
         axis: Vec3::new(0.0, 0.0, 1.0),
@@ -125,48 +118,25 @@ fn analytic_plane_torus_ssi_is_at_least_5x_faster_than_marching() {
         u_axis: Vec3::new(0.0, 1.0, 0.0),
         v_axis: Vec3::new(0.0, 0.0, 1.0),
     };
-    let tau = std::f64::consts::TAU;
-    let run_ssi = |n: usize| {
-        for _ in 0..n {
-            let r = intersect_surfaces(
-                &plane,
-                (-6.0, 6.0),
-                (-6.0, 6.0),
-                &torus,
-                (0.0, tau),
-                (0.0, tau),
-                &tol,
-            )
+    let curves = || -> Vec<Vec<Point3>> {
+        let window = (-6.0, 6.0);
+        let round = (0.0, tau);
+        let tolerance = Tolerance::default();
+        let met = intersect_surfaces(&plane, window, window, &torus, round, round, &tolerance)
             .expect("intersect");
-            assert!(
-                !r.intersections.is_empty(),
-                "the hole-crossing cut must produce curves in both modes"
-            );
-        }
+        let nets = met.intersections.into_iter();
+        nets.map(|met| match met {
+            SurfaceSurfaceIntersection::Curve(c) => c.curve_3d.control_points,
+            SurfaceSurfaceIntersection::CoincidentRegion { .. } => panic!("no shared region"),
+        })
+        .collect()
     };
-    // Best-of-K per side, interleaved: a single sample per side let a
-    // descheduling during the analytic run (the whole workspace sweep
-    // running alongside) sink the ratio to 2.99× against a 3× gate
-    // while the isolated ratio is an order of magnitude higher. The
-    // minimum is the load-robust estimator the perf gate already uses.
-    const N: usize = 3;
-    const K: usize = 5;
-    run_ssi(1); // warmup
-    with_marching_pinned(|| run_ssi(1));
-    let mut analytic_ssi = Duration::MAX;
-    let mut marching_ssi = Duration::MAX;
-    for _ in 0..K {
-        analytic_ssi = analytic_ssi.min(time_once(|| run_ssi(N)).1);
-        marching_ssi = marching_ssi.min(with_marching_pinned(|| time_once(|| run_ssi(N)).1));
-    }
-    let ssi_ratio = marching_ssi.as_secs_f64() / analytic_ssi.as_secs_f64().max(1e-12);
-    eprintln!(
-        "[pk279] raw SSI plane×torus ×{N}: analytic {analytic_ssi:?}, marching {marching_ssi:?}, ratio {ssi_ratio:.1}×"
-    );
-    assert!(
-        ssi_ratio >= MIN_SSI_SPEEDUP,
-        "analytic plane×torus SSI must be ≥{MIN_SSI_SPEEDUP}× faster than marching, got {ssi_ratio:.1}×"
-    );
+    let exact = curves();
+    let marched = with_marching_pinned(curves);
+    assert_eq!(exact.len(), 2, "one oval each side of the hole");
+    assert_eq!(marched.len(), 2);
+    assert_eq!(marched, with_marching_pinned(curves), "a march repeats");
+    assert_ne!(exact, marched, "the exact arm handed the pair over");
 }
 
 /// Gate 2: filleted-operand boolean + validate_all, verdict-identical

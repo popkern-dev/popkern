@@ -335,6 +335,22 @@ pub(super) fn arrival_alignment(samples: &[MarchSample], prev: Point3, next: Poi
     }
 }
 
+/// Whether a trace now at `to`, a step of it passing its start within
+/// `within`, has gone round: it stood well past `within` from the start and
+/// has crossed the plane across its first step again. The rim of a lens two
+/// tolerances deep is under thirteen of its start's `within` round, too short
+/// for a test of the trace's length alone.
+pub(super) fn has_gone_round(samples: &[MarchSample], to: Point3, within: f64) -> bool {
+    let (Some(first), Some(second)) = (samples.first(), samples.get(1)) else {
+        return false;
+    };
+    let start = first.point;
+    (to - start).dot(&(second.point - start)) >= 0.0
+        && samples
+            .iter()
+            .any(|s| s.point.distance_to(&start) > 1.5 * within)
+}
+
 /// Whether a step of about `step` to `to` lands on the sample before last.
 /// Past a tangent point the normals' cross product changes sign, the march
 /// steps back, forward and back again, each step whole, and no stall guard
