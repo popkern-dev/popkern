@@ -165,7 +165,18 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
         if let (Some(x), Some(y)) = (vn, vf) {
             let bound = MEASURE_REL * x.abs().max(y.abs()) + 4.0 * tol.linear() * area;
             if (x - y).abs() > bound {
-                fail("three-fold", format!("{name}: n-ary {x} vs fold {y}"));
+                let counted =
+                    super::three_count::counted_volume([a, b, c], |[a, b, c]| match name {
+                        "union" => a || b || c,
+                        "common" => a && b && c,
+                        _ => (a || b) && !c,
+                    });
+                let truth = counted.map_or("not counted".into(), |(v, s)| format!("{v} ± {s}"));
+                let shells = [&nary, &folded].map(|r| r.as_ref().map_or(0, |b| b.shells.len()));
+                fail(
+                    "three-fold",
+                    format!("{name}: n-ary {x} vs fold {y}, counted {truth}, shells {shells:?}"),
+                );
             }
         }
         // Determinism of the n-ary path.

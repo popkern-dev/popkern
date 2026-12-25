@@ -21,6 +21,11 @@ pub enum RegionDefect {
     /// own.
     #[error("no live outer shell of its own")]
     NoOuterShell,
+    /// An inner shell of this solid region fronts onto the outside: what
+    /// lies across it is enclosed by the region's outer shell, a bounded
+    /// void (a cavity read as open space has its volume added).
+    #[error("a shell inside its outer one fronts onto the outside")]
+    HollowInOutside,
     /// A shell names this region but the region is not live.
     #[error("a shell names it but it is not live")]
     MissingRegion,

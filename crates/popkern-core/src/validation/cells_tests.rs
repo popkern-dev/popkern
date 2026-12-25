@@ -177,6 +177,45 @@ fn a_wrong_euler_count_is_reported() {
     );
 }
 
+/// A cavity's void taken for the outside is reported, and laying the
+/// hollow down as one is not.
+#[test]
+fn a_hollow_read_as_the_outside_is_reported() {
+    use crate::geometry::Transform3;
+    let cube = |side: f64, at: f64| {
+        BRep::unit_cube()
+            .and_then(|c| c.transform(&Transform3::scale_uniform(side)))
+            .and_then(|c| c.transform(&Transform3::translation(at, at, at)))
+            .expect("cube")
+    };
+    let mut two = cube(1.0, 0.0);
+    let host = two.solid_regions()[0];
+    let mut void = cube(0.5, 0.25);
+    void.reverse_body_orientation();
+    two.append_body(&void);
+    let inner = two
+        .solid_regions()
+        .into_iter()
+        .find(|r| *r != host)
+        .expect("the reversed cube");
+
+    // As a solid's shell alone was once moved: the void stays outside.
+    let mut wrong = two.clone();
+    let shell = wrong.region_outer_shell(inner).expect("shell");
+    wrong.set_shell_region(shell, host);
+    wrong.take_region(inner);
+    assert!(matches!(
+        wrong.validate_regions_all().as_slice(),
+        [ValidationError::RegionStructure { region, defect: RegionDefect::HollowInOutside }]
+            if *region == host
+    ));
+
+    assert!(two.hollow_region_into(inner, host));
+    assert!(two.validate_regions_all().is_empty());
+    assert_eq!(two.cavity_regions(), vec![inner]);
+    assert_eq!(two.solid_regions(), vec![host]);
+}
+
 /// Negative controls for the region structure: an outside that is a
 /// solid, a region with no shell, a shell of a region that is gone.
 #[test]
