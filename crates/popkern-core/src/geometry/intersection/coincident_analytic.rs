@@ -5,6 +5,8 @@
 //! mixed-type pairs — callers should fall back to sample-based detection for
 //! those cases.
 
+use crate::answer::Answer;
+use crate::geometry::close_call::nearer_plane_than;
 use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 
@@ -40,12 +42,8 @@ pub fn are_surfaces_coincident_analytic(
             // adaptive predicate so cancellation in `o1 - o2` is
             // captured at the tolerance boundary; inclusive, with the
             // rounding allowance, as every coincidence decision (PK-1131).
-            let origin_on_plane = crate::adaptive_precision::adaptive_abs_plane_distance_lt(
-                (o2.x, o2.y, o2.z),
-                (o1.x, o1.y, o1.z),
-                (n1.x, n1.y, n1.z),
-                tolerance.linear_reach(),
-            );
+            let origin_on_plane =
+                nearer_plane_than(o2, o1, n1, tolerance.linear_reach()) == Answer::Known(true);
             normals_parallel && origin_on_plane
         }
 

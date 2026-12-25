@@ -28,7 +28,9 @@
 //!   (`else { return false; }`, `Err(_) => false`, `is_some_and`);
 //! - `nearer`: two distances compared (`p.distance_to(&a) <=
 //!   p.distance_to(&b)`), which picks a side where they tie. Which way a
-//!   fin runs its edge's curve is `BRep::fin_along_curve`'s alone.
+//!   fin runs its edge's curve is `BRep::fin_along_curve`'s alone;
+//! - `known_only`: an answer compared with one known value (`==
+//!   Answer::Known(true)`), which reads an undecided one as the other.
 //!
 //! The scan is of text, so it lists harmless places too; the table says
 //! why they are.
@@ -322,11 +324,14 @@ fn sites_of(file: &str, text: &str, out: &mut Sites) {
         ".map_or(",
         "Undecided(_) =>",
         ".distance_to(",
+        "= Answer::Known(",
     ] {
         for (i, _) in code.match_indices(needle) {
             let rest = &code[i + needle.len()..];
             let kind = if needle == ".distance_to(" {
                 compares_distances(rest).then_some("nearer")
+            } else if needle == "= Answer::Known(" {
+                matches!(code[..i].chars().last(), Some('=' | '!')).then_some("known_only")
             } else {
                 default_kind(rest)
             };
@@ -535,6 +540,7 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
             Answer::Known(k) => k, }.into() }
         fn near(p: P, a: P, b: P) -> bool { p.distance_to(&f(a)) <= p
             .distance_to(&b) }
+        fn known(b: &B) -> usize { if b.class() != Answer::Known(On) { 1 } else { 2 } }
         fn sized(n: Option<usize>, s: Option<&str>) -> usize { n.unwrap_or(1) }
         const WHY: Assumption = Assumption::registered("planted");
         #[cfg(test)]
@@ -551,6 +557,7 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
         [
             ("class", "class_default", 1),
             ("gap", "number_default", 2),
+            ("known", "known_only", 1),
             ("maybe", "bool_default", 1),
             ("maybe", "option_bool", 1),
             ("near", "nearer", 1),
@@ -559,7 +566,7 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
         ]
     );
     let none = BTreeMap::new();
-    assert_eq!(problems(&sites, &none, &BTreeMap::new()).len(), 7);
+    assert_eq!(problems(&sites, &none, &BTreeMap::new()).len(), 8);
 
     // Rows that answer for them; an unreasoned one and an open one over
     // the limit do not.
@@ -567,6 +574,7 @@ fn planted_silent_defaults_and_assumptions_are_seen() {
         table(&format!(
             "popkern-core/src/planted.rs class class_default 1 data no solid to be in\n\
              popkern-core/src/planted.rs gap number_default 2 harmless best so far\n\
+             popkern-core/src/planted.rs known known_only 1 harmless best so far\n\
              popkern-core/src/planted.rs maybe bool_default 1 harmless best so far\n\
              popkern-core/src/planted.rs maybe option_bool 1 harmless best so far\n\
              popkern-core/src/planted.rs near nearer 1 harmless best so far\n\

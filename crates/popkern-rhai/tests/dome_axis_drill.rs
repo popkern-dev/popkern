@@ -245,7 +245,7 @@ fn points_in_the_turned_dome_classify_through_its_sphere_trim() {
             .to_parts_all()
             .expect("parts");
         let brep = parts[0].brep();
-        let boxes = popkern_bool::adaptive_precision::body_face_aabbs(brep);
+        let boxes = popkern_bool::face_boxes::body_face_aabbs(brep);
         let place = |p: [f64; 3]| {
             if turn.is_empty() {
                 popkern_core::geometry::Point3::new(p[0], p[1], p[2])

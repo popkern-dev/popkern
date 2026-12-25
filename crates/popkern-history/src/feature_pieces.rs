@@ -62,7 +62,7 @@ pub(crate) fn select_pieces(
             let p = popkern_core::geometry::Point3::new(*x, *y, *z);
             let mut holding = Vec::new();
             for (i, piece) in pieces.iter().enumerate() {
-                let boxes = popkern_bool::adaptive_precision::body_face_aabbs(piece);
+                let boxes = popkern_bool::face_boxes::body_face_aabbs(piece);
                 let lies =
                     popkern_bool::point_in_solid_final(&p, piece, &boxes).or_decline(|reason| {
                         FeatureFailure::InvalidParameter {

@@ -65,6 +65,12 @@ pub enum UndecidedReason {
     /// A point on a face's surface, where the face's trims do not say
     /// whether the face reaches it (an edge without a pcurve).
     TrimUntold,
+    /// A value stands closer to its limit than the arithmetic tells
+    /// ([`crate::geometry::close_call`]), or is not a number at all.
+    WithinRounding {
+        /// The value less the limit, as plain floats read it.
+        gap: f64,
+    },
 }
 
 impl std::fmt::Display for UndecidedReason {
@@ -82,6 +88,12 @@ impl std::fmt::Display for UndecidedReason {
             }
             Self::SidesAlike => write!(f, "both sides of the face read alike"),
             Self::TrimUntold => write!(f, "the face's trims do not say whether it reaches there"),
+            Self::WithinRounding { gap } => {
+                write!(
+                    f,
+                    "{gap:e} from the limit, within the arithmetic's rounding"
+                )
+            }
         }
     }
 }

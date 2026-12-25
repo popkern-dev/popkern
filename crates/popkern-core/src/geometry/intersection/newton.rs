@@ -1,6 +1,8 @@
 //! Newton-Raphson refinement for intersection parameter convergence.
 
+use crate::answer::Answer;
 use crate::geometry::Point3;
+use crate::geometry::close_call::closer_than;
 use crate::geometry::curve::{CurveEval, CurveGeometry};
 use crate::tolerance::Tolerance;
 
@@ -27,11 +29,7 @@ pub(crate) fn newton_refine(
         // evaluated via the adaptive squared-distance predicate so
         // iterates that settle at the tolerance boundary produce
         // deterministic termination.
-        if crate::adaptive_precision::adaptive_dist_sq_lt(
-            (p1.x, p1.y, p1.z),
-            (p2.x, p2.y, p2.z),
-            tolerance.linear() * tolerance.linear(),
-        ) {
+        if closer_than(&p1, &p2, tolerance.linear()) == Answer::Known(true) {
             // Within the tolerance is not on the crossing: two seeds
             // stopped there land up to a tolerance apart on each side
             // and read as two hits. A few more steps (quadratic, each

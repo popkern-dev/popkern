@@ -6,7 +6,9 @@
 //! ([`crate::resolution`]); the builders make the named local bands an
 //! operation works in (listed by `structural_resolution_authority`).
 
+use crate::answer::Answer;
 use crate::geometry::Point3;
+use crate::geometry::close_call::closer_than;
 use serde::{Deserialize, Serialize};
 
 /// Relative allowance for rounding when a distance is compared with the
@@ -228,16 +230,11 @@ impl Tolerance {
 
     /// Returns true if two points are within linear tolerance.
     ///
-    /// Uses [`crate::adaptive_precision::adaptive_dist_sq_lt`] so
-    /// the decision is order-independent and deterministic at the
-    /// edge of the tolerance envelope. Avoids the sqrt in
-    /// [`Point3::distance_to`] by comparing squared distances.
+    /// Told exactly where the two are a close call
+    /// ([`crate::geometry::close_call`]); a point that is not finite is
+    /// nowhere near another.
     pub fn points_coincident(&self, a: &Point3, b: &Point3) -> bool {
-        crate::adaptive_precision::adaptive_dist_sq_lt(
-            (a.x, a.y, a.z),
-            (b.x, b.y, b.z),
-            self.linear * self.linear,
-        )
+        closer_than(a, b, self.linear) == Answer::Known(true)
     }
 
     /// Returns true if two angles (in radians) are within angular tolerance.

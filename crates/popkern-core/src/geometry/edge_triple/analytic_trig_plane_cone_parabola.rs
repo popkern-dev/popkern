@@ -41,12 +41,6 @@ pub(super) fn try_plane_cone_oblique_parabola(
     anchors: &EdgeAnchors,
     tol: &Tolerance,
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
-    // Reject perpendicular case (handled elsewhere).
-    let cn = plane_normal.dot(&cone_axis);
-    if cn.abs() >= 1.0 - tol.angular() {
-        return None;
-    }
-
     // Conic coefficients in plane-uv (s, r) — same as the ellipse
     // dispatcher. See analytic_trig_plane_cone_oblique.rs for the
     // derivation.
@@ -69,15 +63,6 @@ pub(super) fn try_plane_cone_oblique_parabola(
     let coef_d = 2.0 * (delta_a * mu - ch2 * dpu);
     let coef_e = 2.0 * (delta_a * nu - ch2 * dpv);
     let coef_f = delta_a * delta_a - ch2 * d2;
-
-    // Discriminant gate. The parabola sub-case is at exactly
-    // `B² − 4AC = 0`; admit a small numerical band of width
-    // `tol.angular()` since the conic-coefficient magnitude can be
-    // O(1) for typical inputs.
-    let disc = coef_b * coef_b - 4.0 * coef_a * coef_c;
-    if disc.abs() > tol.angular() {
-        return None;
-    }
 
     // Eigenvector (alpha, beta) of the 2×2 quadratic-form matrix
     //   M = [[A, B/2], [B/2, C]]

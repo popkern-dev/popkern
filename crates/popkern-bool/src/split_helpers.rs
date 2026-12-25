@@ -2,6 +2,8 @@
 //!
 //! Extracted from `split.rs` to keep file sizes under the 500-line limit.
 
+use popkern_core::answer::Answer;
+use popkern_core::geometry::close_call::closer_than;
 use popkern_core::{
     geometry::curve::CurveEval,
     geometry::curve_on_surface::CurveOnSurface,
@@ -66,11 +68,7 @@ pub(super) fn point_on_segment(a: &Point3, b: &Point3, point: &Point3, tol: f64)
     let closest = *a + Vec3::new(ab.x * t, ab.y * t, ab.z * t);
     // Adaptive predicate: determinate on-segment decision at the
     // tolerance envelope, avoids the sqrt.
-    if popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-        (point.x, point.y, point.z),
-        (closest.x, closest.y, closest.z),
-        tol * tol,
-    ) {
+    if closer_than(point, &closest, tol) == Answer::Known(true) {
         Some(t)
     } else {
         None

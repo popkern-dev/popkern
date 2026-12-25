@@ -1,6 +1,8 @@
 //! Newton projection solvers used by the differential marching algorithm.
 
 use super::marching_linalg::solve_4x4;
+use crate::answer::Answer;
+use crate::geometry::close_call::{closer_than, nearer_plane_than};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
@@ -75,16 +77,9 @@ fn newton_project(
         // Row 3 residual: (S1 - target) · march_dir
         let f4 = (p1 - *target).dot(march_dir);
 
-        if crate::adaptive_precision::adaptive_dist_sq_lt(
-            (p1.x, p1.y, p1.z),
-            (p2.x, p2.y, p2.z),
-            tolerance.linear() * tolerance.linear(),
-        ) && crate::adaptive_precision::adaptive_abs_plane_distance_lt(
-            (p1.x, p1.y, p1.z),
-            (target.x, target.y, target.z),
-            (march_dir.x, march_dir.y, march_dir.z),
-            tolerance.linear(),
-        ) {
+        if closer_than(&p1, &p2, tolerance.linear()) == Answer::Known(true)
+            && nearer_plane_than(&p1, target, march_dir, tolerance.linear()) == Answer::Known(true)
+        {
             return Some((
                 MarchSample {
                     u1,
@@ -303,11 +298,7 @@ pub(crate) fn newton_boundary_crossing(
         let p1 = surface1.point_at(u1, v1);
         let p2 = surface2.point_at(u2, v2);
         let f = p1 - p2;
-        if crate::adaptive_precision::adaptive_dist_sq_lt(
-            (p1.x, p1.y, p1.z),
-            (p2.x, p2.y, p2.z),
-            tolerance.linear() * tolerance.linear(),
-        ) {
+        if closer_than(&p1, &p2, tolerance.linear()) == Answer::Known(true) {
             return Some(MarchSample {
                 u1,
                 v1,

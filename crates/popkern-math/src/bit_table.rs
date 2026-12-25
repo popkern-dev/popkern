@@ -6,6 +6,8 @@
 
 use std::fmt::Write;
 
+use crate::close_call;
+use crate::exact::Exact;
 use crate::interval::{Interval, PeriodSpan};
 use crate::roots::{Certainty, Roots, real_roots};
 
@@ -25,7 +27,76 @@ pub fn bit_table() -> String {
             i.hi().to_bits()
         );
     }
+    for (name, parts) in exact_numbers() {
+        let _ = write!(out, "{name}");
+        for part in parts {
+            let _ = write!(out, " {:016x}", part.to_bits());
+        }
+        let _ = writeln!(out);
+    }
+    for (name, told) in close_calls() {
+        let _ = writeln!(out, "{name} {told:?}");
+    }
     out
+}
+
+/// Sums and products with nothing left out, by their parts.
+fn exact_numbers() -> Vec<(String, Vec<f64>)> {
+    let numbers = [0.1, -1.0 / 3.0, 1e16 + 2.0, 5e-324, 1e-170];
+    let mut rows = Vec::new();
+    for (k, a) in numbers.into_iter().enumerate() {
+        for (j, b) in numbers.into_iter().enumerate() {
+            let sum = Exact::new(a) + Exact::new(b);
+            let product = Exact::product(a, b) * sum.clone();
+            rows.push((format!("sum{k}{j}"), sum.parts().to_vec()));
+            rows.push((format!("product{k}{j}"), product.parts().to_vec()));
+        }
+    }
+    rows
+}
+
+/// Each close call in plain floats and exactly, over a tie, a step of the
+/// last place either way, and clear of it.
+fn close_calls() -> Vec<(String, [Option<std::cmp::Ordering>; 2])> {
+    let (zero, up) = ([0.0; 3], [0.0, 0.0, 1.0]);
+    let far = [3.0, 4.0, 0.0];
+    let corners = [zero, [3.0, 0.0, 0.0], far];
+    let mut rows = Vec::new();
+    for (k, off) in [1.0, 1.0_f64.next_up(), 1.0_f64.next_down(), 1.5]
+        .into_iter()
+        .enumerate()
+    {
+        let (reach, high, area) = (5.0 * off, [7.0, 0.1, 0.3 * off], 6.0 * off);
+        rows.push((
+            format!("distance{k}"),
+            [
+                close_call::distance_plainly(far, zero, reach),
+                close_call::distance_exactly(far, zero, reach),
+            ],
+        ));
+        rows.push((
+            format!("height{k}"),
+            [
+                close_call::plane_distance_plainly(high, zero, up, 0.3),
+                close_call::plane_distance_exactly(high, zero, up, 0.3),
+            ],
+        ));
+        rows.push((
+            format!("sine{k}"),
+            [
+                close_call::sine_plainly(far, [1e-7, 0.0, 0.0], 0.8 * off),
+                close_call::sine_exactly(far, [1e-7, 0.0, 0.0], 0.8 * off),
+            ],
+        ));
+        rows.push((
+            format!("area{k}"),
+            [
+                close_call::polygon_area_plainly(&corners, area),
+                close_call::polygon_area_exactly(&corners, area),
+            ],
+        ));
+    }
+    rows
 }
 
 /// Each interval operation, on ends that round, ends of either sign, the

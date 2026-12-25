@@ -44,11 +44,6 @@ pub(super) fn try_plane_cone_oblique_hyperbola(
     anchors: &EdgeAnchors,
     tol: &Tolerance,
 ) -> Option<Result<EdgeTriple, EdgeTripleError>> {
-    let cn = plane_normal.dot(&cone_axis);
-    if cn.abs() >= 1.0 - tol.angular() {
-        return None;
-    }
-
     // Same conic-coefficients setup as the ellipse / parabola
     // dispatchers. See analytic_trig_plane_cone_oblique.rs for the
     // derivation.
@@ -71,12 +66,6 @@ pub(super) fn try_plane_cone_oblique_hyperbola(
     let coef_d = 2.0 * (delta_a * mu - ch2 * dpu);
     let coef_e = 2.0 * (delta_a * nu - ch2 * dpv);
     let coef_f = delta_a * delta_a - ch2 * d2;
-
-    let disc = coef_b * coef_b - 4.0 * coef_a * coef_c;
-    if disc <= tol.angular() {
-        // Ellipse (disc < 0) or parabola (disc ≈ 0). Defer.
-        return None;
-    }
 
     // Hyperbola centre (same gradient = 0 system as ellipse).
     let det_centre = 4.0 * coef_a * coef_c - coef_b * coef_b;

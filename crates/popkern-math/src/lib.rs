@@ -276,6 +276,8 @@ impl PortableMath for f32 {
 mod tests;
 
 pub mod bit_table;
+pub mod close_call;
+pub mod exact;
 pub mod hash;
 pub mod interval;
 pub mod linalg;

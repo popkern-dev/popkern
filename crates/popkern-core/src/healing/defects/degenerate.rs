@@ -5,6 +5,8 @@
 //! near tangent points, and may cause downstream failures in meshing or
 //! further boolean operations.
 
+use crate::answer::Answer;
+use crate::geometry::close_call::distance_against;
 use crate::geometry::curve::CurveEval;
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
@@ -288,11 +290,11 @@ pub fn check_zero_length_singularity_edges(
         };
 
         let dist = v_start.position.distance_to(&v_end.position);
-        if crate::adaptive_precision::adaptive_dist_sq_lt(
-            (v_start.position.x, v_start.position.y, v_start.position.z),
-            (v_end.position.x, v_end.position.y, v_end.position.z),
-            tolerance.linear() * tolerance.linear(),
-        ) {
+        // At the tolerance two ends are one place, as everywhere.
+        if distance_against(&v_start.position, &v_end.position, tolerance.linear())
+            .map(std::cmp::Ordering::is_le)
+            == Answer::Known(true)
+        {
             out.extend([QualityDefect::SingularityEdge {
                 edge: edge_handle,
                 length: dist,

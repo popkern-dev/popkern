@@ -23,12 +23,9 @@ use super::pencil::find_degenerate_fiber;
 use super::quadric::surface_to_quadric;
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
-use crate::geometry::edge_triple::analytic_trig_cone::try_plane_cone_perpendicular;
-use crate::geometry::edge_triple::analytic_trig_plane_cone_hyperbola::try_plane_cone_oblique_hyperbola;
-use crate::geometry::edge_triple::analytic_trig_plane_cone_oblique::try_plane_cone_oblique_ellipse;
-use crate::geometry::edge_triple::analytic_trig_plane_cone_parabola::try_plane_cone_oblique_parabola;
 use crate::geometry::edge_triple::analytic_trig_plane_cyl::try_plane_cylinder_perpendicular;
 use crate::geometry::edge_triple::analytic_trig_plane_cyl_oblique::try_plane_cylinder_oblique;
+use crate::geometry::edge_triple::analytic_trig_plane_dispatch::try_plane_cone_pair;
 use crate::geometry::edge_triple::analytic_trig_plane_sphere::try_plane_sphere_polar;
 use crate::geometry::edge_triple::analytic_trig_plane_sphere_general::try_plane_sphere_general;
 use crate::geometry::edge_triple::error::EdgeTripleError;
@@ -257,7 +254,7 @@ pub(super) fn intersect_plane_with_target(
             apex,
             axis,
             half_angle,
-        } => try_plane_cone_perpendicular(
+        } => try_plane_cone_pair(
             p_o,
             p_n,
             p_u,
@@ -268,49 +265,7 @@ pub(super) fn intersect_plane_with_target(
             *half_angle,
             anchors,
             tol,
-        )
-        .or_else(|| {
-            try_plane_cone_oblique_ellipse(
-                p_o,
-                p_n,
-                p_u,
-                p_v,
-                true,
-                *apex,
-                *axis,
-                *half_angle,
-                anchors,
-                tol,
-            )
-        })
-        .or_else(|| {
-            try_plane_cone_oblique_parabola(
-                p_o,
-                p_n,
-                p_u,
-                p_v,
-                true,
-                *apex,
-                *axis,
-                *half_angle,
-                anchors,
-                tol,
-            )
-        })
-        .or_else(|| {
-            try_plane_cone_oblique_hyperbola(
-                p_o,
-                p_n,
-                p_u,
-                p_v,
-                true,
-                *apex,
-                *axis,
-                *half_angle,
-                anchors,
-                tol,
-            )
-        }),
+        ),
         _ => None,
     }
 }

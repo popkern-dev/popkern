@@ -118,13 +118,12 @@ fn vertex_merges_for_touching_cubes() {
 
 #[test]
 fn vertex_merge_at_exact_snap_threshold_is_deterministic() {
-    // Pin the adaptive_dist_sq_lt hardening: two cubes translated
+    // Two cubes translated
     // by exactly `snap * 0.5` in X should NOT merge any vertices
     // (half the snap distance is well inside the tolerance).
     // Before the hardening a naive f64 compare at the edge of the
     // margin could produce different results on different ABI /
-    // compiler combinations. The adaptive predicate locks the
-    // answer.
+    // compiler combinations.
     let base_tol = tol();
     let bt = BoolTolerance::from(base_tol);
     let half_snap = bt.snap * 0.5;
@@ -153,7 +152,7 @@ fn vertex_merge_just_beyond_snap_is_deterministic() {
     // Pin the other edge: 2× the snap distance must NOT merge any
     // vertex. The old naive path could report spurious merges when
     // the f64 subtraction produced a dist² marginally below snap²
-    // due to rounding — adaptive_dist_sq_lt prevents that.
+    // due to rounding.
     let base_tol = tol();
     let bt = BoolTolerance::from(base_tol);
     let beyond_snap = bt.snap * 2.0;

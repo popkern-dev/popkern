@@ -86,8 +86,8 @@ popkern-blend/src/construct/bevel_growth.rs grow_bevels number_default 1 fillets
 popkern-blend/src/construct/bevel_growth_events.rs degenerate bail 1 fillets
 popkern-blend/src/construct/bevel_growth_events.rs expand number_default 2 fillets
 popkern-blend/src/construct/blend_geometry_apply.rs apply_blend_geometry class_default 1 fillets
-popkern-blend/src/construct/blend_insert_setback_fit_step.rs fit number_default 1 fillets
 popkern-blend/src/construct/blend_insert_setback_fan.rs fairer_fit number_default 1 fillets
+popkern-blend/src/construct/blend_insert_setback_fit_step.rs fit number_default 1 fillets
 popkern-blend/src/construct/blend_seam_corner_march_authoring.rs chord_params number_default 1 fillets
 popkern-blend/src/construct/blend_seam_corner_reflex_wall_end.rs same_branch number_default 1 fillets
 popkern-blend/src/construct/boundary_ring.rs carve_ring nearer 1 harmless a cap boundary or spoke runs between two different corners, so its ends lie apart
@@ -264,6 +264,7 @@ popkern-blend/src/identify_helpers.rs boundary_tangency number_default 1 fillets
 popkern-blend/src/interference_seam.rs patch_trim_to_seam bail 1 fillets
 popkern-blend/src/modify_via_record.rs modify_fillet_radius_via_record bool_default 1 fillets
 popkern-blend/src/offset/nurbs.rs limit_normal number_default 2 fillets
+popkern-blend/src/overlap.rs sample_based_intersection_check known_only 1 harmless a sample that is no number is near nothing; the other samples are read
 popkern-blend/src/pcurve_fidelity.rs measure_cap_boundary_fidelity_split bool_default 1 fillets
 popkern-blend/src/precheck.rs feasible_radius_bounds number_default 1 fillets
 popkern-blend/src/quality.rs surface_min_curvature_radius number_default 1 fillets
@@ -284,6 +285,7 @@ popkern-bool/src/cellular/fragment_sample_helpers.rs is_degenerate_fragment numb
 popkern-bool/src/cellular/fragment_sample_helpers.rs point_near_any_surface bail 1 harmless only picks an interior sample, never a class
 popkern-bool/src/cellular/fragment_sample_helpers.rs point_near_any_surface bool_default 1 harmless only picks an interior sample, never a class
 popkern-bool/src/cellular/fragment_sampling.rs run_reversed_along_curve option_bool 1 harmless None: the run is left as walked; the sample is classified in space
+popkern-bool/src/cellular/lens_fragments.rs reclassify_lenses known_only 1 harmless an undecided class takes the side its neighbours across its records agree on
 popkern-bool/src/cellular/lens_fragments.rs transversal bail 1 harmless not shown to cross: the lens is not flipped, its class stays its own
 popkern-bool/src/classify_ray_chart_trim.rs image_honest bail 1 harmless not honest: the pcurve is not used, the next gate decides
 popkern-bool/src/classify_ray_gates.rs multi_turn_band_hit option_bool 1 harmless None: not a multi-turn band; the other gates decide
@@ -335,6 +337,9 @@ popkern-bool/src/clip_retrim_on_source.rs drag_bends bail 1 harmless a point tha
 popkern-bool/src/clip_retrim_on_source.rs retrim_on_source bail 1 harmless declined: the piece is untouched
 popkern-bool/src/clip_triple_junction.rs refine_to_triple_point bool_default 1 harmless not converged: the seed is returned unchanged
 popkern-bool/src/closed_source_window.rs exact_seam_retrim bail 1 harmless declined: the piece is untouched
+popkern-bool/src/coincidence/detect.rs detect_edge_overlaps known_only 2 harmless stored places in the size box are always told; no overlap is claimed of others
+popkern-bool/src/coincidence/detect.rs detect_vertex_merges known_only 1 harmless stored places in the size box are always told; others merge with nothing
+popkern-bool/src/coincidence/detect.rs is_near_coincident known_only 1 harmless a sample that is no number does not count as within; three quarters must
 popkern-bool/src/coincidence/detect.rs planes_meet_over_faces bail 1 harmless a test of planes; other pairs are decided by their own
 popkern-bool/src/complex/lift.rs is_degenerate_key bail 1 harmless a curveless pair between one place's nodes is a stub by the assembler's rule
 popkern-bool/src/complex/lift.rs lift_fragments bool_default 2 data an operand without a face; an operand not listed is no sheet
@@ -356,6 +361,8 @@ popkern-bool/src/face_box_analytic.rs every_use_has_a_pcurve bail 1 harmless fal
 popkern-bool/src/face_region_probe.rs contains bail 1 harmless the first test's answer; no unknown is read
 popkern-bool/src/history_check.rs along bail 1 harmless only says whether a report of two accounts differing is written, never a shape
 popkern-bool/src/history_check.rs one_surface bail 1 harmless only says whether a report of two accounts differing is written, never a shape
+popkern-bool/src/imprint/sliver.rs analyze_face_polygon known_only 2 harmless stored corners are always told; one that is no number makes no face to keep
+popkern-bool/src/imprint/snap.rs is_micro_edge known_only 1 harmless stored places are always told; an edge to no place is not called short
 popkern-bool/src/intersect_consolidate.rs consolidate_records bool_default 1 harmless one flag per record; ties in a sort
 popkern-bool/src/intersect_consolidate_gap.rs closure_gap_on_a_boundary bail 1 harmless not on a boundary: the midpoint test decides
 popkern-bool/src/intersect_consolidate_gap.rs gap_leaves_a_face bail 1 harmless no midpoint in one chart: the weld's own surface test decides
@@ -365,10 +372,13 @@ popkern-bool/src/intersect_edge_face_coincident.rs edge_lies_on_surface bail 1 h
 popkern-bool/src/intersect_edge_face_shared_ends.rs stays_on bail 1 harmless true only when every station is measured on it
 popkern-bool/src/intersect_edge_face_zone.rs beside_tangent_crossing bail 1 harmless not shown: the hit keeps its own spelling
 popkern-bool/src/intersect_edge_face_zone.rs surface_gap number_default 1 harmless not measured is infinitely far
+popkern-bool/src/intersect_edge_in_face.rs edge_record known_only 1 harmless a normal of no length (a pole) shows no tangency; the record stays a crossing
 popkern-bool/src/intersect_residue_filter.rs dedupe_same_face_residues bool_default 1 harmless one flag per record
 popkern-bool/src/intersect_residue_split.rs on_operand_boundary bail 1 harmless a face the point does not project to is not near; the class test follows
 popkern-bool/src/intersect_residue_split.rs verdict option_bool 1 harmless None: the residue is kept whole
 popkern-bool/src/intersect_residue_witness.rs retire_unwitnessed_residues bool_default 1 harmless one flag per record
+popkern-bool/src/merge/graph.rs is_within known_only 1 harmless stored places are always told; a place that is no number finds no node
+popkern-bool/src/merge/graph_duplicates.rs remove_collinear_duplicates known_only 1 harmless stored places are always told; an edge is removed only as a sure copy
 popkern-bool/src/merge/graph_duplicates.rs running_against nearer 1 harmless a closed record is read a quarter along, where its two ways are apart
 popkern-bool/src/merge/graph_intersect.rs insert_pair_curves nearer 1 harmless a closed record's two nodes are one, so either answer is the same
 popkern-bool/src/merge/graph_paves.rs edge_tolerance number_default 1 harmless no stamp: the resolution applies
@@ -381,6 +391,7 @@ popkern-bool/src/merge/walk/chart_duplicate_cover.rs apart_in_space bail 1 harml
 popkern-bool/src/merge/walk/chart_graze_filter.rs filter_hairpins_and_grazes bool_default 1 data a node with no other edge is a dead end
 popkern-bool/src/merge/walk/hole_nesting.rs loop_strictly_inside_outer bail 1 harmless true only on every sample; a hole is moved only then
 popkern-bool/src/merge/walk/hole_nesting.rs loops_bbox_disjoint bail 1 harmless true only when the boxes are apart
+popkern-bool/src/merge/walk/hole_nesting.rs promote_exterior_disjoint_holes known_only 1 harmless a hole is made a face of its own only when surely outside; else it stays the hole it was built as
 popkern-bool/src/merge/walk/hole_nesting_chart.rs unrolled_closed number_default 1 harmless no period, no turns
 popkern-bool/src/merge/walk/next_edge.rs next_around_face number_default 1 harmless a curveless self-loop is a point
 popkern-bool/src/merge/walk/region_filter.rs contour_box_holds_any bail 1 harmless a contour with no box counts as holding: the full test runs
@@ -392,6 +403,7 @@ popkern-bool/src/merge/walk/walk_loop_measures.rs loop_newell nearer 1 harmless 
 popkern-bool/src/merge/walk/walk_loop_measures.rs loop_newell_cancellation nearer 1 harmless a closed piece keeps the ownership rule
 popkern-bool/src/operation_contact.rs reaches_into bail 1 harmless unknown counts as reaching: the general path runs
 popkern-bool/src/operation_contact_rim.rs rim_neighbour_enters bail 1 data a face the body does not hold; a neighbour not probed counts as entering
+popkern-bool/src/operation_containment.rs coincident_containment known_only 1 harmless containment needs every probe surely inside; else the general path runs
 popkern-bool/src/operation_pcurve_coherence.rs reregister_use_pcurve_anchored bail 1 harmless declined: the pcurve is untouched
 popkern-bool/src/operation_select.rs serve_split bool_default 2 harmless a body not told clear of itself is not served as clean; an error of last resort
 popkern-bool/src/operation_sense_rescue.rs torn number_default 1 data a body with no vertices has no edge to tear
@@ -400,10 +412,12 @@ popkern-bool/src/operation_tangent_pinch.rs on_skin bail 1 harmless not on the s
 popkern-bool/src/ops/imprint_classify.rs on_face bail 1 harmless no tool face found: the face is Unclassified
 popkern-bool/src/ops/self_trim_sharpen.rs retrim_edge_to_vertices nearer 1 harmless closed edges returned above; open ends lie apart
 popkern-bool/src/parallel/ff_parallel.rs process_pairs number_default 1 harmless a clock reading for a trace
+popkern-bool/src/parallel/ff_parallel_clip.rs clip_and_classify known_only 1 harmless a normal of no length (a pole) shows no tangency; the record stays a crossing
 popkern-bool/src/parallel/ff_parallel_contact_curves.rs extend_to_faces nearer 1 harmless only seeds which end a neighbour extends; the bisection checks it
 popkern-bool/src/parallel/ff_parallel_contacts.rs cylinders_cannot_touch bail 1 harmless true only when proved; false searches
 popkern-bool/src/parallel/ff_parallel_reach.rs box_clear_of_surface bail 1 harmless true only when proved; false solves the pair
 popkern-bool/src/partition/lamina_part.rs closed_pcurve_along option_bool 1 harmless None only without a pcurve; the caller reads the edge's convention
+popkern-bool/src/postprocess/cavity_nesting.rs nest_inverted_solid_shells known_only 1 harmless a point is taken only when surely in the void; the next is tried
 popkern-bool/src/postprocess/collinear_vertex.rs is_straight bail 1 harmless a curveless edge is its chord
 popkern-bool/src/postprocess/exact_rims.rs rim_between_analytic_faces bail 1 harmless false: the rim keeps its curve
 popkern-bool/src/postprocess/face_simplify.rs rechart_doubly_periodic bail 1 data the loop the merge just returned names its face
@@ -435,12 +449,15 @@ popkern-bool/src/postprocess/spur_edge.rs tip_at_chart_singularity bail 1 data a
 popkern-bool/src/record_side_witness_gates.rs segment_is_obstructed bail 1 harmless unknown counts as obstructed: the witness abstains
 popkern-bool/src/sheet/lamina.rs opposite_planes bail 1 harmless a test of planes; not told opposite is not a lamina, and the body is refused as one
 popkern-bool/src/split_helpers.rs is_planar_face bail 1 data a face without a surface is topology alone
+popkern-bool/src/split_helpers.rs point_on_segment known_only 1 harmless stored places are always told; a point that is no number is on no segment
 popkern-bool/src/split_inner_loop.rs hole_contour_contains bail 1 harmless true or false is measured; the early answer is the box's
 popkern-bool/src/split_inner_loop.rs point_inside_face_uv_with_density bail 1 data a face without pcurves bounds no chart region; a result missing one declines
 popkern-bool/src/split_inner_loop.rs point_inside_face_uv_with_density number_default 1 harmless no period: an absolute floor on a chart span
 popkern-bool/src/split_presplit.rs presplit_boundary_at_endpoints number_default 2 harmless a trace's text
 popkern-bool/src/sub_tolerance_near.rs may_reach bail 1 data a face without a surface is never near
 popkern-bool/src/sub_tolerance_probes.rs station_inside bail 1 harmless a station not told inside is not a probe; the boundary's middle stands in
+popkern-bool/src/sub_tolerance_slot.rs closed_slot_in known_only 2 harmless a gap is closed only between two sides surely material; else it stays a gap
+popkern-bool/src/sub_tolerance_slot.rs closed_slots_among known_only 1 harmless a gap is closed only where both sides are surely kept; else it stays a gap
 popkern-bool/src/tolerance_zone/candidates.rs outside_face bail 1 harmless unknown keeps the hit
 popkern-bool/src/tolerance_zone/face_side.rs separates bail 1 harmless not shown between them: identity is decided by distance alone
 popkern-bool/src/tolerance_zone/meetings_candidates.rs passes_in number_default 1 harmless past the window's end is infinitely far
@@ -484,15 +501,22 @@ popkern-core/src/geometry/gregory/kp20_bi9_sector_seam.rs fit_sector_seam number
 popkern-core/src/geometry/gregory/kp20_paper_tau_measure.rs kp20_paper_tau_jet_delta bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/geometry/gregory/rectangular_binonic_dual_jet_to_nurbs.rs to_nurbs_exact bool_default 1 data A cell no corner owns is a plain cell.
 popkern-core/src/geometry/intersection/adaptive_step.rs sag_step_ceiling number_default 1 harmless No angle read: the step keeps its cap.
+popkern-core/src/geometry/intersection/coincident_analytic.rs are_surfaces_coincident_analytic known_only 1 harmless stored planes are always told; others are no pair to call one
 popkern-core/src/geometry/intersection/contact_classify.rs classify_contact_at number_default 1 harmless No bending read: the gap on the widest ring decides, or it is undecided.
 popkern-core/src/geometry/intersection/marching_crossing.rs approach nearer 1 harmless accepts a step only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs project_pair nearer 1 harmless accepts a projection only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs push bail 1 harmless No crossing found ahead: the march goes on.
 popkern-core/src/geometry/intersection/marching_crossing.rs rescue bail 1 harmless No crossing found: the march ends as it would have.
+popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
+popkern-core/src/geometry/intersection/marching_newton.rs newton_project known_only 2 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/marching_rebranch.rs rebranch_out_of_window bail 1 harmless No preimage found: the sample stays, and the window check refuses it.
+popkern-core/src/geometry/intersection/newton.rs newton_refine known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
+popkern-core/src/geometry/intersection/nurbs_nurbs.rs is_duplicate known_only 1 harmless a hit is dropped only as a sure copy of another
 popkern-core/src/geometry/intersection/overlap.rs build_overlap number_default 4 harmless A run has samples; the defaults stand for an empty one, never built.
+popkern-core/src/geometry/intersection/plane_cone_oblique.rs case_oblique known_only 1 harmless only a sure ellipse is built exactly; the section is marched otherwise
 popkern-core/src/geometry/intersection/plane_sphere.rs fit_sphere_uv_curve number_default 1 harmless At a pole every longitude is the same point.
 popkern-core/src/geometry/intersection/radial_separation.rs spans_outside bail 1 harmless Apartness not proved: the surfaces are intersected.
+popkern-core/src/geometry/intersection/surface_curve_newton.rs newton_surface_curve known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/surface_curve_touch.rs closest_approach number_default 1 harmless A distance that cannot be measured is infinite, never the closest.
 popkern-core/src/geometry/intersection/surface_surface_seam_split.rs split_samples_at_period_jumps nearer 1 harmless a distance bound on a refined point, not a choice of side
 popkern-core/src/geometry/intersection/surface_surface_typed.rs rimmed_by_a_curve bail 1 harmless Not shown to be a lens's middle: the contact is reported.
@@ -503,6 +527,10 @@ popkern-core/src/geometry/polyhedral_spline/complex_weld.rs weld_clean_surface_c
 popkern-core/src/geometry/variational_cap/corner_patch.rs thin_sides number_default 1 harmless The number an error message carries where there is no side.
 popkern-core/src/geometry/variational_cap/nullspace_basis.rs admissible_separators number_default 1 harmless No singular values, no rank.
 popkern-core/src/geometry/variational_cap/nullspace_basis.rs nested_basis number_default 1 harmless No singular values, no rank.
+popkern-core/src/healing/defects/degenerate.rs check_zero_length_singularity_edges known_only 1 harmless stored places are always told; one that is no number is another check's defect
+popkern-core/src/healing/defects/topological.rs check_boundary_simplicity known_only 1 harmless stored places are always told; one that is no number is another check's defect
+popkern-core/src/healing/repair/coons_patch.rs construct_coons_patch known_only 1 harmless corners not known to meet decline the patch
+popkern-core/src/healing/repair/degeneracy.rs detect_self_tangent_faces known_only 1 harmless a sample that is no number touches nothing; the other samples are read
 popkern-core/src/healing/repair/gap_repair.rs repair_gap nearer 1 harmless moves one of two ends, the nearer to the gap; a tie is symmetric
 popkern-core/src/healing/repair/hole_rim_ribbon.rs fit_quintic_zero_leg bool_default 1 harmless No samples to turn round; the fit is then measured against the rim and refused where it strays.
 popkern-core/src/healing/repair/hole_rim_ribbon.rs fit_quintic_zero_leg nearer 1 harmless an open rim span between two corners
@@ -510,6 +538,7 @@ popkern-core/src/healing/repair/preview.rs compute_preview number_default 1 data
 popkern-core/src/healing/repair/reparameterize.rs arc_length_to_param number_default 2 harmless A table has entries, tested above.
 popkern-core/src/healing/repair/reparameterize.rs reparameterize_surface number_default 2 harmless A new surface that cannot be measured is no improvement: the old one stands.
 popkern-core/src/precision.rs degradation_rate number_default 2 harmless The history has two entries, tested above.
+popkern-core/src/tolerance.rs points_coincident known_only 1 harmless stored places in the size box are always told; no number is a place
 popkern-core/src/topology/body_kind.rs face_closed_across_seam bail 1 data A face without a surface closes on nothing, and the edge is reported.
 popkern-core/src/topology/brep.rs precision_summary number_default 1 data A body with no recorded imprecision has none.
 popkern-core/src/topology/brep_degenerate_edges.rs classify_edge number_default 2 harmless A trim that cannot be measured spans infinitely: not degenerate.
@@ -528,6 +557,7 @@ popkern-core/src/topology/brep_trim_repair.rs inspect_half_edge_trim number_defa
 popkern-core/src/topology/brep_wedges.rs fin_is_forward option_bool 1 harmless The convention's own reading; None is asked of the pcurve, then declined (fin_direction.rs).
 popkern-core/src/topology/brep_wires.rs closed_round_curve bail 1 data An edge without a curve goes round nothing.
 popkern-core/src/topology/coincidence_reading.rs own_tolerance number_default 1 data An entity without its own tolerance has none.
+popkern-core/src/topology/coincidence_reading.rs vertices_coincide known_only 1 harmless stored places in the size box are always told; no number is a place
 popkern-core/src/topology/edge_iso_adoption.rs fin_face_holds bail 1 harmless Not shown to be held: the exact curve is not adopted.
 popkern-core/src/topology/edit_journal_carry.rs edge_equals bail 1 harmless Not shown equal: the edge is measured again.
 popkern-core/src/topology/face_boundary_conform.rs domain number_default 2 harmless A knot vector has ends.

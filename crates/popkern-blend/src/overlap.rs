@@ -3,7 +3,9 @@
 //! Detects when fillet trim curves overlap on the same face (fillets are too
 //! close together), and when a fillet consumes an entire face.
 
+use popkern_core::answer::Answer;
 use popkern_core::geometry::NurbsCurve;
+use popkern_core::geometry::close_call::closer_than;
 use popkern_core::geometry::curve::CurveEval;
 use popkern_core::geometry::curve::CurveGeometry;
 use popkern_core::geometry::intersection::intersect_curves;
@@ -175,11 +177,7 @@ fn sample_based_intersection_check(a: &NurbsCurve, b: &NurbsCurve, tolerance: &T
 
             // Adaptive squared-distance compare: deterministic at
             // the tolerance boundary, no sqrt in the inner loop.
-            if popkern_core::adaptive_precision::adaptive_dist_sq_lt(
-                (pa.x, pa.y, pa.z),
-                (pb.x, pb.y, pb.z),
-                tolerance.linear() * tolerance.linear(),
-            ) {
+            if closer_than(&pa, &pb, tolerance.linear()) == Answer::Known(true) {
                 return true;
             }
         }

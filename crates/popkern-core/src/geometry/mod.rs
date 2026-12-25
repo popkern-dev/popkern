@@ -14,6 +14,7 @@ pub mod chart;
 pub mod chart_pcurve;
 pub(crate) mod chart_pcurve_hermite;
 pub mod circle_recognition;
+pub mod close_call;
 pub mod curve;
 pub mod curve_inversion;
 pub mod curve_nearest_param;

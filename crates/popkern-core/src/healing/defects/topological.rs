@@ -7,6 +7,8 @@
 //! the wrappers that flattened them to strings, and a second hole-winding
 //! test on projected polygons, are gone).
 
+use crate::answer::Answer;
+use crate::geometry::close_call::closer_than;
 use crate::geometry::curve::CurveEval;
 use crate::tolerance::Tolerance;
 use crate::topology::BRep;
@@ -84,14 +86,9 @@ pub fn check_boundary_simplicity(
                 }
                 let (_, ref pts_a, _, _) = edge_samples[i];
                 let (_, ref pts_b, _, _) = edge_samples[j];
-                let lin_sq = tolerance.linear() * tolerance.linear();
                 for pa in pts_a {
                     for pb in pts_b {
-                        if crate::adaptive_precision::adaptive_dist_sq_lt(
-                            (pa.x, pa.y, pa.z),
-                            (pb.x, pb.y, pb.z),
-                            lin_sq,
-                        ) {
+                        if closer_than(pa, pb, tolerance.linear()) == Answer::Known(true) {
                             out.extend([QualityDefect::LoopNearSelfContact {
                                 loop_: loop_handle,
                                 edges: (edge_samples[i].0, edge_samples[j].0),

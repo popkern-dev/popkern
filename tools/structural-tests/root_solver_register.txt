@@ -2,11 +2,8 @@
 # not a root solver written in place (structural_one_root_solver.rs). A
 # row: the file, how many it has, their job.
 #
-# Which kind of conic: a sign, not a root.
-popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_hyperbola.rs 2 which kind of conic; a check that cosh and sinh agree
-popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_oblique.rs 1 which kind of conic
-popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_parabola.rs 1 which kind of conic
-popkern-core/src/geometry/intersection/plane_cone_oblique.rs 1 which kind of conic
+# A check, not a root.
+popkern-core/src/geometry/edge_triple/analytic_trig_plane_cone_hyperbola.rs 1 a check that cosh and sinh agree
 # Principal curvatures: a symmetric matrix's own values, always real.
 popkern-blend/src/offset/self_intersect.rs 1 principal curvatures
 popkern-core/src/geometry/gregory/kp20_bi9_fair.rs 2 principal curvatures; an area from the first fundamental form

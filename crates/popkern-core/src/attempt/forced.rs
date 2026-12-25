@@ -8,10 +8,19 @@ use super::Rung;
 static FORCED: std::sync::RwLock<&'static [(&'static str, &'static str)]> =
     std::sync::RwLock::new(&[]);
 
+/// Whether any rung is forced: read first, as a rung asked millions of
+/// times would otherwise queue for the list.
+#[cfg(any(test, feature = "negative-controls"))]
+static ANY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Whether a test forces `rung` to decline.
-pub(super) fn is_forced<R: Rung>(rung: R) -> bool {
+#[inline]
+pub(crate) fn is_forced<R: Rung>(rung: R) -> bool {
     #[cfg(any(test, feature = "negative-controls"))]
     {
+        if !ANY.load(std::sync::atomic::Ordering::Acquire) {
+            return false;
+        }
         FORCED
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -38,6 +47,7 @@ pub fn with_forced_decline<T>(
         *FORCED
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = rungs;
+        ANY.store(!rungs.is_empty(), std::sync::atomic::Ordering::Release);
     }
     struct Restore;
     impl Drop for Restore {

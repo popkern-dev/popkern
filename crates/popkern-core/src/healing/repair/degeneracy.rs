@@ -4,6 +4,8 @@
 //! parameter lines) by detecting edges whose endpoints are coincident
 //! and merging the vertex positions.
 
+use crate::answer::Answer;
+use crate::geometry::close_call::closer_than;
 use crate::geometry::surface::SurfaceEval;
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, FaceHandle};
@@ -308,11 +310,7 @@ pub fn detect_self_tangent_faces(
                 }
                 let pa = grid_pts[a];
                 let pb = grid_pts[b];
-                if crate::adaptive_precision::adaptive_dist_sq_lt(
-                    (pa.x, pa.y, pa.z),
-                    (pb.x, pb.y, pb.z),
-                    linear_tol * linear_tol,
-                ) {
+                if closer_than(&pa, &pb, linear_tol) == Answer::Known(true) {
                     results.push((face_handle, au, av, bu, bv));
                 }
             }

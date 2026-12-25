@@ -6,7 +6,9 @@
 //!   - ∂F/∂u = -surface_u(u,v)
 //!   - ∂F/∂v = -surface_v(u,v)
 
+use crate::answer::Answer;
 use crate::geometry::Point3;
+use crate::geometry::close_call::closer_than;
 use crate::geometry::curve::{CurveEval, CurveGeometry};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
@@ -58,11 +60,7 @@ pub(crate) fn newton_surface_curve(
 
         // Adaptive convergence check on the squared residual —
         // deterministic termination at the tolerance boundary.
-        if crate::adaptive_precision::adaptive_dist_sq_lt(
-            (pc.x, pc.y, pc.z),
-            (ps.x, ps.y, ps.z),
-            tolerance.linear() * tolerance.linear(),
-        ) {
+        if closer_than(&pc, &ps, tolerance.linear()) == Answer::Known(true) {
             let r = f.length();
             match converged {
                 Some((.., best)) if r >= best => break,
