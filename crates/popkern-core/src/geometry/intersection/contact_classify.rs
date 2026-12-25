@@ -191,10 +191,22 @@ fn classify_contact_at(
     }
     let (e1, e2) = frame(s1, uv1, n);
     let floor = scale.curvature_floor();
+    // Beside the contact, heights along the surface's own normal there:
+    // along the contact's, a ball a thousandth from its pole bends half as
+    // much as it does, its circle's bending lying in the circle's plane.
+    let form_at = |s: &SurfaceGeometry, w: (f64, f64)| {
+        let own = unit_normal(s, w)?;
+        frame_form(
+            s,
+            w,
+            if own.dot(&n) < 0.0 { own * -1.0 } else { own },
+            e1,
+            e2,
+        )
+    };
     // At a pole the chart has no form of its own: the one across it.
     let form = |s: &SurfaceGeometry, uv: (f64, f64)| {
-        frame_form(s, uv, n, e1, e2)
-            .or_else(|| ring::form_across(s, uv, &|w| frame_form(s, w, n, e1, e2)))
+        frame_form(s, uv, n, e1, e2).or_else(|| ring::form_across(s, uv, &|w| form_at(s, w)))
     };
     let (form1, form2) = (form(s1, uv1), form(s2, uv2));
     // The surfaces' own sharpest bending there: a ring wider than a
@@ -202,9 +214,7 @@ fn classify_contact_at(
     // of radius 1 in a cup, read on a ring of radius 2.5, PK-1179).
     // At a pole the forms are none: the bending is read just beside it.
     let beside = |s: &SurfaceGeometry, uv: (f64, f64), f: Option<[[f64; 2]; 2]>| {
-        f.or_else(|| {
-            beside_degenerate_jacobian(s, uv, 1e-3).and_then(|w| frame_form(s, w, n, e1, e2))
-        })
+        f.or_else(|| beside_degenerate_jacobian(s, uv, 1e-3).and_then(|w| form_at(s, w)))
     };
     let bending = [beside(s1, uv1, form1), beside(s2, uv2, form2)]
         .into_iter()

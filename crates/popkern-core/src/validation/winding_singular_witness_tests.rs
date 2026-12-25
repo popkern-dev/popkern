@@ -135,3 +135,60 @@ fn a_loop_through_both_rows_decides_nothing() {
     let periods = (Some(1.0), None);
     assert!(closes_as(&lune, periods, true) && closes_as(&lune, periods, false));
 }
+
+/// A ball less two lobes meeting at its pole: the slit up `x = 1`, round
+/// one lobe, down `x = 2`. Either flag closes it, the wrong one going more
+/// than once round the pole, and is refused for that (BB-V 15059).
+#[test]
+fn the_wedges_at_a_pole_share_one_turn() {
+    let row = |at: f64, back: bool| Stop::Row { at, back };
+    let less_lobes = [
+        Stop::At(1.0, 0.1),
+        Stop::At(1.0, 0.88),
+        Stop::At(1.03, 0.94),
+        row(1.0, false),
+        Stop::At(0.36, 0.87),
+        Stop::At(0.42, 0.79),
+        Stop::At(0.50, 0.87),
+        row(1.0, false),
+        Stop::At(0.89, 0.96),
+        Stop::At(1.0, 0.88),
+        Stop::At(1.0, 0.1),
+        row(0.0, true),
+    ];
+    let periods = (Some(1.0), None);
+    assert!(closes_as(&less_lobes, periods, false));
+    assert!(!closes_as(&less_lobes, periods, true));
+}
+
+/// The side of the chart's cut a trim runs along says where its face is.
+#[test]
+fn a_trim_along_the_cut_has_its_face_on_the_charts_side() {
+    use super::{Sample, cut_bears_out};
+    use crate::geometry::chart::{Axis, ChartDescriptor};
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.0, 0.0, 0.0),
+        radius: 1.0,
+        axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
+    };
+    let chart = ChartDescriptor::of(&ball, &crate::tolerance::Tolerance::default());
+    let tau = std::f64::consts::TAU;
+    let run = |u: f64, up: bool| -> Vec<Sample> {
+        let v = if up { [0.5, 1.0] } else { [1.0, 0.5] };
+        v.map(|v| Sample {
+            uv: (u, v),
+            edge: Default::default(),
+            fin: Default::default(),
+            row: None,
+        })
+        .into()
+    };
+    let read = |samples: &[Sample]| {
+        [true, false].map(|left| cut_bears_out(samples, Axis::V, &chart, left))
+    };
+    assert_eq!(read(&run(tau, true)), [true, false]);
+    assert_eq!(read(&run(tau, false)), [false, true]);
+    assert_eq!(read(&run(0.0, true)), [false, true]);
+    assert_eq!(read(&run(0.0, false)), [true, false]);
+    assert_eq!(read(&run(1.0, true)), [false, false]);
+}

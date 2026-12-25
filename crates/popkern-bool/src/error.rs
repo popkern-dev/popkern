@@ -249,6 +249,19 @@ pub enum BoolError {
         /// Why nothing decided.
         reason: popkern_core::answer::UndecidedReason,
     },
+    /// An intersection curve cut only one of the two faces it lies on:
+    /// the curves between the bodies are broken there (a branch lost, or
+    /// stopped short beside a pole or a tangency), so no reading of the
+    /// pieces says which to keep. The input model is unchanged.
+    #[error(
+        "{curves} intersection curve(s) cut only one of the two faces they lie on, first at {at:?}"
+    )]
+    HalfCutCurves {
+        /// How many curves.
+        curves: usize,
+        /// A point of the first.
+        at: Point3,
+    },
     /// Coincident copies in the result that cannot be glued into one
     /// entity (tangency design §6.1, R4.2): the construction failed to
     /// identify one point, or the copies meet in a way the glue cannot

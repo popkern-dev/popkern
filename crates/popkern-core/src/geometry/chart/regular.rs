@@ -212,6 +212,18 @@ impl RegularChart {
         }
     }
 
+    /// The singular row's parameters as a curve from `uv` reaches it, on the
+    /// meridian of `uv`; the chart's own reading of `uv` at a regular place.
+    pub(crate) fn row_reached_from(&self, s: &SurfaceGeometry, uv: (f64, f64)) -> (f64, f64) {
+        match self {
+            RegularChart::PoleProjection { row, .. } => match row.axis {
+                Axis::V => (uv.0, row.at),
+                Axis::U => (row.at, uv.1),
+            },
+            _ => self.from_surface(s, uv),
+        }
+    }
+
     /// The point local coordinates `(0, 0)` stand for, where the chart is
     /// a projection about one.
     pub fn origin(&self) -> Option<Point3> {

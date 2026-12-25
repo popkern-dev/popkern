@@ -15,6 +15,8 @@ use generated_corpus::judge::judge;
 use generated_corpus::scene::Scene;
 use popkern_bool::NonManifoldPolicy;
 
+#[path = "generated_corpus_found/ball_poles.rs"]
+mod ball_poles;
 #[path = "generated_corpus_found/boundary_junctions.rs"]
 mod boundary_junctions;
 #[path = "generated_corpus_found/cone_apex_sweep.rs"]

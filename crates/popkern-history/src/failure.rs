@@ -170,6 +170,7 @@ impl FeatureFailure {
             BoolError::TooManyBodies { .. } => ("TooManyBodies", None),
             BoolError::RelationUndecided { .. } => ("RelationUndecided", None),
             BoolError::MembershipUndecided { .. } => ("MembershipUndecided", None),
+            BoolError::HalfCutCurves { .. } => ("HalfCutCurves", None),
             BoolError::UndecidedContact { .. } => ("UndecidedContact", None),
             BoolError::VertexIdentityDefect { .. } => ("VertexIdentityDefect", None),
         };

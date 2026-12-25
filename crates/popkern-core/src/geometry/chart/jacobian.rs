@@ -56,6 +56,22 @@ pub(crate) fn beside(s: &SurfaceGeometry, uv: (f64, f64), fraction: f64) -> (f64
     }
 }
 
+/// The parameters of the place `at` as a curve through `from` reaches it: at
+/// a pole, where every value of the parameter round it is the one point, on
+/// the meridian of `from`; elsewhere `at`.
+pub(crate) fn reached_from(s: &SurfaceGeometry, at: (f64, f64), from: (f64, f64)) -> (f64, f64) {
+    const AT_POLE: f64 = 1e-10;
+    let (su, sv) = s.first_partials(at.0, at.1);
+    let (a, b) = (su.length(), sv.length());
+    if a <= AT_POLE * b {
+        (from.0, at.1)
+    } else if b <= AT_POLE * a {
+        (at.0, from.1)
+    } else {
+        at
+    }
+}
+
 /// [`beside`] where the chart is singular at `uv` (a pole); `None` at a
 /// regular `uv`.
 pub(crate) fn beside_degenerate_jacobian(

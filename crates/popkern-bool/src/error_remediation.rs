@@ -259,6 +259,12 @@ impl BoolError {
                  which happens when its faces do not close. Check and heal \
                  the bodies.",
             ),
+            BoolError::HalfCutCurves { .. } => Remediation::new(
+                RemediationAction::RetryWithPerturbation,
+                "The curve where the bodies meet could not be followed all \
+                 the way, which happens where it passes beside a tip or \
+                 where the bodies nearly touch. Move one body slightly.",
+            ),
             BoolError::VertexIdentityDefect { .. } => Remediation::new(
                 RemediationAction::RetryWithPerturbation,
                 "The result holds copies of one point or edge that could \

@@ -3,11 +3,14 @@
 //! flags, and the full-period seam handling. Split from
 //! `self_intersection_trim.rs` (500-line ratchet, PK-328).
 
+use crate::geometry::chart::{Axis, ChartDescriptor};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, LoopHandle};
 
-use super::self_intersection_uv_containment::{RawLoopSample, UvPoint, assemble_periodic_polygon};
+use super::self_intersection_uv_containment::{
+    RawLoopSample, UvPoint, assemble_periodic_polygon, chart_periods,
+};
 use super::self_intersection_uv_row_runs::ruled_row_polygon;
 
 /// How far a loop polygon's chords are refined about a point.
@@ -69,8 +72,26 @@ impl BRep {
         // at thin offsets).
         const SAMPLES_PER_PCURVE: usize = 6;
         const MIN_LOOP_SAMPLES: usize = 24;
-        let (periodic_u, periodic_v) = surface.is_periodic();
+        let chart_periods = chart_periods(surface);
         let linear = Tolerance::default().linear();
+        let descriptor = ChartDescriptor::of(surface, &Tolerance::default());
+        // Assembly reads a chart closed along u, its singular rows at a v; one
+        // whose rows lie at a u (a revolved body's angle along v) is read
+        // turned over.
+        let rows = &descriptor.singular_rows;
+        let turned = !rows.is_empty() && rows.iter().all(|r| r.axis == Axis::U);
+        let turn = |p: UvPoint| match turned {
+            true => UvPoint { u: p.v, v: p.u },
+            false => p,
+        };
+        let periods = match turned {
+            true => (chart_periods.1, chart_periods.0),
+            false => chart_periods,
+        };
+        let periodic_u = periods.0.is_some();
+        let on_row = |fixed: f64| {
+            !rows.is_empty() && degenerate_row_witness(surface, &descriptor, fixed, !turned, linear)
+        };
         let mut loop_len = 0usize;
         {
             let mut cursor = start_he;
@@ -95,21 +116,19 @@ impl BRep {
                     samples_per_pcurve,
                     query,
                     refine,
-                    crate::geometry::chart::ChartDescriptor::evaluation_periods_of(surface),
+                    chart_periods,
                 );
                 for (sample, t) in stations.into_iter().enumerate() {
                     let uv = pcurve.point_at(t);
-                    let raw = UvPoint { u: uv.x, v: uv.y };
+                    let raw = turn(UvPoint { u: uv.x, v: uv.y });
                     // A chain restarts wherever a pcurve leaves a
                     // degenerate row (its start is the previous pcurve's
                     // end): across a period-sized branch jump, or on the
                     // same raw branch (a seam walked down to a pole and
                     // back up). Chains only add assembly variants for a
                     // folded polygon that tears or has no area.
-                    let row_jump = sample == 0
-                        && periodic_u
-                        && !raw_samples.is_empty()
-                        && degenerate_row_witness(surface, raw.v, true, linear);
+                    let row_jump =
+                        sample == 0 && periodic_u && !raw_samples.is_empty() && on_row(raw.v);
                     raw_samples.push(RawLoopSample {
                         uv: raw,
                         row_jump_before: row_jump,
@@ -120,7 +139,7 @@ impl BRep {
                 let (u, v) =
                     crate::geometry::uv_projection::project_point_to_uv(surface, &vertex.position)?;
                 raw_samples.push(RawLoopSample {
-                    uv: UvPoint { u, v },
+                    uv: turn(UvPoint { u, v }),
                     row_jump_before: false,
                 });
             }
@@ -133,17 +152,15 @@ impl BRep {
 
         // A loop running along a pole row: its runs in the sense the
         // face flag fixes (`ruled_pole_polygon`), when that closes.
-        if periodic_u
+        if let Some(period) = periods.0
             && let Some(ccw) = self
                 .faces
                 .get(loop_.face)
                 .and_then(|f| f.surface.as_ref())
                 .map(|s| s.orientation)
+            && let Some(polygon) = ruled_row_polygon(&raw_samples, &on_row, period, ccw != turned)
         {
-            let on_row = |v: f64| degenerate_row_witness(surface, v, true, linear);
-            if let Some(polygon) = ruled_row_polygon(&raw_samples, &on_row, ccw) {
-                return Some(polygon);
-            }
+            return Some(polygon.into_iter().map(turn).collect());
         }
 
         // A period-sized closure jump is 3D-free when EITHER closure
@@ -151,20 +168,16 @@ impl BRep {
         // with both endpoints on regular rows the jump is a real tear.
         let closure_on_degenerate_rows = periodic_u
             && raw_samples.len() >= 2
-            && (degenerate_row_witness(surface, raw_samples[0].uv.v, true, linear)
-                || raw_samples
-                    .last()
-                    .is_some_and(|s| degenerate_row_witness(surface, s.uv.v, true, linear)));
+            && (on_row(raw_samples[0].uv.v) || raw_samples.last().is_some_and(|s| on_row(s.uv.v)));
         let polygon = assemble_periodic_polygon(
             &raw_samples,
-            query,
-            periodic_u,
-            periodic_v,
+            turn(query),
+            periods,
             closure_on_degenerate_rows,
         );
 
         if polygon.len() >= 3 {
-            Some(polygon)
+            Some(polygon.into_iter().map(turn).collect())
         } else {
             None
         }
@@ -256,6 +269,7 @@ fn query_refined_stations(
 /// outgoing leg and the whole sphere face classified Outside.
 fn degenerate_row_witness(
     surface: &SurfaceGeometry,
+    descriptor: &ChartDescriptor,
     fixed: f64,
     vary_u: bool,
     linear: f64,
@@ -263,13 +277,11 @@ fn degenerate_row_witness(
     // Asked of the chart service: the row's image within the linear
     // tolerance of a singular row's point, the row collapsing the
     // coordinate that varies along it.
-    let tolerance = crate::tolerance::Tolerance::default().with_linear(linear);
-    let descriptor = crate::geometry::chart::ChartDescriptor::of(surface, &tolerance);
     let p = if vary_u {
         surface.point_at(0.0, fixed)
     } else {
         surface.point_at(fixed, 0.0)
     };
-    crate::geometry::chart::ops::singular_point_near(&descriptor, &p, linear)
+    crate::geometry::chart::ops::singular_point_near(descriptor, &p, linear)
         .is_some_and(|(_, collapses_u)| collapses_u == vary_u)
 }

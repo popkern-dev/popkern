@@ -248,6 +248,18 @@ pub(crate) fn on_seam_interior(
     })
 }
 
+/// Whether `p` is a vertex of `face`'s outer loop, within the tolerance.
+pub(crate) fn on_boundary_vertex(
+    brep: &BRep,
+    face: FaceHandle,
+    p: &popkern_core::geometry::Point3,
+    tolerance: &popkern_core::tolerance::Tolerance,
+) -> bool {
+    brep.face_outer_loop_positions(face)
+        .iter()
+        .any(|q| tolerance.within_linear(q.distance_to(p)))
+}
+
 /// Unit tangent at the piece's endpoint pointing OUTWARD (past the
 /// end), by an inside finite difference. Zero vector on degenerate
 /// spans — the caller's lateral test then reduces to the plain

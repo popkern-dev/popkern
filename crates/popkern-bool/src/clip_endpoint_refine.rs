@@ -86,6 +86,15 @@ pub(crate) fn refine_selected_endpoints_onto_boundaries(
             continue;
         }
         let p = endpoint(piece, end);
+        // On a vertex of either boundary already: an edge leaving it may lie
+        // within the tolerance of the other surface a long way (a ball's
+        // seam from a pole it crosses at), and its crossing was read up to
+        // 6e-6 along it (SR-V 13049, BB-V 15045).
+        if on_boundary_vertex(brep_a, face_a, &p, tolerance)
+            || on_boundary_vertex(brep_b, face_b, &p, tolerance)
+        {
+            continue;
+        }
         let touch = is_exact_touch_end(source, end, &p, (surf_a, surf_b), tolerance);
         // Outward unit tangent of the record at this endpoint: an
         // endpoint move ALONG it is a parameter re-trim of the same
@@ -231,7 +240,7 @@ pub(crate) use crate::clip_boundary_edges::{
 };
 use crate::clip_boundary_edges::{
     endpoint_outward_tangent, is_exact_touch_end, is_open_source_end, junction_window,
-    on_seam_interior, spans_closed_source,
+    on_boundary_vertex, on_seam_interior, spans_closed_source,
 };
 
 #[allow(clippy::too_many_arguments)]

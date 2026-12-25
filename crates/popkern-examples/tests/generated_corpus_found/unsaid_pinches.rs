@@ -76,17 +76,6 @@ fn a_rod_crossing_a_domed_block_half_a_tolerance_deep() {
     );
 }
 
-/// Served with its pinch unsaid: the arms were joined 2.4e-4 past the touch
-/// (tier scene 13049, PK-1409).
-#[test]
-fn a_ball_crossing_a_revolved_body_at_its_pole() {
-    says_its_pinch(
-        r#"{"cell":{"a":"S","b":"R","config":"V"},"seed":1,"index":10094,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.0061387132623388465,-0.6706443578735601,-0.7417536393249736,-0.31032014770814526],[-0.2706138078527897,0.715203842387918,-0.6444002101434883,-0.26959151162001604],[0.9626684180957098,0.19677298871013416,-0.18587605471169555,-0.4723416552661075],[0.0,0.0,0.0,1.0]],"scene":[[-0.3392636953245082,-0.1790972545817769,-0.9234848772102495,2.153176932783662],[-0.9405591140021394,0.048125190698171005,0.3362030920259,-0.6077712846089618],[-0.01577016494112299,0.9826536212834791,-0.18477868512410955,-0.564051436969879],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":{"Pole":0.0},"steer_b":"Free"},"aligned":true,"shift":0.0,"contact":[3.4460557608780116,-1.0784556134452217,-0.30536127779612565],"curve":[],"curve_closed":false,"third":null}"#,
-        BoolOperation::Subtraction,
-        false,
-    );
-}
-
 /// Served with its pinch unsaid: the radial order round an arm's edge was undecided and the fallback kept one wedge
 /// (tier scene 15278, PK-1409).
 #[test]

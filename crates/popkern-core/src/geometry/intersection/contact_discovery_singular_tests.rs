@@ -209,3 +209,55 @@ fn a_ball_s_touch_beside_its_pole_on_an_analytic_surface_is_found() {
         wrong.join("\n")
     );
 }
+
+/// A ball crossing a torus at its pole, bent more than the ball one way
+/// round and less the other, is typed a crossing and placed at the pole
+/// from wherever a trace asks, the torus a rounding or two off it. Recorded
+/// failing state: measured along the pole's normal the ball's curvature
+/// beside it read half its own and the crossing a touch (SR-V 13049); the
+/// contact stood beside the pole, a node off the ball's vertex.
+#[test]
+fn a_crossing_at_a_ball_s_pole_is_typed_and_placed_there() {
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let ball = ellipsoid(1.0, [1.0, 1.0, 1.0], |x| origin + x);
+    let scale = ContactScale {
+        linear: 1e-8,
+        extent: 2.0,
+    };
+    for shift in [0.0, 1e-11] {
+        let torus = SurfaceGeometry::Torus {
+            center: Point3::new(shift, 0.0, -0.5),
+            axis: Vec3::new(0.0, 1.0, 0.0),
+            major_radius: 0.7,
+            minor_radius: 0.8,
+        };
+        let whole = ((0.0, 1.0), (0.0, 1.0));
+        let turn = std::f64::consts::TAU;
+        let window = ((0.0, turn), (0.0, turn));
+        for off in [1e-7, 3e-4, 0.01] {
+            let seed = (0.137, 1.0 - off);
+            let c = contact_from((&ball, whole), (&torus, window), seed, 0.01, scale)
+                .unwrap_or_else(|| panic!("no contact from {off:e}"));
+            assert!(
+                matches!(
+                    c.classification.kind,
+                    SurfaceContactKind::CrossingPoint { .. }
+                ),
+                "{off:e}: {:?}",
+                c.classification.kind
+            );
+            assert_eq!(c.uv1.1, 1.0, "shift {shift:e} from {off:e}");
+        }
+    }
+}
+
+/// A trace reaches a pole on the meridian it came along, and any other
+/// place at the place's own parameters.
+#[test]
+fn a_pole_is_reached_on_the_meridian_travelled() {
+    use crate::geometry::chart::jacobian::reached_from;
+    let origin = Point3::new(0.0, 0.0, 0.0);
+    let ball = ellipsoid(1.0, [1.0, 1.2, 0.9], |x| origin + x);
+    assert_eq!(reached_from(&ball, (0.0, 1.0), (0.3, 0.99)), (0.3, 1.0));
+    assert_eq!(reached_from(&ball, (0.2, 0.98), (0.3, 0.97)), (0.2, 0.98));
+}

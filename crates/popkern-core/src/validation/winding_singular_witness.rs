@@ -8,14 +8,19 @@
 //! the flag `true` the face lies left of its loops, so the row is walked
 //! with the chart above it on the left, with `false` the other way. Each
 //! flag is therefore tried whole: the row walked its way, the polygon must
-//! close and its area have the flag's sign. The flag one polygon alone
+//! close, its area have the flag's sign, and its walks along one row add
+//! up to no more than a turn (the face's wedges at the pole share one: a
+//! ball less two lobes meeting at its pole closes for both flags, the wrong
+//! one winding each lobe twice, BB-V 15059). The flag one polygon alone
 //! agrees with is the honest one; where both close (a lune from pole to
 //! pole, a whole ball: the loop bounds a region either way) or neither
 //! does, the loop decides nothing.
 //!
 //! A chart with two singular rows needs a seam in the loop as well: a face
 //! may hold the other pole inside it only behind a slit, and a loop with
-//! none may bound the region holding it.
+//! none may bound the region holding it. An edge along the chart's cut with
+//! another face beyond it will do, where the side of the cut its trim runs
+//! on says the same: the face lies on the chart's side of its border.
 //!
 //! This replaces a reading at the boundary point farthest from the pole,
 //! which took the face to lie between the two. A ball's piece running past
@@ -43,7 +48,7 @@ enum Stop {
     /// A regular point.
     At(f64, f64),
     /// On the singular row at this coordinate; whether the loop leaves it
-    /// along the edge it came by (a seam's two sides).
+    /// back along the edge it came by (a seam's two sides).
     Row { at: f64, back: bool },
 }
 
@@ -70,12 +75,6 @@ impl BRep {
         {
             return None;
         }
-        let rows = descriptor.singular_rows.iter();
-        if rows.filter(|r| r.axis == axis).count() > 1
-            && !members.iter().any(|&he| self.is_seam_use(he, face))
-        {
-            return None;
-        }
         // Read with the row along the first coordinate; the axes swapped
         // turn the chart over.
         let (along, across, turned) = match axis {
@@ -86,11 +85,16 @@ impl BRep {
         let stops = stops(&samples, axis);
         let periods = (period(along), period(across));
         let winds = |flag: bool| closes_as(&stops, periods, flag != turned);
-        match (winds(true), winds(false)) {
-            (true, false) => Some(orientation),
-            (false, true) => Some(!orientation),
-            _ => None,
-        }
+        let flag = match (winds(true), winds(false)) {
+            (true, false) => true,
+            (false, true) => false,
+            _ => return None,
+        };
+        let rows = descriptor.singular_rows.iter();
+        let borne_out = rows.filter(|r| r.axis == axis).count() < 2
+            || members.iter().any(|&he| self.is_seam_use(he, face))
+            || cut_bears_out(&samples, axis, &descriptor, flag != turned);
+        borne_out.then_some(flag == orientation)
     }
 
     /// The course of the fin `he` in its face's chart, its own way.
@@ -108,6 +112,7 @@ impl BRep {
             .map(|uv| Sample {
                 uv,
                 edge,
+                fin: he,
                 row: singular_point_near(
                     descriptor,
                     &surface.point_at(uv.0, uv.1),
@@ -119,25 +124,34 @@ impl BRep {
         // Beside an end on a row, the edge's own curve says where it goes.
         let curve = self.edges.get(edge).and_then(|e| e.curve.as_ref());
         let forward = self.fin_along_curve(he).and_then(|a| a.known());
+        // On the trim's own copy of the chart: of an edge along the cut the
+        // projection knows only one.
+        let copy = |x: f64, like: f64, axis: Axis| {
+            let period = descriptor.period(axis).map(|p| p.period);
+            period.map_or(x, |p| like + nearest_offset(x, like, p))
+        };
+        let regular = |s: Option<&Sample>| s.filter(|s| s.row.is_none()).map(|s| s.uv);
         if let (Some(c), Some(forward)) = (curve, forward) {
-            let beside = |fraction: f64| {
+            let beside = |fraction: f64, like: Option<(f64, f64)>| {
                 let f = if forward { fraction } else { 1.0 - fraction };
                 let p = c.geometry.point_at(c.t_start + (c.t_end - c.t_start) * f);
                 let near = singular_point_near(descriptor, &p, Tolerance::default().linear());
-                let uv = surface.closest_point(&p)?;
+                let (u, v) = surface.closest_point(&p)?;
+                let uv = like.map_or((u, v), |l| (copy(u, l.0, Axis::U), copy(v, l.1, Axis::V)));
                 near.is_none().then_some(Sample {
                     uv,
                     edge,
+                    fin: he,
                     row: None,
                 })
             };
             if course.last().is_some_and(|s| s.row.is_some())
-                && let Some(s) = beside(1.0 - APPROACH)
+                && let Some(s) = beside(1.0 - APPROACH, regular(course.iter().rev().nth(1)))
             {
                 course.insert(course.len() - 1, s);
             }
             if course.first().is_some_and(|s| s.row.is_some())
-                && let Some(s) = beside(APPROACH)
+                && let Some(s) = beside(APPROACH, regular(course.get(1)))
             {
                 course.insert(1, s);
             }
@@ -174,7 +188,45 @@ impl BRep {
 struct Sample {
     uv: (f64, f64),
     edge: EdgeHandle,
+    fin: HalfEdgeHandle,
     row: Option<SingularRow>,
+}
+
+/// Whether the edges running along a border of a closed chart (its singular
+/// row's coordinate second) bear out that the face lies left of its loop, or
+/// right of it (`left` false): the chart, and the face in it, is on one side
+/// of the border. Not where no edge runs along one or two disagree.
+fn cut_bears_out(samples: &[Sample], axis: Axis, descriptor: &ChartDescriptor, left: bool) -> bool {
+    let (along, (lo, hi)) = match axis {
+        Axis::V => (Axis::U, descriptor.domain.0),
+        Axis::U => (Axis::V, descriptor.domain.1),
+    };
+    if descriptor.period(along).is_none() {
+        return false;
+    }
+    let place = |s: &Sample| match axis {
+        Axis::V => s.uv,
+        Axis::U => (s.uv.1, s.uv.0),
+    };
+    let on = |s: &Sample, border: f64| (place(s).0 - border).abs() <= 1.0e-9 * (hi - lo);
+    let mut sides = Vec::new();
+    for run in samples.chunk_by(|a, b| a.fin == b.fin) {
+        let regular: Vec<&Sample> = run.iter().filter(|s| s.row.is_none()).collect();
+        let (Some(first), Some(last)) = (regular.first(), regular.last()) else {
+            continue;
+        };
+        let climb = place(last).1 - place(first).1;
+        let side = match [lo, hi].map(|b| regular.iter().all(|s| on(s, b))) {
+            [true, false] => climb < 0.0,
+            [false, true] => climb > 0.0,
+            _ => continue,
+        };
+        if climb == 0.0 {
+            return false;
+        }
+        sides.push(side);
+    }
+    !sides.is_empty() && sides.iter().all(|&side| side == left)
 }
 
 /// The loop's stops from a regular one on, each visit to a row once.
@@ -184,12 +236,12 @@ fn stops(samples: &[Sample], axis: Axis) -> Vec<Stop> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let mut came_by = samples[first].edge;
+    let mut came_by = (samples[first].edge, samples[first].fin);
     for k in first..first + n {
         let s = &samples[k % n];
         match s.row {
             None => {
-                came_by = s.edge;
+                came_by = (s.edge, s.fin);
                 out.push(match axis {
                     Axis::V => Stop::At(s.uv.0, s.uv.1),
                     Axis::U => Stop::At(s.uv.1, s.uv.0),
@@ -203,7 +255,7 @@ fn stops(samples: &[Sample], axis: Axis) -> Vec<Stop> {
                 let leaves_by = leaves.into_iter().find(|s| s.row.is_none());
                 out.push(Stop::Row {
                     at: row.at,
-                    back: leaves_by.is_some_and(|s| s.edge == came_by),
+                    back: leaves_by.is_some_and(|s| s.edge == came_by.0 && s.fin != came_by.1),
                 });
             }
         }
@@ -223,6 +275,7 @@ fn closes_as(stops: &[Stop], (along, across): (Option<f64>, Option<f64>), left: 
     };
     let mut polygon = vec![(x0, y0)];
     let mut row: Option<(f64, bool)> = None;
+    let mut walked: Vec<(f64, f64)> = Vec::new();
     for stop in stops.iter().skip(1).chain(stops.first()) {
         let Some(&(x, y)) = polygon.last() else {
             return false;
@@ -248,7 +301,14 @@ fn closes_as(stops: &[Stop], (along, across): (Option<f64>, Option<f64>), left: 
         if run * way <= 0.0 {
             return false;
         }
+        match walked.iter_mut().find(|w| w.0 == at) {
+            Some(w) => w.1 += run.abs(),
+            None => walked.push((at, run.abs())),
+        }
         polygon.extend([(x, at), (x + run, at), (x + run, height)]);
+    }
+    if along.is_some_and(|p| walked.iter().any(|w| w.1 > p * (1.0 + 1.0e-6))) {
+        return false;
     }
     let (Some(&first), Some(&last)) = (polygon.first(), polygon.last()) else {
         return false;

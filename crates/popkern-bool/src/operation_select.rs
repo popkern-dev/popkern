@@ -119,6 +119,10 @@ impl Stage5<'_, '_> {
                         nm @ BoolError::NonManifoldResult { .. } => {
                             return climb.settle(Err(nm));
                         }
+                        // About the cut, not the way its pieces are read.
+                        broken @ BoolError::HalfCutCurves { .. } => {
+                            return climb.settle(Err(broken));
+                        }
                         e if complex_first => {
                             climb.fell_back(BoolDecision::PrimaryFallback {
                                 operation: self.op,

@@ -22,6 +22,7 @@ use super::marching_crossing_contact::{
 use super::marching_newton::march_project_with_iters;
 use super::{MarchEnd, MarchSample};
 use crate::geometry::Vec3;
+use crate::geometry::chart::jacobian::reached_from;
 use crate::geometry::intersection::contact_classify::SurfaceContactKind;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::uv_projection::project_point_to_uv_near;
@@ -88,8 +89,7 @@ impl<'a> Crossing<'a> {
         match ahead? {
             Ahead::Crossing(at, zone) => {
                 drop_overshoot(samples, &at);
-                self.approach(samples, &at, zone, step);
-                samples.push(at);
+                self.arrive(samples, at, zone, step);
                 Some(MarchEnd::Node)
             }
             Ahead::Touch(at, zone) => samples
@@ -201,10 +201,10 @@ impl<'a> Crossing<'a> {
         };
         if at.point.distance_to(&last.point) > self.tolerance.linear() {
             drop_overshoot(samples, &at);
-            self.approach(samples, &at, zone, step);
-            samples.push(at);
-        } else if let Some(end) = samples.last_mut() {
-            *end = at;
+            self.arrive(samples, at, zone, step);
+        } else {
+            samples.pop();
+            self.arrive(samples, at, zone, step);
         }
         true
     }
@@ -243,9 +243,30 @@ impl Crossing<'_> {
         };
         samples.truncate(keep + 1);
         let at = sample_at(&contact);
-        self.approach(samples, &at, zone, step);
-        samples.push(at);
+        self.arrive(samples, at, zone, step);
         true
+    }
+
+    /// Ends the trace at the crossing `at` (its zone `zone`), at a pole on
+    /// the meridian it came along: given the contact's own, the arms of a
+    /// crossing at a ball's pole all left it one way (BB-V 15045).
+    fn arrive(&self, samples: &mut Vec<MarchSample>, at: MarchSample, zone: f64, step: f64) {
+        self.approach(samples, &at, zone, step);
+        let end = match samples.last() {
+            Some(last) => {
+                let uv1 = reached_from(self.s1.0, (at.u1, at.v1), (last.u1, last.v1));
+                let uv2 = reached_from(self.s2.0, (at.u2, at.v2), (last.u2, last.v2));
+                MarchSample {
+                    u1: uv1.0,
+                    v1: uv1.1,
+                    u2: uv2.0,
+                    v2: uv2.1,
+                    ..at
+                }
+            }
+            None => at,
+        };
+        samples.push(end);
     }
 
     /// Samples on the intersection from `samples`' last to the crossing

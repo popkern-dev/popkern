@@ -257,11 +257,20 @@ pub fn contact_from(
     scale: ContactScale,
 ) -> Option<SurfaceContact> {
     let gap = Gap { s2, w2 };
-    let (uv1, g0) = newton_critical(s1, &gap, seed, step, w1)?;
+    let (uv1, g0) = singular::critical_beside_singular_row(s1, &gap, w1, seed, scale)
+        .filter(|(_, g)| g.abs() <= scale.linear)
+        .or_else(|| newton_critical(s1, &gap, seed, step, w1))?;
     if g0.abs() > scale.linear {
         return None;
     }
     let (_, uv2) = gap.at(s1, uv1)?;
+    let back = Gap { s2: s1, w2: w1 };
+    let (uv1, uv2) = singular::indistinct_row(s1, &gap, w1, uv1, scale)
+        .or_else(|| {
+            let (on2, on1) = singular::indistinct_row(s2, &back, w2, uv2, scale)?;
+            Some((on1, on2))
+        })
+        .unwrap_or((uv1, uv2));
     let classification = classify_contact(s1, uv1, s2, uv2, scale).ok()?;
     Some(SurfaceContact {
         point: s1.point_at(uv1.0, uv1.1),

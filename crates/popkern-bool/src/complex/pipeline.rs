@@ -37,7 +37,12 @@ pub(crate) enum ComplexDecline {
     SameDomainMismatch(Vec<super::same_domain_check::SameDomainMismatch>),
     /// Shared records that split only one of their two faces (the walk
     /// is inconsistent there; see `record_use`).
-    HalfRegisteredRecords(Vec<super::ids::EdgeId>),
+    HalfRegisteredRecords {
+        /// The records' edges.
+        edges: Vec<super::ids::EdgeId>,
+        /// A point of the first.
+        at: popkern_core::geometry::Point3,
+    },
 }
 
 /// A complex verdict: the lifted complex with shells and membership,
@@ -239,8 +244,9 @@ pub(crate) fn complex_regions(
             input.operands,
             linear,
         );
-        if !half.is_empty() {
-            return Err(ComplexDecline::HalfRegisteredRecords(half));
+        if let Some(first) = half.first() {
+            let at = super::serve::edge_point(&lift.complex, first.index());
+            return Err(ComplexDecline::HalfRegisteredRecords { edges: half, at });
         }
         let unmatched = super::same_domain_check::same_domain_mismatches(
             &lift.complex,
