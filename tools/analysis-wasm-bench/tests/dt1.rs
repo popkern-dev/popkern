@@ -115,9 +115,13 @@ const DT1_CELLS: usize = 4000;
 /// All three re-pinned 2026-12-22 when a face on a grid plane came to
 /// belong to the cell its own material is in (PK-1458; the same cells,
 /// dofs and iterations; wasm reproduced all three).
+/// block_dimple re-pinned 2026-12-24 when the kernel came to read a line
+/// past a round section and two circles as half a chord (PK-1427), which
+/// moves last digits (the same cells, dofs and iterations; wasm
+/// reproduced it).
 const PINNED: [(&str, u64); 3] = [
     ("block_two_bores", 0x55c1_f4b9_a2f3_87f7),
-    ("block_dimple", 0xfd40_91d6_b485_b7c7),
+    ("block_dimple", 0x3eb3_0b92_644a_64d4),
     ("l_bracket", 0x59e9_33c0_1e48_9d4f),
 ];
 
