@@ -13,6 +13,7 @@
 //! original's chart branch.
 
 use super::brep::BRep;
+use crate::geometry::pcurve::Pcurve;
 use crate::topology::{EdgeHandle, HalfEdgeHandle};
 
 impl BRep {
@@ -51,6 +52,10 @@ impl BRep {
         if self.unwrap_fin_pcurve(h, face, before.min(past)) {
             return true;
         }
+        // The recompute works on the whole face, and may draw the fins
+        // beside this one on another turn of the chart: they are put back,
+        // whatever becomes of this one.
+        let beside = self.face_pcurves_except(face, h);
         let Some(original) = self.edit_fin_pcurve(h, Option::take).flatten() else {
             return false;
         };
@@ -63,6 +68,11 @@ impl BRep {
                 }
             }
         }
+        for (fin, stored) in beside {
+            if self.half_edges[fin].pcurve != stored {
+                self.set_fin_pcurve(fin, stored);
+            }
+        }
         let after = self.fin_measure(h).map(|m| m.deviation);
         if rebuilt && after.is_some_and(|a| a < before) {
             self.snap_pcurve_to_reference_branch(h, &original);
@@ -71,6 +81,21 @@ impl BRep {
             self.set_fin_pcurve(h, Some(original));
             false
         }
+    }
+
+    /// The pcurves of `face`'s fins but `h`, as stored.
+    fn face_pcurves_except(
+        &self,
+        face: crate::topology::FaceHandle,
+        h: HalfEdgeHandle,
+    ) -> Vec<(HalfEdgeHandle, Option<Pcurve>)> {
+        self.half_edges
+            .iter()
+            .filter(|(fin, he)| {
+                *fin != h && self.loops.get(he.loop_).is_some_and(|l| l.face == face)
+            })
+            .map(|(fin, he)| (fin, he.pcurve.clone()))
+            .collect()
     }
 
     /// Lift each control point of fin `h`'s NURBS pcurve to within half a
@@ -159,7 +184,7 @@ impl BRep {
             q.x += best.0;
             q.y += best.1;
         }
-        let mut candidate = crate::geometry::pcurve::Pcurve::from_nurbs(lifted);
+        let mut candidate = Pcurve::from_nurbs(lifted);
         candidate.t_start = original.t_start;
         candidate.t_end = original.t_end;
         self.set_fin_pcurve(h, Some(candidate));
