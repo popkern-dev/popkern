@@ -75,3 +75,38 @@ fn a_slid_copy_is_served_right_or_declined() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// The same copies through the N-body boolean.
+#[test]
+fn a_slid_copy_among_many_bodies_is_served_right_or_declined() {
+    use popkern_bool::{BoolOptions, SetExpr, nary_boolean};
+    let a = rounded_box();
+    let whole = rounded_volume(SIZE[0]);
+    let mut wrong = Vec::new();
+    for slide in [0.05, 0.31, 0.6157, 0.9, 1.3] {
+        let b = a
+            .transform(&Transform3::translation(slide, 0.0, 0.0))
+            .expect("slid copy");
+        let common = rounded_volume(SIZE[0] - slide);
+        let (x, y) = (SetExpr::body(0), SetExpr::body(1));
+        for (name, expr, want) in [
+            ("union", x.clone().or(y.clone()), 2.0 * whole - common),
+            ("common", x.clone().and(y.clone()), common),
+            ("cut", x.minus(y), whole - common),
+        ] {
+            match nary_boolean(&[&a, &b], &expr, &BoolOptions::default()) {
+                Ok(body) if body.faces.is_empty() => {
+                    wrong.push(format!("{name} slid {slide}: empty, not {want}"));
+                }
+                Ok(body) => {
+                    let got = body_volume(&body).expect("volume");
+                    if (got - want).abs() > 1e-6 {
+                        wrong.push(format!("{name} slid {slide}: {got}, not {want}"));
+                    }
+                }
+                Err(e) => println!("{name} slid {slide}: {e}"),
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

@@ -7,12 +7,14 @@
 # on one thread under a limit of processor time, so its verdict does not
 # depend on what else the machine is doing. Writes `<out>/verdicts`
 # ("<line> PASS|FAIL|TIMEOUT|CRASH <wall ms>"), and per scene its log,
-# decisions and step costs. A run started again skips scenes it has.
+# decisions and step costs. The operands are built once and kept in the
+# out directory, which belongs to this binary. A run started again skips scenes it has.
 set -uo pipefail
-[ $# -ge 3 ] || { sed -n '2,12p' "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n '2,14p' "$0"; exit 2; }
 export BIN=$1 SCENES=$2 OUT=$3 CPU=${5:-60}
 JOBS=${4:-12}
-mkdir -p "$OUT/scenes"
+export CORPUS_OPERANDS="$OUT/operands"
+mkdir -p "$OUT/scenes" "$CORPUS_OPERANDS"
 touch "$OUT/verdicts"
 
 one() {

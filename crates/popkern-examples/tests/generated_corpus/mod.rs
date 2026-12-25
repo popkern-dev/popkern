@@ -22,6 +22,7 @@ pub mod mesh_side;
 pub mod minimize;
 pub mod occ;
 pub mod operand;
+pub mod operand_store;
 pub mod report;
 pub mod rng;
 pub mod scene;
