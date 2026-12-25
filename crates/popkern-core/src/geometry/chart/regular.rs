@@ -67,8 +67,12 @@ fn frame(n: Vec3) -> (Vec3, Vec3) {
     (e1, n.cross(&e1))
 }
 
-/// The normal at a singular row's point, read a small step off the row.
+/// The normal at a singular row's point: the plane its meridians span, or
+/// read a small step off the row where they span none.
 fn row_normal(s: &SurfaceGeometry, row: &SingularRow, d: &ChartDescriptor) -> Option<Vec3> {
+    if let Some(n) = super::pole_normal::at_pole(s, row, d) {
+        return Some(n);
+    }
     let ((u0, u1), (v0, v1)) = d.domain;
     let (lo, hi, a, b) = match row.axis {
         Axis::V => (v0, v1, u0, u1),

@@ -170,7 +170,9 @@ pub(super) fn nurbs_gauss_newton_project(
         }
     }
 
-    if best_dist <= MAX_DIST { best_uv } else { None }
+    best_uv
+        .filter(|_| best_dist <= MAX_DIST)
+        .map(|uv| crate::geometry::chart::settled_foot(surface, point, uv))
 }
 
 /// Projection onto a NURBS ring in periodic form (PK-892): the nearer

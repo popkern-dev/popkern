@@ -1,0 +1,67 @@
+//! Where a chart's own derivatives can be read, and where beside a pole to
+//! read them instead.
+
+use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
+
+/// Whether the chart is regular at `uv`: `|S_u × S_v|` against the
+/// larger partial's square, so a pole (one partial vanishing, as
+/// `sin v` does at a sphere's) reads singular at any radius.
+///
+/// Beside a pole the curvature read in the chart is rounding over the
+/// share's square: at 5e-9 a ball's touch on another's read as a crossing
+/// (PK-1428). A share under `POLE_ZONE` that is a pole's, growing on the
+/// way out of it, is singular too; one that stays (a thin rod's angle
+/// against its length) is the chart's own scale.
+pub(crate) fn regular(s: &SurfaceGeometry, uv: (f64, f64)) -> bool {
+    const SINGULAR: f64 = 1e-8;
+    const POLE_ZONE: f64 = 1e-5;
+    let share = |uv: (f64, f64)| {
+        let (su, sv) = s.first_partials(uv.0, uv.1);
+        let big = su.length().max(sv.length());
+        if big > 0.0 {
+            su.cross(&sv).length() / (big * big)
+        } else {
+            0.0
+        }
+    };
+    let here = share(uv);
+    here > POLE_ZONE || (here > SINGULAR && share(beside(s, uv, BESIDE)) <= 10.0 * here)
+}
+
+/// The share of a chart's range beside a pole at which it is read.
+pub(crate) const BESIDE: f64 = 1e-3;
+
+/// Whether the direction whose partial vanishes at the pole `uv` is u.
+pub(crate) fn collapsed_along_u(s: &SurfaceGeometry, uv: (f64, f64)) -> bool {
+    let (su, sv) = s.first_partials(uv.0, uv.1);
+    su.length() <= sv.length()
+}
+
+/// The parameter `fraction` of the range from `uv` across the direction
+/// whose partial is the smaller: out of a pole, were `uv` one.
+pub(crate) fn beside(s: &SurfaceGeometry, uv: (f64, f64), fraction: f64) -> (f64, f64) {
+    let (u_range, v_range) = s.parameter_range();
+    let off = |t: f64, (lo, hi): (f64, f64)| {
+        let step = if lo.is_finite() && hi.is_finite() {
+            fraction * (hi - lo)
+        } else {
+            fraction
+        };
+        if t - step >= lo { t - step } else { t + step }
+    };
+    if collapsed_along_u(s, uv) {
+        (uv.0, off(uv.1, v_range))
+    } else {
+        (off(uv.0, u_range), uv.1)
+    }
+}
+
+/// [`beside`] where the chart is singular at `uv` (a pole); `None` at a
+/// regular `uv`.
+pub(crate) fn beside_degenerate_jacobian(
+    s: &SurfaceGeometry,
+    uv: (f64, f64),
+    fraction: f64,
+) -> Option<(f64, f64)> {
+    (!regular(s, uv)).then(|| beside(s, uv, fraction))
+}

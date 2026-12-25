@@ -40,6 +40,7 @@
 //! from a regular parameter beside the pole.
 
 use crate::error::CoreError;
+use crate::geometry::chart::jacobian::{beside_degenerate_jacobian, regular};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{PortableMath, Vec3};
 
@@ -172,7 +173,7 @@ fn classify_contact_at(
         unit_normal(s, uv)
             .or_else(|| s.normal_at(uv.0, uv.1).normalized())
             .or_else(|| {
-                ring::beside_degenerate_jacobian(s, uv, 1e-9)
+                beside_degenerate_jacobian(s, uv, 1e-9)
                     .and_then(|w| s.normal_at(w.0, w.1).normalized())
             })
     };
@@ -202,7 +203,7 @@ fn classify_contact_at(
     // At a pole the forms are none: the bending is read just beside it.
     let beside = |s: &SurfaceGeometry, uv: (f64, f64), f: Option<[[f64; 2]; 2]>| {
         f.or_else(|| {
-            ring::beside_degenerate_jacobian(s, uv, 1e-3).and_then(|w| frame_form(s, w, n, e1, e2))
+            beside_degenerate_jacobian(s, uv, 1e-3).and_then(|w| frame_form(s, w, n, e1, e2))
         })
     };
     let bending = [beside(s1, uv1, form1), beside(s2, uv2, form2)]
@@ -310,24 +311,17 @@ fn classify_contact_at(
     })
 }
 
-/// Whether the chart is regular at `uv`: `|S_u × S_v|` against the
-/// larger partial's square, so a pole (one partial vanishing, as
-/// `sin v` does at a sphere's) reads singular at any radius.
-pub(super) fn regular(s: &SurfaceGeometry, uv: (f64, f64)) -> bool {
-    let su = s.partial_u(uv.0, uv.1);
-    let sv = s.partial_v(uv.0, uv.1);
-    let big = su.length().max(sv.length());
-    big > 0.0 && su.cross(&sv).length() > 1e-8 * big * big
-}
-
 fn unit_normal(s: &SurfaceGeometry, uv: (f64, f64)) -> Option<Vec3> {
     let su = s.partial_u(uv.0, uv.1);
     let sv = s.partial_v(uv.0, uv.1);
     let n = su.cross(&sv);
     let evaluated = s.normal_at(uv.0, uv.1);
     if !regular(s, uv) {
-        // A chart pole: the normal from the surface's own evaluator.
-        return evaluated.normalized();
+        // At or beside a chart's pole, the pole's normal; else (an apex,
+        // a collapsed net) the evaluator's own.
+        return crate::geometry::chart::unit_normal(s, uv)
+            .map(|n| if n.dot(&evaluated) < 0.0 { n * -1.0 } else { n })
+            .or_else(|| evaluated.normalized());
     }
     // The cross product is the precise direction; its sense is the
     // evaluator's (a chart's S_u × S_v may point inward).
