@@ -104,6 +104,19 @@ pub enum SurfaceContactKind {
     },
 }
 
+impl SurfaceContactKind {
+    /// Whether the surfaces meet in the one point there.
+    pub(crate) fn is_touch(&self) -> bool {
+        match self {
+            Self::TangentPoint { .. } => true,
+            Self::CrossingPoint { .. }
+            | Self::TangentCurve { .. }
+            | Self::Coincident
+            | Self::Undecided { .. } => false,
+        }
+    }
+}
+
 /// The classification and the evidence behind it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ContactClassification {

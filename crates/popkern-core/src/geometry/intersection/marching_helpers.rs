@@ -5,6 +5,7 @@
 //! Split out of `marching.rs` to keep the parent under the 500-line cap.
 
 use super::MarchSample;
+use super::marching_span::{CubicArc, Heading, Span, coordinates};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
 use crate::tolerance::Tolerance;
@@ -14,7 +15,7 @@ use std::f64::consts::TAU;
 /// Whether a query window covers at least one full period of its
 /// axis. The relative slack absorbs a full-circle face whose window
 /// endpoints were computed a few ULPs short of the period.
-fn window_covers_period(u_range: (f64, f64), period: f64) -> bool {
+pub(crate) fn window_covers_period(u_range: (f64, f64), period: f64) -> bool {
     let span = u_range.1 - u_range.0;
     period.is_finite() && period > 0.0 && span >= period * (1.0 - 1e-9)
 }
@@ -39,7 +40,7 @@ fn window_covers_period(u_range: (f64, f64), period: f64) -> bool {
 ///
 /// Non-periodic axes (`period == None`), degenerate windows, and
 /// non-finite inputs return `u` unchanged.
-pub(super) fn wrap_parameter(u: f64, u_range: (f64, f64), period: Option<f64>) -> f64 {
+pub(crate) fn wrap_parameter(u: f64, u_range: (f64, f64), period: Option<f64>) -> f64 {
     let Some(p) = period else {
         return u;
     };
@@ -63,6 +64,19 @@ pub(super) fn wrap_parameter(u: f64, u_range: (f64, f64), period: Option<f64>) -
     }
 }
 
+/// `sample` with each periodic coordinate wrapped to its window
+/// ([`wrap_parameter`]), `windows` and `periods` by surface, (u, v) each.
+pub(super) fn wrap_sample(
+    sample: &mut MarchSample,
+    [w1, w2]: [((f64, f64), (f64, f64)); 2],
+    [p1, p2]: super::marching_rebranch::MarchPeriods,
+) {
+    sample.u1 = wrap_parameter(sample.u1, w1.0, p1.0);
+    sample.v1 = wrap_parameter(sample.v1, w1.1, p1.1);
+    sample.u2 = wrap_parameter(sample.u2, w2.0, p2.0);
+    sample.v2 = wrap_parameter(sample.v2, w2.1, p2.1);
+}
+
 /// Whether a wrapped parameter has left its query window along an
 /// axis the window bounds: every non-periodic axis, and periodic axes
 /// whose window covers less than one period (a partial-arc face's
@@ -75,6 +89,71 @@ pub(super) fn exits_window(u: f64, u_range: (f64, f64), period: Option<f64>) -> 
         return false;
     }
     u < u_range.0 || u > u_range.1
+}
+
+/// `window` as a march is held to it: unbounded on an axis no trace leaves
+/// it along (see [`exits_window`]).
+pub(super) fn bounded_window(window: (f64, f64), period: Option<f64>) -> (f64, f64) {
+    match period {
+        Some(p) if window_covers_period(window, p) => (f64::NEG_INFINITY, f64::INFINITY),
+        _ => window,
+    }
+}
+
+/// How near the curve laid over a step, from one sample and its heading to
+/// the next, passes `p`; the chord where a heading is lost.
+pub(super) fn distance_over_step(
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
+    from: (&MarchSample, Option<Heading>),
+    to: (&MarchSample, Option<Heading>),
+    p: &Point3,
+) -> f64 {
+    if let (Some(a), Some(b)) = (from.1, to.1) {
+        let span = Span {
+            surfaces,
+            from: (from.0, a),
+            to: (to.0, b),
+        };
+        return span.distance_to(p);
+    }
+    let chord = to.0.point - from.0.point;
+    CubicArc {
+        ends: (from.0.point, to.0.point),
+        speeds: (chord, chord),
+    }
+    .distance_to(p)
+}
+
+/// A closing trace's last sample: its start's, in the chart copy nearest
+/// where the trace arrives (`arriving`) that its window holds. A start on a
+/// seam is reached at the other end of the chart.
+pub(super) fn closing_sample(
+    start: &MarchSample,
+    arriving: &MarchSample,
+    windows: [(f64, f64); 4],
+    periods: [Option<f64>; 4],
+) -> MarchSample {
+    let (at, near) = (coordinates(start), coordinates(arriving));
+    let copy = |k: usize| {
+        let Some(p) = periods[k].filter(|p| p.is_finite() && *p > 0.0) else {
+            return at[k];
+        };
+        let moved = at[k] + ((near[k] - at[k]) / p).round() * p;
+        let slack = 1e-12 * p;
+        let (lo, hi) = windows[k];
+        if moved >= lo - slack && moved <= hi.min(lo + p) + slack {
+            moved
+        } else {
+            at[k]
+        }
+    };
+    MarchSample {
+        u1: copy(0),
+        v1: copy(1),
+        u2: copy(2),
+        v2: copy(3),
+        point: start.point,
+    }
 }
 
 /// Estimate a surface normal near a singularity by averaging normals at offset points.

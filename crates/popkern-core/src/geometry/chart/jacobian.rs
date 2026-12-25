@@ -56,6 +56,16 @@ pub(crate) fn beside(s: &SurfaceGeometry, uv: (f64, f64), fraction: f64) -> (f64
     }
 }
 
+/// Whether the chart at `uv` stands so near a pole that a short step in
+/// space turns it: one parameter moves the point a hundredth as fast as the
+/// other, or slower.
+pub(crate) fn turns_within_a_step(s: &SurfaceGeometry, uv: (f64, f64)) -> bool {
+    const SLOWER: f64 = 1e-2;
+    let (su, sv) = s.first_partials(uv.0, uv.1);
+    let (a, b) = (su.length(), sv.length());
+    a.min(b) <= SLOWER * a.max(b)
+}
+
 /// The parameters of the place `at` as a curve through `from` reaches it: at
 /// a pole, where every value of the parameter round it is the one point, on
 /// the meridian of `from`; elsewhere `at`.

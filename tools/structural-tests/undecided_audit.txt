@@ -298,6 +298,7 @@ popkern-bool/src/classify_uv_loops.rs point_in_face_region_exact option_bool 1 d
 popkern-bool/src/classify_uv_loops.rs point_in_loop_exact option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_loops.rs uv_point_in_loop option_bool 1 data None: an edge without a pcurve
 popkern-bool/src/classify_uv_sample.rs inner_loop_uv_contains option_bool 1 data None: a hole edge without a pcurve; the sample is not used
+popkern-bool/src/clip/chart_cell_between.rs beside number_default 1 harmless a chord without an arc has no sag
 popkern-bool/src/clip/chart_cell_dissolve.rs edge_dissolve_keeps_cell_resolvable bail 1 harmless a chart with one period has no cell to lose; an unresolved cell refuses
 popkern-bool/src/clip/chart_cell_lens.rs lens_parity number_default 1 harmless a chord without an arc has no sag
 popkern-bool/src/clip/chart_cell_ring.rs ring_closes bool_default 1 harmless an axis without a period does not wind
@@ -500,14 +501,15 @@ popkern-core/src/geometry/gregory/kp20_bi6_s0_solve.rs solve_kp20_s0_projection 
 popkern-core/src/geometry/gregory/kp20_bi9_sector_seam.rs fit_sector_seam number_default 1 harmless No singular values, no rank.
 popkern-core/src/geometry/gregory/kp20_paper_tau_measure.rs kp20_paper_tau_jet_delta bool_default 1 harmless The first candidate is the best so far.
 popkern-core/src/geometry/gregory/rectangular_binonic_dual_jet_to_nurbs.rs to_nurbs_exact bool_default 1 data A cell no corner owns is a plain cell.
-popkern-core/src/geometry/intersection/adaptive_step.rs sag_step_ceiling number_default 1 harmless No angle read: the step keeps its cap.
 popkern-core/src/geometry/intersection/coincident_analytic.rs are_surfaces_coincident_analytic known_only 1 harmless stored planes are always told; others are no pair to call one
 popkern-core/src/geometry/intersection/contact_classify.rs classify_contact_at number_default 1 harmless No bending read: the gap on the widest ring decides, or it is undecided.
 popkern-core/src/geometry/intersection/marching_crossing.rs approach nearer 1 harmless accepts a step only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs project_pair nearer 1 harmless accepts a projection only where it comes nearer
 popkern-core/src/geometry/intersection/marching_crossing.rs rescue bail 1 harmless No crossing found: the march ends as it would have.
 popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
-popkern-core/src/geometry/intersection/marching_newton.rs newton_project known_only 2 harmless not known to have converged, the iteration goes on or gives nothing
+popkern-core/src/geometry/intersection/marching_newton.rs newton_boundary_crossing number_default 1 harmless no iterate before it: not settled yet, the iteration goes on
+popkern-core/src/geometry/intersection/marching_newton.rs solved_in_charts known_only 2 harmless not known to have converged, the iteration goes on or gives nothing
+popkern-core/src/geometry/intersection/marching_span.rs leaves number_default 1 harmless a chart with no speed at an end is read by the ends; the trim cuts a curve that left its window there
 popkern-core/src/geometry/intersection/marching_rebranch.rs rebranch_out_of_window bail 1 harmless No preimage found: the sample stays, and the window check refuses it.
 popkern-core/src/geometry/intersection/newton.rs newton_refine known_only 1 harmless not known to have converged, the iteration goes on or gives nothing
 popkern-core/src/geometry/intersection/nurbs_nurbs.rs is_duplicate known_only 1 harmless a hit is dropped only as a sure copy of another

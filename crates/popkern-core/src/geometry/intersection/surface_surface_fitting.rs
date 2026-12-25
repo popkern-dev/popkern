@@ -1,12 +1,13 @@
 //! Curve fitting for marched surface-surface intersection samples.
 
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::intersection::surface_surface_through::curve_through;
 use crate::geometry::surface::SurfaceGeometry;
 
 #[path = "surface_surface_fit_samples.rs"]
 mod surface_surface_fit_samples;
 pub(crate) use surface_surface_fit_samples::{
-    close_marched_loop, fit_march_samples, weld_closed_loop,
+    close_marched_loop, distinct_samples, fit_march_samples, weld_closed_loop,
 };
 
 /// Segment a marched trace at UV period jumps, weld a closed loop's
@@ -436,7 +437,12 @@ pub(crate) fn fit_marched_trace(
         if segment.len() < 2 {
             continue;
         }
-        if let Ok(curve_on_surface) = fit_march_samples(&segment, is_closed && single_segment) {
+        if let Ok(curve_on_surface) = curve_through(
+            (surface1, surface2),
+            &segment,
+            is_closed && single_segment,
+            tolerance.linear(),
+        ) {
             results.push(
                 crate::geometry::intersection::SurfaceSurfaceIntersection::Curve(curve_on_surface),
             );

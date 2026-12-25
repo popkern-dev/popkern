@@ -52,7 +52,7 @@ fn a_march_crossing_a_pole_does_not_turn_back() {
             (0.0, TAU),
             (0.0, PI),
             &start,
-            (1.0, true),
+            1.0,
             &tol,
             &RobustDegeneracyHandler,
         );

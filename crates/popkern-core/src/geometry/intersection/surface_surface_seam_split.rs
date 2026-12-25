@@ -54,7 +54,7 @@ pub(crate) fn split_samples_at_period_jumps(
         let ca = coords(a);
         let cb = coords(b);
         // Unwrap b to a's branch and find the FIRST seam crossing.
-        let mut best: Option<(f64, usize)> = None;
+        let mut best: Option<(f64, usize, f64)> = None;
         let mut cb_unwrapped = cb;
         for i in 0..4 {
             let Some(p) = periods[i] else { continue };
@@ -64,20 +64,22 @@ pub(crate) fn split_samples_at_period_jumps(
             let shift = ((ca[i] - cb[i]) / p).round() * p;
             let bu = cb[i] + shift;
             cb_unwrapped[i] = bu;
-            // Seam multiples of p strictly between ca[i] and bu.
+            // The first seam multiple of p from ca[i] to bu, a sample
+            // standing on the seam itself included: skipped, the pieces were
+            // cut a whole step apart (TR-X 11159, a seed on a ball's seam).
             let lo = ca[i].min(bu);
             let hi = ca[i].max(bu);
-            let k = (lo / p).floor() + 1.0;
-            let seam = k * p;
-            if seam <= lo || seam >= hi {
+            let rounding = 4.0 * f64::EPSILON;
+            let seam = (lo / p - rounding).ceil() * p;
+            if seam > hi + rounding * p {
                 continue;
             }
-            let t = (seam - ca[i]) / (bu - ca[i]);
-            if best.is_none_or(|(bt, _)| t < bt) {
-                best = Some((t, i));
+            let t = ((seam - ca[i]) / (bu - ca[i])).clamp(0.0, 1.0);
+            if best.is_none_or(|(bt, ..)| t < bt) {
+                best = Some((t, i, seam));
             }
         }
-        let (t, axis) = best?;
+        let (t, axis, seam_value) = best?;
         let lerp = |x: f64, y: f64| x + t * (y - x);
         let guess_point = crate::geometry::Point3::new(
             lerp(a.point.x, b.point.x),
@@ -92,12 +94,6 @@ pub(crate) fn split_samples_at_period_jumps(
         // garbage (measured: the spring-grind seam sliver,
         // PK-443). Fall back to the free projection when the
         // pinned solve declines (curve tangent to the seam).
-        let seam_value = {
-            // Reconstruct the seam multiple the crossing search chose.
-            let p = periods[axis]?;
-            let lo = ca[axis].min(cb_unwrapped[axis]);
-            (((lo / p).floor()) + 1.0) * p
-        };
         let pin = crate::geometry::intersection::marching::BoundaryPin {
             on_surface_one: axis < 2,
             axis_u: axis % 2 == 0,
@@ -176,18 +172,28 @@ pub(crate) fn split_samples_at_period_jumps(
     };
     let mut segments: Vec<Vec<MarchSample>> = Vec::new();
     let mut current: Vec<MarchSample> = Vec::new();
+    // A sample within the tolerance of the crossing is the crossing, not a
+    // step of no length beside it.
+    let same =
+        |a: &MarchSample, b: &MarchSample| tolerance.within_linear(a.point.distance_to(&b.point));
     for sample in samples {
         if let Some(last) = current.last()
             && jumps(last, &sample)
         {
-            let mut head_extra: Option<MarchSample> = None;
-            if let Some((tail_x, head_x)) = refine_crossing(last, &sample) {
-                current.push(tail_x);
-                head_extra = Some(head_x);
+            let crossing = refine_crossing(last, &sample);
+            if let Some((tail_x, _)) = &crossing {
+                if current.len() > 1 && same(last, tail_x) {
+                    current.pop();
+                }
+                current.push(tail_x.clone());
             }
             segments.push(std::mem::take(&mut current));
-            if let Some(hx) = head_extra {
-                current.push(hx);
+            if let Some((_, head_x)) = crossing {
+                let on_seam = same(&head_x, &sample);
+                current.push(head_x);
+                if on_seam {
+                    continue;
+                }
             }
         }
         current.push(sample);
@@ -197,3 +203,7 @@ pub(crate) fn split_samples_at_period_jumps(
     }
     segments
 }
+
+#[cfg(test)]
+#[path = "surface_surface_seam_split_tests.rs"]
+mod tests;

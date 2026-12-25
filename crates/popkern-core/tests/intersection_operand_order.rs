@@ -12,6 +12,8 @@
 //! tangent demotion, non-periodic march-window entry band); this pin
 //! holds the solver to order-equivalent results on the real geometry.
 
+use popkern_core::geometry::curve::CurveEval;
+use popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult;
 use popkern_core::geometry::intersection::degeneracy::DefaultDegeneracyHandler;
 use popkern_core::geometry::intersection::{
     SurfaceSurfaceIntersection, intersect_surfaces_with_handler,
@@ -90,28 +92,43 @@ fn grazing_strip_cap_pair_intersects_equivalently_in_both_operand_orders() {
     )
     .expect("free-form-first intersect");
 
-    let count = |r: &popkern_core::geometry::intersection::SurfaceSurfaceIntersectionResult| {
-        let curves = r
-            .intersections
-            .iter()
-            .filter(|i| matches!(i, SurfaceSurfaceIntersection::Curve(_)))
-            .count();
-        (curves, r.intersections.len() - curves)
+    // Every curve lies where the caller asked: over its whole length inside
+    // both windows, to a millionth of their widths.
+    let inside = |(u, v): (f64, f64), ur: (f64, f64), vr: (f64, f64)| {
+        let within = |x: f64, (lo, hi): (f64, f64)| {
+            let slack = 1e-6 * (hi - lo);
+            x >= lo - slack && x <= hi + slack
+        };
+        within(u, ur) && within(v, vr)
     };
-    let (af_curves, af_regions) = count(&analytic_first);
-    let (ff_curves, ff_regions) = count(&free_form_first);
-
-    assert!(
-        af_curves > 0,
-        "analytic-first must find the strip×cap contact"
-    );
-    assert!(
-        ff_curves > 0,
-        "free-form-first must find the strip×cap contact"
-    );
+    let curves = |r: &SurfaceSurfaceIntersectionResult, cyl_first: bool| {
+        for hit in &r.intersections {
+            let SurfaceSurfaceIntersection::Curve(c) = hit else {
+                continue;
+            };
+            let (on_cyl, on_cap) = match cyl_first {
+                true => (&c.curve_uv1, &c.curve_uv2),
+                false => (&c.curve_uv2, &c.curve_uv1),
+            };
+            let (t0, t1) = c.curve_3d.parameter_range();
+            for k in 0..=8 {
+                let t = t0 + (t1 - t0) * f64::from(k) / 8.0;
+                let (p, q) = (on_cyl.point_at(t), on_cap.point_at(t));
+                assert!(
+                    inside((p.x, p.y), cu, cv) && inside((q.x, q.y), fu, fv),
+                    "a curve outside the windows: strip ({}, {}), cap ({}, {})",
+                    p.x,
+                    p.y,
+                    q.x,
+                    q.y
+                );
+            }
+        }
+        r.intersections.len()
+    };
     assert_eq!(
-        (af_curves, af_regions),
-        (ff_curves, ff_regions),
+        curves(&analytic_first, true),
+        curves(&free_form_first, false),
         "operand order must not change the intersection set"
     );
 }

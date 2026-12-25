@@ -411,4 +411,4 @@ fn profile_roots(
 
 #[cfg(test)]
 #[path = "revolved_nurbs_tests.rs"]
-mod tests;
+pub(crate) mod tests;

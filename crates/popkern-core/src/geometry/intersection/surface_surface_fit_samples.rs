@@ -68,7 +68,9 @@ pub(crate) fn fit_march_samples(
     // (13x worse, relative to the band, than the same part authored
     // at millimetre magnitudes).
     let pts_3d: Vec<Point3> = samples.iter().map(|s| s.point).collect();
-    let target = 1.0e-7 * total_length;
+    // Nor past the resolution: on a curve of metres that share is many
+    // tolerances (a circle of 1 m strayed 9e-8, its samples on it).
+    let target = (1.0e-7 * total_length).min(0.125 * crate::resolution::linear());
     let mut n_cp = (m / 5).clamp(degree + 1, m);
     let curve_3d = loop {
         use crate::geometry::curve::CurveEval as _;
@@ -125,7 +127,7 @@ pub(crate) fn fit_march_samples(
 /// 5e-6 from the apex; PK-1292). Of a coincident pair the later is kept,
 /// but at the run's start the earlier (a seam-split segment ends on its
 /// pinned crossing, carrying that branch's chart coordinates, at both).
-fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
+pub(crate) fn distinct_samples(samples: &[MarchSample]) -> Vec<MarchSample> {
     let length: f64 = samples
         .windows(2)
         .map(|w| w[0].point.distance_to(&w[1].point))

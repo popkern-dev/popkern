@@ -6,7 +6,7 @@ use surface_surface_tangential::tangential_crossing_certificate;
 
 #[path = "surface_surface_fitting.rs"]
 mod surface_surface_fitting;
-pub(crate) use surface_surface_fitting::{fit_march_samples, fit_marched_trace};
+pub(crate) use surface_surface_fitting::{distinct_samples, fit_march_samples, fit_marched_trace};
 #[path = "surface_surface_implicit_seed.rs"]
 mod surface_surface_implicit_seed;
 #[path = "surface_surface_overlap_seed.rs"]
@@ -26,7 +26,7 @@ use crate::geometry::intersection::degeneracy::{DegeneracyHandler, RobustDegener
 use crate::geometry::intersection::marching::{MarchSample, departures_at_ends, march};
 use crate::geometry::intersection::starting_points::{find_branch_points, find_starting_points};
 use crate::geometry::intersection::surface_surface_consumed::{
-    ConsumedTrace, consume_march, consumed_reach, point_near_polylines,
+    ConsumedTrace, consume_march, consumed_reach, point_near_traces,
 };
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
@@ -358,7 +358,7 @@ fn intersect_surfaces_inner(
 
             // Skip if already traced through this region.
             let reach = consumed_reach(consumed_radius, (surface1, surface2), &seed, tolerance);
-            if point_near_polylines(&seed.point, &consumed, reach) {
+            if point_near_traces(&seed.point, &consumed, reach) {
                 trace_ssi_seed(true, &seed.point, demoted, reach, consumed.len());
                 continue;
             }
@@ -383,7 +383,7 @@ fn intersect_surfaces_inner(
             // starves the honest re-seeds — tangent-chart uv registration
             // is sloppy enough that a blob's samples can all read
             // out-of-window while later seeds trace the real crossing).
-            let full_trace: Vec<Point3> = samples.iter().map(|s| s.point).collect();
+            let full_trace = ConsumedTrace::through((surface1, surface2), &samples, is_closed);
 
             // The entry band exists so an out-of-window seed can walk into
             // the caller's windows — it must not widen the EMITTED curve:
@@ -420,8 +420,10 @@ fn intersect_surfaces_inner(
                 // pair before the analytic arm covered that class, PK-390).
                 // Trimmed span only — see the scoping note on
                 // `full_trace` above.
-                consumed.push(ConsumedTrace::open(
-                    samples.iter().map(|s| s.point).collect(),
+                consumed.push(ConsumedTrace::through(
+                    (surface1, surface2),
+                    &samples,
+                    false,
                 ));
                 continue;
             }
@@ -430,7 +432,13 @@ fn intersect_surfaces_inner(
             // A closed trace consumes as a RING: the closure gap the
             // step loop never walked is claimed at the gap's own
             // radius (PK-484 — see `ConsumedTrace`).
-            consume_march(&mut consumed, &seed.point, (full_trace, is_closed), reach);
+            consume_march(
+                &mut consumed,
+                &seed,
+                full_trace,
+                (surface1, surface2),
+                reach,
+            );
 
             // 4. Segment at UV period jumps, weld marched closure, fit
             //    (PK-304) — mechanism and measured rationale in
@@ -461,7 +469,7 @@ fn intersect_surfaces_inner(
                 for branch in new_branches {
                     let reach =
                         consumed_reach(consumed_radius, (surface1, surface2), &branch, tolerance);
-                    if !point_near_polylines(&branch.point, &consumed, reach) {
+                    if !point_near_traces(&branch.point, &consumed, reach) {
                         branch_queue.push((branch, demoted));
                     }
                 }

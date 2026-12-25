@@ -193,7 +193,7 @@ fn a_surface_with_the_angle_in_u_is_read_through_its_transpose() {
 
 /// The half circle of radius `r` about the origin, pole to pole, revolved:
 /// a NURBS ball.
-fn nurbs_ball(r: f64) -> SurfaceGeometry {
+pub(crate) fn nurbs_ball(r: f64) -> SurfaceGeometry {
     let w = std::f64::consts::FRAC_1_SQRT_2;
     let p = |x: f64, z: f64| Point3::new(x, 0.0, z);
     revolved(&NurbsCurve {

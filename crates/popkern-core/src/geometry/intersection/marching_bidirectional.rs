@@ -1,8 +1,13 @@
 //! The bidirectional march wrapper and its termination trace — split
 //! from `marching.rs` (500-line cap rule).
 
-use super::{MarchEnd, MarchSample, march_one_direction, principal_branch_seed};
+use super::marching_crossing::Crossing;
+use super::{
+    MarchEnd, MarchSample, exits_window, march_one_direction, march_periods, marching_span,
+    principal_branch_seed,
+};
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
+use crate::geometry::intersection::surface_surface_consumed::consumed_reach;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::tolerance::Tolerance;
 
@@ -22,73 +27,42 @@ pub(crate) fn march(
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
 ) -> (Vec<MarchSample>, bool) {
-    let run = |refine| {
-        trace(
-            surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, tolerance, handler,
-            refine,
-        )
-    };
-    let (samples, is_closed, stopped_short) = run(true);
-    if !stopped_short {
-        return (samples, is_closed);
-    }
-    // About a tangent crossing the surfaces lie within the tolerance of
-    // each other far wider than it, and the vertices there are decided by
-    // where the records pass (PK-1292 owns the zone): a trace ending at one
-    // keeps its samples as accepted. Refined, a cone's and a torus's
-    // records ran 1e-5 beside a rim's hit, their ends on neither. So does a
-    // trace stalled short: creeping round a parabola's vertex 5e-6 from a
-    // cone's apex the refined samples met it, and the trace as accepted
-    // ran on to the window (PC-K 299).
-    let (samples, is_closed, _) = run(false);
-    (samples, is_closed)
-}
-
-/// The trace through `start` both ways: its samples, whether it closed,
-/// and whether either way ended at a tangent crossing or stalled. `refine` brings each sample
-/// onto the curve.
-#[allow(clippy::too_many_arguments)]
-fn trace(
-    surface1: &SurfaceGeometry,
-    u1_range: (f64, f64),
-    v1_range: (f64, f64),
-    surface2: &SurfaceGeometry,
-    u2_range: (f64, f64),
-    v2_range: (f64, f64),
-    start: &MarchSample,
-    tolerance: &Tolerance,
-    handler: &dyn DegeneracyHandler,
-    refine: bool,
-) -> (Vec<MarchSample>, bool, bool) {
     // The SEED must sit on the principal period branch every marched
     // step is wrapped onto — mechanism and measured rationale in
     // [`principal_branch_seed`] (PK-454).
     let start = principal_branch_seed(
         start, surface1, u1_range, v1_range, surface2, u2_range, v2_range,
     );
+    // A seed past the windows' entry band is on a stretch of the curve no
+    // caller asked for: the stretch within it has seeds of its own.
+    let windows = [u1_range, v1_range, u2_range, v2_range];
+    let [(pu1, pv1), (pu2, pv2)] = march_periods(surface1, surface2);
+    let periods = [pu1, pv1, pu2, pv2];
+    let at = marching_span::coordinates(&start);
+    if (0..4).any(|k| exits_window(at[k], windows[k], periods[k])) {
+        return (vec![start], false);
+    }
     // A seed is an estimate: solved onto the curve as every step is, and
     // refined. Off the loop of a lens two tolerances deep, every trace from
     // it closed beside its start (PK-1398); 1.8e-3 off a ball's, the loop
     // closed back over itself to reach it, a spike its face could not be
     // meshed with (FB-V).
-    let start = match refine {
-        true => seed_on_curve((surface1, surface2), &start, tolerance).unwrap_or(start),
-        false => start,
-    };
+    let start = seed_on_curve((surface1, surface2), &start, tolerance).unwrap_or(start);
+    // The solve may take it over a seam: named on the windows, as every
+    // step's sample is. Past a prism's seam at its corner it stood 7e-4 off
+    // the wall, on the last facet run on.
+    let start = super::marching_step::on_windows(
+        (surface1, surface2),
+        [(u1_range, v1_range), (u2_range, v2_range)],
+        march_periods(surface1, surface2),
+        start,
+        tolerance.linear(),
+    );
     let start = &start;
 
     // March in +T direction.
     let (forward, forward_end) = march_one_direction(
-        surface1,
-        u1_range,
-        v1_range,
-        surface2,
-        u2_range,
-        v2_range,
-        start,
-        (1.0, refine),
-        tolerance,
-        handler,
+        surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, 1.0, tolerance, handler,
     );
 
     // A forward trace that CLOSED already covers the whole loop —
@@ -98,9 +72,7 @@ fn trace(
     // duplicate records and consolidation had to dedupe — PK-450).
     // One ending at a tangent crossing is a path to a node, never a
     // closure, however near its seed the node lies. The march's own
-    // closure decides: a second test here (twice the mean step, reached
-    // past twice that) called a loop of 18 steps open that the march had
-    // closed, and the backward march traced it again (scene 1043).
+    // closure decides.
     let forward_closed = forward_end == MarchEnd::Closed;
     let forward_node = forward_end == MarchEnd::Node;
 
@@ -109,22 +81,14 @@ fn trace(
         (Vec::new(), MarchEnd::Open)
     } else {
         march_one_direction(
-            surface1,
-            u1_range,
-            v1_range,
-            surface2,
-            u2_range,
-            v2_range,
-            start,
-            (-1.0, refine),
-            tolerance,
+            surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, -1.0, tolerance,
             handler,
         )
     };
 
     // Nothing but a touch: the surfaces meet there in a point, no curve.
     if [forward_end, backward_end].contains(&MarchEnd::Touch) {
-        return (vec![start.clone()], false, false);
+        return (vec![start.clone()], false);
     }
 
     // Reverse backward so it goes from far-negative to start.
@@ -137,20 +101,18 @@ fn trace(
     }
     backward.extend(forward);
     let samples = super::marching_helpers::without_back_steps(backward);
+    // So where every step ran off a window's edge beside the touch, or was
+    // too short for the look at it: over 64 steps of 2e-6 the surfaces lie
+    // within the tolerance and read as one.
+    let looks = Crossing::new(
+        (surface1, (u1_range, v1_range)),
+        (surface2, (u2_range, v2_range)),
+        tolerance,
+    );
+    if !forward_node && backward_end != MarchEnd::Node && looks.round_a_touch(&samples) {
+        return (vec![start.clone()], false);
+    }
 
-    // Check if closed: last sample within a step-sized tolerance of first.
-    // The march steps in discrete increments, so exact closure is impossible.
-    // Use the average step length as the closure tolerance.
-    let avg_step = if samples.len() > 1 {
-        let total_arc: f64 = samples
-            .windows(2)
-            .map(|w| w[0].point.distance_to(&w[1].point))
-            .sum();
-        total_arc / (samples.len() - 1) as f64
-    } else {
-        tolerance.linear()
-    };
-    let closure_tol = (avg_step * 2.0).max(tolerance.linear());
     // A branch leaving a tangent crossing and returning to it is a path
     // between the node and itself: closed, its seam split would move the
     // node off the record's ends (a cylinder and a cone crossing at their
@@ -158,15 +120,20 @@ fn trace(
     let backward_node = backward_end == MarchEnd::Node;
     let is_closed = forward_closed
         || if samples.len() > 10 && !forward_node && !backward_node {
-            let first = &samples[0];
-            let last = &samples[samples.len() - 1];
-            first.point.distance_to(&last.point) < closure_tol
+            // Two halves of a loop, each ended short of the other's start.
+            let (first, last) = (&samples[0], &samples[samples.len() - 1]);
+            let reach = consumed_reach(
+                10.0 * tolerance.linear(),
+                (surface1, surface2),
+                first,
+                tolerance,
+            );
+            first.point.distance_to(&last.point) < reach
         } else {
             false
         };
 
-    let stalled = [forward_end, backward_end].contains(&MarchEnd::Stalled);
-    (samples, is_closed, forward_node || backward_node || stalled)
+    (samples, is_closed)
 }
 
 /// `seed` solved onto the surfaces' curve, in the plane through it across
@@ -177,7 +144,8 @@ fn seed_on_curve(
     seed: &MarchSample,
     tolerance: &Tolerance,
 ) -> Option<MarchSample> {
-    use super::marching_newton::{march_project_with_iters, polished};
+    use super::marching_newton::march_project_with_iters;
+    use super::marching_settle::settled;
     let along = surface1
         .normal_at(seed.u1, seed.v1)
         .cross(&surface2.normal_at(seed.u2, seed.v2))
@@ -193,7 +161,12 @@ fn seed_on_curve(
         &along,
         tolerance,
     )?;
-    Some(polished((surface1, surface2), &on, &along, tolerance.linear()).unwrap_or(on))
+    Some(settled(
+        (surface1, surface2),
+        on,
+        &along,
+        tolerance.linear(),
+    ))
 }
 
 /// One `march` trace line per directional trace naming WHY it ended —

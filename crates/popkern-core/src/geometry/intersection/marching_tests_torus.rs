@@ -2,6 +2,7 @@
 //! to keep both files under the 500-line structural cap.
 #[cfg(test)]
 use super::*;
+use crate::geometry::Point3;
 use crate::geometry::Vec3;
 use crate::geometry::intersection::degeneracy::DefaultDegeneracyHandler;
 use crate::geometry::surface::SurfaceEval;
@@ -151,7 +152,7 @@ fn torus_march_stays_on_circle() {
         (-4.0, 4.0),
         (-4.0, 4.0),
         &start,
-        (1.0, true),
+        1.0,
         &tol,
         &DefaultDegeneracyHandler,
     );

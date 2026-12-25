@@ -20,6 +20,8 @@ use super::marching_crossing_contact::{
     NEAR_TANGENT, contact_near, crossing_near, crossing_of, normals_sine, sample_at, touch_zone,
 };
 use super::marching_newton::march_project_with_iters;
+use super::marching_rebranch::march_periods;
+use super::marching_step::on_windows;
 use super::{MarchEnd, MarchSample};
 use crate::geometry::Vec3;
 use crate::geometry::chart::jacobian::reached_from;
@@ -97,6 +99,44 @@ impl<'a> Crossing<'a> {
                 .all(|s| s.point.distance_to(&at) <= zone)
                 .then_some(MarchEnd::Touch),
         }
+    }
+
+    /// Whether `samples`, a whole trace, never left the zone of a touch
+    /// beside their first: a point, however the trace ended.
+    pub(super) fn round_a_touch(&self, samples: &[MarchSample]) -> bool {
+        let Some(first) = samples.first() else {
+            return false;
+        };
+        // Read at the scale of the faces, not of a trace gone nowhere, nor
+        // of a chart's row beside its pole: a face is as wide there as it is
+        // across its middle (BB-I 7271, a touch on a ball's pole).
+        let middle = |(lo, hi): (f64, f64)| 0.5 * (lo + hi);
+        let across = |(s, w): (&SurfaceGeometry, Window), (u, v): (f64, f64)| {
+            let speeds = |u: f64, v: f64| {
+                let (du, dv) = s.first_partials(u, v);
+                [du.length(), dv.length()].map(|x| if x.is_finite() { x } else { 0.0 })
+            };
+            let here = speeds(u, v);
+            let (along, over) = (speeds(u, middle(w.1))[0], speeds(middle(w.0), v)[1]);
+            let widths = [
+                (w.0.1 - w.0.0) * here[0].max(along),
+                (w.1.1 - w.1.0) * here[1].max(over),
+            ];
+            let finite = widths.into_iter().filter(|x| x.is_finite() && *x > 0.0);
+            finite.fold(f64::INFINITY, f64::min)
+        };
+        let faces =
+            across(self.s1, (first.u1, first.v1)).min(across(self.s2, (first.u2, first.v2)));
+        if !faces.is_finite() {
+            return false;
+        }
+        let scales = (faces / 16.0, NEAR_TANGENT);
+        let touch = contact_near(self.s1, self.s2, first, scales, self.tolerance)
+            .filter(|c| c.classification.kind.is_touch());
+        let zone = touch
+            .as_ref()
+            .and_then(|c| Some((c.point, touch_zone(c, self.tolerance)?)));
+        zone.is_some_and(|(at, zone)| samples.iter().all(|s| s.point.distance_to(&at) <= zone))
     }
 
     /// Whether the march, stepping from `prev` to `sample`, has covered the
@@ -251,7 +291,18 @@ impl Crossing<'_> {
     /// the meridian it came along: given the contact's own, the arms of a
     /// crossing at a ball's pole all left it one way (BB-V 15045).
     fn arrive(&self, samples: &mut Vec<MarchSample>, at: MarchSample, zone: f64, step: f64) {
+        let before = samples.len();
         self.approach(samples, &at, zone, step);
+        // Stations are solved from the last sample's parameters, over a seam
+        // onto the next copy of the chart: left there, the jump back at the
+        // crossing reads as a seam and the trace loses its end.
+        let surfaces = (self.s1.0, self.s2.0);
+        let periods = march_periods(surfaces.0, surfaces.1);
+        let linear = self.tolerance.linear();
+        for station in &mut samples[before..] {
+            let windows = [self.s1.1, self.s2.1];
+            *station = on_windows(surfaces, windows, periods, station.clone(), linear);
+        }
         let end = match samples.last() {
             Some(last) => {
                 let uv1 = reached_from(self.s1.0, (at.u1, at.v1), (last.u1, last.v1));
@@ -364,89 +415,6 @@ fn project_first(
             v2,
             point,
         })
-}
-
-/// Seeds on the branch halves leaving the crossings `samples` (a trace)
-/// ends at (`crossing_departures`), its mean step scaling the contact
-/// search.
-pub(crate) fn departures_at_ends(
-    samples: &[MarchSample],
-    s1: (&SurfaceGeometry, Window),
-    s2: (&SurfaceGeometry, Window),
-    tolerance: &Tolerance,
-) -> Vec<MarchSample> {
-    if samples.len() < 2 {
-        return Vec::new();
-    }
-    let arc: f64 = samples
-        .windows(2)
-        .map(|w| w[0].point.distance_to(&w[1].point))
-        .sum();
-    let extent = 64.0 * arc / (samples.len() - 1) as f64;
-    [&samples[0], &samples[samples.len() - 1]]
-        .into_iter()
-        .flat_map(|end| crossing_departures(s1, s2, end, extent, tolerance))
-        .collect()
-}
-
-/// Where a trace ending at `end` stands at a tangent crossing (within
-/// the tolerance): a seed on each branch half leaving it, twice the zone
-/// out, solved from parameters projected there (Newton from the
-/// crossing's own parameters starts where the Jacobian is singular).
-/// Empty when `end` is no crossing. `extent` scales the contact search.
-fn crossing_departures(
-    s1: (&SurfaceGeometry, Window),
-    s2: (&SurfaceGeometry, Window),
-    end: &MarchSample,
-    extent: f64,
-    tolerance: &Tolerance,
-) -> Vec<MarchSample> {
-    let Some((contact, zone, branches)) =
-        crossing_near(s1, s2, end, (extent, NEAR_TANGENT), tolerance)
-    else {
-        return Vec::new();
-    };
-    if contact.point.distance_to(&end.point) > 10.0 * tolerance.linear() {
-        return Vec::new();
-    }
-    let at = sample_at(&contact);
-    let out = 2.0 * zone;
-    let mut seeds = Vec::new();
-    for b in branches.iter().flat_map(|b| [*b, *b * -1.0]) {
-        let target = at.point + b * out;
-        let (Some(uv1), Some(uv2)) = (
-            project_point_to_uv_near(s1.0, &target, at.u1, at.v1),
-            project_point_to_uv_near(s2.0, &target, at.u2, at.v2),
-        ) else {
-            continue;
-        };
-        let Some((seed, _)) = march_project_with_iters(
-            s1.0, uv1.0, uv1.1, s2.0, uv2.0, uv2.1, &target, &b, tolerance,
-        ) else {
-            continue;
-        };
-        // On the branch half, past the zone.
-        if (seed.point - at.point).dot(&b) >= zone {
-            seeds.push(seed);
-        }
-    }
-    // Halves bending away from their tangents within the zone, where the
-    // tangent seed gave out, are read on a ring (`marching_crossing_ring`).
-    if seeds.len() < 2 * branches.len()
-        && let Some(first) = branches.first()
-    {
-        for seed in
-            super::marching_crossing_ring::ring_departures(s1.0, s2.0, &at, *first, out, tolerance)
-        {
-            if seeds
-                .iter()
-                .all(|s| s.point.distance_to(&seed.point) > zone)
-            {
-                seeds.push(seed);
-            }
-        }
-    }
-    seeds
 }
 
 #[cfg(test)]
