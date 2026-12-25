@@ -43,6 +43,7 @@ use crate::geometry::gregory::bernstein_binonic::{
 };
 use crate::geometry::gregory::bernstein_binonic_second_deriv_all;
 use crate::geometry::{Point3, Vec3};
+use blend::{CornerBlend, blend_jet, claim_pair};
 use serde::{Deserialize, Serialize};
 
 /// Per-corner dual cross-jet claim block. Each pair is `(P_u, P_v)`:
@@ -160,108 +161,6 @@ pub fn dual_jet_cell_position(corner: usize, cell: DualJetCell) -> (usize, usize
     (i, j)
 }
 
-/// Quadrant weights for a corner: `wu` vanishes on the u-constant
-/// boundary through it, `wv` on the v-constant one. `du`/`dv` are
-/// the parameter-derivative signs of `wu`/`wv`.
-#[inline]
-fn corner_weights(corner: usize, u: f64, v: f64) -> (f64, f64, f64, f64) {
-    let (ic, jc) = DUAL_JET_CORNER_POSITIONS[corner];
-    let (wu, du) = if ic == 0 { (u, 1.0) } else { (1.0 - u, -1.0) };
-    let (wv, dv) = if jc == 0 { (v, 1.0) } else { (1.0 - v, -1.0) };
-    (wu, du, wv, dv)
-}
-
-#[inline]
-fn claim_pair(block: &DualJetCorner, cell: DualJetCell) -> (Point3, Point3) {
-    match cell {
-        DualJetCell::Cell11 => block.cell_11,
-        DualJetCell::Cell12 => block.cell_12,
-        DualJetCell::Cell21 => block.cell_21,
-        DualJetCell::Cell22 => block.cell_22,
-    }
-}
-
-/// Blend jet at one cell: value plus first and second parameter
-/// derivatives of `Q(u,v) = (wv²·P_u + wu²·P_v) / (wu² + wv²)`.
-///
-/// With `s = wu²`, `t = wv²`, `D = s + t`, `Δ = P_v − P_u`:
-///
-/// ```text
-/// Q      = P_u + (s/D)·Δ
-/// ∂u Q   =  2·wu·du · t·Δ / D²          (zero on both boundaries)
-/// ∂v Q   = −2·wv·dv · s·Δ / D²
-/// ∂uu Q  =  2·t·Δ·(D − 4s) / D³
-/// ∂uv Q  =  4·wu·du·wv·dv·Δ·(s − t) / D³
-/// ∂vv Q  = −2·s·Δ·(D − 4t) / D³
-/// ```
-///
-/// Every derivative carries `Δ`, so equal claims short-circuit to
-/// the plain cell (bit-identical to the un-promoted patch). At the
-/// corner (`D` below the guard) the value takes the pair midpoint
-/// and derivatives are zero. Every blended cell's Bernstein factor
-/// vanishes at least quadratically there, so the position and first
-/// partials are unaffected. The twist `S_uv` reads the `(1,1)` cell
-/// through `B₁′(0)² = 81`, however, so at the corner point it takes
-/// the midpoint claim. The true twist is direction-dependent there:
-/// its limit is `P_u` along the u-constant boundary and `P_v` along
-/// the v-constant one (see `boundary_surrogate`).
-struct BlendJet {
-    q: Point3,
-    du: Vec3,
-    dv: Vec3,
-    duu: Vec3,
-    duv: Vec3,
-    dvv: Vec3,
-}
-
-#[inline]
-fn blend_jet(block: &DualJetCorner, cell: DualJetCell, corner: usize, u: f64, v: f64) -> BlendJet {
-    let (p_u, p_v) = claim_pair(block, cell);
-    let zero = Vec3::new(0.0, 0.0, 0.0);
-    let delta = p_v - p_u;
-    if delta.length_squared() == 0.0 {
-        return BlendJet {
-            q: p_u,
-            du: zero,
-            dv: zero,
-            duu: zero,
-            duv: zero,
-            dvv: zero,
-        };
-    }
-    let (wu, du_sign, wv, dv_sign) = corner_weights(corner, u, v);
-    let (s, t) = (wu * wu, wv * wv);
-    let d = s + t;
-    if d < 1e-30 {
-        return BlendJet {
-            q: Point3::new(
-                0.5 * (p_u.x + p_v.x),
-                0.5 * (p_u.y + p_v.y),
-                0.5 * (p_u.z + p_v.z),
-            ),
-            du: zero,
-            dv: zero,
-            duu: zero,
-            duv: zero,
-            dvv: zero,
-        };
-    }
-    let d2 = d * d;
-    let d3 = d2 * d;
-    BlendJet {
-        q: Point3::new(
-            p_u.x + (s / d) * delta.x,
-            p_u.y + (s / d) * delta.y,
-            p_u.z + (s / d) * delta.z,
-        ),
-        du: delta * (2.0 * wu * du_sign * t / d2),
-        dv: delta * (-2.0 * wv * dv_sign * s / d2),
-        duu: delta * (2.0 * t * (d - 4.0 * s) / d3),
-        duv: delta * (4.0 * wu * du_sign * wv * dv_sign * (s - t) / d3),
-        dvv: delta * (-2.0 * s * (d - 4.0 * t) / d3),
-    }
-}
-
 impl RectangularGregoryBiNonicDualJet {
     /// Lift a plain bi-nonic with no activated corners — evaluation
     /// is bit-identical to the plain patch.
@@ -306,17 +205,26 @@ impl RectangularGregoryBiNonicDualJet {
     pub fn point_at(&self, u: f64, v: f64) -> Point3 {
         let bu = bernstein_binonic_all(u);
         let bv = bernstein_binonic_all(v);
+        let blends = [0, 1, 2, 3].map(|c| {
+            let block = self.corners[c].as_ref()?;
+            Some((block, CornerBlend::at(c, u, v)))
+        });
         let mut out = Point3::new(0.0, 0.0, 0.0);
         for (i, &wu) in bu.iter().enumerate() {
             if wu == 0.0 {
                 continue;
             }
+            let blended = matches!(i, 1 | 2 | 7 | 8);
             let mut inner = Point3::new(0.0, 0.0, 0.0);
             for (j, &w) in bv.iter().enumerate() {
-                let p = match self.active_cell(i, j) {
-                    Some((corner, cell, block)) => blend_jet(block, cell, corner, u, v).q,
-                    None => self.grid[i][j],
+                let blend = match blended {
+                    true => dual_jet_cell_of(i, j).and_then(|(corner, cell)| {
+                        let (block, blend) = blends[corner].as_ref()?;
+                        Some(blend.first(claim_pair(block, cell)).0)
+                    }),
+                    false => None,
                 };
+                let p = blend.unwrap_or(self.grid[i][j]);
                 inner.x += p.x * w;
                 inner.y += p.y * w;
                 inner.z += p.z * w;
@@ -464,6 +372,8 @@ enum SecondKind {
     Vv,
 }
 
+#[path = "rectangular_binonic_dual_jet_blend.rs"]
+mod blend;
 #[path = "rectangular_binonic_dual_jet_fused.rs"]
 mod fused;
 

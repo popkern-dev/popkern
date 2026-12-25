@@ -62,7 +62,9 @@ fn replay() {
     let scene = scene.scaled_by_power_of_two(exponent + size);
     let probe = exponent.max(scene.box_exponent());
     let scene = scene.read_at(exponent, probe);
-    popkern_core::resolution::with_scale(probe, || replay_scene(&scene));
+    // On a worker: from outside the pool every parallel step hands over to
+    // it and waits, a tenth of a one-thread scene's time.
+    popkern_core::resolution::with_scale(probe, || rayon::scope(|_| replay_scene(&scene)));
 }
 
 fn replay_scene(scene: &Scene) {

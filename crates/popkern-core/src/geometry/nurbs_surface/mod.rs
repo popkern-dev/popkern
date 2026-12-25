@@ -1,6 +1,8 @@
 //! NURBS surface evaluation via tensor-product de Boor algorithm.
 
-use crate::geometry::nurbs_ops::{Homogeneous, MAX_DE_BOOR_DEGREE, de_boor_1d_local, find_span};
+use crate::geometry::nurbs_ops::{
+    DeBoorRatios, Homogeneous, MAX_DE_BOOR_DEGREE, SMALL_DE_BOOR_SLOTS as SMALL_SLOTS, find_span,
+};
 use crate::geometry::surface::SurfaceEval;
 use crate::geometry::{Point3, Vec3};
 use serde::{Deserialize, Serialize};
@@ -177,45 +179,41 @@ impl NurbsSurface {
     /// Cost is O((p+1)·(q+1)) regardless of grid size, always
     /// allocation-free (the scratch is bounded by the degree cap, not
     /// by `num_u`/`num_v`), and bit-identical to evaluating the full
-    /// grid because [`de_boor_1d_local`] runs the same lerps on the
+    /// grid because [`DeBoorRatios`] runs the same lerps on the
     /// same values in the same order (PK-281; the earlier full-grid
     /// form evaluated every row and discarded all but `degree_u + 1`
     /// intermediates, which is what made `de_boor_1d` dominate the
     /// G2 cube profile at 74/100 samples).
     fn eval_homogeneous(&self, u: f64, v: f64) -> Homogeneous {
-        let zero = Homogeneous {
-            wx: 0.0,
-            wy: 0.0,
-            wz: 0.0,
-            w: 0.0,
-        };
         let (u, v) = self.wrap_into_domain(u, v);
         let span_u = find_span(self.degree_u, &self.knots_u, self.num_u, u);
         let span_v = find_span(self.degree_v, &self.knots_v, self.num_v, v);
-        let mut intermediate = [zero; MAX_DE_BOOR_DEGREE];
-        let mut row = [zero; MAX_DE_BOOR_DEGREE];
-        for (j_u, intermediate_slot) in intermediate.iter_mut().enumerate().take(self.degree_u + 1)
-        {
-            let i_u = span_u - self.degree_u + j_u;
-            for (j_v, row_slot) in row.iter_mut().enumerate().take(self.degree_v + 1) {
-                let i_v = span_v - self.degree_v + j_v;
-                *row_slot = Homogeneous::from_point_weight(self.cp(i_u, i_v), self.wt(i_u, i_v));
-            }
-            *intermediate_slot = de_boor_1d_local(
-                self.degree_v,
-                &self.knots_v,
-                span_v,
-                &row[..=self.degree_v],
-                v,
-            );
+        let (u, v) = ((span_u, u), (span_v, v));
+        match self.degree_u.max(self.degree_v) {
+            0..=3 => self.eval_window::<4>(u, v),
+            4..SMALL_SLOTS => self.eval_window::<SMALL_SLOTS>(u, v),
+            _ => self.eval_window::<MAX_DE_BOOR_DEGREE>(u, v),
         }
-        de_boor_1d_local(
-            self.degree_u,
-            &self.knots_u,
-            span_u,
-            &intermediate[..=self.degree_u],
-            u,
-        )
+    }
+
+    /// The de Boor recursions of [`Self::eval_homogeneous`] at `(span,
+    /// parameter)` each way, in `N`-slot scratch: the rows share one set
+    /// of ratios.
+    fn eval_window<const N: usize>(&self, u: (usize, f64), v: (usize, f64)) -> Homogeneous {
+        let (p, q) = (self.degree_u, self.degree_v);
+        let mut row = [Homogeneous::ZERO; N];
+        let mut column = [Homogeneous::ZERO; N];
+        let along_v = DeBoorRatios::<N>::new(q, &self.knots_v, v.0, v.1);
+        for (j_u, slot) in column.iter_mut().enumerate().take(p + 1) {
+            let first = (u.0 - p + j_u) * self.num_v + v.0 - q;
+            let points = &self.control_points[first..=first + q];
+            let weights = &self.weights[first..=first + q];
+            for ((r, point), &w) in row.iter_mut().zip(points).zip(weights) {
+                *r = Homogeneous::from_point_weight(point, w);
+            }
+            *slot = along_v.blend(&mut row);
+        }
+        DeBoorRatios::<N>::new(p, &self.knots_u, u.0, u.1).blend(&mut column)
     }
 }
 

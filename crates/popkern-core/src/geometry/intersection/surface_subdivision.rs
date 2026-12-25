@@ -2,6 +2,7 @@
 
 use crate::geometry::Point3;
 use crate::geometry::nurbs_surface::NurbsSurface;
+use crate::tolerance::Tolerance;
 use serde::{Deserialize, Serialize};
 
 /// Axis-aligned bounding box.
@@ -206,6 +207,58 @@ pub(crate) fn refine_patch(patch: &SurfacePatch) -> Vec<SurfacePatch> {
     }
 
     result
+}
+
+/// A surface's patches and their quarters, each patch split once however
+/// many patches of the other surface it is tried against: split again for
+/// every pair, the splits were most of a seed search.
+pub(crate) struct PatchTree<'a> {
+    pub(crate) patches: Vec<SurfacePatch>,
+    /// Where each patch's quarters stand in `patches`, once split.
+    quarters: Vec<Option<std::ops::Range<usize>>>,
+    /// Gives patches the surface's own boxes.
+    rebox: &'a dyn Fn(&mut [SurfacePatch]),
+}
+
+impl<'a> PatchTree<'a> {
+    pub(crate) fn new(
+        mut roots: Vec<SurfacePatch>,
+        rebox: &'a dyn Fn(&mut [SurfacePatch]),
+    ) -> Self {
+        rebox(&mut roots);
+        Self {
+            quarters: vec![None; roots.len()],
+            patches: roots,
+            rebox,
+        }
+    }
+
+    /// The quarters of patch `i`.
+    pub(crate) fn quarters(&mut self, i: usize) -> std::ops::Range<usize> {
+        if let Some(q) = &self.quarters[i] {
+            return q.clone();
+        }
+        let mut split = refine_patch(&self.patches[i]);
+        (self.rebox)(&mut split);
+        let first = self.patches.len();
+        self.patches.extend(split);
+        self.quarters.resize(self.patches.len(), None);
+        self.quarters[i] = Some(first..self.patches.len());
+        first..self.patches.len()
+    }
+
+    /// Whether patch `i`'s box and `other`'s `j`th come within the
+    /// tolerance.
+    pub(crate) fn meets(
+        &self,
+        i: usize,
+        other: &PatchTree<'_>,
+        j: usize,
+        tolerance: &Tolerance,
+    ) -> bool {
+        let (a, b) = (&self.patches[i].bbox, &other.patches[j].bbox);
+        a.overlaps(b, tolerance.linear())
+    }
 }
 
 #[cfg(test)]
