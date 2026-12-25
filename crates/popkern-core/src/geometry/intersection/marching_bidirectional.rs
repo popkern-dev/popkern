@@ -122,6 +122,11 @@ fn trace(
         )
     };
 
+    // Nothing but a touch: the surfaces meet there in a point, no curve.
+    if [forward_end, backward_end].contains(&MarchEnd::Touch) {
+        return (vec![start.clone()], false, false);
+    }
+
     // Reverse backward so it goes from far-negative to start.
     backward.reverse();
 

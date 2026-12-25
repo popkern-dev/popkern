@@ -216,3 +216,67 @@ fn a_trace_ending_in_a_crossing_loses_the_step_past_it() {
     drop_overshoot(&mut short, &at(2.0));
     assert_eq!(short.len(), 3, "a step short of it stays");
 }
+
+/// A ball resting in a round wall, `depth` past touching: the surfaces
+/// meet in a loop too shallow to tell from a point.
+fn resting(depth: f64) -> (SurfaceGeometry, SurfaceGeometry) {
+    let ball = SurfaceGeometry::Sphere {
+        center: Point3::new(0.5 + depth, 0.0, 0.0),
+        radius: 1.0,
+        axis: Vec3::new(0.0, 0.0, 1.0),
+    };
+    let wall = SurfaceGeometry::Cylinder {
+        origin: Point3::new(0.0, 0.0, -2.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        radius: 1.5,
+    };
+    (ball, wall)
+}
+
+/// How many samples a march beside the touch of `resting(depth)` takes,
+/// from `off` out along the wall.
+fn traced(depth: f64, off: f64) -> usize {
+    use crate::geometry::intersection::degeneracy::RobustDegeneracyHandler;
+    use crate::geometry::intersection::marching::{MarchSample, march};
+    use crate::geometry::surface::SurfaceEval;
+    use crate::geometry::uv_projection::project_point_to_uv;
+    let (ball, wall) = resting(depth);
+    let beside = Point3::new(1.5, off, 0.3 * off);
+    let (u1, v1) = project_point_to_uv(&ball, &beside).unwrap();
+    let (u2, v2) = project_point_to_uv(&wall, &beside).unwrap();
+    let start = MarchSample {
+        u1,
+        v1,
+        u2,
+        v2,
+        point: ball.point_at(u1, v1),
+    };
+    let round = (-1.0, std::f64::consts::TAU - 1.0);
+    let half = std::f64::consts::FRAC_PI_2;
+    let (samples, _) = march(
+        &ball,
+        round,
+        (-half, half),
+        &wall,
+        round,
+        (0.0, 4.0),
+        &start,
+        &Tolerance::default(),
+        &RobustDegeneracyHandler,
+    );
+    samples.len()
+}
+
+/// A loop no deeper than the tolerance is a touch: the march finds a point
+/// there, wherever it starts, and no curve. Recorded failing state: 30 to
+/// 63 samples round it, as many as the steps allowed where the loop was
+/// smaller than a step (225,000 in WT-I 1808). A deeper one is traced.
+#[test]
+fn a_march_round_a_touch_finds_a_point() {
+    for off in [1e-5, 5e-5, 2e-4] {
+        for depth in [0.0, 2e-9, 5e-9, 9e-9] {
+            assert_eq!(traced(depth, off), 1, "depth {depth:e} from {off:e}");
+        }
+        assert!(traced(2e-8, off) > 50, "two tolerances deep from {off:e}");
+    }
+}

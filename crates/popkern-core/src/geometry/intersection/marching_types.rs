@@ -38,6 +38,8 @@ pub(crate) enum MarchEnd {
     Closed,
     /// Reached a tangent crossing: a path to a node, never a closure.
     Node,
+    /// Never left the zone of a touch: a point, no curve.
+    Touch,
     /// No step from its last sample solved.
     Stalled,
     /// Anything else: a window exit, a guard.

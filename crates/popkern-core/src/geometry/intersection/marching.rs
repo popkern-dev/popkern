@@ -30,6 +30,8 @@ pub use marching_types::{BranchPoint, MarchSample};
 
 #[path = "marching_crossing.rs"]
 mod marching_crossing;
+#[path = "marching_crossing_contact.rs"]
+mod marching_crossing_contact;
 #[path = "marching_crossing_ring.rs"]
 mod marching_crossing_ring;
 pub(crate) use marching_crossing::departures_at_ends;
@@ -246,9 +248,8 @@ pub(crate) fn march_one_direction(
                         step_size = retry_step;
                     }
 
-                    // Curvature-based cap: limit step in high-curvature regions
-                    // to maintain chord-deviation quality. Uses second derivatives
-                    // to estimate the intersection curve curvature.
+                    // Cap the step where the curve bends, to hold its chord
+                    // deviation (second derivatives give its curvature).
                     let curvature = estimate_intersection_curvature(
                         surface1, sample.u1, sample.v1, surface2, sample.u2, sample.v2,
                     );
@@ -443,15 +444,15 @@ pub(crate) fn march_one_direction(
                         trace_march_termination("stalled", &samples);
                         return (samples, MarchEnd::Open);
                     }
-                    if crossing.push(&mut samples, sample, t_normalized, step_size) {
-                        termination = "tangent-crossing";
-                        break 'march;
+                    if let Some(end) = crossing.push(&mut samples, sample, t_normalized, step_size)
+                    {
+                        trace_march_termination("contact", &samples);
+                        return (samples, end);
                     }
                     succeeded = true;
                     break;
                 }
                 None => {
-                    // Halve step and retry.
                     retry_step *= 0.5;
                     if retry_step < min_step {
                         break;
