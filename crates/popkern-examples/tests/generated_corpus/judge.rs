@@ -97,10 +97,11 @@ pub fn want(scene: &Scene, op: Op, va: f64, vb: f64) -> Want {
         // A coincident patch: a pure symmetry gives A back; a prism
         // (box, cylinder) shifted along its axis by a fraction f gives
         // the closed forms; other shifts the identities decide.
-        (Config::O, _) if scene.shift == 0.0 => match op {
-            Union | Common => Want::Body(Some(va)),
-            AminusB | BminusA => Want::Empty,
-        },
+        (Config::O, _) if scene.shift == 0.0 => super::crossed_ovals::want_crossed(scene, op, va)
+            .unwrap_or(match op {
+                Union | Common => Want::Body(Some(va)),
+                AminusB | BminusA => Want::Empty,
+            }),
         (Config::O, _)
             if matches!(
                 scene.cell.a,
