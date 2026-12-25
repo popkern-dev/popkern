@@ -82,37 +82,56 @@ fn the_pole_side_witness_flags_the_pre_pk881_cone() {
     assert!(!cone.validate_winding_honesty_all().is_empty());
 }
 
-/// The left step decides only where the boundary runs across v: walking
-/// a ball's meridian (toward its pole) the left step is sideways in u and
-/// gives no verdict; walking a latitude it points along v, and the two
-/// directions disagree. Without the gate the meridian gave a verdict from
-/// noise, and a corner ball's octant cut by a ball (its farthest station
-/// on a meridian beside the corner) read dishonest (SL-X 673, PK-1307).
+use super::{Stop, closes_as};
+
+/// A clamped ball's piece round its lower pole that runs up past its
+/// boundary's farthest point: the slit up `x = 1`, over a hump, down
+/// `x = 0`, and the row at 0 between.
+fn humped() -> Vec<Stop> {
+    vec![
+        Stop::At(1.0, 0.1),
+        Stop::At(1.0, 0.3),
+        Stop::At(0.9, 0.9),
+        Stop::At(0.6, 0.95),
+        Stop::At(0.55, 0.2),
+        Stop::At(0.3, 0.2),
+        Stop::At(0.0, 0.3),
+        Stop::At(0.0, 0.1),
+        Stop::Row {
+            at: 0.0,
+            back: true,
+        },
+    ]
+}
+
+/// One flag closes the loop, whichever way it runs and however its chart
+/// is drawn.
 #[test]
-fn the_left_step_decides_only_across_v() {
-    use crate::geometry::CurveGeometry;
-    use crate::geometry::surface::SurfaceEval;
-    let ball = SurfaceGeometry::Sphere {
-        center: Point3::new(0.0, 0.0, 0.0),
-        radius: 1.0,
-        axis: crate::geometry::Vec3::new(0.0, 0.0, 1.0),
-    };
-    let body = BRep::new();
-    let chord = |a: Point3, b: Point3| CurveGeometry::Line {
-        origin: a,
-        direction: b - a,
-    };
-    let meridian = chord(ball.point_at(1.0, 0.60), ball.point_at(1.0, 0.59));
-    assert_eq!(
-        body.left_step(&ball, true, &meridian, (0.5, 1e-4), 0.0),
-        None
-    );
-    let latitude = chord(ball.point_at(1.00, 0.6), ball.point_at(1.01, 0.6));
-    let ahead = body.left_step(&ball, true, &latitude, (0.5, 1e-4), 0.0);
-    let back = body.left_step(&ball, true, &latitude, (0.5, -1e-4), 0.0);
-    let (Some((gap, a)), Some((_, b))) = (ahead, back) else {
-        panic!("a latitude decides: {ahead:?} {back:?}");
-    };
-    assert!((gap - 0.6).abs() < 1e-3, "gap {gap}");
-    assert_ne!(a, b, "the two directions disagree");
+fn a_loop_through_one_row_closes_for_one_flag() {
+    let run = humped();
+    let mut back = run.clone();
+    back[..8].reverse();
+    for periods in [(Some(1.0), None), (None, None)] {
+        assert!(closes_as(&run, periods, true) && !closes_as(&run, periods, false));
+        assert!(closes_as(&back, periods, false) && !closes_as(&back, periods, true));
+    }
+}
+
+/// A lune from pole to pole closes for either flag: it, or the rest.
+#[test]
+fn a_loop_through_both_rows_decides_nothing() {
+    let lune = [
+        Stop::At(0.3, 0.5),
+        Stop::Row {
+            at: 1.0,
+            back: false,
+        },
+        Stop::At(0.0, 0.5),
+        Stop::Row {
+            at: 0.0,
+            back: false,
+        },
+    ];
+    let periods = (Some(1.0), None);
+    assert!(closes_as(&lune, periods, true) && closes_as(&lune, periods, false));
 }

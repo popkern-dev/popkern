@@ -611,7 +611,6 @@ popkern-core/src/validation/self_intersection_trim_touch.rs off_either bail 1 ha
 popkern-core/src/validation/self_intersection_trim_touch.rs point_near_face_boundary bail 1 data A face that is gone has no boundary to be far from; links are checked apart.
 popkern-core/src/validation/vertex_loops.rs validate_vertex_loops_all number_default 2 data An entity without its own tolerance has none.
 popkern-core/src/validation/winding_honesty_among.rs opposite_sides_at option_bool 1 harmless None: the next witness is asked.
-popkern-core/src/validation/winding_seam_foot.rs seam_foot_witness option_bool 1 harmless None: the next witness is asked.
 popkern-core/src/validation/winding_singular_witness.rs singular_side_witness option_bool 1 harmless None: the next witness is asked.
 popkern-core/src/validation/windows_apart.rs faces_apart bail 1 harmless Not proved apart: the faces are searched.
 popkern-draft/src/surface/mod.rs wrong_sense option_bool 1 harmless None where the face moves nowhere past the tolerance: either rotation is the same face. The rotation follows the surface's own normal, and the drafted body is validated.

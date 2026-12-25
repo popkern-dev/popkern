@@ -49,7 +49,6 @@ mod pcurve_presence;
 mod winding_honesty;
 mod winding_honesty_among;
 mod winding_number;
-mod winding_seam_foot;
 mod winding_singular_witness;
 
 pub use canonical_forward::{CanonicalForwardState, CanonicalForwardVerdict};
