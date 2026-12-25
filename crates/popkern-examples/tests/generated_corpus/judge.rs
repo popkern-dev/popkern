@@ -165,14 +165,11 @@ pub fn run(
     } else {
         (placed.a.clone(), placed.b.clone())
     };
-    boolean_with_options(
-        bop,
-        x,
-        y,
-        &BoolOptions {
-            non_manifold: policy,
-        },
-    )
+    let options = BoolOptions {
+        non_manifold: policy,
+    };
+    let name = format!("boolean {op:?} {policy:?}");
+    super::cost::step(&name, || boolean_with_options(bop, x, y, &options))
 }
 
 /// The scene's verdict: every oracle failure (empty: passed).
@@ -296,7 +293,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                     continue;
                 }
                 super::census::census_line(op, body);
-                let issues = body.validate_all();
+                let issues = super::cost::validate_all(body);
                 if let Some(first) = issues.first() {
                     fail(
                         &mut failures,
@@ -401,7 +398,7 @@ fn judge_scene(scene: &Scene, occ: bool, full: bool) -> Verdict {
                 }
             }
             (Ok(body), Want::NonManifold)
-                if body.validate_all().is_empty()
+                if super::cost::validate_all(body).is_empty()
                     && super::judge_contact::wedge_too_thin(&placed, scene) => {}
             (Ok(body), Want::NonManifold) => fail(
                 &mut failures,

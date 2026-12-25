@@ -105,7 +105,9 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
             detail,
         })
     };
-    let fold = |op: BoolOperation, x: BRep, y: BRep| boolean_with_options(op, x, y, &opts);
+    let fold = |op: BoolOperation, x: BRep, y: BRep| {
+        super::cost::step("boolean fold", || boolean_with_options(op, x, y, &opts))
+    };
     let cases: [(&str, SetExpr, Result<BRep, BoolError>); 3] = [
         (
             "union",
@@ -129,7 +131,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
         ),
     ];
     for (name, expr, folded) in cases {
-        let nary = nary_boolean(&[a, b, c], &expr, &opts);
+        let nary = super::cost::step("boolean nary", || nary_boolean(&[a, b, c], &expr, &opts));
         super::checks::checks_line((name, "nary"), &nary);
         super::checks::checks_line((name, "folded"), &folded);
         let check = |r: &Result<BRep, BoolError>,
@@ -138,7 +140,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
          -> Option<f64> {
             match r {
                 Ok(body) => {
-                    if let Some(first) = body.validate_all().first() {
+                    if let Some(first) = super::cost::validate_all(body).first() {
                         fail(
                             "three-validity",
                             format!("{name} {path}: validate_all: {first}"),
@@ -170,17 +172,16 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
         if !full {
             continue;
         }
-        let again = nary_boolean(
-            &[a, b, c],
-            &match name {
-                "union" => SetExpr::body(0).or(SetExpr::body(1)).or(SetExpr::body(2)),
-                "common" => SetExpr::body(0).and(SetExpr::body(1)).and(SetExpr::body(2)),
-                _ => SetExpr::body(0)
-                    .or(SetExpr::body(1))
-                    .minus(SetExpr::body(2)),
-            },
-            &opts,
-        );
+        let again_expr = match name {
+            "union" => SetExpr::body(0).or(SetExpr::body(1)).or(SetExpr::body(2)),
+            "common" => SetExpr::body(0).and(SetExpr::body(1)).and(SetExpr::body(2)),
+            _ => SetExpr::body(0)
+                .or(SetExpr::body(1))
+                .minus(SetExpr::body(2)),
+        };
+        let again = super::cost::step("boolean nary again", || {
+            nary_boolean(&[a, b, c], &again_expr, &opts)
+        });
         let sig = |r: &Result<BRep, BoolError>| match r {
             Ok(b) => format!(
                 "V{} E{} F{} {:?}",

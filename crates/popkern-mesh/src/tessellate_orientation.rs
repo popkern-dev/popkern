@@ -5,6 +5,8 @@ use super::{PairWindingVotes, PositionBitKey};
 use popkern_core::geometry::{Point3, SurfaceGeometry};
 use popkern_core::topology::BRep;
 
+use super::tessellate_orientation_side::{component_is_closed, flag_agreement, is_cavity_skin};
+
 /// How far past an edge's polyline length a face's advance along it may
 /// read (its segments' arc-length steps rounding against the polyline)
 /// before the face abstains from that edge's vote.
@@ -300,12 +302,10 @@ pub(super) fn orient_face_meshes_coherently(
     let (mut flip, components) = super::tessellate_orientation_parity::resolve_parity(n, &votes);
     for component in components {
         // Component-global side: an OUTER boundary component encloses
-        // positive volume (outward facing); a VOID boundary — a
-        // component enclosed inside another component of the same body
-        // (ray-crossing parity, position-only, so it needs no facing
-        // decisions) — encloses negative volume, facing into the void.
+        // positive volume (outward facing); a cavity's skin encloses
+        // negative volume, facing into the void (`is_cavity_skin`).
         // The former unconditional-positive rule meshed every hollow
-        // body's inner skin inside-out (see winding_side).
+        // body's inner skin inside-out.
         let mut vol6 = 0.0;
         for &f in &component {
             let s = if flip[f] == Some(true) { -1.0 } else { 1.0 };
@@ -321,7 +321,7 @@ pub(super) fn orient_face_meshes_coherently(
                         + a.z * (b.x * c.y - b.y * c.x));
             }
         }
-        let enclosed = crate::winding_side::component_is_enclosed(&component, face_meshes);
+        let enclosed = is_cavity_skin(brep, &component, face_meshes);
         // Only a CLOSED component's signed volume says which side it
         // faces. An open one — faces cut off from the rest of the
         // body by missing votes — takes the side its faces' flags say
@@ -356,35 +356,6 @@ pub(super) fn orient_face_meshes_coherently(
             }
         }
     }
-}
-
-/// The area of a component's facets facing out by their faces' flags less
-/// that facing in, as `flip` turns them. A mesher winds a face by its ring,
-/// and a cone's face cut off from its neighbours kept a winding its flag
-/// denied: the body's volume read 1.277 for 1.134 (generated corpus CQ-X
-/// 8041, PK-1397).
-fn flag_agreement(
-    brep: &BRep,
-    component: &[usize],
-    flip: &[Option<bool>],
-    face_meshes: &[crate::mesh::FaceMesh],
-) -> f64 {
-    let mut agreement = 0.0;
-    for &f in component {
-        let fm = &face_meshes[f];
-        let Some(sof) = brep.faces.get(fm.face).and_then(|x| x.surface.as_ref()) else {
-            continue;
-        };
-        let turned = if flip[f] == Some(true) { -1.0 } else { 1.0 };
-        for t in &fm.triangles {
-            let [a, b, c] = t.map(|i| &fm.vertices[i]);
-            let twice = (b.position - a.position).cross(&(c.position - a.position));
-            if let Some(out) = sof.folded_normal(a.uv.0, a.uv.1) {
-                agreement += turned * twice.length() * out.dot(&twice).signum();
-            }
-        }
-    }
-    agreement
 }
 
 /// The face mesh's boundary as directed segments: triangle edges used
@@ -430,52 +401,6 @@ fn boundary_segments(fm: &crate::mesh::FaceMesh) -> Vec<(Point3, Point3)> {
         .collect();
     segments.sort_unstable_by_key(|(p, q)| (key(p), key(q)));
     segments
-}
-
-/// Whether a component is topologically closed: every edge of every
-/// member face has its other face in the component too. (Balancing
-/// the meshes' boundary segments read closed bodies as open — face
-/// meshes still carry T-junctions here, before the crack zipper — and
-/// left them inside-out: jack_in_the_box's 3-face bodies and io1-tc
-/// meshed at negative volume, caught by the corpus OCC volume gate.)
-fn component_is_closed(
-    brep: &BRep,
-    component: &[usize],
-    face_meshes: &[crate::mesh::FaceMesh],
-) -> bool {
-    let faces: popkern_math::hash::FastHashSet<_> =
-        component.iter().map(|&f| face_meshes[f].face).collect();
-    faces.iter().all(|&face| {
-        let Some(data) = brep.faces.get(face) else {
-            return false;
-        };
-        std::iter::once(data.outer_loop)
-            .chain(data.inner_loops.iter().copied())
-            .all(|lh| {
-                let Some(start) = brep.loops.get(lh).map(|l| l.half_edge) else {
-                    return false;
-                };
-                let mut he = start;
-                for _ in 0..=brep.half_edges.len() {
-                    let Some(h) = brep.half_edges.get(he) else {
-                        return false;
-                    };
-                    let other = h
-                        .mate()
-                        .and_then(|m| brep.half_edges.get(m))
-                        .and_then(|t| brep.loops.get(t.loop_))
-                        .map(|l| l.face);
-                    if !other.is_some_and(|o| faces.contains(&o)) {
-                        return false;
-                    }
-                    he = h.next;
-                    if he == start {
-                        break;
-                    }
-                }
-                true
-            })
-    })
 }
 
 #[cfg(test)]

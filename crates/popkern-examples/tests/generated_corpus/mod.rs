@@ -7,6 +7,7 @@
 pub mod cells;
 pub mod census;
 pub mod checks;
+pub mod cost;
 pub mod distance;
 pub mod exact_depth;
 pub mod feasible;

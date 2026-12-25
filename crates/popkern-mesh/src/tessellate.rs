@@ -12,6 +12,8 @@ mod tessellate_diagnostics;
 mod tessellate_orientation;
 #[path = "tessellate_orientation_parity.rs"]
 mod tessellate_orientation_parity;
+#[path = "tessellate_orientation_side.rs"]
+mod tessellate_orientation_side;
 #[path = "tessellate_pcurve_range.rs"]
 mod tessellate_pcurve_range;
 use crate::mesh::{FaceMesh, TriMesh};

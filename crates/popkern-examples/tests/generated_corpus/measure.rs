@@ -9,7 +9,7 @@ pub(super) fn volume(body: &BRep, _tol: &Tolerance) -> Option<f64> {
     if body.faces.is_empty() {
         return Some(0.0);
     }
-    popkern_measure::body_volume(body).ok()
+    super::cost::step("judge volume", || popkern_measure::body_volume(body).ok())
 }
 
 /// Why a served body's volume could not be measured: the measure's own

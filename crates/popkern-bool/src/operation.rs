@@ -12,6 +12,8 @@ pub(crate) mod helpers;
 mod helpers_pcurve_coherence;
 #[path = "operation_no_intersection.rs"]
 pub(crate) mod no_intersection;
+#[path = "operation_relation_faces.rs"]
+mod relation_faces;
 #[path = "operation_relation_probes.rs"]
 pub(crate) mod relation_probes;
 
@@ -352,15 +354,8 @@ pub(super) fn execute_boolean_pipeline(
             contacts: Vec::new(),
             pinches,
         };
-        let result = handle_no_intersection(
-            op,
-            a.clone(),
-            b.clone(),
-            &intersection_result.aabbs_a,
-            &intersection_result.aabbs_b,
-            &intersection_result.contacts,
-            tolerance,
-        );
+        let result =
+            handle_no_intersection(op, a.clone(), b.clone(), &intersection_result, tolerance);
         return result.map(|body| (body, touches));
     }
 
