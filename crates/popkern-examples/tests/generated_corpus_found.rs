@@ -21,6 +21,8 @@ mod ball_poles;
 mod boundary_junctions;
 #[path = "generated_corpus_found/cone_apex_sweep.rs"]
 mod cone_apex_sweep;
+#[path = "generated_corpus_found/curve_ends.rs"]
+mod curve_ends;
 #[path = "generated_corpus_found/edge_face_witnesses.rs"]
 mod edge_face_witnesses;
 #[path = "generated_corpus_found/glue_declines.rs"]
