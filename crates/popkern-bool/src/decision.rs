@@ -118,6 +118,33 @@ pub enum BoolDecision {
         /// Where it stopped.
         at: popkern_core::geometry::Point3,
     },
+    /// Two faces are one place over part of the area both cover and apart
+    /// over the rest: they are solved as any other pair.
+    SamePlaceInPart {
+        /// The faces of the two bodies.
+        faces: (
+            popkern_core::topology::FaceHandle,
+            popkern_core::topology::FaceHandle,
+        ),
+        /// Where they are one.
+        within: popkern_core::geometry::Point3,
+        /// Where they are not.
+        beyond: popkern_core::geometry::Point3,
+    },
+    /// Two faces near enough to be one place were held apart: they stood in
+    /// a row of faces that are not all one place.
+    SamePlaceCut {
+        /// The faces of the two bodies.
+        faces: (
+            popkern_core::topology::FaceHandle,
+            popkern_core::topology::FaceHandle,
+        ),
+        /// The gap between them.
+        gap: f64,
+    },
+    /// A looser fit ([`crate::Fit::Within`]) joined two faces that stood
+    /// apart.
+    GapClosed(crate::coincidence::Fitted),
     /// A post-construction search found a touch construction missed.
     MissedContact {
         /// Which search found it.

@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use crate::geometry::Point3;
 use crate::geometry::curve::CurveEval;
 use crate::geometry::surface::SurfaceGeometry;
+use crate::topology::same_place::FaceArea;
 use crate::topology::{BRep, FaceHandle, TopologyRole, VertexHandle};
 
 #[path = "diagnostics_helpers.rs"]
@@ -19,7 +20,6 @@ mod pcurve_escapes;
 use helpers::{
     aabb_overlap, check_nurbs_curve, check_nurbs_surface, edge_length, edge_midpoint, face_area,
     face_bbox, face_centroid, face_edge_aspect_ratio, min_median_max, surface_kind_label,
-    surfaces_match,
 };
 use pcurve_escapes::detect_pcurve_escapes;
 
@@ -410,7 +410,13 @@ fn detect_face_overlaps(brep: &BRep) -> Vec<FaceOverlap> {
             let (Some(sa), Some(sb)) = (surf_a, surf_b) else {
                 continue;
             };
-            if !surfaces_match(&sa.geometry, &sb.geometry, tol * 100.0) {
+            if std::mem::discriminant(&sa.geometry) != std::mem::discriminant(&sb.geometry) {
+                continue;
+            }
+            let (Some(x), Some(y)) = (FaceArea::of(brep, fa), FaceArea::of(brep, fb)) else {
+                continue;
+            };
+            if x.lies_with(&y, tol).same().is_none() {
                 continue;
             }
             let cdist = bboxes[i].1.distance_to(&bboxes[j].1);

@@ -43,7 +43,7 @@ pub struct SliverReport {
     pub aspect_ratio: f64,
 }
 
-/// Thresholds for sliver detection, derived from [`BoolTolerance`].
+/// Thresholds for sliver detection, derived from the linear tolerance.
 #[derive(Debug, Clone)]
 pub struct SliverThresholds {
     /// Minimum face area below which a face is a sliver.

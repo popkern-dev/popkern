@@ -50,6 +50,7 @@ fn two_circles_of_different_pairs_touching_on_a_face_serve() {
                 &SetExpr::Any,
                 &BoolOptions {
                     non_manifold: policy,
+                    ..BoolOptions::default()
                 },
             )
             .expect("serves");

@@ -116,17 +116,13 @@ impl<'a> Arrangement<'a> {
         let rotated = crate::intersect_band_lattice::split_records_at_band_lattice(
             rotated, original_a, original_b,
         );
-        let partial_overlaps = intersection_result
-            .coincidence
-            .face_overlaps
-            .iter()
-            .any(|o| !o.full_overlap);
+        let shared_areas = !intersection_result.coincidence.is_empty();
         let (rotated, identity) = super::vertex_identity::decide(
             (original_a, original_b),
             intersection_result,
             rotated,
             tolerance,
-            partial_overlaps,
+            shared_areas,
         );
         let graph_splits_junctions = identity.graph_identity();
 
@@ -207,7 +203,7 @@ impl<'a> Arrangement<'a> {
         // intersection curve passing THROUGH such a node (e.g. a seam
         // edge crossing a boss/plate intersection circle) must get a
         // node there or the loop walk cannot route through it.
-        if !intersection_result.edge_face_hits.is_empty() || partial_overlaps {
+        if !intersection_result.edge_face_hits.is_empty() || shared_areas {
             // With the table deciding, the records' ends split the operand
             // edges it put them on; the dead-end completion (march slop
             // beyond the table's reach) still runs.
@@ -237,7 +233,7 @@ impl<'a> Arrangement<'a> {
             // the table keeps apart (beyond its vertices' tolerances) that
             // the walk's own uv dedup still merges on one face, within
             // 100 × linear (measured: a near-tangent cap's 1e-5 lens).
-            if partial_overlaps && !graph_splits_junctions {
+            if shared_areas && !graph_splits_junctions {
                 crate::merge::graph_duplicates::remove_common_block_duplicates(
                     &mut graph,
                     &identity.common_blocks,
@@ -245,7 +241,7 @@ impl<'a> Arrangement<'a> {
                     snap_tol,
                 );
             }
-            if partial_overlaps && graph_splits_junctions {
+            if shared_areas && graph_splits_junctions {
                 let before = graph.duplicate_of.len();
                 remove_collinear_duplicates(&mut graph, tolerance.linear());
                 crate::complex_shadow::subsumed_pass_fired(

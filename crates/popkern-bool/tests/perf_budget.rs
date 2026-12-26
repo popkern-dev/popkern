@@ -480,7 +480,7 @@ fn four_rod_partition_within_budget() {
         let p = popkern_bool::partition(&refs).expect("partition");
         p.select(
             &popkern_bool::SetExpr::Any,
-            &popkern_bool::BoolOptions::default(),
+            popkern_bool::NonManifoldPolicy::default(),
         )
         .expect("union");
     });

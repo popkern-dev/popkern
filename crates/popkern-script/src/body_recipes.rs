@@ -385,8 +385,8 @@ impl Body {
         tool: Body,
         label: &str,
     ) -> Result<Body, ScriptError> {
-        let decline = popkern_history::feature::NonManifoldPolicy::Decline;
-        self.boolean_labeled(model, operation, tool, decline, label)
+        let options = popkern_history::feature::BoolOptions::default();
+        self.boolean_labeled(model, operation, tool, options, label)
     }
 
     /// Rigid translation with a label.

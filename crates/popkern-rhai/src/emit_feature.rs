@@ -444,6 +444,7 @@ pub fn statement(
             operation,
             tool_body,
             non_manifold,
+            fit,
         } => {
             let verb = match operation {
                 BoolOpKind::Union => "union",
@@ -451,9 +452,12 @@ pub fn statement(
                 BoolOpKind::Intersection => "intersect",
             };
             let mut pairs = vec![label_option(label)];
-            if let Some(spelling) = crate::partition_api::non_manifold_spelling(*non_manifold) {
-                pairs.push(("non_manifold", quoted(spelling)));
-            }
+            let unit = model.length_unit();
+            pairs.extend(crate::partition_api::boolean_spelling(
+                *non_manifold,
+                *fit,
+                unit,
+            ));
             format!(".{verb}({}{})", tool_var(*tool_body), options(pairs))
         }
         Feature::Transform { motion } => match motion {
@@ -473,7 +477,9 @@ pub fn statement(
             _ => return Err(decline("general transforms have no spelling in the skin")),
         },
         other => emit_feature_shaping::call(model, other, label, spell)
-            .or_else(|| emit_feature_partition::call(other, label, tool_var).map(Ok))
+            .or_else(|| {
+                emit_feature_partition::call(other, label, model.length_unit(), tool_var).map(Ok)
+            })
             .ok_or_else(|| decline("this operation has no spelling in the Rhai skin"))??,
     };
     let starts_body = matches!(node.feature, Feature::SeparatePieces { .. });

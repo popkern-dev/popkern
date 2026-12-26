@@ -9,7 +9,7 @@
 //! piece rules by `all_pieces()`, `inside_tools(expr)`,
 //! `containing([x, y, z])`, `largest(n)`.
 
-use popkern_history::feature::{NonManifoldPolicy, PieceRule, SetExpr};
+use popkern_history::feature::{BoolOptions, Fit, NonManifoldPolicy, PieceRule, SetExpr};
 use popkern_script::Body;
 use popkern_script::prelude::PartitionOp;
 use rhai::{Dynamic, Engine, EvalAltResult};
@@ -18,7 +18,8 @@ use crate::args::{self, Options};
 use crate::body_api::ScriptBody;
 use crate::error::{IntoScriptResult, argument_error};
 
-const NARY_OPTIONS: &[&str] = &["non_manifold", "label"];
+/// The options every boolean takes.
+pub(crate) const BOOLEAN_OPTIONS: &[&str] = &["non_manifold", "fit", "label"];
 const LABEL_ONLY: &[&str] = &["label"];
 
 /// The tool bodies of a `[t1, t2, ..]` array.
@@ -41,10 +42,7 @@ fn index(argument: &str, value: rhai::INT) -> Result<usize, Box<EvalAltResult>> 
 }
 
 /// A non-manifold policy spelled `decline` or `split_to_manifold`.
-pub(crate) fn non_manifold(
-    argument: &str,
-    value: &Dynamic,
-) -> Result<NonManifoldPolicy, Box<EvalAltResult>> {
+fn non_manifold(argument: &str, value: &Dynamic) -> Result<NonManifoldPolicy, Box<EvalAltResult>> {
     args::spelling(
         argument,
         value,
@@ -56,9 +54,41 @@ pub(crate) fn non_manifold(
     )
 }
 
+/// How a boolean is asked for: the non-manifold policy, and a looser `fit`
+/// as a distance in the document's unit.
+pub(crate) fn boolean_options(options: &Options) -> Result<BoolOptions, Box<EvalAltResult>> {
+    Ok(BoolOptions {
+        non_manifold: options
+            .with("non_manifold", non_manifold)?
+            .unwrap_or_default(),
+        fit: options
+            .with("fit", args::float)?
+            .map_or(Fit::Resolution, Fit::Within),
+    })
+}
+
+/// The options a boolean was asked for with, spelled for its call: those
+/// that are not the default.
+pub(crate) fn boolean_spelling(
+    non_manifold: NonManifoldPolicy,
+    fit: Fit,
+    unit: popkern_history::unit::Unit,
+) -> Vec<(&'static str, String)> {
+    let policy = non_manifold_spelling(non_manifold)
+        .map(|s| ("non_manifold", crate::emit_spelling::quoted(s)));
+    let fit = match fit {
+        Fit::Resolution => None,
+        Fit::Within(d) => {
+            let d = crate::emit_spelling::display_value(unit, d);
+            Some(("fit", crate::emit_spelling::float(d)))
+        }
+    };
+    policy.into_iter().chain(fit).collect()
+}
+
 /// The script spelling of a non-default policy (`None` for the
 /// default, which the emitted call leaves out).
-pub(crate) fn non_manifold_spelling(policy: NonManifoldPolicy) -> Option<&'static str> {
+fn non_manifold_spelling(policy: NonManifoldPolicy) -> Option<&'static str> {
     match policy {
         NonManifoldPolicy::Decline => None,
         NonManifoldPolicy::SplitToManifold => Some("split_to_manifold"),
@@ -109,14 +139,11 @@ impl ScriptBody {
         expr: SetExpr,
         options: &Dynamic,
     ) -> Result<ScriptBody, Box<EvalAltResult>> {
-        let options = Options::parse("nary_boolean", options, NARY_OPTIONS)?;
-        let non_manifold = options
-            .with("non_manifold", non_manifold)?
-            .unwrap_or_default();
+        let options = Options::parse("nary_boolean", options, BOOLEAN_OPTIONS)?;
         let op = PartitionOp::Nary {
             tools,
             expr,
-            non_manifold,
+            options: boolean_options(&options)?,
         };
         self.partition(op, &options)
     }
@@ -130,7 +157,10 @@ impl ScriptBody {
         let op = PartitionOp::Nary {
             tools: vec![tool.body],
             expr: SetExpr::ExactlyOne,
-            non_manifold: NonManifoldPolicy::SplitToManifold,
+            options: BoolOptions {
+                non_manifold: NonManifoldPolicy::SplitToManifold,
+                ..BoolOptions::default()
+            },
         };
         self.partition(op, &options)
     }

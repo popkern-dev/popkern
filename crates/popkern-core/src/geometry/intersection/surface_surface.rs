@@ -24,7 +24,6 @@ use surface_surface_marched::march_seeds;
 use super::surface_surface_typed::SurfaceWindow;
 use crate::error::CoreError;
 use crate::geometry::Point3;
-use crate::geometry::intersection::coincident::detect_coincident_regions;
 use crate::geometry::intersection::degeneracy::{DegeneracyHandler, RobustDegeneracyHandler};
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::starting_points::find_starting_points;
@@ -220,19 +219,9 @@ fn intersect_surfaces_inner(
         &mut seed_phantom_cache,
     );
 
-    // 2. Handle tangent starting points -> coincident region detection
-    let has_tangent = starting_points.iter().any(|sp| sp.is_tangent);
-    let coincident_regions: Vec<SurfaceSurfaceIntersection> = if has_tangent {
-        detect_coincident_regions(
-            surface1, u1_range, v1_range, surface2, u2_range, v2_range, tolerance,
-        )
-    } else {
-        Vec::new()
-    };
-    results.extend(coincident_regions.iter().cloned());
-
-    // A tangent-classified seed is only accounted for when a detected
-    // coincident region covers it. The tangent gate (|cos| within the
+    // 2. Two windows that are one place were answered before any seed
+    // (`try_analytic_pair`), so a tangent-classified seed is accounted for
+    // by nothing. The tangent gate (|cos| within the
     // angular tolerance of 1) sits far above the march's own tangency
     // epsilon, so grazing CROSSINGS — fillet strip×cap contact — land
     // in this band; dropping them emitted nothing for a pair with a
@@ -250,23 +239,6 @@ fn intersect_surfaces_inner(
     // falsified as this discriminator: at two approximately-matched
     // contact points the second-derivative readings differ above any
     // fixed gate even for genuine touches.
-    let region_covers = |sample: &MarchSample| {
-        coincident_regions.iter().any(|region| match region {
-            SurfaceSurfaceIntersection::CoincidentRegion {
-                u1_range: ur1,
-                v1_range: vr1,
-                u2_range: ur2,
-                v2_range: vr2,
-            } => {
-                let within = |x: f64, r: &(f64, f64)| x >= r.0.min(r.1) && x <= r.0.max(r.1);
-                within(sample.u1, ur1)
-                    && within(sample.v1, vr1)
-                    && within(sample.u2, ur2)
-                    && within(sample.v2, vr2)
-            }
-            SurfaceSurfaceIntersection::Curve(_) => false,
-        })
-    };
     let tangent_seed_marchable = |sample: &MarchSample| {
         let n1 = surface1.normal_at(sample.u1, sample.v1);
         let n2 = surface2.normal_at(sample.u2, sample.v2);
@@ -300,10 +272,7 @@ fn intersect_surfaces_inner(
         .filter_map(|sp| {
             if !sp.is_tangent {
                 Some((sp.sample.clone(), false))
-            } else if no_transversal_seeds
-                && !region_covers(&sp.sample)
-                && tangent_seed_marchable(&sp.sample)
-            {
+            } else if no_transversal_seeds && tangent_seed_marchable(&sp.sample) {
                 Some((sp.sample.clone(), true))
             } else {
                 None

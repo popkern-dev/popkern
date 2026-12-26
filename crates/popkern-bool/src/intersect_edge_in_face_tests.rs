@@ -49,7 +49,8 @@ fn runs_between(r: &IntersectionRecord, p: Point3, q: Point3) -> bool {
 
 fn recover(a: &BRep, b: &BRep, records: &mut Vec<IntersectionRecord>, tol: &Tolerance) {
     let (ba, bb) = (compute_face_aabbs(a), compute_face_aabbs(b));
-    recover_edge_in_face_records(a, b, &ba, &bb, records, tol);
+    let map = crate::coincidence::detect::detect_coincidences(a, b, &ba, &bb, tol);
+    recover_edge_in_face_records(a, b, &ba, &bb, &map, records, tol);
 }
 
 /// A rests on B, its bottom on B's top, the two overlapping in part:

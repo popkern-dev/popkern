@@ -73,24 +73,37 @@ pub(super) fn build(
         .collect();
     let mut graph = IntersectionGraph::new();
     graph.linear = tolerance.linear();
-    // Coincident faces of every pair, and whether any only partly
-    // overlap (their records then run along the faces' own edges).
+    // Coincident faces of every pair.
     let mut overlaps: Vec<FacePair> = Vec::new();
-    let mut partial = false;
     let mut touches = crate::contact_curves::Touches::default();
     let mut pairs: Vec<super::identity::PairRecords> = Vec::new();
+    // Which faces are one place is decided over all the bodies at once: a
+    // face of a third body can part two that are only nearly one.
+    let boxed: Vec<_> = bodies
+        .iter()
+        .zip(&boxes)
+        .map(|(b, x)| (*b, x.as_slice()))
+        .collect();
+    let mut one_place = crate::coincidence::detect::among(&boxed, tolerance).into_iter();
     for i in 0..bodies.len() {
         for j in i + 1..bodies.len() {
+            let map = one_place.next();
             if !boxes_overlap(&boxes[i], &boxes[j], linear) {
                 continue;
             }
-            let ix = crate::intersect::find_intersections(bodies[i], bodies[j], tolerance)
-                .map_err(|d| d.into_error())?;
+            let ix = crate::intersect::find_intersections_with_aabbs(
+                bodies[i],
+                bodies[j],
+                Some(&boxes[i]),
+                Some(&boxes[j]),
+                map,
+                tolerance,
+            )
+            .map_err(|d| d.into_error())?;
             let (oi, oj) = (Operand::from_index(i), Operand::from_index(j));
             let face = |operand, face| FaceRef { operand, face };
             for o in &ix.coincidence.face_overlaps {
                 overlaps.push((face(oi, o.face_a), face(oj, o.face_b)));
-                partial |= !o.full_overlap;
             }
             let mut records = ix.records.clone();
             // A pair with coincident faces drops its trim residues, as
@@ -104,6 +117,12 @@ pub(super) fn build(
             // two-operand boolean (W3c).
             let (tangent, crossing): (Vec<_>, Vec<_>) = records.into_iter().partition(|r| {
                 crate::contact_curves::is_contact_curve(r, (bodies[i], bodies[j]), tolerance)
+                    && !crate::coincidence::shared_area::ends_shared_area(
+                        r,
+                        (bodies[i], bodies[j]),
+                        &ix.coincidence,
+                        tolerance,
+                    )
             });
             let (tangent, crossing) = crate::contact_curves::beside_crossings(
                 tangent,
@@ -138,7 +157,7 @@ pub(super) fn build(
     // boundary lies on another body's face (a B-spline dome sheet
     // standing flush on a block's sides, PK-1200): the free edge and
     // the record are one edge.
-    if partial || lamina_edges.iter().any(|e| !e.is_empty()) {
+    if !overlaps.is_empty() || lamina_edges.iter().any(|e| !e.is_empty()) {
         crate::merge::graph_duplicates::remove_collinear_duplicates(&mut graph, linear);
     }
     crate::merge::radial::sort_all_radial(&mut graph);

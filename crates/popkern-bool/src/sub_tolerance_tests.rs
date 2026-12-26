@@ -100,6 +100,7 @@ fn a_cube_less_its_inscribed_ball_has_an_inside() {
         .expect("ball");
     let general = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::General,
+        ..crate::BoolOptions::default()
     };
     let cut = crate::boolean_with_options(BoolOperation::Subtraction, cube, ball, &general)
         .expect("serves the general body");

@@ -1,13 +1,14 @@
 //! Spellings of the partition's features (split from `emit_feature`
 //! under the file budget): `.split([t..], keep)`,
-//! `.nary_boolean([t..], expr, #{ non_manifold })`,
+//! `.nary_boolean([t..], expr, #{ non_manifold, fit })`,
 //! `.symmetric_difference(t)` and `.imprint(t)`, with set expressions
 //! and piece rules spelled by their builders.
 
-use popkern_history::feature::{Feature, NonManifoldPolicy, PieceRule, SetExpr};
+use popkern_history::feature::{Feature, Fit, NonManifoldPolicy, PieceRule, SetExpr};
 use popkern_history::node::{BodyId, FeatureNode};
+use popkern_history::unit::Unit;
 
-use crate::emit_spelling::{float, label_option, options, quoted};
+use crate::emit_spelling::{display_value, float, label_option, options};
 
 /// A set expression as its builder calls.
 fn set_expr(expr: &SetExpr) -> String {
@@ -24,13 +25,14 @@ fn set_expr(expr: &SetExpr) -> String {
     }
 }
 
-/// A piece rule as its builder call.
-fn piece_rule(rule: &PieceRule) -> String {
+/// A piece rule as its builder call, its point spelled in `unit`.
+fn piece_rule(rule: &PieceRule, unit: Unit) -> String {
     match rule {
         PieceRule::All => "all_pieces()".into(),
         PieceRule::InsideTools(expr) => format!("inside_tools({})", set_expr(expr)),
-        PieceRule::Containing([x, y, z]) => {
-            format!("containing([{}, {}, {}])", float(*x), float(*y), float(*z))
+        PieceRule::Containing(p) => {
+            let [x, y, z] = p.map(|c| display_value(unit, c));
+            format!("containing([{}, {}, {}])", float(x), float(y), float(z))
         }
         PieceRule::Largest(n) => format!("largest({n})"),
     }
@@ -41,6 +43,7 @@ fn piece_rule(rule: &PieceRule) -> String {
 pub(super) fn call(
     feature: &Feature,
     label: &str,
+    unit: Unit,
     tool_var: &dyn Fn(BodyId) -> String,
 ) -> Option<String> {
     let list = |tools: &[BodyId]| {
@@ -51,13 +54,14 @@ pub(super) fn call(
         Feature::Split { tools, keep } => format!(
             ".split({}, {}{})",
             list(tools),
-            piece_rule(keep),
+            piece_rule(keep, unit),
             options(vec![label_option(label)])
         ),
         Feature::NaryBoolean {
             tools,
             expr: SetExpr::ExactlyOne,
             non_manifold: NonManifoldPolicy::SplitToManifold,
+            fit: Fit::Resolution,
         } if tools.len() == 1 => format!(
             ".symmetric_difference({}{})",
             tool_var(tools[0]),
@@ -67,11 +71,14 @@ pub(super) fn call(
             tools,
             expr,
             non_manifold,
+            fit,
         } => {
             let mut pairs = Vec::new();
-            if let Some(spelling) = crate::partition_api::non_manifold_spelling(*non_manifold) {
-                pairs.push(("non_manifold", quoted(spelling)));
-            }
+            pairs.extend(crate::partition_api::boolean_spelling(
+                *non_manifold,
+                *fit,
+                unit,
+            ));
             pairs.push(label_option(label));
             format!(
                 ".nary_boolean({}, {}{})",
@@ -87,14 +94,14 @@ pub(super) fn call(
         ),
         Feature::KeepPieces { rule } => format!(
             ".keep_pieces({}{})",
-            piece_rule(rule),
+            piece_rule(rule, unit),
             options(vec![label_option(label)])
         ),
         // A new body, spelled with its receiver: `let b2 = b0.separate_pieces(..)`.
         Feature::SeparatePieces { source, rule } => format!(
             "{}.separate_pieces({}{})",
             tool_var(*source),
-            piece_rule(rule),
+            piece_rule(rule, unit),
             options(vec![label_option(label)])
         ),
         _ => return None,

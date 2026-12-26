@@ -40,6 +40,7 @@ pub mod polyhedral_spline;
 pub mod polyhedral_spline_patch;
 pub mod revolution;
 pub mod revolution_iso_pcurve;
+pub mod same_place;
 mod sphere_eval;
 pub mod surface;
 pub mod surface_helpers;

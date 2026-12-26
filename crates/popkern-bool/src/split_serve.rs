@@ -29,6 +29,12 @@ pub(crate) struct Pieces {
 }
 
 impl Pieces {
+    /// With the edges a looser fit joined carrying the gap closed there.
+    pub(crate) fn stamped(mut self, joined: &crate::coincidence::fit::Joined) -> Self {
+        joined.stamp(&mut self.body);
+        self
+    }
+
     /// A body that touches itself nowhere.
     pub(crate) fn whole(body: BRep) -> Self {
         Self {

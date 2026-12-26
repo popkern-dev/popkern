@@ -1,22 +1,21 @@
-//! Coincidence engine for boolean operations.
+//! Which faces of two bodies are one place.
 //!
-//! Detects and classifies coincident geometry between two BRep bodies.
-//! Coincident faces (faces whose underlying surfaces are identical or
-//! near-identical) require special handling during boolean operations —
-//! the standard intersection algorithm produces garbage for these cases.
-//!
-//! The engine produces a [`CoincidenceMap`] that is consumed by the
-//! classification and assembly phases to apply the correct ON-face rules
-//! from the boolean spec (SS3.3).
+//! Faces that are one place meet in an area, not a curve, so no solver has an
+//! answer for them. They are found first ([`detect`]), once for a whole
+//! operation, and held in a [`CoincidenceMap`] that the solve, the
+//! arrangement and the classification all read: a pair in it is not solved,
+//! and a pair outside it is.
 
 pub mod types;
 
 pub(crate) mod classify;
 pub(crate) mod detect;
 pub(crate) mod edge_box;
-#[allow(dead_code)]
-pub(crate) mod overlap_boundary;
+pub(crate) mod fit;
+pub(crate) mod groups;
+pub(crate) mod shared_area;
 
+pub use fit::{Fitted, gap_to_close};
 pub use types::CoincidenceMap;
 
 #[cfg(test)]

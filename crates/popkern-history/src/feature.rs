@@ -25,11 +25,9 @@ pub enum Feature {
         /// The sketch itself, in either dialect.
         sketch_data: SketchPayload,
     },
-    /// A body recorded as a geometry snapshot rather than a recipe
-    /// (PK-367): an import, a polyhedron, a smooth-mesh solid, an
-    /// engraved result. Replay materialises the snapshot as a new body
-    /// and mints every entity a stable name under this feature's
-    /// operation — see [`crate::feature_snapshot`].
+    /// A body recorded as a geometry snapshot (PK-367): an import, a
+    /// polyhedron, a smooth-mesh solid, an engraved result. Replay makes a
+    /// new body of it, its entities named: [`crate::feature_snapshot`].
     RawBody {
         /// The body itself.
         snapshot: Box<popkern_core::topology::BRep>,
@@ -37,9 +35,8 @@ pub enum Feature {
         origin: SnapshotOrigin,
     },
     /// Replace the body (the design space) with the stiffest design at
-    /// a volume fraction under the recipe's supports and loads (PK-956):
-    /// a planar-faced body, its kept faces modified from the design
-    /// space's.
+    /// a volume fraction under the recipe's supports and loads (PK-956), a
+    /// planar-faced body; its kept faces are modified from the space's.
     Generative {
         /// The recipe.
         spec: Box<crate::feature_generative::GenerativeDesc>,
@@ -104,11 +101,13 @@ pub enum Feature {
         operation: BoolOpKind,
         /// The tool body to operate with.
         tool_body: BodyId,
-        /// A result touching only along edges or at points: decline,
-        /// serve one general body, or (split) the manifold pieces, each
-        /// its own body (`FeatureNode::output_bodies`, PK-1120).
+        /// A result touching only along edges or at points: declined, one
+        /// general body, or (split) each piece its own body (PK-1120).
         #[serde(default, skip_serializing_if = "NonManifoldPolicy::is_decline")]
         non_manifold: popkern_bool::NonManifoldPolicy,
+        /// How near two faces must be to be one, a distance in metres.
+        #[serde(default, skip_serializing_if = "Fit::is_resolution")]
+        fit: Fit,
     },
     /// The current body cut by tool bodies (consumed): the pieces `keep`
     /// selects, each its own body (`FeatureNode::output_bodies`).
@@ -126,11 +125,12 @@ pub enum Feature {
         tools: Vec<BodyId>,
         /// The regions kept, by membership.
         expr: popkern_bool::SetExpr,
-        /// Kept regions that touch only along edges or at points:
-        /// decline, serve one general body, or (split) the manifold
-        /// pieces, each its own body (`FeatureNode::output_bodies`).
+        /// Kept regions touching only along edges or at points: as above.
         #[serde(default, skip_serializing_if = "NonManifoldPolicy::is_decline")]
         non_manifold: popkern_bool::NonManifoldPolicy,
+        /// How near two faces must be to be one, a distance in metres.
+        #[serde(default, skip_serializing_if = "Fit::is_resolution")]
+        fit: Fit,
     },
     /// The current body with its faces split where a tool body
     /// (consumed) crosses them.
@@ -492,7 +492,7 @@ pub use crate::feature_plane::{BasePlane, SketchPlaneDesc, Vec3Desc};
 pub use crate::feature_shell_kinds::{
     JoinStyleKind, ShellDirectionKind, ThickenSideKind, TrimPolicyKind,
 };
-pub use popkern_bool::{FaceClass, NonManifoldPolicy, SetExpr};
+pub use popkern_bool::{BoolOptions, FaceClass, Fit, NonManifoldPolicy, SetExpr};
 
 /// `true`: the `#[serde(default = "default_true")]` of fields defaulting on.
 fn default_true() -> bool {

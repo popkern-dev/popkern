@@ -129,6 +129,31 @@ pub(crate) struct ResolutionOptions {
     pub search_budget: usize,
 }
 
+impl ResolutionOptions {
+    /// How large the vertex `members` have made about `anchor` may become
+    /// by `joining` it: the cap, or the zones' overlap where the crossing
+    /// angles explain more. A ball that was already larger than the cap (a
+    /// vertex stamped so by its body) is no growth, and the cap bounds what
+    /// is added to it.
+    pub(crate) fn allowed(
+        &self,
+        cands: &[CandidateVertex],
+        anchor: usize,
+        members: &[usize],
+        joining: usize,
+    ) -> f64 {
+        let carried = members
+            .iter()
+            .fold(cands[joining].radius, |r, &m| r.max(cands[m].radius));
+        let growth = if carried > self.growth_cap {
+            carried + self.growth_cap
+        } else {
+            self.growth_cap
+        };
+        growth.max(cands[anchor].zone + cands[joining].zone)
+    }
+}
+
 /// The committed vertex table.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Resolution {
@@ -383,8 +408,9 @@ pub(crate) fn resolve(
                     .tolerance
                     .max(anchor.position.distance_to(&cand.position) + cand.radius);
                 // Growth the crossing angles explain is allowed past the
-                // cap; the cap bounds what nothing explains.
-                if needed > options.growth_cap.max(anchor.zone + cand.zone) {
+                // cap, and what a member already carries is no growth;
+                // the cap bounds what nothing explains.
+                if needed > options.allowed(cands, group.anchor, &group.members, c) {
                     capped.get_or_insert((g, needed));
                     continue;
                 }

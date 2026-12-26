@@ -138,9 +138,8 @@ pub(crate) fn faces_share_surface(
     same_chart(sa, sb, tolerance) && faces_coincide(brep, (fa, sa), (fb, sb), tolerance)
 }
 
-/// [`faces_share_surface`] without the chart condition: the surfaces
-/// coincide analytically and each face's boundary lies within the
-/// linear tolerance of the other's surface.
+/// [`faces_share_surface`] without the chart condition: two simple surfaces
+/// of one kind that are one place over the whole of both faces.
 pub(crate) fn faces_coincide(
     brep: &BRep,
     (fa, sa): (
@@ -153,23 +152,14 @@ pub(crate) fn faces_coincide(
     ),
     tolerance: &popkern_core::tolerance::Tolerance,
 ) -> bool {
-    use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
-    are_surfaces_coincident_analytic(sa, sb, tolerance)
-        && boundary_on_surface(brep, fa, sb, tolerance)
-        && boundary_on_surface(brep, fb, sa, tolerance)
-}
-
-/// Whether every edge bounding `face` lies within the linear tolerance
-/// of `surface` at [`BOUNDARY_STATIONS`] stations (a vertex where the
-/// edge has no curve), rounding allowed. An edge whose stations project
-/// nowhere fails.
-fn boundary_on_surface(
-    brep: &BRep,
-    face: popkern_core::topology::FaceHandle,
-    surface: &popkern_core::geometry::SurfaceGeometry,
-    tolerance: &popkern_core::tolerance::Tolerance,
-) -> bool {
-    boundary_offset(brep, face, surface).is_some_and(|(d, _)| tolerance.within_linear(d))
+    use popkern_core::topology::same_place::FaceArea;
+    if sa.is_free_form() || std::mem::discriminant(sa) != std::mem::discriminant(sb) {
+        return false;
+    }
+    let (Some(a), Some(b)) = (FaceArea::of(brep, fa), FaceArea::of(brep, fb)) else {
+        return false;
+    };
+    a.continues(&b, tolerance.linear_reach()).same().is_some()
 }
 
 /// The farthest any boundary station of `face` lies from `surface`,

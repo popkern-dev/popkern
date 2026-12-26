@@ -163,10 +163,8 @@ pub fn boolean_with_sheets(
             let section = crate::ops::section::section(a, b)?;
             let aabbs_a = crate::intersect::compute_face_aabbs(a);
             let aabbs_b = crate::intersect::compute_face_aabbs(b);
-            let bool_tol = crate::tolerance::BoolTolerance::from(tol);
-            let coincidence = crate::coincidence::detect::detect_coincidences(
-                a, b, &aabbs_a, &aabbs_b, &bool_tol,
-            );
+            let coincidence =
+                crate::coincidence::detect::detect_coincidences(a, b, &aabbs_a, &aabbs_b, &tol);
 
             // Decide whether imprint is needed. Disjoint inputs skip
             // imprint; any curve or coincident face is a signal to

@@ -35,6 +35,16 @@ impl BoolError {
     /// avoid looping — §13.4 "cross-reference with the existing
     /// perturbation fallback so suggestions don't loop".
     pub fn remediation_hint_with_context(&self, ctx: &RemediationContext) -> Remediation {
+        if let Some(gap) = ctx.gap {
+            return Remediation::adjust_tolerance(
+                RemediationAction::LooserFit,
+                "fit",
+                1.1 * gap,
+                "Faces of the two bodies nearly touch without meeting. Ask for \
+                 a looser fit of at least the distance given to join them, or \
+                 move one body so that they meet or stand clear.",
+            );
+        }
         match self {
             BoolError::NoIntersection => Remediation::new(
                 RemediationAction::NoAction,
@@ -127,30 +137,12 @@ impl BoolError {
                  the healing pipeline on the inputs before retrying the \
                  boolean.",
             ),
-            BoolError::CoincidentFaces { .. } => {
-                if ctx.perturbation_attempted {
-                    // Perturbation already tried; fall back to the
-                    // coincidence-mode suggestion.
-                    Remediation::new(
-                        RemediationAction::UseCoincidenceMode,
-                        "Two faces are coincident and perturbation did \
-                         not break the ambiguity. Set \
-                         `BoolTolerance::mode` to `AssumedFull` or \
-                         `ToleranceEscalation` so the coincidence engine \
-                         handles the overlap explicitly.",
-                    )
-                } else {
-                    Remediation::new(
-                        RemediationAction::UseCoincidenceMode,
-                        "Two faces of the input solids are geometrically \
-                         coincident, creating an ambiguous boundary. Set \
-                         the `BoolTolerance::mode` to `AssumedFull` or \
-                         `ToleranceEscalation` so the coincidence engine \
-                         handles the overlap explicitly instead of the \
-                         transversal solver.",
-                    )
-                }
-            }
+            BoolError::CoincidentFaces { .. } => Remediation::new(
+                RemediationAction::Precheck,
+                "Faces of the two solids are one place, and nothing tells \
+                 how the solids lie there. Move one so that they overlap or \
+                 stand clear.",
+            ),
             BoolError::CoreError(_) => Remediation::new(
                 RemediationAction::HealInput,
                 "A core topology or geometry operation failed. This is \
@@ -264,6 +256,12 @@ impl BoolError {
                 "The curve where the bodies meet could not be followed all \
                  the way, which happens where it passes beside a tip or \
                  where the bodies nearly touch. Move one body slightly.",
+            ),
+            BoolError::FitTooLarge { .. } => Remediation::new(
+                RemediationAction::Precheck,
+                "The looser fit would swallow an edge or a wall. Ask for no \
+                 more than the distance the error names, or move the body so \
+                 the faces meet.",
             ),
             BoolError::VertexIdentityDefect { .. } => Remediation::new(
                 RemediationAction::RetryWithPerturbation,

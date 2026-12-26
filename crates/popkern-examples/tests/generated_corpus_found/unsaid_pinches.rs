@@ -129,6 +129,7 @@ fn a_cutters_rim_resting_on_the_cap_is_said() {
     let rim = Point3::new(0.00042846, 0.00098886, -0.00084268);
     let decline = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
+        ..BoolOptions::default()
     };
     let expr = SetExpr::body(0)
         .or(SetExpr::body(1))

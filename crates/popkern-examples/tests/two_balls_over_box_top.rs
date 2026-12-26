@@ -67,6 +67,7 @@ fn both_paths([cube, a, b]: &[BRep; 3], policy: NonManifoldPolicy) -> [Result<BR
     let _tol = Tolerance::default();
     let options = BoolOptions {
         non_manifold: policy,
+        ..BoolOptions::default()
     };
     let union =
         |x: BRep, y: &BRep| boolean_with_options(BoolOperation::Union, x, y.clone(), &options);

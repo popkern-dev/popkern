@@ -10,9 +10,12 @@
 //! verdict is constant; three interior verdicts decide it.
 
 use popkern_core::geometry::curve::{CurveEval, closest_point_in_window};
+use popkern_core::geometry::intersection::{CurveIntersection, intersect_curves};
+use popkern_core::geometry::surface::SurfaceEval;
 use popkern_core::geometry::{CurveGeometry, Point3, PortableMath, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, FaceHandle};
+use popkern_core::validation::FaceUvContainment;
 
 /// Polyline samples along the edge.
 const EDGE_POLY: usize = 128;
@@ -49,17 +52,7 @@ pub(crate) fn inside_spans(
         crate::classify_uv_loops::point_in_face_region_exact(brep, fh, u, v)
     };
     let boundary = boundary_curves(brep, fh);
-    // On the face's own boundary: such a span runs along a boundary
-    // edge (edge-on-edge coincidence, owned elsewhere) and divides
-    // nothing.
-    let on_boundary = |t: f64| {
-        let p = curve.point_at(t);
-        boundary.iter().any(|(bc, (b0, b1))| {
-            bc.point_at(closest_point_in_window(bc, &p, *b0, *b1))
-                .distance_to(&p)
-                <= lin
-        })
-    };
+    let on_boundary = |t: f64| near_boundary(&boundary, &curve.point_at(t), lin);
     let mut breaks = vec![t0, t1];
     let edge_params: Vec<f64> = (0..=EDGE_POLY)
         .map(|k| t0 + (t1 - t0) * k as f64 / EDGE_POLY as f64)
@@ -98,6 +91,60 @@ pub(crate) fn inside_spans(
             }
         }
     }
+    spans_between(curve, breaks, lin, &inside, &on_boundary)
+}
+
+/// The windows of `curve` over `[t0, t1]` inside the curved face `fh`, on
+/// whose surface it lies. The ends are where it meets the face's boundary
+/// edges, met in space: a curved chart may have a seam or a pole there.
+pub(crate) fn curved_spans(
+    curve: &CurveGeometry,
+    (t0, t1): (f64, f64),
+    brep: &BRep,
+    fh: FaceHandle,
+    tolerance: &Tolerance,
+) -> Vec<(f64, f64)> {
+    let Some(surface) = brep.faces.get(fh).and_then(|f| f.surface.as_ref()) else {
+        return Vec::new();
+    };
+    let surface = &surface.geometry;
+    let lin = tolerance.linear();
+    let boundary = boundary_curves(brep, fh);
+    let inside = |t: f64| {
+        let p = curve.point_at(t);
+        let (u, v) = surface.closest_point(&p)?;
+        if !tolerance.within_linear(surface.point_at(u, v).distance_to(&p)) {
+            return Some(false);
+        }
+        brep.face_uv_trim_containment(fh, surface, u, v)
+            .map(|c| c != FaceUvContainment::Outside)
+    };
+    let mut breaks = vec![t0, t1];
+    for (bc, (b0, b1)) in &boundary {
+        let range = (b0.min(*b1), b0.max(*b1));
+        let found = intersect_curves(curve, (t0, t1), bc, range, tolerance);
+        for hit in found.map(|r| r.intersections).unwrap_or_default() {
+            match hit {
+                CurveIntersection::Point { t1, .. } => breaks.push(t1),
+                CurveIntersection::Overlap { t1_range, .. } => {
+                    breaks.extend([t1_range.0, t1_range.1]);
+                }
+            }
+        }
+    }
+    let on_boundary = |t: f64| near_boundary(&boundary, &curve.point_at(t), lin);
+    spans_between(curve, breaks, lin, &inside, &on_boundary)
+}
+
+/// The stretches of `curve` between `breaks` that lie inside a face and off
+/// its boundary, neighbours joined.
+fn spans_between(
+    curve: &CurveGeometry,
+    mut breaks: Vec<f64>,
+    lin: f64,
+    inside: &dyn Fn(f64) -> Option<bool>,
+    on_boundary: &dyn Fn(f64) -> bool,
+) -> Vec<(f64, f64)> {
     breaks.sort_by(f64::total_cmp);
     breaks.dedup_by(|x, y| curve.point_at(*x).distance_to(&curve.point_at(*y)) <= lin);
     let mut spans: Vec<(f64, f64)> = Vec::new();
@@ -117,6 +164,17 @@ pub(crate) fn inside_spans(
         }
     }
     spans
+}
+
+/// Whether `p` is on one of the face's boundary curves. A span that is runs
+/// along a boundary edge (edge-on-edge coincidence, owned elsewhere) and
+/// divides nothing.
+fn near_boundary(boundary: &[(CurveGeometry, (f64, f64))], p: &Point3, lin: f64) -> bool {
+    boundary.iter().any(|(bc, (b0, b1))| {
+        bc.point_at(closest_point_in_window(bc, p, b0.min(*b1), b0.max(*b1)))
+            .distance_to(p)
+            <= lin
+    })
 }
 
 /// The curves of face `fh`'s boundary edges, each over its edge window.
@@ -166,8 +224,14 @@ fn segment_cross(
     ((0.0..=1.0).contains(&a) && (0.0..=1.0).contains(&b)).then_some((a, b))
 }
 
-/// Alternating closest-point projection between two crossing curves,
-/// from a polyline estimate, within each curve's window.
+/// Steps of [`polish`] at most: each squares the error.
+const POLISH_STEPS: usize = 32;
+
+/// Where two crossing curves meet, from a polyline estimate, within each
+/// curve's window: Newton steps on `e(te) − b(tb)`, least squares in space.
+/// Projecting from one to the other in turn gains only the squared cosine of
+/// their angle a step: two dome edges crossing at 5° were still past the
+/// resolution after sixty, and the stretch they divide was lost.
 fn polish(
     e: &CurveGeometry,
     ew: (f64, f64),
@@ -176,15 +240,28 @@ fn polish(
     mut te: f64,
     mut tb: f64,
 ) -> (f64, f64) {
-    for _ in 0..60 {
-        let nb = closest_point_in_window(b, &e.point_at(te), bw.0, bw.1);
-        let ne = closest_point_in_window(e, &b.point_at(nb), ew.0, ew.1);
-        let moved = (ne - te).abs() + (nb - tb).abs();
-        te = ne;
-        tb = nb;
-        if moved <= f64::EPSILON * (1.0 + te.abs() + tb.abs()) {
+    let gap = |te: f64, tb: f64| e.point_at(te).distance_to(&b.point_at(tb));
+    let mut best = (gap(te, tb), te, tb);
+    for _ in 0..POLISH_STEPS {
+        let d = e.point_at(te) - b.point_at(tb);
+        let (de, db) = (e.derivative_at(te, 1), b.derivative_at(tb, 1));
+        let (ee, eb, bb) = (de.dot(&de), de.dot(&db), db.dot(&db));
+        let (re, rb) = (-d.dot(&de), d.dot(&db));
+        let det = ee * bb - eb * eb;
+        if det.is_nan() || det <= f64::EPSILON * ee * bb {
+            break; // Along one another here: no one crossing to find.
+        }
+        te = (te + (re * bb + rb * eb) / det).clamp(ew.0, ew.1);
+        tb = (tb + (rb * ee + re * eb) / det).clamp(bw.0.min(bw.1), bw.0.max(bw.1));
+        let now = gap(te, tb);
+        if now >= best.0 {
             break;
         }
+        best = (now, te, tb);
     }
-    (te, tb)
+    (best.1, best.2)
 }
+
+#[cfg(test)]
+#[path = "intersect_edge_in_face_spans_tests.rs"]
+mod tests;

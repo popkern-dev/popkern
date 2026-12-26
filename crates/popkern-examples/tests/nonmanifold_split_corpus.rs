@@ -17,6 +17,7 @@ use popkern_core::topology::BRep;
 
 const SPLIT: BoolOptions = BoolOptions {
     non_manifold: NonManifoldPolicy::SplitToManifold,
+    fit: popkern_bool::Fit::Resolution,
 };
 
 fn volume(b: &BRep) -> f64 {
@@ -117,6 +118,7 @@ fn nonmanifold_rows_serve_split_as_separate_bodies() {
         };
         let general = BoolOptions {
             non_manifold: NonManifoldPolicy::General,
+            ..BoolOptions::default()
         };
         let verdict =
             boolean_with_options(BoolOperation::Subtraction, block(), first_tool(), &SPLIT)
@@ -205,6 +207,7 @@ fn touching_split_bodies_in_one_body_fail_validate_all() {
 fn nonmanifold_rows_serve_general_bodies_with_nothing_recorded() {
     const GENERAL: BoolOptions = BoolOptions {
         non_manifold: NonManifoldPolicy::General,
+        fit: popkern_bool::Fit::Resolution,
     };
     let mut rows = Vec::new();
     let mut failures = 0;

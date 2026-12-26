@@ -1,7 +1,8 @@
 //! Transactional adjacent-face merge.
 
 use crate::error::CoreError;
-use crate::geometry::surface::{SurfaceGeometry, SurfaceOnFace};
+use crate::geometry::same_place::carries_both;
+use crate::geometry::surface::SurfaceGeometry;
 use crate::tolerance::Tolerance;
 use crate::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle, LoopHandle};
 
@@ -77,11 +78,7 @@ impl BRep {
                 "merge faces must belong to the same shell".into(),
             ));
         }
-        if !merge_surfaces_are_compatible(
-            self.faces[retained_face].surface.as_ref(),
-            self.faces[removed_face].surface.as_ref(),
-            Tolerance::default().linear(),
-        ) {
+        if !self.one_plane_carries(retained_face, removed_face) {
             return Err(CoreError::PreconditionFailed(
                 "merge faces require compatible coplanar surfaces".into(),
             ));
@@ -94,6 +91,22 @@ impl BRep {
             removed_edge,
             retained_loop,
         })
+    }
+
+    /// Whether one plane carries both faces; a face without a surface has
+    /// nothing to disagree with.
+    fn one_plane_carries(&self, a: FaceHandle, b: FaceHandle) -> bool {
+        let surface = |f: FaceHandle| self.faces[f].surface.as_ref().map(|s| &s.geometry);
+        let (Some(sa), Some(sb)) = (surface(a), surface(b)) else {
+            return true;
+        };
+        let points = [
+            self.face_outer_loop_positions(a),
+            self.face_outer_loop_positions(b),
+        ]
+        .concat();
+        matches!(sa, SurfaceGeometry::Plane { .. })
+            && carries_both(sa, sb, &points, Tolerance::default().linear_reach())
     }
 
     fn verify_face_merge_postconditions(
@@ -131,43 +144,6 @@ impl BRep {
         self.validate_half_edge_cycles().map_err(CoreError::from)?;
         self.validate_manifold_edges().map_err(CoreError::from)?;
         Ok(())
-    }
-}
-
-fn merge_surfaces_are_compatible(
-    retained: Option<&SurfaceOnFace>,
-    removed: Option<&SurfaceOnFace>,
-    tolerance: f64,
-) -> bool {
-    match (retained, removed) {
-        (Some(a), Some(b)) => plane_surfaces_are_coplanar(&a.geometry, &b.geometry, tolerance),
-        _ => true,
-    }
-}
-
-fn plane_surfaces_are_coplanar(
-    first: &SurfaceGeometry,
-    second: &SurfaceGeometry,
-    tolerance: f64,
-) -> bool {
-    match (first, second) {
-        (
-            SurfaceGeometry::Plane {
-                origin: first_origin,
-                normal: first_normal,
-                ..
-            },
-            SurfaceGeometry::Plane {
-                origin: second_origin,
-                normal: second_normal,
-                ..
-            },
-        ) => {
-            let normals_parallel = first_normal.cross(second_normal).length() <= tolerance;
-            let origin_delta = *second_origin - *first_origin;
-            normals_parallel && origin_delta.dot(first_normal).abs() <= tolerance
-        }
-        _ => false,
     }
 }
 

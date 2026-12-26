@@ -119,7 +119,6 @@ pub mod sheet;
 pub(crate) mod split;
 pub(crate) mod split_inner_loop;
 pub mod tangent_analysis;
-pub mod tolerance;
 pub(crate) mod tolerance_zone;
 pub mod validate;
 
@@ -127,11 +126,12 @@ pub use bool_api_core::boolean_bodies;
 pub use bool_api_extras::{boolean_strict, boolean_with_provenance, boolean_with_remediation};
 pub use bool_api_ref::{boolean_ref, intersection_ref, subtraction_ref, union_ref};
 pub use classify::{point_in_solid, point_in_solid_final};
+pub use coincidence::{Fitted, gap_to_close};
 pub use csg::{CsgNode, csg_eval};
 pub use ops::contact::{
     BodyContact, TouchExtent, contact_report, symmetric_difference, symmetric_difference_bodies,
 };
-pub use options::{BoolOptions, NonManifoldPolicy};
+pub use options::{BoolOptions, Fit, NonManifoldPolicy};
 pub use partition::{
     BodySet, FALLBACK_COUNTING_LIMIT, Interface, MAX_BODIES, Partition, RegionInfo, RegionSolid,
     RegionSolids, SetExpr, SplitPiece, SplitResult, nary_boolean, nary_boolean_bodies,
@@ -206,14 +206,14 @@ pub fn boolean(op: BoolOperation, a: BRep, b: BRep) -> Result<BRep, BoolError> {
 ///     .unwrap()
 ///     .transform(&Transform3::translation(1.0, 1.0, 0.0))
 ///     .unwrap();
-/// let general = BoolOptions { non_manifold: NonManifoldPolicy::General };
+/// let general = BoolOptions { non_manifold: NonManifoldPolicy::General, ..Default::default() };
 /// let body =
 ///     boolean_with_options(BoolOperation::Union, a.clone(), b.clone(), &general)
 ///         .unwrap();
 /// assert!(!body.contacts().is_empty());
 /// assert!(body.validate_all().is_empty());
 /// // Split, the two cubes are two bodies.
-/// let split = BoolOptions { non_manifold: NonManifoldPolicy::SplitToManifold };
+/// let split = BoolOptions { non_manifold: NonManifoldPolicy::SplitToManifold, ..Default::default() };
 /// let bodies = boolean_bodies(BoolOperation::Union, a, b, &split).unwrap();
 /// assert_eq!(bodies.len(), 2);
 /// ```
@@ -307,19 +307,24 @@ pub fn subtraction(a: BRep, b: BRep) -> Result<BRep, BoolError> {
 ///
 /// * `op` — the boolean set operation.
 /// * `a`, `b` — operand solids (cloned).
-/// * `tol` — geometric tolerance.
+/// * `fit` — how near two faces must be to be one.
 pub fn boolean_with_diagnostics(
     op: BoolOperation,
     a: &BRep,
     b: &BRep,
+    fit: Fit,
 ) -> Result<(BRep, BoolDiagnostics), BoolError> {
     popkern_core::kept_report!({
         let tol = popkern_core::tolerance::Tolerance::default();
         let mut metrics = Vec::new();
-        let result = operation::execute_boolean_with_metrics(op, a, b, &tol, &mut metrics)?;
+        let mut joined = coincidence::fit::Joined::default();
+        let b = &coincidence::fit::close_gaps(&[a], b.clone(), fit, &mut joined)?;
+        let mut result = operation::execute_boolean_with_metrics(op, a, b, &tol, &mut metrics)?;
+        joined.stamp(&mut result);
         let diagnostics = BoolDiagnostics {
             phase_metrics: metrics,
             contacts: diagnostics_contacts::operand_contacts(a, b, &tol),
+            fitted: joined.faces,
             ..BoolDiagnostics::default()
         };
         Ok((result, diagnostics))

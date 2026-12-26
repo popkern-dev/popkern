@@ -77,6 +77,7 @@ pub(super) fn policies(
     };
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let split = || boolean_bodies(bop, x, y, &options);
     match super::cost::step("boolean split", split) {

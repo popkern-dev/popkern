@@ -4,7 +4,7 @@ use popkern_core::topology::BRep;
 
 use super::{BodySet, Partition, SetExpr};
 use crate::error::{BoolError, ContactKind, NonManifoldContact};
-use crate::options::{BoolOptions, NonManifoldPolicy};
+use crate::options::NonManifoldPolicy;
 
 impl Partition {
     /// This partition with `held` among its touches: where its bodies
@@ -20,7 +20,7 @@ impl Partition {
 
     /// The regularized union of the regions `expr` keeps: a face between
     /// two kept regions is internal and merged away. A non-manifold
-    /// result follows `options.non_manifold` as a two-operand boolean
+    /// result follows `non_manifold` as a two-operand boolean
     /// does (declined with its contacts by default, one general body
     /// under `General`, separate bodies under `SplitToManifold`, which
     /// [`Partition::select_bodies`] returns). No region kept is an empty
@@ -32,10 +32,14 @@ impl Partition {
     /// [`Partition::body_count`]; [`BoolError::NonManifoldResult`];
     /// [`BoolError::SplitIntoBodies`]; [`BoolError::GeneralBodyDeclined`];
     /// the assembler's and acceptance gates' errors.
-    pub fn select(&self, expr: &SetExpr, options: &BoolOptions) -> Result<BRep, BoolError> {
+    pub fn select(
+        &self,
+        expr: &SetExpr,
+        non_manifold: NonManifoldPolicy,
+    ) -> Result<BRep, BoolError> {
         popkern_core::kept_report!({
-            let pieces = self.select_pieces(expr, options);
-            crate::split_serve::serve_one(pieces, options.non_manifold)
+            let pieces = self.select_pieces(expr, non_manifold);
+            crate::split_serve::serve_one(pieces, non_manifold)
         })
     }
 
@@ -49,11 +53,11 @@ impl Partition {
     pub fn select_bodies(
         &self,
         expr: &SetExpr,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<Vec<BRep>, BoolError> {
         popkern_core::kept_report!({
-            let pieces = self.select_pieces(expr, options);
-            crate::split_serve::serve_bodies(pieces, options.non_manifold)
+            let pieces = self.select_pieces(expr, non_manifold);
+            crate::split_serve::serve_bodies(pieces, non_manifold)
         })
     }
 
@@ -63,7 +67,7 @@ impl Partition {
     pub(crate) fn select_pieces(
         &self,
         expr: &SetExpr,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<crate::split_serve::Pieces, BoolError> {
         if let Some(i) = expr.max_body()
             && i >= self.body_count
@@ -74,7 +78,7 @@ impl Partition {
             )));
         }
         let n = self.body_count;
-        self.select_where_pieces(|m| expr.holds(m, n), options)
+        self.select_where_pieces(|m| expr.holds(m, n), non_manifold)
     }
 
     /// [`Partition::select`] by a predicate on each region's bodies (the
@@ -86,11 +90,11 @@ impl Partition {
     pub fn select_where(
         &self,
         keep: impl Fn(&BodySet) -> bool,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<BRep, BoolError> {
         popkern_core::kept_report!({
-            let pieces = self.select_where_pieces(keep, options);
-            crate::split_serve::serve_one(pieces, options.non_manifold)
+            let pieces = self.select_where_pieces(keep, non_manifold);
+            crate::split_serve::serve_one(pieces, non_manifold)
         })
     }
 
@@ -103,11 +107,11 @@ impl Partition {
     pub fn select_where_bodies(
         &self,
         keep: impl Fn(&BodySet) -> bool,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<Vec<BRep>, BoolError> {
         popkern_core::kept_report!({
-            let pieces = self.select_where_pieces(keep, options);
-            crate::split_serve::serve_bodies(pieces, options.non_manifold)
+            let pieces = self.select_where_pieces(keep, non_manifold);
+            crate::split_serve::serve_bodies(pieces, non_manifold)
         })
     }
 
@@ -116,7 +120,7 @@ impl Partition {
     pub(crate) fn select_where_pieces(
         &self,
         keep: impl Fn(&BodySet) -> bool,
-        options: &BoolOptions,
+        non_manifold: NonManifoldPolicy,
     ) -> Result<crate::split_serve::Pieces, BoolError> {
         let regions = &self.built.complex;
         let accepts = |m: &crate::complex::operand_set::OperandSet| {
@@ -129,7 +133,7 @@ impl Partition {
             self.built.fragments.len(),
         );
         let nothing_kept = !self.built.regions.iter().any(|r| keep(&r.bodies));
-        let served = self.extract(&selection, options.non_manifold, nothing_kept)?;
+        let served = self.extract(&selection, non_manifold, nothing_kept)?;
         // Facing bodies a gap at or under the tolerance apart, both
         // sides kept: the selection fused them across it (PK-1131,
         // PK-1162), reported as a two-operand union reports it.

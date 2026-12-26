@@ -193,6 +193,7 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
     }
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let mut out = Vec::with_capacity(groups.len());
     for members in groups.values() {
@@ -201,7 +202,10 @@ fn touching(bodies: Vec<PlacedBody>, contacts: bool) -> Result<Bonded, BondError
             continue;
         }
         let breps = complex
-            .select_where_bodies(|held| held.iter().any(|i| members.contains(&i)), &options)
+            .select_where_bodies(
+                |held| held.iter().any(|i| members.contains(&i)),
+                options.non_manifold,
+            )
             .map_err(kernel)?;
         let name = members
             .iter()

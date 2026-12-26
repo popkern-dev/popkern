@@ -32,7 +32,7 @@ fn two_overlapping_cubes_partition_by_volume() {
         assert!((got - want).abs() < 1e-9, "{volumes:?}");
     }
     let overlap = p
-        .select(&SetExpr::All, &popkern_bool::BoolOptions::default())
+        .select(&SetExpr::All, popkern_bool::NonManifoldPolicy::default())
         .expect("overlap");
     let v = popkern_measure::body_volume(overlap.brep()).expect("volume");
     assert!((v - 0.28).abs() < 1e-9, "{v}");

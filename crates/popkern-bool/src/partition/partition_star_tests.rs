@@ -41,7 +41,7 @@ fn six_rods_crossing_near_one_point_partition() {
     let refs: Vec<&BRep> = rods.iter().collect();
     let p = partition(&refs).expect("partition");
     let union = p
-        .select(&super::SetExpr::Any, &crate::BoolOptions::default())
+        .select(&super::SetExpr::Any, crate::NonManifoldPolicy::default())
         .expect("union");
     assert!(
         union.validate_all().is_empty(),
@@ -119,10 +119,11 @@ fn three_rods_exactly_one_splits_to_manifold_pieces() {
     let refs: Vec<&BRep> = rods.iter().collect();
     let options = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
+        ..crate::BoolOptions::default()
     };
     let p = partition(&refs).expect("partition");
     let bodies = p
-        .select_bodies(&super::SetExpr::ExactlyOne, &options)
+        .select_bodies(&super::SetExpr::ExactlyOne, options.non_manifold)
         .expect("exactly one");
     assert!(bodies.len() > 1);
     for body in &bodies {
@@ -130,9 +131,10 @@ fn three_rods_exactly_one_splits_to_manifold_pieces() {
     }
     let general = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::General,
+        ..crate::BoolOptions::default()
     };
     let glued = p
-        .select_bodies(&super::SetExpr::ExactlyOne, &general)
+        .select_bodies(&super::SetExpr::ExactlyOne, general.non_manifold)
         .expect("exactly one, general");
     assert_eq!(glued.len(), 1);
     let body = &glued[0];
@@ -231,9 +233,10 @@ fn sphere_and_crossing_rod_exactly_one_splits_to_manifold_pieces() {
     let (sphere, rod) = sphere_and_crossing_rod();
     let options = crate::BoolOptions {
         non_manifold: crate::NonManifoldPolicy::SplitToManifold,
+        ..crate::BoolOptions::default()
     };
     let bodies = partition(&[&sphere, &rod])
-        .and_then(|p| p.select_bodies(&super::SetExpr::ExactlyOne, &options))
+        .and_then(|p| p.select_bodies(&super::SetExpr::ExactlyOne, options.non_manifold))
         .expect("exactly one");
     assert_eq!(bodies.len(), 3);
     for body in &bodies {

@@ -84,6 +84,7 @@ pub use brep_nonmanifold_policy::{
     assess_edge_pair_topology_policy,
 };
 
+pub mod bring_faces;
 pub mod coincidence_reading;
 pub mod edge_iso_adoption;
 mod edge_tolerance_measure;
@@ -108,6 +109,7 @@ mod pcurve_projection_walk;
 mod pcurve_recompute;
 mod pcurve_recompute_analytic;
 mod pcurve_recompute_helpers;
+pub mod same_place;
 pub mod tolerance_census;
 pub mod tolerance_measure;
 pub mod tolerance_policy;

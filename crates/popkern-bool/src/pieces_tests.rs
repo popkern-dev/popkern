@@ -66,6 +66,7 @@ fn touching_split_bodies_are_each_valid_alone() {
     // each a valid cube with its own copy of the contact edge.
     let options = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let bodies = crate::boolean_bodies(
         BoolOperation::Union,

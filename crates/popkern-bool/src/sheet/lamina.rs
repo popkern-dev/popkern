@@ -10,39 +10,39 @@
 //! planar fronts; a curved front keeps its own and the moved half-edges
 //! take theirs from the front's twins.
 
+use popkern_core::geometry::SurfaceGeometry;
+use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::RadialLinks;
+use popkern_core::topology::same_place::FaceArea;
 use popkern_core::topology::{BRep, FaceHandle};
 
-/// Whether `a` and `b` lie on one plane with opposite oriented normals.
-fn opposite_planes(
-    a: &popkern_core::geometry::surface::SurfaceOnFace,
-    b: &popkern_core::geometry::surface::SurfaceOnFace,
-) -> bool {
-    use popkern_core::geometry::surface::SurfaceGeometry::Plane;
-    let (
-        Plane {
-            origin: oa,
-            normal: na,
-            ..
-        },
-        Plane {
-            origin: ob,
-            normal: nb,
-            ..
-        },
-    ) = (&a.geometry, &b.geometry)
-    else {
+/// Whether faces `a` and `b` lie on one plane facing opposite ways.
+fn back_to_back(body: &BRep, a: FaceHandle, b: FaceHandle) -> bool {
+    let normal = |f: FaceHandle| {
+        let s = body.faces.get(f)?.surface.as_ref()?;
+        match s.geometry {
+            SurfaceGeometry::Plane { normal, .. } => {
+                Some(normal * if s.orientation { 1.0 } else { -1.0 })
+            }
+            SurfaceGeometry::Cylinder { .. }
+            | SurfaceGeometry::Cone { .. }
+            | SurfaceGeometry::Sphere { .. }
+            | SurfaceGeometry::Torus { .. }
+            | SurfaceGeometry::Nurbs(_)
+            | SurfaceGeometry::Gregory(_)
+            | SurfaceGeometry::PolyhedralSpline(_) => None,
+        }
+    };
+    let (Some(na), Some(nb)) = (normal(a), normal(b)) else {
         return false;
     };
-    let sign =
-        |s: &popkern_core::geometry::surface::SurfaceOnFace| if s.orientation { 1.0 } else { -1.0 };
-    let (na, nb) = (*na * sign(a), *nb * sign(b));
-    let (Some(na), Some(nb)) = (na.normalized(), nb.normalized()) else {
+    let (Some(x), Some(y)) = (FaceArea::of(body, a), FaceArea::of(body, b)) else {
         return false;
     };
-    na.dot(&nb) < -1.0 + 1e-9
-        && (*ob - *oa).dot(&na).abs()
-            < 1e-9 * (popkern_core::tuned_scale() + oa.x.abs().max(oa.y.abs()).max(oa.z.abs()))
+    na.dot(&nb) < 0.0
+        && x.continues(&y, Tolerance::default().linear_reach())
+            .same()
+            .is_some()
 }
 
 /// `body` in the single-face sheet form, when it is the two-face form:
@@ -65,7 +65,7 @@ pub fn single_face_sheet(body: &BRep) -> Option<BRep> {
                     (None, Some(_)) => Some((b, a)),
                     // Both carry the plane, facing opposite ways: the front
                     // is the face the constructor made first.
-                    (Some(sa), Some(sb)) if opposite_planes(sa, sb) => Some((a.min(b), a.max(b))),
+                    (Some(_), Some(_)) if back_to_back(&out, a, b) => Some((a.min(b), a.max(b))),
                     _ => None,
                 }
             })

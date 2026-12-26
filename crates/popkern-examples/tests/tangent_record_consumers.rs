@@ -24,6 +24,7 @@ use popkern_io::{
 
 const GENERAL: BoolOptions = BoolOptions {
     non_manifold: NonManifoldPolicy::General,
+    fit: popkern_bool::Fit::Resolution,
 };
 
 fn block(lo: (f64, f64, f64), hi: (f64, f64, f64), _tol: Tolerance) -> BRep {

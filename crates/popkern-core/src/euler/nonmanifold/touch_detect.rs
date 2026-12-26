@@ -179,7 +179,7 @@ impl BRep {
     }
 
     /// The edges of `face`'s boundary loops.
-    pub(super) fn face_edges(&self, face: FaceHandle) -> Vec<EdgeHandle> {
+    pub fn face_edges(&self, face: FaceHandle) -> Vec<EdgeHandle> {
         let mut out: Vec<EdgeHandle> = self
             .face_fins(face)
             .into_iter()

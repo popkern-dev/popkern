@@ -366,8 +366,13 @@ fn boolean_with_diagnostics_records_phase_metrics() {
         .unwrap()
         .transform(&Transform3::translation(0.5, 0.3, 0.2))
         .unwrap();
-    let (_result, diag) = crate::boolean_with_diagnostics(crate::BoolOperation::Union, &a, &b)
-        .expect("intersecting cubes union should succeed");
+    let (_result, diag) = crate::boolean_with_diagnostics(
+        crate::BoolOperation::Union,
+        &a,
+        &b,
+        crate::Fit::Resolution,
+    )
+    .expect("intersecting cubes union should succeed");
 
     // The pipeline ran the full set of stages (no shortcut), so we expect
     // a metric for each. The cellular shortcut paths return earlier and

@@ -168,6 +168,7 @@ pub fn run(
     };
     let options = BoolOptions {
         non_manifold: policy,
+        ..BoolOptions::default()
     };
     let name = format!("boolean {op:?} {policy:?}");
     super::cost::step(&name, || boolean_with_options(bop, x, y, &options))

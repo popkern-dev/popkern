@@ -172,7 +172,10 @@ impl Search<'_> {
             let needed = groups[g]
                 .tolerance
                 .max(anchor.position.distance_to(&cand.position) + cand.radius);
-            if needed > self.options.growth_cap.max(anchor.zone + cand.zone)
+            if needed
+                > self
+                    .options
+                    .allowed(self.cands, groups[g].anchor, &groups[g].members, c)
                 || super::record_order::reversal(self.cands, self.ctx.records, groups, Some(g), c)
                     .is_some()
             {

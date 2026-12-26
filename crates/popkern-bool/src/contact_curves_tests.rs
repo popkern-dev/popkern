@@ -32,6 +32,7 @@ fn a_rod_lying_along_a_top_touches_along_a_contact_curve() {
         let (block, rod) = block_and_rod(gap);
         let decline = BoolOptions {
             non_manifold: NonManifoldPolicy::Decline,
+            ..BoolOptions::default()
         };
         match boolean_with_options(BoolOperation::Union, block.clone(), rod.clone(), &decline) {
             Err(BoolError::NonManifoldResult { contacts }) => {
@@ -47,6 +48,7 @@ fn a_rod_lying_along_a_top_touches_along_a_contact_curve() {
         }
         let general = BoolOptions {
             non_manifold: NonManifoldPolicy::General,
+            ..BoolOptions::default()
         };
         let body = boolean_with_options(BoolOperation::Union, block, rod, &general)
             .unwrap_or_else(|e| panic!("gap {gap}: {e}"));

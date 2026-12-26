@@ -96,6 +96,7 @@ pub fn judge_three(a: &BRep, b: &BRep, c: &BRep, area: f64, full: bool) -> Verdi
     let tol = Tolerance::default();
     let opts = BoolOptions {
         non_manifold: NonManifoldPolicy::Decline,
+        ..BoolOptions::default()
     };
     let mut failures = Vec::new();
     let mut fail = |oracle: &'static str, detail: String| {

@@ -84,6 +84,7 @@ fn run_case(case: &Case, policy: NonManifoldPolicy, expect: &Expect, scaled: boo
             let pair = if swapped { (pair.1, pair.0) } else { pair };
             let options = BoolOptions {
                 non_manifold: policy,
+                ..BoolOptions::default()
             };
             let started = std::time::Instant::now();
             let run = || {

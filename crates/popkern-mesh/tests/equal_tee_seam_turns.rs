@@ -97,6 +97,7 @@ fn pinched_difference(x0: f64, k: usize, want: f64) -> Result<(), String> {
         branch(x0, k),
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
+            ..BoolOptions::default()
         },
     )
     .map_err(|e| format!("general: {e}"))?;

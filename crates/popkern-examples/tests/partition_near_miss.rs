@@ -69,6 +69,7 @@ fn the_tangent_records_fixture_moved_off_its_touch() {
                     &SetExpr::Any,
                     &BoolOptions {
                         non_manifold: policy,
+                        ..BoolOptions::default()
                     },
                 ) {
                     Ok(body) if !body.validate_all().is_empty() => {
@@ -139,7 +140,7 @@ fn the_partition_serves_the_fixture_moved_off_its_touch() {
             };
             let (a, b) = (ball(-3.0 - g / 2.0), ball(3.0 + g / 2.0));
             let served = partition(&[&bx, &a, &b])
-                .and_then(|p| p.select(&SetExpr::Any, &BoolOptions::default()));
+                .and_then(|p| p.select(&SetExpr::Any, NonManifoldPolicy::default()));
             match served {
                 Ok(body) if body.validate_all().is_empty() => {
                     let v = popkern_measure::body_volume(&body).expect("volume");

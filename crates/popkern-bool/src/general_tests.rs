@@ -17,6 +17,7 @@ fn under(policy: NonManifoldPolicy, op: BoolOperation, a: BRep, b: BRep) -> BRep
         b,
         &BoolOptions {
             non_manifold: policy,
+            ..BoolOptions::default()
         },
     )
     .expect("boolean serves")
@@ -60,6 +61,7 @@ fn boxes_meeting_along_an_edge_union_into_one_general_body() {
         cube_at(1.0, 1.0, 0.0),
         &BoolOptions {
             non_manifold: NonManifoldPolicy::SplitToManifold,
+            ..BoolOptions::default()
         },
     )
     .expect("split bodies");
@@ -85,6 +87,7 @@ fn boxes_meeting_along_an_edge_union_into_one_general_body() {
 fn a_split_into_touching_bodies_is_no_single_body() {
     let split = BoolOptions {
         non_manifold: NonManifoldPolicy::SplitToManifold,
+        ..BoolOptions::default()
     };
     let touching = boolean_with_options(
         BoolOperation::Union,
@@ -198,6 +201,7 @@ fn the_general_policy_is_opt_in_and_reaches_nary_booleans() {
         &crate::SetExpr::Any,
         &BoolOptions {
             non_manifold: NonManifoldPolicy::General,
+            ..BoolOptions::default()
         },
     )
     .expect("n-ary");

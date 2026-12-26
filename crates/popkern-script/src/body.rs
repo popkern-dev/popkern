@@ -6,8 +6,8 @@ use popkern_core::naming::{EntityName, EntityRole, RoleCategory};
 use popkern_core::tolerance::Tolerance;
 use popkern_history::SelectionRecord;
 use popkern_history::feature::{
-    AxisDesc, BoolOpKind, ExtrudeEnd, Feature, JoinStyleKind, NonManifoldPolicy, OperationMode,
-    ShellDirectionKind, TrimPolicyKind, Vec3Desc,
+    AxisDesc, BoolOpKind, ExtrudeEnd, Feature, JoinStyleKind, OperationMode, ShellDirectionKind,
+    TrimPolicyKind, Vec3Desc,
 };
 use popkern_history::feature_blend::{
     ChamferCornerDesc, ChamferKindDesc, ContinuityKind, FilletRecipeDesc,
@@ -18,6 +18,9 @@ use popkern_history::node::BodyId;
 use crate::selection::SelectionSnapshot;
 use popkern_history::unit::Unit;
 
+use popkern_history::feature::BoolOptions;
+
+use crate::body_partition::fit_in_kernel_units;
 use crate::error::{ScriptError, SelectionKind};
 use crate::model::{FeatureHandle, Model};
 use crate::record::record_feature;
@@ -417,7 +420,7 @@ impl Body {
         model: &mut Model,
         op: BoolOpKind,
         tool: Body,
-        non_manifold: NonManifoldPolicy,
+        options: BoolOptions,
         label: &str,
     ) -> Result<Body, ScriptError> {
         self.require_alive(model)?;
@@ -431,7 +434,8 @@ impl Body {
         let feature = Feature::Boolean {
             operation: op,
             tool_body: tool.id,
-            non_manifold,
+            non_manifold: options.non_manifold,
+            fit: fit_in_kernel_units(options.fit, model.unit),
         };
         self.record(model, feature, label, Vec::new())
     }
