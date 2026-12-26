@@ -45,16 +45,73 @@ fn export(brep: &BRep, path: &Path) -> Result<(), Failure> {
     Ok(())
 }
 
-fn opencascade(op: &str, a: &Path, b: &Path) -> Option<Value> {
+/// OpenCASCADE's answer for `op` over the files, or one file as it reads it.
+fn opencascade(op: &str, files: &[&Path]) -> Option<Value> {
     let python = PathBuf::from(std::env::var_os("HOME")?).join("venvs/ocp/bin/python");
     let tool = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/occ-oracle/occ_fuse.py");
     let out = std::process::Command::new(python)
         .arg(tool)
         .args(["--op", op])
-        .args([a, b])
+        .args(files)
         .output()
         .ok()?;
     serde_json::from_slice(&out.stdout).ok()
+}
+
+/// The volume `body`'s display mesh encloses.
+fn mesh_volume(body: &BRep) -> Option<f64> {
+    let options = popkern_mesh::TessellationOptions::display_of(body);
+    let mesh = popkern_mesh::tessellate(body, &options).ok()?;
+    let six: f64 = mesh
+        .triangles
+        .iter()
+        .map(|t| {
+            let [a, b, c] = t.map(|i| mesh.vertices[i].position);
+            a.x * (b.y * c.z - b.z * c.y)
+                + a.y * (b.z * c.x - b.x * c.z)
+                + a.z * (b.x * c.y - b.y * c.x)
+        })
+        .sum();
+    Some(six / 6.0)
+}
+
+/// Witnesses to a disagreement that share neither kernel's boolean: each
+/// body's volume by its trims, by its mesh and as OpenCASCADE reads it,
+/// and how far the operation and its complement miss the first operand.
+fn witnesses(
+    op: BoolOperation,
+    (a, b): (&BRep, &BRep),
+    served: &BRep,
+    work: &Path,
+    name: &str,
+) -> Result<Value, Failure> {
+    let mut out = json!({});
+    for (side, body) in [("a", a), ("b", b), ("result", served)] {
+        let path = work.join(format!("{name}-witness-{side}.step"));
+        export(body, &path)?;
+        let read = opencascade("fuse", &[&path]);
+        std::fs::remove_file(&path)?;
+        out[side] = json!({
+            "trims": body_volume(body)?,
+            "mesh": mesh_volume(body),
+            "opencascade": read.map(|r| json!([r["volume"], r["valid"]])),
+        });
+    }
+    let rest = match op {
+        BoolOperation::Subtraction => BoolOperation::Intersection,
+        _ => BoolOperation::Subtraction,
+    };
+    let whole = match op {
+        BoolOperation::Union => body_volume(served)? - body_volume(b)?,
+        _ => body_volume(served)?,
+    };
+    out["missed"] = match boolean(rest, a.clone(), b.clone()) {
+        // A union less B is A less B itself.
+        Ok(other) if op == BoolOperation::Union => json!(whole - body_volume(&other)?),
+        Ok(other) => json!(whole + body_volume(&other)? - body_volume(a)?),
+        Err(e) => json!(e.to_string()),
+    };
+    Ok(out)
 }
 
 fn main() -> Result<(), Failure> {
@@ -95,7 +152,7 @@ fn main() -> Result<(), Failure> {
     let paths = ["a", "b"].map(|side| work.join(format!("{name}-{side}.step")));
     export(&a, &paths[0])?;
     export(&b, &paths[1])?;
-    let other = opencascade(theirs, &paths[0], &paths[1]).unwrap_or(Value::Null);
+    let other = opencascade(theirs, &[&paths[0], &paths[1]]).unwrap_or(Value::Null);
     let answer = (other["valid"] == true)
         .then(|| other["volume"].as_f64())
         .flatten();
@@ -107,6 +164,9 @@ fn main() -> Result<(), Failure> {
         (Some(v), Some(o)) if (v - o).abs() <= AGREES * smaller => "agree",
         _ => "differ",
     });
+    if let (Ok(body), "differ" | "alone") = (&served, row["verdict"].as_str().unwrap_or("")) {
+        row["witnesses"] = witnesses(op, (&a, &b), body, work, &name)?;
+    }
     println!("{row}");
     Ok(())
 }
