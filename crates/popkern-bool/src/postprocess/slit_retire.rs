@@ -251,6 +251,34 @@ pub(crate) fn excise_same_face_slit_pairs_in(brep: &mut BRep, region: &ServeRegi
     removed
 }
 
+/// Whether the outer loop of `face`, a pure slit, is the outline of its
+/// whole closed surface: its seams' copies a period apart, enclosing the
+/// chart. A weave run out and back on one line encloses none of it. A
+/// ball cut in two by faces of the other bodies, its cap put back into
+/// its hole, is bounded by its seam alone; retired as a weave it lost
+/// (A ∪ B) − C the void C leaves (corpus SL-X3 665).
+fn bounds_whole_chart(brep: &BRep, face: popkern_core::topology::FaceHandle) -> bool {
+    use popkern_core::geometry::surface::SurfaceEval;
+    let Some(surface) = brep.faces.get(face).and_then(|f| f.surface.as_ref()) else {
+        return false;
+    };
+    let ((u0, u1), (v0, v1)) = surface.geometry.parameter_range();
+    let chart = (u1 - u0) * (v1 - v0);
+    let Some(ring) = crate::clip::face_uv_boundary(brep, face) else {
+        return false;
+    };
+    let mut enclosed = 0.0;
+    for (_, pcurve) in &ring {
+        let (t0, t1) = pcurve.parameter_range();
+        let at = |k: usize| pcurve.point_at(t0 + (t1 - t0) * k as f64 / 8.0);
+        for k in 0..8 {
+            let (p, q) = (at(k), at(k + 1));
+            enclosed += 0.5 * (p.x + q.x) * (q.y - p.y);
+        }
+    }
+    chart.is_finite() && 2.0 * enclosed.abs() > chart
+}
+
 /// Retire faces whose EVERY edge borders the face on BOTH sides — a
 /// pure slit-weave enclosing zero area (a discarded region's
 /// boundary walked out-and-back and mis-kept; measured: the angled
@@ -310,8 +338,9 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
                         // A slit OUTER loop retires the whole face
                         // only when every other loop is also slit —
                         // otherwise leave it visible (louder bug).
+                        // A whole ball or ring stands on its seams.
                         let all_slit = all_loops.len() == 1;
-                        if all_slit {
+                        if all_slit && !bounds_whole_chart(brep, fh) {
                             target = Some((fh, all_loops.clone()));
                             break 'faces;
                         }
@@ -398,3 +427,7 @@ pub(crate) fn retire_pure_slit_faces_in(brep: &mut BRep, region: &ServeRegion) -
     }
     removed
 }
+
+#[cfg(test)]
+#[path = "slit_retire_tests.rs"]
+mod tests;

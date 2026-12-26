@@ -222,3 +222,22 @@ fn a_cap_with_its_rim_through_a_pole_measures_its_closed_form() {
         }
     }
 }
+
+/// Loops enclosing no area to rounding bound a whole ring where they are its
+/// seams and nothing where they are not. Recorded failing state: a face a
+/// micron across, left beside a touch, read as the whole ring and doubled its
+/// body's volume (PT-V 518).
+#[test]
+fn a_face_of_next_to_no_area_is_not_the_whole_ring() {
+    let whole = 11.8;
+    for tiny in [6e-13, 0.0, -6e-13] {
+        assert_eq!(whole_surfaces(tiny, whole, || false), 0.0);
+        assert_eq!(whole_surfaces(tiny, whole, || true), -1.0);
+        assert_eq!(whole_surfaces(whole + tiny, whole, || true), 0.0);
+    }
+    assert_eq!(whole_surfaces(-0.25 * whole, whole, || false), -1.0);
+    let ball = BRep::sphere(1.0).expect("sphere");
+    assert!(ball.faces.keys().all(|f| bounded_by_seams(&ball, f)));
+    let can = BRep::cylinder(1.0, 2.0).expect("cylinder");
+    assert!(!can.faces.keys().any(|f| bounded_by_seams(&can, f)));
+}

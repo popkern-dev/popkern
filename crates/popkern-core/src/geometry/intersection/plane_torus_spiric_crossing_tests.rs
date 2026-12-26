@@ -153,3 +153,43 @@ fn both_passes_of_a_section_with_one_crossing_run_through_it() {
         assert_eq!(passes, 2, "lean {lean}, opened {k}");
     }
 }
+
+/// The lens a plane cuts a few tens of tolerances into a ring a kilometre
+/// across is one loop, its ends one point. Recorded failing state: microns
+/// apart, the ends read back through `acos` of a ratio a rounding short of
+/// one (PT-I 473).
+#[test]
+fn a_shallow_lens_on_a_large_ring_closes_on_itself() {
+    let torus = SurfaceGeometry::Torus {
+        center: Point3::new(0.0, 0.0, 0.0),
+        axis: Vec3::new(0.0, 0.0, 1.0),
+        major_radius: 1300.0,
+        minor_radius: 400.0,
+    };
+    let linear = Tolerance::default().linear();
+    for lean in [0.3_f64, 0.7, 1.1] {
+        let (s, c) = lean.sin_cos();
+        let normal = Vec3::new(c * 0.8, c * 0.6, s);
+        let out = 1300.0 + 400.0 * c;
+        let touch = Point3::new(0.8 * out, 0.6 * out, 400.0 * s);
+        let wide = (-3e3, 3e3);
+        let plane = SurfaceGeometry::Plane {
+            origin: touch - normal * (50.0 * linear),
+            normal,
+            u_axis: Vec3::new(-0.6, 0.8, 0.0),
+            v_axis: Vec3::new(-0.8 * s, -0.6 * s, c),
+        };
+        let tol = Tolerance::default();
+        let round = (0.0, TAU);
+        let found = try_plane_torus(&plane, wide, wide, &torus, round, round, &tol).expect("met");
+        let [SurfaceSurfaceIntersection::Curve(lens)] = found.as_slice() else {
+            panic!("one lens, not {}", found.len());
+        };
+        let (a, b) = lens.curve_3d.parameter_range();
+        let gap = lens
+            .curve_3d
+            .point_at(a)
+            .distance_to(&lens.curve_3d.point_at(b));
+        assert!(gap < 0.1 * linear, "lean {lean}: ends {gap:e} apart");
+    }
+}

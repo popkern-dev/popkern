@@ -75,3 +75,45 @@ fn a_curve_that_cuts_one_body_only_is_declined() {
         Ok(body) => panic!("served {} faces", body.faces.len()),
     }
 }
+
+/// BB-V 20180: a ball cut in two places that meet at its pole. A
+/// difference turns the ball's face over, and each use of the seam kept the
+/// pcurve of the other, a period away: beside the two rims at the pole the
+/// face's outline crossed itself, no check said so, and the mesher declined
+/// it (`cellular/assemble.rs`).
+#[test]
+fn a_ball_turned_over_keeps_its_seams_sides() {
+    passes(
+        r#"{"cell":{"a":"B","b":"B","config":"V"},"seed":1,"index":20180,"variant_a":1,"variant_b":0,"b_scale":1.0,"place_b":[[0.6817061589390182,0.3940851147043418,0.6164200152761719,0.198301922640008],[0.7157002552682524,-0.5340397569810189,-0.4500829729867733,-0.30252772111719606],[0.15182179512035904,0.7479962970042835,-0.6461050086435731,-0.13939467030549496],[0.0,0.0,0.0,1.0]],"scene":[[0.2910329943341238,-0.4120867651798691,-0.8634143235854415,2.8711178795723287],[-0.35197200835137044,0.7930673131098191,-0.49715183014233705,0.27975449300673993],[0.8896153671930453,0.4485852592767218,0.08576574848749066,2.800891083445462],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":"Free","steer_b":{"Pole":1e-8}},"aligned":true,"shift":0.0,"contact":[3.8797403165658584,-0.15397951692906442,3.052301526920525],"curve":[],"curve_closed":false,"third":null}"#,
+    );
+}
+
+/// YC-X3 999: a cone two kilometres long, cut by a rod near its tip. Its seam's
+/// copies lay on one chart line to rounding only, the chart walk turned the face
+/// over, and the common kept everything but the tip (`chart_ring_sigma.rs`).
+#[test]
+fn a_cones_tip_is_kept_where_a_rod_crosses_it() {
+    passes(
+        r#"{"cell":{"a":"Y","b":"C","config":"X3"},"seed":1,"index":10117243,"variant_a":2,"variant_b":1,"b_scale":1.0,"place_b":[[0.9141053732385022,-0.35516014541681235,-0.19563393806803417,0.10999085961134997],[0.35731740703540776,0.9336381002609153,-0.025380472231260828,-0.25442513605324746],[0.19166543049280296,-0.046702985436669356,0.9803485063513439,-0.8246521394473427],[0.0,0.0,0.0,1.0]],"scene":[[162.04369312956092,-925.8856676264165,341.2881070311675,232.17490134958484],[982.2394954473269,118.18999913906184,-145.72816367088805,2593.4842803543424],[94.59077703620616,358.8409878866872,928.593414962756,598.9148786042846],[0.0,0.0,0.0,1.0]],"scale":1000.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[-0.05524930527848659,-0.4746875466370643,-0.8784186059811856,-0.10520647226348734],[-0.6787928532576617,-0.6273334514985103,0.38169752815192376,-0.28234365550763435],[-0.7322484391465556,0.6173527951654961,-0.28755477681440444,0.25373121753913563],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// SL-X3 665: a ball taken from the union it lies in. Its two halves merged
+/// into one whole ball bounded by its seam, and the clean-up took the seam for
+/// an empty slit: the void was lost (`postprocess/slit_retire.rs`).
+#[test]
+fn the_void_of_a_ball_in_two_bodies_is_kept_665() {
+    passes(
+        r#"{"cell":{"a":"S","b":"L","config":"X3"},"seed":1,"index":11099,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[0.8426457664265466,0.5321844968460353,-0.0820230067734048,1.551573792793034],[-0.48618811850748644,0.8174287106564637,0.3089197572455696,0.0012109014450905674],[0.23145026624648346,-0.2204313142710072,0.9475446216106069,0.6830308995720384],[0.0,0.0,0.0,1.0]],"scene":[[0.5675792405535389,-0.8106764375450433,0.14372723924832775,1.3554485527100049],[-0.5058123224307229,-0.4810833852638542,-0.7160395735574316,1.909583079229721],[0.6496211974450239,0.33371018868525404,-0.683103074065507,0.7899757766815396],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1.0,"steer_a":{"Seam":0.001},"steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[-0.16754902268703714,-0.48433209141547223,-0.8586907186069577,0.6150641470763284],[0.9640012059535141,-0.26290049150740474,-0.03981213992409238,-0.3717457358544627],[-0.20646791498145473,-0.8344493734135582,0.5109454406225103,0.06872528697306413],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}
+
+/// SL-X3 666: a ball taken from the union it lies in. Its two halves merged
+/// into one whole ball bounded by its seam, and the clean-up took the seam for
+/// an empty slit: the void was lost (`postprocess/slit_retire.rs`).
+#[test]
+fn the_void_of_a_ball_in_two_bodies_is_kept_666() {
+    passes(
+        r#"{"cell":{"a":"S","b":"L","config":"X3"},"seed":1,"index":2018,"variant_a":2,"variant_b":0,"b_scale":1.0,"place_b":[[-0.4341587492494953,-0.8428810418275026,0.31789578446072203,-0.4691641086350538],[0.6809935518429147,-0.07608119509439804,0.7283264612118524,0.4239841385002845],[-0.5897066752195412,0.5326942848208457,0.607027870958758,-0.37722841363664966],[0.0,0.0,0.0,1.0]],"scene":[[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0]],"scale":1.0,"offset":0.0,"rung":{"offset":0.0,"scale":1000.0,"steer_a":"Free","steer_b":"Free"},"aligned":false,"shift":0.0,"contact":null,"curve":[],"curve_closed":false,"third":{"variant":0,"scale":0.6,"place":[[-0.07356745869840664,-0.22792017946511145,0.9708966066545137,0.14833679594625315],[-0.8120656018784501,0.5788111146464954,0.0743448169509629,-0.5599086929956767],[-0.5789104311259634,-0.7829623779941619,-0.22766780048851487,-0.5731680729427554],[0.0,0.0,0.0,1.0]]}}"#,
+    );
+}

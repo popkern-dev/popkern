@@ -159,3 +159,14 @@ fn face_parameter_range_face_with_no_surface_returns_default() {
 }
 
 // Edge-case / fallback tests live in classify_edge_tests.rs.
+
+/// A whole ball's sample lies on it. Recorded failing state: its vertices are
+/// its poles, and their centroid, its centre, was the sample.
+#[test]
+fn the_sample_of_a_whole_ball_lies_on_it() {
+    let ball = BRep::sphere(2.0).expect("sphere");
+    let face = ball.faces.keys().next().expect("a face");
+    let p = pick_sample_point(&ball, face);
+    let r = p.distance_to(&Point3::new(0.0, 0.0, 0.0));
+    assert!((r - 2.0).abs() < 1e-12, "{p:?}");
+}

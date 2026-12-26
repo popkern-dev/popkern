@@ -280,21 +280,40 @@ pub(crate) fn boundary_integral_area(brep: &BRep, face: FaceHandle) -> Option<f6
     let antiderivative = Antiderivative::of(&surface.geometry)?;
     let signed = signed_integral(brep, face, antiderivative)?;
     let area = match antiderivative.modulus() {
-        Some(m) => signed - m * whole_surfaces(signed, m),
+        Some(m) => (signed - m * whole_surfaces(signed, m, || bounded_by_seams(brep, face))).abs(),
         None => signed.abs(),
     };
     area.is_finite().then_some(area)
 }
 
 /// How many whole closed surfaces of area `m` the signed integral
-/// `signed` holds past the face's area, which lies in `(0, m]`.
-fn whole_surfaces(signed: f64, m: f64) -> f64 {
-    let k = (signed / m).floor();
-    if signed - k * m < 1e-12 * m {
-        k - 1.0
+/// `signed` holds past the face's area, which lies in `(0, m]`. Loops that
+/// enclose no area to the integral's rounding bound the whole surface where
+/// they are its seams (`seams_only`) and next to nothing where they are not:
+/// a ring's face a micron across, left beside a touch, read as the whole
+/// ring and put 3.8 on a body's volume of 3.7 (PT-V 518).
+fn whole_surfaces(signed: f64, m: f64, seams_only: impl FnOnce() -> bool) -> f64 {
+    let nearest = (signed / m).round();
+    if (signed - nearest * m).abs() >= 1e-12 * m {
+        (signed / m).floor()
+    } else if seams_only() {
+        nearest - 1.0
     } else {
-        k
+        nearest
     }
+}
+
+/// Whether every edge of `face` lies between it and itself.
+fn bounded_by_seams(brep: &BRep, face: FaceHandle) -> bool {
+    let mut fins = brep.half_edges.values().filter(|h| {
+        let on = brep.loops.get(h.loop_);
+        on.is_some_and(|l| l.face == face)
+    });
+    fins.all(|h| {
+        let mate = h.mate().and_then(|m| brep.half_edges.get(m));
+        let on = mate.and_then(|m| brep.loops.get(m.loop_));
+        on.is_some_and(|l| l.face == face)
+    })
 }
 
 /// `∬ (p − c) · ν dA` over a sphere, cylinder, cone or torus face, less
@@ -319,7 +338,9 @@ pub(crate) fn radial_moment(brep: &BRep, face: FaceHandle) -> Option<f64> {
             // whole tori it holds is the area's to say.
             let area = Antiderivative::of(surface)?;
             let moment = Antiderivative::TorusMoment(major_radius, minor_radius);
-            let extra = whole_surfaces(signed_integral(brep, face, area)?, area.modulus()?);
+            let extra = whole_surfaces(signed_integral(brep, face, area)?, area.modulus()?, || {
+                bounded_by_seams(brep, face)
+            });
             let value = signed_integral(brep, face, moment)? - extra * moment.modulus()?;
             value.is_finite().then_some(value)
         }

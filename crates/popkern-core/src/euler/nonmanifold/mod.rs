@@ -33,6 +33,7 @@ mod pinch_corners;
 mod pinch_face_part;
 mod pinch_face_split;
 mod pinch_loop;
+mod pinch_shell_split;
 mod shells;
 mod touch;
 mod touch_detect;

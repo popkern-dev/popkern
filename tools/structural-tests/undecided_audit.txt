@@ -441,6 +441,7 @@ popkern-bool/src/postprocess/self_twin_stub.rs remove_self_twin_stubs_in number_
 popkern-bool/src/postprocess/shell_contact.rs contact_extent number_default 1 data a face without a box; the reported extent only
 popkern-bool/src/postprocess/shell_contact.rs gap_critical_contacts number_default 1 data a face without a box; a search's scale
 popkern-bool/src/postprocess/shell_contact_edge.rs edge_contact number_default 1 harmless not measured is infinitely far
+popkern-bool/src/postprocess/slit_retire.rs bounds_whole_chart bail 1 harmless a face with no boundary to read is no whole surface; it is retired as before and the shell check reports a loss
 popkern-bool/src/postprocess/slit_retire.rs retire_pure_slit_faces_in bool_default 1 data a face just read
 popkern-bool/src/postprocess/slit_seam.rs dissolve_slit_seams_in bool_default 2 harmless not told a slit: it stays
 popkern-bool/src/postprocess/sliver_removal.rs sliver_lies_on_face_surface bail 1 data a body with no surfaces is topology alone; an unplaced point keeps the sliver

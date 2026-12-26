@@ -6,7 +6,7 @@
 //! outer shell then encloses positive folded-normal volume and every
 //! cavity shell negative. The volume is the sampled wedge integral of
 //! [`BRep::enclosed_folded_volume`]; a shell too thin or open to call is
-//! not judged. Faces with both sides in the shell (a sheet inside the
+//! not judged, nor one that reads wrong by less than its samples' doubt. Faces with both sides in the shell (a sheet inside the
 //! solid) bound no volume and are left out.
 
 use crate::error::ValidationError;
@@ -40,12 +40,14 @@ impl BRep {
                 if faces.is_empty() {
                     continue;
                 }
-                let Some(volume) = self.enclosed_folded_volume(&faces) else {
+                let Some((volume, doubt)) = self.enclosed_folded_reading(&faces) else {
                     unmeasured.push(crate::validation::report::EntityRef::Shell(shell));
                     continue;
                 };
                 let outer = Some(shell) == outer_shell;
-                if (volume > 0.0) != outer {
+                if (volume > 0.0) != outer && volume.abs() <= doubt {
+                    unmeasured.push(crate::validation::report::EntityRef::Shell(shell));
+                } else if (volume > 0.0) != outer {
                     errors.push(ValidationError::RegionSense {
                         region,
                         shell,

@@ -176,8 +176,10 @@ impl SpiricFrame {
     }
 
     /// Tube angle for branch `sign` at `u`, continuity-unwrapped
-    /// against `prev`.
-    fn v_branch(&self, u: f64, sign: f64, prev: Option<f64>) -> f64 {
+    /// against `prev`. Where the branches meet (`met`, an arc's end)
+    /// `|A| = K`: taken as told, never read back, as the angle goes with
+    /// the root of what `A / K` is short of one.
+    fn v_branch(&self, u: f64, sign: f64, met: bool, prev: Option<f64>) -> f64 {
         let m = self.m_at(u);
         let a = self.a_at(u);
         let k = self.r * (m * m + self.na * self.na).sqrt();
@@ -186,6 +188,7 @@ impl SpiricFrame {
         } else {
             1.0
         };
+        let ratio = if met { ratio.signum() } else { ratio };
         let phi = self.na.patan2(m);
         let mut v = phi + sign * ratio.pacos();
         if let Some(p) = prev {
@@ -248,7 +251,7 @@ impl SpiricFrame {
         let mut prev_v: Option<f64> = None;
         for i in 0..n {
             let u = TAU * i as f64 / (n - 1) as f64;
-            let v = self.v_branch(u, sign, prev_v);
+            let v = self.v_branch(u, sign, false, prev_v);
             prev_v = Some(v);
             samples.push(self.sample_at(u, v, swapped));
         }
@@ -272,6 +275,11 @@ impl SpiricFrame {
     /// within the tolerance of each other far to the side there (PT-V
     /// 10111191). So a loop starts at its crossing, and between two each
     /// branch is a chain of its own.
+    ///
+    /// The ends are the arc's own, so a loop closes to the bit: read back
+    /// through `acos`, the ends of a lens 5e-7 deep in a ring a kilometre
+    /// across stood 2.3e-6 apart, and the boolean dropped the open record as
+    /// a graze (PT-I 473).
     pub(super) fn arc_chains(
         &self,
         (ua, ub): (f64, f64),
@@ -281,8 +289,13 @@ impl SpiricFrame {
         let run = |(from, to): (f64, f64), sign: f64, chain: &mut Vec<(f64, f64)>| {
             for i in usize::from(!chain.is_empty())..n {
                 let s = i as f64 / (n - 1) as f64;
-                let u = from + (to - from) * 0.5 * (1.0 - (std::f64::consts::PI * s).pcos());
-                let v = self.v_branch(u, sign, chain.last().map(|c| c.1));
+                let between = from + (to - from) * 0.5 * (1.0 - (std::f64::consts::PI * s).pcos());
+                let (u, met) = match i {
+                    0 => (from, true),
+                    i if i == n - 1 => (to, true),
+                    _ => (between, false),
+                };
+                let v = self.v_branch(u, sign, met, chain.last().map(|c| c.1));
                 chain.push((u, v));
             }
         };

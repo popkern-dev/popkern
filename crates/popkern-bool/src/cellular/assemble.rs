@@ -356,13 +356,18 @@ pub(crate) fn cellular_assemble(
                 let brep_he = if ghe == key { he_fwd } else { he_twin };
 
                 // The wired half-edge carries THIS fragment's chart (see
-                // `assemble_edge_geometry::install_fragment_pcurve`).
+                // `assemble_edge_geometry::install_fragment_pcurve`). A
+                // seam's two uses lie a period apart: a face turned over
+                // runs each the other way on its own side, where the
+                // twin's pcurve is the other side's.
+                let seam = raw_hes.contains(&raw_ghe) && raw_hes.contains(&ghe);
+                let charted = if seam { raw_ghe } else { ghe };
                 let install_pcurve = |bld: &mut BRepBuilder, he: HalfEdgeHandle| {
                     super::assemble_edge_geometry::install_fragment_pcurve(
                         bld,
                         he,
                         graph,
-                        ghe,
+                        charted,
                         frag,
                         frag_surface.as_ref(),
                     );

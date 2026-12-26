@@ -130,11 +130,23 @@ impl BRep {
     /// The grid is doubled until the reading settles, and a shell whose
     /// reading never does is not judged ([`Self::settled_wedge_parts`]).
     pub fn enclosed_folded_volume(&self, faces: &[FaceHandle]) -> Option<f64> {
-        let (wedge, magnitude, unsampled) = self.settled_wedge_parts(&unsigned(faces), 1.0e-12)?;
+        self.enclosed_folded_reading(faces)
+            .map(|(volume, _)| volume)
+    }
+
+    /// [`Self::enclosed_folded_volume`] with the reading's doubt: a sample
+    /// counts its cell whole or not at all, so a face's term is out by up to
+    /// a cell's width of it along its trim. Two grids can agree by chance on
+    /// a shell far thinner than that (a lens 0.17 across and 5e-7 thick read
+    /// -5.4e-8 where it encloses some 5e-9: SW-V 832).
+    pub(crate) fn enclosed_folded_reading(&self, faces: &[FaceHandle]) -> Option<(f64, f64)> {
+        let (wedge, magnitude, unsampled, grid) =
+            self.settled_wedge_parts(&unsigned(faces), 1.0e-12)?;
         if unsampled > 0 {
             return None;
         }
-        Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
+        let volume = Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())?;
+        Some((volume, magnitude / (3.0 * grid as f64)))
     }
 
     /// [`BRep::enclosed_folded_volume`] of face sides: each face counted
@@ -146,6 +158,7 @@ impl BRep {
         // nesting need a sign to place a shell by.
         let (wedge, magnitude, _) = self
             .settled_wedge_parts(sides, 1.0e-12)
+            .map(|(wedge, magnitude, unsampled, _)| (wedge, magnitude, unsampled))
             .or_else(|| self.wedge_parts(sides, 12, 1.0e-12))?;
         Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
     }
@@ -163,12 +176,13 @@ impl BRep {
     /// 48 × 48 is `None`: a shell enclosing next to nothing reads
     /// whatever its samples leave over (a two-face sliver of SW-V 824
     /// read 1.2e-4 at 12, 4.3e-5 at 24, then −2.5e-5, −7.7e-6, −3.9e-6
-    /// and −2.8e-6 out to 400 × 400), no sign to judge by.
+    /// and −2.8e-6 out to 400 × 400), no sign to judge by. The grid it
+    /// settled at comes last.
     fn settled_wedge_parts(
         &self,
         faces: &[(FaceHandle, f64)],
         classify_band: f64,
-    ) -> Option<(f64, f64, usize)> {
+    ) -> Option<(f64, f64, usize, usize)> {
         let settled = |c: (f64, f64, usize), f: (f64, f64, usize)| {
             c.2 == 0
                 && f.2 == 0
@@ -181,7 +195,7 @@ impl BRep {
             if let (Some(c), Some(f)) = (coarse, fine)
                 && settled(c, f)
             {
-                return fine;
+                return Some((f.0, f.1, f.2, grid));
             }
             coarse = fine;
         }
