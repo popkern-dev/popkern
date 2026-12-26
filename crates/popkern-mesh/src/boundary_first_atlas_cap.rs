@@ -392,16 +392,12 @@ fn mesh_cap(
         .flat_map(|r| r.sources.iter().copied())
         .collect();
     let mut uncovered = false;
-    for &(start, end) in &ring_ranges {
-        let m = end - start;
-        for k in 0..m {
-            let (a, b) = (start + k, start + (k + 1) % m);
-            let (ca, cb) = (alias[a], alias[b]);
-            if ca != cb && !edges.contains(&(ca.min(cb), ca.max(cb))) {
-                uncovered = true;
-                let (edge, f0, f1) = sources[a];
-                split_requests.push((edge, 0.5 * (f0 + f1)));
-            }
+    for (a, b) in super::boundary_first_triangulate::enclosing_segments(&ring_ranges, &alias) {
+        let (ca, cb) = (alias[a], alias[b]);
+        if !edges.contains(&(ca.min(cb), ca.max(cb))) {
+            uncovered = true;
+            let (edge, f0, f1) = sources[a];
+            split_requests.push((edge, 0.5 * (f0 + f1)));
         }
     }
     if uncovered {

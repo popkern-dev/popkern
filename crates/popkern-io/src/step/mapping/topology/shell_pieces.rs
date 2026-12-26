@@ -11,11 +11,14 @@
 //! glued into one general body (`import_general`, PK-1115).
 //!
 //! The pieces are the face sets joined through edges of exactly two
-//! uses. That reads the file's topology alone, so it is decided only
+//! uses, and, where a contact edge is left with just two face sets using
+//! it once each, those two joined there: a ball resting in a bore is cut
+//! in halves by the ring it touches along, and every other set at the
+//! ring is paired already. That reads the file's topology alone, so it is decided only
 //! where each piece uses every contact edge exactly twice; a surface
 //! touching itself along an edge (one piece using an edge four times)
 //! would need the faces' radial order to pair its uses, and declines,
-//! as does a contact edge some piece uses once. Pieces that share
+//! as does a contact edge three or more pieces use once. Pieces that share
 //! nothing stay one body, as before.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -92,6 +95,35 @@ fn find(parent: &mut [usize], mut x: usize) -> usize {
     x
 }
 
+/// Join, at each contact edge, the face sets using it once where exactly
+/// two do, until no edge has such a pair (a join can settle another edge).
+fn join_halves(
+    face_edges: &[Vec<EntityId>],
+    uses: &BTreeMap<EntityId, usize>,
+    parent: &mut [usize],
+) {
+    loop {
+        let mut at: BTreeMap<EntityId, BTreeMap<usize, usize>> = BTreeMap::new();
+        for (k, edges) in face_edges.iter().enumerate() {
+            for &e in edges {
+                if uses.get(&e).is_some_and(|&n| n > 2) {
+                    let root = find(parent, k);
+                    *at.entry(e).or_default().entry(root).or_default() += 1;
+                }
+            }
+        }
+        let halves = at.values().find_map(|sets| {
+            let once: Vec<usize> = sets.iter().filter(|s| *s.1 == 1).map(|s| *s.0).collect();
+            match once[..] {
+                [a, b] => Some((a, b)),
+                _ => None,
+            }
+        });
+        let Some((a, b)) = halves else { return };
+        parent[a] = b;
+    }
+}
+
 /// The shell's pieces when it touches itself (module doc): `Ok(None)`
 /// when it is one piece or its pieces share nothing.
 pub(super) fn touching_pieces(
@@ -128,6 +160,7 @@ pub(super) fn touching_pieces(
             }
         }
     }
+    join_halves(&face_edges, uses, &mut parent);
     let mut index: BTreeMap<usize, usize> = BTreeMap::new();
     let of_face: Vec<usize> = (0..n)
         .map(|k| {

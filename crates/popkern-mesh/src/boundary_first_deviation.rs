@@ -350,17 +350,13 @@ fn circumcentre_weights(a: Point3, b: Point3, c: Point3) -> Option<[f64; 3]> {
     w.iter().all(|&x| x > 0.0).then_some(w)
 }
 
-/// Each ring segment between the points standing for its ends (their
-/// aliases), segments within one coincident group left out.
+/// Each ring segment that bounds something, between the points standing
+/// for its ends (their aliases).
 fn ring_segments(chart: &Chart<'_>) -> Vec<(usize, usize)> {
     let alias = |k: usize| chart.alias.get(k).copied().unwrap_or(k);
-    chart
-        .ring_ranges
-        .iter()
-        .flat_map(|&(start, end)| {
-            (start..end).map(move |a| (alias(a), alias(start + (a + 1 - start) % (end - start))))
-        })
-        .filter(|&(a, b)| a != b)
+    super::boundary_first_triangulate::enclosing_segments(chart.ring_ranges, chart.alias)
+        .into_iter()
+        .map(|(a, b)| (alias(a), alias(b)))
         .collect()
 }
 

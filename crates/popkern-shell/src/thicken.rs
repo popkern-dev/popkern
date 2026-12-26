@@ -36,8 +36,9 @@ pub fn thicken(
 
 /// [`thicken`] with the wall on one `side` of the faces: the whole
 /// thickness along their normals ([`ThickenSide::Outward`]), against
-/// them ([`ThickenSide::Inward`]), or half each way. The faces of the
-/// unmoved side are the input's own.
+/// them ([`ThickenSide::Inward`]), or half each way; a negative thickness
+/// is the same wall on the other side. The faces of the unmoved side are
+/// the input's own.
 ///
 /// # Errors
 ///
@@ -50,6 +51,7 @@ pub fn thicken_sided(
 ) -> Result<ShellResult, ShellError> {
     popkern_core::kept_report!({
         let tolerance = popkern_core::tolerance::Tolerance::default();
+        let (side, thickness) = side.facing(thickness);
         thicken_impl(
             brep,
             thickness,
@@ -113,6 +115,9 @@ pub(crate) fn thicken_impl(
     };
     let brep = normalized.as_ref().unwrap_or(brep);
 
+    // The outer skin is the one further along the normals: built the other
+    // way round, a negative thickness made the body's cavity its outside.
+    let (side, thickness) = side.facing(thickness);
     let (d_out, d_in) = side.distances(thickness);
     let stage_tol = Tolerance::default().with_linear(tolerance.linear() / 4.0);
 
@@ -356,8 +361,7 @@ type Skin = (
 );
 
 /// The skin `distance` from `brep`: the offset ladder (its collapse
-/// gate in units of the whole `thickness`; a negative distance goes to
-/// the ladder, which declines it), or, for a side that does not move,
+/// gate in units of the whole `thickness`), or, for a side that does not move,
 /// the input itself under the identity map.
 fn side_skin(
     brep: &BRep,

@@ -12,7 +12,33 @@
 
 use popkern_core::validation::FaceUvContainment;
 
-fn outside_counts(script: &str) -> Vec<(String, usize, usize)> {
+/// The distance from `p` to the nearest of `face`'s edges, read off a
+/// dense polyline of each.
+fn boundary_distance(
+    brep: &popkern_core::topology::BRep,
+    face: popkern_core::topology::FaceHandle,
+    p: &popkern_core::geometry::Point3,
+) -> f64 {
+    use popkern_core::geometry::curve::CurveEval;
+    const STATIONS: usize = 4096;
+    brep.half_edges
+        .values()
+        .filter(|h| brep.loops.get(h.loop_).is_some_and(|l| l.face == face))
+        .filter_map(|h| brep.edges.get(h.edge)?.curve.as_ref())
+        .flat_map(|c| {
+            (0..=STATIONS).map(move |k| {
+                let f = k as f64 / STATIONS as f64;
+                c.geometry
+                    .point_at(c.t_start + (c.t_end - c.t_start) * f)
+                    .distance_to(p)
+            })
+        })
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// Per face, how many triangles read Outside with their centroid farther
+/// than `past_edge` chord heights from the face's edges.
+fn outside_counts(script: &str, past_edge: f64) -> Vec<(String, usize, usize)> {
     let path = format!("{}/examples/{script}.rhai", env!("CARGO_MANIFEST_DIR"));
     let source = std::fs::read_to_string(&path).expect("script");
     let mut host = popkern_rhai::ScriptHost::with_options(Default::default());
@@ -65,6 +91,8 @@ fn outside_counts(script: &str) -> Vec<(String, usize, usize)> {
                 if brep
                     .face_point_trim_containment(fm.face, &centroid)
                     .is_some_and(|c| c.containment == FaceUvContainment::Outside)
+                    && boundary_distance(brep, fm.face, &centroid)
+                        > past_edge * options.chord_height
                 {
                     outside += 1;
                 }
@@ -83,13 +111,13 @@ fn outside_counts(script: &str) -> Vec<(String, usize, usize)> {
 
 #[test]
 fn rounded_box_faces_contain_their_own_triangles() {
-    let rows = outside_counts("hinged_box");
+    let rows = outside_counts("hinged_box", 0.0);
     assert!(rows.is_empty(), "triangles classified Outside: {rows:?}");
 }
 
 #[test]
 fn a_die_pip_cap_contains_its_own_triangles() {
-    let rows: Vec<_> = outside_counts("polyhedral_dice")
+    let rows: Vec<_> = outside_counts("polyhedral_dice", 0.0)
         .into_iter()
         .filter(|(name, _, _)| name.contains("Sphere"))
         .collect();
@@ -107,7 +135,10 @@ fn helical_thread_and_coil_faces_contain_their_own_triangles() {
         "countersunk_joint",
         "coil_spring",
     ] {
-        let rows = outside_counts(script);
+        // A triangle on a chord of a curved edge can lie past the curve by
+        // the chord's own height (the sharp corner of the fitting's runout
+        // face, 0.004 mm past). A centroid on another turn is a pitch off.
+        let rows = outside_counts(script, 1.0);
         assert!(
             rows.is_empty(),
             "{script}: triangles classified Outside: {rows:?}"

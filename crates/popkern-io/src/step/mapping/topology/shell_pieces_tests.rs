@@ -71,6 +71,32 @@ fn two_pieces_on_one_edge_split_with_each_piece_using_it_twice() {
     assert!(pieces.edges.iter().all(|e| e.contains(&9)));
 }
 
+/// A ball resting in a bore: cut in halves by the ring (edge 9) it
+/// touches along, each half using it once beside the bore's two uses.
+#[test]
+fn two_halves_left_at_a_contact_edge_are_one_piece() {
+    let ends = [(1, (1, 2)), (4, (2, 1)), (5, (2, 1)), (9, (1, 2))];
+    let data = shell(&[&[9, 1], &[1, 9], &[9, 4, 4], &[9, 5, 5]], &ends);
+    let pieces = touching_pieces(&data, &uses(&data))
+        .ok()
+        .flatten()
+        .expect("split");
+    assert_eq!(pieces.of_face, vec![0, 0, 1, 1]);
+    // Four halves at one edge could pair either way.
+    let ends = [
+        (4, (2, 1)),
+        (5, (2, 1)),
+        (6, (2, 1)),
+        (7, (2, 1)),
+        (9, (1, 2)),
+    ];
+    let data = shell(&[&[9, 4, 4], &[9, 5, 5], &[9, 6, 6], &[9, 7, 7]], &ends);
+    let Err(unpaired) = touching_pieces(&data, &uses(&data)) else {
+        panic!("four halves must decline");
+    };
+    assert_eq!((unpaired.edge, unpaired.uses_in_piece), (9, 1));
+}
+
 /// The same four uses of edge 9, but the two lenses joined through
 /// edge 3 into one piece: only the faces' radial order could pair them.
 #[test]

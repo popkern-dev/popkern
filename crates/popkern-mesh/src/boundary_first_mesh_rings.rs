@@ -339,73 +339,68 @@ pub(super) fn mesh_rings(
         }
     }
     let mut uncovered = false;
-    for &(start, end) in &ring_ranges {
-        let m = end - start;
-        for k in 0..m {
-            let a = start + k;
-            let b = start + (k + 1) % m;
-            let (ca, cb) = (alias[a], alias[b]);
-            if ca != cb && !edge_set.contains(&(ca.min(cb), ca.max(cb))) {
-                uncovered = true;
-                // Nearest OTHER point to the segment: the encroacher
-                // (or a T-point) that displaced it from the Delaunay.
-                let (pa, pb) = (uv_pts[a], uv_pts[b]);
-                let seg_proj = |p: (f64, f64)| -> (f64, f64) {
-                    let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
-                    let l2 = (dx * dx + dy * dy).max(1e-300);
-                    let t = (((p.0 - pa.0) * dx + (p.1 - pa.1) * dy) / l2).clamp(0.0, 1.0);
-                    let d = ((p.0 - pa.0 - dx * t).powi(2) + (p.1 - pa.1 - dy * t).powi(2)).sqrt();
-                    (d, t)
-                };
-                let nearest = uv_pts
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| *i != a && *i != b)
-                    .map(|(i, &p)| {
-                        let (d, t) = seg_proj(p);
-                        (i, d, t)
-                    })
-                    .min_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal));
-                if popkern_core::trace::trace_enabled("boundary-first") {
-                    eprintln!("    [bf] span: a={:?}", sources.get(a));
-                    eprintln!(
-                        "    [bf] ring segment {a}-{b} uncovered at uv ({:.4},{:.4})-({:.4},{:.4}) nearest pt {:?} d={:.4} uv=({:.4},{:.4})",
-                        pa.0,
-                        pa.1,
-                        pb.0,
-                        pb.1,
-                        nearest.map(|(i, _, _)| i),
-                        nearest.map(|(_, d, _)| d).unwrap_or(f64::NAN),
-                        nearest.map(|(i, _, _)| uv_pts[i].0).unwrap_or(f64::NAN),
-                        nearest.map(|(i, _, _)| uv_pts[i].1).unwrap_or(f64::NAN),
-                    );
-                }
-                // Refinement. A T-POINT (a foreign ring point lying
-                // ON the segment) can never be resolved by midpoint
-                // bisection — the point stays interior to some
-                // sub-segment forever (measured livelock: an arm
-                // socket's ring point at v=12 on a full-height
-                // straight run). CONFORM instead: split the
-                // canonical span at the T-point's own projection
-                // parameter, so both incident faces gain a sample AT
-                // the point and the sub-segments become coverable.
-                // So can a CUSP, an edge leaving the segment's
-                // end along its tangent (a fillet's arc off its
-                // straight edge): halving both repeats the shape at half
-                // the size, and only the foot split pairs their samples.
-                // Genuine encroachers (off-segment) keep the
-                // Ruppert-style midpoint split.
-                let (ea, f_lo, f_hi) = sources[a];
-                let seg_len = ((pb.0 - pa.0).powi(2) + (pb.1 - pa.1).powi(2)).sqrt();
-                let conforming = nearest
-                    .filter(|(_, d, t)| *d < HUGGING * seg_len * t.min(1.0 - t))
-                    .map(|(_, _, t)| t);
-                let f = match conforming {
-                    Some(t) => f_lo + (f_hi - f_lo) * t,
-                    None => 0.5 * (f_lo + f_hi),
-                };
-                split_requests.push((ea, f));
+    for (a, b) in super::boundary_first_triangulate::enclosing_segments(&ring_ranges, &alias) {
+        let (ca, cb) = (alias[a], alias[b]);
+        if !edge_set.contains(&(ca.min(cb), ca.max(cb))) {
+            uncovered = true;
+            // Nearest OTHER point to the segment: the encroacher
+            // (or a T-point) that displaced it from the Delaunay.
+            let (pa, pb) = (uv_pts[a], uv_pts[b]);
+            let seg_proj = |p: (f64, f64)| -> (f64, f64) {
+                let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
+                let l2 = (dx * dx + dy * dy).max(1e-300);
+                let t = (((p.0 - pa.0) * dx + (p.1 - pa.1) * dy) / l2).clamp(0.0, 1.0);
+                let d = ((p.0 - pa.0 - dx * t).powi(2) + (p.1 - pa.1 - dy * t).powi(2)).sqrt();
+                (d, t)
+            };
+            let nearest = uv_pts
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != a && *i != b)
+                .map(|(i, &p)| {
+                    let (d, t) = seg_proj(p);
+                    (i, d, t)
+                })
+                .min_by(|x, y| x.1.partial_cmp(&y.1).unwrap_or(std::cmp::Ordering::Equal));
+            if popkern_core::trace::trace_enabled("boundary-first") {
+                eprintln!("    [bf] span: a={:?}", sources.get(a));
+                eprintln!(
+                    "    [bf] ring segment {a}-{b} uncovered at uv ({:.4},{:.4})-({:.4},{:.4}) nearest pt {:?} d={:.4} uv=({:.4},{:.4})",
+                    pa.0,
+                    pa.1,
+                    pb.0,
+                    pb.1,
+                    nearest.map(|(i, _, _)| i),
+                    nearest.map(|(_, d, _)| d).unwrap_or(f64::NAN),
+                    nearest.map(|(i, _, _)| uv_pts[i].0).unwrap_or(f64::NAN),
+                    nearest.map(|(i, _, _)| uv_pts[i].1).unwrap_or(f64::NAN),
+                );
             }
+            // Refinement. A T-POINT (a foreign ring point lying
+            // ON the segment) can never be resolved by midpoint
+            // bisection — the point stays interior to some
+            // sub-segment forever (measured livelock: an arm
+            // socket's ring point at v=12 on a full-height
+            // straight run). CONFORM instead: split the
+            // canonical span at the T-point's own projection
+            // parameter, so both incident faces gain a sample AT
+            // the point and the sub-segments become coverable.
+            // So can a CUSP, an edge leaving the segment's
+            // end along its tangent (a fillet's arc off its
+            // straight edge): halving both repeats the shape at half
+            // the size, and only the foot split pairs their samples.
+            // Genuine encroachers (off-segment) keep the
+            // Ruppert-style midpoint split.
+            let (ea, f_lo, f_hi) = sources[a];
+            let seg_len = ((pb.0 - pa.0).powi(2) + (pb.1 - pa.1).powi(2)).sqrt();
+            let conforming = nearest
+                .filter(|(_, d, t)| *d < HUGGING * seg_len * t.min(1.0 - t))
+                .map(|(_, _, t)| t);
+            let f = match conforming {
+                Some(t) => f_lo + (f_hi - f_lo) * t,
+                None => 0.5 * (f_lo + f_hi),
+            };
+            split_requests.push((ea, f));
         }
     }
     if uncovered {

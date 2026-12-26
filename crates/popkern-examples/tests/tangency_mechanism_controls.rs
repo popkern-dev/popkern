@@ -39,11 +39,10 @@ const CONTROLS: &[(Mechanism, &[&str])] = &[
     ),
     // Touches on a ball's pole read their curvature there without the
     // ring (the form across the pole, PK-1397), so a ball's rows no longer
-    // show it; a cone's tip in a ball and a rod along a cube's faces do.
-    (
-        Mechanism::ClassifierRing,
-        &["ice-cream-cone", "cylinder-inscribed-through-a-cube"],
-    ),
+    // show it, and a rod lying along a cube's faces touches them on tangent
+    // records that carry every point of the touch; a cone's tip in a ball
+    // shows it.
+    (Mechanism::ClassifierRing, &["ice-cream-cone"]),
     (
         Mechanism::CoincidentGlueBeforeContacts,
         &[

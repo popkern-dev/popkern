@@ -39,6 +39,22 @@ impl ThickenSide {
         }
     }
 
+    /// The side and thickness of the same wall asked for with a thickness
+    /// that is not negative: a negative one builds on the other side.
+    #[must_use]
+    pub fn facing(self, thickness: f64) -> (Self, f64) {
+        if thickness < 0.0 {
+            let other = match self {
+                ThickenSide::Both => ThickenSide::Both,
+                ThickenSide::Outward => ThickenSide::Inward,
+                ThickenSide::Inward => ThickenSide::Outward,
+            };
+            (other, -thickness)
+        } else {
+            (self, thickness)
+        }
+    }
+
     /// The shell direction the maximum-thickness check reads.
     pub fn direction(self) -> ShellDirection {
         match self {

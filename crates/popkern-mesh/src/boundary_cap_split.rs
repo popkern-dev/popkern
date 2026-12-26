@@ -30,6 +30,8 @@ use crate::mesh::{FaceMesh, MeshVertex};
 #[path = "boundary_cap_curve.rs"]
 mod curve;
 use curve::{CurveSamples, edge_curve_midpoint};
+#[path = "boundary_cap_end.rs"]
+mod end;
 #[path = "boundary_cap_pair.rs"]
 mod pair;
 #[path = "boundary_cap_repair.rs"]
@@ -367,7 +369,13 @@ pub(crate) fn split_leaning_boundary_caps(
                         let mut topo = topology.borrow_mut();
                         let topo = topo.entry(mi).or_insert_with(|| MeshTopology::of(fm));
                         Some(plan_apex_collapse(
-                            fm, &surface, ti, c, &vertex, topo, bound,
+                            fm,
+                            &surface,
+                            ti,
+                            c,
+                            &vertex,
+                            topo,
+                            (bound, 0.0),
                         ))
                     } else {
                         None
@@ -445,6 +453,11 @@ pub(crate) fn split_leaning_boundary_caps(
                 .retain(|t| t[0] != t[1] && t[1] != t[2] && t[0] != t[2]);
         }
         if !split_any {
+            let collapsed = end::collapse_leaning_apexes(brep, meshes, &leaning, bound);
+            if !collapsed.is_empty() {
+                changed.extend(collapsed);
+                continue;
+            }
             // Nothing split plainly (nor flipped): a narrow strip's caps
             // need both trims' chords halved together. The round's copies
             // still hold: nothing changed since they were collected.
