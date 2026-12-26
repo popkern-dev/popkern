@@ -36,21 +36,20 @@ fn translate(mut brep: BRep, offset: Vec3) -> BRep {
 
 // ── Gap 1: BoolError variant construction and matching ─────────────────
 
-#[test]
-fn intersection_failed_error_formats_correctly() {
-    let err = BoolError::IntersectionFailed("surface solver diverged".to_string());
-    let msg = format!("{err}");
-    assert!(
-        msg.contains("intersection curve computation failed"),
-        "unexpected message: {msg}"
-    );
-    assert!(msg.contains("surface solver diverged"));
+/// A pair of faces the solver gave up on.
+fn pair_failed() -> BoolError {
+    BoolError::IntersectionFailed {
+        face_a: FaceHandle::default(),
+        face_b: FaceHandle::default(),
+        reason: Box::new(popkern_core::error::CoreError::TooManyIntersectionCurves { limit: 7 }),
+    }
 }
 
 #[test]
-fn intersection_failed_matches_pattern() {
-    let err = BoolError::IntersectionFailed("test reason".to_string());
-    assert!(matches!(err, BoolError::IntersectionFailed(ref s) if s == "test reason"));
+fn a_failed_pair_names_its_faces_and_why() {
+    let msg = pair_failed().to_string();
+    assert!(msg.contains("face_a=") && msg.contains("face_b="), "{msg}");
+    assert!(msg.contains("more than 7 curves"), "{msg}");
 }
 
 #[test]

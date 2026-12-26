@@ -1,5 +1,6 @@
 //! CurveOnSurface — an intersection curve lying on two surfaces.
 
+use crate::geometry::curve_account::CurveAccount;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use serde::{Deserialize, Serialize};
 
@@ -15,4 +16,6 @@ pub struct CurveOnSurface {
     pub curve_uv2: NurbsCurve,
     /// Whether the curve forms a closed loop.
     pub is_closed: bool,
+    /// How sure it is, how it was made and how its ends stopped.
+    pub account: CurveAccount,
 }

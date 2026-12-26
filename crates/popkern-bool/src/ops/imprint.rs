@@ -168,8 +168,6 @@ pub fn imprint(target: &BRep, tool: &BRep) -> Result<ImprintResult, BoolError> {
                                 curve: clipped,
                                 is_tangent: false,
                                 is_coincident: false,
-                                start_boundary: Default::default(),
-                                end_boundary: Default::default(),
                             });
                         }
                     }

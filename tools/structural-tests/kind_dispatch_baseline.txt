@@ -4,8 +4,8 @@
 # area of the foundations plan works its crates down.
 popkern-analysis-brep 3
 popkern-blend 348
-popkern-bool 126
-popkern-core 208
+popkern-bool 116
+popkern-core 202
 popkern-draft 18
 popkern-examples 13
 popkern-fastener 3
@@ -19,4 +19,4 @@ popkern-script 3
 popkern-shell 24
 popkern-sketch 1
 popkern-viz 1
-# total 832
+# total 811

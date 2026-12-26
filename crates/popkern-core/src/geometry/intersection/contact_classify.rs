@@ -105,6 +105,17 @@ pub enum SurfaceContactKind {
 }
 
 impl SurfaceContactKind {
+    /// Whether the surfaces are one place about the point.
+    pub fn is_coincident(&self) -> bool {
+        match self {
+            Self::Coincident => true,
+            Self::TangentPoint { .. }
+            | Self::CrossingPoint { .. }
+            | Self::TangentCurve { .. }
+            | Self::Undecided { .. } => false,
+        }
+    }
+
     /// Whether the surfaces meet in the one point there.
     pub(crate) fn is_touch(&self) -> bool {
         match self {

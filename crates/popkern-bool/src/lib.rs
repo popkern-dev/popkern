@@ -48,6 +48,7 @@ pub mod complex_shadow;
 mod contact_curves;
 mod contact_undecided;
 pub mod csg;
+mod curve_gave_out;
 mod curve_projection;
 pub mod decision;
 mod diagnostics_contacts;

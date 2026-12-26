@@ -27,6 +27,7 @@ fn cos_line(p0: Point3, p1: Point3) -> CurveOnSurface {
         curve_uv1: c.clone(),
         curve_uv2: c,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     }
 }
 

@@ -12,7 +12,7 @@ use popkern_core::topology::FaceHandle;
 
 use super::decline_uncarried;
 use crate::error::BoolError;
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
+use crate::intersect::IntersectionRecord;
 use crate::parallel::ff_parallel::ff_parallel_contacts::FaceContact;
 
 fn line(a: Point3, b: Point3) -> NurbsCurve {
@@ -34,11 +34,10 @@ fn record(face_a: FaceHandle, face_b: FaceHandle, a: Point3, b: Point3) -> Inter
             curve_uv1: uv.clone(),
             curve_uv2: uv,
             is_closed: false,
+            account: popkern_core::geometry::curve_account::CurveAccount::given(false),
         },
         is_tangent: false,
         is_coincident: false,
-        start_boundary: EndpointBoundaryType::OnEdgeA,
-        end_boundary: EndpointBoundaryType::OnEdgeA,
         residue_owner_a: None,
     }
 }

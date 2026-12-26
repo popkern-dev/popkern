@@ -198,6 +198,16 @@ fn count(text: &str) -> usize {
 }
 
 fn counts() -> BTreeMap<String, usize> {
+    let mut out: BTreeMap<String, usize> = BTreeMap::new();
+    for (file, n) in counts_by_file() {
+        let krate = file.split('/').nth(1).unwrap_or("").to_string();
+        *out.entry(krate).or_default() += n;
+    }
+    out
+}
+
+/// The hand tests of each library file that has any.
+fn counts_by_file() -> BTreeMap<String, usize> {
     let root = workspace_root();
     let mut out: BTreeMap<String, usize> = BTreeMap::new();
     for file in popkern_lints::find_rs_files(&root.join("crates")) {
@@ -216,10 +226,9 @@ fn counts() -> BTreeMap<String, usize> {
         if !library {
             continue;
         }
-        let krate = rel.split('/').nth(1).unwrap_or("").to_string();
         let n = count(&std::fs::read_to_string(&file).unwrap_or_default());
         if n > 0 {
-            *out.entry(krate).or_default() += n;
+            out.insert(rel, n);
         }
     }
     out
@@ -294,6 +303,31 @@ fn the_ratchet_sees_each_hand_form_and_skips_the_rest() {
 
 /// Writes the current counts as the baseline:
 /// `KIND_DISPATCH_WRITE=1 cargo test -p popkern-structural-tests --test structural_kind_dispatch`.
+/// The hand tests that stay, with why each is harmless
+/// (`kind_tests_kept.txt`: `file count reason`), are the code's: a file
+/// listed holds that many.
+#[test]
+fn kept_hand_tests_are_the_ones_listed() {
+    let path = workspace_root().join("tools/structural-tests/kind_tests_kept.txt");
+    let now = counts_by_file();
+    let mut problems = Vec::new();
+    for row in std::fs::read_to_string(path).expect("the list").lines() {
+        if row.starts_with('#') || row.is_empty() {
+            continue;
+        }
+        let mut words = row.splitn(3, ' ');
+        let (file, n) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
+        let found = now.get(file).copied().unwrap_or(0);
+        if n.parse() != Ok(found) {
+            problems.push(format!("{file}: {found} hand tests, the list says {n}"));
+        }
+        if words.next().is_none_or(|reason| reason.len() < 20) {
+            problems.push(format!("{file}: no reason"));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
 #[test]
 fn write_baseline_when_asked() {
     if std::env::var("KIND_DISPATCH_WRITE").is_err() {

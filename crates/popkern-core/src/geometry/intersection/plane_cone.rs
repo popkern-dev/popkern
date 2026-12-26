@@ -13,6 +13,7 @@ use popkern_math::PortableMath;
 use std::f64::consts::FRAC_1_SQRT_2;
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -192,12 +193,15 @@ fn case_perpendicular(
     } else {
         (uv_plane, uv_cone)
     };
-    Some(vec![SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-        curve_3d,
-        curve_uv1: uv1,
-        curve_uv2: uv2,
-        is_closed: true,
-    })])
+    Some(vec![SurfaceSurfaceIntersection::Curve(Box::new(
+        CurveOnSurface {
+            curve_3d,
+            curve_uv1: uv1,
+            curve_uv2: uv2,
+            is_closed: true,
+            account: CurveAccount::exact(CurveMethod::Conic, true),
+        },
+    ))])
 }
 
 // ── NURBS builders ──────────────────────────────────────────────────────

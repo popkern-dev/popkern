@@ -12,6 +12,7 @@
 
 use crate::error::CoreError;
 use crate::geometry::chart::Axis;
+use crate::geometry::curve_account::{CurveAccount, CurveEnd};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::marching::march_periods;
@@ -46,7 +47,7 @@ const ALONG_SAMPLES: f64 = 0.88;
 pub(crate) fn curve_through(
     surfaces: Surfaces<'_>,
     samples: &[MarchSample],
-    is_closed: bool,
+    (is_closed, ends): (bool, [CurveEnd; 2]),
     linear: f64,
 ) -> Result<CurveOnSurface, CoreError> {
     let given = distinct_samples(samples);
@@ -87,7 +88,9 @@ pub(crate) fn curve_through(
         curve_uv1: joined(&at, &chart(0)),
         curve_uv2: joined(&at, &chart(1)),
         is_closed,
-    })
+        account: CurveAccount::marched(ends),
+    }
+    .measured(surfaces))
 }
 
 /// A sample and the curve's heading there, where the surfaces give one.

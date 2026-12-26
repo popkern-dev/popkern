@@ -105,10 +105,10 @@ pub fn find_self_intersections(body: &BRep) -> Result<SelfIntersectionScan, Bool
         let (ub, vb) = bounded_parameter_range(body, face_b, &sb.geometry);
         let result =
             intersect_surfaces(&sa.geometry, ua, va, &sb.geometry, ub, vb, &Tolerance::default())
-                .map_err(|e| {
-                    BoolError::IntersectionFailed(format!(
-                        "self-intersection scan pair {face_a:?}×{face_b:?}: {e}"
-                    ))
+                .map_err(|reason| BoolError::IntersectionFailed {
+                    face_a,
+                    face_b,
+                    reason: Box::new(reason),
                 })?;
 
         let mut curves = Vec::new();

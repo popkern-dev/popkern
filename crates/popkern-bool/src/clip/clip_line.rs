@@ -51,11 +51,7 @@ fn face_outline_sample_positions(
         if let Some(c) = brep.edges[he.edge].curve.as_ref() {
             // Straight edges carry no bulge; skip their samples so
             // planar fixtures keep byte-identical polygons.
-            let curved = !matches!(
-                c.geometry,
-                popkern_core::geometry::curve::CurveGeometry::Line { .. }
-            );
-            if curved {
+            if !c.geometry.is_line() {
                 // The half-edge may traverse the edge curve in either
                 // direction: sample from whichever end sits at this
                 // half-edge's origin.
@@ -391,5 +387,6 @@ pub(crate) fn clip_curve_to_single_face(
         curve_uv1: clipped_uv1,
         curve_uv2: clipped_uv2,
         is_closed: false,
+        account: curve.account.piece([false; 2]),
     })
 }

@@ -14,6 +14,7 @@ use marching_helpers::{
 pub(crate) use marching_newton::march_project;
 pub use marching_newton::{BoundaryPin, refine_boundary_crossing};
 
+use crate::geometry::curve_account::CurveStop;
 use crate::geometry::intersection::adaptive_step::curve_curvature;
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::surface_surface_consumed::consumed_reach;
@@ -22,8 +23,8 @@ use crate::tolerance::Tolerance;
 
 #[path = "marching_types.rs"]
 mod marching_types;
-pub(crate) use marching_types::MarchEnd;
 pub use marching_types::{BranchPoint, MarchSample};
+pub(crate) use marching_types::{MarchEnd, Marched};
 
 #[path = "marching_crossing.rs"]
 mod marching_crossing;
@@ -109,7 +110,7 @@ pub(crate) fn march_one_direction(
     let closing = consumed_reach(10.0 * linear, surfaces, start, tolerance);
 
     let mut samples = vec![start.clone()];
-    let mut termination = "step-budget"; // the trace's cause; breaks overwrite
+    let mut termination = MarchEnd::Stopped(CurveStop::StepBudget); // breaks overwrite
     // ORBIT GUARD state (see the near-return check after the strict closure
     // test): arc so far, at the last near-return (the start, whose departure
     // is no return; scene 119), and the near-returns.
@@ -135,7 +136,7 @@ pub(crate) fn march_one_direction(
         // Check singularity: degenerate normal on surface 1.
         if n1.length() < epsilon * tuned {
             if handler.on_singularity(&current.point) {
-                termination = "singularity-1";
+                termination = MarchEnd::Stopped(CurveStop::NoNormal);
                 break;
             }
             // Handler returned false (robust): estimate near the
@@ -146,7 +147,7 @@ pub(crate) fn march_one_direction(
                     step_size = reduced;
                 }
                 None => {
-                    termination = "singular-normal-1-unrecovered";
+                    termination = MarchEnd::Stopped(CurveStop::NoNormal);
                     break;
                 }
             }
@@ -155,7 +156,7 @@ pub(crate) fn march_one_direction(
         // Check singularity: degenerate normal on surface 2.
         if n2.length() < epsilon * tuned {
             if handler.on_singularity(&current.point) {
-                termination = "singularity-2";
+                termination = MarchEnd::Stopped(CurveStop::NoNormal);
                 break;
             }
             match recover_singular_normal(surface2, current.u2, current.v2, step_size, tolerance) {
@@ -164,7 +165,7 @@ pub(crate) fn march_one_direction(
                     step_size = reduced;
                 }
                 None => {
-                    termination = "singular-normal-2-unrecovered";
+                    termination = MarchEnd::Stopped(CurveStop::NoNormal);
                     break;
                 }
             }
@@ -181,7 +182,7 @@ pub(crate) fn march_one_direction(
         let t_normalized = if t_len < epsilon * n1.length() * n2.length() {
             let angle = n1.angle_to(&n2);
             if handler.on_tangent_during_march(&current.point, angle) {
-                termination = "tangency";
+                termination = MarchEnd::Stopped(CurveStop::NoDirection);
                 break;
             }
             // Handler returned false (robust): use perturbation-based
@@ -199,7 +200,7 @@ pub(crate) fn march_one_direction(
             ) {
                 Some(dir) => dir * direction_sign,
                 None => {
-                    termination = "tangent-direction-lost";
+                    termination = MarchEnd::Stopped(CurveStop::NoDirection);
                     break;
                 }
             }
@@ -208,7 +209,7 @@ pub(crate) fn march_one_direction(
             match crate::resolution::normalized_at(t_raw, 4) {
                 Some(t) => t * direction_sign,
                 None => {
-                    termination = "zero-tangent";
+                    termination = MarchEnd::Stopped(CurveStop::NoDirection);
                     break;
                 }
             }
@@ -218,10 +219,10 @@ pub(crate) fn march_one_direction(
         let Some(step) = stepper.take((current, facing), &t_normalized, step_size) else {
             // Newton gives out at a tangent crossing: the trace ends there.
             termination = match crossing.rescue(&mut samples, t_normalized, 0.25 * step_size) {
-                true => "tangent-crossing",
-                false => "newton-exhausted",
+                true => MarchEnd::Node,
+                false => MarchEnd::Stopped(CurveStop::NoStepSolves),
             };
-            if termination == "newton-exhausted" {
+            if termination != MarchEnd::Node {
                 trace_march_exhaustion(surface1, surface2, samples.last());
             }
             break;
@@ -258,8 +259,7 @@ pub(crate) fn march_one_direction(
             // span-boundary junction, the open-chain weld bridged the gap,
             // and the welded tail bent 3.3e-5 off the span surface, PK-443).
             samples.push(sample);
-            trace_march_termination("domain-exit", &samples);
-            return (samples, MarchEnd::Open);
+            return ended(samples, MarchEnd::Left);
         }
 
         let prev_point = current.point;
@@ -282,11 +282,10 @@ pub(crate) fn march_one_direction(
         if round && alignment > 0.0 && samples.len() > 1 {
             samples.push(closing_sample(start, &sample, windows, axes));
             if crossing.closes_at_crossing(&mut samples, 0.25 * length) {
-                termination = "tangent-crossing";
+                termination = MarchEnd::Node;
                 break 'march;
             }
-            trace_march_termination("closure", &samples);
-            return (samples, MarchEnd::Closed);
+            return ended(samples, MarchEnd::Closed);
         }
 
         // ORBIT GUARD: a trace returning NEAR its start without closing on
@@ -302,15 +301,13 @@ pub(crate) fn march_one_direction(
             near_returns += 1;
             if near_returns >= 2 {
                 samples.push(sample);
-                trace_march_termination("orbit-no-closure", &samples);
-                return (samples, MarchEnd::Stalled);
+                return ended(samples, MarchEnd::Stopped(CurveStop::Orbits));
             }
         }
 
         // Back on the sample before last: turned round at a tangency.
         if marching_helpers::turns_back(&samples, sample.point, length) {
-            trace_march_termination("turned-back", &samples);
-            return (samples, MarchEnd::Stalled);
+            return ended(samples, MarchEnd::Stopped(CurveStop::TurnsBack));
         }
         // STALL GUARD: steps each advancing under 1% of the step asked for
         // are a point, not a curve (a 70 um Gregory cap's corner contact
@@ -319,26 +316,26 @@ pub(crate) fn march_one_direction(
         stalls = if stalled { stalls + 1 } else { 0 };
         if stalls >= 64 {
             samples.push(sample);
-            trace_march_termination("stalled", &samples);
-            return (samples, MarchEnd::Open);
+            return ended(samples, MarchEnd::Stopped(CurveStop::NoProgress));
         }
         if let Some(end) = crossing.push(&mut samples, sample, t_normalized, 0.25 * length) {
-            trace_march_termination("contact", &samples);
-            return (samples, end);
+            return ended(samples, end);
         }
     }
-    trace_march_termination(termination, &samples);
-    let end = match termination {
-        "tangent-crossing" => MarchEnd::Node,
-        "newton-exhausted" => MarchEnd::Stalled,
-        _ => MarchEnd::Open,
-    };
+    ended(samples, termination)
+}
+
+/// A directional trace and how it ended, traced.
+fn ended(samples: Vec<MarchSample>, end: MarchEnd) -> (Vec<MarchSample>, MarchEnd) {
+    trace_march_termination(end, &samples);
     (samples, end)
 }
 
 #[path = "marching_bidirectional.rs"]
 mod marching_bidirectional;
+#[cfg(test)]
 pub(crate) use marching_bidirectional::march;
+pub(crate) use marching_bidirectional::march_both_ways;
 use marching_bidirectional::{trace_march_exhaustion, trace_march_exit, trace_march_termination};
 
 #[cfg(test)]

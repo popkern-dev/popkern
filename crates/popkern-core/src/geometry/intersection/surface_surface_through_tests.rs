@@ -2,6 +2,7 @@ use std::f64::consts::TAU;
 
 use super::curve_through;
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve_account::EDGE_TO_EDGE;
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
@@ -69,7 +70,8 @@ fn worst(curve: &CurveOnSurface, surfaces: (&SurfaceGeometry, &SurfaceGeometry))
 fn the_curve_holds_between_sparse_samples() {
     let (ball, wall) = (sphere(), upright(0.01));
     let samples = on_circle(0.01, (-6..=6).map(|i| 0.1 * f64::from(i) + 0.013));
-    let curve = curve_through((&ball, &wall), &samples, false, LINEAR).expect("a curve");
+    let curve =
+        curve_through((&ball, &wall), &samples, (false, EDGE_TO_EDGE), LINEAR).expect("a curve");
     let off = worst(&curve, (&ball, &wall));
     assert!(off < LINEAR, "{off:e} off");
 }
@@ -82,7 +84,8 @@ fn an_end_with_no_heading_keeps_its_sample() {
     let mut samples = on_circle(0.0, (0..=40).map(|i| 0.02 * f64::from(i)));
     // The pole's angle is the one the curve leaves it at.
     samples[0].u1 = samples[1].u1;
-    let curve = curve_through((&ball, &wall), &samples, false, LINEAR).expect("a curve");
+    let curve =
+        curve_through((&ball, &wall), &samples, (false, EDGE_TO_EDGE), LINEAR).expect("a curve");
     assert_eq!(curve.curve_3d.point_at(0.0), samples[0].point);
     let end = curve.curve_3d.point_at(1.0);
     assert!(end.distance_to(&samples[40].point) < 1.0e-15);
@@ -105,7 +108,8 @@ fn a_curve_ending_at_a_pole_arrives_on_its_meridian() {
             if at_end {
                 samples.reverse();
             }
-            let curve = curve_through((&ball, &wall), &samples, false, LINEAR).expect("a curve");
+            let curve = curve_through((&ball, &wall), &samples, (false, EDGE_TO_EDGE), LINEAR)
+                .expect("a curve");
             let off = worst(&curve, (&ball, &wall));
             assert!(off < LINEAR, "{off:e} off, the row missed by {off_row:e}");
         }
@@ -146,7 +150,13 @@ fn a_curve_ending_at_a_near_crossing_runs_straight_to_it() {
             let x = (y * y - 2.0 * low * (1.0 - y * y).sqrt() - low * low).sqrt();
             at(x, y, (1.0 - y * y).sqrt())
         }));
-        let curve = curve_through((&along_x, &along_y), &samples, false, LINEAR).expect("a curve");
+        let curve = curve_through(
+            (&along_x, &along_y),
+            &samples,
+            (false, EDGE_TO_EDGE),
+            LINEAR,
+        )
+        .expect("a curve");
         let step = curve.curve_3d.point_at(1.0e-6) - curve.curve_3d.point_at(0.0);
         let way = step.normalized().expect("a way");
         assert!(

@@ -130,6 +130,7 @@ pub(super) fn dropped_side_residues(
                 curve_uv1: clipped_uv1,
                 curve_uv2: clipped_uv2,
                 is_closed: false,
+                account: curve.account_between(t_enter, t_exit),
             },
             // No kept sibling on the dropped-side path — no shared cut
             // bound to keep consistent.

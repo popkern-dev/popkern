@@ -62,12 +62,15 @@ fn a_metre_circle_takes_hundreds_of_samples() {
     let mut fitted = Vec::new();
     crate::geometry::intersection::surface_surface::fit_marched_trace(
         &samples,
-        closed,
-        &tube,
-        &floor,
+        crate::geometry::intersection::surface_surface::Followed {
+            is_closed: closed,
+            ends: crate::geometry::curve_account::CLOSED_ENDS,
+        },
+        (&tube, &floor),
         &tol,
         &mut fitted,
-    );
+    )
+    .expect("a curve");
     let mut worst = 0.0_f64;
     for record in &fitted {
         let crate::geometry::intersection::SurfaceSurfaceIntersection::Curve(c) = record else {

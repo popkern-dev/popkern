@@ -182,13 +182,7 @@ pub(super) fn clip_and_classify(
                     // wall, 0.65 OFF the cone, 4 half-claimed record
                     // sides). The gate sits far above the record-fit
                     // slop (~1e-4) and far below any bridge.
-                    let both_analytic = !matches!(
-                        inp.surf_a,
-                        popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-                    ) && !matches!(
-                        inp.surf_b,
-                        popkern_core::geometry::surface::SurfaceGeometry::Nurbs(_)
-                    );
+                    let both_analytic = !inp.surf_a.is_free_form() && !inp.surf_b.is_free_form();
                     {
                         use popkern_core::geometry::curve::CurveEval as _;
                         let (c0, c1) = clipped.curve_3d.parameter_range();
@@ -255,8 +249,6 @@ pub(super) fn clip_and_classify(
                         curve: clipped,
                         is_tangent,
                         is_coincident: false,
-                        start_boundary: Default::default(),
-                        end_boundary: Default::default(),
                     });
                 }
                 ff_parallel_residue::follow_sibling_ends(

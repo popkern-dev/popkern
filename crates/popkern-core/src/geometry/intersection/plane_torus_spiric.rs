@@ -29,6 +29,7 @@
 //! dropped as grazing-contact blobs per the tangency-silent contract.
 
 use crate::geometry::Point3;
+use crate::geometry::curve_account::branch_ends;
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::intersection::surface_surface::fit_march_samples;
@@ -120,11 +121,16 @@ pub(super) fn try_spiric_sections(
         if loop_extent(&samples) <= 10.0 * tolerance.linear() {
             return Some(false);
         }
-        let curve = fit_march_samples(&samples, closed).ok()?;
+        let surfaces = if swapped {
+            (torus, plane)
+        } else {
+            (plane, torus)
+        };
+        let curve = fit_march_samples(surfaces, &samples, (closed, branch_ends(closed))).ok()?;
         if !frame.fitted_curve_serves(&curve, swapped, gate) {
             return None;
         }
-        curves.push(SurfaceSurfaceIntersection::Curve(curve));
+        curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
         Some(true)
     };
 

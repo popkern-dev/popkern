@@ -32,25 +32,6 @@ pub(super) fn bounded_parameter_range(
     popkern_core::geometry::uv_projection::bounded_parameter_range(&positions, surface)
 }
 
-/// Boundary type at an intersection curve endpoint (spec §2.7).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[allow(dead_code)]
-pub(crate) enum EndpointBoundaryType {
-    /// Exits through an edge of Face A.
-    #[default]
-    OnEdgeA,
-    /// Exits through an edge of Face B.
-    OnEdgeB,
-    /// At a boundary of both faces.
-    OnEdgeBoth,
-    /// At an existing vertex.
-    OnVertex,
-    /// Meets another intersection curve (branch point).
-    OnBranchPoint,
-    /// In the face interior (closed loop endpoint).
-    Interior,
-}
-
 /// A single face-face intersection record.
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
@@ -66,10 +47,6 @@ pub(crate) struct IntersectionRecord {
     pub is_tangent: bool,
     /// True if this bounds a coincident-face region.
     pub is_coincident: bool,
-    /// Boundary type at the start endpoint.
-    pub start_boundary: EndpointBoundaryType,
-    /// Boundary type at the end endpoint.
-    pub end_boundary: EndpointBoundaryType,
     /// TRIM-RESIDUE marker (PK-465): `Some(true)` = this piece lies
     /// inside face A's trim but OUTSIDE face B's — it partitions face
     /// A only (registered to A on both sides, like a seam) and never
@@ -351,13 +328,6 @@ pub(crate) fn find_intersections_with_aabbs(
         tolerance,
     );
 
-    // §4.2 branch-point labeling: if two intersection-curve endpoints
-    // are coincident within tolerance, mark both as `OnBranchPoint`.
-    // The label is informational today (downstream consumers are
-    // gated by `#[allow(dead_code)]`) but is required by future split
-    // logic to preserve branch topology when subdividing faces.
-    label_branch_point_endpoints(&mut records, tolerance);
-
     if popkern_core::trace::trace_enabled("pair-scan") {
         eprintln!("  [hits] {} edge-face hits", edge_face_hits.len());
         for h in &edge_face_hits {
@@ -387,6 +357,10 @@ pub(crate) fn find_intersections_with_aabbs(
     {
         return Err(declined);
     }
+
+    // A record that stops for want of a way on, inside both its faces and
+    // on nothing, is no curve or part of one.
+    crate::curve_gave_out::settle_loose_stops(&mut records, (a, b), tolerance)?;
 
     // A traced contact curve lying on a record (an edge lying along the
     // contact, recovered after the face-pair pass traced it) is that
@@ -427,10 +401,6 @@ pub(crate) fn find_intersections_with_aabbs(
         coincidence,
     })
 }
-
-#[path = "intersect_branch_points.rs"]
-mod intersect_branch_points;
-use intersect_branch_points::label_branch_point_endpoints;
 
 #[cfg(test)]
 #[path = "intersect_tests.rs"]

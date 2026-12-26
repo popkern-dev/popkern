@@ -37,6 +37,7 @@ fn residue(shared: (bool, bool)) -> crate::clip::TrimResidue {
         curve_uv1: line(Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)),
         curve_uv2: line(Point3::new(0.0, 0.0, 0.0), Point3::new(1.0, 0.0, 0.0)),
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     (true, piece, shared)
 }

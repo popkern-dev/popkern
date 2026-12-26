@@ -6,6 +6,7 @@
 use super::*;
 use crate::answer::Answer;
 use crate::geometry::close_call::{ConicKind, conic_kind};
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::line_past_cone::LinePastCone;
 use popkern_math::PortableMath;
 
@@ -252,12 +253,15 @@ pub(super) fn case_oblique(
         (uv_plane, uv_cone)
     };
 
-    Some(vec![SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-        curve_3d,
-        curve_uv1: uv1,
-        curve_uv2: uv2,
-        is_closed: true,
-    })])
+    Some(vec![SurfaceSurfaceIntersection::Curve(Box::new(
+        CurveOnSurface {
+            curve_3d,
+            curve_uv1: uv1,
+            curve_uv2: uv2,
+            is_closed: true,
+            account: CurveAccount::exact(CurveMethod::Conic, true),
+        },
+    ))])
 }
 
 #[cfg(test)]

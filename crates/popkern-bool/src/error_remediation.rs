@@ -43,7 +43,7 @@ impl BoolError {
                  that the bodies are positioned as intended — a coordinate \
                  error in one operand is the most common cause.",
             ),
-            BoolError::IntersectionFailed(_) => {
+            BoolError::IntersectionFailed { .. } => {
                 if ctx.perturbation_attempted {
                     // Perturbation already tried and failed — suggest
                     // tolerance widening instead, with a concrete value
@@ -259,7 +259,7 @@ impl BoolError {
                  which happens when its faces do not close. Check and heal \
                  the bodies.",
             ),
-            BoolError::HalfCutCurves { .. } => Remediation::new(
+            BoolError::HalfCutCurves { .. } | BoolError::CurveGaveOut { .. } => Remediation::new(
                 RemediationAction::RetryWithPerturbation,
                 "The curve where the bodies meet could not be followed all \
                  the way, which happens where it passes beside a tip or \

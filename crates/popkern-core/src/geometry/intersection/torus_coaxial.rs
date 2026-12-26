@@ -261,7 +261,7 @@ fn intersect_impl(
         ) else {
             return None; // chart failure → decline the arm entirely
         };
-        curves.push(SurfaceSurfaceIntersection::Curve(curve));
+        curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
     }
     Some(curves)
 }

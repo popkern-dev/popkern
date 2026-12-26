@@ -37,7 +37,7 @@ mod radial_level_curve_emit;
 mod radial_level_curve_frame;
 #[path = "radial_level_curve_trace.rs"]
 mod radial_level_curve_trace;
-use radial_level_curve_emit::{make_sample, record_on_surfaces, split_trace};
+use radial_level_curve_emit::{make_sample, record_on_surfaces, run_ends, split_trace};
 use radial_level_curve_frame::AxisymmetricFrame;
 use radial_level_curve_trace::{DensePass, dense_pass, station_scan, trace_wraps};
 
@@ -148,9 +148,7 @@ pub(crate) fn try_radial_level_curve(
     // Control-hull prescreen: a rational surface lies in its control
     // hull, and distance-to-axis is convex, so the surface cannot
     // reach a radius beyond its farthest control point.
-    let SurfaceGeometry::Nurbs(ns) = wall else {
-        return None;
-    };
+    let ns = wall.as_nurbs()?;
     let hull_max = ns
         .control_points
         .iter()
@@ -224,9 +222,7 @@ fn trace_direction(
     graze: f64,
 ) -> Option<Vec<SurfaceSurfaceIntersection>> {
     let (s_range, r_range) = dir_ranges(dir, wall_u, wall_v);
-    let SurfaceGeometry::Nurbs(ns) = wall else {
-        return None;
-    };
+    let ns = wall.as_nurbs()?;
     // Radial scan density: resolve every knot span.
     let radial_knots = match dir {
         StationDir::AlongV => &ns.knots_u,
@@ -362,7 +358,8 @@ fn trace_direction(
             crate::geometry::intersection::surface_surface_crease_split::split_samples_at_c0_creases(
                 runs, surface1, surface2, tolerance,
             );
-            for samples in runs {
+            let ends = run_ends(&runs, tolerance.linear());
+            for (samples, ends) in runs.into_iter().zip(ends) {
                 let chord: f64 = samples
                     .windows(2)
                     .map(|w| w[0].point.distance_to(&w[1].point))
@@ -370,7 +367,7 @@ fn trace_direction(
                 if samples.len() < 2 || chord <= tolerance.linear() {
                     continue;
                 }
-                match fit_march_samples(&samples, false) {
+                match fit_march_samples((surface1, surface2), &samples, (false, ends)) {
                     Ok(curve) => records.push((samples, curve)),
                     Err(_) => {
                         trace_decline("record fit failed", k, 0.0);
@@ -431,7 +428,7 @@ fn trace_direction(
     Some(
         records
             .into_iter()
-            .map(|(_, record)| SurfaceSurfaceIntersection::Curve(record))
+            .map(|(_, record)| SurfaceSurfaceIntersection::Curve(Box::new(record)))
             .collect(),
     )
 }

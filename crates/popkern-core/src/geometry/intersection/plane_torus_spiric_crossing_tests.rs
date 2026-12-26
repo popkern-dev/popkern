@@ -43,7 +43,7 @@ fn sections(offset: f64) -> Vec<crate::geometry::curve_on_surface::CurveOnSurfac
     .expect("claimed");
     out.into_iter()
         .filter_map(|ix| match ix {
-            SurfaceSurfaceIntersection::Curve(c) => Some(c),
+            SurfaceSurfaceIntersection::Curve(c) => Some(*c),
             SurfaceSurfaceIntersection::CoincidentRegion { .. } => None,
         })
         .collect()

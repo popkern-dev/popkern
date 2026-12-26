@@ -23,6 +23,7 @@
 //! a pair off the axis, keeps the marching path.
 
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::circle_of_revolution::pcurve_on;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
@@ -45,12 +46,8 @@ pub(crate) fn try_revolved_nurbs(
     tolerance: &Tolerance,
 ) -> Option<Vec<SurfaceSurfaceIntersection>> {
     let (nurbs, wn, other, wo, swapped) = match (surface1, surface2) {
-        (SurfaceGeometry::Nurbs(n), o) if !matches!(o, SurfaceGeometry::Nurbs(_)) => {
-            (n, w1, o, w2, false)
-        }
-        (o, SurfaceGeometry::Nurbs(n)) if !matches!(o, SurfaceGeometry::Nurbs(_)) => {
-            (n, w2, o, w1, true)
-        }
+        (SurfaceGeometry::Nurbs(n), o) if !o.is_free_form() => (n, w1, o, w2, false),
+        (o, SurfaceGeometry::Nurbs(n)) if !o.is_free_form() => (n, w2, o, w1, true),
         _ => return None,
     };
     // The angle in v (the profile in u), or in u: a revolve authors
@@ -91,12 +88,15 @@ pub(crate) fn try_revolved_nurbs(
         } else {
             (on_nurbs, on_other)
         };
-        out.push(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-            curve_3d,
-            curve_uv1,
-            curve_uv2,
-            is_closed,
-        }));
+        out.push(SurfaceSurfaceIntersection::Curve(Box::new(
+            CurveOnSurface {
+                curve_3d,
+                curve_uv1,
+                curve_uv2,
+                is_closed,
+                account: CurveAccount::exact(CurveMethod::IsoCurve, is_closed),
+            },
+        )));
     }
     Some(out)
 }

@@ -90,7 +90,7 @@ fn curves_of(
     result
         .into_iter()
         .filter_map(|ix| match ix {
-            SurfaceSurfaceIntersection::Curve(c) => Some(c),
+            SurfaceSurfaceIntersection::Curve(c) => Some(*c),
             SurfaceSurfaceIntersection::CoincidentRegion { .. } => None,
         })
         .collect()

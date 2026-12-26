@@ -27,6 +27,7 @@ fn make_record(
         curve_uv1: nurbs.clone(),
         curve_uv2: nurbs,
         is_closed: false,
+        account: popkern_core::geometry::curve_account::CurveAccount::given(false),
     };
     IntersectionRecord {
         residue_owner_a: None,
@@ -35,8 +36,6 @@ fn make_record(
         curve: cos,
         is_tangent: false,
         is_coincident: false,
-        start_boundary: Default::default(),
-        end_boundary: Default::default(),
     }
 }
 

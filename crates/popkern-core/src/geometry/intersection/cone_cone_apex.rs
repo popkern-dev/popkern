@@ -11,6 +11,7 @@
 //! a ruling is a line of constant `u` on each cone's chart, through the
 //! apex on both nappes alike, so each is exact.
 
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
 use crate::geometry::nurbs_curve::NurbsCurve;
@@ -147,12 +148,15 @@ fn ruling_piece(
             Point3::new(u, t1 * d.dot(&a), 0.0),
         ))
     };
-    Some(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-        curve_3d,
-        curve_uv1: uv(s1, a1)?,
-        curve_uv2: uv(s2, a2)?,
-        is_closed: false,
-    }))
+    Some(SurfaceSurfaceIntersection::Curve(Box::new(
+        CurveOnSurface {
+            curve_3d,
+            curve_uv1: uv(s1, a1)?,
+            curve_uv2: uv(s2, a2)?,
+            is_closed: false,
+            account: CurveAccount::exact(CurveMethod::Conic, false),
+        },
+    )))
 }
 
 /// The chart angle `u` of the ruling along `d` (the same on both

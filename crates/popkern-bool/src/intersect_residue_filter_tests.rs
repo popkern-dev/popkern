@@ -9,7 +9,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::FaceHandle;
 
 use super::dedupe_same_face_residues;
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
+use crate::intersect::IntersectionRecord;
 
 fn line(a: Point3, b: Point3) -> NurbsCurve {
     NurbsCurve {
@@ -36,11 +36,10 @@ fn residue(
             curve_uv1: uv.clone(),
             curve_uv2: uv,
             is_closed: false,
+            account: popkern_core::geometry::curve_account::CurveAccount::given(false),
         },
         is_tangent: false,
         is_coincident: false,
-        start_boundary: EndpointBoundaryType::OnEdgeA,
-        end_boundary: EndpointBoundaryType::OnEdgeA,
         residue_owner_a: Some(owner_is_a),
     }
 }

@@ -134,5 +134,6 @@ pub(crate) fn clip_curve_to_faces_cached(
         curve_uv1: clipped_uv1,
         curve_uv2: clipped_uv2,
         is_closed: false,
+        account: curve.account_between(t_start, t_end),
     }]
 }

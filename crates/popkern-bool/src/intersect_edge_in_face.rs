@@ -31,6 +31,7 @@
 use popkern_core::answer::Answer;
 use popkern_core::geometry::close_call::nearer_parallel_than;
 use popkern_core::geometry::curve::{CurveEval, CurveGeometry, closest_point_in_window};
+use popkern_core::geometry::curve_account::{CurveAccount, CurveMethod};
 use popkern_core::geometry::curve_on_surface::CurveOnSurface;
 use popkern_core::geometry::intersection::coincident_analytic::are_surfaces_coincident_analytic;
 use popkern_core::geometry::intersection::surface_subdivision::Aabb;
@@ -40,7 +41,7 @@ use popkern_core::geometry::{Point3, Vec3};
 use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::{BRep, EdgeHandle, FaceHandle, HalfEdgeHandle};
 
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
+use crate::intersect::IntersectionRecord;
 use crate::intersect_edge_in_face_spans::{PlaneChart, inside_spans};
 
 /// Samples along an edge for the on-face and coverage tests.
@@ -373,6 +374,11 @@ fn edge_record(
     let (uf, vf) = surf_f.closest_point(&mid)?;
     let (ng, nf) = (surf_g.normal_at(ug, vg), surf_f.normal_at(uf, vf));
     let is_tangent = nearer_parallel_than(&ng, &nf, tolerance.angular()) == Answer::Known(true);
+    let (s1, s2) = if x_is_a {
+        (surf_g, surf_f)
+    } else {
+        (surf_f, surf_g)
+    };
     let (face_a, face_b, curve_uv1, curve_uv2) = if x_is_a {
         (g, f, uv_g, uv_f)
     } else {
@@ -386,11 +392,10 @@ fn edge_record(
             curve_uv1,
             curve_uv2,
             is_closed: false,
+            account: CurveAccount::shared(CurveMethod::EdgeInFace, s1, s2),
         },
         is_tangent,
         is_coincident: false,
-        start_boundary: EndpointBoundaryType::OnVertex,
-        end_boundary: EndpointBoundaryType::OnVertex,
         residue_owner_a: None,
     })
 }
@@ -445,11 +450,7 @@ fn pcurve_image(
         let s = (t - w0) / (w1 - w0);
         if forward { at(s) } else { at(1.0 - s) }
     };
-    let n = if matches!(c, popkern_core::geometry::CurveGeometry::Line { .. }) {
-        1
-    } else {
-        UV_SAMPLES
-    };
+    let n = if c.is_line() { 1 } else { UV_SAMPLES };
     let params: Vec<f64> = (0..=n)
         .map(|k| t0 + (t1 - t0) * k as f64 / n as f64)
         .collect();

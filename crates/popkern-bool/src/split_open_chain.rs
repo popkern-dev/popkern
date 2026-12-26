@@ -137,12 +137,7 @@ pub(super) fn open_chain_pre_pass(
                     );
                 }
                 match edge.curve.as_ref() {
-                    Some(c)
-                        if !matches!(
-                            c.geometry,
-                            popkern_core::geometry::curve::CurveGeometry::Line { .. }
-                        ) =>
-                    {
+                    Some(c) if !c.geometry.is_line() => {
                         use popkern_core::geometry::curve::CurveEval as _;
                         // 64 spans: a quarter-arc rim's 16-span
                         // sagitta (~1.2e-3) still exceeded the 1e-4
@@ -321,6 +316,7 @@ pub(super) fn open_chain_pre_pass(
                 curve_uv1: uv_face.clone(),
                 curve_uv2: uv_face,
                 is_closed: false,
+                account: popkern_core::geometry::curve_account::CurveAccount::given(false),
             };
             let curve_uv = &combined.curve_uv1;
             let target_face = match find_fragment_for_curve(

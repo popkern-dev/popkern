@@ -89,8 +89,6 @@ pub(super) fn push_residue_records(
             curve: piece,
             is_tangent: false,
             is_coincident: false,
-            start_boundary: Default::default(),
-            end_boundary: Default::default(),
         });
     }
     records.splice(at..at, out);

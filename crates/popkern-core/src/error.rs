@@ -80,6 +80,13 @@ pub enum CoreError {
     #[error("invalid handle: {0}")]
     InvalidHandle(String),
 
+    /// Two surfaces met in more curves than any drawn pair does.
+    #[error("two surfaces met in more than {limit} curves")]
+    TooManyIntersectionCurves {
+        /// The most a pair may have.
+        limit: usize,
+    },
+
     /// A topological precondition was not met.
     #[error("precondition failed: {0}")]
     PreconditionFailed(String),

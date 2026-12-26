@@ -71,8 +71,6 @@ pub fn trim_self_intersections(
             curve: c.curve.clone(),
             is_tangent: false,
             is_coincident: false,
-            start_boundary: Default::default(),
-            end_boundary: Default::default(),
         })
         .collect();
 

@@ -10,6 +10,7 @@
 //! keep the marching path.
 
 use crate::geometry::analytic_surfaces::orthonormal_basis;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::intersection::circle_of_revolution::{fit_chart_uv_curve, nurbs_circle};
 use crate::geometry::intersection::surface_surface::SurfaceSurfaceIntersection;
@@ -186,12 +187,15 @@ fn intersect_impl(
         } else {
             (uv_cyl, uv_cone)
         };
-        curves.push(SurfaceSurfaceIntersection::Curve(CurveOnSurface {
-            curve_3d,
-            curve_uv1: uv1,
-            curve_uv2: uv2,
-            is_closed: true,
-        }));
+        curves.push(SurfaceSurfaceIntersection::Curve(Box::new(
+            CurveOnSurface {
+                curve_3d,
+                curve_uv1: uv1,
+                curve_uv2: uv2,
+                is_closed: true,
+                account: CurveAccount::exact(CurveMethod::Conic, true),
+            },
+        )));
     }
     Some(curves)
 }

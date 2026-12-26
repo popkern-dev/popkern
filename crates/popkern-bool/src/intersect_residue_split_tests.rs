@@ -10,7 +10,7 @@ use popkern_core::tolerance::Tolerance;
 use popkern_core::topology::BRep;
 
 use super::{OtherOperand, split_residues_at_verdict_changes};
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord, compute_face_aabbs};
+use crate::intersect::{IntersectionRecord, compute_face_aabbs};
 
 fn line(a: Point3, b: Point3) -> NurbsCurve {
     NurbsCurve {
@@ -40,11 +40,10 @@ fn record(
             curve_uv1: uv.clone(),
             curve_uv2: uv,
             is_closed: false,
+            account: popkern_core::geometry::curve_account::CurveAccount::given(false),
         },
         is_tangent: false,
         is_coincident: false,
-        start_boundary: EndpointBoundaryType::OnEdgeA,
-        end_boundary: EndpointBoundaryType::OnEdgeA,
         residue_owner_a: residue.then_some(true),
     }
 }

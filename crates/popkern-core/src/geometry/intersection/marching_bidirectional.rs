@@ -3,8 +3,8 @@
 
 use super::marching_crossing::Crossing;
 use super::{
-    MarchEnd, MarchSample, exits_window, march_one_direction, march_periods, marching_span,
-    principal_branch_seed,
+    MarchEnd, MarchSample, Marched, exits_window, march_one_direction, march_periods,
+    marching_span, principal_branch_seed,
 };
 use crate::geometry::intersection::degeneracy::DegeneracyHandler;
 use crate::geometry::intersection::surface_surface_consumed::consumed_reach;
@@ -14,9 +14,8 @@ use crate::tolerance::Tolerance;
 /// March along a surface-surface intersection curve from a starting point.
 ///
 /// Marches bidirectionally (+T and -T), merges results.
-/// Returns `(samples, is_closed)`.
-#[allow(dead_code, clippy::too_many_arguments)]
-pub(crate) fn march(
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn march_both_ways(
     surface1: &SurfaceGeometry,
     u1_range: (f64, f64),
     v1_range: (f64, f64),
@@ -26,7 +25,7 @@ pub(crate) fn march(
     start: &MarchSample,
     tolerance: &Tolerance,
     handler: &dyn DegeneracyHandler,
-) -> (Vec<MarchSample>, bool) {
+) -> Marched {
     // The SEED must sit on the principal period branch every marched
     // step is wrapped onto — mechanism and measured rationale in
     // [`principal_branch_seed`] (PK-454).
@@ -40,7 +39,7 @@ pub(crate) fn march(
     let periods = [pu1, pv1, pu2, pv2];
     let at = marching_span::coordinates(&start);
     if (0..4).any(|k| exits_window(at[k], windows[k], periods[k])) {
-        return (vec![start], false);
+        return Marched::point(start, MarchEnd::Left);
     }
     // A seed is an estimate: solved onto the curve as every step is, and
     // refined. Off the loop of a lens two tolerances deep, every trace from
@@ -78,7 +77,7 @@ pub(crate) fn march(
 
     // March in -T direction (only when the loop is still open).
     let (mut backward, backward_end) = if forward_closed {
-        (Vec::new(), MarchEnd::Open)
+        (Vec::new(), MarchEnd::Closed)
     } else {
         march_one_direction(
             surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, -1.0, tolerance,
@@ -88,7 +87,7 @@ pub(crate) fn march(
 
     // Nothing but a touch: the surfaces meet there in a point, no curve.
     if [forward_end, backward_end].contains(&MarchEnd::Touch) {
-        return (vec![start.clone()], false);
+        return Marched::point(start.clone(), MarchEnd::Touch);
     }
 
     // Reverse backward so it goes from far-negative to start.
@@ -110,7 +109,7 @@ pub(crate) fn march(
         tolerance,
     );
     if !forward_node && backward_end != MarchEnd::Node && looks.round_a_touch(&samples) {
-        return (vec![start.clone()], false);
+        return Marched::point(start.clone(), MarchEnd::Touch);
     }
 
     // A branch leaving a tangent crossing and returning to it is a path
@@ -133,7 +132,36 @@ pub(crate) fn march(
             false
         };
 
-    (samples, is_closed)
+    let ends = if is_closed {
+        [MarchEnd::Closed; 2]
+    } else {
+        [backward_end, forward_end]
+    };
+    Marched {
+        samples,
+        is_closed,
+        ends,
+    }
+}
+
+/// [`march_both_ways`]'s samples, and whether they close.
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn march(
+    surface1: &SurfaceGeometry,
+    u1_range: (f64, f64),
+    v1_range: (f64, f64),
+    surface2: &SurfaceGeometry,
+    u2_range: (f64, f64),
+    v2_range: (f64, f64),
+    start: &MarchSample,
+    tolerance: &Tolerance,
+    handler: &dyn DegeneracyHandler,
+) -> (Vec<MarchSample>, bool) {
+    let marched = march_both_ways(
+        surface1, u1_range, v1_range, surface2, u2_range, v2_range, start, tolerance, handler,
+    );
+    (marched.samples, marched.is_closed)
 }
 
 /// `seed` solved onto the surfaces' curve, in the plane through it across
@@ -217,7 +245,7 @@ pub(super) fn trace_march_exit(sample: &MarchSample, flags: [bool; 4], windows: 
     }
 }
 
-pub(super) fn trace_march_termination(termination: &str, samples: &[MarchSample]) {
+pub(super) fn trace_march_termination(termination: MarchEnd, samples: &[MarchSample]) {
     if crate::trace::trace_enabled("march") {
         let last = &samples[samples.len() - 1].point;
         // Arc alongside the count: a budget-saturated march with arc
@@ -240,7 +268,7 @@ pub(super) fn trace_march_termination(termination: &str, samples: &[MarchSample]
             .map(|s| s.point.distance_to(start))
             .fold(f64::INFINITY, f64::min);
         eprintln!(
-            "  [march] direction ended: {termination} after {} pts arc {arc:.4} return {closest_return:.2e} at ({:.4},{:.4},{:.4})",
+            "  [march] direction ended: {termination:?} after {} pts arc {arc:.4} return {closest_return:.2e} at ({:.4},{:.4},{:.4})",
             samples.len(),
             last.x,
             last.y,

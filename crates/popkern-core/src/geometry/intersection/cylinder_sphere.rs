@@ -154,7 +154,7 @@ fn intersect_impl(
             (cyl_surface, cyl_windows, sphere_surface, sphere_windows)
         };
         let curve = circle_curve_on(s1, w1, s2, w2, circle_center, p1, p2, rc, tolerance)?;
-        curves.push(SurfaceSurfaceIntersection::Curve(curve));
+        curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
     }
     Some(curves)
 }

@@ -17,6 +17,7 @@
 //!   parameter windows for circle stations.
 
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve_account::{CurveAccount, CurveMethod};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::nurbs_curve::NurbsCurve;
 use crate::geometry::surface::SurfaceGeometry;
@@ -215,6 +216,7 @@ pub(crate) fn circle_curve_on(
         curve_uv1,
         curve_uv2,
         is_closed: true,
+        account: CurveAccount::exact(CurveMethod::Conic, true),
     })
 }
 

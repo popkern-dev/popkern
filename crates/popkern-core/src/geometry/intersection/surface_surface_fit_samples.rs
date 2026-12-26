@@ -4,9 +4,11 @@
 
 use crate::error::CoreError;
 use crate::geometry::Point3;
+use crate::geometry::curve_account::{CurveAccount, CurveEnd};
 use crate::geometry::curve_on_surface::CurveOnSurface;
 use crate::geometry::fitting::fit_curve;
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::surface::SurfaceGeometry;
 
 /// Fit NURBS curves (3D + UV1 + UV2) to a sequence of march samples.
 ///
@@ -18,8 +20,9 @@ use crate::geometry::intersection::marching::MarchSample;
 /// their sub-tolerance fitted-curve gates (measured: the spiric
 /// dispatch pin declined to marching and emitted fragment chains).
 pub(crate) fn fit_march_samples(
+    surfaces: (&SurfaceGeometry, &SurfaceGeometry),
     samples: &[MarchSample],
-    is_closed: bool,
+    (is_closed, ends): (bool, [CurveEnd; 2]),
 ) -> Result<CurveOnSurface, CoreError> {
     if samples.len() < 2 {
         return Err(CoreError::PreconditionFailed(
@@ -115,7 +118,9 @@ pub(crate) fn fit_march_samples(
         curve_uv1,
         curve_uv2,
         is_closed,
-    })
+        account: CurveAccount::fitted(ends),
+    }
+    .measured(surfaces))
 }
 
 /// The samples less any coincident with the one before it (within

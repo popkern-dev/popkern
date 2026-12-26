@@ -156,7 +156,7 @@ fn intersect_impl(
                 rho.abs(),
                 tolerance,
             )?;
-            curves.push(SurfaceSurfaceIntersection::Curve(curve));
+            curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
         }
         return Some(curves);
     }
@@ -177,7 +177,7 @@ fn intersect_impl(
                 r,
                 tolerance,
             )?;
-            curves.push(SurfaceSurfaceIntersection::Curve(curve));
+            curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
         }
         return Some(curves);
     }
@@ -250,7 +250,7 @@ fn villarceau_circles(
         if p0.distance_to(&p1) > tolerance.linear() {
             return None;
         }
-        curves.push(SurfaceSurfaceIntersection::Curve(curve));
+        curves.push(SurfaceSurfaceIntersection::Curve(Box::new(curve)));
     }
     Some(curves)
 }

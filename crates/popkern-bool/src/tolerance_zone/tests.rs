@@ -14,7 +14,7 @@ use super::candidates::{CandidateVertex, Incidence, SourceKind, collect_candidat
 use super::resolve::{
     Incompatibility, ResolutionContext, ResolutionDecline, ResolutionOptions, resolve,
 };
-use crate::intersect::{EndpointBoundaryType, IntersectionRecord};
+use crate::intersect::IntersectionRecord;
 
 pub(super) const TOL: f64 = 1e-6;
 
@@ -91,11 +91,10 @@ pub(super) fn record(curve_3d: NurbsCurve) -> IntersectionRecord {
             curve_uv1: uv.clone(),
             curve_uv2: uv,
             is_closed: false,
+            account: popkern_core::geometry::curve_account::CurveAccount::given(false),
         },
         is_tangent: false,
         is_coincident: false,
-        start_boundary: EndpointBoundaryType::OnEdgeA,
-        end_boundary: EndpointBoundaryType::OnEdgeA,
         residue_owner_a: None,
     }
 }

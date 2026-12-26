@@ -2,8 +2,21 @@
 
 use super::fit_march_samples;
 use crate::geometry::Point3;
+use crate::geometry::Vec3;
 use crate::geometry::curve::CurveEval;
+use crate::geometry::curve_account::EDGE_TO_EDGE;
 use crate::geometry::intersection::marching::MarchSample;
+use crate::geometry::surface::SurfaceGeometry;
+
+/// A surface to name: the fit is of the samples alone.
+fn floor() -> SurfaceGeometry {
+    SurfaceGeometry::Plane {
+        origin: Point3::new(0.0, 0.0, 0.0),
+        normal: Vec3::new(0.0, 0.0, 1.0),
+        u_axis: Vec3::new(1.0, 0.0, 0.0),
+        v_axis: Vec3::new(0.0, 1.0, 0.0),
+    }
+}
 
 const RADIUS: f64 = 1.229_367_061_317_363;
 const PITCH: f64 = 0.5;
@@ -76,7 +89,8 @@ fn exact_samples_fit_without_end_ringing() {
             point: curve_at(th),
         })
         .collect();
-    let fit = fit_march_samples(&samples, false).expect("fit");
+    let fit =
+        fit_march_samples((&floor(), &floor()), &samples, (false, EDGE_TO_EDGE)).expect("fit");
     let mut params = vec![0.0];
     let mut total = 0.0;
     for w in samples.windows(2) {
@@ -123,7 +137,8 @@ fn a_repeated_march_sample_does_not_decline_the_fit() {
         .collect();
     let repeated = samples[1495].clone();
     samples.insert(1496, repeated);
-    let fit = fit_march_samples(&samples, false).expect("the run is fitted");
+    let fit = fit_march_samples((&floor(), &floor()), &samples, (false, EDGE_TO_EDGE))
+        .expect("the run is fitted");
     let (lo, hi) = fit.curve_3d.parameter_range();
     let total: f64 = samples
         .windows(2)

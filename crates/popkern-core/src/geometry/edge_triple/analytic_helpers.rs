@@ -296,6 +296,7 @@ pub(super) fn rebuild_consistent_cos(
         curve_uv1,
         curve_uv2,
         is_closed: cos.is_closed,
+        account: cos.account,
     }
 }
 
@@ -330,12 +331,17 @@ fn pcurve_from_curve_3d(curve: &NurbsCurve, surf: &SurfaceGeometry) -> NurbsCurv
         .collect();
     // Unwrap u so the pcurve is continuous across any 2π / period seam.
     let two_pi = std::f64::consts::TAU;
-    if matches!(
-        surf,
+    let turns_in_u = match surf {
         SurfaceGeometry::Cylinder { .. }
-            | SurfaceGeometry::Sphere { .. }
-            | SurfaceGeometry::Cone { .. }
-    ) {
+        | SurfaceGeometry::Sphere { .. }
+        | SurfaceGeometry::Cone { .. }
+        | SurfaceGeometry::Torus { .. } => true,
+        SurfaceGeometry::Plane { .. }
+        | SurfaceGeometry::Nurbs(_)
+        | SurfaceGeometry::Gregory(_)
+        | SurfaceGeometry::PolyhedralSpline(_) => false,
+    };
+    if turns_in_u {
         for i in 1..cps.len() {
             let diff = cps[i].x - cps[i - 1].x;
             if diff > two_pi * 0.5 {

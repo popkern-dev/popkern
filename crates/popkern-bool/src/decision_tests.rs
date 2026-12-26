@@ -95,6 +95,31 @@ pub(super) fn cases() -> Vec<(BoolDecision, String)> {
             ),
         ),
         (
+            BoolDecision::TraceInSharedArea {
+                faces: Default::default(),
+                at: at.location,
+            },
+            format!(
+                "TraceInSharedArea faces {:?} {:?} at {:?}",
+                popkern_core::topology::FaceHandle::default(),
+                popkern_core::topology::FaceHandle::default(),
+                at.location
+            ),
+        ),
+        (
+            BoolDecision::CurveGaveOut {
+                faces: Default::default(),
+                why: popkern_core::geometry::curve_account::CurveStop::Orbits,
+                at: at.location,
+            },
+            format!(
+                "CurveGaveOut Orbits faces {:?} {:?} at {:?}",
+                popkern_core::topology::FaceHandle::default(),
+                popkern_core::topology::FaceHandle::default(),
+                at.location
+            ),
+        ),
+        (
             BoolDecision::MissedContact {
                 search: MissedContactSearch::SelfContact,
                 contacts: vec![at.clone()],

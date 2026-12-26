@@ -1,5 +1,7 @@
 //! Curve fitting for marched surface-surface intersection samples.
 
+use crate::error::CoreError;
+use crate::geometry::curve_account::{CLOSED_ENDS, CurveEnd};
 use crate::geometry::intersection::marching::MarchSample;
 use crate::geometry::intersection::surface_surface_through::curve_through;
 use crate::geometry::surface::SurfaceGeometry;
@@ -72,14 +74,37 @@ fn rejoin_closed_trace_ends(
     segments
 }
 
+/// Whether a followed curve closes, and how its ends stopped.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Followed {
+    pub(crate) is_closed: bool,
+    pub(crate) ends: [CurveEnd; 2],
+}
+
+/// A piece of a followed curve, and how its ends stopped.
+type Piece = (Vec<MarchSample>, [CurveEnd; 2]);
+
+/// The runs a followed curve was cut into, in order: its own ends at the
+/// first's start and the last's end, the cuts between going on.
+fn pieces(segments: Vec<Vec<MarchSample>>, trace: Followed) -> Vec<Piece> {
+    let last = segments.len().saturating_sub(1);
+    let end = |own: bool, k: usize| match own && !trace.is_closed {
+        true => trace.ends[k],
+        false => CurveEnd::Continued,
+    };
+    let runs = segments.into_iter().enumerate();
+    runs.map(|(i, run)| (run, [end(i == 0, 0), end(i == last, 1)]))
+        .collect()
+}
+
 pub(crate) fn fit_marched_trace(
     samples: &[MarchSample],
-    is_closed: bool,
-    surface1: &SurfaceGeometry,
-    surface2: &SurfaceGeometry,
+    trace: Followed,
+    (surface1, surface2): (&SurfaceGeometry, &SurfaceGeometry),
     tolerance: &crate::tolerance::Tolerance,
     results: &mut Vec<crate::geometry::intersection::SurfaceSurfaceIntersection>,
-) {
+) -> Result<(), CoreError> {
+    let is_closed = trace.is_closed;
     // Segmentation is scoped to pairs where BOTH surfaces carry a
     // periodic axis (the measured defect class: torus × cylinder,
     // torus × torus). Mixed pairs (plane × torus, plane × cylinder)
@@ -105,7 +130,7 @@ pub(crate) fn fit_marched_trace(
     };
     let chart_closed_nurbs = {
         let closed = |s: &SurfaceGeometry| {
-            matches!(s, SurfaceGeometry::Nurbs(_)) && {
+            s.is_free_form() && {
                 let (u, v) = crate::geometry::chart::ChartDescriptor::periods_of(s);
                 u.is_some() || v.is_some()
             }
@@ -314,15 +339,16 @@ pub(crate) fn fit_marched_trace(
     // a zero-length shared record self-loop that the fragment walk
     // chewed into a mixed 10-he loop (measured: torus × cylinder face
     // adjacent to the u = 0 seam at the tangent junction).
-    let min_chord = tolerance.linear();
-    let segments: Vec<Vec<MarchSample>> = segments
+    // Each end is solved to the tolerance, so a run that gets no farther
+    // than twice it from its start is a point, however long its way there
+    // and back: a trace come from a cone's other nappe turned round at the
+    // tip and left three samples 1e-8 across.
+    let min_extent = 2.0 * tolerance.linear_reach();
+    let segments: Vec<Piece> = pieces(segments, trace)
         .into_iter()
-        .filter(|seg| {
-            let chord: f64 = seg
-                .windows(2)
-                .map(|w| w[0].point.distance_to(&w[1].point))
-                .sum();
-            chord > min_chord
+        .filter(|(seg, _)| {
+            let from = |s: &MarchSample| seg[0].point.distance_to(&s.point);
+            seg.iter().map(from).fold(0.0, f64::max) > min_extent
         })
         .collect();
     // Honesty gate: an emitted segment's points must lie ON the
@@ -338,7 +364,7 @@ pub(crate) fn fit_marched_trace(
     // surface-intersection-segments trace topic.
     let hull_gate = tolerance.linear() * 100.0;
     let hull_excludes = |s: &SurfaceGeometry, p: &crate::geometry::Point3| -> bool {
-        let SurfaceGeometry::Nurbs(ns) = s else {
+        let Some(ns) = s.as_nurbs() else {
             return false;
         };
         let mut lo = crate::geometry::Point3::new(f64::MAX, f64::MAX, f64::MAX);
@@ -354,9 +380,9 @@ pub(crate) fn fit_marched_trace(
             || p.z < lo.z - hull_gate
             || p.z > hi.z + hull_gate
     };
-    let segments: Vec<Vec<MarchSample>> = segments
+    let segments: Vec<Piece> = segments
         .into_iter()
-        .filter(|seg| {
+        .filter(|(seg, _)| {
             let off = [0, seg.len() / 2, seg.len() - 1].into_iter().any(|i| {
                 hull_excludes(surface1, &seg[i].point) || hull_excludes(surface2, &seg[i].point)
             });
@@ -373,10 +399,10 @@ pub(crate) fn fit_marched_trace(
         })
         .collect();
     let single_segment = segments.len() == 1;
-    let segments: Vec<Vec<MarchSample>> = if is_closed && single_segment {
+    let segments: Vec<Piece> = if is_closed && single_segment {
         segments
             .into_iter()
-            .map(|seg| {
+            .map(|(seg, _)| {
                 // The weld closes a marching TIP GAP (~one step). A
                 // seam-REJOINED closed trace already terminates on the
                 // pinned crossing at BOTH ends: its 3D ends coincide
@@ -393,11 +419,12 @@ pub(crate) fn fit_marched_trace(
                     .first()
                     .zip(seg.last())
                     .is_some_and(|(f, l)| f.point.distance_to(&l.point) <= tolerance.linear());
-                if seg.len() > 4 && !already_exact {
+                let seg = if seg.len() > 4 && !already_exact {
                     weld_closed_loop(&seg)
                 } else {
                     seg
-                }
+                };
+                (seg, CLOSED_ENDS)
             })
             .collect()
     } else {
@@ -410,7 +437,7 @@ pub(crate) fn fit_marched_trace(
             both_periodic,
             segments.len()
         );
-        for (i, seg) in segments.iter().enumerate() {
+        for (i, (seg, _)) in segments.iter().enumerate() {
             if let (Some(f), Some(l)) = (seg.first(), seg.last()) {
                 let m = &seg[seg.len() / 2];
                 eprintln!(
@@ -433,19 +460,19 @@ pub(crate) fn fit_marched_trace(
             }
         }
     }
-    for segment in segments {
+    for (segment, ends) in segments {
         if segment.len() < 2 {
             continue;
         }
-        if let Ok(curve_on_surface) = curve_through(
+        let curve = curve_through(
             (surface1, surface2),
             &segment,
-            is_closed && single_segment,
+            (is_closed && single_segment, ends),
             tolerance.linear(),
-        ) {
-            results.push(
-                crate::geometry::intersection::SurfaceSurfaceIntersection::Curve(curve_on_surface),
-            );
-        }
+        )?;
+        results.push(
+            crate::geometry::intersection::SurfaceSurfaceIntersection::Curve(Box::new(curve)),
+        );
     }
+    Ok(())
 }
