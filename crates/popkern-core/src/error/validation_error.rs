@@ -211,6 +211,16 @@ pub enum ValidationError {
         volume: f64,
     },
 
+    /// A solid region's cavity shell lies outside the region's outer
+    /// shell.
+    #[error("solid region {region:?}: its cavity shell {shell:?} lies outside its outer shell")]
+    CavityOutside {
+        /// The solid region.
+        region: RegionHandle,
+        /// The cavity shell.
+        shell: ShellHandle,
+    },
+
     /// A fin of an edge is missing from the ring walked from the
     /// edge's first fin, or the first fin is not one of the edge's.
     #[error("fin {half_edge:?} of edge {edge:?} is not on the edge's ring")]

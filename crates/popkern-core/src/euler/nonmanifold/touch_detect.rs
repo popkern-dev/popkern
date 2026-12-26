@@ -403,6 +403,42 @@ impl BRep {
 }
 
 impl TouchPlan {
+    /// The curves, each cut where one of the points lies inside it: the
+    /// edges it rests on have a vertex there, and a face it crosses may end
+    /// there (a ring round a ball crosses the ball's seam; imprinted whole
+    /// it left the face, and the imprint declined).
+    pub(super) fn curves_between_points(&self, tol: f64) -> Vec<CurveOnEdge> {
+        let mut out = Vec::new();
+        for c in &self.curves {
+            let place = |t: f64| c.geometry.point_at(t);
+            let (a, b) = (place(c.t_start), place(c.t_end));
+            let (lo, hi) = (c.t_start.min(c.t_end), c.t_start.max(c.t_end));
+            let mut cuts: Vec<f64> = self
+                .points
+                .iter()
+                .filter(|p| p.distance_to(&a) > tol && p.distance_to(&b) > tol)
+                .filter_map(|p| {
+                    let t = c.geometry.closest_point(p)?;
+                    (t > lo && t < hi && place(t).distance_to(p) <= tol).then_some(t)
+                })
+                .collect();
+            cuts.sort_by(f64::total_cmp);
+            if c.t_end < c.t_start {
+                cuts.reverse();
+            }
+            let mut from = c.t_start;
+            for to in cuts.into_iter().chain([c.t_end]) {
+                out.push(CurveOnEdge {
+                    geometry: c.geometry.clone(),
+                    t_start: from,
+                    t_end: to,
+                });
+                from = to;
+            }
+        }
+        out
+    }
+
     pub(super) fn add_point(&mut self, p: Point3, tol: f64) {
         if !self.points.iter().any(|q| q.distance_to(&p) <= tol) {
             self.points.push(p);

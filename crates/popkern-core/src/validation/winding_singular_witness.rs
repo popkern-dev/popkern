@@ -84,7 +84,8 @@ impl BRep {
         let period = |a: Axis| descriptor.period(a).map(|p| p.period);
         let stops = stops(&samples, axis);
         let periods = (period(along), period(across));
-        let winds = |flag: bool| closes_as(&stops, periods, flag != turned);
+        let whole = chart_area(&descriptor, axis, periods.0);
+        let winds = |flag: bool| closes_as(&stops, periods, whole, flag != turned);
         let flag = match (winds(true), winds(false)) {
             (true, false) => true,
             (false, true) => false,
@@ -263,10 +264,28 @@ fn stops(samples: &[Sample], axis: Axis) -> Vec<Stop> {
     out
 }
 
+/// The area of a chart closed round `along` between two singular rows of
+/// `axis`; `None` where it is not one.
+fn chart_area(descriptor: &ChartDescriptor, axis: Axis, along: Option<f64>) -> Option<f64> {
+    let rows = descriptor.singular_rows.iter().filter(|r| r.axis == axis);
+    match rows.map(|r| r.at).collect::<Vec<f64>>()[..] {
+        [a, b] => along.map(|p| p * (b - a).abs()),
+        _ => None,
+    }
+}
+
 /// Whether the loop through `stops` closes on a polygon wound as `left`
 /// (counter-clockwise, its face on the left) says, each singular row
-/// walked with the face on that side.
-fn closes_as(stops: &[Stop], (along, across): (Option<f64>, Option<f64>), left: bool) -> bool {
+/// walked with the face on that side. One larger than the `whole` chart is
+/// no face: a loop with a slit to each pole closes for either flag, round
+/// the ball less a lens or the ball and the lens again (corpus ST-V 8872,
+/// the lens served for the ball).
+fn closes_as(
+    stops: &[Stop],
+    (along, across): (Option<f64>, Option<f64>),
+    whole: Option<f64>,
+    left: bool,
+) -> bool {
     let Some(&Stop::At(x0, y0)) = stops.first() else {
         return false;
     };
@@ -322,7 +341,9 @@ fn closes_as(stops: &[Stop], (along, across): (Option<f64>, Option<f64>), left: 
         twice_area += (a.0 - x0) * (b.1 - y0) - (b.0 - x0) * (a.1 - y0);
         perimeter += (b.0 - a.0).abs() + (b.1 - a.1).abs();
     }
-    twice_area.abs() > 1.0e-9 * perimeter * perimeter && (twice_area > 0.0) == left
+    let rounding = 1.0e-9 * perimeter * perimeter;
+    let fits = whole.is_none_or(|w| twice_area.abs() <= 2.0 * w + rounding);
+    twice_area.abs() > rounding && fits && (twice_area > 0.0) == left
 }
 
 #[cfg(test)]

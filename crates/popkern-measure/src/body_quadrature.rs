@@ -206,7 +206,7 @@ pub(crate) fn quadrature_face_volumes(
             .and_then(|f| f.surface.as_ref())
             .and_then(|sof| {
                 analytic::exact_face_term(brep, fm, sof)
-                    .or_else(|| trimmed_term(brep, fm, &sof.geometry))
+                    .or_else(|| trimmed_term(brep, fm, &sof.geometry, gate))
             });
         let term =
             exact.unwrap_or_else(|| face_quadrature(brep, fm, surface, gate, Integrand::Volume));
@@ -233,10 +233,23 @@ fn trimmed_term(
     brep: &popkern_core::topology::BRep,
     fm: &popkern_mesh::FaceMesh,
     surface: &SurfaceGeometry,
+    gate: f64,
 ) -> Option<f64> {
     let exact = crate::face_green::trim_integrals(brep, fm.face, Integrand::Volume)?;
-    let facets = facet_magnitude(fm, Integrand::Area);
-    if (exact.area - facets).abs() > REGION_AGREEMENT * facets {
+    // Few facets on a small face stand under its surface by more than that
+    // (2.03% on a blend's corner beside a body of side 3, its volume then
+    // read 1.8e-5 off, corpus QL-V 7178): the same facets read on the surface
+    // decide.
+    let agrees = |mesh: f64| (exact.area - mesh).abs() <= REGION_AGREEMENT * mesh;
+    if !agrees(facet_magnitude(fm, Integrand::Area))
+        && !agrees(face_quadrature(
+            brep,
+            fm,
+            Some(surface),
+            gate,
+            Integrand::Area,
+        ))
+    {
         return None;
     }
     Some(face_winding(surface, fm)? * exact.divergence)

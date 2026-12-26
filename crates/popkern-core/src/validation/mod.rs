@@ -19,6 +19,7 @@ pub use material_sense::MaterialSense;
 mod face_trim_query;
 mod face_uv_window;
 pub use face_trim_query::{FacePointContainment, FaceUvContainment};
+mod enclosed_sense;
 mod region;
 mod region_sense;
 mod ring_order;

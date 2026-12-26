@@ -194,6 +194,7 @@ fn validation_error_class(error: &ValidationError) -> &'static str {
         | ValidationError::LowValence { .. }
         | ValidationError::InconsistentOrientation { .. }
         | ValidationError::RegionSense { .. }
+        | ValidationError::CavityOutside { .. }
         | ValidationError::RingMembership { .. }
         | ValidationError::RingOrder { .. }
         | ValidationError::RingOrderUndecided { .. }
@@ -225,6 +226,7 @@ fn validation_error_kind(error: &ValidationError) -> &'static str {
         ValidationError::LowValence { .. } => "LowValence",
         ValidationError::InconsistentOrientation { .. } => "InconsistentOrientation",
         ValidationError::RegionSense { .. } => "RegionSense",
+        ValidationError::CavityOutside { .. } => "CavityOutside",
         ValidationError::RingMembership { .. } => "RingMembership",
         ValidationError::RingOrder { .. } => "RingOrder",
         ValidationError::RingOrderUndecided { .. } => "RingOrderUndecided",

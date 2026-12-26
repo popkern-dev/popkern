@@ -64,6 +64,10 @@ pub(crate) fn split_vertices(c: &CellComplex, kept_face: &[bool]) -> Vec<VertexI
         // dimple touching a plate's edge, moved half a tolerance past
         // it, arrived with the plate's boundary and the dimple's rim as
         // two loops of the top face there and read as two fans (PK-1129).
+        // One loop's own corners stand apart, each a wedge of the face, and
+        // only edges join them: a dimpled block's face kept as two wedges
+        // meeting at the end of a rod's shallow crossing hid the point where
+        // the result touches itself (corpus QL-V 7193, B - A).
         let mut by_face: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for (k, &(arrive, _)) in list.iter().enumerate() {
             by_face
@@ -71,7 +75,12 @@ pub(crate) fn split_vertices(c: &CellComplex, kept_face: &[bool]) -> Vec<VertexI
                 .or_default()
                 .push(k);
         }
-        for ks in by_edge.values().chain(by_face.values()) {
+        let loop_of = |k: usize| c.fins[list[k].0.index()].loop_;
+        let in_several_loops = |ks: &[usize]| ks.iter().any(|&k| loop_of(k) != loop_of(ks[0]));
+        for ks in by_edge
+            .values()
+            .chain(by_face.values().filter(|ks| in_several_loops(ks)))
+        {
             for w in ks.windows(2) {
                 let (a, b) = (find(&mut parent, w[0]), find(&mut parent, w[1]));
                 if a != b {
@@ -107,3 +116,7 @@ pub(crate) fn split_vertices(c: &CellComplex, kept_face: &[bool]) -> Vec<VertexI
     }
     out
 }
+
+#[cfg(test)]
+#[path = "fans_tests.rs"]
+mod tests;

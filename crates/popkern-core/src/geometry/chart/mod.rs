@@ -17,6 +17,7 @@ pub(crate) mod jacobian;
 pub mod leaps;
 pub mod ops;
 pub mod periods;
+pub(crate) mod polar_ends;
 mod pole_foot;
 mod pole_normal;
 pub mod regular;

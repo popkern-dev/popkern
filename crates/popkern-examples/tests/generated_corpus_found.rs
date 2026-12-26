@@ -35,6 +35,8 @@ mod pinch_faces;
 mod pole_faces;
 #[path = "generated_corpus_found/sampled_sense.rs"]
 mod sampled_sense;
+#[path = "generated_corpus_found/served_wrong.rs"]
+mod served_wrong;
 #[path = "generated_corpus_found/shallow_lenses.rs"]
 mod shallow_lenses;
 #[path = "generated_corpus_found/tangent_curves.rs"]

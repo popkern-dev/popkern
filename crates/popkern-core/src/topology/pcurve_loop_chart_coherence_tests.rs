@@ -189,3 +189,25 @@ fn seam_hover_axial_edge_classifies_iso_line() {
         );
     }
 }
+
+/// A ball's seam runs from pole to pole and back, its copies a period
+/// apart, and stays so. Recorded failing state: the second copy was shifted
+/// onto the first, the loop enclosing nothing (corpus SG-X3 4089).
+#[test]
+fn a_balls_seam_keeps_its_copies_a_period_apart() {
+    let mut ball = BRep::sphere(1.0).unwrap();
+    let face = ball.faces.keys().next().unwrap();
+    ball.recompute_face_pcurves(face).unwrap();
+    let u: Vec<f64> = ball
+        .half_edges
+        .keys()
+        .map(|h| pcurve_span(&ball, h).0.x)
+        .collect();
+    let [a, b] = u[..] else {
+        panic!("one seam, {} fins", u.len());
+    };
+    assert!(
+        ((a - b).abs() - std::f64::consts::TAU).abs() < 1e-9,
+        "the seam's copies at {a} and {b}"
+    );
+}

@@ -112,8 +112,8 @@ fn a_loop_through_one_row_closes_for_one_flag() {
     let mut back = run.clone();
     back[..8].reverse();
     for periods in [(Some(1.0), None), (None, None)] {
-        assert!(closes_as(&run, periods, true) && !closes_as(&run, periods, false));
-        assert!(closes_as(&back, periods, false) && !closes_as(&back, periods, true));
+        assert!(closes_as(&run, periods, None, true) && !closes_as(&run, periods, None, false));
+        assert!(closes_as(&back, periods, None, false) && !closes_as(&back, periods, None, true));
     }
 }
 
@@ -133,7 +133,7 @@ fn a_loop_through_both_rows_decides_nothing() {
         },
     ];
     let periods = (Some(1.0), None);
-    assert!(closes_as(&lune, periods, true) && closes_as(&lune, periods, false));
+    assert!(closes_as(&lune, periods, None, true) && closes_as(&lune, periods, None, false));
 }
 
 /// A ball less two lobes meeting at its pole: the slit up `x = 1`, round
@@ -157,8 +157,8 @@ fn the_wedges_at_a_pole_share_one_turn() {
         row(0.0, true),
     ];
     let periods = (Some(1.0), None);
-    assert!(closes_as(&less_lobes, periods, false));
-    assert!(!closes_as(&less_lobes, periods, true));
+    assert!(closes_as(&less_lobes, periods, None, false));
+    assert!(!closes_as(&less_lobes, periods, None, true));
 }
 
 /// The side of the chart's cut a trim runs along says where its face is.
@@ -191,4 +191,35 @@ fn a_trim_along_the_cut_has_its_face_on_the_charts_side() {
     assert_eq!(read(&run(0.0, true)), [false, true]);
     assert_eq!(read(&run(0.0, false)), [true, false]);
     assert_eq!(read(&run(1.0, true)), [false, false]);
+}
+
+/// A loop round a lens, a slit from it to each pole of its ball, bounds the
+/// ball less the lens, on the side its winding says. Recorded failing
+/// state: both flags closed, the wrong one on the ball and the lens again,
+/// and a neighbour's vote served the lens for the ball (corpus ST-V 8872).
+#[test]
+fn a_lens_with_a_slit_to_each_pole_has_one_outside() {
+    use super::{Stop, closes_as};
+    use std::f64::consts::{PI, TAU};
+    let at = |points: &[(f64, f64)]| -> Vec<Stop> {
+        points.iter().map(|&(u, v)| Stop::At(u, v)).collect()
+    };
+    let lens = [(0.6, 1.0), (0.6, 1.8), (0.2, 1.6)];
+    let mut turned = lens;
+    turned.reverse();
+    for (round, lens_left) in [(lens, true), (turned, false)] {
+        let mut stops = at(&[(0.0, 2.0), (0.0, 1.0)]);
+        stops.extend(at(&round));
+        stops.extend(at(&[(0.0, 1.0), (0.0, 0.5)]));
+        stops.push(Stop::Row {
+            at: 0.0,
+            back: true,
+        });
+        stops.extend(at(&[(0.0, 0.5), (0.0, 1.0), (0.0, 2.0)]));
+        stops.push(Stop::Row { at: PI, back: true });
+        let closes = |whole, left| closes_as(&stops, (Some(TAU), None), whole, left);
+        let whole = Some(TAU * PI);
+        assert!(closes(whole, !lens_left) && !closes(whole, lens_left));
+        assert!(closes(None, lens_left), "told apart by the area alone");
+    }
 }

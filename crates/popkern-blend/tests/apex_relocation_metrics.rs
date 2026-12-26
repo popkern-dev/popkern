@@ -106,6 +106,7 @@ pub(crate) fn breakdown(errors: &[ValidationError]) -> MetricBreakdown {
             }
             ValidationError::InconsistentOrientation { .. }
             | ValidationError::RegionSense { .. }
+            | ValidationError::CavityOutside { .. }
             | ValidationError::RingMembership { .. }
             | ValidationError::RingOrder { .. }
             | ValidationError::RingOrderUndecided { .. }

@@ -44,6 +44,7 @@ pub(super) fn close_round_apex(
         return None;
     };
     let v_apex = 0.0;
+    let ring = &from_nearest_the_apex(ring, winding as f64 * period, v_apex);
     let apex = surface.point_at(ring.uv[0].0, v_apex);
     // The ring does not repeat its first sample: close it one period
     // on (its last segment is the canonical span `sources[n − 1]`),
@@ -120,6 +121,31 @@ pub(super) fn close_round_apex(
         out.sources.push(apex_span);
     }
     Some(out)
+}
+
+/// `ring` begun at its sample nearest the apex row, which the chart cut runs
+/// down from: nothing of the ring lies below it, so the cut crosses nothing.
+/// From the first sample it ran between two edges leaving one vertex beside
+/// the apex and crossed one, the ring could not be recovered, and the wall
+/// fell to the grid (0.816 of area where 0.528 stands: corpus PC-K 5160). A
+/// circle about the axis, all one distance from its apex, begins where it
+/// did.
+fn from_nearest_the_apex(ring: &BoundaryRing, turn: f64, v_apex: f64) -> BoundaryRing {
+    let height = |k: usize| (ring.uv[k].1 - v_apex).abs();
+    let level = 1e-6 * height(0);
+    let first = (1..ring.uv.len())
+        .filter(|&k| height(k) < height(0) - level)
+        .min_by(|&a, &b| height(a).total_cmp(&height(b)))
+        .unwrap_or(0);
+    let mut out = ring.clone();
+    out.uv.rotate_left(first);
+    out.pos.rotate_left(first);
+    out.sources.rotate_left(first);
+    let n = out.uv.len();
+    for uv in &mut out.uv[n - first..] {
+        uv.0 += turn;
+    }
+    out
 }
 
 /// Interior v stations of the meridian `u` from `v_rim` toward
@@ -378,3 +404,7 @@ fn signed_area(uv: &[(f64, f64)]) -> f64 {
         .sum::<f64>()
         * 0.5
 }
+
+#[cfg(test)]
+#[path = "boundary_first_apex_tests.rs"]
+mod tests;

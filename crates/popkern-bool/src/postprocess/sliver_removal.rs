@@ -271,9 +271,16 @@ fn face_boundary_wraps(brep: &BRep, face: FaceHandle) -> bool {
 }
 
 /// True when every boundary vertex AND sampled edge-curve station of
-/// `sliver` lies on `absorber`'s surface within `distance`. Faces
-/// without surface geometry accept (topology-only models keep the
-/// historical behavior).
+/// `sliver`, and every point read inside it, lies on `absorber`'s surface
+/// within `distance`. Faces without surface geometry accept
+/// (topology-only models keep the historical behavior).
+///
+/// The boundary alone does not hold the face: a rod's or a cone's cap has
+/// its whole rim on the wall. One with a rim piece 3.4e-7 long, a sliver by
+/// that edge, was absorbed into its cone, the body left open where it stood
+/// and still valid (corpus FBF-X3 16598). A face with no point to read
+/// inside is held where its boundary closes on itself: no wider, on the
+/// whole, than `distance`.
 ///
 /// Vertices alone are blind to curved edges: a boss wall strip 0.16
 /// wide standing 1e-4 proud of a web's top face has its four corners
@@ -296,7 +303,14 @@ fn sliver_lies_on_face_surface(
     };
     let mut worst = 0.0_f64;
     let mut probes = face_vertex_positions(brep, sliver);
-    probes.extend(sampled_boundary_polygon(brep, sliver));
+    let boundary = sampled_boundary_polygon(brep, sliver);
+    let inside =
+        crate::operation::relation_probes::face_interior_points(brep, sliver, INSIDE_PROBES);
+    if inside.is_empty() && !closes_on_itself(&boundary, distance) {
+        return false;
+    }
+    probes.extend(boundary);
+    probes.extend(inside);
     let contained = probes.iter().all(|p| {
         // A construction projection that gives up (a NURBS one whose
         // starts all end a unit off) proves nothing: the validation
@@ -325,6 +339,25 @@ fn sliver_lies_on_face_surface(
         );
     }
     contained
+}
+
+/// How many points inside a sliver are read against its absorber.
+const INSIDE_PROBES: usize = 5;
+
+/// Whether `boundary` encloses no more than a strip `width` wide along half
+/// its length would.
+fn closes_on_itself(boundary: &[popkern_core::geometry::Point3], width: f64) -> bool {
+    let around = boundary.iter().zip(boundary.iter().cycle().skip(1));
+    let length: f64 = around.map(|(p, q)| p.distance_to(q)).sum();
+    let twice_area = boundary.first().map_or(0.0, |&o| {
+        let fan = boundary.windows(2);
+        fan.map(|w| (w[0] - o).cross(&(w[1] - o)))
+            .fold(popkern_core::geometry::Vec3::new(0.0, 0.0, 0.0), |a, b| {
+                a + b
+            })
+            .length()
+    });
+    twice_area <= width * length
 }
 
 /// Boundary polygon of a face sampled from its EDGE CURVES (9

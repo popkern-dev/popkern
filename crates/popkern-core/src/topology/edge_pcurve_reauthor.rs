@@ -63,7 +63,8 @@ pub fn coparameterised_pcurves(
 
 /// The pcurve of `curve` on `surface`: the exact plane arm, the
 /// iso-line of a chart circle on a surface of revolution (cylinder,
-/// cone, sphere, torus), else the co-parameterised chart fit.
+/// cone, sphere, torus), the line down a meridian to a pole, else the
+/// co-parameterised chart fit.
 fn pcurve_for(
     surface: &SurfaceGeometry,
     curve: &CurveOnEdge,
@@ -76,7 +77,21 @@ fn pcurve_for(
     if let Some(iso) = iso_circle_pcurve(surface, &curve.geometry, range) {
         return Some(iso);
     }
-    let fitted = fit_chart_pcurve(surface, &curve.geometry, range, tolerance)?;
+    let holds = |a, b| {
+        super::pcurve_recompute_analytic::uv_line_traces_edge(
+            surface,
+            curve,
+            range,
+            a,
+            b,
+            tolerance.linear(),
+        )
+    };
+    let polar = crate::geometry::chart::polar_ends::polar_line(surface, curve, range, &holds);
+    let fitted = match polar {
+        Some(line) => line,
+        None => fit_chart_pcurve(surface, &curve.geometry, range, tolerance)?,
+    };
     Some(Pcurve {
         geometry: PcurveGeometry::Nurbs(fitted),
         t_start: range.0,

@@ -16,9 +16,8 @@ use super::ops::{SINGULAR_EXACT, aligned, canonical};
 /// sphere), else in the face chart with `b` lifted to `a`'s branch. The
 /// parameters come back on the branch of the end farther from the row (a
 /// mesh's triangles share one lifted branch; the singular point's own
-/// collapsed coordinate is arbitrary). A geometric singularity (an apex)
-/// is not re-charted: interpolation there runs in the face chart, which
-/// the consumer treats as a topological event.
+/// collapsed coordinate is arbitrary). Where a cone's face chart strays, the
+/// point is read down its axis ([`down_the_axis`]).
 ///
 /// # Errors
 ///
@@ -74,6 +73,16 @@ pub fn interpolate(
             b.0
         };
         let uv = aligned(d, uv, reference);
+        return Ok((uv, evaluate(d, s, uv)));
+    }
+    if strays && let Some(uv) = down_the_axis(s, &chord) {
+        let from = |p: &Point3| {
+            d.singular_rows
+                .first()
+                .map_or(0.0, |r| r.point.distance_to(p))
+        };
+        let far = if from(&a.1) >= from(&b.1) { a.0 } else { b.0 };
+        let uv = aligned(d, uv, far);
         return Ok((uv, evaluate(d, s, uv)));
     }
     // `a (1 − t) + b t`: at t = ½ exactly the plain midpoint `½ (a + b)`
@@ -200,4 +209,34 @@ pub fn centroid(
     }
     let uv = (su * (1.0 / n), sv * (1.0 / n));
     Ok((uv, evaluate(d, s, uv)))
+}
+
+/// The parameters of the point a cone holds over `p`, looking down its axis:
+/// a regular chart of the whole nappe `p` stands on the side of, its apex
+/// included. A face-chart midpoint of two points about the apex lands on a
+/// generator between theirs, at half their height: from a point 1e-4 beside
+/// the apex to one across the cone, a quarter turn off the chord, and a face
+/// refined through such points folded over itself and never settled (corpus
+/// PC-K 5160). `None` for another surface, or on the axis.
+fn down_the_axis(s: &SurfaceGeometry, p: &Point3) -> Option<(f64, f64)> {
+    use popkern_math::PortableMath;
+    let SurfaceGeometry::Cone {
+        apex,
+        axis,
+        half_angle,
+    } = s
+    else {
+        return None;
+    };
+    let axis = axis.normalized()?;
+    let offset = *p - *apex;
+    let along = offset.dot(&axis);
+    let across = offset - axis * along;
+    let radius = across.length();
+    let height = radius / half_angle.ptan();
+    if !(radius > 0.0 && height.is_finite()) {
+        return None;
+    }
+    let foot = *apex + across + axis * if along < 0.0 { -height } else { height };
+    crate::geometry::uv_projection::project_point_to_uv(s, &foot)
 }

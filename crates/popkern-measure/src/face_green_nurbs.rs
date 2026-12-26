@@ -70,6 +70,8 @@ const AGREEMENT: f64 = 1e-11;
 const ROUGH_AGREEMENT: f64 = 1e-4;
 /// Halvings of a trim panel (a kink of the surface inside one).
 const DEPTH: u32 = 12;
+/// Halvings that place a knot's crossing: a double's digits.
+const HALVINGS: usize = 52;
 /// Most panels a span up is summed in, and the spans along it is probed at.
 const MOST_PANELS: u32 = 16;
 const PROBES: usize = 6;
@@ -281,9 +283,7 @@ impl<'a> Chart<'a> {
             let (p, d) = (pc.point_at(t), pc.tangent_at(t));
             ((p.x, p.y), (d.x, d.y))
         };
-        let sum = breaks.windows(2).fold([0.0; 2], |sum, w| {
-            add(sum, self.path(&at, (w[0], w[1]), allowance, DEPTH), 1.0)
-        });
+        let sum = self.run(&at, &breaks, allowance);
         if t1 < t0 { [-sum[0], -sum[1]] } else { sum }
     }
 
@@ -307,7 +307,82 @@ impl<'a> Chart<'a> {
             return None;
         }
         let at = |f: f64| ((from.0 + f * d.0, from.1 + f * d.1), d);
-        Some(self.path(&at, (0.0, 1.0), allowance, DEPTH))
+        Some(self.run(&at, &[0.0, 1.0], allowance))
+    }
+
+    /// [`Self::path`] over the panels between `breaks`, cut again where the
+    /// path crosses a knot of the surface. The density jumps at one (a
+    /// rational circle's arcs run at their own speeds), and a jump past a
+    /// panel's outermost point is seen by neither rule: a rod's rim read
+    /// 4.6e-6 short where the two agreed (corpus CR-V 16151).
+    fn run(
+        &self,
+        at: &dyn Fn(f64) -> ((f64, f64), (f64, f64)),
+        breaks: &[f64],
+        allowance: Pair,
+    ) -> Pair {
+        let mut sum = [0.0; 2];
+        for w in breaks.windows(2) {
+            let mut from = w[0];
+            for to in self.crossings(at, (w[0], w[1])).into_iter().chain([w[1]]) {
+                sum = add(sum, self.path(at, (from, to), allowance, DEPTH), 1.0);
+                from = to;
+            }
+        }
+        sum
+    }
+
+    /// Where the path crosses the surface's knots inside `(a, b)`, in order:
+    /// between the ends and the quarter points a coordinate changing sides.
+    fn crossings(
+        &self,
+        at: &dyn Fn(f64) -> ((f64, f64), (f64, f64)),
+        (a, b): (f64, f64),
+    ) -> Vec<f64> {
+        let stations: [f64; 5] = std::array::from_fn(|k| a + (b - a) * k as f64 / 4.0);
+        let read = |t: f64| self.read(at(t).0);
+        let places = stations.map(read);
+        let period = self.descriptor.u.or(self.descriptor.v).map(|c| c.period);
+        let mut out = Vec::new();
+        let mut cross = |knot: f64, of: fn((f64, f64)) -> f64| {
+            for k in 0..4 {
+                let (mut lo, mut hi) = (stations[k], stations[k + 1]);
+                let below = of(places[k]) < knot;
+                if below == (of(places[k + 1]) < knot) {
+                    continue;
+                }
+                for _ in 0..HALVINGS {
+                    let mid = 0.5 * (lo + hi);
+                    if (of(read(mid)) < knot) == below {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                out.push(0.5 * (lo + hi));
+            }
+        };
+        for &knot in &self.up_knots {
+            cross(knot, |p| p.1);
+        }
+        let reach =
+            |pick: fn(f64, f64) -> f64, seed: f64| places.iter().map(|p| p.0).fold(seed, pick);
+        let (least, most) = (
+            reach(f64::min, f64::INFINITY),
+            reach(f64::max, f64::NEG_INFINITY),
+        );
+        for &knot in &self.along_knots {
+            let turns = period.map_or(0..=0, |p| {
+                ((least - knot) / p).ceil() as i64..=((most - knot) / p).floor() as i64
+            });
+            for turn in turns {
+                cross(knot + turn as f64 * period.unwrap_or(0.0), |p| p.0);
+            }
+        }
+        out.retain(|&t| t > a && t < b);
+        out.sort_by(f64::total_cmp);
+        out.dedup();
+        out
     }
 
     /// The surface point at `(along, up)`.
@@ -400,3 +475,7 @@ pub(crate) fn trim_integrals(
         area: out[1],
     })
 }
+
+#[cfg(test)]
+#[path = "face_green_nurbs_tests.rs"]
+mod tests;

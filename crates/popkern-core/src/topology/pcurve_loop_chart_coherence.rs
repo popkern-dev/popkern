@@ -227,12 +227,14 @@ impl BRep {
                 // seam down, flipped its rim whenever the rim vertex sat
                 // off u = 0 and the rim's twin pcurves ran the same way,
                 // 1.0 apart on a unit cone, PK-929). A pole at the loop's
-                // closing joint already absorbs it. A liar with twin
-                // evidence is still flipped first.
+                // closing joint already absorbs it, another in the loop or
+                // not (a ball's seam, pole to pole and back, had one copy
+                // dragged onto the other: corpus SG-X3 4089). A liar with
+                // twin evidence is still flipped first.
                 if liar.is_none()
                     && let Some(&j) = singular_joints.last()
                 {
-                    if j > 0 {
+                    if singular_joints.first() != Some(&0) {
                         let k = (net / period).round();
                         for &heh in &hes[j..] {
                             if let Some(pc_mut) = self.fin_mut(heh).and_then(|h| h.pcurve.as_mut())

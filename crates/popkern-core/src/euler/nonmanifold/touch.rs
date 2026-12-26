@@ -78,12 +78,13 @@ impl BRep {
         // Points: splits and vertex loops leave the pieces as they were.
         let pieces = by_piece(&work);
         for p in &plan.points {
+            let p = work.contact_place(*p, tol);
             for faces in &pieces {
-                work.vertex_for(faces, *p, tol, &mut out)?;
+                work.vertex_for(faces, p, tol, &mut out)?;
             }
         }
         // Curves: each imprint may split a face, so pieces are re-read.
-        for c in &plan.curves {
+        for c in &plan.curves_between_points(tol) {
             let (p0, p1) = (c.geometry.point_at(c.t_start), c.geometry.point_at(c.t_end));
             let m = c.geometry.point_at(0.5 * (c.t_start + c.t_end));
             for faces in by_piece(&work) {
@@ -140,6 +141,7 @@ impl BRep {
     /// An edge split's or a vertex loop's decline.
     pub fn mark_contact_point(&mut self, p: Point3) -> Result<usize, EulerError> {
         let tol = Tolerance::default().linear_reach();
+        let p = self.contact_place(p, tol);
         let near = |v: VertexHandle| self.vertices[v].position.distance_to(&p) <= tol;
         let vertices = self.vertices.keys().filter(|&v| near(v)).count();
         let edges = self

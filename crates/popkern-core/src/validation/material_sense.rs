@@ -149,20 +149,6 @@ impl BRep {
         Some((volume, magnitude / (3.0 * grid as f64)))
     }
 
-    /// [`BRep::enclosed_folded_volume`] of face sides: each face counted
-    /// with its sign, +1 where the region lies behind it, −1 where it
-    /// lies in front (a closed set of sides bounding one region, read
-    /// whichever way each face points).
-    pub fn enclosed_signed_volume(&self, sides: &[(FaceHandle, f64)]) -> Option<f64> {
-        // Unsettled, the 12 × 12 reading: the enclosed cells and cavity
-        // nesting need a sign to place a shell by.
-        let (wedge, magnitude, _) = self
-            .settled_wedge_parts(sides, 1.0e-12)
-            .map(|(wedge, magnitude, unsampled, _)| (wedge, magnitude, unsampled))
-            .or_else(|| self.wedge_parts(sides, 12, 1.0e-12))?;
-        Self::volume_to_call(wedge, magnitude, Tolerance::default().linear())
-    }
-
     /// [`Self::wedge_parts`] on grids doubling from 6 × 6 per face until
     /// a reading settles: both it and the reading at half its grid sample
     /// every face, agree in sign and differ by at most half of it. The
@@ -178,7 +164,7 @@ impl BRep {
     /// read 1.2e-4 at 12, 4.3e-5 at 24, then −2.5e-5, −7.7e-6, −3.9e-6
     /// and −2.8e-6 out to 400 × 400), no sign to judge by. The grid it
     /// settled at comes last.
-    fn settled_wedge_parts(
+    pub(super) fn settled_wedge_parts(
         &self,
         faces: &[(FaceHandle, f64)],
         classify_band: f64,
@@ -204,7 +190,7 @@ impl BRep {
 
     /// The volume of a wedge integral, `None` when too small to call
     /// (see [`Self::wedge_integral`]).
-    fn volume_to_call(wedge: f64, magnitude: f64, linear: f64) -> Option<f64> {
+    pub(super) fn volume_to_call(wedge: f64, magnitude: f64, linear: f64) -> Option<f64> {
         let volume = wedge / 3.0;
         (wedge.abs() >= 1e-6 * magnitude && volume.abs() >= linear * linear * linear)
             .then_some(volume)
@@ -244,7 +230,7 @@ impl BRep {
     /// The wedge integral's sum, the sum of its terms' magnitudes, and
     /// how many of `faces` the grid found no sample in (see
     /// [`Self::wedge_integral`]); `None` when nothing was sampled.
-    fn wedge_parts(
+    pub(super) fn wedge_parts(
         &self,
         faces: &[(FaceHandle, f64)],
         grid: usize,
@@ -359,7 +345,7 @@ impl BRep {
     /// parametric band `classify_band` reads it interior) with the
     /// face's sign, the point, and `n dA` (the folded normal times the
     /// sample's parameter area). Returns the samples visited.
-    fn sample_sides(
+    pub(super) fn sample_sides(
         &self,
         faces: &[(FaceHandle, f64)],
         grid: usize,

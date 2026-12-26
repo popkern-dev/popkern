@@ -303,17 +303,18 @@ fn whole_surfaces(signed: f64, m: f64, seams_only: impl FnOnce() -> bool) -> f64
     }
 }
 
-/// Whether every edge of `face` lies between it and itself.
+/// Whether every edge of `face` lies between it and itself: the face runs
+/// along it as often one way as the other. Its own fins are counted, not
+/// their mates: a ball glued to a ring it rests in shares the edge of the
+/// contact with it, and the mate there is the ring's (corpus TS-K 14244).
 fn bounded_by_seams(brep: &BRep, face: FaceHandle) -> bool {
-    let mut fins = brep.half_edges.values().filter(|h| {
-        let on = brep.loops.get(h.loop_);
-        on.is_some_and(|l| l.face == face)
-    });
-    fins.all(|h| {
-        let mate = h.mate().and_then(|m| brep.half_edges.get(m));
-        let on = mate.and_then(|m| brep.loops.get(m.loop_));
-        on.is_some_and(|l| l.face == face)
-    })
+    let mut uses = popkern_math::hash::FastHashMap::default();
+    for h in brep.half_edges.values() {
+        if brep.loops.get(h.loop_).is_some_and(|l| l.face == face) {
+            *uses.entry(h.edge).or_insert(0_usize) += 1;
+        }
+    }
+    uses.values().all(|n| n % 2 == 0)
 }
 
 /// `∬ (p − c) · ν dA` over a sphere, cylinder, cone or torus face, less

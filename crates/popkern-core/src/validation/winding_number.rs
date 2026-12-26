@@ -14,7 +14,7 @@ use std::rc::Rc;
 use crate::answer::{Answer, UndecidedReason};
 use crate::geometry::surface::{SurfaceEval, SurfaceGeometry};
 use crate::geometry::{Point3, Vec3};
-use crate::topology::{BRep, FaceHandle, RegionHandle, RegionKind};
+use crate::topology::{BRep, FaceHandle, RegionHandle, RegionKind, ShellHandle};
 
 use super::face_outline::FaceOutline;
 use super::material_sense::ChartWindow;
@@ -87,6 +87,19 @@ impl BRep {
         self.faces
             .iter()
             .filter_map(|(h, f)| match (holds(f.back), holds(f.front)) {
+                (true, false) => Some((h, 1.0)),
+                (false, true) => Some((h, -1.0)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The faces with one side in `shell`: +1 where its region lies behind
+    /// the face, -1 in front.
+    pub(crate) fn shell_sides(&self, shell: ShellHandle) -> Vec<(FaceHandle, f64)> {
+        self.faces
+            .iter()
+            .filter_map(|(h, f)| match (f.back == shell, f.front == shell) {
                 (true, false) => Some((h, 1.0)),
                 (false, true) => Some((h, -1.0)),
                 _ => None,

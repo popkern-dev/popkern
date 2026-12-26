@@ -23,6 +23,19 @@ fn along_step(cut: &Cut, a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
     }
 }
 
+/// The chart step square to the segment `(du, dv)` at `uv`, on its left and
+/// as long as it, both read in space. Read in the chart, a thousandth of a
+/// segment beside a pole stepped over a face 3e-4 wide there, whose rest of
+/// the ball was meshed in its place (corpus CS-V 16097).
+fn left_step(surface: &SurfaceGeometry, uv: (f64, f64), (du, dv): (f64, f64)) -> (f64, f64) {
+    let ratio = surface.partial_v(uv.0, uv.1).length() / surface.partial_u(uv.0, uv.1).length();
+    if ratio.is_finite() && ratio > 0.0 {
+        (-dv * ratio, du / ratio)
+    } else {
+        (-dv, du)
+    }
+}
+
 /// Whether `cut`'s row lies in the face, by parity in the band chart (see
 /// the call site): a reference point a hair to the face side of a ring
 /// sample lying in the band (the face lies left of its loops when the
@@ -46,8 +59,8 @@ pub(super) fn row_in_face_by_parity(
         |uv: (f64, f64), p: &Point3| cut.coordinate(surface.closest_point(p).unwrap_or(uv));
     let in_band = |c: f64| (c - cut.cap.at) * cut.toward_band > cut.eps;
     // The reference: the ring segment longest in space in the band (a
-    // well-conditioned left side), offset a thousandth of its chart
-    // length; a segment beside a pole is long in the chart alone (a rim
+    // well-conditioned left side), offset a thousandth of its length in
+    // space; a segment beside a pole is long in the chart alone (a rim
     // passing 1e-5 from the pole turned 2 rad in 1e-5: offset by a
     // thousandth of that, the reference stepped over the next segment and
     // the far pole's row read as in the face); a
@@ -72,12 +85,9 @@ pub(super) fn row_in_face_by_parity(
                     && admits(coordinate_of(b, &pos[(i + 1) % n]))
                 {
                     let m = (0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1));
-                    let side = if orientation { 1.0 } else { -1.0 };
-                    let left = (-(b.1 - a.1) / len * side, (b.0 - a.0) / len * side);
-                    best = Some((
-                        (m.0 + 1e-3 * len * left.0, m.1 + 1e-3 * len * left.1),
-                        in_space,
-                    ));
+                    let (du, dv) = left_step(surface, m, (b.0 - a.0, b.1 - a.1));
+                    let side = if orientation { 1e-3 } else { -1e-3 };
+                    best = Some(((m.0 + side * du, m.1 + side * dv), in_space));
                 }
             }
         }

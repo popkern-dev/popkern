@@ -110,3 +110,67 @@ fn a_double_covering_mesh_leaves_the_exact_term() {
         "quadrature {quad} unmoved"
     );
 }
+
+/// A free-form wall meshed by few facets stands under its surface by more
+/// than the region's allowance, and keeps its exact term; a mesh of part of
+/// the wall does not vouch for the whole of it.
+#[test]
+fn a_coarse_mesh_leaves_a_free_form_wall_its_exact_term() {
+    use popkern_core::geometry::NurbsCurve;
+    // The solid r² ≤ z ≤ 1: the wall's term, about the origin, is a third
+    // of r = 1 at z = 1 less the disc's: V − ⅓·π.
+    let points = [
+        (0.0, 0.0),
+        (0.5, 0.0),
+        (1.0, 1.0),
+        (0.5, 1.0),
+        (0.0, 1.0),
+        (0.0, 0.5),
+        (0.0, 0.0),
+    ];
+    let profile = popkern_sweep::SweepProfile::Wire(NurbsCurve {
+        control_points: points.map(|(r, z)| Point3::new(r, 0.0, z)).to_vec(),
+        weights: vec![1.0; 7],
+        knots: vec![0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 3.0],
+        degree: 2,
+    });
+    let turn = 2.0 * std::f64::consts::PI;
+    let axis = Vec3::new(0.0, 0.0, 1.0);
+    let body = popkern_sweep::revolve(&profile, &Point3::new(0.0, 0.0, 0.0), &axis, turn, None)
+        .expect("paraboloid")
+        .brep;
+    let coarse = popkern_mesh::TessellationOptions {
+        chord_height: 0.2,
+        max_subdivisions: 4,
+        max_facet_angle: 1.5,
+        min_subdivisions: 1,
+    };
+    let mesh = popkern_mesh::tessellate(&body, &coarse).expect("mesh");
+    let (mut fell_short, mut short) = (false, Vec::new());
+    for fm in &mesh.face_meshes {
+        let surface = &body.faces[fm.face]
+            .surface
+            .as_ref()
+            .expect("surface")
+            .geometry;
+        let Some(exact) = crate::face_green::trim_integrals(&body, fm.face, Integrand::Volume)
+        else {
+            continue;
+        };
+        let facets = facet_magnitude(fm, Integrand::Area);
+        short.push((exact.area, facets));
+        fell_short |= (exact.area - facets).abs() > REGION_AGREEMENT * facets;
+        let term = trimmed_term(&body, fm, surface, 1e-6).expect("the exact term stands");
+        assert!(
+            (term.abs() - exact.divergence.abs()).abs() < 1e-12,
+            "{term}"
+        );
+        let mut part = fm.clone();
+        part.triangles.truncate(fm.triangles.len() / 2);
+        assert_eq!(trimmed_term(&body, &part, surface, 1e-6), None);
+    }
+    assert!(
+        fell_short,
+        "the mesh is not coarse enough to ask: {short:?}"
+    );
+}
